@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Lore.CartographyTest do
   @character_id 4546
   @northern_wilds 35
   @northern_wilds_map 1
+  @whitevale_map 2
   @cartography 1254
   @position {4125.596, -686.9635, -5246.481}
 
@@ -149,6 +150,20 @@ defmodule BezgelorWorld.Lore.CartographyTest do
 
     assert %{completed: true} = await_mission(@cartography)
     assert completed?(zone)
+  end
+
+  test "another zone's map, fully revealed, leaves the mission open", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    conn = fake_connection()
+    _guid = join(zone, world_id, conn)
+
+    # MapZone 2 (Whitevale) is the map of another episode's cartography (1266).
+    assert :ok = Progress.command(@character_id, {:reveal_map, @whitevale_map})
+
+    refute_receive {:sent, :server_path_mission_update, _}, 500
+    refute completed?(zone)
   end
 
   test "entering the zone with the map not complete leaves the mission open", %{

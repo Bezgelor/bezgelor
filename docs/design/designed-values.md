@@ -13083,9 +13083,18 @@ messages; everything below is ours.
   horizontally (+25 vertically), on the client's report or by moving there;
   nodes without a WorldLocation2 radius aren't counted (as the client's area
   cache). Where: `path/explorer.ex`. Status: designed.
-- **Cartography:** completed on the client's report, or when the player has
-  entered 75% of the episode zone's subzones (bits kept in the flags, which
-  the client ignores for this type). Status: designed.
+- **Cartography:** the mission is the zone map its objectId names (each of the
+  20 rows names the MapZone of its episode's zone); it completes when that map
+  is fully revealed (every hex group, `ZoneMap.complete?/2`): at that moment, at
+  each later zone entry into the map (a map finished before the episode was
+  current), or on the client's report. Basis: the client's tracker shows the
+  mission as that map's revealed hexes over its hexes (`GetNumCompleted`
+  `0x14056d0d0`, type 16, through the map-zone entry `0x140448420`), so 100% is
+  the full map; that retail completed it at that moment is inferred, not
+  captured. Halon Ring (2414, MapZone 48) has no hex groups, so only the
+  client's report completes it (known limit). Where: `path/explorer.ex`
+  `map_zone/1`, `zone/path_hooks.ex` `map_completed/4`, `lore/events.ex`.
+  Status: derived (client); the completion moment inferred.
 - **Scavenger hunts:** started by activating the start creature and started for
   good (mission state flag bit 30, which the client reads: `0x14056b410`,
   `0x14056b690`); the open clues are sent again on each zone entry.

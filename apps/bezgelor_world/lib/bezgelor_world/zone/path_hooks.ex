@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       joins it.
     * Scientist: the scanbot (a passive pet) and target scans
       (`BezgelorWorld.Path.Scientist`), datacubes, experimentation.
-    * Explorer: nodes reached (client report and movement), cartography
-      subzones, scavenger hunts, power maps, doors (`BezgelorWorld.Path.Explorer`).
+    * Explorer: nodes reached (client report and movement), cartography (the
+      zone map revealed), scavenger hunts, power maps, doors (`BezgelorWorld.Path.Explorer`).
     * Settler: resource nodes, depots and improvements with their buffs,
       projects, civil service and public safety (`BezgelorWorld.Path.Settler`).
 
@@ -163,22 +163,24 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  @doc "ClientZoneChange: cartography (ExploreZone) subzones."
-  def zone_entered(state, guid, world_zone_id, effect) do
+  @doc "ClientZoneChange: the player's explorer nodes are looked up again (the episode may change)."
+  def zone_entered(state, guid), do: forget_nodes(state, guid)
+
+  @doc """
+  The player's zone map `map_zone_id` is fully revealed (`BezgelorWorld.Progress`, when it
+  becomes so and at each zone entry after): the open cartography (ExploreZone) missions of
+  that map complete. The client's tracker shows such a mission as the revealed share of the
+  MapZone its objectId names (`Explorer.map_zone/1`), so it is done when the map is.
+  """
+  def map_completed(state, guid, map_zone_id, effect) do
     case state.player_info[guid] do
       %{} = info ->
-        state = forget_nodes(state, guid)
-
-        Enum.reduce(
-          PlayerPaths.open_missions(info, [Explorer.explore_zone_type()]),
-          state,
-          fn {row, progress}, state ->
-            case Explorer.explore_step(row, progress, world_zone_id) do
-              nil -> state
-              step -> effect.(state, {:path_mission, guid, row.id, step})
-            end
-          end
-        )
+        info
+        |> PlayerPaths.open_missions([Explorer.explore_zone_type()])
+        |> Enum.filter(fn {row, _} -> Explorer.map_zone(row) == map_zone_id end)
+        |> Enum.reduce(state, fn {row, _}, state ->
+          effect.(state, {:path_mission, guid, row.id, :complete})
+        end)
 
       _ ->
         state
