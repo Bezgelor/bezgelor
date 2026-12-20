@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Zone.QuietStepWorkTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PortalPads}
 
   @moduletag timeout: 600_000
   @world 51
@@ -146,5 +146,10 @@ defmodule BezgelorWorld.Zone.QuietStepWorkTest do
     # The per-unit filter of the zone's pass-through units (`Zone.Instance`), run for each unit a step
     # could cross.
     assert calls(context, {Instance, :touch_open?, 1}) == 0
+  end
+
+  test "a step on open ground tests no walk-in portal", context do
+    # The crossing test of each walk-in portal of the zone (`Zone.PortalPads`).
+    assert calls(context, {PortalPads, :crossed?, 3}) == 0
   end
 end
