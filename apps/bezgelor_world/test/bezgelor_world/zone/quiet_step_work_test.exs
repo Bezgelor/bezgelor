@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Zone.QuietStepWorkTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorWorld.Teleporters
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PortalPads}
 
   @moduletag timeout: 600_000
@@ -151,5 +152,10 @@ defmodule BezgelorWorld.Zone.QuietStepWorkTest do
   test "a step on open ground tests no walk-in portal", context do
     # The crossing test of each walk-in portal of the zone (`Zone.PortalPads`).
     assert calls(context, {PortalPads, :crossed?, 3}) == 0
+  end
+
+  test "a step on open ground reads no Eldan Teleporter pad", context do
+    # The zone's live pads, read for the fall check and the pad check of every step (`Zone.TeleporterHooks`).
+    assert calls(context, {Teleporters, :live, 1}) == 0
   end
 end
