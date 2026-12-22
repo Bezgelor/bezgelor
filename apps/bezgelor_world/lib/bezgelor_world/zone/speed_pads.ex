@@ -94,6 +94,11 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   "Eldan Power Converters" of If It Ain't Broke, Break It (4908), which give the quest's jump boost
   (27050) and do its step 7140. Every other pad needs a mount.
 
+  **Taken by jumping through it.** The Flying Whimfibers of Out on a Whim (5183; Creature2 20791, 20870,
+  20875) give the quest's own jump boost (28651) on foot too. A `trigger` with a `height` is the column of a
+  pass-through unit (`BezgelorWorld.Zone.PassThrough`) instead of a sphere: a fiber gives its boost wherever it
+  is collected.
+
   **Only for some players.** A record's `prerequisite_id` is a Prerequisite the player must meet
   for the pad to fire. The Holorings of the race Resonance Runner (Creature2 56509, challenge 1079)
   carry the race's own, 26261: shown to a racer, they boost a racer. Each adds a stack of Spell4 63132
@@ -139,7 +144,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
-  alias BezgelorWorld.Zone.{Arrival, Creatures, Discoveries, PlayerChallenges}
+  alias BezgelorWorld.Zone.{Arrival, Creatures, Discoveries, PassThrough, PlayerChallenges}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -174,6 +179,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           path: String.t() | nil,
           prerequisite_id: non_neg_integer() | nil,
           center_height: float(),
+          height: float() | nil,
           activates: boolean(),
           call_id: non_neg_integer() | nil,
           targets_unit: boolean(),
@@ -338,6 +344,18 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
+  @doc """
+  How far above and below its centre the trigger of pad creature `creature_id` reaches when it is a column
+  (its record's `trigger.height`); nil for a sphere.
+  """
+  @spec height(non_neg_integer()) :: float() | nil
+  def height(creature_id) do
+    case trigger(creature_id, :height) do
+      height when is_number(height) and height > 0 -> height / 1
+      _ -> nil
+    end
+  end
+
   defp trigger(creature_id, key) do
     case record(creature_id) do
       %{trigger: %{} = trigger} -> Map.get(trigger, key)
@@ -410,8 +428,18 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     do: segment_distance(from, to, position) <= radius
 
   # Each pad's distance from the segment, worked out once for both rules.
-  defp measure(pads, from, to),
-    do: Enum.map(pads, &{&1, segment_distance(from, to, &1.position)})
+  defp measure(pads, from, to), do: Enum.map(pads, &{&1, pad_distance(&1, from, to)})
+
+  # A column is crossed at the distance 0; one that is not is never nearer than its radius, so that a move over
+  # or under it is a near miss at most.
+  defp pad_distance(%{height: height, radius: radius, position: position}, from, to)
+       when is_number(height) do
+    if PassThrough.crossed?(from, to, position, radius, height),
+      do: 0.0,
+      else: max(segment_distance(from, to, position), radius + 0.01)
+  end
+
+  defp pad_distance(pad, from, to), do: segment_distance(from, to, pad.position)
 
   defp within_radius(measured),
     do: for({pad, distance} <- measured, distance <= pad.radius, do: pad)
@@ -703,6 +731,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         path: Map.get(record, :path),
         prerequisite_id: Map.get(record, :prerequisite_id),
         center_height: height,
+        height: height(creature_id),
         activates: Map.get(record, :activates) == true,
         call_id: Map.get(record, :call_id),
         targets_unit: Map.get(record, :targets_unit) == true,
