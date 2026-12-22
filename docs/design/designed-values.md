@@ -11951,6 +11951,15 @@ first; everything after them is ours and gives way to any recording of the event
       Wounded Researchers of 8841): nothing would take it off again.
   Where: `scripts/squirg_attack.ex`, `zone/visibility_gates.ex` (46670), `spell/unit.ex`
   (`shown_to_caster?/2`), `BezgelorProtocol.CreatureView.worn/1`. Status: designed.
+- **The Squirg and I (8811, 8817): the Odd Squirg comes to the player for the hand-in** (2026-12-22, #2994, #2800).
+  Quest2 has no receiver location for either quest, so the client shows no marker, and the receiver (Creature2 46670)
+  stood only beside the giver. Basis: reference that it came to the player: Jabbithole's contributors saw an Odd Squirg
+  at 15 places (npcs/odd-squirg-2, archived 2017-09-16), two at the giver's and 13 spread over the Blasted Fields up to
+  600 m away, and Creature2 has a "Quest Receiver" apart from the giver and a "Companion" (46538). Designed, with no
+  recording: when the last attack counts, a receiver for that player alone stands 3 m in front of them; once they have
+  stopped more than 25 m away from it, it stands in front of them again (looked at each second); it goes with the
+  hand-in, an abandon or leaving the world. The companion that may have walked along during the attacks is not shown.
+  Where: `Scripts.OddSquirg`, test/bezgelor_world/scripts/odd_squirg_test.exs. Status: designed.
 - **Dropped and Gone requires using the Stolen Data prop** (quest 6776, report 1686). Both required objectives
   share WorldLocation2 24174, but its marker now credits only locating the XAS leader. The data-recovery objective
   (10588) names event 304, which has no row in the client event table. The captured Stolen Data prop (Creature2
