@@ -83,7 +83,7 @@ written except the report.
 | fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it. |
 | floating | The unit is more than 1.0 m above that surface. |
 | sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
-| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
+| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
 | unknown | The archive could not be read there, or the client has no map of the world. A new unknown unit counts as a finding. |

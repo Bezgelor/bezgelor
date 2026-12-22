@@ -55,9 +55,9 @@ def _position(value):
     return None
 
 
-def _unit(source, n, world, creature, pos, label=''):
+def _unit(source, n, world, creature, pos, label='', prop=None):
     return {'id': '%s#%d' % (source, n), 'source': source, 'world': world, 'creature': creature,
-            'pos': pos, 'label': label}
+            'pos': pos, 'label': label, 'prop': prop}
 
 
 def _spawns(source, rows):
@@ -65,7 +65,8 @@ def _spawns(source, rows):
     for n, s in enumerate(rows or []):
         pos = _position(s.get('position'))
         if pos and isinstance(s.get('world_id'), int):
-            out.append(_unit(source, n, s['world_id'], _creature(s.get('creature_id')), pos, s.get('label') or ''))
+            out.append(_unit(source, n, s['world_id'], _creature(s.get('creature_id')), pos, s.get('label') or '',
+                             s.get('active_prop_id')))
     return out
 
 
@@ -91,7 +92,7 @@ def _instance(source, doc):
 
 
 def collect(reader):
-    """All units the project places, from `reader` (working_tree() or at_commit(ref))."""
+    """All units the project places (`prop`: the world prop it is drawn in place of, if any), from `reader` (working_tree() or at_commit(ref))."""
     read, listing = reader
     out = []
     spawns = read(DATA + 'designed_spawns.json') or {}

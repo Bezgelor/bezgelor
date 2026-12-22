@@ -98,6 +98,8 @@ def check_world(geo, world, todo, names):
             x, _, z = u['pos']
             near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
                     & (scene.low[:, 2] <= z + R) & (scene.high[:, 2] >= z - R))
+            if u.get('prop'):  # the client draws the unit in place of this prop, so it is not inside it
+                near &= scene.ids != u['prop']
             if not near.any():
                 out.append(dict(r, verdict='unknown', why='no geometry within %.0f m' % R))
                 continue
