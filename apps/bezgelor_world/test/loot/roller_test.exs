@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Loot.RollerTest do
   # Jabbithole page lists item 14400 (Salvaged Machine Parts) at 342 of 2845 drops.
   @elderoot 36_173
   @settler_resource 14_400
+  # Z-537 "Berserker", level 6 in Fragment Zero.
+  @fragment_zero_skeech 67_519
 
   @warrior 1
   @esper 3
@@ -210,6 +212,18 @@ defmodule BezgelorWorld.Loot.RollerTest do
     # At 40: the power-40/45 grey items.
     pool = Roller.junk_pool(%{p | level: 40}, config())
     assert Enum.all?(pool, &(&1.pl >= 33 and &1.pl <= 42))
+  end
+
+  # Report 3257: three of the five items these enemies drew from (Skeech Eyeball 479 and two more) did not stack.
+  test "the skeech of Fragment Zero drop junk that stacks" do
+    pool = Roller.junk_pool(Profile.for_creature(@fragment_zero_skeech, 6), config())
+    assert pool != []
+    assert Enum.all?(pool, &String.contains?(&1.name, "Skeech"))
+
+    for item <- pool do
+      assert {:ok, %{max_stack_count: stack}} = BezgelorData.get_item(item.id)
+      assert stack == 100, "#{item.name} (#{item.id}) stacks to #{stack}"
+    end
   end
 
   test "humanoids drop humanoid trinkets; families without named junk fall back to their body type" do

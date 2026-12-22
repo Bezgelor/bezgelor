@@ -134,6 +134,9 @@ JUNK_TYPE_BODY = {
 }
 JUNK_TYPE_GENERIC = 180   # white "Tuft of Yeti Fur" style drops (and rough gems)
 JUNK_TYPE_TREASURE = 200
+# Junk with no stack that an archived retail page lists as a drop: the Rowsdower Head (Jabbithole
+# rowsdower-17, 5 of 5 kills; wild-rowsdower-17, 2 of 2).
+SINGLE_JUNK_SEEN = {15452}
 
 # Survivalist material types (Item2Type) per body type.
 MATERIAL_TYPES = {
@@ -222,6 +225,10 @@ def build_families(db, texts, items):
         if t in JUNK_TYPE_BODY or (t == JUNK_TYPE_GENERIC and i['itemQualityId'] <= 2) or t == JUNK_TYPE_TREASURE:
             name = clean_name(T(i['localizedTextIdName']))
             if not name or 'deprecat' in name.lower() or name.startswith('['):
+                continue
+            # Every kill rolls junk: an item the client gives no stack takes a bag slot a piece
+            # (docs/design/designed-values.md, "Junk stacks").
+            if i['maxStackCount'] <= 1 and i['ID'] not in SINGLE_JUNK_SEEN:
                 continue
             # The item id, not its name: the client's text stays in the client
             # (BezgelorData.Names resolves it at load). `_name` groups and filters
