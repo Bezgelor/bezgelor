@@ -11953,13 +11953,17 @@ first; everything after them is ours and gives way to any recording of the event
   (`shown_to_caster?/2`), `BezgelorProtocol.CreatureView.worn/1`. Status: designed.
 - **The Squirg and I (8811, 8817): the Odd Squirg comes to the player for the hand-in** (2026-12-22, #2994, #2800).
   Quest2 has no receiver location for either quest, so the client shows no marker, and the receiver (Creature2 46670)
-  stood only beside the giver. Basis: reference that it came to the player: Jabbithole's contributors saw an Odd Squirg
-  at 15 places (npcs/odd-squirg-2, archived 2017-09-16), two at the giver's and 13 spread over the Blasted Fields up to
-  600 m away, and Creature2 has a "Quest Receiver" apart from the giver and a "Companion" (46538). Designed, with no
-  recording: when the last attack counts, a receiver for that player alone stands 3 m in front of them; once they have
-  stopped more than 25 m away from it, it stands in front of them again (looked at each second); it goes with the
-  hand-in, an abandon or leaving the world. The companion that may have walked along during the attacks is not shown.
-  Where: `Scripts.OddSquirg`, test/bezgelor_world/scripts/odd_squirg_test.exs. Status: designed.
+  stood only beside the giver. That it came to the player is derived: Creature2 has a "Quest Receiver" apart from the
+  giver and a "Companion" (46538), and Jabbithole's page of the Odd Squirg (npcs/odd-squirg-2, archived 2017-09-16) has
+  97 pins, two at the giver's and 95 elsewhere, up to 612 m away. The page lists the quests under "starts" and
+  "completes", so it puts units of one name together, and the pins may be the Companion's. Designed, with no recording:
+  when the last attack counts, a receiver for that player alone stands 3 m in front of them, or where they stand
+  themselves when the ground there is more than 1.5 m higher or lower than they are or is not known (among the captured
+  spawns of Whitevale that stand on the ground, 2.5% have such a step 3 m to one side); once they have stopped more than
+  25 m away from it, it stands by them again (looked at each second). It goes with the hand-in, an abandon, or leaving
+  Whitevale (WorldZone 137 and the zones in it) or the world, and is there again on the return; a spot the map gives no
+  zone for counts as Whitevale, so nobody loses it to a gap. The companion that may have walked along during the attacks
+  is not shown. Where: `Scripts.OddSquirg`, test/bezgelor_world/scripts/odd_squirg_test.exs. Status: designed.
 - **Dropped and Gone requires using the Stolen Data prop** (quest 6776, report 1686). Both required objectives
   share WorldLocation2 24174, but its marker now credits only locating the XAS leader. The data-recovery objective
   (10588) names event 304, which has no row in the client event table. The captured Stolen Data prop (Creature2

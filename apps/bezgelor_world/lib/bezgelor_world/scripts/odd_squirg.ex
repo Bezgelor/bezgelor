@@ -4,31 +4,38 @@ defmodule BezgelorWorld.Scripts.OddSquirg do
   the Odd Squirg comes to the player, who hands the quest in to it where they stand.
 
   The step says "Communicate with the Odd Squirg" and Quest2 has no receiver location for either quest, so
-  the client draws no marker and no arrow. What says that the receiver comes to the player:
+  the client draws no marker and no arrow. That the receiver came to the player is derived, from:
 
     * Creature2 has three Odd Squirgs: the giver 46520, a "Companion" 46538 and the "Quest Receiver" 46670,
       which has no visibility prerequisite and greets with "Together we will do great things".
-    * Jabbithole's contributors saw an Odd Squirg at 15 places. Two are the giver's (3996, 379); the other 13
-      lie up to 600 m from it, all over the Blasted Fields, where the attacks are made
-      (npcs/odd-squirg-2, archived 2017-09-16).
+    * Jabbithole's page of the Odd Squirg (npcs/odd-squirg-2, archived 2017-09-16) has 97 pins: two at the
+      giver's (3996, 379), 95 elsewhere, up to 612 m from it. The page lists the quests under both "starts" and
+      "completes", so it puts the units of that name together, and the pins may be the Companion's.
 
   Each player with the quest achieved has a receiver of their own (`only_for`), `beside/0` m in front of them
-  and turned to them. It waits there; when the player is more than `leash/0` m away from it and has
-  stopped, it stands in front of them again. It goes when the quest is handed in or abandoned and when
-  the player leaves the world, and is there again when they come back. The receiver beside the giver
+  and turned to them, or at their own spot where the ground in front is not level with them (`stand/2`). It
+  waits there; when the player is more than `leash/0` m away from it and has stopped, it stands by them
+  again. It goes when the quest is handed in or abandoned and when the player leaves Whitevale or the world,
+  and is there again when they come back. The receiver beside the giver
   (`designed_spawns.json`) stays. Designed: docs/design/designed-values.md, Quests.
   """
   use BezgelorWorld.Script, map: 51
 
+  alias BezgelorData.{Terrain, ZoneMap}
+  alias BezgelorProtocol.WorldZone
   alias BezgelorWorld.Script.Context
 
   @quests [8811, 8817]
   @receiver 46_670
   @achieved 2
+  # The WorldZone the quest and its attacks are in.
+  @whitevale 137
 
   @beside_m 3.0
   @leash_m 25.0
   @tick_ms 1_000
+  # The ground in front may be this much higher or lower than the player (metres).
+  @step_m 1.5
   # Less than this between two looks: the player has stopped.
   @still_m 1.0
 
@@ -68,9 +75,16 @@ defmodule BezgelorWorld.Scripts.OddSquirg do
       state = Map.put(state(ctx), guid, at)
       look = {:timer, {:look, guid}, @tick_ms}
 
-      if player.alive? and Context.distance(at, last) < @still_m and left_behind?(ctx, guid, at),
-        do: {despawn(ctx, guid) ++ stand(player) ++ [look], state},
-        else: {[look], state}
+      cond do
+        not whitevale?(ctx, at) ->
+          {despawn(ctx, guid) ++ [look], state}
+
+        player.alive? and Context.distance(at, last) < @still_m and left_behind?(ctx, guid, at) ->
+          {despawn(ctx, guid) ++ stand(player, ctx) ++ [look], state}
+
+        true ->
+          {[look], state}
+      end
     else
       _ -> :ok
     end
@@ -88,8 +102,8 @@ defmodule BezgelorWorld.Scripts.OddSquirg do
     if Map.has_key?(state(ctx), guid),
       do: :ok,
       else:
-        {stand(player) ++ [{:timer, {:look, guid}, @tick_ms}],
-         Map.put(state(ctx), guid, player.position)}
+        {if(whitevale?(ctx, player.position), do: stand(player, ctx), else: []) ++
+           [{:timer, {:look, guid}, @tick_ms}], Map.put(state(ctx), guid, player.position)}
   end
 
   defp go(guid, ctx) do
@@ -98,9 +112,21 @@ defmodule BezgelorWorld.Scripts.OddSquirg do
       else: :ok
   end
 
-  # In front of the player, turned to them.
-  defp stand(%{guid: guid, position: {x, y, z}, rotation: {yaw, _, _}}) do
-    at = {x - :math.sin(yaw) * @beside_m, y, z - :math.cos(yaw) * @beside_m}
+  # Whether the spot is in Whitevale. A spot the map gives no zone for counts as in it: a player must not lose
+  # the squirg to a gap in the map, or on a server without the zone files.
+  defp whitevale?(ctx, at) do
+    case ZoneMap.zone_at(ctx.world_id, at) do
+      {:ok, zone} -> @whitevale in [zone | WorldZone.ancestors(zone)]
+      _ -> true
+    end
+  end
+
+  # In front of the player, turned to them. At a cliff or a slope, on a bridge or a floor above the ground, or
+  # where the ground is not known, it stands where the player does, a spot they are sure to reach.
+  defp stand(%{guid: guid, position: {x, y, z} = here, rotation: {yaw, _, _}}, ctx) do
+    {ax, az} = {x - :math.sin(yaw) * @beside_m, z - :math.cos(yaw) * @beside_m}
+    ground = Terrain.height_at(ctx.world_id, ax, az)
+    at = if ground != nil and abs(ground - y) <= @step_m, do: {ax, ground, az}, else: here
 
     [
       {:spawn, @receiver, at, tag: {:squirg, guid}, only_for: guid, yaw: yaw + :math.pi()},
