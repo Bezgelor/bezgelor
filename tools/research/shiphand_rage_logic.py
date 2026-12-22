@@ -71,9 +71,9 @@ ARRIVAL = 24962
 JH_BASIS = 'Jabbithole sightings of the normal mission (archived data, 2014-2017)'
 SPOT_BASIS = 'a spot of the ' + JH_BASIS + ', gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess'
 # Axiom's Log (DatacubeVolume 16, seven entries, seven sightings): (phase, place). Which place holds which entry is a guess: in the order a
-# group passes them.
+# group passes them. (The sightings are whole metres; the log at -312 stands half a metre on, on its ledge: at z -74 the floor is 3.6 m under it.)
 LOGS = [(1, (-100, -688, 142)), (1, (364, -731, -82)), (2, (-34, -817, -32)), (2, (-60, -815, -171)), (2, (35, -807, 132)),
-        (3, (-312, -834, -74)), (3, (-201, -836, -73))]
+        (3, (-312, -834.09, -74.5)), (3, (-201, -836, -73))]
 
 
 def facing(frm, to):
