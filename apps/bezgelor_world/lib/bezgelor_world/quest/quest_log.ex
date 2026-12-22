@@ -1182,7 +1182,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   Take objective `index` of quest `quest_id` back to 0 while the quest is Accepted, and forget the units used for it,
   so they can be used again: a script's step that a failed public event undoes (Exo-Lab 14's Avatar Control Panel,
-  whose use starts "Security Avatar Shutdown"). Nothing changes for an achieved or absent quest, or a step at 0.
+  whose use starts "Security Avatar Shutdown"), or the get-on step of a vehicle its pilot has left
+  (`BezgelorWorld.Zone.PlayerQuests.ride_steps/1`). Nothing changes for an achieved or absent quest, or a step at 0.
+  The client clears its own mark of a finished step on an update below the count (WildStar64 0x6115a0).
   """
   @spec objective_reset(t(), non_neg_integer(), non_neg_integer()) :: {:ok, t(), [event()]}
   def objective_reset(%__MODULE__{quests: quests} = log, quest_id, index) do

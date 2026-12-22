@@ -18302,6 +18302,16 @@ stated.
   (`Zone.QuestCommands`). The huts (script units 17333, objective 6540) are hit by the ground-aimed Rocket
   Barrage and are never picked or targeted, so they need the bike taken at step 0. Status: derived from the
   client code, needs a client check (the bike offered at step 0).
+- **Getting off a quest vehicle opens its get-on step** (2026-12-22, GitHub #2418). A pilot who left the Mark IX
+  Rocket Bike could not take it again, for the reason of the entry above: the client offers the bike only while
+  "Get on the bike" (6492) is open. When a player gets off, or comes into a zone without the vehicle, the server
+  puts that step back to 0 while the quest is unfinished; the Murgh and the huts done so far stay done, and
+  mounting does the step again. The client takes a lower count: its update of a step (WildStar64 0x5fb830,
+  0x6115a0) clears the step's done bit when the count is below the one wanted. The rule reaches a step that
+  is done by using a unit whose activate spell has a SummonVehicle row and whose Creature2 row names the quest
+  and that very step (`questAnimStateId`, `questAnimObjectiveIndex`): of the placed units the bike alone. Retail's
+  behaviour was not captured. No switch. Where: `zone/player_quests.ex` `ride_steps/1`, `quest/quest_log.ex`
+  `objective_reset/3`. Status: designed; the client's part is read from its code and needs a client check.
 - **Ground-targeted telegraphs** (2026-12-12). The client files a spell's TelegraphDamage rows by
   targetTypeFlags (WildStar64.exe 1.7.8.16042, index at 0x14056259e: 0x1 group 0, 0x2 group 1, 0x4
   group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630: group 0 on the
