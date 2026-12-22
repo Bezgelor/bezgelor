@@ -3065,8 +3065,12 @@ defmodule BezgelorWorld.Spell.Caster do
           is_map_key(aura, :cc_state) or is_map_key(aura, :disguise),
           do: {ms, target}
 
+    # A script's `finish_ms` waits for no aura: the burst of a pressure valve (36182) has one without an end, which
+    # the script's next cast takes away in the very moment the burst is to end.
     aura_targets =
-      Enum.uniq(for({:apply_aura, target, _aura} <- effect_actions, do: target) ++ Enum.map(late_auras, &elem(&1, 1)))
+      if script_finish(cast),
+        do: [],
+        else: Enum.uniq(for({:apply_aura, target, _aura} <- effect_actions, do: target) ++ Enum.map(late_auras, &elem(&1, 1)))
 
     impact_results =
       Enum.sum(
