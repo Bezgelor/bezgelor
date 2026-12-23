@@ -139,6 +139,25 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     assert eventually(fn -> progress(id).completed end, 3_000)
   end
 
+  test "a dig counts anywhere in the clue's circle, and not outside it", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {2, dig} = List.keyfind(Explorer.clues(PathData.mission(@hunt)), 2, 0)
+    {:ok, place} = Store.get(:world_locations, dig.worldLocation2IdMiniMap)
+    assert place.radius == 60.0
+    {x, y, z} = {place.position0, place.position1, place.position2}
+
+    Instance.player_moved(zone, guid, {x + 90.0, y, z}, nil)
+    Instance.path_mission(zone, guid, {:search, dig.id})
+    _ = Instance.info(zone)
+    refute solved?(id, 2)
+
+    # 45 units from the centre: the client shows the button, the marker's middle is out of sight.
+    Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
+    Instance.path_mission(zone, guid, {:search, dig.id})
+    assert eventually(fn -> solved?(id, 2) end, 3_000)
+  end
+
   test "a hunt that was not started gets no clues on entry and counts nothing", %{
     id: id,
     zone: zone

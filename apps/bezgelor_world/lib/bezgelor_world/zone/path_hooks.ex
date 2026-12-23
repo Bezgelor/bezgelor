@@ -1546,23 +1546,24 @@ defmodule BezgelorWorld.Zone.PathHooks do
     effect.(state, {:path_mission, guid, row.id, {:bit, index}})
   end
 
-  @doc "ClientCastPathExplorerSearching: digging for a clue where the player stands."
+  @doc """
+  ClientCastPathExplorerSearching: digging for a clue where the player stands. The client names the clue; one dig solves
+  one open clue. A dig anywhere else stays without an answer: the client offers none there and has no line for it.
+  """
   def search(state, guid, clue_id, effect) do
     with %{} = info <- state.player_info[guid],
-         %Entity{position: pos} <- state.entities[guid] do
-      Enum.reduce(PlayerPaths.open_missions(info, [Explorer.hunt_type()]), state, fn {row,
-                                                                                      progress},
-                                                                                     state ->
-        case Enum.find(Explorer.clues(row), fn {i, clue} ->
-               not Missions.bit?(progress, i) and Explorer.clue_kind(clue) == :dig and
-                 clue_id in [0, clue.id] and
-                 match?(%{}, Explorer.dig_site(clue)) and
-                 Explorer.at_dig?(Explorer.dig_site(clue), pos)
-             end) do
-          {index, clue} -> solve_clue(state, guid, info, row, index, clue, effect)
-          nil -> state
-        end
-      end)
+         %Entity{position: pos} <- state.entities[guid],
+         [{row, index, clue} | _] <-
+           for({row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+             {index, clue} <- Explorer.clues(row),
+             clue_id in [0, clue.id],
+             Explorer.clue_kind(clue) == :dig,
+             not Missions.bit?(progress, index),
+             %{} = site <- [Explorer.dig_site(clue)],
+             Explorer.at_dig?(site, pos),
+             do: {row, index, clue}
+           ) do
+      solve_clue(state, guid, info, row, index, clue, effect)
     else
       _ -> state
     end

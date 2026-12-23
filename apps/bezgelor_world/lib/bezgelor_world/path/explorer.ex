@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Path.Explorer do
     * a scavenger hunt starts when its start creature is activated and stays
       started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a
-      CreatureDrop clue by killing one, a Dig clue by searching within its
-      radius (at least #{20}) of its place;
+      CreatureDrop clue by killing one, a Dig clue by searching inside its
+      place's circle, where the client offers the search (`at_dig?/2`);
     * a power map counts each ClientPathExplorerPowerMapProgress;
     * a door completes when one of its targets is activated or killed, or its
       surface entrance is activated.
@@ -50,7 +50,6 @@ defmodule BezgelorWorld.Path.Explorer do
   @slack 10.0
   @vertical 25.0
   @subzone_share 0.75
-  @dig_radius 20.0
 
   def node_types, do: [@area, @vista, @scout]
   def hunt_type, do: @hunt
@@ -180,13 +179,16 @@ defmodule BezgelorWorld.Path.Explorer do
   def clue_kind(%{explorerScavengerClueTypeEnum: 2}), do: :dig
   def clue_kind(_), do: :activate
 
-  @doc "The place of a Dig clue `%{position, radius}` (its minimap location), or nil."
+  @doc """
+  The place of a Dig clue `%{position, radius}`, or nil: its minimap location and that location's own radius, or the
+  clue's activeRadius where that is larger (one clue, 67).
+  """
   def dig_site(clue) do
     case Store.get(:world_locations, Map.get(clue, :worldLocation2IdMiniMap, 0)) do
       {:ok, wl} ->
         %{
           position: {wl.position0, wl.position1, wl.position2},
-          radius: max(Map.get(clue, :activeRadius, 0) / 1, @dig_radius)
+          radius: max(wl.radius, Map.get(clue, :activeRadius, 0)) / 1
         }
 
       _ ->
@@ -194,9 +196,15 @@ defmodule BezgelorWorld.Path.Explorer do
     end
   end
 
-  @doc "Is `position` at a dig site?"
-  def at_dig?(%{position: {nx, ny, nz}, radius: r}, {x, y, z}),
-    do: (x - nx) * (x - nx) + (z - nz) * (z - nz) <= r * r and abs(y - ny) <= r + @vertical
+  @doc """
+  Is `position` at a dig site? The client shows the dig button (PathExplorerMissions.lua, a clue's ratio above 0) inside
+  the location's radius, measured in three dimensions (GetExplorerClueRatio, WildStar64.exe `0x140571c60`: 1 - distance /
+  radius). The same here, with the slack of the other Explorer places for a player who is moving.
+  """
+  def at_dig?(%{position: {nx, ny, nz}, radius: r}, {x, y, z}) do
+    {dx, dy, dz} = {x - nx, y - ny, z - nz}
+    dx * dx + dy * dy + dz * dz <= (r + @slack) * (r + @slack)
+  end
 
   # -- Doors ----------------------------------------------------------------------------
 

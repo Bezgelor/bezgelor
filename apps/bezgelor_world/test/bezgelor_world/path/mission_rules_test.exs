@@ -358,6 +358,29 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
                Explorer.clue_kind(clue) in [:activate, :kill, :dig]
              end)
     end
+
+    # The client shows the dig button within the place's own radius, in three dimensions (WildStar64.exe 0x140571c60).
+    test "a dig counts wherever the client offers the button" do
+      sites =
+        for m <- BezgelorData.Store.list(:path_missions),
+            m.pathMissionTypeEnum == Explorer.hunt_type(),
+            {_, clue} <- Explorer.clues(m),
+            Explorer.clue_kind(clue) == :dig,
+            {:ok, wl} <- [BezgelorData.Store.get(:world_locations, clue.worldLocation2IdMiniMap)],
+            do: {clue.id, Explorer.dig_site(clue), {wl.position0, wl.position1, wl.position2}, wl.radius}
+
+      assert length(sites) > 60
+
+      for {id, site, {x, y, z}, r} <- sites do
+        assert Explorer.at_dig?(site, {x + 0.98 * r, y, z}), "clue #{id}, #{r} units: beside the edge"
+        assert Explorer.at_dig?(site, {x, y + 0.98 * r, z}), "clue #{id}, #{r} units: above"
+        assert Explorer.at_dig?(site, {x, y, z - 0.98 * r}), "clue #{id}, #{r} units: beside the edge"
+
+        out = site.radius + 11
+        refute Explorer.at_dig?(site, {x + out, y, z}), "clue #{id}: outside"
+        refute Explorer.at_dig?(site, {x, y - out, z}), "clue #{id}: far below"
+      end
+    end
   end
 
   describe "Scientist" do
