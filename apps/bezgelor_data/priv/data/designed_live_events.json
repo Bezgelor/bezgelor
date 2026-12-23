@@ -30,6 +30,24 @@
     9829,
     9830
    ]
+  },
+  {
+   "id": "zprix",
+   "name": "The Hoverboard zPrix Invitational",
+   "live_event_id": 52,
+   "public_event_ids": [
+    822
+   ],
+   "world_ids": [],
+   "vendor_tags": [],
+   "store_tags": [],
+   "provenance": "derived",
+   "basis": "LiveEvent 52 and PublicEvent 822 (type 16, LiveEvent; it runs as long as this event is on, public_event_definitions.json). quest_ids are its three dailies, each behind Prerequisite 39049 (type 117, in public event 822): Celestial River Rush, Savannah Speedway and Whitevale Wipeout. No world of its own: the tracks are in Celestion, Deradune and Whitevale. Dates: designed_event_calendar.json.",
+   "quest_ids": [
+    10115,
+    10116,
+    10117
+   ]
   }
  ]
 }

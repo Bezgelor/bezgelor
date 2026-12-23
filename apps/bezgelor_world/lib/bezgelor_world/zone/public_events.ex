@@ -97,7 +97,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # -- starting and stopping -------------------------------------------------------------
 
   @doc """
-  Start event `id` (`by`: :proximity, :timer, :zone, :script, :gm, :portal):
+  Start event `id` (`by`: :proximity, :timer, :zone, :live_event, :script, :gm, :portal):
   `{state, :ok | {:error, reason}}`. An event the client tables don't have
   only starts from a script (a stand-in template).
 
@@ -206,14 +206,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   @doc "A script's `{:public_event, op, ...}` action (`BezgelorWorld.Script.Actions`)."
-  def script_op(state, :start, id, :stays, effect) do
-    state = elem(start(state, id, :script, effect), 0)
-    pe = get(state)
-
-    if Map.has_key?(pe.events, id),
-      do: put(state, %{pe | meta: Map.update!(pe.meta, id, &Map.put(&1, :stays, true))}),
-      else: state
-  end
+  def script_op(state, :start, id, :stays, effect), do: start_to_stay(state, id, :script, effect)
 
   def script_op(state, :start, id, _arg, effect), do: elem(start(state, id, :script, effect), 0)
 
@@ -300,6 +293,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     state
   end
 
+  # An event started to stay has no idle time (`idle_check/4`).
+  defp start_to_stay(state, id, by, effect) do
+    state = elem(start(state, id, by, effect), 0)
+    pe = get(state)
+
+    if Map.has_key?(pe.events, id),
+      do: put(state, %{pe | meta: Map.update!(pe.meta, id, &Map.put(&1, :stays, true))}),
+      else: state
+  end
+
   @doc "GM and portal: advance an objective (activating it first if inactive)."
   def advance(state, id, objective_id, amount, effect) do
     if get(state).events[id],
@@ -336,10 +339,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   @doc """
   Once a second: start proximity, zone and timer events whose time has come,
   update every event's members, tick its objectives and vote, and end events
-  nobody has been in for their idle time.
+  nobody has been in for their idle time. A holiday's own event (start kind
+  `:live_event`) ends as soon as its live event is off.
   """
   def tick(state, effect) do
     now = now()
+    state = end_closed_live_events(state, effect)
 
     state =
       Enum.reduce(Map.values(get(state).definitions), state, &maybe_start(&2, &1, now, effect))
@@ -350,6 +355,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       |> update_members(id, effect)
       |> tick_event(id, now, effect)
     end)
+  end
+
+  defp end_closed_live_events(state, effect) do
+    for {id, %{definition: %{start: %{kind: :live_event}} = d}} <- get(state).events,
+        not live_event_on?(d),
+        reduce: state do
+      state -> state |> stop(id, :reset, effect) |> elem(0)
+    end
   end
 
   defp maybe_start(state, %{id: id} = d, now, effect) do
@@ -461,6 +474,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: state
   end
 
+  # (it stays: nobody leaves a holiday, and an empty zone's must be running when the next player comes)
+  defp start_if_due(state, %{start: %{kind: :live_event}, live_event: _} = d, _now, effect),
+    do: start_to_stay(state, d.id, :live_event, effect)
+
   defp start_if_due(state, _d, _now, _effect), do: state
 
   defp static_units_alive?(state, d, anchor, radius) do
@@ -529,7 +546,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events).
   defp enter_zones(definition), do: Map.get(definition, :enter_zones, %{})
 
-  # An event whose script keeps it (`{:public_event, :start, id, :stays}`: a world boss's) has no idle time.
+  # An event whose script keeps it (`{:public_event, :start, id, :stays}`: a world boss's) has no idle time, nor
+  # has a holiday's own event (`:live_event`).
   defp idle_check(state, id, now, effect) do
     pe = get(state)
 

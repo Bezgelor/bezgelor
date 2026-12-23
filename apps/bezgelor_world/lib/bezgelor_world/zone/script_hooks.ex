@@ -194,6 +194,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     put(state, Scripts.enable_all(scripts(state)))
   end
 
+  @doc """
+  A live event went on or off while the zone runs (`BezgelorWorld.Zone.LiveEventHooks.sync/1`): the scripts
+  of the units it put up (`added`) load, and those of the units it took down (`removed`) unload.
+  """
+  @spec units_changed(map(), [non_neg_integer()], [non_neg_integer()], function()) :: map()
+  def units_changed(state, added, removed, effect) do
+    state =
+      for guid <- removed, key <- Scripts.creature_keys(scripts(state), guid), reduce: state do
+        state -> unload(state, key, effect)
+      end
+
+    creature_ids = Scripts.bound_ids(scripts(state), :creature)
+
+    for guid <- added,
+        %{entity: %{creature_id: id}} <- [state.zone_creatures.creatures[guid]],
+        MapSet.member?(creature_ids, id),
+        reduce: state do
+      state -> attach_creature(state, guid, id, effect)
+    end
+  end
+
   # -- players -----------------------------------------------------------------------
 
   @doc "A player entered the zone (`login?`: not a teleport): map on_add_to_map, player on_login."

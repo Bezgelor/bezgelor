@@ -19382,7 +19382,8 @@ Convention in `docs/design/provenance.md`; report `docs/community/wildstar-delta
   its apex (Lifty's 75869 casts 88619), whose ForcedMove (kind 11, arc height N) is listed in ServerSpellGo for the
   rider's client to perform; the server moves nothing. The trigger is 4 m round the spawn point, the half width of the
   single ramp (`PRP_Racing_JumpPad_002.m3`, 3.16 m by its header bounds, times modelScale 1.25); the edges of the
-  double and triple ramps are outside it. The Knock to Target jumps of quests 10115 to 10117 are not built. Where:
+  double and triple ramps are outside it. The Knock to Target jumps of quests 10115 to 10117 are a script's ("The
+  Hoverboard zPrix Invitational"). Where:
   `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`.
   Status: derived (pairs, arc height, trigger), designed (the crossing), not checked in a client.
 
@@ -21428,3 +21429,37 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
 - **Known limit.** A player who is dead when the event starts and wakes in place sees the sky at the next zone change
   or login.
 - Code: `BezgelorWorld.Zone.LiveEventAuras`. Tests: `test/live_events/winterfest_skies_test.exs`.
+
+## The Hoverboard zPrix Invitational (2026-12-23)
+
+LiveEvent 52 with the dailies 10115 (Celestion), 10116 (Deradune) and 10117 (Whitevale). Overview:
+[live-events](live-events.md).
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Dates | 21 to 25 October, every year, from midnight Pacific | `guess` | Retail's first run: five days from 21 October 2015. Its second was 7 to 11 October 2016. Repeating the first is our choice |
+| Where public event 822 runs | in worlds 22 and 51, for everyone in them, while the live event is on; its objective never moves and it pays nothing | `guess` | Its row names no world and no unit; the quests' Prerequisite 39049 needs a member of it, and the tracks are in these two worlds |
+| What does a step | the unit named for the quest and the step ("HA15 - Q10116 - Checkpoint 1 - Deradune"), in the order of the quest | `derived` | The steps are type 5 (script) and the units carry their names; "ride through the four checkpoints in order" is the quests' own text |
+| A hoverboard is needed | any mount the client counts as one (UnitVehicle type 4); other mounts and walkers get nothing | `derived` | Every step's text says "on a hoverboard" |
+| The countdown | 3, 2, 1 and GO!, a second apart; the first step is done at GO, for a rider within 20 m | `guess` | The words are the client's (StoryPanel 2508 to 2510, text 705365); the pace and what happens to a rider who leaves are ours |
+| Starting line's reach | 10 m | `derived` | The radius of its marker, WorldLocation2 50703 |
+| A checkpoint's reach | 15 m round the unit | `guess` | The units hang 4 to 12 m over the ground; the ring's own size was not read from its effect |
+| Finish line's reach | 21 m | `derived` | The radius of its marker, WorldLocation2 50704 |
+| No time limit, no best time | none | `derived` | The quests have no time and no table holds one |
+| Holorings (71985 and its kin) | a rider within 12.8 m of the middle gets the next tier: x1.25, 1.56, 1.95, 2.44, 3.06 for 8.8 s | tiers `derived`, reach `guess` | Spell4 83136 and its five tiers; the reach is the hole of the drawn ring (12.7 m). Deradune's rings stand all year and so boost all year |
+| Rings of Celestion and Whitevale | one about every 90 m along the ride between two markers, 0.5 m over the ground | `guess` | Deradune's captured track has one per 88 m, most of them within a metre of the ground. The way is the shortest rideable one over the client's terrain and props |
+| Boost platforms (72039) | every third place on even ground, turned the way of the ride | `guess` | Deradune's captured track has 17 to its 46 rings |
+| Checkpoint arrows (72050) | in each ring, at its facing | `guess` | As captured in Deradune |
+| Whitevale's two jumps | pads (71910) at (4215, 648) and (4024, 608), throwing a rider to targets 72057 at (4230, 604) and 72058 at (3934, 666) | places and pad `guess`, flight `derived` | Checkpoint 2 is on a summit no ride from checkpoint 1 reaches. The client has both targets and their jumps (Spell4 83003: 1.5 s, 15 m arc; 83004: 2 s, 20 m arc) and no places. The pad is the one captured for the third jump of this kind, in Deradune |
+| A pad's target | the nearest target above the pad | `guess` | No row joins the two; the captured pad of Falkren Dam and its target 71911 (Spell4 82857: 3 s, 10 m arc) fit it |
+| How a jump moves the rider | the server flies the hoverboard with its rider along the arc | designed | The spell's ForcedMove kind 9 (to a unit) has not been seen in a client; the server's flight is the one other launchers use |
+| Teleport Panels (72179) in Celestion and Whitevale | beside the finish line's Doc | `guess` | Where Deradune's was captured |
+
+- **Rings in the air.** The start, checkpoint and finish units hang 2 to 12 m over the ground, at the client's own markers;
+  `tools/placement_check/baseline.json` lists them as known.
+- **Status.** Not checked in a client.
+- **Not built.** Celestion's mega jumps (Spell4 82883 to 82885, 82908 to 82910) and the return to the last checkpoint:
+  no data gives the places. Dealer Dex (74814) stands at his captured places without goods: none are in the client rows or in a
+  capture.
+- Code: `BezgelorWorld.Scripts.HoverboardRace`, `PublicEvent.Definitions` (start kind `live_event`),
+  `Zone.ScriptHooks.units_changed/4`. Tests: `test/live_events/zprix_test.exs`, `zprix_quests_test.exs`.

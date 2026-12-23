@@ -15,7 +15,7 @@ asks it.
 | GM override | `/c holiday <id> on`, `off` or `auto` (permission `events.manage`) | until the server restarts |
 
 A change applies at once. The open worlds put up or take down the event's units and plugs; players are sent
-ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
+ServerPublicEventTriggerUiUpdates (also at login); the units' scripts and speed pads come and go with them; the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
 
 ## The calendar
@@ -34,6 +34,7 @@ ends within a minute of its time, with no restart.
 | Event | Dates | |
 |---|---|---|
 | Winterfest | 16 December to 1 January, every year, midnight Pacific (UTC-8) | a chosen date: the 2015 retail run |
+| The Hoverboard zPrix Invitational | 21 to 25 October, every year, midnight Pacific in summer (UTC-7) | a chosen date: the 2015 retail run |
 
 An event is on when the calendar or the configuration has it, unless a GM override says otherwise. The client holds no
 retail calendar, so every date is chosen.
@@ -334,6 +335,34 @@ held amount (a surplus past the objective's count is lost), that the hold is not
 logout, and that a pickup sends the members nothing (it moves no count) are our readings; they,
 with their bases, are in `docs/design/designed-values.md` under Public events. The
 registry's rows are `public_event_objectives.json` `values[2]`, `values[22]` and `values[28]`.
+
+## The Hoverboard zPrix Invitational
+
+| | |
+|---|---|
+| Id | `zprix` (`LIVE_EVENTS=zprix`, `/c holiday zprix on`) |
+| Client rows | LiveEvent 52, PublicEvent 822 (type 16, no world of its own) |
+| Quests | three dailies from level 10 for both factions: Celestial River Rush (10115, Celestion), Savannah Speedway (10116, Deradune) and Whitevale Wipeout (10117) |
+| Giver and receiver | Doc (Creature2 71683) at the start and the finish of each track, in Illium and in Thayd |
+| Scripts | `scripts/hoverboard_race.ex` |
+
+Each quest asks for a member of public event 822 (Prerequisite 39049, type 117), and so does the client before it
+offers one. The event therefore runs, as a public event of start kind `live_event`, in the two worlds the tracks are
+in for as long as the live event is on, and everyone there is a member.
+
+A run: ride a hoverboard to the starting line, wait for the count (3, 2, 1, GO!), ride through the four checkpoints in
+order and over the finish line, and hand the quest in to Doc there. There is no time limit. The holorings and the
+boost platforms on the way speed the hoverboard up.
+
+Savannah Speedway stands in the captured world data, complete, and so it stands all year; its quest is offered only while the
+event is on. The other two tracks, and Doc in Thayd, stand only while it is on (`designed_live_event_spawns.json`,
+`events.zprix`). Their start, checkpoints, finish and givers are at the client's own markers; the rings, boosts, jumps
+and Teleport Panels between them are placed by us ([designed-values](designed-values.md), "The Hoverboard zPrix
+Invitational").
+
+Not built: Celestion's mega jumps over the canyons and Deradune's return jumps (the places they throw a rider to are not
+in the client data), the spell that sends a rider back to the last checkpoint, and Dealer Dex's shop (74814: no capture
+and no client row holds his goods).
 
 ## Not Winterfest
 

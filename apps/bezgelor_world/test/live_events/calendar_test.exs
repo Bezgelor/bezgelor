@@ -32,7 +32,7 @@ defmodule BezgelorWorld.LiveEvents.CalendarTest do
     time
   end
 
-  defp winterfest, do: Cal.rules()
+  defp winterfest, do: Enum.filter(Cal.rules(), &(&1.event == "winterfest"))
 
   test "the shipped calendar opens Winterfest from 16 December to 1 January, Pacific time, every year" do
     assert [%{event: "winterfest", yearly: true}] = winterfest()
