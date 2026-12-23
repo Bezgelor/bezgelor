@@ -4133,7 +4133,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   between loses that payment rather than paying twice. Without RewardRotationModifier and RewardRotationItem
   nothing is offered. Basis: rotations, durations and amounts reported by a contributor from retail captures, not
   published or checked. Where: `Rewards.Rotations`. Status: reference (on the contributor's account) and designed;
-  not tried in a client.
+  not tried in a client. The hour of the day's turn is the quests' daily reset, 10:00 UTC, which comes from
+  NexusForever (`GlobalQuestManager.CalculateResetTimes`) and has no source there; a player's guide of December 2017
+  resets the essences at 00:00 UTC. Which of the two is right is open.
 
 - **The rotating quests of the day are drawn from a hash of the quest day** (`ServerQuestInit` DailyRandomSeed,
   `:erlang.phash2` of the day number over 32 bits; a day turns at 10:00 UTC). The client draws by itself which quests
