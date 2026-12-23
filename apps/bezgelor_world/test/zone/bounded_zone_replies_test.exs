@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.CreatureView
+  alias BezgelorProtocol.Packets.World.ServerSpellStart
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
 
@@ -131,7 +132,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         patrolling,
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0}),
-        Map.put(creature, :held_casts, [{:server_spell_start, <<1, 2, 3>>}])
+        Map.put(creature, :held_casts, [{:server_spell_start, %ServerSpellStart{caster_id: 1}}])
       ]
 
       for variant <- variants do
