@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   An Eldan Security Beam is not set off by the player: it holds its spell on (`hold_ms`) for as long as anyone has it
   in view, so its circle is there to be seen before it hits, and the spell takes whoever is in the circle. That is
   what its own spell says (Spell4 35997 "Eldan Security Beam - Base": no end, every 250 ms Spell4 35998 at whoever is
-  in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282).
+  in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282). Celestion's beam goes off once a second
+  instead (designed): its hit takes 15 % of the maximum health, and it went off at most that often before.
 
   Another hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
@@ -60,7 +61,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 83_281, reach: 2.0, hold_ms: 250},
-    33_874 => %{spell: 35_997, reach: 2.0, hold_ms: 250},
+    33_874 => %{spell: 35_997, reach: 2.0, hold_ms: 1_000},
     # Snap Trap (Celestion): the cast takes the trap away after 7 s. It springs at the size its model
     # has (Creature2ModelInfo hitRadius 1.0 at modelScale 0.5) and `pulls`: the player it catches is
     # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
