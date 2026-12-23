@@ -71,7 +71,8 @@ It reads these units:
 * the new positions in `designed_spawn_moves.json`
 * every unit with a creature and a position in `instances/*.json`, such as spawns, doors, entrances and totems
 
-It does not read the captured world (`creature_spawns.json`) or the client's own rows.
+It does not check the captured world (`creature_spawns.json`) or the client's own rows. It reads the captured units
+only for the map prop they are bound to: an instance's `entrances` name such a unit by creature and position.
 
 For each unit it reads the scene around the unit from the client archive, using the readers of
 `tools/traversal`. The scene holds the terrain, the collision mesh of every placed prop and every sector of
@@ -80,7 +81,7 @@ written except the report.
 
 | Verdict | Meaning |
 |---|---|
-| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it. |
+| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or it is bound to a map prop (`active_prop_id`) and stands within 0.1 m of that prop's own origin: the client itself puts the model there. |
 | floating | The unit is more than 1.0 m above that surface. |
 | sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
 | inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. |

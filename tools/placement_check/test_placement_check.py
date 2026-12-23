@@ -119,8 +119,11 @@ class BoundUnits(unittest.TestCase):
         lo, hi = np.full(3, -20.0), np.full(3, 20.0)
 
         class Client:
+            origins = {7: (0.0, 0.7, 0.0), 8: (4.0, 0.0, 4.0), 9: (0.0, 0.7, 0.0)}
+
             def scene(self, world, lower, upper):
-                return Scene(faces.astype(float), ids.astype(np.int64), lo, hi), {7: 'a/crate.m3', 8: 'a/crate.m3'}, []
+                return (Scene(faces.astype(float), ids.astype(np.int64), lo, hi),
+                        {7: 'a/crate.m3', 8: 'a/crate.m3', 9: 'a/door.m3'}, [])
         unit = {'id': 'a#0', 'source': 'a', 'world': 1, 'creature': 2, 'pos': list(at), 'label': '', 'prop': prop}
         return pc.check_world(Client(), 1, [unit], {})[0]['verdict']
 
@@ -130,6 +133,12 @@ class BoundUnits(unittest.TestCase):
 
     def test_a_bound_unit_inside_another_prop_is_still_a_fault(self):
         self.assertEqual(self.check(7, (4.0, 0.0, 4.0)), 'inside a prop')
+
+    def test_a_unit_at_its_own_props_origin_is_right_whatever_is_around_it(self):
+        """The panel of an elevator is set into the elevator's door, and a door's origin lies below its floor."""
+        self.assertEqual(self.check(None, (0.0, 0.7, 0.0)), 'inside a prop')
+        self.assertEqual(self.check(9, (0.0, 0.7, 0.0)), 'fine')
+        self.assertEqual(self.check(9, (0.0, 0.7, 0.3)), 'inside a prop', 'beside its prop it is judged like any unit')
 
 
 class Units(unittest.TestCase):
@@ -162,6 +171,23 @@ class Units(unittest.TestCase):
         self.assertEqual([u['source'] for u in got if u['prop']], ['designed_spawns'], 'the prop a unit stands for')
         moved = next(u for u in got if u['source'] == 'spawn_moves')
         self.assertEqual(moved['pos'], [7.0, 8.0, 9.0], 'a moved unit is checked where it is moved to')
+
+    def test_an_entrance_is_drawn_in_place_of_the_prop_of_the_unit_it_names(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = units.DATA
+            self.write(root, d + 'designed_scenery.json', {'spawns': [
+                {'world_id': 22, 'creature_id': 2, 'position': [1, 2, 3], 'active_prop_id': 7}]})
+            self.write(root, d + 'creature_spawns.json', {'zone_spawns': [{'world_id': 51, 'creature_spawns': [
+                {'creature_id': 9, 'position': [4, 5, 6], 'active_prop_id': 8}]}]})
+            self.write(root, d + 'instances/a.json', {'world_id': 3094, 'entrances': [
+                {'world_id': 22, 'creature_id': 2, 'position': [1, 2, 3]},
+                {'world_id': 51, 'creature_id': 9, 'position': [4, 5, 6]},
+                {'world_id': 51, 'creature_id': 9, 'position': [4, 5, 9]}],
+                'doors': [{'creature_id': 6, 'position': [3, 3, 3], 'active_prop_id': 10}]})
+            got = units.collect(units.working_tree(root))
+        self.assertEqual([(u['source'], u['world'], u['prop']) for u in got], [
+            ('designed_scenery', 22, 7), ('instances/a.json', 22, 7), ('instances/a.json', 51, 8),
+            ('instances/a.json', 51, None), ('instances/a.json', 3094, 10)])
 
     def test_a_unit_counts_as_changed_only_when_it_moves(self):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0]}

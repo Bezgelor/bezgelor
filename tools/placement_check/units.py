@@ -2,7 +2,8 @@
 
 Read: designed_spawns.json, designed_scenery.json, designed_live_event_spawns.json (every event), the targets of
 designed_spawn_moves.json, and every unit with a creature and a position in instances/*.json (spawns, doors,
-entrances, totems). Not read: the captured world (creature_spawns.json) and the client's own rows.
+entrances, totems). Not checked: the captured world (creature_spawns.json, read only for the map props its units are
+bound to) and the client's own rows.
 """
 
 import glob
@@ -70,6 +71,13 @@ def _spawns(source, rows):
     return out
 
 
+def _captured(doc):
+    """The captured units, read only for the map props they are bound to."""
+    return [u for zone in (doc or {}).get('zone_spawns') or []
+            for u in _spawns('captured', [dict(s, world_id=zone.get('world_id'))
+                                          for s in zone.get('creature_spawns') or [] if s.get('active_prop_id')])]
+
+
 def _instance(source, doc):
     """Every dict with a creature and a position, in the world of the nearest enclosing `world_id`."""
     out = []
@@ -80,7 +88,7 @@ def _instance(source, doc):
             pos, creature = _position(node.get('position')), _creature(node.get('creature_id'))
             if pos and creature and world:
                 label = node.get('id') or node.get('name') or node.get('label') or ''
-                out.append(_unit(source, len(out), world, creature, pos, str(label)))
+                out.append(_unit(source, len(out), world, creature, pos, str(label), node.get('active_prop_id')))
             for key, value in node.items():
                 if key != 'position':
                     walk(value, world)
@@ -92,7 +100,9 @@ def _instance(source, doc):
 
 
 def collect(reader):
-    """All units the project places (`prop`: the world prop it is drawn in place of, if any), from `reader` (working_tree() or at_commit(ref))."""
+    """All units the project places, from `reader` (working_tree() or at_commit(ref)). `prop` is the map prop a unit
+    is drawn in place of, if any: its own `active_prop_id`, or that of the scenery or captured unit it names (the
+    `entrances` of an instance repeat the creature and position of a unit that stands elsewhere in our data)."""
     read, listing = reader
     out = []
     spawns = read(DATA + 'designed_spawns.json') or {}
@@ -105,7 +115,8 @@ def collect(reader):
     out += _spawns('spawn_moves', [dict(m, position=m.get('to')) for m in moves])
     for path in listing():
         out += _instance('instances/' + os.path.basename(path), read(path))
-    return out
+    bound = {key(u): u['prop'] for u in _captured(read(DATA + 'creature_spawns.json')) + out if u['prop']}
+    return [dict(u, prop=u['prop'] or bound.get(key(u))) for u in out]
 
 
 def key(unit):
