@@ -17,24 +17,29 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   A hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
-  is the spell's and the faction rules' business (`Faction.units_hostile?/2`).
+  is the spell's and the faction rules' business (`Faction.units_hostile?/2`). One that `pulls` takes only
+  a player within `@pull_band` m of its own height, or it would pull down who stands on something above it.
   """
 
   alias BezgelorWorld.Zone.CreatureCombat
 
   @height_band 3.0
+  @pull_band 1.0
 
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
   # the primary target (`at_self?/1`). With `once` it leaves a player it has caught alone until they
-  # have been out of its reach.
+  # have been out of its reach. With `pulls: true` the zone puts that player onto the unit as it casts
+  # (the request's `pull_to`).
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
     33_874 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
-    # Snap Trap (Celestion): the cast takes the trap away after 7 s.
-    31_507 => %{spell: 46_537, reach: 1.5, every_ms: 10_000},
+    # Snap Trap (Celestion): the cast takes the trap away after 7 s. It springs at the size its model
+    # has (Creature2ModelInfo hitRadius 1.0 at modelScale 0.5) and `pulls`: the player it catches is
+    # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
+    31_507 => %{spell: 46_537, reach: 0.5, every_ms: 10_000, pulls: true},
     # Wilderrun Trap (Giant's Wall; GitHub #1912): the client's one spell of that name (47818) holds the
     # player (Disable) and hurts for 10 s, about a third of the maximum health in all (ours: the client's row
     # would take more than all of it, spell_effect_overrides.json). Not a recorded ability: the spell's base
@@ -89,9 +94,12 @@ defmodule BezgelorWorld.Zone.Hazards do
          hazard = Map.fetch!(@hazards, creature_state.entity.creature_id),
          position = CreatureCombat.current_position(creature_state, now),
          free = Map.drop(players, Map.get(creature_state, :hazard_caught, [])),
-         {guid, player} <- nearest(free, position, hazard.reach) do
+         {guid, player} <- nearest(free, position, hazard) do
       {creature_state |> Map.put(:hazard_ready_at, now + hazard.every_ms) |> caught(hazard, guid),
-       [{creature_state.entity.guid, request(hazard, creature_state.entity.guid, guid, player)}]}
+       [
+         {creature_state.entity.guid,
+          request(hazard, creature_state.entity.guid, guid, player, position)}
+       ]}
     else
       _ -> {creature_state, []}
     end
@@ -106,7 +114,7 @@ defmodule BezgelorWorld.Zone.Hazards do
 
     case Enum.filter(
            caught,
-           &(players[&1] && in_reach?(players[&1], position, @hazards[id].reach))
+           &(players[&1] && in_reach?(players[&1], position, @hazards[id]))
          ) do
       [] -> Map.delete(c, :hazard_caught)
       still -> %{c | hazard_caught: still}
@@ -121,10 +129,10 @@ defmodule BezgelorWorld.Zone.Hazards do
       (Map.get(c, :hazard_ready_at) || now) <= now
   end
 
-  defp nearest(players, {x, _, z} = position, reach) do
+  defp nearest(players, {x, _, z} = position, hazard) do
     players
     |> Enum.filter(fn {_, p} ->
-      p.alive? and not Map.get(p, :arriving?, false) and in_reach?(p, position, reach)
+      p.alive? and not Map.get(p, :arriving?, false) and in_reach?(p, position, hazard)
     end)
     |> Enum.min_by(
       fn {_, %{position: {px, _, pz}}} -> (px - x) ** 2 + (pz - z) ** 2 end,
@@ -132,12 +140,25 @@ defmodule BezgelorWorld.Zone.Hazards do
     )
   end
 
-  defp in_reach?(%{position: {px, py, pz}} = p, {x, y, z}, reach),
+  defp in_reach?(%{position: {px, py, pz}} = p, {x, y, z}, hazard),
     do:
-      abs(py - y) <= @height_band and
-        :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= reach + p.hit_radius
+      abs(py - y) <= band(hazard) and
+        :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= hazard.reach + p.hit_radius
 
-  defp request(hazard, self, guid, player) do
+  defp band(%{pulls: true}), do: @pull_band
+  defp band(_hazard), do: @height_band
+
+  defp request(%{pulls: true} = hazard, _self, guid, _player, position) do
+    %{
+      spell4_id: hazard.spell,
+      target_id: guid,
+      target_position: position,
+      pull_to: position,
+      user_initiated: false
+    }
+  end
+
+  defp request(hazard, self, guid, player, _position) do
     if at_self?(hazard.spell),
       do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
       else: %{

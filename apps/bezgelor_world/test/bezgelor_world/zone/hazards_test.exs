@@ -251,6 +251,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 20_000)
   end
 
+  test "a trap that pulls leaves alone who stands more than 1 m above or below it" do
+    {trap, near} = in_reach(31_507, {1000.5, 10.0, 1000.0})
+    at_height = fn y -> put_in(near[@player][:position], {1000.0, y, 1000.0}) end
+
+    for y <- [9.1, 10.9], do: assert({_, [_]} = Hazards.cast(trap, at_height.(y), 0))
+    for y <- [8.9, 11.1], do: assert({^trap, []} = Hazards.cast(trap, at_height.(y), 0))
+  end
+
   test "a scripted unit is left to its script" do
     c = %{entity: %Entity{creature_id: 36_198}}
     assert Hazards.hazard?(c)
