@@ -87,7 +87,8 @@ defmodule BezgelorWorld.Zone.TransferPodsTest do
     Instance.update_entity_position(zone, guid, location.position)
     Instance.update_entity_position(zone, guid, @at_controls)
     press(zone, guid, @controls, @at_controls)
-    collect_packets(5_000)
+    # (Their activate spell is a 4 s cast.)
+    collect_packets_for(7_000)
     press(zone, guid, @controls, @at_controls)
 
     assert eventually(

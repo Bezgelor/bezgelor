@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
   alias BezgelorWorld.Zone.{
@@ -27,6 +28,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureCombat,
     CreatureIndex,
     CreatureRest,
+    CreatureWander,
     Hazards,
     SingleUnits,
     SpawnOverlap,
@@ -58,6 +60,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # near (`autonomous?/1`); the culled tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
   #
+  # `wanderers` is the idle creatures that walk about, by the cell of their home, with the time each may walk next
+  # (`CreatureWander.file/3`), kept by put/2 and drop/2.
   # `by_creature` is the units of each creature, creature_id => %{guid => true} (`units_by_creature/1`), kept by
   # put/2 and drop/2 from the first spawn on, or nil in a struct not made by new/1.
   defstruct world_id: nil,
@@ -70,7 +74,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             active: nil,
             autonomous: nil,
             by_creature: nil,
-            far_view: MapSet.new()
+            far_view: MapSet.new(),
+            wanderers: %{}
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -616,7 +621,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         # Static entities (doors, objects) don't wander; scripted units stand
         # still until their script moves them.
         creature_state = %{
-          creature_state
+          Map.drop(creature_state, [:wander, :wander_at])
           | ai: AI.new(creature_state.spawn_position, wander_enabled: false)
         }
 
@@ -1400,10 +1405,16 @@ defmodule BezgelorWorld.Zone.Creatures do
             position: creature_state.spawn_position
         }
 
+        # One that walks about comes back facing as it was captured, not along its last walk.
+        new_entity =
+          if Map.has_key?(creature_state, :wander),
+            do: %{new_entity | rotation: spawn_rotation(creature_state.spawn_def[:rotation])},
+            else: new_entity
+
         broadcast_entity_commands(
           guid,
           CreatureMovement.stop_commands(new_entity.position) ++
-            CreatureCombat.facing_commands(creature_state, false)
+            CreatureCombat.facing_commands(%{creature_state | entity: new_entity}, false)
         )
 
         broadcast_to_viewers(guid, death_state(guid, false, new_entity.health))
@@ -1552,8 +1563,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     died_at = CreatureCombat.current_position(creature_state, now)
     end_auras_on_death(creature_state)
 
+    landing =
+      CorpseFall.landing(
+        world_id,
+        creature_state.entity.creature_id,
+        died_at,
+        nil,
+        mode(creature_state)
+      )
+
     position =
-      case CorpseFall.landing(world_id, creature_state.entity.creature_id, died_at) do
+      case landing do
         {:fall, landing, fall_ms} ->
           fall_corpse(creature_state, world_id, died_at, landing, fall_ms)
 
@@ -1643,7 +1663,13 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     broadcast_entity_commands(
       entity.guid,
-      CorpseFall.commands(died_at, landing, fall_ms, CreatureCombat.death_rotation(creature_state, died_at))
+      CorpseFall.commands(
+        died_at,
+        landing,
+        fall_ms,
+        CreatureCombat.death_rotation(creature_state, died_at),
+        mode(creature_state)
+      )
     )
 
     Logger.debug(
@@ -2197,9 +2223,67 @@ defmodule BezgelorWorld.Zone.Creatures do
     cs = ensure_indexes(cs)
     ctx = tick_ctx(players, opts)
 
-    if Keyword.get(opts, :mode, tick_mode()) == :relevant and indexed?(cs),
-      do: tick_relevant(cs, ctx, now),
-      else: tick_walk(cs, ctx, now)
+    {cs, casts} =
+      if Keyword.get(opts, :mode, tick_mode()) == :relevant and indexed?(cs),
+        do: tick_relevant(cs, ctx, now),
+        else: tick_walk(cs, ctx, now)
+
+    {wander(cs, ctx, now), casts}
+  end
+
+  # The idle creatures round the players that walk about (Zone.CreatureWander), once a second. Neither mode finds
+  # them by looking at creatures: their index holds the time of each one's next walk, and only those whose time has
+  # come are fetched. With no player nothing is read.
+  defp wander(%{wanderers: index} = cs, %{idle?: true, players?: true} = ctx, now)
+       when map_size(index) > 0 do
+    players = for {_guid, %{position: position}} <- ctx.players, do: position
+
+    {cs, _starts} =
+      index
+      |> CreatureWander.due(players, ctx.range, now)
+      |> Enum.reduce({cs, []}, fn {_at, guid}, {cs, starts} ->
+        c = Map.fetch!(cs.creatures, guid)
+        if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
+
+        case CreatureWander.step(c, may_emote?(c, now), players, ctx.range, starts, now) do
+          {:walk, path, c, starts} ->
+            broadcast_entity_commands(
+              guid,
+              CreatureMovement.path_commands(path, c.ai.wander_speed, mode(c))
+            )
+
+            {put(cs, %{c | entity: path_end(c.entity, path)}), starts}
+
+          {:wait, c} ->
+            {put(cs, c), starts}
+
+          :stay ->
+            {cs, starts}
+        end
+      end)
+
+    cs
+  end
+
+  defp wander(cs, _ctx, _now), do: cs
+
+  @doc """
+  A player turned to a creature (a click, a use, a cast at it): one that walks about stops where it is and stands
+  for a while (`CreatureWander.hold/2`). Any other unit is left alone.
+  """
+  @spec hold_wander(t(), term(), integer()) :: t()
+  def hold_wander(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{wander: _, ai: %{state: :wandering}} = c ->
+        {:updated, c} = stand_where_it_is(c, now)
+        put(cs, CreatureWander.hold(c, now))
+
+      %{wander: _, ai: %{state: :idle}} = c ->
+        put(cs, CreatureWander.hold(c, now))
+
+      _ ->
+        cs
+    end
   end
 
   @doc false
@@ -2528,7 +2612,9 @@ defmodule BezgelorWorld.Zone.Creatures do
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
          false <- emote_not_due?(c, now),
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
-         true <- may_emote?(c, now) do
+         true <- may_emote?(c, now),
+         # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
+         false <- state == :wandering and Map.has_key?(c, :wander) do
       {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
 
       c =
@@ -2547,6 +2633,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
+  defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
+
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
     with %{} = c <- Map.get(cs.creatures, guid),
@@ -2554,7 +2643,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       c =
         case action do
           {:walk, path} ->
-            broadcast_entity_commands(guid, CreatureMovement.path_commands(path, c.ai.wander_speed))
+            broadcast_entity_commands(
+              guid,
+              CreatureMovement.path_commands(path, c.ai.wander_speed, mode(c))
+            )
+
             %{c | entity: path_end(c.entity, path)}
 
           _ ->
@@ -2684,7 +2777,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_wander, new_ai} ->
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.path_commands(new_ai.movement_path, new_ai.wander_speed)
+          CreatureMovement.path_commands(
+            new_ai.movement_path,
+            new_ai.wander_speed,
+            mode(creature_state)
+          )
         )
 
         # The client animates the path; the entity's position is where it ends.
@@ -2696,7 +2793,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_patrol, new_ai} ->
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.path_commands(new_ai.movement_path, new_ai.patrol_speed)
+          CreatureMovement.path_commands(
+            new_ai.movement_path,
+            new_ai.patrol_speed,
+            mode(creature_state)
+          )
         )
 
         {:updated, %{creature_state | ai: new_ai, entity: path_end(entity, new_ai.movement_path)}}
@@ -2707,10 +2808,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_spline_patrol, new_ai, position} ->
         # One command; the client follows the whole spline from here on.
         {_elapsed, t} = AI.spline_progress(new_ai, now)
+        mode = ServerEntityCreate.movement_mode(creature_state)
 
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.spline_commands(new_ai.patrol_spline, t)
+          CreatureMovement.spline_commands(new_ai.patrol_spline, t, mode)
         )
 
         {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
@@ -2848,7 +2950,9 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: Map.put(creature_state, :door_open, true),
             else: creature_state
 
-        {:ok, CreatureRest.spawned(creature_state), templates}
+        # Its rest cycle and its walks (Zone.CreatureWander), round the place it appears at: every unit made from
+        # a spawn definition is made here, wherever it stands.
+        {:ok, creature_state |> CreatureRest.spawned() |> CreatureWander.spawned(), templates}
     end
   end
 
@@ -3356,13 +3460,25 @@ defmodule BezgelorWorld.Zone.Creatures do
       creature_state
     )
     |> far_entry(guid, creature_state)
+    |> wander_entry(old, creature_state)
   end
+
+  # (when each creature that walks about may walk next, `wander/3`)
+  defp wander_entry(cs, old, new) when is_map_key(old, :wander) when is_map_key(new, :wander) do
+    case CreatureWander.file(cs.wanderers, old, new) do
+      index when index === cs.wanderers -> cs
+      index -> %{cs | wanderers: index}
+    end
+  end
+
+  defp wander_entry(cs, _old, _new), do: cs
 
   # (the units seen from afar, `with_far_view/5`)
   defp far_entry(cs, guid, %{spawn_def: %{far_view: true}}), do: %{cs | far_view: MapSet.put(cs.far_view, guid)}
   defp far_entry(cs, _guid, _creature_state), do: cs
 
   defp drop(cs, guid) do
+    cs = wander_entry(cs, Map.get(cs.creatures, guid), nil)
     cs = refile_unit(cs, guid, creature_id(Map.get(cs.creatures, guid)), nil)
 
     cs = %{
@@ -3464,11 +3580,16 @@ defmodule BezgelorWorld.Zone.Creatures do
         active: %{},
         autonomous: %{},
         by_creature: units_by_creature(%{creatures: cs.creatures}),
-        far_view: MapSet.new()
+        far_view: MapSet.new(),
+        wanderers: %{}
       })
 
     Enum.reduce(cs.creatures, base, fn {guid, creature_state}, acc ->
-      acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state) |> far_entry(guid, creature_state)
+      acc
+      |> index_entries(guid, creature_state)
+      |> grid_index(nil, creature_state)
+      |> far_entry(guid, creature_state)
+      |> wander_entry(nil, creature_state)
     end)
   end
 
@@ -3481,7 +3602,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     rebuilt.grid == cs.grid and rebuilt.grid_cells == cs.grid_cells and
       rebuilt.grid_mobile == cs.grid_mobile and rebuilt.active == cs.active and
-      rebuilt.autonomous == cs.autonomous and rebuilt.by_creature == cs.by_creature
+      rebuilt.autonomous == cs.autonomous and rebuilt.by_creature == cs.by_creature and
+      rebuilt.wanderers == cs.wanderers
   end
 
   # -- spatial index (in_range/5) ---------------------------------------------------

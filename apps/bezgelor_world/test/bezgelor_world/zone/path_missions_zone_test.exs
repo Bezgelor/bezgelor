@@ -777,7 +777,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     test "the client's report is checked against where the player is" do
       {zone, guid} = start(3, 9_101_011)
       Instance.path_mission(zone, guid, {:progress_report, @vista, 0})
-      refute_packet(:server_path_mission_update, 3_000)
+      refute Enum.any?(collect_packets_for(3_000), &match?({:server_path_mission_update, _}, &1))
 
       # Teleported next to it (no movement message), then reported.
       {world, instance} = zone
@@ -944,7 +944,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
       # The client forgets it (out of view) and gets it back: marked again.
       BezgelorWorld.CreatureViewers.remove(unit, conn)
-      _ = collect_packets(2_500)
+      _ = collect_packets_for(2_500)
       BezgelorWorld.CreatureViewers.add(unit, conn)
       assert await_marker(unit, 10_000), "the crystal was not marked again on its return"
     end

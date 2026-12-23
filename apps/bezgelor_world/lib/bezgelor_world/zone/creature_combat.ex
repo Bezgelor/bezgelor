@@ -2012,7 +2012,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     speed = (speed || base_run_speed(c, profile(c))) / 1
     path = [from | points]
     finish = List.last(points)
-    send_commands(c, CreatureMovement.path_commands(path, speed))
+
+    send_commands(
+      c,
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+    )
+
     duration = trunc(path_length(path) / speed * 1000)
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
 
@@ -2273,7 +2278,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         nil -> [from, to]
       end
 
-    send_commands(c, CreatureMovement.path_commands(path, speed))
+    send_commands(
+      c,
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+    )
+
     finish = List.last(path)
     duration = trunc(path_length(path) / speed * 1000)
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration}

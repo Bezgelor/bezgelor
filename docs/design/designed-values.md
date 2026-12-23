@@ -2678,14 +2678,60 @@ Within each area the most gameplay-relevant entries come first.
   movement every 4th tick (1 s). Where: `zone/instance.ex`
   `@creature_tick_ms`, `@idle_ticks`. Status: designed.
 - **Idle behaviour:** creatures with no spline stand still (as NF spawns without
-  an entity_spline); wandering is opt-in per spawn. When on: radius 10, at
+  an entity_spline), but for those that walk about (next entry); this older
+  random wandering is opt-in per spawn. When on: radius 10, at
   least 5 s between wanders, a 50% chance per tick once the cooldown has
   passed ("higher chance makes creatures more active for testing").
   Walking speed (waypoint patrols without their own speed, and wandering): the
-  creature's model walkLand (Creature2ModelInfo, 1 to 5 u/s), else 3.0 for a
+  creature's model walkLand (Creature2ModelInfo, 0.7 to 6 u/s), else 3.0 for a
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
+- **Idle creatures walk about, by kind (#1291):** 6,416 captured creatures of the seven open worlds take short walks round
+  the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
+  - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
+    is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
+    names of 6 units or more and 74 races of 15 or more. A creature walks when its name's share, or without one its race's, is
+    under **0.35** (ours: between the kinds near 0 and those over 0.8). It stands when it has a captured route, gives or takes
+    a quest, sells, is used, talked to or freed in a quest step, belongs to a quest scene, is named in a script, rests, is
+    escorted, is an object or a turret, swims, has no walking speed, or is by name a guard, soldier, miner, citizen or the
+    like, or held, kept or hurt (captured, companion, broken, caged, corralled, stolen, sleeping, wounded, praying and such
+    words in its name or description). So do the parts of a scene, all ours: one that squares off with an enemy, as the staged
+    fights below pair them and a little wider (6.5 m, 40 degrees), whether or not staged fights are on; one of three or more
+    of a name within 5 m of a creature of another faction that all face it (30 degrees); one captured within 5 m of
+    someone who gives or takes a quest; and one within 3 m of a corpse, a captive or something players use, talk to or need
+    for a quest step, and facing it (30 degrees). Kinds without enough evidence stand. A race's share counts only when more
+    of its units moved than stood, each by its own name's figures: races 153, 183 and 150 stand for that. Nearest to the limit
+    among those that walk are race 115 (0.34; 22 units moved, 15 stood), race 149 (0.33; 90 and 67) and race 35, the skugs
+    and creepers (0.33; 17 and 14). A creature known only by its race stands when its own few sightings (1 to 5 units) were
+    at home. **For 3,922 of the 6,416 no page shows where a creature of that name was seen: they walk because others of their
+    race did.** Another 609 have a few sightings of their own and go by their race too; each entry says which it is. Basis:
+    derived (the shares), ours (the limit and the exclusions).
+  - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
+    pages' positions are where players met it, fights included, so only the kinds' proportion is used), and straight legs between
+    them that the creature's body clears: no step over 0.5 m, no slope over 40 degrees, no wall or prop, no water deeper than
+    0.3 m, no place more than 4 m above or below home (`tools/idle_wander/generate.py`, from the client's collision shapes).
+    A leg passes no unit that stands nearer than their two hit radii (0.6 m at the least), or than the creature was captured
+    to it, and no two walkers share a place; walkers can still pass through each other on the way.
+    A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
+    mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
+    vendor. Where the map cannot be read, or home is on or in a prop, it stands: `tools/idle_wander/stands.json` lists the
+    2,316 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+  - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (363 of them, burrowers and
+    the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
+    near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
+    another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
+    stops that are at home.
+  - *Limits (ours).* Only with a player within the activity range (200 units). At most 6 walks start in a second in sight of
+    one player (a walk is one ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting
+    goes first.
+  - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
+    for 10 s (ours) when a player targets it, uses it or casts at it. Spawn and respawn points do not change; one that comes
+    back to life faces as captured.
+  - *Without the file.* A missing or broken `idle_wander.json` is an error in the log when the server starts, and every
+    creature stands. The file is read at the start only: a changed one counts after a restart.
+  Where: `zone/creature_wander.ex`. Status: derived (which and where), designed (the pace and the limits); not tried in a
+  client.
 - **Auto-spline guess:** a spawn with `auto_spline: true` takes the nearest
   spline within 15 units. Where: `zone/creatures.ex` `find_auto_spline`.
   Status: designed, opt-in.
@@ -3071,11 +3117,15 @@ Within each area the most gameplay-relevant entries come first.
   Status: guess (derived from the capture).
 - **Falls only from more than 2 m above the terrain** (less is the client's
   own ground correction with state bit 0x100). Where: `CorpseFall` `@min_drop`.
-  Status: derived (client movement tick 0x1405b5070).
+  Status: derived (client movement tick 0x1405b5070). One in hover mode gets no
+  such correction and falls from 0.1 m up (`@min_drop_unlowered`, ours). A
+  floor or bridge less than 2 m above the terrain is not known to the server,
+  so its corpse sinks into it.
 - **Fall time sqrt(2h / g), g = 9.8 m/s², at least 250 ms**, as one straight
   path at constant speed; state 0x100 so the client puts it on its terrain at
-  the end; the corpse turns to its spawn facing. Where: `CorpseFall`
-  `@gravity`, `@min_fall_ms`, `commands/4`. Status: guess (no capture of a
+  the end (0x480 for one in hover mode, see "Hover creatures"); the corpse turns
+  to its spawn facing. Where: `CorpseFall`
+  `@gravity`, `@min_fall_ms`, `commands/5`. Status: guess (no capture of a
   retail fall).
 - **Swimmers stay where they die; objects (nests, crystals) too.** Where:
   `CorpseFall.flyer_row?/1`. Status: guess.
@@ -22729,6 +22779,26 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
   ground correction (up to 2 m): watch for 0x1000 units that now hang slightly above the ground.
+- **A hovering creature keeps that mode when it sets out on a client spline** (2026-12-23; `CreatureMovement.spline_commands/3`,
+  `ServerEntityCreate.movement_mode/1`). The launch follows NexusForever's SplineAI, SetMode Walk then the spline, and
+  did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 820
+  of the creatures on such a spline hover; 286 of them have a model with a hover death and no ground death
+  (`buzzbing.m3`, `steamglider.m3`: read from the models' sequence tables), so they stayed standing when killed.
+  Derived from the rule above; not captured.
+- **A creature that moves or falls dead gets the state the client derives for its mode** (2026-12-23;
+  `CreatureMovement.moving_state/1`, `resting_state/1`; the client splines, wandering, waypoints, chases, a script's
+  moves, `CorpseFall.commands/5`): moving, Walk 0x102, swimming 0x282, hover 0x482, free 0x082; at rest the same
+  without Move (0x140783231). Only Walk has the ground bit 0x100, and until then every mode was sent it. With the bit the
+  client lowers the drawn unit by up to 2 m, in Walk onto the terrain, in hover mode to
+  `Creature2DisplayInfo.groundOffsetHover` above it (0x1405b5553), -1 on 13,620 of 13,868 displays. Without it the unit
+  is drawn at the height of its path, or raised to that offset where its path runs lower. Computed from the tables, the
+  splines and the terrain files, which know no water, bridges or floors:
+  - Of the 820 on a client spline, 712 rise by more than 5 cm somewhere on the way, by up to 2 m, and none sinks.
+  - Of the 3,496 captured spawns that hover, 837 would be drawn up to 1 m in the ground with the bit while they move
+    near where they stand, and 758 would lie 1 m under the terrain after a fall.
+
+  Not captured, not tried in a client. Open: a straight run over a dip is drawn up to 2 m higher above it than before.
+  A unit placed tilted (mode 3) that is given a path keeps mode 3; no captured spawn is one.
 
 ## Empty zones (2026-12-07)
 

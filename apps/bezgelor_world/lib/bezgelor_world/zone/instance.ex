@@ -2010,6 +2010,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
+    state = hold_wander(state, Map.get(request, :target_id), now)
     # A cast can move its caster (a leap): no fall costs anything for a while.
     state = BezgelorWorld.Zone.FallDamage.exempt(state, guid, now)
 
@@ -2204,6 +2205,7 @@ defmodule BezgelorWorld.Zone.Instance do
         with %{} = creature <- Map.get(state.zone_creatures.creatures, target),
              do: BezgelorWorld.Zone.CreatureCombat.show_threat_list(creature, info.connection)
 
+        state = hold_wander(state, target, now())
         {:noreply, put_in(state.player_info[guid], %{info | target: target})}
     end
   end
@@ -2837,6 +2839,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:use_unit, guid, unit_id, :plain, _client_cast_id}, state) do
+    state = hold_wander(state, unit_id, now())
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :plain)
 
@@ -2870,6 +2873,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # cancelled by a re-press credits nothing. A ClientSideInteraction spell additionally waits
   # for the client's answer (ServerSpellStart opens its window, Zone.ClientSideInteractions).
   def handle_cast({:use_unit, guid, unit_id, :cast, client_cast_id}, state) do
+    state = hold_wander(state, unit_id, now())
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :cast)
 
@@ -6219,6 +6223,14 @@ defmodule BezgelorWorld.Zone.Instance do
         %{ai: %{state: :dead}} -> false
         _ -> true
       end
+    end
+  end
+
+  # An idle creature on a walk stops when a player turns to it (`Creatures.hold_wander/3`).
+  defp hold_wander(state, unit_id, now) do
+    case Creatures.hold_wander(state.zone_creatures, unit_id, now) do
+      same when same === state.zone_creatures -> state
+      zone_creatures -> %{state | zone_creatures: zone_creatures}
     end
   end
 
