@@ -216,32 +216,53 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
-  # gets the places of now, as good as the last hit (250 ms).
-  test "a moving beam's circle is sent to who comes later where the beam has got to", %{zone: zone, world_id: w} do
+  # Celestion's beam takes 15 % of the maximum health a hit, once a second (designed), where its spell says every 250 ms.
+  test "the security beam of Celestion hits once a second", %{zone: zone, world_id: w} do
     enter(zone, 167, self())
-    from = {1010.0, 10.0, 1000.0}
-    guid = hazard(w, 33_874, from)
-
-    :ok =
-      Instance.update_creature(zone, guid, fn c ->
-        ends = [%{position: from}, %{position: {1040.0, 10.0, 1000.0}}]
-        %{c | ai: AI.new(from, patrol_waypoints: ends, patrol_speed: 4.0)}
-      end)
-
+    full = health(zone)
+    guid = hazard(w, 33_874, {1000.5, 10.0, 1000.0})
     CreatureViewers.add(guid, self())
-    assert eventually?(fn -> x_of(zone, guid) > 1016.0 end, 8_000), "the beam does not move"
 
-    packets = zone |> creature(guid) |> CreatureView.packets_for()
-    {_, start} = List.keyfind(packets, :server_spell_start, 0)
-    {_, go} = List.keyfind(packets, :server_spell_go, 0)
+    # (a hit can be deflected)
+    assert hurt_within?(zone, full, 20_000), "no damage"
+    left = health(zone)
+    Process.sleep(500)
+    assert health(zone) >= left, "hit again within half a second"
+  end
 
-    # (4 m a second: a metre in 250 ms, and another for the time the test takes)
-    for %{initial_positions: [%{unit_id: ^guid, position: {x, _, _}}]} <- [
-          SpellPacketDecode.start(start),
-          SpellPacketDecode.go(go)
-        ] do
-      assert abs(x - x_of(zone, guid)) < 3.0, "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
+  # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
+  # gets the places of now, as good as the last hit.
+  for {creature_id, name} <- [{36_198, "Exo-Lab 71"}, {33_874, "Celestion"}] do
+    test "the circle of #{name}'s moving beam is sent to who comes later where the beam has got to", %{
+      zone: zone,
+      world_id: w
+    } do
+      enter(zone, 167, self())
+      from = {1010.0, 10.0, 1000.0}
+      guid = hazard(w, unquote(creature_id), from)
+
+      :ok =
+        Instance.update_creature(zone, guid, fn c ->
+          ends = [%{position: from}, %{position: {1040.0, 10.0, 1000.0}}]
+          %{c | ai: AI.new(from, patrol_waypoints: ends, patrol_speed: 4.0)}
+        end)
+
+      CreatureViewers.add(guid, self())
+      assert eventually?(fn -> x_of(zone, guid) > 1020.0 end, 8_000), "the beam does not move"
+
+      packets = zone |> creature(guid) |> CreatureView.packets_for()
+      {_, start} = List.keyfind(packets, :server_spell_start, 0)
+      {_, go} = List.keyfind(packets, :server_spell_go, 0)
+
+      # (what it moves between two hits at 4 m a second, and 2 m for the time the test takes)
+      off = 4.0 * Hazards.all()[unquote(creature_id)].hold_ms / 1_000 + 2.0
+
+      for %{initial_positions: [%{unit_id: ^guid, position: {x, _, _}}]} <- [
+            SpellPacketDecode.start(start),
+            SpellPacketDecode.go(go)
+          ] do
+        assert abs(x - x_of(zone, guid)) < off, "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
+      end
     end
   end
 
