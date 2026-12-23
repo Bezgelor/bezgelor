@@ -44497,9 +44497,9 @@
    "creature_id": 42237,
    "entity_type": 10,
    "position": [
-    439.423,
-    -970.375,
-    4012.685
+    407.57,
+    -970.38,
+    4014.12
    ],
    "rotation": [
     0.0,
@@ -44514,7 +44514,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310)",
+   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310); corrected by hand: by the five nearest piles of two or more belongings to the Dreg tents and tarps of the client's map (the marker's ring stood in the open)",
    "provenance": "derived"
   },
   {
@@ -44522,9 +44522,9 @@
    "creature_id": 42237,
    "entity_type": 10,
    "position": [
-    439.423,
-    -970.375,
-    4026.792
+    410.51,
+    -970.16,
+    4037.67
    ],
    "rotation": [
     0.0,
@@ -44539,7 +44539,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310)",
+   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310); corrected by hand: by the five nearest piles of two or more belongings to the Dreg tents and tarps of the client's map (the marker's ring stood in the open)",
    "provenance": "derived"
   },
   {
@@ -44547,9 +44547,9 @@
    "creature_id": 42237,
    "entity_type": 10,
    "position": [
-    452.839,
-    -970.093,
-    4008.326
+    424.81,
+    -970.38,
+    4024.14
    ],
    "rotation": [
     0.0,
@@ -44564,7 +44564,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310)",
+   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310); corrected by hand: by the five nearest piles of two or more belongings to the Dreg tents and tarps of the client's map (the marker's ring stood in the open)",
    "provenance": "derived"
   },
   {
@@ -44572,9 +44572,9 @@
    "creature_id": 42237,
    "entity_type": 10,
    "position": [
-    452.839,
-    -969.665,
-    4031.151
+    435.53,
+    -970.38,
+    4031.85
    ],
    "rotation": [
     0.0,
@@ -44589,7 +44589,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310)",
+   "basis": "objective 13224 marker WorldLocation2 27310 (activate of 5); corrected by hand: by the five nearest piles of two or more belongings to the Dreg tents and tarps of the client's map (the marker's ring stood in the open)",
    "provenance": "derived"
   },
   {
@@ -44597,9 +44597,9 @@
    "creature_id": 42237,
    "entity_type": 10,
    "position": [
-    461.131,
-    -967.647,
-    4019.738
+    476.55,
+    -965.25,
+    4029.44
    ],
    "rotation": [
     0.0,
@@ -44614,7 +44614,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "objective 13224 marker WorldLocation2 27310 (activate of 5)",
+   "basis": "top-up to count 5 for objective 13224 (marker WorldLocation2 27310); corrected by hand: by the five nearest piles of two or more belongings to the Dreg tents and tarps of the client's map (the marker's ring stood in the open)",
    "provenance": "derived"
   },
   {
@@ -44747,9 +44747,9 @@
    "creature_id": 42239,
    "entity_type": 10,
    "position": [
-    501.505,
-    -971.846,
-    4200.768
+    493.04,
+    -974.25,
+    4201.06
    ],
    "rotation": [
     0.0,
@@ -44764,7 +44764,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308)",
+   "basis": "objective 13225 marker WorldLocation2 27308 (activate of 5); corrected by hand: by the five nearest piles of two or more belongings to the Dreg house and awnings of the client's map (the marker's ring hung 2.4 m over the floor)",
    "provenance": "derived"
   },
   {
@@ -44772,9 +44772,9 @@
    "creature_id": 42239,
    "entity_type": 10,
    "position": [
-    501.505,
-    -971.846,
-    4214.875
+    520.94,
+    -974.25,
+    4208.63
    ],
    "rotation": [
     0.0,
@@ -44789,7 +44789,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308)",
+   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308); corrected by hand: by the five nearest piles of two or more belongings to the Dreg house and awnings of the client's map (the marker's ring hung 2.4 m over the floor)",
    "provenance": "derived"
   },
   {
@@ -44797,9 +44797,9 @@
    "creature_id": 42239,
    "entity_type": 10,
    "position": [
-    514.922,
-    -971.846,
-    4196.409
+    527.38,
+    -974.25,
+    4220.07
    ],
    "rotation": [
     0.0,
@@ -44814,7 +44814,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308)",
+   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308); corrected by hand: by the five nearest piles of two or more belongings to the Dreg house and awnings of the client's map (the marker's ring hung 2.4 m over the floor)",
    "provenance": "derived"
   },
   {
@@ -44822,9 +44822,9 @@
    "creature_id": 42239,
    "entity_type": 10,
    "position": [
-    514.922,
-    -971.846,
-    4219.234
+    533.81,
+    -974.25,
+    4225.77
    ],
    "rotation": [
     0.0,
@@ -44839,7 +44839,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308)",
+   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308); corrected by hand: by the five nearest piles of two or more belongings to the Dreg house and awnings of the client's map (the marker's ring hung 2.4 m over the floor)",
    "provenance": "derived"
   },
   {
@@ -44847,9 +44847,9 @@
    "creature_id": 42239,
    "entity_type": 10,
    "position": [
-    523.213,
-    -971.846,
-    4207.821
+    540.59,
+    -974.25,
+    4213.64
    ],
    "rotation": [
     0.0,
@@ -44864,7 +44864,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7162,
    "role": "activate",
-   "basis": "objective 13225 marker WorldLocation2 27308 (activate of 5)",
+   "basis": "top-up to count 5 for objective 13225 (marker WorldLocation2 27308); corrected by hand: by the five nearest piles of two or more belongings to the Dreg house and awnings of the client's map (the marker's ring hung 2.4 m over the floor)",
    "provenance": "derived"
   },
   {

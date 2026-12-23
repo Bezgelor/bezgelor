@@ -30,12 +30,15 @@ defmodule BezgelorWorld.Progress.ReputationTest do
     test "standing: the bar's bounds" do
       assert %{level: 6, name: "Liked", min: 2000.0, max: 4000.0} = Reputation.standing(2500)
       assert %{level: 5, name: "Neutral", min: -2000.0, max: 2000.0} = Reputation.standing(0)
-      assert %{level: 10, name: "Beloved", min: 32000.0, max: 42000.0} = Reputation.standing(40_000)
+
+      assert %{level: 10, name: "Beloved", min: 32000.0, max: 32000.0} =
+               Reputation.standing(40_000)
+
       assert %{level: 0, name: "Reviled"} = Reputation.standing(-40_000)
       assert %{level: 4, name: "Wary", min: -4000.0, max: -2000.0} = Reputation.standing(-2500)
     end
 
-    test "amounts are bounded" do
+    test "stored amounts are bounded" do
       assert Reputation.clamp(1.0e9) == 42_000.0
       assert Reputation.clamp(-1.0e9) == -42_000.0
     end
@@ -46,6 +49,41 @@ defmodule BezgelorWorld.Progress.ReputationTest do
       assert {%{1 => 90.0}, %{delta: 90.0}} = Reputation.apply_delta(%{}, 1, 100, cap: 90)
       assert {%{1 => 90.0}, nil} = Reputation.apply_delta(%{1 => 90.0}, 1, 5, cap: 90)
       assert {%{1 => 85.0}, %{delta: -5.0}} = Reputation.apply_delta(%{1 => 90.0}, 1, -5, cap: 90)
+    end
+
+    test "every gain stops at 32,000, Beloved" do
+      assert Reputation.gain_cap() == 32_000.0
+
+      assert {%{1 => 32_000.0}, %{delta: 100.0}} =
+               Reputation.apply_delta(%{1 => 31_900.0}, 1, 250)
+
+      assert {%{1 => 32_000.0}, nil} = Reputation.apply_delta(%{1 => 32_000.0}, 1, 250)
+      # a higher cap does not lift it
+      assert {%{1 => 32_000.0}, _} = Reputation.apply_delta(%{1 => 31_900.0}, 1, 250, cap: 50_000)
+    end
+
+    test "an amount above 32,000 is kept: a gain leaves it, a loss counts from it" do
+      above = %{1 => 35_529.0}
+      assert {^above, nil} = Reputation.apply_delta(above, 1, 250)
+      assert {^above, nil} = Reputation.apply_delta(above, 1, 5, cap: 4_000)
+
+      assert {%{1 => 35_429.0} = lowered, %{delta: -100.0}} =
+               Reputation.apply_delta(above, 1, -100)
+
+      # still above: no gain
+      assert {^lowered, nil} = Reputation.apply_delta(lowered, 1, 100)
+      # below again: gains count, up to 32,000
+      assert {%{1 => 31_529.0} = below, _} = Reputation.apply_delta(above, 1, -4_000)
+      assert {%{1 => 32_000.0}, %{delta: 471.0}} = Reputation.apply_delta(below, 1, 4_000)
+    end
+
+    test "an explicit setting reaches the stored bound" do
+      assert {%{1 => 40_000.0}, _} = Reputation.apply_delta(%{}, 1, 40_000, uncapped: true)
+      assert {%{1 => 42_000.0}, _} = Reputation.apply_delta(%{}, 1, 90_000, uncapped: true)
+    end
+
+    test "a loss stops at the lower bound" do
+      assert {%{1 => -42_000.0}, _} = Reputation.apply_delta(%{}, 1, -90_000)
     end
 
     test "reports the levels before and after" do
@@ -81,6 +119,15 @@ defmodule BezgelorWorld.Progress.ReputationTest do
       # The Dominion (166) is at war with Algoroc: no reputation for them
       refute 260 in Reputation.kill_factions(797, 166)
       assert {5.0, 4000.0} = Reputation.kill_settings()
+    end
+
+    test "only the reputations of the place are paid" do
+      # Dominion NPC (170): an enemy of OPERATION: Galeras (261) and The Whitevale Frontier (905)
+      assert Reputation.kill_gains(170, 167, [261]) == [{261, 5.0, 4000.0}]
+      assert Reputation.kill_gains(170, 167, [905, 919]) == [{905, 5.0, 4000.0}]
+      # Algoroc's reputation has nothing against them
+      assert Reputation.kill_gains(170, 167, [260]) == []
+      assert Reputation.kill_gains(170, 167, []) == []
     end
 
     test "creatures nobody opposes earn nothing" do

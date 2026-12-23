@@ -181,6 +181,8 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     # And 9068 accepted: the Harmonious Portal (59643) is there, and moves a player, only then.
     # And 6882 with its panel used: the Exit Teleporter (33884) of the Recombination Chamber is lit only then
     # (Creature2 prerequisiteIdPriority00 12104, objective 2 of 6882 done).
+    # And 7760 at its last step: the pad of the Strange Glade (40754) is lit only from then on
+    # (Creature2 prerequisiteIdPriority00 28898; gatekeeper_pad_test.exs).
     # And 9501 and 9502 accepted: the teleporters of The Arkship Heist (62122 in the Enigma Chamber, 62121 in the
     # Secret Ops Center) are lit only then (Creature2 prerequisiteIdPriority00 30429; arkship_heist_test.exs).
     seeds =
@@ -193,6 +195,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         [%{id: 6734, state: 1, objectives: [1, 0]}] ++
         [%{id: 6882, state: 1, objectives: [1, 1, 1, 0]}] ++
         [%{id: 9068, state: 1, objectives: [1, 0, 0]}] ++
+        [%{id: 7760, state: 1, objectives: [1, 1, 4, 0]}] ++
         for(quest_id <- [9501, 9502], do: %{id: quest_id, state: 1, objectives: [0, 0, 0]})
 
     for quest <- seeds,

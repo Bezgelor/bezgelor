@@ -31,7 +31,17 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, ReputationOverrides, ScriptedAwards, Targets, Titles}
+
+  alias BezgelorWorld.Progress.{
+    Achievements,
+    KillZones,
+    Reputation,
+    ReputationOverrides,
+    ScriptedAwards,
+    Targets,
+    Titles
+  }
+
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -113,13 +123,25 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
     do: count(put_character(state, :tradeskills, tiers), event, now)
 
-  defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
-    {state, effects, follow_ups} = count(state, event, now)
+  # A kill and where it happened, `{world_id, world_zone_id}`: the kill, and the reputation of
+  # that place (`KillZones`).
+  defp core_event(state, {:kill, creature_id, creature_faction, {world_id, world_zone_id}}, now) do
+    {state, effects, follow_ups} = core_event(state, {:kill, creature_id, creature_faction}, now)
 
     gains =
       for {faction, amount, cap} <-
-            Reputation.kill_gains(creature_faction || 0, state.character[:faction_id] || 0),
+            Reputation.kill_gains(
+              creature_faction || 0,
+              state.character[:faction_id] || 0,
+              KillZones.factions(world_id, world_zone_id)
+            ),
           do: {:reputation_gain, faction, amount, {:kill, creature_id}, [cap: cap]}
+
+    {state, effects, follow_ups ++ gains}
+  end
+
+  defp core_event(state, {:kill, creature_id, _creature_faction} = event, now) do
+    {state, effects, follow_ups} = count(state, event, now)
 
     awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
 
@@ -127,7 +149,7 @@ defmodule BezgelorWorld.Progress.Engine do
       for {faction, amount} <- ReputationOverrides.for_kill(creature_id),
           do: {:reputation_override, faction, amount}
 
-    {state, effects, follow_ups ++ gains ++ awards ++ standings}
+    {state, effects, follow_ups ++ awards ++ standings}
   end
 
   # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
@@ -399,6 +421,8 @@ defmodule BezgelorWorld.Progress.Engine do
 
   @doc false
   @spec probes(tuple()) :: [Achievements.probe()]
+  def probes({:kill, creature_id, faction, _place}), do: probes({:kill, creature_id, faction})
+
   def probes({:kill, creature_id, _faction}) do
     [{:kill_creature, creature_id, 0, 1}] ++
       for group <- Targets.groups(creature_id), do: {:kill_group, group, 0, 1}
@@ -665,19 +689,17 @@ defmodule BezgelorWorld.Progress.Engine do
     {state, :ok, effects}
   end
 
+  # A gain like any other: it stops at the gain cap, and is refused when the character is there.
   def command(state, {:add_reputation, faction, delta}, now) do
-    {state, effects, follow_ups} = reputation_gain(state, faction, delta, :admin, [])
-    {state, effects} = settle(state, follow_ups, now, effects)
-    {state, reputation_result(effects, faction), effects}
+    if delta > 0 and Map.get(state.reputation, faction, 0.0) >= Reputation.gain_cap(),
+      do: {state, {:error, :reputation_cap}, []},
+      else: change_reputation(state, faction, delta, [], now)
   end
 
+  # An explicit setting: any amount within the stored bounds, above the gain cap too.
   def command(state, {:set_reputation, faction, amount}, now) do
-    command(
-      state,
-      {:add_reputation, faction,
-       Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)},
-      now
-    )
+    delta = Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)
+    change_reputation(state, faction, delta, [uncapped: true], now)
   end
 
   def command(state, {:reset_reputation, faction}, _now) do
@@ -695,6 +717,12 @@ defmodule BezgelorWorld.Progress.Engine do
 
         {%{state | reputation: amounts}, :ok, effects}
     end
+  end
+
+  defp change_reputation(state, faction, delta, opts, now) do
+    {state, effects, follow_ups} = reputation_gain(state, faction, delta, :admin, opts)
+    {state, effects} = settle(state, follow_ups, now, effects)
+    {state, reputation_result(effects, faction), effects}
   end
 
   defp reputation_result(effects, faction) do

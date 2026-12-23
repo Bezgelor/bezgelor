@@ -344,8 +344,54 @@ defmodule BezgelorWorld.Progress.EngineTest do
       {state, _} = handle(state(reputations: %{260 => 31_900.0}), {:reputation_gain, 260, 50.0, :quest})
       refute Achievements.completed?(state.achievements, 3536)
       {state, _} = handle(state, {:reputation_gain, 260, 100.0, :quest})
-      assert state.reputation[260] == 32_050.0
+      # (32,000 is where a gain stops, and enough for Beloved)
+      assert state.reputation[260] == 32_000.0
       assert Achievements.completed?(state.achievements, 3536)
+    end
+
+    test "every source stops at 32,000" do
+      near = state(reputations: %{260 => 31_990.0})
+
+      # a quest, a spell effect, any source a tracker event names
+      for source <- [:quest, :spell, :item, :contract, :path] do
+        {state, effects} = handle(near, {:reputation_gain, 260, 500.0, source})
+        assert state.reputation[260] == 32_000.0
+        # the client adds what it is sent to its own total
+        assert [%ServerReputationUpdate{value: 10.0}] = sent(effects, ServerReputationUpdate)
+        assert {:save_reputation, 260, 32_000.0} in effects
+
+        {state, effects} = handle(state, {:reputation_gain, 260, 500.0, source})
+        assert state.reputation[260] == 32_000.0
+        assert sent(effects, ServerReputationUpdate) == []
+      end
+
+      # the add command
+      assert {state, :ok, _} = Engine.command(near, {:add_reputation, 260, 500}, @now)
+      assert state.reputation[260] == 32_000.0
+
+      assert {^state, {:error, :reputation_cap}, []} =
+               Engine.command(state, {:add_reputation, 260, 500}, @now)
+    end
+
+    test "a character above 32,000 keeps it: no gain, no save; a loss counts from the real amount" do
+      state = state(reputations: %{260 => 35_529.0})
+      # loaded as stored
+      assert state.reputation == %{260 => 35_529.0}
+
+      for event <- [{:reputation_gain, 260, 150.0, :quest}, {:kill, 1, 797, {51, 13}}] do
+        {after_event, effects} = handle(state, event)
+        assert after_event.reputation == %{260 => 35_529.0}
+        refute Enum.any?(effects, &match?({:save_reputation, _, _}, &1))
+        assert sent(effects, ServerReputationUpdate) == []
+      end
+
+      {state, effects} = handle(state, {:reputation_gain, 260, -100.0, :spell})
+      assert state.reputation[260] == 35_429.0
+      assert {:save_reputation, 260, 35_429.0} in effects
+      assert [%ServerReputationUpdate{value: -100.0}] = sent(effects, ServerReputationUpdate)
+
+      {state, _} = handle(state, {:reputation_gain, 260, 100.0, :quest})
+      assert state.reputation[260] == 35_429.0
     end
 
     test "factions the client does not track, and the player's own, are ignored" do
@@ -357,17 +403,41 @@ defmodule BezgelorWorld.Progress.EngineTest do
       assert state.reputation == %{}
     end
 
-    test "kills of an enemy of a settlement raise its reputation, up to the cap" do
-      # Deadstar Marauders (797) are hostile to The Algoroc Accord (260)
-      {state, effects} = handle(state(), {:kill, 1, 797})
+    test "kills of an enemy of a settlement raise its reputation in its zone, up to the cap" do
+      # Deadstar Marauders (797) are hostile to The Algoroc Accord (260); WorldZone 13 is Algoroc
+      algoroc = {51, 13}
+      {state, effects} = handle(state(), {:kill, 1, 797, algoroc})
       assert state.reputation[260] == 5.0
       assert [%ServerReputationUpdate{faction_id: 260, value: 5.0}] = sent(effects, ServerReputationUpdate)
 
-      {state, _} = handle(state(reputations: %{260 => 3_998.0}), {:kill, 1, 797})
+      {state, _} = handle(state(reputations: %{260 => 3_998.0}), {:kill, 1, 797, algoroc})
       assert state.reputation[260] == 4_000.0
-      {state, effects} = handle(state, {:kill, 1, 797})
+      {state, effects} = handle(state, {:kill, 1, 797, algoroc})
       assert state.reputation[260] == 4_000.0
       assert sent(effects, ServerReputationUpdate) == []
+
+      # the same enemy in Galeras (29)
+      {state, _} = handle(state(), {:kill, 1, 797, {51, 29}})
+      assert state.reputation == %{}
+    end
+
+    test "one kill pays one settlement, that of the zone (Dominion soldiers, 170)" do
+      for {place, expected} <- [
+            {{51, 29}, %{261 => 5.0}},
+            {{51, 137}, %{905 => 5.0}},
+            # Thayd, Illium, and a kill with no known zone
+            {{51, 122}, %{}},
+            {{22, 2191}, %{}},
+            {{51, nil}, %{}}
+          ] do
+        {state, _} = handle(state(), {:kill, 1, 170, place})
+        assert state.reputation == expected, "#{inspect(place)}: #{inspect(state.reputation)}"
+      end
+    end
+
+    test "a kill with its place still counts for achievements" do
+      {state, _} = handle(state(), {:kill, 11_917, 463, {426, 35}})
+      assert Achievements.completed?(state.achievements, 3488)
     end
 
     test "commands: add, set and reset" do
@@ -381,6 +451,14 @@ defmodule BezgelorWorld.Progress.EngineTest do
       assert {:delete_reputation, 260} in effects
       assert [%ServerReputationUpdate{value: -100.0}] = sent(effects, ServerReputationUpdate)
       assert {_, {:error, :not_found}, []} = Engine.command(state, {:reset_reputation, 260}, @now)
+    end
+
+    test "set is an explicit admin setting: it goes above 32,000, and back down" do
+      assert {state, :ok, _} = Engine.command(state(), {:set_reputation, 260, 35_529}, @now)
+      assert state.reputation[260] == 35_529.0
+      assert {state, :ok, effects} = Engine.command(state, {:set_reputation, 260, 32_000}, @now)
+      assert state.reputation[260] == 32_000.0
+      assert [%ServerReputationUpdate{value: -3_529.0}] = sent(effects, ServerReputationUpdate)
     end
   end
 

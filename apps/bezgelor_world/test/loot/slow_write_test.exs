@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
   @moduledoc """
   bez-7pn: under disk pressure single writes took 0.4-2.6 s and loot reached the
   client 7 s after the Vacuum key, because the zone waited on each write before
-  telling the client. Here every write to the bags, the currencies and the
+  telling the client. Here every write to a player's bags, currencies and
   character row is made slow inside the database (a trigger that sleeps, in the
   test's sandbox transaction), and the loot, credit and experience packets must
   reach the client before the write that persists them finishes; once the
@@ -83,8 +83,11 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  # Every insert or update of the bags, the currencies and the character row sleeps.
-  defp slow_disk! do
+  # Every insert or update of the character's bags, currencies and row sleeps. Only this character's:
+  # the writers of earlier tests' players still run and retry (some have no character row, so each
+  # attempt fails), and asleep in the trigger they would hold the one shared connection for this
+  # test's reads.
+  defp slow_disk!(cid) do
     Repo.query!("""
     CREATE OR REPLACE FUNCTION bez_test_slow_write() RETURNS trigger AS $$
     BEGIN PERFORM pg_sleep(#{@slow_ms / 1000}); RETURN NEW; END $$ LANGUAGE plpgsql
@@ -92,14 +95,14 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
 
     # (Only the experience columns of the character row: other updates of it, the
     # last-online time of the friends list, stay fast.)
-    for {table, events} <- [
-          {"inventory_items", "INSERT OR UPDATE"},
-          {"character_currencies", "INSERT OR UPDATE"},
-          {"characters", "UPDATE OF total_xp, level"}
+    for {table, events, id} <- [
+          {"inventory_items", "INSERT OR UPDATE", "character_id"},
+          {"character_currencies", "INSERT OR UPDATE", "character_id"},
+          {"characters", "UPDATE OF total_xp, level", "id"}
         ] do
       Repo.query!("""
       CREATE TRIGGER bez_test_slow_#{table} BEFORE #{events} ON #{table}
-      FOR EACH ROW EXECUTE FUNCTION bez_test_slow_write()
+      FOR EACH ROW WHEN (NEW.#{id} = #{cid}) EXECUTE FUNCTION bez_test_slow_write()
       """)
     end
   end
@@ -211,7 +214,7 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
     :ok = WriteBehind.flush(cid)
     drain()
 
-    slow_disk!()
+    slow_disk!(cid)
     flush_mailbox_written()
     drops = Instance.loot_list(ctx.pid).drops
     [cash] = Enum.filter(drops, &(&1.drop.kind == :cash))
@@ -260,7 +263,7 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
     items = Enum.filter(Instance.loot_list(ctx.pid).drops, &(&1.drop.kind == :item))
     assert length(items) == 4
 
-    slow_disk!()
+    slow_disk!(cid)
     Instance.loot(ctx.zone, a.guid, :vacuum)
 
     # One packet per item: a new stack (ServerItemAdd), or, when both kills dropped
@@ -294,7 +297,7 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
     # 7079: stackable junk (both kills of the test above drop it about one run in three).
     p = player("Topup", level: 10)
     cid = p.character.id
-    slow_disk!()
+    slow_disk!(cid)
 
     {:ok, model} =
       BezgelorWorld.Inventory.create(BezgelorWorld.Inventory.load(cid), 7079, 1, :loot)

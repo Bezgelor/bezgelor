@@ -489,6 +489,25 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert QuestLog.next_reset(0, ~U[2026-10-10 12:00:00Z]) == nil
   end
 
+  test "monthly resets on the 1st and yearly resets on 1 January, at 10:00 UTC" do
+    assert QuestLog.next_reset(3, ~U[2026-10-10 12:00:00Z]) == ~U[2026-11-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-11-01 09:59:59Z]) == ~U[2026-11-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-11-01 10:00:00Z]) == ~U[2026-12-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-12-31 23:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+
+    assert QuestLog.next_reset(4, ~U[2026-10-10 12:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+    assert QuestLog.next_reset(4, ~U[2027-01-01 09:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+    assert QuestLog.next_reset(4, ~U[2027-01-01 10:00:00Z]) == ~U[2028-01-01 10:00:00Z]
+  end
+
+  test "every repeat period of the client's quests has a reset" do
+    periods = for q <- BezgelorData.Store.list(:quests), do: Map.get(q, :questRepeatPeriodEnum, 0)
+
+    for period <- periods |> Enum.uniq() |> Enum.reject(&(&1 == 0)) do
+      assert %DateTime{} = QuestLog.next_reset(period, ~U[2026-10-10 12:00:00Z])
+    end
+  end
+
   describe "Experience.grant (XpManager.GrantXp)" do
     test "quest experience without bonuses" do
       assert %{packet: packet, level: 1, total_xp: 152, levels_gained: []} =

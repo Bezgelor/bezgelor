@@ -144,7 +144,7 @@ defmodule Bezgelor.Events.Taxonomy do
     {:combat_kill, "combat.kill", :combat, :event,
      subject: :creature,
      doc:
-       "A creature died to players. The actor is the killing blow's player (if any); `participant_character_ids` are every credited character (threat list and group). `level`, `faction`, `group_id`."},
+       "A creature died to players. The actor is the killing blow's player (if any); `participant_character_ids` are every credited character (threat list and group). `level`, `faction`, `group_id`; the `world_zone_id` column is the zone the creature was spawned in, or the killer's."},
     {:combat_death, "combat.death", :combat, :event,
      doc: "A player died. `killer_type` (creature, player, environment, falling, script), `killer_id`."},
     {:combat_resurrected, "combat.resurrected", :combat, :event,

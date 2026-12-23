@@ -238,6 +238,12 @@
     "triggers"
    ]
   },
+  "kill_reputation_zones.json": {
+   "area": "Quests, paths and progression: Kill reputation by zone",
+   "sections": [
+    "places"
+   ]
+  },
   "speed_pads.json": {
    "area": "Open world and spawns: Speed pads",
    "sections": [

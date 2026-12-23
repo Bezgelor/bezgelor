@@ -114,6 +114,7 @@ defmodule BezgelorData.Store do
     :warplot_plugs,
     # The hoverboard speed pads and holorings, and the boost each casts (designed)
     :speed_pads,
+    :kill_reputation_places,
     # The taxi vehicle a flight-path taxi seats the player in (designed)
     :taxi_vehicles,
     # The route each quest vehicle flies with its rider (derived, designed)
@@ -743,6 +744,18 @@ defmodule BezgelorData.Store do
   @doc "Every speed pad and holoring record."
   @spec list_speed_pads() :: [map()]
   def list_speed_pads, do: list(:speed_pads)
+
+  @doc """
+  The kill reputation of a world (`{:world, world_id}`) or a WorldZone (`{:zone, world_zone_id}`),
+  as the record of `priv/data/kill_reputation_zones.json` that names it, or `:error`
+  (`BezgelorWorld.Progress.KillZones` walks a zone's parents).
+  """
+  @spec get_kill_reputation_place({:world | :zone, non_neg_integer()}) :: {:ok, map()} | :error
+  def get_kill_reputation_place(key), do: get(:kill_reputation_places, key)
+
+  @doc "Every record of `priv/data/kill_reputation_zones.json`."
+  @spec list_kill_reputation_places() :: [map()]
+  def list_kill_reputation_places, do: :kill_reputation_places |> list() |> Enum.uniq()
 
   @doc """
   The quest starter items creature `creature_id` drops, as `[{quest_id, item_id}]`, sorted: the
@@ -3216,6 +3229,7 @@ defmodule BezgelorData.Store do
       fn -> load_warplot_plugs() end,
       # Hoverboard speed pads and holorings (designed, BezgelorWorld.Zone.SpeedPads)
       fn -> load_speed_pads() end,
+      fn -> load_kill_reputation_places() end,
       # The taxi vehicle of a flight (designed, BezgelorWorld.Taxi.vehicle/1)
       fn -> load_taxi_vehicles() end,
       # The quest vehicles' routes (BezgelorWorld.VehicleRoutes)
@@ -4380,6 +4394,30 @@ defmodule BezgelorData.Store do
 
       {:error, reason} ->
         Logger.warning("Failed to load speed pads: #{inspect(reason)}")
+    end
+  end
+
+  # Kill reputation by place: one row per world and per WorldZone a record names.
+  defp load_kill_reputation_places do
+    table_name = table_name(:kill_reputation_places)
+    :ets.delete_all_objects(table_name)
+
+    case load_json_raw(DataDir.resolve("kill_reputation_zones.json")) do
+      {:ok, data} ->
+        places = Map.get(data, :places, [])
+
+        rows =
+          for place <- places,
+              key <-
+                Enum.map(place.world_ids, &{:world, &1}) ++
+                  Enum.map(place.world_zone_ids, &{:zone, &1}),
+              do: {key, place}
+
+        :ets.insert(table_name, rows)
+        Logger.debug("Loaded #{length(places)} kill reputation places")
+
+      {:error, reason} ->
+        Logger.warning("Failed to load kill reputation places: #{inspect(reason)}")
     end
   end
 

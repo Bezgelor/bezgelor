@@ -946,10 +946,20 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # It is kept out of `@designed_credit_units`: an objective listed there counts as completed by another rule
   # (`designed_credit_objective?/1`), which would switch the approach rule off for the step.
   @tower_loftite_crystal 11_205
+  @crystallized_water 26_215
+  # Crystals a collection step is also done with, by jumping into them, though no column of the step names them.
+  @jump_crystals [@tower_loftite_crystal, @crystallized_water]
   @extra_credit_units %{
     12_905 => [{[:activate], 33_624}],
     # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
-    4485 => [{[:activate], @tower_loftite_crystal}]
+    4485 => [{[:activate], @tower_loftite_crystal}],
+    # Into the Undertow (5887 Exile, 5888 Dominion; GitHub #1190), "Collect Crystallized Primal Water samples around
+    # Silverscale Station" (25): the step's group 4196 names the Ikthians who carry them. The 24 captured Crystallized
+    # Water 26215 of the station ("Q5887 and Q5888 - Crystalized Water - Quest Objective") are named by no column.
+    # They have nothing to press, and wear the model (1265) of the Loftite Crystals 13120 that 5076 collects "by
+    # jumping through it"; players remember doing the same here.
+    8858 => [{[:activate], @crystallized_water}],
+    8859 => [{[:activate], @crystallized_water}]
   }
 
   @designed_credit_switches %{
@@ -1855,9 +1865,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def defeat_step?(_objective_id), do: false
 
-  @doc "Whether the creature is a Loftite Crystal outside Exo-Lab 729."
-  @spec tower_loftite_crystal?(non_neg_integer()) :: boolean()
-  def tower_loftite_crystal?(creature_id), do: creature_id == @tower_loftite_crystal
+  @doc """
+  Whether the creature is a crystal that a collection step is done with by jumping into it, though no column of the
+  step names it: the Loftite Crystals outside Exo-Lab 729 (4485) and the Crystallized Water of Silverscale Station
+  (8858, 8859).
+  """
+  @spec jump_crystal?(non_neg_integer()) :: boolean()
+  def jump_crystal?(creature_id), do: creature_id in @jump_crystals
 
   # -- passing through ------------------------------------------------------------
 
@@ -1937,7 +1951,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           objectives
           |> build_pass_through_units()
           |> MapSet.union(means_targets())
-          |> MapSet.put(@tower_loftite_crystal)
+          |> MapSet.union(MapSet.new(@jump_crystals))
 
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :pass_through_units}, units)

@@ -1524,15 +1524,35 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   Reset time for a completed quest with QuestRepeatPeriod `period`: daily at
   10:00 UTC, weekly on Tuesday 10:00 UTC (NexusForever
-  `GlobalQuestManager.CalculateResetTimes`); nil otherwise.
+  `GlobalQuestManager.CalculateResetTimes`), monthly on the 1st and yearly on
+  1 January, at the same hour (the days are ours, docs/design/designed-values.md);
+  nil for a quest with no period.
   """
   @spec next_reset(non_neg_integer(), DateTime.t()) :: DateTime.t() | nil
   def next_reset(1, now), do: next_at(now, fn date -> date end, 1)
   def next_reset(2, now), do: next_at(now, &next_tuesday/1, 7)
+
+  def next_reset(3, now) do
+    first = now |> DateTime.to_date() |> Date.beginning_of_month()
+    first_reset_after(now, [first, first |> Date.end_of_month() |> Date.add(1)])
+  end
+
+  def next_reset(4, now),
+    do: first_reset_after(now, [Date.new!(now.year, 1, 1), Date.new!(now.year + 1, 1, 1)])
+
   def next_reset(_, _now), do: nil
 
+  # The first of `dates`, in order, whose 10:00 UTC lies after `now`.
+  defp first_reset_after(now, dates) do
+    dates
+    |> Enum.map(&reset_on/1)
+    |> Enum.find(&(DateTime.compare(&1, now) == :gt))
+  end
+
+  defp reset_on(date), do: DateTime.new!(date, ~T[10:00:00], "Etc/UTC")
+
   defp next_at(now, first, step) do
-    candidate = DateTime.new!(first.(DateTime.to_date(now)), ~T[10:00:00], "Etc/UTC")
+    candidate = now |> DateTime.to_date() |> first.() |> reset_on()
 
     if DateTime.compare(candidate, now) == :gt,
       do: candidate,

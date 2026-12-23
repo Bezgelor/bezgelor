@@ -4564,6 +4564,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Simple objects used with an item or vehicle (4771, 6594) and combatants whose model
   has no auto attack. 11 units qualify. Where: `quest/objective_rules.ex`,
   `zone/pass_through.ex`, `zone/instance.ex` `inert_units_credit/4`. Status: designed.
+- **The Crystallized Water of Silverscale Station is a sample when jumped into** (2026-12-22, GitHub #1190). "Collect
+  Crystallized Primal Water samples around Silverscale Station" (Into the Undertow, 5887 Exile and 5888 Dominion,
+  VirtualCollect 8858 / 8859, count 25) names only the Ikthians who carry samples (TargetGroup 4196). The 24 captured
+  crystals 26215, described "Q5887 and Q5888 - Crystalized Water - Quest Objective", gave nothing. They have no activate
+  spell or prompt, and wear the model (Creature2ModelInfo 1265, display group 24862) of the Loftite Crystals 13120 that
+  5076 collects "by jumping through it"; players report that jumping into them counted in retail. Passing through one
+  counts one sample and it leaves that player's view, as a pass-through unit does (above); it counts again for them once
+  its respawn time (300 s) has passed. A search of
+  the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
+  found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
+  `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
 - **A quest collectable with nothing to press is collected by running into it** (player reports 730,
   1542, 1601): a CollectableUnit (Creature2 CreationTypeEnum 8) with no activate spell, activation
   prompt or datacube, in the reward pane of a VirtualCollect objective that holds only such units
@@ -7266,6 +7277,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Monthly and yearly quests come back on the 1st and on 1 January, at 10:00 UTC** (Quest2 `questRepeatPeriodEnum` 3 and
+  4: 3 and 14 quests, 2026-12-22). The hour is that of the daily and weekly reset (NexusForever `CalculateResetTimes`,
+  which has no monthly or yearly one). That a period ends with the calendar's month and year, and not a month or a year
+  after the hand-in, is our choice. Where: `quest/quest_log.ex` `next_reset/2`.
+  Status: designed.
 - **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
   Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
   "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
@@ -7677,6 +7693,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the defeat opened (`ObjectiveRules.follow_on_kill?/1`, `PlayerQuests` kill event). Basis: our reading of the two
   steps, not a client row. Where: `quest/objective_rules.ex` `@follow_on_kills`; `zone/player_quests.ex`. Test:
   `test/quest/enemy_at_the_gates_test.exs`. Status: designed, not checked in a client.
+- **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366). "Challenge and Defeat Deathbringer Kala"
+  (6175 Exile, 6373 Dominion, Wilderrun): her flag 58529 did nothing, and a player who came after her defeat waited 5
+  minutes for her. From the client's tables (derived): the flag's activate spell 68534 "Q6175 & Q6373 Custom Activate" is
+  offered while the step is open (Prerequisite 28184); Kala 28167 is neutral; her lines are Creature2ActionText 498 (372285,
+  372286 on entering combat, 372287, 372288 on her defeat). Reference: the patch notes of 20 June 2014 ("She can now be attacked at
+  any time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes
+  if she is left alone in the middle of her vignette. Her flag should reset in all cases."). Designed here: using the flag
+  makes the Kala who stands there attack the player; with none alive, one comes to her captured place and attacks, and
+  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. It answers only
+  a player whose own quest is at that step (the server checks what the client offers it by). The Kala it calls gives quest credit
+  but no experience and no loot. No pause after her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
+  (after her 5 minutes) beside a called one. What she says on killing a player (372289, 372290) and her speech after the
+  defeat are not built. Where: `scripts/deathbringer_kala.ex`. Test:
+  `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: designed, not checked in a client.
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
@@ -8325,6 +8355,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
   centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
   a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
+- **Burn Them Out's belongings stand by the camp's tents** (2026-12-22, GitHub #1157). "Burn Them Out" (7162,
+  Malgrave, world 1061) has no capture of its three units, invisible prompts named Flammable Dreg Belongings, five for
+  each step. The marker rule stood them on rings of 12 m in the open, and the "storage tents" ring (42239, objective
+  13225) hung 2.4 m over the floor. The client's map props show the camp: two Dreg tents and shanty tarps inside the
+  radius of the "dwelling tents" marker (42237, objective 13224, WorldLocation2 27310), a Dreg house and awnings
+  inside that of 27308, and piles of barrels, bags, crates and jars beside them. A correction (`CORRECTED_PLACES`)
+  stands each unit on the free floor by one of the five nearest piles of two or more to a tent, tarp, house or awning.
+  The watchtower's ring (42238, objective 13219) stays: the map's tower stands 3 m from its marker, inside the ring.
+  Which places retail used is not known. Status: derived (the camp from the client, the five nearest piles of two or
+  more by our rule), not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't**, except the six who may lead the band of "Fallen
   Stars" (9621, 9618), whom a player of the other faction can kill. The
   same creature is not placed twice within **40 units** (a creature that is
@@ -11047,6 +11087,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   15606 on the exit marker of the first hall (24925, WorldZone 1649). Designed: the pad carries anyone who steps on it, with no
   use of the console beside it (39889). Where: `eldan_teleporters.json` (`exo-lab-k58:in`, `:out`, rule designed),
   `test/teleporters_test.exs`. Not checked in a client.
+- **The pad of the Strange Glade into the Luminai Hybridization Complex** (2026-12-22, issue 3149, report 3580). With the four
+  nodes of "The Gatekeeper" (7760, Wilderrun) repaired, the pad (Creature2 40754) moved nobody, so its last step and the quests
+  inside could not be reached. It now leads to the pad inside and back. Basis (derived): the unit has no activate spell and
+  no prompt and is lit under prerequisite 28898 (the last step open, or 7760 achieved or completed); its marker WorldLocation2 32354
+  is the last entry of the complex's quest directions; the complex exits (WorldZone 2184) over WorldLocation2 30514, on the same
+  pad model. Designed: the 4 m trigger, as for the other pads, and that the way out carries anyone. Where: `objective_teleports.json`
+  (40754), `eldan_teleporters.json` (`luminai-hybridization-complex:out`), `Zone.GatekeeperPadTest`. Not checked in a client.
 - **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
   and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
   unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest
@@ -16841,21 +16888,42 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   the same faction. NexusForever skips both. Where: `Quest.Info.reward_reputations/1`.
   Status: designed (the default formula is by analogy with XP; the columns
   exist in the table).
-- **Kill reputation:** killing a creature of faction C gives `+5` reputation
-  with each window faction F (tracked, not a header, under a window tab) that
-  a Faction2Relationship row says C treats as an enemy (level Reviled or
-  Hated, on C or an ancestor), unless the player's base faction is hostile to
-  F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
-  NexusForever has no sources at all. Where: `Progress.Reputation`
-  (`kill_gains/2`, config `:kill_reputation, amount:/cap:`). Status: designed,
-  to tune.
+- **Kill reputation** (2026-12-22, GitHub #2460; owner decision): a kill pays the reputation of the zone
+  it happens in and no other. The creature gives `+5` with a window faction F (tracked, not a header, under
+  a window tab) when F belongs to the place of the kill, a Faction2Relationship row says the creature's
+  faction C treats F as an enemy (level Reviled or Hated, on C or an ancestor), and the player's base
+  faction is not hostile to F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
+  NexusForever has no sources at all. Before, a kill paid every faction with such a row, wherever the
+  creature stood: a Dominion soldier paid Galeras and Whitevale in Illium. Where: `Progress.Reputation`
+  (`kill_gains/3`, config `:kill_reputation, amount:/cap:`), `Progress.KillZones`. Status: the zone rule is
+  derived (next entry); the amount and the level are designed, to tune.
+- **Which reputation belongs to which place** (2026-12-22, GitHub #2460): `priv/data/kill_reputation_zones.json`,
+  each record with its provenance and basis. Open world: the client's MapZoneNemesisRegion rows, the
+  Nemesis Regions its zone map marks (text 521760: "Need some rep? Take a peek at the Nemesis Regions on
+  the world map to find out who to eliminate!"), each with one settlement's faction; the zone's quests pay the
+  same ones. Row 18 (Auroria, but The Algoroc Accord) is left out. Containment R-12 (1282, 1285) is a part of
+  Malgrave, Redmoon Terror pays The Bloodied (patch notes, 16 November 2016), and four instances pay the zone
+  they belong to. The regions are smaller than the zones: here the whole zone pays (designed). A sub-zone pays
+  what its zone pays. The zone of a kill is the one the creature was spawned in, else the killer's. Capitals,
+  starting areas and the zones whose own reputation counts no creature as an enemy (Blighthaven, The Defile,
+  Northern Wastes, Crimson Badlands, Star-Comm Basin, Murkmire) pay nothing. The Halon Ring pays nothing for
+  now: its Deadman's Emporium counts the ring's pirates as enemies, and none is placed yet; Sulak, of the Strain,
+  is not one. The file gives each reason, and
+  `KillZonesTest` fails for a place whose creatures would pay and that has none. Status: reference for the
+  open-world zones and Redmoon Terror, derived for the other instances.
 - **Reputation levels use the client's ladder** (read from the client:
   Neutral between -2000 and 2000, then 2000 / 4000 / 8000 / 16000 / 32000 up to
   Beloved, mirrored below). NexusForever's negative half is one step off.
   Where: `Progress.Reputation.level/1`. Status: NF deviation (client rule).
-- **Reputation bounds -42000 .. 42000:** the client has no cap; Beloved's bar
-  needs a maximum. Where: `Progress.Reputation` `@max_amount`. Status:
-  designed, to tune.
+- **Reputation is gained up to 32,000** (2026-12-22, GitHub #2928): every gain, whatever its source (kills,
+  quests, spells, the GM command `add`), stops at Beloved. Basis: the client's `GetReputationLevels` gives
+  Beloved the bounds 32000 to 32000, and retail discarded what a gain put beyond it (patch notes, 1 July
+  2014). A character above it from before keeps the amount, at login and on save, and gains nothing; a loss
+  counts from the real amount. Where: `Progress.Reputation` `@gain_cap`, `apply_delta/4`. Status: reference;
+  what happens above the limit is designed.
+- **Reputation bounds -42000 .. 42000:** the least and most that is stored. Only an explicit admin setting
+  (`/c reputation set`, the portal's Set) goes above 32,000. Where: `Progress.Reputation` `@max_amount`,
+  `@min_amount`. Status: designed, to tune.
 - **Reputation with the player's own base faction and with factions the
   client does not track** (Faction2 flag bit 0, or no name) is not stored or
   sent: the client ignores those updates. Where: `Progress.Engine`. Status:
