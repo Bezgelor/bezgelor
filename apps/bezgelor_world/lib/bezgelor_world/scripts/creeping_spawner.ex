@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
       circle) are knocked down for 1 s. The client draws that area on the ground from the start of the cast, 2 s
       before (TelegraphDamage 4287: `displayFlags` 0xE, no hidden flag). Its damage row reads a parameter we do not
       know (type 6), so it takes no health.
+    * At most `most/0` crawler of a spawner lives at a time, though the spell has three rows: a player of the quest's
+      level alone cannot stand up to three (an estimate, to be measured).
     * The cast that ran to its end brings the crawlers that are missing. They attack the player who set the spawner
       off, or a nearer member of that player's group who is fighting already; nobody else.
       They come out at the spell's distance where the ground there is known, level and in sight of the spawner, else
@@ -44,7 +46,9 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
   @let_go_range 60.0
   # Two spawners nearer than this take turns (the pairs stand 11 m apart, the next nearest two 38 m).
   @pair_range 15.0
-  @most 3
+  # One, so that a player alone can destroy a spawner (ours: a level 46 player in quest gear needs about 25 s for a
+  # crawler and 45 to 65 s for the spawner; three at a time take a tenth of that player's health each second).
+  @most 1
   @period_ms 18_000
   @pulse_ms 1_000
   # The spell's rows: each crawler's direction (degrees round from the spawner's facing) and how far (m).
