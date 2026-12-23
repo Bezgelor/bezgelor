@@ -9,11 +9,21 @@ defmodule BezgelorWorld.Zone.Hazards do
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
   the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's,
-  the Strain Mine's and the Wilderrun Trap's only by their spell base's names, "Strainpod Proximity",
-  "Strain Mine" and "Wilderrun Trap"), and a zone test shows that the cast hurts a player in reach. Reach and period are designed values.
+  the Strain Mine's, the Wilderrun Trap's and the Sunderstone mine's only by their spell base's names,
+  "Strainpod Proximity", "Strain Mine", "Wilderrun Trap" and "Sunderstone Mine Explosion"), and a zone test
+  shows that the cast hurts a player in reach. Reach and period are designed values.
 
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it (quest 5593), and how close retail let a player come is not known.
+
+  A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one when a
+  player comes in reach and its blast when the fuse has run out, whoever is near by then. While a player is using
+  it (its activate spell is being cast: disarming it) the fuse stands still; it goes on if that is broken off, and
+  one that is disarmed (SetBusy, its use) does not go off. A hazard someone is using does not arm either.
+
+  A hazard with a `:foe` is meant for the players of that faction only: the others neither set it off nor are hurt
+  by it. Whom a blast with a `:respite_ms` caught is spared by the blasts of its like for that long (`blast/3`):
+  such mines lie close together, and one point is within reach of up to five.
 
   A hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
@@ -31,7 +41,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
   # the primary target (`at_self?/1`). With `once` it leaves a player it has caught alone until they
   # have been out of its reach. With `pulls: true` the zone puts that player onto the unit as it casts
-  # (the request's `pull_to`).
+  # (the request's `pull_to`). With `arm` it casts that spell first and the blast `fuse_ms` later, both
+  # at itself; `foe` and `respite_ms`: whom the blast hurts, and how often.
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
@@ -68,7 +79,23 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Proximity (42183: 1.25 s cast, 5 m telegraph, damage and a knock-up; the pod despawns itself
     # 400 ms later). Not a recorded ability: the spell's base is named for the pod, no table links them.
     # Destroying a pod from its 4 m activate range stays safe.
-    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000}
+    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000},
+    # Sunderstone Proximity Mine (Whitevale; Demolitions Disposal 5450 and 5451, the challenge Defusing the
+    # Situation 236, "Safely defuse mines without taking any damage from the blast"; GitHub #1139): Sunderstone
+    # Mine Explosion (29856: instant, 5 m telegraph, 30% of the maximum health and a knock). Not a recorded
+    # ability: the spell's base is named for the mine, no table links them. With the player's own hit radius
+    # it is set off at 1.5 m, half the distance it is disarmed from (3 m), so whoever stops there stays safe.
+    # The client's Proximity Mine Arming (72840: a 5 m circle that fills for 2 s, no damage) comes first. The
+    # Exiles laid the mines and both quests are the Dominion's (166): an Exile is safe from them.
+    23_151 => %{
+      spell: 29_856,
+      reach: 0.5,
+      every_ms: 10_000,
+      arm: 72_840,
+      fuse_ms: 2_000,
+      foe: 166,
+      respite_ms: 3_000
+    }
   }
 
   @doc "The designed hazard list."
@@ -84,24 +111,71 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   @doc """
   The cast an idle hazard makes now, if any: `{creature_state, [{guid, request}]}`.
-  `players` is the zone's players as `CreatureCombat` sees them.
+  `players` is the zone's players as `CreatureCombat` sees them. A request with `blast: true` is cast with the units
+  `blast/3` spares.
   """
   @spec cast(map(), map(), integer()) :: {map(), [{non_neg_integer(), map()}]}
   def cast(creature_state, players, now) do
     creature_state = let_go(creature_state, players, now)
 
-    with true <- ready?(creature_state, now),
-         hazard = Map.fetch!(@hazards, creature_state.entity.creature_id),
-         position = CreatureCombat.current_position(creature_state, now),
-         free = Map.drop(players, Map.get(creature_state, :hazard_caught, [])),
-         {guid, player} <- nearest(free, position, hazard) do
-      {creature_state |> Map.put(:hazard_ready_at, now + hazard.every_ms) |> caught(hazard, guid),
-       [
-         {creature_state.entity.guid,
-          request(hazard, creature_state.entity.guid, guid, player, position)}
-       ]}
-    else
-      _ -> {creature_state, []}
+    if ready?(creature_state, now),
+      do:
+        cast(
+          Map.fetch!(@hazards, creature_state.entity.creature_id),
+          creature_state,
+          players,
+          now
+        ),
+      else: {Map.delete(creature_state, :hazard_fuse), []}
+  end
+
+  # Armed: the blast comes when the fuse has run out (`{:held, ms}`: what was left of it when a player began to
+  # disarm the unit).
+  defp cast(hazard, %{hazard_fuse: fuse} = creature_state, players, now) do
+    case {in_use?(creature_state, players), fuse} do
+      {true, {:held, _left}} ->
+        {creature_state, []}
+
+      {true, blast_at} ->
+        {%{creature_state | hazard_fuse: {:held, max(blast_at - now, 0)}}, []}
+
+      {false, {:held, left}} ->
+        {%{creature_state | hazard_fuse: now + left}, []}
+
+      {false, blast_at} when now < blast_at ->
+        {creature_state, []}
+
+      {false, _blast_at} ->
+        {guid, request} = at_itself(creature_state, hazard.spell)
+
+        {creature_state
+         |> Map.delete(:hazard_fuse)
+         |> Map.put(:hazard_ready_at, now + hazard.every_ms),
+         [{guid, Map.put(request, :blast, true)}]}
+    end
+  end
+
+  defp cast(hazard, creature_state, players, now) do
+    position = CreatureCombat.current_position(creature_state, now)
+
+    free = players |> foes(hazard) |> Map.drop(Map.get(creature_state, :hazard_caught, []))
+
+    case {nearest(free, position, hazard), hazard} do
+      {nil, _} ->
+        {creature_state, []}
+
+      {_, %{arm: arm, fuse_ms: ms}} ->
+        if in_use?(creature_state, players),
+          do: {creature_state, []},
+          else:
+            {Map.put(creature_state, :hazard_fuse, now + ms), [at_itself(creature_state, arm)]}
+
+      {{guid, player}, _} ->
+        {creature_state |> Map.put(:hazard_ready_at, now + hazard.every_ms) |> caught(hazard, guid),
+         [
+           {creature_state.entity.guid,
+            request(hazard, creature_state.entity.guid, guid, player, position)}
+         ]}
     end
   end
 
@@ -122,6 +196,53 @@ defmodule BezgelorWorld.Zone.Hazards do
   end
 
   defp let_go(c, _players, _now), do: c
+
+  @doc """
+  Whom the blast of hazard `creature_state` spares and whom it catches: `{spared, caught}`, both player guids, the
+  second with the time until which other blasts then spare them (the players' `blast_respite_until`).
+  """
+  @spec blast(map(), map(), integer()) ::
+          {[non_neg_integer()], [{non_neg_integer(), integer()}]}
+  def blast(%{entity: %{creature_id: id}} = creature_state, players, now) do
+    hazard = Map.fetch!(@hazards, id)
+    {x, _, z} = CreatureCombat.current_position(creature_state, now)
+    foes = foes(players, hazard)
+
+    {in_respite, open} =
+      Enum.split_with(foes, fn {_, p} -> (Map.get(p, :blast_respite_until) || now) > now end)
+
+    radius = radius(hazard.spell)
+
+    # (a telegraph takes a unit that half its hit radius reaches into, `BezgelorCore.Telegraph.inside?/3`)
+    caught =
+      for {guid, %{position: {px, _, pz}} = p} <- open,
+          p.alive?,
+          :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= radius + p.hit_radius / 2,
+          do: {guid, now + hazard.respite_ms}
+
+    spared = for {guid, _} <- players, not Map.has_key?(foes, guid), do: guid
+    {spared ++ for({guid, _} <- in_respite, do: guid), caught}
+  end
+
+  defp radius(spell4_id) do
+    spell4_id
+    |> BezgelorData.Store.get_spell4_telegraphs()
+    |> Enum.map(&(Map.get(&1, :param00) || 0.0))
+    |> Enum.max(fn -> 0.0 end)
+  end
+
+  # The players a hazard is meant for: all, or those of its `foe` faction.
+  defp foes(players, %{foe: faction}),
+    do: Map.filter(players, fn {_, p} -> Map.get(p, :faction) == faction end)
+
+  defp foes(players, _hazard), do: players
+
+  # Is a player casting the unit's activate spell (`activating`: the unit)?
+  defp in_use?(%{entity: %{guid: guid}}, players),
+    do: Enum.any?(players, fn {_, p} -> Map.get(p, :activating) == guid end)
+
+  defp at_itself(%{entity: %{guid: guid}}, spell),
+    do: {guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
 
   defp ready?(c, now) do
     hazard?(c) and c.ai.state not in [:combat, :evade, :dead] and (c.entity.health || 0) > 0 and
