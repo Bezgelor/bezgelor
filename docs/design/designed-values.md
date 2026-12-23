@@ -14206,7 +14206,11 @@ Nexus Survival Kit, had been salvaged into materials).
   holds average dyes, the Case of Coordinated Colors also good ones, the Duffel
   Bag also excellent ones and the Pouch also superb ones. The texts of the dye
   bags of quality 3 agree ("Contains a rather common dye.", "Contains a random
-  Common Dye!"). How often each quality comes stays the weighting below (the
+  Common Dye!"). Five other dye bags follow both rules: the Common Dye
+  Bag (83632), Madame Fay's Dye Bag (84627) and the Lopp Dye Bag (85264), of
+  quality 3, hold average dyes; Madame Fay's Dyebag (81223) and the Shade's Eve
+  Devilish Dye Pack (84766), of quality 5 and without a text, also good and
+  excellent ones. How often each quality comes stays the weighting below (the
   owner's call of 2026-12-09, kept): in the Duffel Bag about 65, 27 and 8 in a
   hundred for average, good and excellent dyes. The dyes recorded from the
   Expedition Supplies of the same quality came at 41, 30 and 29. Where:
