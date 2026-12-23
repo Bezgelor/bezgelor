@@ -46,6 +46,11 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
   @railgun_target 20_795
   @railgun_target_pos {3601.139, -1063.119, -4101.916}
 
+  # "Weapons of War": its beam casts the Railgun's spell, and an Analyst is a target of both quests.
+  @beam_quest 4951
+  @beam_objective 7009
+  @beam_item 12_635
+
   @laser_quest 4982
   @laser_objective 7091
   @laser_item 12_689
@@ -481,6 +486,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
         {@quest, @shack_objective, [@item]},
         {@laser_quest, @laser_objective, [@laser_item]},
         {4944, 7038, [12_573]},
+        {@beam_quest, @beam_objective, [@beam_item]},
         {@railgun_quest, @railgun_objective, @railguns},
         {4771, 6603, [12_452]},
         {4748, 6589, [12_448]},
@@ -502,6 +508,29 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
   end
 
   for route <- [:bag, :hotkey] do
+    @tag native_item: {@beam_quest, @beam_objective, @beam_item, @railgun_pos}
+    test "Reverse Polarity Beam using #{route} gives exactly one credit for one Analyst", ctx do
+      assert_analyst_credit(ctx, [@beam_item], @beam_quest, @beam_objective, unquote(route))
+    end
+  end
+
+  @tag :entry_shortcut
+  test "with both quests of the shared spell open, the key uses either quest's item, the railgun first" do
+    entries =
+      for {quest_id, objective_id} <- [
+            {@beam_quest, @beam_objective},
+            {@railgun_quest, @railgun_objective}
+          ] do
+        {:ok, info} = Info.get(quest_id)
+        {entry, _index, _maximum} = open_objective(info, objective_id)
+        entry
+      end
+
+    log = QuestLog.new(entries)
+    assert Abilities.cast_source(log, @railgun_spell) == {:item, @railguns ++ [@beam_item]}
+  end
+
+  for route <- [:bag, :hotkey] do
     @tag native_item: {@laser_quest, @laser_objective, @laser_item, @laser_pos}
     test "Targeting Laser using #{route} gives exactly one credit for one Repair Construct",
          ctx do
@@ -509,18 +538,25 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     end
   end
 
-  defp assert_railgun_credit(%{character: character, zone: zone} = ctx, item_id, route) do
-    assert [%{item_id: ^item_id, slot: slot}] =
-             Enum.filter(bag_items(character.id), &(&1.item_id in @railguns))
+  defp assert_railgun_credit(ctx, item_id, route) do
+    assert [%{item_id: ^item_id}] =
+             Enum.filter(bag_items(ctx.character.id), &(&1.item_id in @railguns))
+
+    assert_analyst_credit(ctx, @railguns, @railgun_quest, @railgun_objective, route)
+  end
+
+  defp assert_analyst_credit(ctx, item_ids, quest_id, objective_id, route) do
+    %{character: character, zone: zone} = ctx
+    assert [%{slot: slot}] = Enum.filter(bag_items(character.id), &(&1.item_id in item_ids))
 
     target = native_target(zone, @railgun_target_pos, @railgun_target)
     cast_id = begin_item_cast(ctx, route, slot, @railgun_spell, target, @railgun_pos)
 
     # Credit can arrive after SpellGo. Finish waits for the cast's effects and child casts.
     assert_receive {:sent, :server_spell_finish, <<^cast_id::little-32>>}, 12_000
-    {:ok, info} = Info.get(@railgun_quest)
-    {_entry, index, _maximum} = open_objective(info, @railgun_objective)
-    assert Enum.at(MemoryStore.dump(character.id).quests[@railgun_quest].objectives, index) == 1
+    {:ok, info} = Info.get(quest_id)
+    {_entry, index, _maximum} = open_objective(info, objective_id)
+    assert Enum.at(MemoryStore.dump(character.id).quests[quest_id].objectives, index) == 1
   end
 
   defp assert_laser_credit(%{character: character, zone: zone} = ctx, route) do

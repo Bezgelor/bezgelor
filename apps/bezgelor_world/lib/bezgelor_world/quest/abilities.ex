@@ -76,6 +76,8 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   # Visible use-item objectives with verified bag casts. The spell comes from
   # ItemSpecial. The two Loftite Railgun variants share a shortcut.
+  # Of the quests that can be taken, these are all whose step needs the item: the targets of the
+  # others have an activate spell of their own (used with F) or the step is done at its marker.
   @item_objectives %{
     4849 => [6938, 12_639],
     5205 => [7142],
@@ -84,6 +86,7 @@ defmodule BezgelorWorld.Quest.Abilities do
     6589 => [12_448],
     6603 => [12_452],
     6606 => [12_464],
+    7009 => [12_635],
     7038 => [12_573],
     7091 => [12_689]
   }
@@ -535,16 +538,18 @@ defmodule BezgelorWorld.Quest.Abilities do
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::
           :spell | {:item, nonempty_list(pos_integer())} | nil
   def cast_source(log, spell4_id) do
-    Enum.reduce_while(wanted(log), nil, fn
-      {^spell4_id, objective_id}, _ ->
-        case for({^spell4_id, item_id} <- objective_items(objective_id), do: item_id) do
-          [] -> {:cont, :spell}
-          ids -> {:halt, {:item, ids}}
-        end
+    objectives = for {^spell4_id, objective_id} <- wanted(log), do: objective_id
 
-      _, result ->
-        {:cont, result}
-    end)
+    # Two quests can ask for items that cast one spell (the Loftite Railgun of 3769 and the Reverse
+    # Polarity Beam of 4951, both 24501), and the key names only the spell: the items of all of them.
+    # In objective order, so with both open the Railgun goes first: its cast counts once for each quest.
+    items = for id <- Enum.sort(objectives), {^spell4_id, item} <- objective_items(id), do: item
+
+    cond do
+      items != [] -> {:item, Enum.uniq(items)}
+      objectives != [] -> :spell
+      true -> nil
+    end
   end
 
   @doc """
