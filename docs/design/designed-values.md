@@ -6213,11 +6213,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   that counts a step without a place does it. There is no list: the answer comes from the rules, so the quest is offered
   again as soon as a rule, a script or a designed place counts the step. A quest already in the log stays and can be
   abandoned. The client still shows it at its giver or in its zone's list, from its own tables; taking it is answered
-  with the reason. Of the quests a player could reach, these are withheld beside the ones of `Quest.UnservedDailies`:
-  Order of Snowflakes (8607), the Weekly PVP Gladiator's Mark Bonus (10512), World Story: OMNICore-1 and Vault of the
-  Archon (10576 to 10579), Rebooting OMNICore-1 (10574, 10575), Combat Training (9879), Code of the Convoy (7809), A
-  Scroll Too Far (10031, 10422), two quests of the Eldan gauntlets (9299, 9442) and nine gift tasks (9793, 9820 to
-  9827). Not asked: whether a step's units stand anywhere. Where: `Quest.UncountedSteps`,
+  with the reason. Of the quests a player can reach, these are withheld beside the ones of `Quest.UnservedDailies`:
+  Order of Snowflakes (8607), the Weekly PVP Gladiator's Mark Bonus (10512) and World Story: OMNICore-1 and Vault of the
+  Archon (10576 to 10579). The rule holds for more that nobody gets to today for another reason: Rebooting OMNICore-1
+  (10574, 10575), Code of the Convoy (7809), A Scroll Too Far (10031, 10422), two quests of the Eldan gauntlets (9299,
+  9442), and Combat Training (9879) and nine gift tasks (9793, 9820 to 9827), which belong to a zone without a name,
+  map or location (WorldZone 12). Not asked: whether a step's units stand anywhere. Where: `Quest.UncountedSteps`,
   `ObjectiveRules.names_nothing?/1`; `uncounted_steps_test.exs` holds the list and fails for a new one. Status: designed.
 - **"Help Spiritmother Selene's Echo cleanse the Sanctuary of the Swordmaiden" is done by the Spiritual Revival**
   (2026-12-22), for every player in the dungeon when its last wave is down: "[Dungeon] Scour the Sanctuary" (9742,

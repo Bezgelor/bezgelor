@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Names, Store}
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.PublicEvent.Definitions
 
@@ -116,16 +116,19 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     end
   end
 
-  # Every quest a player could be offered that has a step nothing counts, by the way it would be offered. A quest that
+  # Every quest a player could be offered that has a step nothing counts, by the way it would be offered. Whether the
+  # quests before it can be done is not asked, so some of these are out of reach for another reason. A quest that
   # shows up here for the first time needs a rule or a place for its step, or a line here; one that a rule counts now
   # leaves the list.
   @withheld %{
     giver: [
-      # Order of Snowflakes; Beyond the Reach of Memory, An Ancient Test (Eldan gauntlets)
+      # Order of Snowflakes
       8607,
+      # Beyond the Reach of Memory, An Ancient Test (Eldan gauntlets): the quests before them stop at the
+      # Undiscovered Panel 58487, which stands nowhere
       9299,
       9442,
-      # A Scroll Too Far (Arcterra): "Equip the ... disguise"
+      # A Scroll Too Far (Arcterra): "Equip the ... disguise"; Forging Ahead before it cannot be finished
       10_031,
       10_422,
       # Weekly PVP Gladiator's Mark Bonus
@@ -150,11 +153,11 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_578,
       10_579
     ],
-    # Code of the Convoy
+    # Code of the Convoy: its call waits for two quests (7806, 7807) whose giver stands nowhere
     call: [7809],
-    # Need Remote Control and the other gift components; Combat Training; Rebooting OMNICore-1
-    task: [9820, 9821, 9822, 9823, 9824, 9825, 9826, 9827, 9879, 10_574, 10_575],
-    # Need Batteries: nothing gives its item
+    # Rebooting OMNICore-1
+    task: [10_574, 10_575],
+    # Need Batteries (a Winterfest toy): nothing gives its item, the Toy Robot
     item: [9793]
   }
 
@@ -225,7 +228,8 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
 
   # How the client offers the quest to a player, or nil: a giver that stands somewhere, a call, an item, or, for a task
   # (type 11), its zone's own list. An imbuement (category 62) comes with the item worn (`Imbuements`), not from
-  # that list.
+  # that list. A zone without a name is no place a player can be in: WorldZone 12 has no map and no location, and holds
+  # what is left of tests (Combat Training 9879, the gift components 9820 to 9827).
   @task 11
   @imbuements 62
   defp way(info, standing) do
@@ -240,8 +244,10 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
   end
 
   defp listed_task?(info) do
-    Info.field(info, :worldZoneId) != 0 and Info.field(info, :questCategoryId) != @imbuements and
-      BezgelorData.Names.text(Info.field(info, :localizedTextIdTitle)) not in [nil, ""]
+    zone_name = Names.text(Names.text_id(:zone, Info.field(info, :worldZoneId)))
+
+    zone_name != nil and Info.field(info, :questCategoryId) != @imbuements and
+      Names.text(Info.field(info, :localizedTextIdTitle)) != nil
   end
 
   defp steps(ids) do
