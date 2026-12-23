@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Progress do
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
+      {:tradeskill_changed, tradeskill_id}    tell the client the tradeskill as it is stored now (its XP and talent points)
       {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
       {:housing_plugs, plug_ids, different}   plugs the owner placed, and how many different ones in all (at tracker start: all)
       {:housing_neighbour}                    a neighbour set (at tracker start: the residence has one)

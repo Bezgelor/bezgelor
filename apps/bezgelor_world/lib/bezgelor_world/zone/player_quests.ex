@@ -3087,8 +3087,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:tradeskill_xp, tier_id, amount}) do
     with id when is_integer(id) <- character_id(info),
          %{tradeSkillId: tradeskill_id} <- BezgelorData.Tradeskills.tier_row(tier_id) do
-      {_gained, packets} = BezgelorWorld.Tradeskills.award_xp(id, tradeskill_id, amount, :quest)
-      {info, Enum.map(packets, &player/1)}
+      {gained, packets} = BezgelorWorld.Tradeskills.award_xp(id, tradeskill_id, amount, :quest)
+
+      # The turn-in may complete a tech tree entry that gives a talent point. The tracker stores that
+      # one on its own, so a message made here still holds the count from before it: the tracker
+      # sends the tradeskill, once both are stored.
+      if gained > 0 and BezgelorWorld.Progress.whereis(id) != nil do
+        publish(info, {:tradeskill_changed, tradeskill_id})
+        {info, []}
+      else
+        {info, Enum.map(packets, &player/1)}
+      end
     else
       _ -> {info, []}
     end

@@ -344,6 +344,13 @@ defmodule BezgelorWorld.Tradeskills do
     end
   end
 
+  @doc "ServerProfessionUpdate for a tradeskill as it is stored now; none when the character lacks it."
+  @spec update_packets(integer(), non_neg_integer()) :: [struct()]
+  def update_packets(cid, tradeskill_id) do
+    for %{tradeskill_id: ^tradeskill_id} = t <- list(cid),
+        do: %P.ServerProfessionUpdate{profession: Rules.profession(t)}
+  end
+
   # Tiers reached go to the progression feed (TradeskillTier ids), and the character's tiers to its
   # player facts (`refresh_tiers/1`).
   defp publish_tiers(cid, tradeskill_id, from, to) do

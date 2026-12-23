@@ -124,6 +124,11 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
     do: count(put_character(state, :tradeskills, tiers), event, now)
 
+  # A turn-in gave tradeskill XP. Its message is sent from here, after the talent points of the
+  # entries that turn-in completed.
+  defp core_event(state, {:tradeskill_changed, tradeskill_id}, _now),
+    do: {state, [{:tradeskill_update, tradeskill_id}], []}
+
   # A kill and where it happened, `{world_id, world_zone_id}`: the kill, and the reputation of
   # that place (`KillZones`).
   defp core_event(state, {:kill, creature_id, creature_faction, {world_id, world_zone_id}}, now) do
