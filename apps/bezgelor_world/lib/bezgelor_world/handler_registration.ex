@@ -36,6 +36,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     ItemDeleteHandler,
     ItemMoveHandler,
     ItemSplitHandler,
+    LeaderboardHandler,
     LootHandler,
     LoreHandler,
     MailHandler,
@@ -298,6 +299,9 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_chat_password, SocialHandler.Password},
     # /who (NexusForever CharacterServer); who-is-this is PlayerInfoHandler (mail and social)
     {:client_who_request, SocialHandler.WhoRequest},
+    # The Leaderboards window (not handled in NexusForever)
+    {:client_leaderboard_pvp_request, LeaderboardHandler.Pvp},
+    {:client_leaderboard_pve_request, LeaderboardHandler.Pve},
     # Cinematics (NexusForever ClientCinematicStateHandler; the queue is the zone's,
     # BezgelorWorld.Zone.ScriptHooks)
     {:client_cinematic_state, CinematicHandler},

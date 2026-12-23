@@ -20867,6 +20867,17 @@ and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all fo
 - `Not shown: the shoppers' remarks about the sale (texts 684224, 684226, 684247, 684265, 684267, 684284)` — recorded, but not who says them or when — unknown
 - `Left to the client, and not yet checked in one: the impact sounds of the doors and presents (Creature2 soundImpactDescriptionIdTarget 4 and 10), their action sets (3810 for a door, State1 at its death; 3818 for a present, "Randomized Sparkles w/Invis Death", effects at its creation and death) and the arrows to the open door (the objective's row)` — the server sends none of these effects itself; whether the client plays the action sets unaided is not known, since the server sends such effects for a few other creatures (`BezgelorData.CreatureVisualEffects`) — unknown
 
+## Leaderboards
+
+- **The Leaderboards window shows empty boards.** No arena or battleground
+  ratings and no prime dungeon or expedition times are kept for it, so each
+  request is answered with the board asked for, made now, with no rows
+  (`Handler.LeaderboardHandler`, issue #1973). The hour a board stays good is the
+  client's: it adds 3,600 s to the time in the answer (0x1404d3820), shows
+  "Next update in ..." until then and asks again afterwards. A time of 0 counts as
+  stale and would leave the loading screen up. Status: designed, until there are
+  ratings and times to list.
+
 ## Challenges
 
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
