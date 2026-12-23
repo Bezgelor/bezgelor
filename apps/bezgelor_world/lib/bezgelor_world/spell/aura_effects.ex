@@ -1083,7 +1083,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
   # (85563) holds its rider's abilities (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
-    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster)
+    do:
+      own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
+        plug_cc?(t, spell4, caster) or quest_cc?(t, effect, spell4, caster)
 
   # What the units of three housing plugs do to the player who uses them, each one row aimed at the target: the drinks
   # of the Tiki Lounge, Spell4 45013 "Packs a Punch" (Knockdown), 45014 "Blackout" (Blind) and 45015 "Disorient", 8 s
@@ -1092,6 +1094,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @housing_plug_cc [45_013, 45_014, 45_015, 47_135, 75_581]
   defp plug_cc?(t, spell4, caster),
     do: t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in @housing_plug_cc
+
+  # A quest's own spell, which its script has the player cast: 31105 "Q3751_Knockdown", 6 s
+  # (`Scripts.CitizenConcerns`). No unit's activate spell, so `activate_cc?/4` does not take it.
+  @quest_holds [31_105]
+  defp quest_cc?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(effect, :targetFlags) == 1 and Map.get(spell4, :id) in @quest_holds
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell
