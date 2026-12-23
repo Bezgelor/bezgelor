@@ -122,7 +122,10 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert_receive {:progress, {:craft, 14_978, 2}}
     end
 
-    test "an achievement hears of a craft when its XP is stored", %{character: c, cid: cid} do
+    test "an achievement hears of a craft when its XP is stored, and the XP is told after it", %{
+      character: c,
+      cid: cid
+    } do
       {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, cid, nil)
       {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 10)
       Db.put_satchel(cid, satchel)
@@ -143,10 +146,15 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
 
       {:messages, messages} = Process.info(self(), :messages)
 
-      assert [:xp_stored, {:progress, {:craft, 14_978, 1}}] =
+      assert [
+               :xp_stored,
+               {:progress, {:craft, 14_978, 1}},
+               {:progress, {:tradeskill_changed, @technologist}}
+             ] =
                Enum.filter(
                  messages,
-                 &(&1 == :xp_stored or match?({:progress, {:craft, _, _}}, &1))
+                 &(&1 == :xp_stored or match?({:progress, {:craft, _, _}}, &1) or
+                     match?({:progress, {:tradeskill_changed, _}}, &1))
                )
     end
 

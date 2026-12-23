@@ -712,9 +712,12 @@ defmodule BezgelorWorld.Crafting do
     # Crafts count for the tradeskill achievements (types 35, 76, 40): "crafting 2 sets of ..." is two
     # crafts, however many items one craft makes (a schematic makes 5 Spirovine Extracts). A failed
     # craft's scrap does not count. After the XP: an achievement may give a talent point, and the
-    # message about that point holds the XP as it is stored.
+    # message about that point holds the XP as it is stored. The tracker tells the XP last, so the
+    # last message of two crafts in quick succession is right too.
     if output_item != 0 and result == :pass,
       do: BezgelorWorld.Progress.publish(cid, {:craft, output_item, order.count})
+
+    if xp > 0, do: BezgelorWorld.Progress.publish(cid, {:tradeskill_changed, ts})
 
     event_fields = %{
       character_id: cid,
