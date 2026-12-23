@@ -2789,13 +2789,22 @@ Within each area the most gameplay-relevant entries come first.
   model, which makes a unit an object that never fights (above), and a creature casts only in a fight. Captures
   (quanticascience, #429) show them casting "Creeping Crawler Spawn" (Spell4 45121: 2 s, one Creeping Crawler 46330
   for each of three directions, 15 to 25 m off). The spell, its directions and distances are the client's. Ours, with
-  no recording: that it starts when a player comes within 12 m (the distance at which creatures notice one); at most
+  no recording: that it starts when it notices a player by the rules any creature starts a fight by (12 m; 11 m, its
+  hit radius and the player's, for a player one to three levels above it; never four levels or more above it, so a
+  player of level 50 is left alone; not a stealthed or dead player, nor one on a taxi), or when a player of any level
+  hits it; at most
   three crawlers of a spawner at a time (each of the three rows has a caster prerequisite of type 47, which no table
   names; read as "this row's crawler is not there"); 18 s from one cast to the next, the cooldown of the
-  spell; that only the missing ones come; that they attack the nearest player at once; that a crawler comes out
+  spell; that only the missing ones come; that they attack the player who set the spawner off, or a nearer
+  member of that player's group who fights already, and nobody else; that of two spawners within 15 m of each other
+  (two pairs stand 11 m apart) one at a time has crawlers out; that a crawler comes out
   4 m beside the spawner where the ground at the spell's distance is unknown (12 of the 59 stand in caves), more than
-  5 m higher or lower, or out of its sight; that they give no loot and no experience, since they do not end; and that
-  they go when the spawner dies or no player is within 60 m. The spawner itself still neither moves nor strikes.
+  5 m higher or lower, or out of its sight; that a killed one counts for nothing (no loot, experience, quest,
+  challenge or achievement; `credit: false`), since they do not end; and that they go when the spawner dies or no
+  player is within 60 m. The spawner neither moves nor has an attack, but the cast strikes, by the client's rows: a
+  Knockdown of 1 s on players 10 to 25 m ahead in a quarter circle (TelegraphDamage 4287), which the client draws from
+  the start of the 2 s cast (`displayFlags` 0xE, not hidden), so there is time to leave it. Its Damage row 104725 reads
+  parameter type 6, which we do not know, and so takes no health.
   Where: `BezgelorWorld.Scripts.CreepingSpawner`; checked by
   `test/bezgelor_world/script/creeping_spawner_test.exs`. Status: designed.
 - **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit

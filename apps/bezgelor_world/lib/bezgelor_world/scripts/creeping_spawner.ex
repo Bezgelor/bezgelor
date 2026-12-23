@@ -13,25 +13,37 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
 
   What the server does, **designed** (docs/design/designed-values.md, "Combat: creatures"):
 
-    * The spawner casts when a living player comes within `notice_range/0`, and again every `period_ms/0` (the
-      spell's cooldown) while one is there and fewer than `most/0` of its crawlers live. It does nothing else: it
-      still neither moves nor strikes.
-    * The cast that ran to its end brings the crawlers that are missing. They attack the nearest player at once.
+    * The spawner casts when it notices a player, by the rules any creature of its level starts a fight by
+      (`Context.noticed/1`: within 12 m, 11 m for a player one to three levels above it, never one of four levels or
+      more above; not a stealthed or dead one, nor one on a taxi), or when a player hits it; and again every
+      `period_ms/0` (the spell's cooldown) while that holds and fewer than `most/0` of its crawlers live. It neither moves nor has an attack of its own.
+    * The cast itself strikes, by the client's rows: at its end, players 10 to 25 m ahead of the spawner (a quarter
+      circle) are knocked down for 1 s. The client draws that area on the ground from the start of the cast, 2 s
+      before (TelegraphDamage 4287: `displayFlags` 0xE, no hidden flag). Its damage row reads a parameter we do not
+      know (type 6), so it takes no health.
+    * The cast that ran to its end brings the crawlers that are missing. They attack the player who set the spawner
+      off, or a nearer member of that player's group who is fighting already; nobody else.
       They come out at the spell's distance where the ground there is known, level and in sight of the spawner, else
       close beside it (12 of the 59 stand in caves, whose floor no file holds).
-    * They drop nothing (as any creature's adds) and give no experience, since they never end.
+    * Of two spawners side by side (two pairs stand 11 m apart) one at a time has crawlers out.
+    * The crawlers never end, so killing one counts for nothing: no loot, no experience, no quest, challenge or
+      achievement (`credit: false`). Creeping Crawlers of the map itself count as before.
     * They go when the spawner dies, and when no player is within `let_go_range/0`.
   """
   use BezgelorWorld.Script, creature: [38_054, 58_674], range: 12.0
 
   alias BezgelorData.Terrain
+  alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Sight
 
+  @spawners [38_054, 58_674]
   @spell 45_121
   @crawler 46_330
   @notice_range 12.0
   @let_go_range 60.0
+  # Two spawners nearer than this take turns (the pairs stand 11 m apart, the next nearest two 38 m).
+  @pair_range 15.0
   @most 3
   @period_ms 18_000
   @pulse_ms 1_000
@@ -43,7 +55,7 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
   @beside 4.0
   @step 5.0
 
-  @doc "How close a player comes to set a spawner off (m): the distance at which creatures notice one."
+  @doc "How close a player of its level comes to set a spawner off (m): the distance at which creatures notice one."
   def notice_range, do: @notice_range
 
   @doc "How far away every player is when its crawlers go (m)."
@@ -56,11 +68,27 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
   def period_ms, do: @period_ms
 
   @impl true
-  def on_load(_ctx), do: {[], %{watching: false, ready_at: nil}}
+  def on_load(_ctx), do: {[], %{watching: false, ready_at: nil, foe: nil, hit_by: nil}}
 
   @impl true
   def on_enter_range(_player, ctx) do
     if Context.state(ctx).watching, do: :ok, else: watch(ctx)
+  end
+
+  # Whoever hits it sets it off, as a creature fights back whatever the attacker's level.
+  @impl true
+  def on_damaged(attacker, _amount, ctx) do
+    state = Context.state(ctx)
+
+    if Context.player(ctx, attacker) do
+      state = %{state | hit_by: {attacker, Context.now(ctx)}}
+
+      if state.watching,
+        do: {[], state},
+        else: {[{:timer, :watch, @pulse_ms}], %{state | watching: true}}
+    else
+      :ok
+    end
   end
 
   @impl true
@@ -72,17 +100,14 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
     missing = @most - length(crawlers(ctx))
 
     with %{alive?: true} = spawner <- Context.owner(ctx),
-         [_ | _] = foes <- foes(ctx, spawner, @let_go_range) do
+         [_ | _] = foes <- foes(ctx, spawner),
+         false <- partner_out?(ctx, spawner) do
       spawns =
         for angle <- Enum.take(@directions, missing) do
           yaw = elem(spawner.rotation, 0) + angle * :math.pi() / 180
 
           {:spawn, @crawler, spot(ctx.world_id, spawner.position, yaw),
-           tag: :crawlers,
-           yaw: yaw,
-           level: spawner.level,
-           faction: spawner.faction,
-           experience: false}
+           tag: :crawlers, yaw: yaw, level: spawner.level, faction: spawner.faction, credit: false}
         end
 
       spawns ++ [{:engage, {:alive, {:spawned, :crawlers}}, foes}]
@@ -105,9 +130,9 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
       spawner == nil or Context.players_in_range(ctx, spawner.position, @let_go_range) == [] ->
         {[{:despawn, {:alive, {:spawned, :crawlers}}}], %{state | watching: false}}
 
-      casts?(ctx, spawner, state) ->
+      foe = casts?(ctx, spawner, state) && (hit_by(ctx, spawner, state) || Context.noticed(ctx)) ->
         {[{:cast, :self, @spell, :self}, {:timer, :watch, @pulse_ms}],
-         %{state | watching: true, ready_at: Context.now(ctx) + @period_ms}}
+         %{state | watching: true, foe: foe, ready_at: Context.now(ctx) + @period_ms}}
 
       true ->
         {[{:timer, :watch, @pulse_ms}], %{state | watching: true}}
@@ -116,11 +141,49 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
 
   defp casts?(ctx, spawner, state) do
     spawner.alive? and (state.ready_at == nil or Context.now(ctx) >= state.ready_at) and
-      length(crawlers(ctx)) < @most and foes(ctx, spawner, @notice_range) != []
+      length(crawlers(ctx)) < @most and not partner_out?(ctx, spawner)
   end
 
-  defp foes(ctx, spawner, range) do
-    for p <- Context.players_in_range(ctx, spawner.position, range), not p.arriving?, do: p.guid
+  # The player who hit it since its last cast was due, if still about.
+  defp hit_by(ctx, spawner, %{hit_by: {guid, at}}) do
+    if Context.now(ctx) - at <= @period_ms and
+         Enum.any?(
+           Context.players_in_range(ctx, spawner.position, @let_go_range),
+           &(&1.guid == guid)
+         ),
+       do: guid
+  end
+
+  defp hit_by(_ctx, _spawner, _state), do: nil
+
+  # Whom its crawlers may attack: the player who set it off, and those of that player's group who fight already.
+  defp foes(ctx, spawner) do
+    foe = Context.state(ctx).foe
+
+    group =
+      with %{character_id: id} when is_integer(id) <- Context.player(ctx, foe),
+           do: Groups.members(id)
+
+    for p <- Context.players_in_range(ctx, spawner.position, @let_go_range),
+        not p.arriving?,
+        p.guid == foe or
+          (is_list(group) and p.character_id in group and Context.in_combat?(ctx, p.guid)),
+        do: p.guid
+  end
+
+  # Is a spawner beside this one casting, or are crawlers of it alive?
+  defp partner_out?(ctx, spawner) do
+    near = Context.creatures_in_range(ctx, spawner.position, @let_go_range)
+
+    Enum.any?(near, fn other ->
+      other.creature_id in @spawners and other.guid != spawner.guid and
+        Context.distance(other.position, spawner.position) <= @pair_range and
+        ((other.casting_until || 0) > Context.now(ctx) or
+           Enum.any?(
+             near,
+             &(&1.creature_id == @crawler and &1.add_of == other.guid and &1.alive?)
+           ))
+    end)
   end
 
   defp crawlers(ctx) do

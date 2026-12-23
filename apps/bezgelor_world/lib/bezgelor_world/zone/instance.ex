@@ -5602,12 +5602,16 @@ defmodule BezgelorWorld.Zone.Instance do
           # Its threat list is gone, and a dead creature is not ticked again.
           BezgelorWorld.Zone.CreatureCombat.clear_threat_list(target_guid, state.player_info)
 
-          {result,
-           credit_kill(
-             state,
-             Enum.reject([attacker_guid | info.participants], &is_nil/1),
-             creature
-           )}
+          # (a script's spawn that says `credit: false` counts for nothing)
+          if match?(%{spawn_def: %{credit: false}}, state.zone_creatures.creatures[target_guid]),
+            do: {result, Loot.forget(state, target_guid)},
+            else:
+              {result,
+               credit_kill(
+                 state,
+                 Enum.reject([attacker_guid | info.participants], &is_nil/1),
+                 creature
+               )}
 
         {{:ok, _, _} = result, zone_creatures} ->
           {result, tag(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)}
@@ -6233,7 +6237,9 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
-  defp combat_players(state) do
+  @doc "The players of a zone's state as the creatures' fight rules read them (`Zone.CreatureCombat`)."
+  @spec combat_players(map()) :: BezgelorWorld.Zone.CreatureCombat.players()
+  def combat_players(state) do
     for {guid, info} <- state.player_info,
         %Entity{} = entity <- [Map.get(state.entities, guid)],
         into: %{} do
@@ -11386,6 +11392,7 @@ defmodule BezgelorWorld.Zone.Instance do
       is_integer(creature_id) and not MapSet.member?(hidden, unit_id) and
         not script_hidden?(info, unit_id) and
         get_in(creature, [Access.key(:script_flags, %{}), :untargetable]) != true and
+        not match?(%{spawn_def: %{credit: false}}, creature) and
         zone_ability_wants?(objectives, targets, creature_id) and
         not PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
     end)

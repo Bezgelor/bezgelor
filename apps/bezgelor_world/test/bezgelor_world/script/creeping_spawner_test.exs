@@ -7,8 +7,11 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.CreepingSpawner
+  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @moduletag timeout: 180_000
 
@@ -20,6 +23,9 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
   # take about a tenth of a player's health each second.
   @health 26_000
   @sturdy 10_000_000
+  @knockdown 8
+  # The two that stand 11 m apart.
+  @pair [{1971.713, -1052.201, -1058.203}, {1976.546, -1048.972, -1067.517}]
 
   test "both spawners have the script" do
     for id <- [38_054, 58_674],
@@ -90,6 +96,140 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       assert script_errors(zone) == []
     end
 
+    # The spell's own rows: a quarter circle 10 to 25 m ahead of the spawner (TelegraphDamage 4287), a knockdown of
+    # 1 s and a damage row whose parameter (type 6) the server cannot read.
+    test "the cast knocks down who stands 15 m ahead, after showing the area; it takes no health and sets nothing on them",
+         %{zone: zone, player: player, spawner: spawner} do
+      [%{entity: %{guid: ^spawner, rotation: {yaw, _, _}}}] =
+        creatures_of(zone, @spawner, @spawner_at, 2.0)
+
+      {x, y, z} = @spawner_at
+      ahead = {x - 15.0 * :math.sin(yaw), y, z - 15.0 * :math.cos(yaw)}
+      aside = {x + 15.0 * :math.cos(yaw), y, z - 15.0 * :math.sin(yaw)}
+      struck = enter_place(zone, connection(), ahead, 9_203)
+      missed = enter_place(zone, connection(), aside, 9_204)
+
+      walk_to(zone, player, 8.0)
+      start = @spell |> await_spell_start(3_000) |> SpellPacketDecode.start()
+      begun = System.monotonic_time(:millisecond)
+      assert Enum.any?(start.telegraphs, &(&1.telegraph_id == 4287)), "the area is not shown"
+      refute down?(zone, struck), "down before the area was shown"
+
+      assert eventually(fn -> down?(zone, struck) end, 5_000), "the cast does not strike"
+
+      assert System.monotonic_time(:millisecond) - begun >= 1_500,
+             "struck too soon to leave the area"
+
+      assert health(zone, struck) == @health
+      refute down?(zone, missed)
+      refute down?(zone, player)
+
+      assert eventually(fn -> length(crawlers(zone)) == 3 end, 5_000)
+
+      assert eventually(
+               fn -> Enum.all?(crawlers(zone), &(&1.ai.target_guid == player)) end,
+               3_000
+             )
+
+      assert script_errors(zone) == []
+    end
+
+    test "a player four levels above it is left alone, until they hit it", ctx do
+      %{zone: zone, spawner: spawner} = ctx
+      high = enter_at(zone, connection(), 8.0, 9_205, @health, 50)
+      _ = collect_packets_for(3_000)
+      assert crawlers(zone) == [], "it is set off by a player of level 50"
+
+      damage(zone, spawner, high, 10)
+      assert eventually(fn -> length(crawlers(zone)) == 3 end, 8_000)
+      assert eventually(fn -> Enum.all?(crawlers(zone), &(&1.ai.target_guid == high)) end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "it notices whom any creature of its level would", %{zone: zone, spawner: spawner} do
+      near = enter_at(zone, connection(), 11.5, 9_206, @health, 50)
+      state = zone_state(zone)
+      with_level = fn level -> put_in(state.entities[near].level, level) end
+
+      assert noticed(state, spawner) == nil
+      assert noticed(with_level.(46), spawner) == near
+
+      # (12 m for a player of its level; a higher one it notices on contact only: 11 m, both hit radii)
+      assert noticed(with_level.(47), spawner) == nil
+      assert noticed(with_level.(43), spawner) == near
+
+      low = with_level.(46)
+      stealth = %{1 => %{stealth: true, spell4_id: 38_784}}
+      assert noticed(put_in(low.player_info[near][:auras], stealth), spawner) == nil
+      assert noticed(put_in(low.player_info[near][:taxi], %{creature_id: 1}), spawner) == nil
+      assert noticed(put_in(low.player_info[near][:ghost], %{guid: 1}), spawner) == nil
+      assert noticed(put_in(low.entities[near].health, 0), spawner) == nil
+    end
+
+    test "its crawlers go for the player who set it off, and for that player's group only if it fights",
+         ctx do
+      %{zone: zone, player: player, spawner: spawner} = ctx
+      mate = enter_at(zone, connection(), 9.0, 9_207)
+      stranger = enter_at(zone, connection(), 7.0, 9_208)
+      {:ok, _} = Groups.form_group([9_201, 9_207], 9_201)
+
+      on_exit(fn ->
+        for cid <- [9_201, 9_207], do: Groups.leave_group(cid, Groups.group_id(cid) || 0)
+        Groups.sync()
+      end)
+
+      state = zone_state(zone)
+
+      targets = fn fighting ->
+        engaged(%{state | players_in_combat: MapSet.new(fighting)}, spawner, player)
+      end
+
+      assert targets.([]) == [player]
+      assert targets.([stranger]) == [player]
+      assert Enum.sort(targets.([mate, stranger])) == Enum.sort([player, mate])
+    end
+
+    @tag health: @sturdy
+    test "a crawler it sent out counts for nothing when killed; one of the map counts", ctx do
+      %{zone: zone, player: player} = ctx
+      walk_to(zone, player, 8.0)
+      assert eventually(fn -> length(crawlers(zone)) == 3 end, 10_000)
+      _ = collect_packets_for(500)
+
+      for c <- crawlers(zone), do: damage(zone, c.entity.guid, player, 10_000_000)
+      refute :server_experience_gained in opcodes(1_500)
+
+      [wild | _] = creatures_of(zone, @crawler, {661.5659, -930.5518, -330.7607}, 40.0)
+      damage(zone, wild.entity.guid, player, 10_000_000)
+      assert :server_experience_gained in opcodes(1_500)
+      assert script_errors(zone) == []
+    end
+
+    @tag health: @sturdy
+    test "of two spawners side by side one at a time has crawlers out", %{zone: zone} do
+      [{x1, y1, z1}, {x2, y2, z2}] = @pair
+      between = {(x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2}
+      player = enter_place(zone, connection(), between, 9_209, @sturdy)
+      out = fn -> crawlers(zone, between) end
+
+      assert eventually(fn -> length(out.()) == 3 end, 10_000)
+      [first] = out.() |> Enum.map(& &1.spawn_def.add_of) |> Enum.uniq()
+
+      # (each would have cast within 2 s of the other)
+      for _ <- 1..12 do
+        _ = collect_packets_for(500)
+        assert Enum.map(out.(), & &1.spawn_def.add_of) == [first, first, first]
+      end
+
+      for c <- out.(), do: damage(zone, c.entity.guid, player, 10_000_000)
+
+      # The other's turn: the first one's next cast is not due yet.
+      assert eventually(fn -> length(out.()) == 3 end, 8_000)
+      assert [second] = out.() |> Enum.map(& &1.spawn_def.add_of) |> Enum.uniq()
+      assert second != first
+      assert script_errors(zone) == []
+    end
+
     @tag health: @sturdy
     test "there are never more than three at a time", %{zone: zone, player: player} do
       walk_to(zone, player, 8.0)
@@ -132,11 +272,14 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
     end
   end
 
-  defp enter_at(zone, conn, distance, id, health \\ @health) do
+  defp enter_at(zone, conn, distance, id, health \\ @health, level \\ 46),
+    do: enter_place(zone, conn, beside(distance), id, health, level)
+
+  defp enter_place(zone, conn, position, id, health \\ @health, level \\ 46) do
     enter(zone, conn,
       id: id,
-      position: beside(distance),
-      character: [faction_id: 166, level: 46],
+      position: position,
+      character: [faction_id: 166, level: level],
       health: health,
       luck: false
     )
@@ -155,9 +298,35 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
     entity.health
   end
 
-  defp crawlers(zone) do
+  defp zone_state({world, instance}),
+    do: :sys.get_state(Instance.via_tuple(world, instance), 30_000)
+
+  defp down?(zone, guid) do
+    auras = zone_state(zone).player_info[guid][:auras] || %{}
+    Enum.any?(auras, fn {_, aura} -> Map.get(aura, :cc_state) == @knockdown end)
+  end
+
+  defp opcodes(ms), do: for({opcode, _} <- collect_packets_for(ms), do: opcode)
+
+  # What the script sees in a zone's state.
+  defp context(state, spawner, script_state) do
+    key = {:creature, spawner, CreepingSpawner}
+    Context.new(state, key, spawner, script_state, [], %{}, System.monotonic_time(:millisecond))
+  end
+
+  defp noticed(state, spawner), do: state |> context(spawner, nil) |> Context.noticed()
+
+  # Whom the crawlers of a cast that `foe` set off attack.
+  defp engaged(state, spawner, foe) do
+    script_state = %{watching: true, ready_at: nil, foe: foe, hit_by: nil}
+    actions = CreepingSpawner.on_cast_completed(@spell, [], context(state, spawner, script_state))
+    {:engage, _, foes} = List.last(actions)
+    foes
+  end
+
+  defp crawlers(zone, position \\ @spawner_at) do
     zone
-    |> creatures_of(@crawler, @spawner_at, 100.0)
+    |> creatures_of(@crawler, position, 100.0)
     |> Enum.filter(&(&1.ai.state != :dead))
   end
 
