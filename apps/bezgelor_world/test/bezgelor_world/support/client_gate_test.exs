@@ -39,6 +39,24 @@ defmodule BezgelorWorld.ClientGateTest do
     assert {:closed, _} = ClientGate.read(17_195, player())
   end
 
+  test "a unit tied to the quest and no step (index -1) is open as long as the quest is under way" do
+    # The Phagelab Exhaust Vent (42197): questAnimStateId 8157, questAnimObjectiveIndex -1
+    assert ClientGate.read(42_197, player([{8157, @accepted, [0]}])) == :offered
+    assert ClientGate.read(42_197, player([{8157, @accepted, [9]}])) == :offered
+    assert {:closed, _} = ClientGate.read(42_197, player([{8157, @achieved, [10]}]))
+    assert {:closed, _} = ClientGate.read(42_197, player())
+  end
+
+  test "a unit of a checklist step is closed once its own bit is set, the others stay open" do
+    # The Wretchfoot Idols (9889): questAnimStateId 3212, objective 0, ActivateTargetGroupChecklist, three to use
+    log = [%{id: 3212, state: @accepted, flags: 0, objectives: [1], checklist: %{0 => 0b010}}]
+    player = player([], %{quests: QuestLog.new(log)})
+
+    assert ClientGate.read(9889, player, 0) == :offered
+    assert {:closed, _} = ClientGate.read(9889, player, 1)
+    assert ClientGate.read(9889, player, 2) == :offered
+  end
+
   test "prerequisiteIdAnimState decides where there is one" do
     # The rift of the Ward of the Maker (68260): public event objective 4516 active and step 2 of quest 9792 open
     quest = [{9792, @accepted, [0, 0, 0, 0, 0, 0]}]
