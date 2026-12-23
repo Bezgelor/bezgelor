@@ -14198,7 +14198,7 @@ Nexus Survival Kit, had been salvaged into materials).
   `Crafting.Salvage`. Status: the item and the list derived; that the crates
   without a tooltip work the same way is derived from their type.
 - **A dye crate holds the dyes of a lower quality than its own.** GitHub #2989.
-  Every crate rolled over the same dyes, the Trunk of Tarnished Tints (250
+  Every crate rolled over the same dyes, the Trunk of Tarnished Tints (500
   Renown) as well as the Pouch of Pristine Pigments (250,000). The archived
   pages of the Expedition Supplies record dyes of quality 2 (average) in the
   box of quality 3, of 2 and 3 in the box of quality 4, and of 2 to 4 in the
