@@ -40,7 +40,9 @@ SCHOOLS = {1: (26, 144), 2: (27, 145), 3: (28, 146)}
 # CCState: the ones that take the player's control away (Stun, Sleep, Polymorph, Fear, Hold, Knockdown, Disable, Subdue)
 HARD_CC = {0: 'stun', 1: 'sleep', 5: 'polymorph', 6: 'fear', 7: 'hold', 8: 'knockdown', 12: 'disable', 24: 'subdue'}
 MOVED_BY = (16, 17, 18, 19)  # CCState: Knockback, Pushback, Pull, PositionSwitch
-ONE_BLOW_MS = 100           # hits that land closer together than this are one to a player
+ONE_BLOW_MS = 200           # hits that land closer together than this are one to a player
+RUN_SPEED = 7.0             # metres a second a player runs (EncounterSim.Bot)
+RUN_STEP, RUN_WAYS = 0.5, 24  # metres between the places a runner starts from, the directions tried from each
 PLAYER_RADIUS = 0.5         # half a player's hit radius (Spell.Unit, BezgelorCore.Telegraph)
 STEP = 0.25                 # metres between the places tried
 
@@ -452,6 +454,46 @@ class Model:
                         spots.add(frozenset(w for w in wheres if not hit.isdisjoint(w)))
             self._places[sid, caster] = [[(at, e) for at, e, where in hits if spot.issuperset(where)] for spot in spots]
         return self._places[sid, caster]
+
+    def runs(self, cid, sid):
+        """As `places`, for a player who stands still until the first telegraph hits them and then runs straight away, from
+        every place and in every direction: a wave that moves outward goes with some of them. None of a cast that `places`
+        counts whole."""
+        hits = sorted(((at, e, where) for at, e, _, where in self.executions(sid)
+                       if (e.get('targetFlags') or 0) & HITS_OTHERS and e['effectType'] in DAMAGES), key=lambda h: h[0])
+        rows = {i: self.telegraph_damage[i] for _, _, where in hits for w in where for i in w}
+        if len(self.places(cid, sid)) < 2:
+            return []
+        caster = self.radius(cid) / 2
+        n = math.ceil(max(reach(t, caster) for t in rows.values()) / RUN_STEP)
+        steps = [(i + 0.5) * RUN_STEP for i in range(-n - 1, n + 1)]
+        ways = [(math.sin(2 * math.pi * k / RUN_WAYS), math.cos(2 * math.pi * k / RUN_WAYS)) for k in range(RUN_WAYS)]
+
+        def struck(where, x, z):
+            return all(any(inside(rows[i], x, z, caster) for i in w) for w in where)
+
+        found = set()
+        for x in steps:
+            for z in steps:
+                first = next((k for k, (_, _, where) in enumerate(hits) if where and struck(where, x, z)), None)
+                if first is None:
+                    continue
+                for dx, dz in ways:
+                    ran = [max(at - hits[first][0], 0) * RUN_SPEED / 1000 for at, _, _ in hits]
+                    found.add(tuple(k for k, (_, _, where) in enumerate(hits)
+                                    if not where or k >= first and struck(where, x + dx * ran[k], z + dz * ran[k])))
+        return [[hits[k][:2] for k in run] for run in found]
+
+    def running(self, cid, level, sid):
+        """The most a whole cast takes from such a runner, as a share of their health (the class that loses the most)."""
+        return max((sum(self.hit(cid, level, e, player) * self.ticks(e) for _, e in run)
+                    for run in self.runs(cid, sid) for player in self.players(level)), default=0.0)
+
+    def whole(self, cid, level, sid):
+        """All of a cast, wherever it hits: the most anybody could take."""
+        return max(sum(self.hit(cid, level, e, player) * self.ticks(e) for _, e, _, _ in self.executions(sid)
+                       if (e.get('targetFlags') or 0) & HITS_OTHERS and e['effectType'] in DAMAGES)
+                   for player in self.players(level))
 
     def cast(self, cid, level, sid):
         """What a whole cast does to a player who stays where it takes the most: `hit` the most that lands at once (within

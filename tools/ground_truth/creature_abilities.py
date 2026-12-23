@@ -17,14 +17,16 @@ used only for a creature with no capture (`source` "jabbithole"). Records with `
 overrides) are kept as they are.
 
 A placed group boss ("[BAM]" or "Group Boss" in the client's own description) with none of these gets a list by rule
-(`source` "derived"): the client names most creature spells by kit ("Osun Male 2H Hammer (Base - Tank) - Bludgeon"), and
-creatures with a known list share kits when they share a body. So it gets the kit spells at least half of the recorded
-creatures of the same body (model), race, held weapon and role (archetype) cast. Tested on the group bosses with a
-recorded list, three of four spells the rule picks are right. Held back, and listed with the reason in `held_back`: a
-spell of which one hit takes more than 40 % of the health of a player of the creature's level in quest gear, or a
-whole cast more than 80 %, both at the place where they take the most (`creature_damage.py`); a whole cast of more than 40 % whose telegraph leaves less than 1 s
-to get out (0.2 s are for seeing it); a hit that gives no warning; and the longest hold of a boss whose
-abilities together take a player's control away for more than 3 s (its abilities come up every 10 s).
+(`source` "derived"): the client names most creature spells by kit ("Osun Male 2H Hammer (Base - Tank) - Bludgeon"),
+and creatures with a known list share kits when they share a body. So it gets the kit spells at least half of the
+recorded creatures of the same body (model), race, held weapon and role (archetype) cast. Tested on the group bosses
+with a recorded list, three of four spells the rule picks are right. Held back, and listed with the reason in
+`held_back`: a spell of which one hit takes more than 40 % of the health of a player of the creature's level in quest
+gear, or a whole cast more than 80 %, both at the place where they take the most (`creature_damage.py`), or more than
+80 % from a player who runs straight away at the first hit, and with a wave that moves outward; a whole cast of more
+than 40 % whose telegraph leaves less than 1 s to get out (0.2 s are for seeing it); a hit that gives no warning; and
+the longest hold of a boss whose abilities together take a player's control away for more than 3 s (its abilities come
+up every 10 s).
 
 Left out of both sources: Spell4 ids missing from the client's table, and creatures that are summoned pets (the
 Creature2 of a SummonPet effect: a player's pet casts its owner's tier of a spell, so captures pool many players).
@@ -221,6 +223,10 @@ def safe(model, cid, picked, row):
         elif whole['all'] > MOST_UNHURRIED and (left := time_left(model, i)) is not None and left < LEAST_TIME_MS:
             out[i] = 'a whole cast takes %d %% of the health at level %d and leaves %.1f s to get out' % (
                 math.ceil(100 * whole['all']), whole['level'], max(left, 0) / 1000)
+        elif max(model.whole(cid, level, i) for level in levels) > MOST_PER_CAST and (
+                run := max((model.running(cid, level, i), level) for level in levels))[0] > MOST_PER_CAST:
+            out[i] = 'a cast takes %d %% of the health at level %d from a player who runs along with it' % (
+                math.ceil(100 * run[0]), run[1])
         else:
             keep[i] = casts[0]['cc']
     while sum(keep.values()) > MOST_CONTROL_MS:

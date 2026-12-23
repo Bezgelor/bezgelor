@@ -110,7 +110,7 @@ defmodule BezgelorData.CreatureAbilitiesTest do
     derived = for {id, %{"source" => "derived"} = rec} <- creatures, do: {id, rec}
 
     # The generator's result: a new number is a change to look at (docs/design/designed-values.md names it too).
-    assert length(derived) == 79
+    assert length(derived) == 75
 
     for {id, rec} <- derived do
       assert rec["provenance"] == "derived", "creature #{id}"
