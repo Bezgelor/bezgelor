@@ -237,6 +237,20 @@ defmodule BezgelorWorld.Path.Explorer do
     dx * dx + dy * dy + dz * dz <= (r + @slack) * (r + @slack)
   end
 
+  @doc """
+  The Spell4 the client casts for a dig of radius band 0, 1 or 2 (GameFormula 1012, "Searching - Global - Explorer Path
+  Spell"; the constants are the client's own, WildStar64.exe `0x14039bf20`).
+  """
+  def search_spell(band) do
+    spells =
+      case Store.get_game_formula(1012) do
+        {:ok, row} -> [row.dataint0, row.dataint01, row.dataint02]
+        :error -> [27_712, 27_713, 27_714]
+      end
+
+    Enum.at(spells, band, 0)
+  end
+
   # -- Doors ----------------------------------------------------------------------------
 
   @doc """

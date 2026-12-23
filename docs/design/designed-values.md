@@ -8619,12 +8619,14 @@ messages; everything below is ours.
   ActivateCreature clues (type 1) solved by activating a unit of the clue,
   CreatureDrop (type 0) by killing one, on the first use or kill (no drop chance),
   Dig (type 2) by searching in the circle of its minimap place: **accepted wherever the client offers the button**
-  (our choice). Basis: the button shows while GetExplorerClueRatio is above 0, which is 1 - distance / radius with the
-  WorldLocation2's own radius and the distance in three dimensions (WildStar64.exe `0x140571c60`;
-  PathExplorerMissions.lua). The server takes the larger of that radius and the clue's activeRadius (clue 67 only) plus
+  (designed: the client shows the button there, retail's circle isn't known). Basis: the button shows while
+  GetExplorerClueRatio is above 0, which is 1 - distance / radius with the WorldLocation2's own radius and the distance
+  in three dimensions (WildStar64.exe `0x140571c60`; PathExplorerMissions.lua). The server takes the larger of that radius and the clue's activeRadius (clue 67 only) plus
   the 10 units every Explorer place has, since a running player's last known place lags. The circles are 4 to 250 units
-  wide, most of them 50 to 120; before, 20 units round the centre counted. One dig solves one clue. A dig outside every
-  circle gets no answer: the client has no text for it and offers none.
+  wide, most of them 50 to 120; before, 20 units round the centre counted. One dig solves one clue. The client's dig is
+  a cast of its own (Spell4 27712 to 27714 by radius band, GameFormula 1012), so one that finds nothing is refused with
+  ServerSpellCastResult 174 (InvalidPosition, "Invalid position"). That result is our choice: the client has no line made
+  for a dig, and retail's answer isn't known.
   Status: the types, the flag and the circle reference (client), the rest designed.
 - **Scavenger hunt clues whose row names no unit** (2026-12-23). Eight ActivateCreature clues have creature 0 and target
   group 0; the server gives each the unit made for it that stands at its place (`Path.Explorer.clue_units/0`): 31 (787)

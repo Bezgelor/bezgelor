@@ -12,9 +12,10 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Handler.PathMissionHandler
   alias BezgelorWorld.Path.{Explorer, MemoryStore, Missions}
 
   @moduletag timeout: 300_000
@@ -147,15 +148,37 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     assert place.radius == 60.0
     {x, y, z} = {place.position0, place.position1, place.position2}
 
+    # A dig that finds nothing is refused as the client's cast it is: "Invalid position", for the spell of its band.
     Instance.player_moved(zone, guid, {x + 90.0, y, z}, nil)
-    Instance.path_mission(zone, guid, {:search, dig.id})
-    _ = Instance.info(zone)
+    dig_from_client(zone, guid, 77, 1, dig.id)
+    assert refusal(await_packet(:server_spell_cast_result, 3_000)) == {77, 27_713, 174}
     refute solved?(id, 2)
 
     # 45 units from the centre: the client shows the button, the marker's middle is out of sight.
     Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
-    Instance.path_mission(zone, guid, {:search, dig.id})
+    _ = collect_packets_for(100)
+    dig_from_client(zone, guid, 78, 0, dig.id)
     assert eventually(fn -> solved?(id, 2) end, 3_000)
+    refute Enum.any?(collect_packets_for(300), &(elem(&1, 0) == :server_spell_cast_result))
+  end
+
+  # ClientCastPathExplorerSearching: the client's cast id, the radius band, the clue.
+  defp dig_from_client({world, instance}, guid, cast, band, clue) do
+    writer =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(cast, 32)
+      |> PacketWriter.write_bits(band, 2)
+      |> PacketWriter.write_bits(clue, 14)
+
+    session = %{session_data: %{entity_guid: guid, world_id: world, instance_id: instance}}
+    {:ok, _} = PathMissionHandler.Searching.handle(PacketWriter.to_binary(writer), session)
+  end
+
+  defp refusal(payload) do
+    {:ok, cast, r} = PacketReader.read_bits(PacketReader.new(payload), 32)
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, result, _} = PacketReader.read_bits(r, 9)
+    {cast, spell, result}
   end
 
   test "a clue whose row names no unit is given the one at its place, in a started hunt only", %{
