@@ -226,6 +226,66 @@ defmodule BezgelorWorld.Quest.FadeFromBlackTest do
     assert script_errors(zone) == []
   end
 
+  test "the monitor used is still there for a player who was chased off and comes back", %{
+    id: id,
+    zone: {world_id, instance_id} = zone
+  } do
+    on_quest(id, [1, @inspected, 0, 0])
+    player = stand(zone, id)
+    monitor = monitor(zone).entity.guid
+    {x, y, z} = @monitor_at
+
+    # The player's connection: what the zone tells it, then the view sync at a place.
+    told = fn session ->
+      Enum.reduce(connection_messages(), session, fn message, session ->
+        {:noreply, %{session_data: session}} =
+          BezgelorProtocol.Connection.handle_info(message, %{session_data: session})
+
+        session
+      end)
+    end
+
+    at = fn session, position ->
+      BezgelorProtocol.CreatureView.maybe_sync(%{
+        session_data:
+          session |> Map.put(:entity, %{position: position}) |> Map.put(:last_view_sync, nil)
+      }).session_data
+    end
+
+    session =
+      %{world_id: world_id, instance_id: instance_id, visible_creatures: MapSet.new()}
+      |> told.()
+      |> at.(@monitor_at)
+
+    assert monitor in session.visible_creatures
+
+    release(zone, player)
+    assert eventually(fn -> match?(%{objectives: [1, @inspected, 1, 0]}, quest(id)) end, 3_000)
+
+    # A used unit goes at once, or 2 s later when the client has a look for it as done.
+    refute_receive {:connection_message, {tag, ^monitor}}
+                   when tag in [:hide_creature, :hide_creature_later],
+                   2_500
+
+    refute monitor in Instance.hidden_units(zone, player)
+
+    session = session |> told.() |> at.({x + 400.0, y, z})
+    refute monitor in session.visible_creatures
+    session = at.(session, @monitor_at)
+    assert monitor in session.visible_creatures
+  end
+
+  # What the zone sent the player's connection besides packets, oldest first.
+  defp connection_messages do
+    receive do
+      {:connection_message, {tag, _} = message}
+      when tag in [:hide_creature, :hide_creature_later, :unhide_creature] ->
+        [message | connection_messages()]
+    after
+      0 -> []
+    end
+  end
+
   test "a failed window shocks the player; after the second the monitor needs no window", %{
     id: id,
     zone: zone

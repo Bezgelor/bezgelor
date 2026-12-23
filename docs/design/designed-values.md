@@ -7736,7 +7736,8 @@ first; everything after them is ours and gives way to any recording of the event
   be neither hurt nor targeted while they are held. A Holding Cell Monitor (32827) used for "Activate a chamber to
   release pressure" (12603), or again after it while the quest is unfinished, releases the creature nearest to it
   within **12 m**: Faction2 218 "Hates Player", and it attacks the player who used the monitor. It is held again when
-  it is back in its cell after a fight it did not finish, and in its next life. The monitor stays in the player's view.
+  it is back in its cell after a fight it did not finish, and in its next life. The monitor is not taken
+  from the player's view as a used unit while the kill is open.
   A failed tapping window (Spell4 36543) casts 66470 "Interact Fail Fluff" on the player, or 66471 "Interact Fail
   Fluff 2" while 66470 lasts; the client then casts 66469, which needs no window. Basis: the quest's texts ("Activate
   a chamber", "Kill the Augmented creature"), the monitor's four activate spells and their prerequisites (28127 needs

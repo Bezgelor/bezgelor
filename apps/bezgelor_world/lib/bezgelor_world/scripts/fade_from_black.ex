@@ -31,8 +31,9 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
 
   @quest 6880
   @accepted 1
-  # The index of "Activate a chamber to release pressure" (12603) in the quest.
+  # The indexes of "Activate a chamber to release pressure" (12603) and "Kill the Augmented creature" (12621).
   @release_step 2
+  @kill_step 3
   @monitor 32_827
   @augmented [32_981, 32_982, 32_983, 32_984]
   @friendly_to_all 219
@@ -43,6 +44,17 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
 
   @held %{passive: true, stationary: true, invulnerable: true, untargetable: true}
   @free %{passive: false, stationary: false, invulnerable: false, untargetable: false}
+
+  @doc """
+  Is `creature_id` a Holding Cell Monitor that a player with this quest log still needs? Its use counts one step,
+  "Activate a chamber", but it is the only way to the creature of the step after it: the zone does not hide it as a
+  spent unit (`Zone.Instance`) while that kill is open, or a player who died or was chased off found no monitor for
+  five minutes.
+  """
+  def monitor_needed?(@monitor, %{quests: %{@quest => %{state: @accepted, objectives: progress}}}),
+      do: Enum.at(progress, @release_step, 0) > 0 and Enum.at(progress, @kill_step, 0) == 0
+
+  def monitor_needed?(_creature_id, _quests), do: false
 
   @impl true
   def on_add_to_map(ctx), do: hold(ctx)
@@ -60,7 +72,7 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
     with @accepted <- Context.quest_state(ctx, guid, @quest),
          [_ | _] = progress <- Context.quest_objectives(ctx, guid, @quest),
          true <- Enum.at(progress, @release_step, 0) > 0 do
-      [{:keep_used, guid, monitor.guid} | release(ctx, monitor, guid)]
+      release(ctx, monitor, guid)
     else
       _ -> :ok
     end

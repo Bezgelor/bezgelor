@@ -16086,6 +16086,10 @@ defmodule BezgelorWorld.Zone.Instance do
         not BezgelorWorld.Scripts.EightLeggedHeelTurn.ball?(creature_id) and
         not BezgelorWorld.Scripts.SecretRock.rock?(creature_id) and
         not BezgelorWorld.Scripts.SunkenTemple.terminal?(creature_id) and
+        not BezgelorWorld.Scripts.FadeFromBlack.monitor_needed?(
+          creature_id,
+          Map.get(info, :quests)
+        ) and
         not PortalPads.switch?(Map.get(state, :portal_pads, []), creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_shut_by_bit?(info, creature_id, checklist_bit(state, unit_id))) and
