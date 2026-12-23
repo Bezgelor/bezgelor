@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.SpellSurgeCostTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerSpellCastResult
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties, Prerequisite}
+  alias BezgelorWorld.Spell.{Caster, PlayerProperties, Prerequisite, Vital}
 
   @spell_surge 47_439
   @hold 36_425
@@ -58,6 +58,8 @@ defmodule BezgelorWorld.Spell.SpellSurgeCostTest do
         assert refused?(unquote(base), tier, surged, [@spell_surge], 24.5), "tier #{tier}"
         refute refused?(unquote(base), tier, surged, [@spell_surge], 25.0), "tier #{tier}"
         refute refused?(unquote(base), tier, plain, [], 0.0), "tier #{tier}"
+        # (a cast that fails for another reason would pass the line above)
+        assert spell_power_costs(plain) == [], "tier #{tier}"
       end
     end
   end
@@ -89,7 +91,9 @@ defmodule BezgelorWorld.Spell.SpellSurgeCostTest do
     assert found == known
   end
 
-  test "the surge holds while 25 Spell Power are left" do
+  # That the zone takes the buff off when it no longer holds: "persistence: Spell Surge's buff goes below 25
+  # Spell Power" in player_auras_test.exs.
+  test "the surge's condition holds while 25 Spell Power are left" do
     assert Prerequisite.met?(@hold, slinger([@spell_surge], 100.0))
     assert Prerequisite.met?(@hold, slinger([@spell_surge], 25.0))
     refute Prerequisite.met?(@hold, slinger([@spell_surge], 24.5))
@@ -99,6 +103,15 @@ defmodule BezgelorWorld.Spell.SpellSurgeCostTest do
   defp spell(base, tier) do
     {:ok, %{id: id}} = Store.get_spell4_for_tier(base, tier)
     id
+  end
+
+  # What the spell itself takes of Spell Power: its innate cost and that of each stage of a hold.
+  defp spell_power_costs(spell4_id) do
+    stages = Enum.flat_map(Store.get_spell4_thresholds(spell4_id), &Vital.threshold_costs/1)
+
+    for %{vital: vital, amount: amount} <- Vital.costs(spell4_id) ++ stages,
+        vital in [@vital_spell_power, @resource4],
+        do: amount
   end
 
   defp alternate(spell4_id),
