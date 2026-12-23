@@ -134,7 +134,16 @@ defmodule BezgelorProtocol.ClientOracle.QuestPacketsTest do
       inactive: [%{quest_id: 3670, state: 4}, %{quest_id: 3671, state: 5}],
       active: [
         %{quest_id: 3480, state: 1, flags: 0x02, objectives: [0, 375], timer: 0},
-        %{quest_id: 4527, state: 2, flags: 0x02, objectives: [1000], timer: 60_000}
+        %{quest_id: 4527, state: 2, flags: 0x02, objectives: [1000], timer: 60_000},
+        # a work order with its drawn row
+        %{
+          quest_id: 10_348,
+          state: 1,
+          quest_objective_id: 20_279,
+          flags: 0x02,
+          objectives: [3],
+          timer: 0
+        }
       ],
       daily_random_seed: 0
     })

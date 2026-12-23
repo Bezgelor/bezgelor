@@ -38,7 +38,7 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               not BezgelorWorld.Quest.UnservedDailies.unserved?(q.id),
               Relations.givers(q.id) != [],
               Relations.receivers(q.id) != [],
-              # work orders whose item we do not know are refused (Tradeskills.WorkOrders)
+              # work orders nobody could finish are refused (Tradeskills.WorkOrders)
               BezgelorWorld.Tradeskills.WorkOrders.offered?(info),
               # a holiday daily the day's rotation does not offer is refused before the log's
               # own rules run (Quest.HolidayDailies): not what these properties are about.
@@ -66,6 +66,9 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
         # properties are about the quest log's rules, so every event counts as on here. The refusal
         # itself is tested in live_events/winterfest_rotation_test.exs.
         live_event_on: fn _event -> true end,
+        # The bags hold what a work order asks for (`QuestLog.complete/5`): the refusal without it is
+        # tested in tradeskills/work_order_sets_test.exs.
+        item_count: fn _item -> 1_000 end,
         item: nil,
         now: ~U[2026-10-12 12:00:00Z]
       },

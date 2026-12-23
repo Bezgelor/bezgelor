@@ -428,7 +428,14 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert packet.inactive == [%{quest_id: 3670, state: 4}]
 
     assert packet.active == [
-             %{quest_id: 3480, state: 1, flags: 2, objectives: [1, 375], timer: 0}
+             %{
+               quest_id: 3480,
+               state: 1,
+               quest_objective_id: 0,
+               flags: 2,
+               objectives: [1, 375],
+               timer: 0
+             }
            ]
   end
 

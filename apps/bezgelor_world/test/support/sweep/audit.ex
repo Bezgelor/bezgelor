@@ -575,7 +575,9 @@ defmodule BezgelorWorld.Sweep.Audit do
       for qr <- quests, q = by_id[qr.id], reduce: %{} do
         acc ->
           pushed = for {id, _} <- qr_pushed(qr), do: {id, :pushed}
-          collected = for o <- q.info.objectives, id = Info.collect_item(o), id not in [nil, 0], do: {id, :collect}
+
+          collected =
+            for o <- q.info.objectives, id <- Info.collect_items(o), id != 0, do: {id, :collect}
 
           # Items whose use casts the spell of a SpellSuccess objective (the quest item for the objective).
           cast =

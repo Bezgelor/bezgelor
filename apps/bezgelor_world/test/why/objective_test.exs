@@ -283,6 +283,19 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert :error = Objective.explain(999_999_999, nil, snap(), opts(1, []))
     end
 
+    test "a work order's step names the one item its row draws, not the others of its set" do
+      # Weaponsmith Training (10348); 20277 is "Obtain Apprentice's Training Chargers to be delivered to Thayd"
+      quest = %{id: 10_348, state: 1, flags: 0, objectives: [2], reset: nil, drawn: 20_277}
+      {:ok, r} = Objective.explain(10_348, 0, snap(%{log: QuestLog.new([quest])}), opts(1, []))
+      step = first_step(r)
+      assert step.text == "Obtain Apprentice's Training Chargers to be delivered to Thayd"
+
+      assert step.counts ==
+               "It counts Apprentice's Training Chargers in your bags. The hand-in takes 6."
+
+      assert {step.progress, step.max} == {2, 6}
+    end
+
     test "an equip step says which item to equip (Celestion Mining Expedition 9031, \"Equip the $(item=12631)\")" do
       {:ok, r} = Objective.explain(9031, 1, snap(%{log: in_progress(9031)}), opts(1, []))
       step = first_step(r)

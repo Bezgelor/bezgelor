@@ -147,8 +147,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
       purchasable?(o, ctx) ->
         :purchase
 
-      o.type in @collect ->
-        if (item = Info.collect_item(o)) && exists?(:items, item), do: :item
+      o.type in @collect or Map.has_key?(o, :set_items) ->
+        if Enum.any?(Info.collect_items(o), &exists?(:items, &1)), do: :item
 
       o.type == @complete_quest ->
         if exists?(:quests, o.data), do: :quest

@@ -51,6 +51,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.QuestRefusal
 
   require Logger
@@ -251,6 +252,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  # A work order whose items left the bags after it was ready: back to what they hold, and the player is told.
+  defp turn_in(info, quest_id, op, {:error, :work_order_items} = result, ctx) do
+    recounted = QuestLog.recount_order(log(info), quest_id, &item_count(info, &1))
+    {info, out} = run(info, :recount, quest_id, recounted)
+    {info, said} = run(info, op, quest_id, result, ctx)
+    {info, out ++ said}
+  end
+
   defp turn_in(info, quest_id, op, result, ctx),
     do: atomically(info, quest_id, fn -> run(info, op, quest_id, result, ctx) end)
 
@@ -283,7 +292,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     if is_integer(id) and Enum.any?(events, &item_event?/1) do
       model =
         Enum.reduce_while(events, Inventory.load(id), fn
-          {:take_item, item_id, count}, model when count > 0 ->
+          {kind, item_id, count}, model when kind in [:take_item, :hand_in_item] and count > 0 ->
             {:cont, Inventory.remove_count(model, item_id, count, :quest)}
 
           {kind, item_id, count}, model when kind in [:item, :push_item] and count > 0 ->
@@ -1148,10 +1157,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # Whether the player holds `item_id` in the bags (read only when an accept asks: a quest with a
   # starter item, `QuestLog.check_starter/2`).
-  defp holds_item?(info, item_id) do
+  defp holds_item?(info, item_id), do: item_count(info, item_id) > 0
+
+  defp item_count(info, item_id) do
     case character_id(info) do
-      nil -> false
-      id -> Inventory.item_count(Inventory.load(id), item_id) > 0
+      nil -> 0
+      id -> Inventory.item_count(Inventory.load(id), item_id)
     end
   end
 
@@ -1269,9 +1280,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # materials, the supply satchel (gathered and looted materials go there).
   defp collected_changed(info, item_ids) do
     wanted =
-      for {_quest, info_q} <- accepted_quests(log(info)),
+      for {quest, info_q} <- accepted_quests(log(info)),
           o <- info_q.objectives,
-          item = Info.collect_item(o),
+          item = WorkOrders.item(o, quest),
           item != nil and (item_ids == :all or item in item_ids),
           uniq: true,
           do: item
@@ -1287,11 +1298,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         model = Inventory.load(id)
 
         satchel =
-          if Enum.any?(wanted, &SupplySatchel.material_id/1), do: SupplySatchel.load(id), else: %{}
+          if Enum.any?(wanted, &SupplySatchel.material_id/1),
+            do: SupplySatchel.load(id),
+            else: %{}
 
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
           count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
-          match? = fn _q, o -> Info.collect_item(o) == item_id end
+          quests = log(info).quests
+          match? = fn quest_id, o -> WorkOrders.item(o, quests[quest_id]) == item_id end
 
           {info, more} =
             run(info, :collect, item_id, QuestLog.objective_set(log(info), match?, count))
@@ -1883,7 +1897,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp quest_accepted(info, quest_id) do
     case Info.get(quest_id) do
       {:ok, info_q} ->
-        items = for o <- info_q.objectives, item = Info.collect_item(o), item != nil, do: item
+        quest = log(info).quests[quest_id]
+
+        items =
+          for o <- info_q.objectives, item = WorkOrders.item(o, quest), item != nil, do: item
+
         {info, out} = if items == [], do: {info, []}, else: collected_changed(info, items)
 
         # "Equip the $(item=...)" objectives are done at once when the item is equipped already.
@@ -2003,13 +2021,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The player entered the zone: what every change of the log would credit is credited now, so a
   log saved short of it (a step whose terminal the player is bound to already,
-  `credit_bound_terminal/1`) is mended at the next login or zone change.
+  `credit_bound_terminal/1`) is mended at the next login or zone change. So is the count of a work
+  order: one saved before it named its item starts from what the bags hold.
   """
   @spec entered(map()) :: {map(), outbound()}
   def entered(info) do
     {info, out} = run(info, :entered, 0, {:ok, log(info), []})
     {info, imbued} = imbuements_changed(info)
-    {info, out ++ imbued}
+    {info, counted} = collected_changed(info, order_items(info))
+    {info, out ++ imbued ++ counted}
+  end
+
+  # The items the player's accepted work orders ask for.
+  defp order_items(info) do
+    for {quest, info_q} <- accepted_quests(log(info)),
+        {item_id, _count} <- WorkOrders.hand_in(info_q, quest),
+        do: item_id
   end
 
   # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
@@ -2286,6 +2313,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       communicator_offers?: &Communicator.offers?(&1, communicator_player(info, unit)),
       # Whether the player holds an item in the bags: a quest started by an item is accepted with it held.
       holds_item?: &holds_item?(info, &1),
+      # How many of an item the bags hold: a work order is handed in only with all it asks for.
+      item_count: &item_count(info, &1),
       item: nil,
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
@@ -2540,6 +2569,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, [player(packet) | more]}
   end
 
+  # A work order Accepted again (`QuestLog.recount_order/3`): no new accept, so nothing it sets off.
+  defp perform(info, {:reopened, packet}), do: {info, [player(packet)]}
+
   defp perform(info, {:send, packet}), do: {info, [player(packet)]}
 
   # A quest's stored state is always the log's current one: the events a change
@@ -2624,7 +2656,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   defp perform(info, {kind, item_id, count})
-       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item, :return_item] do
+       when kind in [
+              :item,
+              :push_item,
+              :take_item,
+              :hand_in_item,
+              :quest_drop,
+              :supply_item,
+              :return_item
+            ] do
     packets = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id(info), item_id, count)
     {info, more} = collected_changed(info, [item_id])
     {info, Enum.map(packets, &player/1) ++ more}

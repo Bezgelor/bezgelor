@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   "May take" is read here as: not in the log (or Mentioned, Botched or
   Ignored; a flag-0x400 quest only so), every prerequisite quest completed, and
   none of its exclusive alternatives in the log (`Info.exclusions/1`: Quest2
-  `questIdExclusionPreq0`-`2`, which `QuestLog.excluded?/2` refuses the accept
+  `questIdExclusionPreq0`-`2`, which `QuestLog.shut_out_by/3` refuses the accept
   for). The client's own check (FUN_140552550) also reads level, faction,
   race and class; the NPE and the quest chains the tests use don't depend on
   those.
@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   # Botched, Mentioned, Ignored: the inactive quests the server keeps
   @inactive [4, 5, 7]
   # The states of an exclusive alternative that shut a quest out (an abandoned one doesn't;
-  # `QuestLog.excluded?/2` reads the same three).
+  # `QuestLog.shut_out_by/3` reads the same three).
   @excluded_states [@accepted, @achieved, @completed]
   # QuestObjectiveType
   @talk_to 3
@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   # A quest with Quest2 flag 0x400 needs a call's offer first (`Info.needs_mention?/1`): the client
   # offers it only from its map of inactive quests (Botched, Mentioned, Ignored here). A quest one of
   # whose exclusive alternatives the player has taken or done is not one to offer either
-  # (`Info.exclusions/1`, the columns `QuestLog.excluded?/2` refuses the accept for). A holiday
+  # (`Info.exclusions/1`, the columns `QuestLog.shut_out_by/3` refuses the accept for). A holiday
   # daily is offered only on a day its set's rotation draws it, and only while the event is on
   # (`BezgelorWorld.Quest.HolidayDailies`); the side is not read here, as the client's faction
   # check is not either, and the accept refuses the other side's quest anyway.
