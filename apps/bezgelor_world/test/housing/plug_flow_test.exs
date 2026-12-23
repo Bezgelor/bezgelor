@@ -21,8 +21,10 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
-  alias BezgelorWorld.Housing.Commands
+  alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
+  alias BezgelorWorld.Scripts.Housing.WishingWell
   alias BezgelorWorld.Instances.Manager
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
 
   @open 625
@@ -649,4 +651,260 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert Instance.get_creature(key, unit) == nil
   end
 
+  # The Wishing Well (#1020): a finished plug stands the well unit in its fountain; a use shows the wish bar
+  # (ActionBarSet 41219), a wish puts the bar away, is the character's one of the day and is told to the
+  # residence's script, which brings what the wish's roll says (`Scripts.Housing.WishingWell`).
+  @wishing_well 213
+
+  defp wells(key), do: Enum.filter(nodes(key), &(&1.kind == :wishing_well))
+
+  defp auras(pid, guid),
+    do: for({_, aura} <- :sys.get_state(pid).player_info[guid][:auras] || %{}, do: aura.spell4_id)
+
+  defp units_of(key, creature_id, at, range \\ 60.0),
+    do:
+      key
+      |> Instance.creatures_in_range(at, range)
+      |> Enum.filter(&(&1.entity.creature_id == creature_id))
+
+  defp script_log(key), do: Enum.map(Instance.scripts(key, :log), & &1.action)
+
+  defp wish(key, player, wish, roll, well) do
+    %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "WishingWell"))
+    data = %{player: player, wish: wish, roll: roll, well: well}
+    Instance.scripts(key, {:trigger, id, :on_signal, [:wish, data]})
+  end
+
+  defp mails(character), do: BezgelorDb.Mail.list_all(character.id)
+
+  # Credits paid as a reward (the tests' quest store keeps them in memory).
+  defp paid(character), do: get_in(MemoryStore.dump(character.id), [:currency, 1]) || 0
+
+  # The fountain's centre on the plot: the plot's centre and ground plus the prop's place in the cell.
+  defp fountain(owner) do
+    property = Housing.residence_of(owner.id).property_info_id
+    {ax, ay, az} = Plugs.anchor(property, @mining_plot)
+    {ax - 0.26, ay, az + 0.05}
+  end
+
+  # The owner at home with a finished Wishing Well, standing outside its rim (9 m from the centre);
+  # `well` is the place of the well nearest to them.
+  defp at_the_well(state, owner) do
+    Wishes.forget(owner.id)
+    MemoryStore.reset(owner.id)
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "#{@wishing_well}"], state)
+    wait_until(fn -> length(wells(key)) == 8 end, 3_000)
+    {cx, cy, cz} = fountain(owner)
+    at = {cx + 9.0, cy, cz}
+    guid = state.session_data.entity_guid
+    Instance.player_moved(key, guid, at, nil)
+    %{guid: well} = Enum.min_by(wells(key), &distance(&1.position, at))
+    {state, key, pid, guid, well}
+  end
+
+  @tag :wishing_well
+  test "a Wishing Well stands its well inside the fountain's rim; a use shows the wish bar, a wish puts it away and is the day's (#1020)",
+       %{owner: owner, state: state} do
+    {state, key, pid, guid, well} = at_the_well(state, owner)
+
+    # Eight places around the fountain's centre, 5.5 m out and 1 m up; the player at the rim has one
+    # within the use's reach.
+    {cx, cy, cz} = fountain(owner)
+    wells = wells(key)
+
+    for %{creature_id: id, plug_item_id: plug, position: {x, y, z}} <- wells do
+      assert {id, plug} == {39_042, @wishing_well}
+      assert_in_delta :math.sqrt((x - cx) ** 2 + (z - cz) ** 2), 5.5, 0.01
+      assert_in_delta y, cy + 1.0, 0.01
+    end
+
+    assert distance(Enum.find(wells, &(&1.guid == well)).position, {cx + 9.0, cy, cz}) < 4.5
+
+    # A NonPlayer unit, as its Creature2 is created, drawn as the invisible man.
+    assert %{entity_type: 0, display_info: 21_780, faction1: 219} =
+             ServerEntityCreate.from_creature(Instance.get_creature(key, well))
+
+    Instance.activate_unit(key, guid, well, :plain)
+    wait_until(fn -> WishingWell.bar() in auras(pid, guid) end, 3_000)
+
+    # Wish for Riches, the second button of the floating bar, at the well.
+    button = %{set: 7, index: 1, target: well, position: nil, client_cast_id: 31}
+    assert :cast == Instance.bar_button(key, guid, button)
+    wait_until(fn -> WishingWell.bar() not in auras(pid, guid) end, 3_000)
+    assert Wishes.wished?(owner.id)
+
+    assert Enum.any?(
+             script_log(key),
+             &match?({:signal, :map, :wish, %{wish: :riches, well: ^well}}, &1)
+           ),
+           inspect(script_log(key))
+
+    # Riches brought the Credit Bureau's letter with 75 copper, or a pile or the chest and its money.
+    letter = Enum.find(mails(owner), &(&1.creature_id == 39_106))
+    paid = paid(owner)
+
+    assert (letter != nil and letter.currency_amount == 75) or paid in [100, 250, 500],
+           "letter #{inspect(letter)}, credits #{paid}"
+
+    # The day's wish is made: another use shows no bar, and the well says so.
+    Instance.activate_unit(key, guid, well, :plain)
+    wait_until(fn -> {:whisper, well, guid, WishingWell.refusal()} in script_log(key) end, 3_000)
+    refute WishingWell.bar() in auras(pid, guid)
+
+    # `/c house wish` gives the day's wish back: the next use shows the bar again.
+    {_, _state} = Commands.run(["wish"], state)
+    refute Wishes.wished?(owner.id)
+    Instance.activate_unit(key, guid, well, :plain)
+    wait_until(fn -> WishingWell.bar() in auras(pid, guid) end, 3_000)
+  end
+
+  @tag :wishing_well
+  test "a wish made elsewhere that day is refused at the bar; Cancel puts the bar away", %{
+    owner: owner,
+    state: state
+  } do
+    {_state, key, pid, guid, well} = at_the_well(state, owner)
+
+    Instance.activate_unit(key, guid, well, :plain)
+    wait_until(fn -> WishingWell.bar() in auras(pid, guid) end, 3_000)
+    assert :ok = Wishes.claim(owner.id)
+
+    assert :cast ==
+             Instance.bar_button(key, guid, %{
+               set: 7,
+               index: 0,
+               target: well,
+               position: nil,
+               client_cast_id: 32
+             })
+
+    wait_until(fn -> {:whisper, well, guid, WishingWell.refusal()} in script_log(key) end, 3_000)
+    wait_until(fn -> WishingWell.bar() not in auras(pid, guid) end, 3_000)
+    refute Enum.any?(script_log(key), &match?({:signal, :map, :wish, _}, &1))
+
+    # Cancel (the fourth button).
+    Wishes.forget(owner.id)
+    Instance.activate_unit(key, guid, well, :plain)
+    wait_until(fn -> WishingWell.bar() in auras(pid, guid) end, 3_000)
+
+    assert :cast ==
+             Instance.bar_button(key, guid, %{
+               set: 7,
+               index: 3,
+               target: 0,
+               position: nil,
+               client_cast_id: 33
+             })
+
+    wait_until(fn -> WishingWell.bar() not in auras(pid, guid) end, 3_000)
+    refute Wishes.wished?(owner.id)
+  end
+
+  @tag :wishing_well
+  test "Love: the Skug follows the owner while at home; a Secret Admirer or an Old Flame writes",
+       %{owner: owner, state: state} do
+    {_state, key, pid, guid, well} = at_the_well(state, owner)
+    {x, y, z} = :sys.get_state(pid).entities[guid].position
+
+    wish(key, guid, :love, 0.1, well)
+    assert [skug] = units_of(key, 39_043, {x, y, z})
+    assert skug.entity.faction == 219
+
+    # It follows the owner across the plot.
+    to = {x + 20.0, y, z + 6.0}
+    Instance.player_moved(key, guid, to, nil)
+
+    wait_until(
+      fn ->
+        %{entity: %{position: at}} = Instance.get_creature(key, skug.entity.guid)
+        distance(at, to) < 6.0
+      end,
+      12_000
+    )
+
+    # A second Skug wish keeps the one.
+    wish(key, guid, :love, 0.2, well)
+    assert [_] = units_of(key, 39_043, to)
+
+    wish(key, guid, :love, 0.5, well)
+    wish(key, guid, :love, 0.9, well)
+
+    assert [%{text_entry_subject: 414_915, text_entry_message: 414_916, currency_amount: 0}] =
+             Enum.filter(mails(owner), &(&1.creature_id == 39_104))
+
+    assert [%{text_entry_subject: 414_918, text_entry_message: 414_919}] =
+             Enum.filter(mails(owner), &(&1.creature_id == 39_105))
+
+    # Leaving the residence, the Skug goes.
+    {:ok, _entity, _airborne} = GenServer.call(pid, {:leave_for_move, guid})
+    wait_until(fn -> Instance.get_creature(key, skug.entity.guid) == nil end, 3_000)
+  end
+
+  @tag :wishing_well
+  test "Riches: the Credit Bureau's letter brings 75 copper, a gold pile or the chest pays at once",
+       %{owner: owner, state: state} do
+    {_state, key, pid, guid, well} = at_the_well(state, owner)
+    at = :sys.get_state(pid).entities[guid].position
+
+    wish(key, guid, :riches, 0.1, well)
+
+    assert [%{text_entry_subject: 414_928, text_entry_message: 414_929, currency_amount: 75}] =
+             Enum.filter(mails(owner), &(&1.creature_id == 39_106))
+
+    assert paid(owner) == 0
+
+    for {roll, creature_id, total} <- [{0.5, 48_464, 100}, {0.7, 48_465, 350}, {0.9, 48_470, 850}] do
+      wish(key, guid, :riches, roll, well)
+      wait_until(fn -> paid(owner) == total end, 3_000)
+
+      # By the owner, toward the well; a new one takes the last one's place.
+      assert [pile] = units_of(key, creature_id, at, 10.0)
+      assert distance(pile.entity.position, at) < 3.0
+      assert ServerEntityCreate.from_creature(pile).entity_type == 32
+    end
+
+    assert units_of(key, 48_464, at, 10.0) == []
+    assert units_of(key, 48_465, at, 10.0) == []
+  end
+
+  @tag :wishing_well
+  test "Fame: a Fan writes, a Groupie follows and talks, the Psychotic Stalker comes at the owner's level",
+       %{owner: owner, state: state} do
+    {_state, key, pid, guid, well} = at_the_well(state, owner)
+    at = :sys.get_state(pid).entities[guid].position
+
+    wish(key, guid, :fame, 0.1, well)
+
+    assert [%{text_entry_subject: 414_931, text_entry_message: 414_932}] =
+             Enum.filter(mails(owner), &(&1.creature_id == 39_107))
+
+    wish(key, guid, :fame, 0.5, well)
+    assert [groupie] = units_of(key, 39_117, at) ++ units_of(key, 39_118, at)
+
+    assert Enum.any?(
+             script_log(key),
+             &match?({:say, {:spawned, {:groupie, ^guid}}, {:line, _}}, &1)
+           )
+
+    wish(key, guid, :fame, 0.9, well)
+    assert [stalker] = units_of(key, 39_120, at)
+    assert stalker.entity.level == 14
+    assert {:say, {:spawned, {:stalker, guid}}, {:line, 359_736}} in script_log(key)
+
+    wait_until(
+      fn ->
+        match?(%{ai: %{target_guid: ^guid}}, Instance.get_creature(key, stalker.entity.guid))
+      end,
+      3_000
+    )
+
+    # Leaving, the Groupie and the Stalker go.
+    {:ok, _entity, _airborne} = GenServer.call(pid, {:leave_for_move, guid})
+    wait_until(fn -> Instance.get_creature(key, groupie.entity.guid) == nil end, 3_000)
+    wait_until(fn -> Instance.get_creature(key, stalker.entity.guid) == nil end, 3_000)
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 end

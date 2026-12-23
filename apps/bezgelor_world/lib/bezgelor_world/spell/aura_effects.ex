@@ -56,10 +56,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       ActionBarShortcutSet the holder's client shows while the aura lasts, in an
       ActionSetLib.CodeEnumShortcutSet slot from dataBits02: 0 the FloatingSpellBar (7), a
       separate bar above the action bar (the quest bars: "Project Fears" 26722 floats on the retail
-      recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the pet
-      bar, 2 a pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. The stock client
-      draws the pet bar for an engineer only, so the two bars of Dicey Deliveries (1574, 1575), whose
-      word is 1, float too (#2937). 404 of the rows
+      recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the
+      VehicleBar (0), which takes the action bar's place (forms, suits, vehicles and carried things;
+      retail recordings of Tower Defender and Making It Snow show it); 2 read as the slot itself, a
+      pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. The two bars of Dicey
+      Deliveries (1574, 1575), whose word is 1, float like the rows with 0 (#2937). 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
     * ChangePlane (133): `planes` {dataBits00, dataBits01}, the plane masks its holder is
       seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
@@ -923,6 +924,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # The off helper takes one stack of Rage. Recheck its gate so a tick already
   # due when Augmented Blade turns back on cannot take another stack.
+  #
+  # Blow Snow (77846, effect 203763) takes one stack of Snow Storage each second: "Consumes one stack per
+  # second" (text 640364).
+  defp force_remove_opts(%{id: 203_763}, _caster), do: [stacks: 1]
+
   defp force_remove_opts(effect, caster) do
     case force_remove_prerequisite(effect) do
       nil -> []
@@ -1210,15 +1216,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp proc_filter(selector, id), do: {selector, id}
 
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
-  # FloatingSpellBar 7. An ActionBarSet row's slot word 0 is the floating bar (see the moduledoc).
+  # FloatingSpellBar 7. An ActionBarSet row's slot word is not that enum: 0 is the floating bar and 1
+  # the bar in the action bar's place (see the moduledoc). The stock add-ons draw no other bar in slot 1
+  # than a pet's, so a player without a pet saw nothing there.
+  @vehicle_bar 0
   @floating_spell_bar 7
-  # The gifts of Dicey Deliveries (uniforms 76240 and 76588). Their word is 1, but the stock add-ons draw
-  # PrimaryPetBar only in the engineer's class bar (ActionBarShortcut.lua:11, ClassResources.lua:79): every
-  # other class had no bar to deliver with (#2937).
+  # The gifts of Dicey Deliveries (uniforms 76240 and 76588): their word is 1, and they float all the same, so that
+  # the action bar stays (#2937, docs/design/designed-values.md, "Dicey Deliveries' bar").
   @delivery_bars [1_574, 1_575]
 
   defp bar_slot(0, _set_id), do: @floating_spell_bar
   defp bar_slot(1, set_id) when set_id in @delivery_bars, do: @floating_spell_bar
+  defp bar_slot(1, _set_id), do: @vehicle_bar
   defp bar_slot(slot, _set_id), do: slot
 
   # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its

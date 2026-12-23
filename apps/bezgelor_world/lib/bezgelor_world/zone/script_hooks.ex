@@ -63,6 +63,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # A cinematic the client never reported finished is over this long after its end.
   @cinematic_grace_ms 15_000
   @visible_range 200.0
+  # CurrencyType 1: Credits.
+  @credits 1
 
   @type effect :: (map(), tuple() -> map())
 
@@ -1482,6 +1484,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :target_visuals,
           :draw_telegraphs,
           :visual_only,
+          :visual_target,
           :keep_aura_open,
           :track,
           :follow_target,
@@ -2024,6 +2027,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state,
         &effect.(&2, {:give_item, &1, item_id, count})
       )
+
+  # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
+  # tells the client the new balance; the Wishing Well's riches: `BezgelorWorld.Scripts.Housing.WishingWell`).
+  defp apply_action(state, key, {:give_credits, player, amount}, effect)
+       when is_integer(amount) and amount > 0,
+       do:
+         Enum.reduce(
+           units(state, key, player),
+           state,
+           &effect.(&2, {:reward, &1, [{:currency, @credits, amount}]})
+         )
+
+  # `{:mail, player, opts}`: a system mail to the player's character (`BezgelorWorld.Mail.send_system/2`
+  # and its options: a creature sender, client text ids, credits).
+  defp apply_action(state, key, {:mail, player, opts}, _e) do
+    for guid <- units(state, key, player),
+        %{character: %{id: cid}} when is_integer(cid) <- [state.player_info[guid]] do
+      BezgelorWorld.Mail.send_system(cid, Keyword.put_new(opts, :source, "script"))
+    end
+
+    state
+  end
 
   defp apply_action(state, key, {:quest_objective, player, type, data, amount}, effect),
     do:

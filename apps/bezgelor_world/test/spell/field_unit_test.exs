@@ -120,6 +120,38 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
     assert Store.spell4_positional_unit(kick) == nil
   end
 
+  test "a positional unit that is an ordinary creature is created as one, at the point; it does not fight" do
+    # Tower Defender's Flame Tower (45459): the fire the player sees is the model of its unit, 46778.
+    {:ok, flame} = Store.get(:spells, 45_459)
+    assert Store.spell4_positional_unit(flame) == 46_778
+    tower = FieldUnit.new(flame, @point, player())
+    assert %{entity_type: 0, keep_height: true} = FieldUnit.spawn_def(tower)
+
+    unit = FieldUnit.unit(tower)
+    refute Unit.attackable?(unit)
+    assert Unit.attackable?(%{unit | field_unit?: false})
+
+    # Nor would a creature that fights elsewhere (an Osun Acolyte, 46782), placed as a field unit.
+    fighter = %{entity: %Entity{guid: 1, type: :creature, creature_id: 46_782, level: 50}, spawn_def: %{}}
+    assert BezgelorWorld.Zone.CreatureCombat.combatant?(fighter)
+    refute BezgelorWorld.Zone.CreatureCombat.combatant?(%{fighter | spawn_def: FieldUnit.spawn_def(tower)})
+
+    # The invisible units stay Simple entities.
+    assert %{entity_type: 10, keep_height: false} = FieldUnit.spawn_def(%{tower | creature_id: 16_623})
+  end
+
+  test "a field with a cooldown is placed again once that is over, while the first still stands" do
+    # Flame Tower (45459): 21 s on the ground, 7.5 s of cooldown (its refusal: the plug challenge's flow test).
+    press = fn id -> %{spell4_id: 45_459, client_cast_id: id, ground_position: @point, user_initiated: true} end
+    placed? = fn actions -> Enum.any?(actions, &match?({:spawn_field_unit, _}, &1)) end
+
+    {caster, actions} = Caster.cast(Caster.new(), press.(1), player(), 1_000)
+    assert placed?.(actions)
+    {caster, actions} = Caster.cast(caster, press.(2), player(), 8_600)
+    assert placed?.(actions)
+    assert Enum.count(caster.pending, fn {_, cast} -> cast.spell4.id == 45_459 end) == 2
+  end
+
   test "Defense Grid's field is laid where the caster stands; a proxied cast of it lays none" do
     {_caster, actions} = cast(%{spell4_id: @defense_grid, client_cast_id: 7})
     assert %{creature_id: 16_623, position: @pos} = field(actions)

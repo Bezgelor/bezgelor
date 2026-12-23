@@ -256,14 +256,14 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert pets(state) == %{}
   end
 
-  test "an ActionBarSet aura's bar in the pet bar slot comes back when the bot goes" do
-    aura = %{cast_key: {@owner, 9}, spell4_id: 44_469, action_bar: %{shortcut_set: 1, set_id: 409}}
+  test "an ActionBarSet aura's bar in a pet mini bar slot comes back when the bot goes" do
+    aura = %{cast_key: {@owner, 9}, spell4_id: 38_745, action_bar: %{shortcut_set: 2, set_id: 1}}
     state = put_in(state().player_info[@owner][:auras], %{1 => aura})
     state = summon(state, @artillerybot_summon, @artillerybot, 3)
     sent()
 
     Pets.order(state, @owner, {:command, 2}, 0)
-    assert {:bar, 1, 409, @owner} in told()
+    assert {:bar, 2, 1, @owner} in told()
   end
 
   test "a stance order sets the bots' stance and tells the client; an unknown stance is ignored" do

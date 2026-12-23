@@ -110,10 +110,16 @@ defmodule BezgelorWorld.Quest.Relations do
 
   @doc "Quest ids that `creature_id` gives."
   @spec given_by(non_neg_integer()) :: [non_neg_integer()]
-  def given_by(creature_id) do
+  def given_by(creature_id), do: quests_of(creature_id, @giver_keys)
+
+  @doc "Quest ids that `creature_id` receives (takes in)."
+  @spec received_by(non_neg_integer()) :: [non_neg_integer()]
+  def received_by(creature_id), do: quests_of(creature_id, @receiver_keys)
+
+  defp quests_of(creature_id, keys) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
-        for key <- @giver_keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
+        for key <- keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
 
       _ ->
         []

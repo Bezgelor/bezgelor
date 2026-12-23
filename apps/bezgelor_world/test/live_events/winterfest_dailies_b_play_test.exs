@@ -116,7 +116,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   setup do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
     before = for key <- keys, do: {key, Application.fetch_env(:bezgelor_world, key)}
-    Application.put_env(:bezgelor_world, :live_events, ["winterfest"])
+    Application.put_env(:bezgelor_world, :live_events, [])
     Application.delete_env(:bezgelor_world, :live_event_calendar_on)
     Application.delete_env(:bezgelor_world, :live_event_overrides)
 
@@ -133,6 +133,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
       end
     end)
 
+    # The switch, not the setting: a capital that another test left running (a session test does not stop the
+    # zone it entered) is told, and puts the event's units up again.
+    LiveEvents.override("winterfest", :on)
     :ok
   end
 

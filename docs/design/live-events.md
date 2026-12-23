@@ -3,10 +3,10 @@
 ## The switch
 
 A live event (a holiday) is a row of `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's LiveEvent
-and PublicEvent rows, the worlds only it opens, and vendor and store tags (none read yet). Its open-world units are
-in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in `designed_live_event_plugs.json` (The city
-plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on, and everything of an event
-asks it.
+and PublicEvent rows, the worlds only it opens, its quest categories, and vendor and store tags (none read yet). Its
+open-world units are in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in
+`designed_live_event_plugs.json` (The city plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on,
+and everything of an event asks it.
 
 | Layer | Set by | Lasts |
 |---|---|---|
@@ -14,9 +14,34 @@ asks it.
 | Configuration | `config :bezgelor_world, :live_events`, `LIVE_EVENTS=winterfest` in a release; none by default | the configuration |
 | GM override | `/c holiday <id> on`, `off` or `auto` (permission `events.manage`) | until the server restarts |
 
-A change applies at once. The open worlds put up or take down the event's units and plugs; players are sent
+A change applies at once. The open worlds put up or take down the event's units (all but the characters that take in a
+quest, see "After the end") and plugs; players are sent
 ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
+
+## An event's quests
+
+A quest of an event is offered only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`). A quest belongs to an
+event when the event names it (`quest_ids`), when a unit the event puts up gives it, when Quest2 `questCategoryId` is one of
+the event's (`quest_category_ids`), or when a step needs a decoration that only the event unlocks.
+
+| Event | Quests | Offered here without the event before this rule |
+|---|---|---|
+| `shades_eve` | 26: category 68, and "Trick or Treat" (9732, 9772) | 9586, 9588, 9590, 9592, 9645, 9686, 9688, 9705, 9744, 9772 in Thayd; 9587 and 9687 in Illium |
+| `winterfest` | 20: category 69 without the SuperMall's two, and "Commercial Caroling" (10459, 10460) | none by a giver; 9752 to 9757 could be taken by a client that asked for them |
+| `supermall` | 9829, 9830 | none |
+| `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stands, or the client's own prerequisite holds them back |
+
+While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
+the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
+who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
+in. Where the event puts the giver up, it leaves with the event, except for a player who has a finished quest to hand in
+to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 9759, 10034, 10035, 10414 to 10418, 10432,
+10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
+gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
+
+Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
+Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
 
 ## The calendar
 
@@ -47,10 +72,32 @@ What an operator needs to know:
   that cannot be read leaves no rules, and no event comes on by date (it is logged as `calendar ... not read`).
 * The clock is the host's UTC clock. A check that fails is logged and the next one runs a minute later.
 * When an event closes, everyone inside its world is sent back where they came from, the units go from the cities and
-  the way in is refused.
+  the way in is refused. The characters that take in a quest stay for the players who have it finished ("After the end").
 * `/c holiday <id> on|off|auto` is kept in memory: a restart forgets it, and the calendar decides again. To keep an event
   closed over a restart inside its dates, start the server with `LIVE_EVENT_CALENDAR=off` (and without `LIVE_EVENTS`).
   To keep it open whatever the date, `LIVE_EVENTS=winterfest` (it then also stays open after 1 January until removed).
+
+## After the end
+
+A quest finished while the event was on can be handed in after it, with no time limit. When an event is off, those of its
+open-world units whose creature takes in a quest (Creature2 `questIdReceive`) stay at their places, and only a player who
+has such a quest finished and not handed in (Achieved) sees them. For everyone else they are not there: the zone does not
+send them, and a request that names one (target, talk, shop, use, emote, hand-in) is not answered. A quest still in
+progress does not show them; they appear when it is finished, and they leave again with the hand-in. All other units of the
+event go.
+
+A character that takes in a quest comes back 30 seconds after it is killed, during the event and after it: four of them
+(68648, 68652, 72416, 72518) can be attacked by the other faction.
+
+They give nothing new: a quest of an event that is off is refused (`BezgelorWorld.Quest.LiveEventGivers`), also when the
+same character gives another quest than the finished one. When the event returns the same units stand on, seen by all.
+
+The rule is read from the data and holds for every event whose units are in `designed_live_event_spawns.json`: today the
+14 quests of Winterfest with a giver here and the SuperMall's two, which Papa Phineas takes in in the cities, outside the
+mall (the client's receiver markers are WorldLocation2 49200 in Illium and 49202 in Thayd). Where:
+`BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1` (which units stay) and
+`BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2` (who sees them). The rule is ours: how retail treated a finished
+holiday quest after the holiday is not known (docs/design/designed-values.md).
 
 ## Winterfest
 
@@ -85,7 +132,7 @@ Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies 
 The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
 Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
 `designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
-while the event is on. A step that counts more than the client's TargetGroup holds is topped up to its count on its
+while the event is on, but for a finished quest's hand-in ("After the end"). A step that counts more than the client's TargetGroup holds is topped up to its count on its
 own markers (`tools/designed_spawns/live_event_top_ups.py`; docs/design/designed-values.md, "A live event's
 activation step is topped up to its `count`"). Dicey Deliveries is done that way: its two eight-delivery steps have
 eight package recipients standing, two on each of their markers. The other dailies' steps are topped up by the same
@@ -150,8 +197,6 @@ Coordinator (67507), who stands in both capitals while the event is on (see City
 HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
 [designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
 
-A quest given or received by a unit of an event is offered only while the event is on
-(`BezgelorWorld.Quest.LiveEventGivers`).
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
 places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.

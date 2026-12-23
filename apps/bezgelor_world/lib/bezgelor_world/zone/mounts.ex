@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Zone.Mounts do
   the pilot included) and `{:others, packet}` (everyone but the pilot); players
   see each other zone-wide, so NexusForever's "visible" is the zone here.
 
-  Summoning (SummonMount effect: dataBits00 Creature2, dataBits01 UnitVehicle
-  (else the creature's), dataBits04 the pilot's ItemDisplay, used by
-  hoverboards):
+  Summoning (SummonMount effect: dataBits00 Creature2, dataBits01 UnitVehicle,
+  used only when the creature names none (`vehicle_id/2`), dataBits04 the
+  pilot's ItemDisplay, used by hoverboards):
 
     1. the mount appears at the pilot (ServerEntityCreate, entity type 7, no
        faction yet, UseDefaultBirthSequence);
@@ -36,9 +36,16 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   While mounted the client moves the mount (ClientEntityCommand, relayed as the
   mount's movement); the pilot's position follows it.
+
+  The flair the player chose for the mount (`BezgelorWorld.Appearance.Pets`) is
+  shown as item visuals in ItemSlots 66 to 69 (NexusForever
+  MountEntity.OnPassengerAdd): the mount's own on a ground mount
+  (`mount_visuals/1`), the pilot's on a hoverboard, whose board is the pilot's
+  visual too (`pilot_visuals/1`).
   """
 
   alias BezgelorData.Store
+  alias BezgelorDb.PetCustomisations
   alias BezgelorProtocol.TaxiFlight
 
   alias BezgelorProtocol.Packets.World.{
@@ -46,19 +53,28 @@ defmodule BezgelorWorld.Zone.Mounts do
     ServerEntityCommand,
     ServerEntityCreate,
     ServerEntityFaction,
+    ServerEntityVisualUpdate,
     ServerMovementControl,
     ServerMovementControlRemove
   }
 
   alias BezgelorWorld.Zone.Vehicles
 
+  require Logger
+
   # VehicleSeatType.Pilot, seat 0.
   @pilot 0
 
-  # NexusForever MountEntity: UnitVehicle 411 is a hoverboard.
-  @hoverboard_vehicle 411
   # ItemSlot.Mount: the pilot's hoverboard visual.
   @item_slot_mount 65
+  # The ItemSlots of the four flair slots, in the order the client numbers them: MountFront, MountBack,
+  # MountLeft, MountRight. The client's data says the same: the Item2Type of every flair display
+  # (PetFlair.itemDisplayId00 and 01) has one of these slots.
+  @flair_item_slots [66, 67, 68, 69]
+  @item_slot_mount_right 69
+  # PetType: 1 GroundMount, 2 HoverBoard (BezgelorWorld.Appearance.Pets).
+  @pet_type_ground 1
+  @pet_type_board 2
 
   # SummonMount also casts the riding skill and mount sprint (NexusForever
   # "FIXME: also cast"): UnitPropertyModifier effects on MountSpeedMultiplier.
@@ -95,8 +111,12 @@ defmodule BezgelorWorld.Zone.Mounts do
           display_info: non_neg_integer(),
           position: {float(), float(), float()},
           rotation: {float(), float(), float()},
-          faction: non_neg_integer()
+          faction: non_neg_integer(),
+          flairs: [non_neg_integer()]
         }
+
+  @typedoc "An item visual as the packets take it: ItemSlot, ItemDisplay, colour set, dye."
+  @type item_visual :: {non_neg_integer(), non_neg_integer(), 0, 0}
 
   @type outbound :: [{:player | :all | :others, struct()}]
 
@@ -187,18 +207,26 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec damage_dismounts?(map() | nil) :: boolean()
   def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
 
+  @doc "The set the ride of a player (its `info`: a mount or a taxi) shows in ShortcutSet slot `slot`, or nil."
+  @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
+
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(mount, @vehicle_slot), do: vehicle_bar(mount)
   def shown_bar(_mount, _slot), do: nil
 
-  @doc "The packets that show (or, on `dismount`, hide) the bar of `mount` to its pilot `guid`: `{:to_player, opcode, binary}`."
-  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount) :: [tuple()]
-  def bar_packets(mount, guid, which) do
+  @doc """
+  The packets that show (or, on `dismount`, take away) the bar of `mount` to its pilot `guid`:
+  `{:to_player, opcode, binary}`. `under` is the set the slot goes back to, that of an ActionBarSet aura the
+  pilot still has (a suit's), or nil to hide it.
+  """
+  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount, non_neg_integer() | nil) :: [tuple()]
+  def bar_packets(mount, guid, which, under \\ nil) do
     case vehicle_bar(mount) do
       nil -> []
       set when which == :mount -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, set)]
-      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, 0)]
+      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, under || 0)]
     end
   end
 
@@ -206,9 +234,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   def mount_speed_property, do: @mount_speed_multiplier
 
   @doc """
-  A new mount for `player` (`%{guid, position, rotation, faction}`) from a
-  SummonMount effect (`%{spell4_id, creature_id, vehicle_id, item_display_id}`),
-  and the packets that summon it and seat the pilot.
+  A new mount for `player` (`%{guid, position, rotation, faction}` and, for the
+  flair it chose, `character_id`) from a SummonMount effect (`%{spell4_id,
+  creature_id, vehicle_id, item_display_id}`), and the packets that summon it and
+  seat the pilot.
   """
   @spec summon(map(), map(), non_neg_integer()) :: {mount(), outbound()}
   def summon(player, effect, mount_guid) do
@@ -218,29 +247,68 @@ defmodule BezgelorWorld.Zone.Mounts do
         :error -> %{}
       end
 
-    vehicle_id =
-      case Map.get(effect, :vehicle_id, 0) do
-        id when is_integer(id) and id > 0 -> id
-        _ -> Map.get(creature, :unitVehicleId, 0)
-      end
-
     mount = %{
       guid: mount_guid,
       owner: player.guid,
       spell4_id: effect.spell4_id,
       creature_id: effect.creature_id,
-      vehicle_id: vehicle_id,
+      vehicle_id: vehicle_id(creature, effect),
       item_display_id: Map.get(effect, :item_display_id) || 0,
       display_info: Map.get(creature, :displayInfo, 0),
       position: player.position,
       rotation: player.rotation || {0.0, 0.0, 0.0},
-      faction: player.faction
+      faction: player.faction,
+      flairs: []
     }
+
+    mount = %{mount | flairs: chosen_flairs(mount, Map.get(player, :character_id))}
 
     # Created before the pilot boards: no faction, no passengers.
     create = create_packet(%{mount | faction: 0}, [], 0x01)
 
     {mount, [{:all, create} | board(mount)]}
+  end
+
+  # The UnitVehicle of a mount: its creature's, else the summoning effect's. The client poses the rider by the
+  # vehicle's posture (UnitVehicle.pilotPosture00: 3 on a bike, 4 on a board), and the effect's vehicle is
+  # often not this mount's: 53 spells of bikes, hoverbikes and spider-riders (the Grinder's 18990) name
+  # vehicle 1, a saddle with no posture, and three animals' (84083, 84093, 84100) name 167, a bike's, while
+  # the creature names the right one (docs/design/designed-values.md, "A mount's vehicle").
+  defp vehicle_id(creature, effect) do
+    case Map.get(creature, :unitVehicleId, 0) do
+      id when is_integer(id) and id > 0 -> id
+      _ -> Map.get(effect, :vehicle_id, 0) || 0
+    end
+  end
+
+  # The four PetFlair ids the character chose for this mount, kept by its Spell4 id (the object id the client
+  # sends in ClientPetCustomisation); [] when it chose none.
+  defp chosen_flairs(mount, character_id) when is_integer(character_id) do
+    case PetCustomisations.customisation(character_id, pet_type(mount), mount.spell4_id) do
+      %{flairs: flairs} -> flairs
+      nil -> []
+    end
+  rescue
+    error ->
+      Logger.warning("[Mount] flair of character #{character_id} not read: #{Exception.message(error)}")
+      []
+  catch
+    :exit, _ -> []
+  end
+
+  defp chosen_flairs(_mount, _character_id), do: []
+
+  defp pet_type(mount), do: if(trail?(mount), do: @pet_type_board, else: @pet_type_ground)
+
+  @doc """
+  `mount` with the flair of `pet` (a customisation that was just saved, `%{type, object_id, flairs}`), or
+  `:other` when `pet` is not this mount.
+  """
+  @spec put_flairs(mount(), map()) :: {:ok, mount()} | :other
+  def put_flairs(mount, %{type: type, object_id: object_id, flairs: flairs}) do
+    if type == pet_type(mount) and object_id == mount.spell4_id,
+      do: {:ok, Map.put(mount, :flairs, flairs)},
+      else: :other
   end
 
   # NexusForever VehicleEntity.PassengerAdd for the pilot (Zone.Vehicles), with
@@ -323,15 +391,42 @@ defmodule BezgelorWorld.Zone.Mounts do
     do: %{mount | position: position, rotation: rotation || mount.rotation}
 
   @doc """
-  The pilot's item visual while riding, if the effect names one (NexusForever
-  MountEntity.PilotDisplayInfo in ItemSlot.Mount: the board of a hoverboard,
-  UnitVehicle #{@hoverboard_vehicle}).
+  The pilot's item visuals while riding: the display the effect names
+  (NexusForever MountEntity.PilotDisplayInfo in ItemSlot.Mount: the board of a
+  hoverboard) and a hoverboard's flair. [] for a ground mount and for no mount.
   """
-  @spec pilot_visual(mount() | nil) :: {non_neg_integer(), non_neg_integer(), 0, 0} | nil
-  def pilot_visual(%{item_display_id: display}) when is_integer(display) and display > 0,
-    do: {@item_slot_mount, display, 0, 0}
+  @spec pilot_visuals(mount() | nil) :: [item_visual()]
+  def pilot_visuals(%{item_display_id: display} = mount) do
+    board = if is_integer(display) and display > 0, do: [{@item_slot_mount, display, 0, 0}], else: []
+    if trail?(mount), do: board ++ flair_visuals(mount), else: board
+  end
 
-  def pilot_visual(_mount), do: nil
+  def pilot_visuals(_mount), do: []
+
+  @doc "The mount's own item visuals: a ground mount's flair (a hoverboard's is its pilot's, `pilot_visuals/1`)."
+  @spec mount_visuals(mount()) :: [item_visual()]
+  def mount_visuals(mount), do: if(trail?(mount), do: [], else: flair_visuals(mount))
+
+  # The right side has its own model (itemDisplayId01); the other slots take itemDisplayId00.
+  defp flair_visuals(mount) do
+    for {slot, flair_id} <- Enum.zip(@flair_item_slots, Map.get(mount, :flairs, [])),
+        flair_id > 0,
+        {:ok, flair} <- [Store.get_pet_flair(flair_id)],
+        display = if(slot == @item_slot_mount_right, do: flair.itemDisplayId01, else: flair.itemDisplayId00),
+        display > 0,
+        do: {slot, display, 0, 0}
+  end
+
+  @doc "ServerEntityVisualUpdate for a mount that is out: its creature, model and flair as they are now."
+  @spec visual_update(mount()) :: ServerEntityVisualUpdate.t()
+  def visual_update(mount) do
+    %ServerEntityVisualUpdate{
+      unit_id: mount.guid,
+      creature_id: mount.creature_id,
+      display_info: mount.display_info,
+      item_visuals: mount_visuals(mount)
+    }
+  end
 
   @doc """
   The riding spells' MountSpeedMultiplier modifiers, as auras the player's
@@ -379,6 +474,7 @@ defmodule BezgelorWorld.Zone.Mounts do
       rotation: mount.rotation,
       passengers: passengers,
       faction: mount.faction,
+      visible_items: mount_visuals(mount),
       create_flags: flags
     })
   end

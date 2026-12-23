@@ -3,10 +3,10 @@ defmodule BezgelorWorld.StartUp do
   What the world server does after its supervisor is up and before its zones start.
 
   The quest giver and target group lookups (`BezgelorWorld.Quest.Relations`, which scan every
-  Creature2 row), the pass-through units and the objective and faction tables are read by every
-  zone as it loads. Left to the zones, each builds them for itself, all at the same time, and the
-  peak is several times the memory of building them once. `run/3` builds each of them once, one
-  after the other, and then starts the zones.
+  Creature2 row), the pass-through units, the objective and faction tables and the quests of live
+  events are read by every zone as it loads. Left to the zones, each builds them for itself, all at
+  the same time, and the peak is several times the memory of building them once. `run/3` builds each
+  of them once, one after the other, and then starts the zones.
 
   Each table is built in a process of its own, so that a step that raises, exits or runs past its
   limit (`@step_limit_ms`) is logged and skipped, and the zones start anyway: a failed warm-up must
@@ -29,11 +29,14 @@ defmodule BezgelorWorld.StartUp do
   # Built only with `config :bezgelor_world, warmup: true` (they were steps of `BezgelorWorld.Warmup`).
   @with_warmup [
     {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
-    {:faction, &BezgelorWorld.Faction.warm/0}
+    {:faction, &BezgelorWorld.Faction.warm/0},
+    # A zone asks it for the gate of every creature it loads (`Zone.VisibilityGates.gate/1`).
+    {:live_event_quests, &BezgelorWorld.Quest.LiveEventGivers.warm/0}
   ]
 
-  # No step reads anything but the loaded tables (0.2 to 1.5 s). A step still running after this is
-  # stopped and the zones start without its table.
+  # The steps read only the loaded tables and data files shipped with the server: about 0.1 to 2 s each
+  # on an idle machine, longer on a busy one. A step still running after this is stopped and the zones
+  # start without its table.
   @step_limit_ms 20_000
 
   @doc "The tables to build before the zones, in order: `[{name, fun}]`."

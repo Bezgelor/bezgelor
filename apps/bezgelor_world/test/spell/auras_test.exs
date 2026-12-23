@@ -39,6 +39,11 @@ defmodule BezgelorWorld.Spell.AurasTest do
     )
   end
 
+  defp packet(%module{} = packet) do
+    {:ok, w} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+    {module.opcode(), BezgelorProtocol.PacketWriter.to_binary(w)}
+  end
+
   defp add(auras, a, now \\ 0) do
     {auras, events} = Auras.add(auras, a, now)
     {auras, events}
@@ -304,6 +309,21 @@ defmodule BezgelorWorld.Spell.AurasTest do
   defp uncritical_roll(_low, high), do: high - 1
 
   describe "packets" do
+    # Making It Snow's Inflate (77847, cap 10): the ball was drawn smaller with each breath of snow.
+    test "a stacked size counts one stack before its cast is taken off; another stacked buff doesn't" do
+      count = fn cast, n -> packet(%BezgelorProtocol.Packets.World.ServerSpellBuffsUpdate{buffs: [%{server_unique_id: cast, target_id: @mob, count: n}]}) end
+      gone = fn cast -> packet(%BezgelorProtocol.Packets.World.ServerSpellBuffRemove{server_unique_id: cast, targets: [@mob]}) end
+
+      stack = fn type, reason ->
+        aura = 77_847 |> aura(id: 2, cast: 2, extra: %{type: type}) |> Map.merge(%{stacks: 3, cast_key: {@me, 2}})
+        AuraPackets.for_events(@mob, [{:removed, aura, reason}], %{})
+      end
+
+      assert stack.(18, :replaced) == [count.(2, 1), gone.(2)]
+      assert stack.(18, :removed) == [count.(2, 1), gone.(2)]
+      assert stack.(17, :replaced) == [gone.(2)]
+    end
+
     test "a removed application sends CC remove, its combat log entry and buff remove; stacks send BuffsUpdate" do
       {auras, _} = add(%{}, aura(38017, id: 3, cast: 9, cc: 8))
       {auras, events} = Auras.remove(auras, {:cast_id, 9}, :removed)

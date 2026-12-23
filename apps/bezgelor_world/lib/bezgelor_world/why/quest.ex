@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Why.Quest do
   server's own rules and invents none:
 
     * `blockers/2` walks the checks of `BezgelorWorld.Quest.QuestLog.accept/3` in their order
-      (already in the log or done, faction, race, class, level, the previous quests, quests that
+      (already in the log or done, its live event, faction, race, class, level, the previous quests, quests that
       exclude each other, the quest's Prerequisite.tbl entry through
       `BezgelorWorld.Why.Prereq`, the size of the quest log) and says in words what fails.
       It then asks the server's own verdict (`QuestLog.meets_prerequisites?/3`): if the server
@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Why.Quest do
   import Bitwise
 
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.Quest.{Info, LiveEventGivers, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Prereq
@@ -54,7 +55,8 @@ defmodule BezgelorWorld.Why.Quest do
       rest =
         if state == [] or match?([%{tag: :wait}], state) do
           found =
-            work_order(info) ++
+            live_event(info) ++
+              work_order(info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
@@ -102,6 +104,21 @@ defmodule BezgelorWorld.Why.Quest do
   end
 
   defp state_reasons(_, _info), do: []
+
+  defp live_event(info) do
+    if LiveEventGivers.offerable?(info.id) do
+      []
+    else
+      %{name: name} = info.id |> LiveEventGivers.event_of() |> LiveEvents.get()
+
+      [
+        reason(
+          nil,
+          "it is offered only while its event (#{name}) is running, and it is not running now"
+        )
+      ]
+    end
+  end
 
   defp work_order(info) do
     if WorkOrders.offered?(info),

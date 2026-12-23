@@ -8,7 +8,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
        the Snowblower Power Suit 70902, whose activate spell 80397 is a ClientSideInteraction: the
        suit is put on when the interaction succeeds). The spell shows the suit's bar
        (ActionBarShortcutSet 1639 for the Dominion, 1646 for the Exile, an ActionBarSet effect in the
-       pet bar slot) and dresses the player in the suit (a DisguiseOutfit effect, Creature2OutfitInfo
+       vehicle bar slot) and dresses the player in the suit (a DisguiseOutfit effect, Creature2OutfitInfo
        9286: AMR_Helm_ShipHand_Bubble_Head in the head slot).
     2. "Use Static Charges to jumpstart the stalled Snowblowers" (19132, Unknown10, count 6,
        TargetGroup 12985 = the Winterfest Snowblower 70903): button 2 of that bar, Static Charge
@@ -51,8 +51,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
   @snowblower 70_903
   @receiver 70_909
   @cold_cash 9
-  # The pet bar slot the suit's ActionBarSet aura shows its bar in (`effect.dataBits02` 1).
-  @bar_slot 1
+  # The vehicle bar slot the suit's ActionBarSet aura shows its bar in (`effect.dataBits02` 1).
+  @bar_slot 0
 
   # Snowblower Stoppage: the quest, its world, faction, suit and bar, and its two open steps.
   @quests %{

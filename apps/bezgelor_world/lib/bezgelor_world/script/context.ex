@@ -123,6 +123,25 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The stacks of Spell4 `spell4_id`'s aura on unit `guid` (a player or a creature): 0 without one."
+  def stacks(%__MODULE__{} = ctx, guid, spell4_id) do
+    for(%{spell4_id: ^spell4_id} = aura <- live_auras(ctx, guid), do: Map.get(aura, :stacks) || 1)
+    |> Enum.max(fn -> 0 end)
+  end
+
+  @doc "The share of its speed the strongest Snare on unit `guid` takes (0.0 to 1.0): 0.0 without one."
+  def snare(%__MODULE__{} = ctx, guid) do
+    for(%{snare: share} <- live_auras(ctx, guid), do: share) |> Enum.max(fn -> 0.0 end)
+  end
+
+  defp live_auras(%__MODULE__{z: z, now: now}, guid) do
+    auras =
+      get_in(z, [Access.key(:player_info), guid, :auras]) ||
+        get_in(z, [Access.key(:zone_creatures), Access.key(:creatures), guid, :auras]) || %{}
+
+    for {_, aura} <- auras, not BezgelorWorld.Spell.Auras.expired?(aura, now), do: aura
+  end
+
   @doc "The Creature2 id of the vehicle that flies player `guid` along its route (`BezgelorWorld.VehicleRoutes`), or nil."
   def riding(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do

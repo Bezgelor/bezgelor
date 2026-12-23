@@ -140,9 +140,9 @@ defmodule BezgelorWorld.StartUpTest do
                [:quest_relations, :pass_through_units]
     end
 
-    test "with it the objective and faction tables follow, in that order" do
+    test "with it the objective and faction tables and the live events' quests follow, in that order" do
       assert Enum.map(StartUp.tables(true), &elem(&1, 0)) ==
-               [:quest_relations, :pass_through_units, :objective_rules, :faction]
+               [:quest_relations, :pass_through_units, :objective_rules, :faction, :live_event_quests]
     end
 
     test "every table is a function of no arguments" do
