@@ -2872,7 +2872,7 @@ Within each area the most gameplay-relevant entries come first.
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
   | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
-  | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
@@ -2883,7 +2883,11 @@ Within each area the most gameplay-relevant entries come first.
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
-  every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
+  every period, are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
+  modelScale 0.5; 1.5 m before, so with the player's hit radius it caught players 2.5 m from its middle) and puts the
+  player it catches onto it, whose spell then holds them for 5 s (GitHub #1527, a player report). No client row moves
+  the player, so both are ours. The zone looks every 250 ms: a runner whose path crosses the edge of the trap can get
+  past, and so can a fast rider. Who rides a taxi or a vehicle is not moved. The Strainpod (2026-12-13, GitHub #1955; Clearing the
   Air 7790, the Podsweeper challenge 683, "Destroy Strainpods while avoiding
   blasts") is the one entry whose spell is not its recorded ability: Strainpod
   Proximity (42183, base 26375 named "Strainpod Proximity": 1.25 s cast, 5 m

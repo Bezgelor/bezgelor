@@ -27,13 +27,16 @@ defmodule BezgelorWorld.Zone.Hazards do
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
-  # the primary target (`at_self?/1`).
+  # the primary target (`at_self?/1`). With `pulls: true` the zone puts that player onto the unit
+  # as it casts (the request's `pull_to`).
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
     33_874 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
-    # Snap Trap (Celestion): the cast takes the trap away after 7 s.
-    31_507 => %{spell: 46_537, reach: 1.5, every_ms: 10_000},
+    # Snap Trap (Celestion): the cast takes the trap away after 7 s. It springs at the size its model
+    # has (Creature2ModelInfo hitRadius 1.0 at modelScale 0.5) and `pulls`: the player it catches is
+    # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
+    31_507 => %{spell: 46_537, reach: 0.5, every_ms: 10_000, pulls: true},
     # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
     # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658
     # (41567: 2 s cast, 15 m telegraph, damage to the players in it, and 200% of its own health to the
@@ -81,7 +84,10 @@ defmodule BezgelorWorld.Zone.Hazards do
          position = CreatureCombat.current_position(creature_state, now),
          {guid, player} <- nearest(players, position, hazard.reach) do
       {Map.put(creature_state, :hazard_ready_at, now + hazard.every_ms),
-       [{creature_state.entity.guid, request(hazard, creature_state.entity.guid, guid, player)}]}
+       [
+         {creature_state.entity.guid,
+          request(hazard, creature_state.entity.guid, guid, player, position)}
+       ]}
     else
       _ -> {creature_state, []}
     end
@@ -107,7 +113,17 @@ defmodule BezgelorWorld.Zone.Hazards do
     )
   end
 
-  defp request(hazard, self, guid, player) do
+  defp request(%{pulls: true} = hazard, _self, guid, _player, position) do
+    %{
+      spell4_id: hazard.spell,
+      target_id: guid,
+      target_position: position,
+      pull_to: position,
+      user_initiated: false
+    }
+  end
+
+  defp request(hazard, self, guid, player, _position) do
     if at_self?(hazard.spell),
       do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
       else: %{

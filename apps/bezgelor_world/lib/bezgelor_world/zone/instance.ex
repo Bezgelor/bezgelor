@@ -6177,6 +6177,14 @@ defmodule BezgelorWorld.Zone.Instance do
         {guid, %{cancel_casts: true}}, state ->
           cancel_creature_casts(state, guid)
 
+        {guid, %{pull_to: position} = request}, state ->
+          state
+          |> pull_onto(request.target_id, position)
+          |> update_creature_caster(
+            guid,
+            &Caster.cast(&1, Map.delete(request, :pull_to), &2, now)
+          )
+
         {guid, request}, state ->
           state
           |> aim_creature_cast(guid, request, now)
@@ -8943,6 +8951,15 @@ defmodule BezgelorWorld.Zone.Instance do
           state
           | zone_creatures: Creatures.forced_move(state.zone_creatures, guid, position, now())
         }
+    end
+  end
+
+  # A trap's cast puts the player it catches onto it (`Zone.Hazards`, `pulls`). Not one who rides a
+  # taxi or sits in a world vehicle: the ride moves them.
+  defp pull_onto(state, guid, position) do
+    case state.player_info[guid] do
+      %{ghost: nil, taxi: nil, vehicle: nil} -> carry(state, guid, position, [])
+      _ -> state
     end
   end
 
