@@ -3769,17 +3769,18 @@ first; everything after them is ours and gives way to any recording of the event
   that one of the steps asks for, whether that step is open, full or still to come, uses something that counts (a
   depository, a cage), fetches a Warbot Part, or heals or shields somebody who takes part while a creature fights them.
   Everyone who takes part has bronze, points or none (`thresholds` 0, 50, 100): points come only from a kill or a use
-  that counts, 10 each and to one player, so a healer has none, and achievement 3954 asks for bronze (its
-  `objectIdAlt` 1) and for the Dominion (its prerequisite 18): an Exile who takes part is paid, without the achievement. Who does none of it is not paid at the end: no experience, no money, no achievement, no medal in the
-  end window. Nor is who stands outside the ruins (zone 1546) at that moment, whatever they did before: who dies at the
-  Warherald and wakes at a Holo-Crypt outside is among them. A counted step counts for all;
-  a "Meet Toric" step needs one player within 12 m of its marker (the client gives the marker, not a distance the server
-  could read off it).
-- **Begin, end and pause** (designed): it begins on a yes in Toric's window. A yes while it runs changes nothing; he says
-  text 264779. Between two starts by players lie at least 30 minutes, won or lost (the time is lost
-  when the zone starts anew); a yes before that is answered with the time left. Five minutes after the last one who takes
-  part has left the ruins it ends without a result, and then it can begin again at once: a passer-by does not keep it
-  going, who began it does.
+  that counts, 10 each and to one player, so a healer has none, and achievement 3954 asks for bronze (its `objectIdAlt`
+  1) and for the Dominion (its prerequisite 18): an Exile who takes part is paid, without the achievement. Who does none
+  of it is not paid at the end: no experience, no money, no achievement, no medal in the end window. Nor is who stands
+  outside the ruins (zone 1546) at that moment, whatever they did before: who dies at the Warherald and wakes at a
+  Holo-Crypt outside is among them. A counted step counts for all; a "Meet Toric" step needs one player within 12 m of
+  its marker (the client gives the marker, not a distance the server could read off it).
+- **Begin, end and pause** (designed): it begins on a yes in Toric's window. A yes while it runs changes nothing; he
+  says text 264779. Between two starts by players lie at least 30 minutes, won or lost (the time is lost when the zone
+  starts anew); a yes before that is answered with the time left. Five minutes after the last one who takes part has
+  left the ruins it ends without a result. If the players had completed no step by then (the ones Toric's walk ends do
+  not count), it can begin again at once, otherwise after the 30 minutes. A passer-by does not keep it going, who began
+  it does.
 - **Toric** (designed): a copy of him walks and the one in the staging ground stays for his quests. He walks at 5 m/s,
   waits for nobody and cannot be fought or hurt. About 2,250 m, seven and a half minutes of a run. If he is gone, a watch every 5 s
   sets him down at the last point he reached. After a success the copy stays 20 s, otherwise it leaves at once.

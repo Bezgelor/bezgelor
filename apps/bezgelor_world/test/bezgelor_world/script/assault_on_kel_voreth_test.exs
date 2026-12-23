@@ -456,7 +456,7 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
     assert script_errors(zone) == []
   end
 
-  test "thirty minutes lie between two starts, however the first one ended" do
+  test "thirty minutes lie between two starts, after one that was won or lost" do
     zone = zone()
     player = somebody(zone)
     yes = [player, Assault.begin_assault(), :succeeded]
@@ -1026,12 +1026,16 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
     Process.sleep(3_500)
     assert running(zone).members == 2, "it ended although who began it is there"
 
+    # (Toric has walked to the first rally point by himself; nobody has met him there)
+    await_status(zone, 1434, :succeeded)
+    assert objective(zone, 703).status == :active
+
     {:ok, _} = Instance.leave(zone, player)
 
     assert eventually(fn -> running(zone) == nil end, 10_000),
            "a passer-by keeps the event going"
 
-    # Nobody has to wait for an assault that everybody left.
+    # Nobody has to wait for an assault that everybody left before a step was done.
     trigger(zone, "AssaultOnKelVoreth", :on_interaction_answer, [
       passer_by,
       Assault.begin_assault(),
@@ -1040,6 +1044,29 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
 
     assert eventually(fn -> running(zone) != nil end, 3_000), "an abandoned start still holds it"
 
+    assert script_errors(zone) == []
+  end
+
+  @tag timeout: 120_000
+  test "one that everybody left after a step was done keeps its thirty minutes" do
+    zone = zone(definition: [idle_reset_ms: 1_000])
+    passer_by = somebody(zone)
+    player = somebody(zone)
+    yes = [Assault.begin_assault(), :succeeded]
+
+    trigger(zone, "AssaultOnKelVoreth", :on_interaction_answer, [player | yes])
+    assert eventually(fn -> running(zone) != nil end, 3_000)
+    # (the player has met Toric at the Kennels)
+    up_to(zone, 683)
+
+    {:ok, _} = Instance.leave(zone, player)
+    assert eventually(fn -> running(zone) == nil end, 10_000)
+
+    _ = collect_packets(200)
+    trigger(zone, "AssaultOnKelVoreth", :on_interaction_answer, [passer_by | yes])
+    # (the player is told how long it is still)
+    await_packet(:server_chat)
+    assert running(zone) == nil
     assert script_errors(zone) == []
   end
 

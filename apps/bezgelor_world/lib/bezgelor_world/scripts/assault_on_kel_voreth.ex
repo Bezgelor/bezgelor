@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
   Toric Antevian (Creature2 30755) stands in the staging ground and carries the client's own window "Begin Assault on
   Kel Voreth" (Spell4 42454, ClientSideInteraction 576). A yes starts the event. A yes while it runs (two players had the
   window open) starts nothing: he says that the siege has begun. Between two starts lie at least 30 minutes (designed),
-  won or lost; a yes before that tells the player how long it is still. One that everybody left can begin again at once.
+  won or lost; a yes before that tells the player how long it is still. One that everybody left before the players had
+  completed a step can begin again at once.
 
   A Warbot Part is an item in the bags for as long as it is carried (`Event`). Who comes into the map with one left over
   (the server went down with it) has it taken.
@@ -46,7 +47,7 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
   def running?(ctx), do: Map.has_key?(PublicEvents.get(ctx.z).events, @event)
 
   @impl true
-  def on_load(_ctx), do: {[], %{begun_at: nil}}
+  def on_load(_ctx), do: {[], %{begun_at: nil, stepped: false}}
 
   @impl true
   def on_interaction_answer(guid, @begin_assault, :succeeded, ctx) do
@@ -61,7 +62,8 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
         [{:packet, guid, ServerChat.system(resting(minutes))}]
 
       true ->
-        {[{:public_event, :start, @event, {:by, guid}}], %{s | begun_at: now(ctx)}}
+        {[{:public_event, :start, @event, {:by, guid}}],
+         %{s | begun_at: now(ctx), stepped: false}}
     end
   end
 
@@ -81,6 +83,14 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
       else: :ok
   end
 
+  # Whether the players have completed a step. The steps that end when Toric reaches a rally point run without them.
+  @impl true
+  def on_public_event_objective(@event, objective, :succeeded, _count, ctx) do
+    if is_map_key(Event.rally(), objective), do: :ok, else: {[], %{state(ctx) | stepped: true}}
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
   # The guide who walked is a copy (`Event`); the camp's own Toric never left. The copy of a won assault is left standing
   # by its script, and goes a little later. (A lost or an abandoned one takes him along at once.)
   @impl true
@@ -91,8 +101,11 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
     end
   end
 
-  # (Everybody left: nobody is kept waiting for it.)
-  def on_public_event_finish(@event, :reset, ctx), do: {[], %{state(ctx) | begun_at: nil}}
+  # (Everybody left. If the players had not completed a step, nobody is kept waiting for it.)
+  def on_public_event_finish(@event, :reset, ctx) do
+    s = state(ctx)
+    if s.stepped, do: :ok, else: {[], %{s | begun_at: nil}}
+  end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
