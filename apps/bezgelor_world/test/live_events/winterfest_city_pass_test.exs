@@ -143,7 +143,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
 
   defp entries(world), do: LiveEvents.spawn_defs(world)
 
-  # The units the real hook spawns into an empty zone of the world.
+  # The units the real hook spawns into an empty zone of the world, without those another event leaves for a hand-in.
   defp placed(world) do
     {state, _added} =
       LiveEventHooks.sync(%{
@@ -152,7 +152,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
         zone_creatures: %Creatures{world_id: world}
       })
 
-    for {_guid, %{spawn_def: %{live_event: _}} = unit} <- state.zone_creatures.creatures, do: unit
+    for {_guid, %{spawn_def: %{live_event: {event, _}}} = unit} <- state.zone_creatures.creatures,
+        LiveEvents.active?(event),
+        do: unit
   end
 
   defp creature(id) do

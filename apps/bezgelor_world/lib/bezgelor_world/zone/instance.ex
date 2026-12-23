@@ -1790,8 +1790,6 @@ defmodule BezgelorWorld.Zone.Instance do
     # Units only one faction sees: the derived returns of the one-way ships.
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
-    state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
-
     state = %{
       state
       | portal_pads: PortalPads.index(zone_creatures),
@@ -1807,6 +1805,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The units of the live events that are on (Zone.LiveEventHooks).
     {state, _added} = LiveEventHooks.sync(state)
+    # (after them: an event's units can be pads, the hoverboard tracks')
+    state = SpeedPads.install(state, SpeedPads.index(state.zone_creatures))
     state = ActivityHooks.zone_loaded(state)
     # A residence's instance loads its residence (BezgelorWorld.Zone.HousingHooks).
     state = BezgelorWorld.Zone.HousingHooks.zone_loaded(state)
@@ -1834,10 +1834,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_cast(:live_events_changed, state) do
+    before = state.zone_creatures.creatures
     {state, added} = LiveEventHooks.sync(state)
     # The units it leaves for a hand-in go from the view of everyone else, before any is sent.
     state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
     Enum.each(added, &introduce_creature(state, &1))
+
+    removed =
+      for {guid, _} <- before, not Map.has_key?(state.zone_creatures.creatures, guid), do: guid
+
+    state = SpeedPads.install(state, SpeedPads.index(state.zone_creatures))
+    state = ScriptHooks.units_changed(state, added, removed, &script_effect/2)
     state = LiveEventPlugs.sync(state)
 
     # Everyone here: the calls that come and go with an event, the givers of its quests that stand all

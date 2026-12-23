@@ -110,8 +110,8 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
 
         hand_ins = event_units(state)
 
-        LiveEvents.override("winterfest", :on)
-        LiveEvents.override("supermall", :on)
+        # (every event, so no other one leaves a unit for a hand-in)
+        for %{id: id} <- LiveEvents.definitions(), do: LiveEvents.override(id, :on)
         {state, added} = LiveEventHooks.sync(state)
         assert length(added) + length(hand_ins) == length(event_units(state))
         assert state.event_hand_ins == %{}
@@ -121,8 +121,7 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         {state, []} = LiveEventHooks.sync(state)
         assert Enum.sort(expected -- event_units(state)) == []
 
-        LiveEvents.override("winterfest", :off)
-        LiveEvents.override("supermall", :off)
+        for %{id: id} <- LiveEvents.definitions(), do: LiveEvents.override(id, :off)
         {state, []} = LiveEventHooks.sync(state)
         assert shown_units(state) == []
         assert Enum.sort(event_units(state)) == Enum.sort(hand_ins)

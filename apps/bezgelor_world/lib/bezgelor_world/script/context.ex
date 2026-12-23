@@ -187,6 +187,10 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "Does player `guid` ride a hoverboard (any other mount, or none: false)?"
+  def on_hoverboard?(%__MODULE__{z: z}, guid),
+    do: BezgelorWorld.Zone.Mounts.trail?(get_in(z.player_info, [guid, :mount]))
+
   @doc "Live players within `range` of `position`."
   # Tested alive, then in range, on the entity and its info before each player's view is built (the
   # view's `alive?` and position are these): the same players, in the same order, as `players/1`
