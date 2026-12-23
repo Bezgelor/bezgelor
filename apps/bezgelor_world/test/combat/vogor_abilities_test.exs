@@ -1,10 +1,9 @@
-defmodule BezgelorWorld.Combat.VogorDoomstingAbilitiesTest do
+defmodule BezgelorWorld.Combat.VogorAbilitiesTest do
   @moduledoc """
-  Two group bosses that only swung their auto-attack cast the spells the client has for them
-  (`creature_abilities.json`): Warlord Vogor (Creature2 22356, Galeras) two of the "Osun Male 2H Hammer
-  (Base - Tank)" kit, Bludgeon (73113) and Leaping Spin Slam (73116); Doomsting (30321, Celestion)
-  Doomsting's Flurry (71203), which names it. In a real zone each spell starts, warns before its first hit
-  and hits a player who stays in it.
+  Warlord Vogor (Creature2 22356, Galeras), a group boss that only swung his auto-attack, casts two spells of
+  the client's kit for him (`creature_abilities.json`), "Osun Male 2H Hammer (Base - Tank)": Bludgeon (73113) and
+  Leaping Spin Slam (73116). In a real zone each spell starts, warns before its first hit and hits a player who
+  stays in it.
   """
   use BezgelorDb.DataCase
 
@@ -17,8 +16,6 @@ defmodule BezgelorWorld.Combat.VogorDoomstingAbilitiesTest do
   @vogor 22_356
   @bludgeon 73_113
   @leaping_spin_slam 73_116
-  @doomsting 30_321
-  @flurry 71_203
 
   @pos {1000.0, 10.0, 1000.0}
 
@@ -47,12 +44,9 @@ defmodule BezgelorWorld.Combat.VogorDoomstingAbilitiesTest do
     |> Enum.sort()
   end
 
-  test "both have their spells, and none is held back for want of a warning" do
+  test "he has both spells, and neither is held back for want of a warning" do
     assert abilities(@vogor) == [@bludgeon, @leaping_spin_slam]
-    assert abilities(@doomsting) == [@flurry]
-
-    for id <- [@vogor, @doomsting],
-        do: assert(CreatureAbilityRotation.held_back(id, CreatureCombat.auto_attacks(id)) == [])
+    assert CreatureAbilityRotation.held_back(@vogor, CreatureCombat.auto_attacks(@vogor)) == []
   end
 
   # A player and the boss 4 m in front of them, with `spell` the first of its abilities to come up. Returns
@@ -75,7 +69,7 @@ defmodule BezgelorWorld.Combat.VogorDoomstingAbilitiesTest do
     :ok = Instance.update_creature(ctx.zone, boss, &Map.put(&1, :ability_ready, ready))
     Instance.creature_enter_combat(ctx.zone, boss, player)
 
-    # The longest of the three runs for 3.5 s.
+    # The longest of the two runs for 3.5 s.
     packets = collect(8_000, 1)
 
     cast =
@@ -104,9 +98,5 @@ defmodule BezgelorWorld.Combat.VogorDoomstingAbilitiesTest do
     rows = hits(ctx, @vogor, 22, @leaping_spin_slam)
     assert rows != []
     assert Enum.all?(rows, &(&1 == 189_307))
-  end
-
-  test "Doomsting's Flurry hits four times", ctx do
-    assert hits(ctx, @doomsting, 8, @flurry) == [182_449, 182_450, 182_451, 182_452]
   end
 end

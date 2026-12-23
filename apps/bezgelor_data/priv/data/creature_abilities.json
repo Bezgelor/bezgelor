@@ -855,7 +855,6 @@
     "30300": {"abilities": [6916, 6917, 35400, 35417, 52760, 53868, 60894], "source": "jabbithole", "provenance": "reference"},
     "30316": {"abilities": [73113], "source": "ours", "provenance": "reference", "basis": "Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least 2 units); not checked against captures of our own."},
     "30318": {"abilities": [73113], "source": "ours", "provenance": "reference", "basis": "Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least 2 units); not checked against captures of our own."},
-    "30321": {"abilities": [71203], "source": "designed", "provenance": "derived", "basis": "Written by hand for Doomsting, whom no capture or page lists: the client has one combat spell and names it for this creature, 'Doomsting (Quest Boss) - Doomsting's Flurry' (71203)."},
     "30322": {"abilities": [44650, 44714], "source": "both", "provenance": "reference", "basis": "Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least 2 units); not checked against captures of our own.", "jabbithole_only": [44770, 59759]},
     "30325": {"abilities": [33251, 33252, 52968, 53034], "source": "jabbithole", "provenance": "reference"},
     "30326": {"abilities": [33251, 33252, 35275, 70383], "source": "jabbithole", "provenance": "reference"},
