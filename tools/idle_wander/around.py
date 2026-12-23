@@ -1,0 +1,179 @@
+"""What stands round the walkers of a world, and what a walk keeps away from (issue 1291).
+
+  * `staged`: units that square off with an enemy. The rule is the server's (`BezgelorWorld.Zone.Sparring`, "Who"), and
+    wider: any two units of different factions within PAIR metres that face each other.
+  * `Around.free`: is a walk clear of every unit that stands? Two units have a common place when they are nearer than
+    their two bodies are wide.
+  * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
+
+A walker that was captured nearer than that to something may walk, but no nearer to it than its own captured spot.
+"""
+
+import collections
+import math
+import os
+import re
+
+import captured
+
+PAIR, FACING = 6.5, math.radians(40)       # (the server: 6 m and 35 degrees)
+# Our value (docs/design/designed-values.md): a creature notices a player at 12 m, and people stand a step round a vendor.
+SERVICE = 15.0
+LEAST = 0.6             # units nearer to each other than this share a place, however small they are
+WIDEST = 1.5            # the most of a unit's hit radius that counts
+STOREY = 3.0            # units further apart in height than this do not meet
+CELL = 20.0
+INVISIBLE = 21780       # Creature2DisplayInfo of units nobody sees
+PLAYERS = (166, 167)    # Faction2 of Exiles and Dominion
+HOSTILE = 3             # a faction level below this is hostile
+SERVICE_TYPES = {12, 14, 19}    # EntityType mailbox, instance portal, bind point
+SERVICES = ['gossipSetId', 'taxiNodeId', 'bindPointId', 'instancePortalId', 'tradeSkillIdStation', 'tradeSkillIdTrainer',
+            'trainerClassIdMask']       # Creature2 columns of someone players come to
+CRYPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'holo_crypt.ex')
+DESIGNED = ('designed_spawns.json', 'designed_scenery.json')
+
+
+def turn(a, b):
+    """How far unit `a` would have to turn to face unit `b`: a unit faces atan2(dx, dz) = yaw + 180 degrees."""
+    to = math.atan2(b['position'][0] - a['position'][0], b['position'][2] - a['position'][2])
+    return abs((to - a['yaw'] - math.pi + math.pi) % (2 * math.pi) - math.pi)
+
+
+def key(u):
+    return (u['world'], u['creature'], *u['position'])
+
+
+def cell(p):
+    return math.floor(p[0] / CELL), math.floor(p[2] / CELL)
+
+
+def near(grid, p, reach):
+    """What the grid holds in the cells within `reach` of p."""
+    n = math.ceil(reach / CELL)
+    cx, cz = cell(p)
+    for a in range(cx - n, cx + n + 1):
+        for b in range(cz - n, cz + n + 1):
+            yield from grid.get((a, b), ())
+
+
+def staged(units):
+    """The ids (index in `units`) of the creatures that square off with another."""
+    grid, out = collections.defaultdict(list), set()
+    for i, u in enumerate(units):
+        if u['type'] == 0 and not u['route']:
+            grid[(u['world'], *cell(u['position']))].append(i)
+    for (world, cx, cz), own in list(grid.items()):
+        others = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for j in grid.get((world, cx + a, cz + b), ())]
+        for i in own:
+            a = units[i]
+            for j in others:
+                b = units[j]
+                if i != j and a['faction'] != b['faction'] and math.dist(a['position'], b['position']) <= PAIR and \
+                        turn(a, b) <= FACING and turn(b, a) <= FACING:
+                    out.add(i)
+                    break
+    return out
+
+
+class Factions:
+    """Which factions start fights with players: `BezgelorWorld.Faction.disposition/2`, as the server's aggro asks it."""
+
+    def __init__(self):
+        self.parent = {f['ID']: f['faction2IdParent'] for f in captured.rows('Faction2.json')}
+        self.rows = collections.defaultdict(dict)
+        for r in captured.rows('Faction2Relationship.json'):
+            self.rows[r['factionId0']].setdefault(r['factionId1'], r['factionLevel'])
+        self.known = {}
+
+    def line(self, faction):
+        out = []
+        while faction is not None and faction not in out:
+            out.append(faction)
+            faction = self.parent.get(faction)
+        return out
+
+    def _towards(self, faction, others):
+        for node in self.line(faction):
+            if node not in self.parent:
+                return None
+            for other, level in self.rows[node].items():
+                if other in others:
+                    return level
+        return None
+
+    def hostile(self, faction):
+        if faction not in self.known:
+            self.known[faction] = False
+            for player in PLAYERS:
+                level = self._towards(player, self.line(faction))
+                if level is None:
+                    level = self._towards(faction, self.line(player))
+                if level is not None and level < HOSTILE:
+                    self.known[faction] = True
+        return self.known[faction]
+
+
+class Around:
+    """The units and people of one world. `units`: every captured unit there; `walkers`: the `key`s of those that may walk;
+    `reach(unit)`: half a unit's width; `serves(unit)`: do players come to it."""
+
+    def __init__(self, world, units, walkers, reach, serves):
+        self.stand, self.people = collections.defaultdict(list), collections.defaultdict(list)
+        self.places, self.homes = collections.defaultdict(list), collections.defaultdict(list)
+        with open(CRYPTS) as f:
+            crypts = {int(n.replace('_', '')) for n in
+                      re.findall(r'\d[\d_]+', re.search(r'@holo_crypt_creatures \[(.*?)\]', f.read(), re.S)[1])}
+        extra = []
+        for name in DESIGNED:
+            data = captured.load(name)
+            rows = data if isinstance(data, list) else data['spawns']
+            extra += [{'creature': s['creature_id'], 'position': s['position'], 'type': s.get('entity_type') or 0,
+                       'display': s.get('display_info') or 0, 'route': False, 'world': world}
+                      for s in rows if s.get('world_id') == world and s.get('position')]
+        for u in units + extra:
+            p = tuple(u['position'])
+            if u['type'] in SERVICE_TYPES or u['creature'] in crypts or serves(u):
+                self.people[cell(p)].append(p)
+            if u['display'] == INVISIBLE or u['route']:
+                continue
+            if key(u) in walkers:
+                self.places[cell(p)].append((p, reach(u), key(u)))
+                self.homes[cell(p)].append((p, reach(u), key(u)))
+            else:
+                self.stand[cell(p)].append((p, reach(u)))
+
+    def stands(self, u, reach):
+        """A unit that turned out to have no walk: others keep clear of it too."""
+        self.stand[cell(u['position'])].append((tuple(u['position']), reach))
+
+    def free(self, home, path, reach):
+        """Does the way (points a step apart) stay clear of everything that stands?"""
+        for p in path:
+            for q, other in near(self.stand, p, LEAST + 2 * WIDEST):
+                if abs(p[1] - q[1]) < STOREY:
+                    clear = min(max(reach + other, LEAST), math.hypot(home[0] - q[0], home[2] - q[2]) - 0.01)
+                    if math.hypot(p[0] - q[0], p[2] - q[2]) < clear:
+                        return False
+        return True
+
+    def own(self, unit, p, reach):
+        """Is a place to stop at nobody else's, neither a home nor a place?"""
+        return all(who == key(unit) or abs(p[1] - q[1]) >= STOREY or
+                   math.hypot(p[0] - q[0], p[2] - q[2]) >= max(reach + other, LEAST)
+                   for q, other, who in near(self.places, p, LEAST + 2 * WIDEST))
+
+    def second(self, unit):
+        """Was another walker captured on the same spot, and is that one's the turn?"""
+        p = unit['position']
+        return any(who < key(unit) and math.dist(p, q) < LEAST for q, _, who in near(self.homes, p, LEAST))
+
+    def take(self, unit, p, reach):
+        self.places[cell(p)].append((tuple(p), reach, key(unit)))
+
+    def quiet(self, home, path):
+        """Does the way keep its distance from the people players come to?"""
+        for p in path:
+            for q in near(self.people, p, SERVICE):
+                if math.dist(p, q) < min(SERVICE, math.dist(home, q) - 0.01):
+                    return False
+        return True

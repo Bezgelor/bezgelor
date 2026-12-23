@@ -1,4 +1,1898 @@
 {
+ "few": {
+  "a37 augmentor": {
+   "home": 1.0,
+   "units": 1
+  },
+  "acacia": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ag5 blitzbuster": {
+   "home": 1.0,
+   "units": 1
+  },
+  "agent lazilo": {
+   "home": 1.0,
+   "units": 1
+  },
+  "agent tibor": {
+   "home": 1.0,
+   "units": 1
+  },
+  "agent zero": {
+   "home": 1.0,
+   "units": 1
+  },
+  "agnes crowe": {
+   "home": 1.0,
+   "units": 1
+  },
+  "angry rock": {
+   "home": 1.0,
+   "units": 1
+  },
+  "arborian watcher": {
+   "home": 1.0,
+   "units": 1
+  },
+  "arifo the rascal": {
+   "home": 1.0,
+   "units": 1
+  },
+  "armorer trakez": {
+   "home": 1.0,
+   "units": 1
+  },
+  "arwick redleaf": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ashenna brightsun": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ashwin the stormcrested": {
+   "home": -0.2,
+   "units": 1
+  },
+  "asteria": {
+   "home": 1.0,
+   "units": 1
+  },
+  "atethys": {
+   "home": 1.0,
+   "units": 1
+  },
+  "augmented archaeologist clone": {
+   "home": 1.0,
+   "units": 3
+  },
+  "augmented buzzbing": {
+   "home": 1.0,
+   "units": 1
+  },
+  "augmented canimid": {
+   "home": 1.0,
+   "units": 1
+  },
+  "augmented explorer clone": {
+   "home": 0.73,
+   "units": 4
+  },
+  "augmented nightfang flayer": {
+   "home": 1.0,
+   "units": 3
+  },
+  "augmented nightfang lurker": {
+   "home": 1.0,
+   "units": 2
+  },
+  "augmented nightfang spitter": {
+   "home": 1.0,
+   "units": 2
+  },
+  "augmented nightfang widow": {
+   "home": 1.0,
+   "units": 3
+  },
+  "augmented rockhound guardian": {
+   "home": 0.2,
+   "units": 3
+  },
+  "augmented scientist clone": {
+   "home": 1.0,
+   "units": 2
+  },
+  "augmented slateform charger": {
+   "home": 0.18,
+   "units": 4
+  },
+  "augmented slateform demolisher": {
+   "home": 1.0,
+   "units": 2
+  },
+  "avra darkos": {
+   "home": 1.0,
+   "units": 1
+  },
+  "axis vonotron": {
+   "home": 1.0,
+   "units": 1
+  },
+  "barebones": {
+   "home": 1.0,
+   "units": 1
+  },
+  "barkblight feeder": {
+   "home": 0.7,
+   "units": 4
+  },
+  "barkblight horror": {
+   "home": 0.0,
+   "units": 1
+  },
+  "barkblight queen": {
+   "home": -0.2,
+   "units": 1
+  },
+  "beastmaster xix": {
+   "home": 1.0,
+   "units": 1
+  },
+  "black hoods guard": {
+   "home": 1.0,
+   "units": 4
+  },
+  "blackbeak": {
+   "home": 1.0,
+   "units": 1
+  },
+  "blackfrost agent": {
+   "home": 1.0,
+   "units": 1
+  },
+  "blackfrost assassin": {
+   "home": 1.0,
+   "units": 3
+  },
+  "blackfrost security": {
+   "home": 0.56,
+   "units": 5
+  },
+  "blackfrost specialist": {
+   "home": 1.0,
+   "units": 3
+  },
+  "blackpaw": {
+   "home": 1.0,
+   "units": 1
+  },
+  "bloodbloom avenger": {
+   "home": 1.0,
+   "units": 4
+  },
+  "blubbergut": {
+   "home": 1.0,
+   "units": 1
+  },
+  "bonerazer firewalker": {
+   "home": 1.0,
+   "units": 5
+  },
+  "bonerazer huntstalker": {
+   "home": 1.0,
+   "units": 5
+  },
+  "bosun sprulo": {
+   "home": 1.0,
+   "units": 1
+  },
+  "bot saboteur": {
+   "home": 1.0,
+   "units": 1
+  },
+  "botanybot": {
+   "home": 1.0,
+   "units": 1
+  },
+  "brother vasker": {
+   "home": 1.0,
+   "units": 1
+  },
+  "bulwark defender": {
+   "home": 1.0,
+   "units": 3
+  },
+  "calidor antevian": {
+   "home": 1.0,
+   "units": 2
+  },
+  "calmwater tide-bringer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "calmwater villager": {
+   "home": 1.0,
+   "units": 2
+  },
+  "captured calmwater acolyte": {
+   "home": 1.0,
+   "units": 1
+  },
+  "caravan kurg": {
+   "home": 1.0,
+   "units": 1
+  },
+  "cartel outlaw": {
+   "home": -0.04,
+   "units": 2
+  },
+  "cartel slave": {
+   "home": 1.0,
+   "units": 1
+  },
+  "celestial jabbit": {
+   "home": -0.2,
+   "units": 1
+  },
+  "celestial razortusk": {
+   "home": 0.25,
+   "units": 3
+  },
+  "chief umballah": {
+   "home": 1.0,
+   "units": 1
+  },
+  "chieftain rain-fighter": {
+   "home": 1.0,
+   "units": 1
+  },
+  "cinderfoot runner": {
+   "home": 0.0,
+   "units": 2
+  },
+  "cloverpaw jabbit": {
+   "home": 0.23,
+   "units": 3
+  },
+  "collegium researcher": {
+   "home": 0.76,
+   "units": 5
+  },
+  "colonel phelan": {
+   "home": 1.0,
+   "units": 1
+  },
+  "colossal gronyx": {
+   "home": 0.13,
+   "units": 5
+  },
+  "colossal stonerender": {
+   "home": 0.25,
+   "units": 5
+  },
+  "condemned exile captive": {
+   "home": 1.0,
+   "units": 4
+  },
+  "consort of the matria": {
+   "home": 1.0,
+   "units": 2
+  },
+  "consort yaenna": {
+   "home": 1.0,
+   "units": 1
+  },
+  "corruptusk the devourer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "crash survivor": {
+   "home": 1.0,
+   "units": 4
+  },
+  "crazed zubblehead": {
+   "home": 1.0,
+   "units": 1
+  },
+  "crimson bonepicker": {
+   "home": 1.0,
+   "units": 1
+  },
+  "crowe enforcer": {
+   "home": 1.0,
+   "units": 5
+  },
+  "crystal titan": {
+   "home": -0.62,
+   "units": 5
+  },
+  "dagun scavenger": {
+   "home": 1.0,
+   "units": 3
+  },
+  "darkbite": {
+   "home": 1.0,
+   "units": 1
+  },
+  "darkice adept": {
+   "home": 1.0,
+   "units": 3
+  },
+  "darkice mystic": {
+   "home": 1.0,
+   "units": 4
+  },
+  "darkice queen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "darkice shaman": {
+   "home": 1.0,
+   "units": 4
+  },
+  "darkloam cook": {
+   "home": 1.0,
+   "units": 1
+  },
+  "darkspur grifter": {
+   "home": 0.27,
+   "units": 3
+  },
+  "darkspur hunter": {
+   "home": 1.0,
+   "units": 1
+  },
+  "darkspur pummeler": {
+   "home": 1.0,
+   "units": 2
+  },
+  "darkspur thug": {
+   "home": 0.66,
+   "units": 4
+  },
+  "darkwhisper alchemist": {
+   "home": 0.75,
+   "units": 4
+  },
+  "darkwhisper viralist": {
+   "home": 1.0,
+   "units": 4
+  },
+  "dazeroot impaler": {
+   "home": -0.71,
+   "units": 2
+  },
+  "dead grimhold citizen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "dead grimhold reaper": {
+   "home": 1.0,
+   "units": 1
+  },
+  "deadbough": {
+   "home": 1.0,
+   "units": 1
+  },
+  "deadrock escapee": {
+   "home": 0.74,
+   "units": 4
+  },
+  "deadstar punisher": {
+   "home": 1.0,
+   "units": 5
+  },
+  "deadstar scrapper": {
+   "home": 1.0,
+   "units": 5
+  },
+  "deadwind executioner": {
+   "home": 1.0,
+   "units": 3
+  },
+  "deathbringer cordemia": {
+   "home": 1.0,
+   "units": 1
+  },
+  "demonclaw": {
+   "home": 1.0,
+   "units": 1
+  },
+  "dissector slikthiss": {
+   "home": 1.0,
+   "units": 1
+  },
+  "dominator": {
+   "home": 1.0,
+   "units": 1
+  },
+  "dominion bio-weaponizer": {
+   "home": -0.04,
+   "units": 4
+  },
+  "dominion blasterbot": {
+   "home": 1.0,
+   "units": 5
+  },
+  "dominion executioner": {
+   "home": 1.0,
+   "units": 4
+  },
+  "dominion expeditionary soldier": {
+   "home": 1.0,
+   "units": 5
+  },
+  "dominion gunner": {
+   "home": 1.0,
+   "units": 2
+  },
+  "dominion sentry": {
+   "home": 1.0,
+   "units": 3
+  },
+  "dominion spybreaker": {
+   "home": 0.23,
+   "units": 4
+  },
+  "dominion swordsman": {
+   "home": 1.0,
+   "units": 2
+  },
+  "dominion warmonger": {
+   "home": 0.43,
+   "units": 2
+  },
+  "doomtide arcanist": {
+   "home": 1.0,
+   "units": 5
+  },
+  "doomtide gale-slasher": {
+   "home": 1.0,
+   "units": 2
+  },
+  "dorian walker": {
+   "home": 1.0,
+   "units": 1
+  },
+  "dredplex data terminal": {
+   "home": 1.0,
+   "units": 4
+  },
+  "dreg abomination": {
+   "home": 1.0,
+   "units": 2
+  },
+  "drill operator devan": {
+   "home": 1.0,
+   "units": 1
+  },
+  "drill operator gridz": {
+   "home": 1.0,
+   "units": 1
+  },
+  "drill operator mark": {
+   "home": 1.0,
+   "units": 1
+  },
+  "drud the demented": {
+   "home": 1.0,
+   "units": 1
+  },
+  "drunk patron": {
+   "home": 1.0,
+   "units": 1
+  },
+  "duskfall fiend": {
+   "home": 0.22,
+   "units": 4
+  },
+  "duskfall scratcher": {
+   "home": 1.0,
+   "units": 2
+  },
+  "duskfall shaman": {
+   "home": 0.4,
+   "units": 2
+  },
+  "duskfall squawker": {
+   "home": 1.0,
+   "units": 1
+  },
+  "duskfang": {
+   "home": 1.0,
+   "units": 1
+  },
+  "eldan defender": {
+   "home": 0.0,
+   "units": 1
+  },
+  "eldan evolver": {
+   "home": -3.0,
+   "units": 1
+  },
+  "eldan security construct": {
+   "home": -0.09,
+   "units": 1
+  },
+  "elder dakkar": {
+   "home": 1.0,
+   "units": 1
+  },
+  "elder hunter khorus": {
+   "home": 1.0,
+   "units": 1
+  },
+  "elder marok": {
+   "home": 1.0,
+   "units": 1
+  },
+  "elderly longhorn": {
+   "home": -0.33,
+   "units": 2
+  },
+  "elderoot frizlet": {
+   "home": -0.24,
+   "units": 3
+  },
+  "energized hillscourge demolisher": {
+   "home": 1.0,
+   "units": 4
+  },
+  "enforcer aakdoom": {
+   "home": 1.0,
+   "units": 1
+  },
+  "enraged grimstone mangler": {
+   "home": 1.0,
+   "units": 1
+  },
+  "enraged ringtail": {
+   "home": 1.0,
+   "units": 4
+  },
+  "equalizer zyrio": {
+   "home": 1.0,
+   "units": 1
+  },
+  "escaped skug queen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "everstar bee swarm": {
+   "home": 0.0,
+   "units": 1
+  },
+  "everstar defender": {
+   "home": 0.45,
+   "units": 4
+  },
+  "exile digbot": {
+   "home": 0.76,
+   "units": 5
+  },
+  "exile drillbot": {
+   "home": 0.66,
+   "units": 4
+  },
+  "exile scientist": {
+   "home": 1.0,
+   "units": 1
+  },
+  "exile smashbot": {
+   "home": -0.14,
+   "units": 2
+  },
+  "exile soldier": {
+   "home": 1.0,
+   "units": 5
+  },
+  "exile trooper": {
+   "home": 0.22,
+   "units": 4
+  },
+  "exile warbot": {
+   "home": 0.72,
+   "units": 5
+  },
+  "explorer clone": {
+   "home": 0.0,
+   "units": 1
+  },
+  "explorer scout": {
+   "home": 1.0,
+   "units": 3
+  },
+  "fetid glider": {
+   "home": -0.04,
+   "units": 2
+  },
+  "field commander telnetia": {
+   "home": -0.2,
+   "units": 1
+  },
+  "fieldhoof bull": {
+   "home": 0.37,
+   "units": 2
+  },
+  "firestorm berserker": {
+   "home": 0.14,
+   "units": 4
+  },
+  "firestorm burnblaster": {
+   "home": 1.0,
+   "units": 3
+  },
+  "firestorm embermancer": {
+   "home": 0.59,
+   "units": 3
+  },
+  "firestorm embersnapper": {
+   "home": 1.0,
+   "units": 2
+  },
+  "firestorm firethrasher": {
+   "home": 1.0,
+   "units": 2
+  },
+  "firestorm flamebot": {
+   "home": 1.0,
+   "units": 4
+  },
+  "firestorm guardian": {
+   "home": 1.0,
+   "units": 5
+  },
+  "firestorm incinerator": {
+   "home": -0.71,
+   "units": 1
+  },
+  "firestorm pyroamper": {
+   "home": 1.0,
+   "units": 4
+  },
+  "firestorm scout": {
+   "home": 0.0,
+   "units": 3
+  },
+  "firestorm sentry": {
+   "home": 0.74,
+   "units": 4
+  },
+  "firestorm tank": {
+   "home": 1.0,
+   "units": 1
+  },
+  "firing squad leader": {
+   "home": 1.0,
+   "units": 1
+  },
+  "firing squad member": {
+   "home": 0.68,
+   "units": 5
+  },
+  "first mate darugna": {
+   "home": 1.0,
+   "units": 1
+  },
+  "floatsome": {
+   "home": -0.5,
+   "units": 1
+  },
+  "fluffy mapjabbit": {
+   "home": 0.48,
+   "units": 3
+  },
+  "fr2 blitzer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "frost-striped predator": {
+   "home": 1.0,
+   "units": 1
+  },
+  "frostshard": {
+   "home": 1.0,
+   "units": 1
+  },
+  "fuelfuze demolitionist": {
+   "home": 1.0,
+   "units": 1
+  },
+  "fuelfuze operations overseer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "furious dawngrazer": {
+   "home": 0.18,
+   "units": 4
+  },
+  "galegut": {
+   "home": 1.0,
+   "units": 1
+  },
+  "gallow peacekeeper": {
+   "home": 1.0,
+   "units": 3
+  },
+  "glenview medic": {
+   "home": 0.79,
+   "units": 5
+  },
+  "gloomstone the stranded": {
+   "home": 1.0,
+   "units": 1
+  },
+  "gnawer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "greenbark deathvine": {
+   "home": 1.0,
+   "units": 5
+  },
+  "greenbark lasher": {
+   "home": 1.0,
+   "units": 4
+  },
+  "greenbough grazer": {
+   "home": 0.16,
+   "units": 5
+  },
+  "greenbough jabbit": {
+   "home": 0.11,
+   "units": 5
+  },
+  "greenbough stag": {
+   "home": -0.07,
+   "units": 5
+  },
+  "grellus the blight queen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "gribbles": {
+   "home": 1.0,
+   "units": 1
+  },
+  "grim controller": {
+   "home": 1.0,
+   "units": 4
+  },
+  "grim overseer": {
+   "home": 1.0,
+   "units": 3
+  },
+  "grim slaver": {
+   "home": -0.09,
+   "units": 4
+  },
+  "grim watcher": {
+   "home": 0.43,
+   "units": 2
+  },
+  "grimhold physician": {
+   "home": 1.0,
+   "units": 4
+  },
+  "grimstone ravager": {
+   "home": 1.0,
+   "units": 4
+  },
+  "grimstone savage": {
+   "home": 0.45,
+   "units": 2
+  },
+  "grimveil guard": {
+   "home": 1.0,
+   "units": 5
+  },
+  "gullyrock behemoth": {
+   "home": 1.0,
+   "units": 2
+  },
+  "gullyrock gargantuan": {
+   "home": 1.0,
+   "units": 1
+  },
+  "gurtha crowe": {
+   "home": 1.0,
+   "units": 1
+  },
+  "hagus the colossus": {
+   "home": -0.5,
+   "units": 1
+  },
+  "halsen's claim miner": {
+   "home": 1.0,
+   "units": 2
+  },
+  "headmistress hilda grim": {
+   "home": 1.0,
+   "units": 1
+  },
+  "high clanlord zhur the risen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "hijunga guard": {
+   "home": 1.0,
+   "units": 1
+  },
+  "hijunga villager": {
+   "home": 1.0,
+   "units": 1
+  },
+  "hillscourge glutton": {
+   "home": 0.27,
+   "units": 5
+  },
+  "honeyhive sentinel": {
+   "home": 0.11,
+   "units": 5
+  },
+  "huge hatcher": {
+   "home": 0.28,
+   "units": 5
+  },
+  "ice-claw predator": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ice-crusted boulderback": {
+   "home": 1.0,
+   "units": 2
+  },
+  "ice-maned patriarch": {
+   "home": 1.0,
+   "units": 3
+  },
+  "icebay chaar": {
+   "home": 0.0,
+   "units": 3
+  },
+  "icefang": {
+   "home": 1.0,
+   "units": 1
+  },
+  "icehorn eldest": {
+   "home": 0.0,
+   "units": 4
+  },
+  "icehorn mammodin": {
+   "home": 0.08,
+   "units": 4
+  },
+  "icehorn trampler": {
+   "home": -0.23,
+   "units": 4
+  },
+  "icemaw frostclaw": {
+   "home": 1.0,
+   "units": 1
+  },
+  "icetooth piranha": {
+   "home": 0.33,
+   "units": 3
+  },
+  "iiksy": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ikthian anatomizer": {
+   "home": 0.4,
+   "units": 2
+  },
+  "ikthian dissector": {
+   "home": 1.0,
+   "units": 3
+  },
+  "interrogator khamph": {
+   "home": 1.0,
+   "units": 1
+  },
+  "inventor hoom": {
+   "home": 1.0,
+   "units": 1
+  },
+  "inventor trappa": {
+   "home": 1.0,
+   "units": 1
+  },
+  "irradiated icetail pouncer": {
+   "home": 0.71,
+   "units": 4
+  },
+  "irradiated icetail stalker": {
+   "home": 1.0,
+   "units": 5
+  },
+  "jabbit": {
+   "home": -0.09,
+   "units": 1
+  },
+  "jetsome": {
+   "home": 1.0,
+   "units": 1
+  },
+  "justice alastair": {
+   "home": 1.0,
+   "units": 1
+  },
+  "justice graybank": {
+   "home": 1.0,
+   "units": 1
+  },
+  "kanok the giant slayer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "krag studrok": {
+   "home": 1.0,
+   "units": 1
+  },
+  "last bouncer standing": {
+   "home": 1.0,
+   "units": 5
+  },
+  "lead scientist pazbo": {
+   "home": 1.0,
+   "units": 1
+  },
+  "lead scientist pizbo": {
+   "home": 1.0,
+   "units": 1
+  },
+  "levian bay worker": {
+   "home": 0.37,
+   "units": 5
+  },
+  "lieutenant feraakh": {
+   "home": 1.0,
+   "units": 1
+  },
+  "lieutenant pragg": {
+   "home": 1.0,
+   "units": 1
+  },
+  "lightkeeper": {
+   "home": 1.0,
+   "units": 1
+  },
+  "livingroot keeper": {
+   "home": 1.0,
+   "units": 2
+  },
+  "loftite cart": {
+   "home": 0.45,
+   "units": 2
+  },
+  "longhorn bull": {
+   "home": 0.16,
+   "units": 5
+  },
+  "longhorn calf": {
+   "home": 0.19,
+   "units": 5
+  },
+  "longhorn cow": {
+   "home": -0.06,
+   "units": 3
+  },
+  "longhorn steer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "longsnout": {
+   "home": 0.48,
+   "units": 4
+  },
+  "malfunctioning augmentor": {
+   "home": 1.0,
+   "units": 2
+  },
+  "malfunctioning scout drone": {
+   "home": 0.14,
+   "units": 5
+  },
+  "mechari overseer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "megatech gunner": {
+   "home": 0.7,
+   "units": 4
+  },
+  "megatech warbot": {
+   "home": 1.0,
+   "units": 1
+  },
+  "mikolai the malevolent": {
+   "home": 1.0,
+   "units": 1
+  },
+  "mindless freebot": {
+   "home": 0.08,
+   "units": 3
+  },
+  "moodie minion": {
+   "home": 1.0,
+   "units": 1
+  },
+  "morek throg": {
+   "home": 1.0,
+   "units": 1
+  },
+  "mr. wiggles": {
+   "home": 1.0,
+   "units": 1
+  },
+  "muddybrook razortooth": {
+   "home": -0.78,
+   "units": 5
+  },
+  "mystery slank": {
+   "home": 1.0,
+   "units": 1
+  },
+  "mystfoot jabbit": {
+   "home": 0.2,
+   "units": 4
+  },
+  "mysthoof trampler": {
+   "home": 0.12,
+   "units": 4
+  },
+  "mystpaw dasher": {
+   "home": 1.0,
+   "units": 3
+  },
+  "mystpaw thrasher": {
+   "home": 0.14,
+   "units": 5
+  },
+  "mystwing boomer": {
+   "home": 1.0,
+   "units": 2
+  },
+  "n22 augmentor": {
+   "home": 1.0,
+   "units": 1
+  },
+  "n22 blaster": {
+   "home": 0.71,
+   "units": 4
+  },
+  "n22 executioner": {
+   "home": 1.0,
+   "units": 3
+  },
+  "n22 nanite recharger": {
+   "home": -0.04,
+   "units": 2
+  },
+  "n22 sentinel": {
+   "home": 1.0,
+   "units": 5
+  },
+  "nightfang lurker": {
+   "home": 1.0,
+   "units": 2
+  },
+  "nightfang widow": {
+   "home": 1.0,
+   "units": 4
+  },
+  "nooks barkbiter": {
+   "home": 1.0,
+   "units": 1
+  },
+  "nursery prober": {
+   "home": -0.04,
+   "units": 2
+  },
+  "nym maiden of mercy": {
+   "home": 1.0,
+   "units": 1
+  },
+  "oriana corbitan": {
+   "home": 1.0,
+   "units": 1
+  },
+  "outfitter mirzza": {
+   "home": 1.0,
+   "units": 1
+  },
+  "palerock soldier": {
+   "home": 0.09,
+   "units": 5
+  },
+  "palerock warrior": {
+   "home": 0.0,
+   "units": 1
+  },
+  "permafrost": {
+   "home": 1.0,
+   "units": 1
+  },
+  "personal guard": {
+   "home": 1.0,
+   "units": 2
+  },
+  "pilot droda": {
+   "home": -0.09,
+   "units": 1
+  },
+  "pinewrath branchsnapper": {
+   "home": 1.0,
+   "units": 5
+  },
+  "pinewrath logchomper": {
+   "home": 0.48,
+   "units": 2
+  },
+  "pinewrath stumpmaker": {
+   "home": 0.08,
+   "units": 5
+  },
+  "platform": {
+   "home": 1.0,
+   "units": 2
+  },
+  "preyfinder hunter": {
+   "home": 0.69,
+   "units": 5
+  },
+  "prime gillsting": {
+   "home": 1.0,
+   "units": 1
+  },
+  "prodigy": {
+   "home": 1.0,
+   "units": 1
+  },
+  "professor mcmanus": {
+   "home": 1.0,
+   "units": 1
+  },
+  "prosperity junction security": {
+   "home": 1.0,
+   "units": 3
+  },
+  "protostar equipment assistant-supervisor": {
+   "home": 0.0,
+   "units": 1
+  },
+  "protostar maintenancebot": {
+   "home": -0.09,
+   "units": 1
+  },
+  "pumera watcher": {
+   "home": 0.65,
+   "units": 3
+  },
+  "purifier landes": {
+   "home": 1.0,
+   "units": 1
+  },
+  "quartermaster an'dal": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous abomination": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous arnost vosmara": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous brute": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous deadrot": {
+   "home": -0.04,
+   "units": 2
+  },
+  "ravenous erzebet vosmara": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous freak": {
+   "home": -0.2,
+   "units": 2
+  },
+  "ravenous otokar vosmara": {
+   "home": 1.0,
+   "units": 1
+  },
+  "ravenous reaver": {
+   "home": 0.64,
+   "units": 3
+  },
+  "ravenous stalker": {
+   "home": -0.09,
+   "units": 4
+  },
+  "razen the preyfinder": {
+   "home": 1.0,
+   "units": 1
+  },
+  "redmoon corsair": {
+   "home": 1.0,
+   "units": 3
+  },
+  "redmoon renegade": {
+   "home": 1.0,
+   "units": 2
+  },
+  "redmoon rifleman": {
+   "home": 1.0,
+   "units": 5
+  },
+  "redmoon rover": {
+   "home": 1.0,
+   "units": 2
+  },
+  "redmoon tracker": {
+   "home": 1.0,
+   "units": 2
+  },
+  "redmoon trained razortail": {
+   "home": 1.0,
+   "units": 2
+  },
+  "researcher clone": {
+   "home": 0.0,
+   "units": 1
+  },
+  "rime-scaled boulderback": {
+   "home": 0.8,
+   "units": 5
+  },
+  "rimerazor bruiser": {
+   "home": -0.09,
+   "units": 3
+  },
+  "rimewater mangler": {
+   "home": 1.0,
+   "units": 3
+  },
+  "rimewater savage": {
+   "home": -0.09,
+   "units": 1
+  },
+  "risen darkspur brute": {
+   "home": 0.73,
+   "units": 4
+  },
+  "rockhound guardian": {
+   "home": 1.0,
+   "units": 2
+  },
+  "rockhound slasher": {
+   "home": 0.35,
+   "units": 5
+  },
+  "rockridge fiend": {
+   "home": 0.2,
+   "units": 3
+  },
+  "rockridge ripper": {
+   "home": 0.7,
+   "units": 4
+  },
+  "rogum": {
+   "home": 1.0,
+   "units": 1
+  },
+  "rootbrute deathcap": {
+   "home": 1.0,
+   "units": 1
+  },
+  "sanctum seer": {
+   "home": 1.0,
+   "units": 3
+  },
+  "scarhide chief": {
+   "home": 1.0,
+   "units": 2
+  },
+  "scarhide raider": {
+   "home": 0.2,
+   "units": 5
+  },
+  "scorched ashthorn": {
+   "home": -0.04,
+   "units": 4
+  },
+  "scout drone": {
+   "home": 0.52,
+   "units": 3
+  },
+  "scrab striker": {
+   "home": 0.1,
+   "units": 4
+  },
+  "seaspine girrok": {
+   "home": 0.23,
+   "units": 4
+  },
+  "security drone": {
+   "home": 0.18,
+   "units": 5
+  },
+  "sergeant kruka": {
+   "home": 1.0,
+   "units": 1
+  },
+  "shadeleaf mystic": {
+   "home": 1.0,
+   "units": 1
+  },
+  "shadeleaf novice": {
+   "home": 0.54,
+   "units": 3
+  },
+  "shadow brute": {
+   "home": 1.0,
+   "units": 2
+  },
+  "shadow crawler": {
+   "home": 1.0,
+   "units": 2
+  },
+  "shadow defiler": {
+   "home": 0.16,
+   "units": 5
+  },
+  "shadow skulker": {
+   "home": 1.0,
+   "units": 5
+  },
+  "shadow spinner": {
+   "home": 0.79,
+   "units": 5
+  },
+  "shadow webwalker": {
+   "home": 0.04,
+   "units": 5
+  },
+  "shatterforce esper": {
+   "home": 1.0,
+   "units": 4
+  },
+  "shatterforce infantry": {
+   "home": 1.0,
+   "units": 5
+  },
+  "shatterforce tanker": {
+   "home": 1.0,
+   "units": 2
+  },
+  "shroud gloom guard": {
+   "home": 1.0,
+   "units": 2
+  },
+  "shroud gloom scientist": {
+   "home": 0.8,
+   "units": 5
+  },
+  "silverscale aquabionicist": {
+   "home": 1.0,
+   "units": 5
+  },
+  "silverscale behemoth": {
+   "home": 1.0,
+   "units": 1
+  },
+  "silverscale cetacean": {
+   "home": 0.73,
+   "units": 4
+  },
+  "silverscale dreadnaught": {
+   "home": 1.0,
+   "units": 1
+  },
+  "silverscale overseer": {
+   "home": 1.0,
+   "units": 5
+  },
+  "silverscale spinelancer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "silverscale taskmaster": {
+   "home": 1.0,
+   "units": 4
+  },
+  "silversnout girrok": {
+   "home": 1.0,
+   "units": 2
+  },
+  "silversnout matron": {
+   "home": 1.0,
+   "units": 1
+  },
+  "silversnout patriarch": {
+   "home": 1.0,
+   "units": 1
+  },
+  "singed jabbit": {
+   "home": 0.0,
+   "units": 2
+  },
+  "singed vind": {
+   "home": 0.0,
+   "units": 3
+  },
+  "site 14 defender": {
+   "home": 1.0,
+   "units": 3
+  },
+  "skeech shaman": {
+   "home": 0.2,
+   "units": 3
+  },
+  "skorga the frigid": {
+   "home": 1.0,
+   "units": 1
+  },
+  "slateface devastator": {
+   "home": 1.0,
+   "units": 3
+  },
+  "snap trap": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowfade naturalist": {
+   "home": 0.65,
+   "units": 3
+  },
+  "snowshadow analyst": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowshadow calumniator": {
+   "home": 1.0,
+   "units": 3
+  },
+  "snowshadow cannoneer": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowshadow dominator": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowshadow grenadier": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowshadow investigator": {
+   "home": 1.0,
+   "units": 4
+  },
+  "snowshadow marksman": {
+   "home": 1.0,
+   "units": 1
+  },
+  "snowshadow saboteur": {
+   "home": 0.73,
+   "units": 4
+  },
+  "snowshadow scientist": {
+   "home": 1.0,
+   "units": 3
+  },
+  "soulcore disciple": {
+   "home": 1.0,
+   "units": 4
+  },
+  "soulcore vindicator": {
+   "home": 1.0,
+   "units": 4
+  },
+  "soulcore zealot": {
+   "home": 1.0,
+   "units": 3
+  },
+  "soupy lopp": {
+   "home": 1.0,
+   "units": 4
+  },
+  "squirg clampjaw": {
+   "home": -0.11,
+   "units": 5
+  },
+  "squirg erupter": {
+   "home": -0.09,
+   "units": 1
+  },
+  "stalagmight": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stanch": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stewing carrot sprout": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stewing radish sprout": {
+   "home": 1.0,
+   "units": 5
+  },
+  "stinging attacker": {
+   "home": 0.25,
+   "units": 3
+  },
+  "stonefist": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stonemite brute": {
+   "home": -0.05,
+   "units": 5
+  },
+  "stonemite cutter": {
+   "home": -0.03,
+   "units": 3
+  },
+  "stonemite runt": {
+   "home": 0.14,
+   "units": 4
+  },
+  "stonemite spitter": {
+   "home": -0.14,
+   "units": 2
+  },
+  "stonemore": {
+   "home": 1.0,
+   "units": 2
+  },
+  "stonepaw fleshrender": {
+   "home": 0.48,
+   "units": 2
+  },
+  "stonepile": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stormshell": {
+   "home": 1.0,
+   "units": 1
+  },
+  "stranded walatusk bull": {
+   "home": 1.0,
+   "units": 1
+  },
+  "subjugated protostar employee": {
+   "home": 0.72,
+   "units": 4
+  },
+  "subjugated snowfade aurin": {
+   "home": 0.4,
+   "units": 2
+  },
+  "subjugated thermock exile": {
+   "home": 0.45,
+   "units": 2
+  },
+  "subterranean scrab": {
+   "home": 0.35,
+   "units": 4
+  },
+  "sunderstone commander": {
+   "home": 1.0,
+   "units": 5
+  },
+  "sunderstone packlead": {
+   "home": 0.06,
+   "units": 5
+  },
+  "sunderstone revolutionary": {
+   "home": 0.73,
+   "units": 4
+  },
+  "swarming splorg": {
+   "home": 0.08,
+   "units": 4
+  },
+  "swiftpaw growler": {
+   "home": 1.0,
+   "units": 1
+  },
+  "swiftpaw pouncer": {
+   "home": 0.32,
+   "units": 5
+  },
+  "swiftpaw savager": {
+   "home": 1.0,
+   "units": 1
+  },
+  "sylvan glade jabbit": {
+   "home": -0.16,
+   "units": 3
+  },
+  "sylvan glade tender": {
+   "home": -0.2,
+   "units": 1
+  },
+  "tangleclaw hunter": {
+   "home": -0.24,
+   "units": 3
+  },
+  "tangleclaw pridelord": {
+   "home": -0.5,
+   "units": 1
+  },
+  "tangleclaw slasher": {
+   "home": -0.09,
+   "units": 1
+  },
+  "tangleclaw thrasher": {
+   "home": 0.74,
+   "units": 5
+  },
+  "tanglemore gobbler": {
+   "home": -0.09,
+   "units": 4
+  },
+  "technician kingo": {
+   "home": 1.0,
+   "units": 1
+  },
+  "territorial icebay shellark": {
+   "home": 0.5,
+   "units": 2
+  },
+  "thayd guardsman": {
+   "home": 1.0,
+   "units": 2
+  },
+  "thayd warbot guard": {
+   "home": 1.0,
+   "units": 2
+  },
+  "the caretaker": {
+   "home": 1.0,
+   "units": 1
+  },
+  "the dredger": {
+   "home": 1.0,
+   "units": 1
+  },
+  "the munchking": {
+   "home": 1.0,
+   "units": 1
+  },
+  "the shadow queen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "throg ender": {
+   "home": 1.0,
+   "units": 1
+  },
+  "throg rifleman": {
+   "home": -0.04,
+   "units": 2
+  },
+  "throg smasher": {
+   "home": 1.0,
+   "units": 1
+  },
+  "throg striker": {
+   "home": 0.79,
+   "units": 5
+  },
+  "thundercall acolyte": {
+   "home": 1.0,
+   "units": 3
+  },
+  "tomas borgoli": {
+   "home": 1.0,
+   "units": 1
+  },
+  "torine battlemaiden": {
+   "home": 0.56,
+   "units": 5
+  },
+  "torine liferender": {
+   "home": 0.68,
+   "units": 4
+  },
+  "torine raincaller": {
+   "home": 1.0,
+   "units": 3
+  },
+  "torine sentinel": {
+   "home": 1.0,
+   "units": 2
+  },
+  "torine stormcaller": {
+   "home": 1.0,
+   "units": 2
+  },
+  "torine warblade": {
+   "home": 1.0,
+   "units": 5
+  },
+  "torvex the crystal titan": {
+   "home": 1.0,
+   "units": 1
+  },
+  "toxicologist poxic": {
+   "home": 1.0,
+   "units": 1
+  },
+  "traggis the colossus": {
+   "home": 1.0,
+   "units": 1
+  },
+  "trapped aurin": {
+   "home": 1.0,
+   "units": 4
+  },
+  "trapped miner": {
+   "home": 0.14,
+   "units": 5
+  },
+  "trapped miner guard": {
+   "home": 1.0,
+   "units": 2
+  },
+  "tremor ridge guard": {
+   "home": 1.0,
+   "units": 1
+  },
+  "troka' ra": {
+   "home": 1.0,
+   "units": 1
+  },
+  "trooper koren": {
+   "home": 1.0,
+   "units": 1
+  },
+  "truthbound evocator": {
+   "home": 1.0,
+   "units": 3
+  },
+  "tundra jabbit": {
+   "home": 0.0,
+   "units": 4
+  },
+  "ullana shadeleaf": {
+   "home": 1.0,
+   "units": 1
+  },
+  "unacclimated girrok": {
+   "home": 1.0,
+   "units": 2
+  },
+  "unacclimated pumera": {
+   "home": 1.0,
+   "units": 3
+  },
+  "unacclimated razortail": {
+   "home": 1.0,
+   "units": 4
+  },
+  "unlucky gambler": {
+   "home": 1.0,
+   "units": 3
+  },
+  "venombite spider queen": {
+   "home": 1.0,
+   "units": 1
+  },
+  "verdant shredder": {
+   "home": 0.27,
+   "units": 4
+  },
+  "victor lazarin": {
+   "home": 1.0,
+   "units": 1
+  },
+  "vigilant priest": {
+   "home": -0.09,
+   "units": 1
+  },
+  "viridian guard": {
+   "home": 1.0,
+   "units": 3
+  },
+  "vitara's rose": {
+   "home": 1.0,
+   "units": 1
+  },
+  "voreth beastmaster": {
+   "home": 1.0,
+   "units": 2
+  },
+  "vox strongblock": {
+   "home": 0.0,
+   "units": 1
+  },
+  "warlord nagvox": {
+   "home": 1.0,
+   "units": 1
+  },
+  "warm-weather girrok": {
+   "home": 1.0,
+   "units": 4
+  },
+  "whisperwind sentry": {
+   "home": 0.74,
+   "units": 4
+  },
+  "whitesprings pincer": {
+   "home": -0.07,
+   "units": 5
+  },
+  "wired icetail": {
+   "home": 0.06,
+   "units": 5
+  },
+  "wired icetail screecher": {
+   "home": 0.69,
+   "units": 4
+  },
+  "woodhaven dweller": {
+   "home": 0.74,
+   "units": 4
+  },
+  "wooly mammodin": {
+   "home": -0.12,
+   "units": 3
+  },
+  "wormwood acolyte": {
+   "home": 1.0,
+   "units": 2
+  },
+  "wormwood the wraithmaker": {
+   "home": -0.5,
+   "units": 1
+  },
+  "wounded exile": {
+   "home": 1.0,
+   "units": 5
+  },
+  "xas medic": {
+   "home": 1.0,
+   "units": 1
+  },
+  "xenobite": {
+   "home": 0.56,
+   "units": 5
+  },
+  "zeta core courier": {
+   "home": 1.0,
+   "units": 4
+  },
+  "zeta equalizer": {
+   "home": 1.0,
+   "units": 2
+  },
+  "zeta punisher": {
+   "home": 1.0,
+   "units": 3
+  },
+  "zeta sharpshooter": {
+   "home": 1.0,
+   "units": 2
+  },
+  "zeta terminalbot": {
+   "home": 1.0,
+   "units": 4
+  }
+ },
  "names": {
   "amorous rowsdower": {
    "home": 1.0,

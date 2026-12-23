@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.AI
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.CreatureCombat
+  alias BezgelorWorld.Zone.{CreatureCombat, CreatureWander}
 
   @moduletag timeout: 180_000
   @wilds 426
@@ -19,7 +20,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     walker =
       zone
       |> Instance.creatures_in_range({4400.0, -740.0, -5550.0}, 2_000.0, false)
-      |> Enum.find(&walks?(zone, &1.entity.guid))
+      |> Enum.find(&walks_far?(zone, &1.entity.guid))
 
     guid = walker.entity.guid
     {x, y, z} = home = walker.spawn_position
@@ -29,7 +30,21 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     {:ok, zone: zone, guid: guid, home: home}
   end
 
-  defp walks?(zone, guid), do: match?(%{wander: _}, state(zone, guid))
+  # Has it a walk of 5 m or more from home (some 2 s of walking and more)?
+  defp walks_far?(zone, guid) do
+    case state(zone, guid) do
+      %{wander: walks} -> leg_length(walks, farthest(walks)) >= 5.0
+      _ -> false
+    end
+  end
+
+  # The longest walk from home, and how far it leads.
+  defp farthest(walks) do
+    walks.legs |> Enum.filter(&match?({0, _, _}, &1)) |> Enum.max_by(&leg_length(walks, &1))
+  end
+
+  defp leg_length(walks, {0, to, _bends}),
+    do: AI.distance(CreatureWander.place(walks, {0.0, 0.0, 0.0}, to), {0.0, 0.0, 0.0})
 
   # The creature as the zone has it.
   defp state(zone, guid) do
@@ -119,6 +134,86 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     c = state(zone, guid)
     assert c.spawn_position == home
     refute c.ai.state == :wandering
+    assert script_errors(zone) == []
+  end
+
+  # The points of the path a creature's movement packet has: a state, two defaults, the path.
+  defp path(data) do
+    r = PacketReader.new(data)
+    {:ok, guid, r} = PacketReader.read_uint32(r)
+    {:ok, _time, r} = PacketReader.read_uint32(r)
+    {:ok, _flags, r} = PacketReader.read_bits(r, 2)
+
+    with {:ok, 4, r} <- PacketReader.read_bits(r, 5),
+         {:ok, 24, r} <- PacketReader.read_bits(r, 5),
+         {:ok, _state, r} <- PacketReader.read_bits(r, 32),
+         {:ok, 13, r} <- PacketReader.read_bits(r, 5),
+         {:ok, _blend, r} <- PacketReader.read_bits(r, 1),
+         {:ok, 21, r} <- PacketReader.read_bits(r, 5),
+         {:ok, _blend, r} <- PacketReader.read_bits(r, 1),
+         {:ok, 4, r} <- PacketReader.read_bits(r, 5) do
+      {:ok, count, r} = PacketReader.read_bits(r, 10)
+      {points, _r} = Enum.map_reduce(1..count, r, fn _, r -> point(r) end)
+      {guid, points}
+    else
+      _ -> {guid, nil}
+    end
+  end
+
+  defp point(r) do
+    Enum.map_reduce(1..3, r, fn _, r ->
+      {:ok, bits, r} = PacketReader.read_bits(r, 32)
+      <<value::little-float-32>> = <<bits::little-unsigned-32>>
+      {value, r}
+    end)
+    |> then(fn {xyz, r} -> {List.to_tuple(xyz), r} end)
+  end
+
+  defp flush do
+    receive do
+      {:sent, _opcode, _data, _verdict} -> flush()
+    after
+      0 -> :ok
+    end
+  end
+
+  defp await_path(guid) do
+    case path(await_packet(:server_entity_command, 5_000)) do
+      {^guid, [_ | _] = points} -> points
+      _other -> await_path(guid)
+    end
+  end
+
+  test "a player who comes while it walks sees the rest of the walk, from where it is", %{
+    zone: zone,
+    guid: guid,
+    home: {x, y, z}
+  } do
+    # It has only its longest walk: long enough to come in the middle of.
+    Instance.update_creature(
+      zone,
+      guid,
+      &put_in(&1, [:wander, :legs], [farthest(&1.wander)])
+    )
+
+    walk(zone, guid)
+    c = state(zone, guid)
+    begun = c.ai.movement_start_time
+    left = begun + div(c.ai.movement_duration, 2) - System.monotonic_time(:millisecond)
+    Process.sleep(max(left, 0))
+    # What the first player was sent of it is not looked at.
+    flush()
+    before = at(state(zone, guid))
+
+    enter(zone, connection(), id: 2_002, position: {x + 30.0, y, z + 5.0}, health: 1_000_000)
+    [first | _] = points = await_path(guid)
+    c = state(zone, guid)
+    assert c.ai.movement_start_time == begun, "it was the same walk"
+
+    # It appears on the way it has yet to go, not at the start or the end of the walk.
+    assert AI.distance(List.last(points), List.last(c.ai.movement_path)) < 0.01
+    assert AI.distance(first, List.last(points)) <= AI.distance(before, List.last(points)) + 0.05
+    assert AI.distance(first, List.last(points)) >= AI.distance(at(c), List.last(points)) - 0.05
     assert script_errors(zone) == []
   end
 end

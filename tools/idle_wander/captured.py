@@ -44,22 +44,27 @@ def routes():
     return out
 
 
-def units(table=None):
-    """Every captured unit of entity type 0: world, creature, position, name, race and whether it has a route."""
+def units(table=None, worlds=None):
+    """Every captured unit: world, creature, entity type, position, yaw, faction, name, race and whether it has a route.
+    Without `worlds` those of entity type 0 (creatures) everywhere; with it all of those worlds, the objects too."""
     table = table or creatures()
     texts = load('texts.json')
     texts = texts.get('texts', texts)
     on_route, out = routes(), []
-    keep = ('creature_id', 'entity_type', 'position', 'patrol_path_id', 'quest_checklist_idx')
+    keep = ('creature_id', 'entity_type', 'position', 'rotation', 'faction1', 'display_info', 'patrol_path_id')
     for zone in load('creature_spawns.json', keep)['zone_spawns']:
-        for s in zone['creature_spawns']:
-            if s['entity_type'] or 0:
+        if worlds and zone['world_id'] not in worlds:
+            continue
+        for s in zone['creature_spawns'] + (zone['object_spawns'] if worlds else []):
+            if (s['entity_type'] or 0) and not worlds:
                 continue
             row, p = table.get(s['creature_id']) or {}, s['position']
             out.append({
                 'world': zone['world_id'], 'creature': s['creature_id'], 'position': p,
                 'name': re.sub(r'\s*[\[{]p:.*$', '', texts.get(str(row.get('localizedTextIdName'))) or '').strip(),
                 'race': row.get('unitRaceId') or 0,
+                'type': s['entity_type'] or 0, 'yaw': s['rotation'][0], 'faction': s.get('faction1') or 0,
+                'display': s.get('display_info') or 0,
                 'route': bool(s.get('patrol_path_id')) or
                 (zone['world_id'], s['creature_id'], round(p[0], 1), round(p[2], 1)) in on_route,
             })

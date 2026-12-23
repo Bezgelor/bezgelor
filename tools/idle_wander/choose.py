@@ -12,6 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import around  # noqa: E402
 import captured  # noqa: E402
 
 KINDS = os.path.join(captured.HERE, 'kinds.json')
@@ -30,12 +31,19 @@ USED = ['spell4IdActivate%02d' % i for i in range(4)] + [
     'datacubeVolumeId', 'tradeSkillIdStation', 'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId',
     'tradeskillHarvestingInfoId']
 COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
-           'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum'] + GIVEN + USED
+           'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
+           'factionId'] + GIVEN + USED
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER = 0x200     # Creature2.flags
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
 POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|miners?|lookout|watchman|gunner|'
                     r'marine|officer|captain|commander|sergeant|merchant|vendor|trader|citizen|patron|turret|security\w*)\b', re.I)
+# Units that are held, kept or hurt, or that another one leads, by their name or their row's description.
+HELD = re.compile(r'\b(corpse|dead|deceased|slain|dying|captives?|captured|prisoners?|imprisoned|kidnapped|hostage|caged|'
+                  r'chained|shackled|tied|leashed|tethered|trapped|tamed?|companion|pets?|mounts?|broken|disabled|'
+                  r'deactivated|inactive|dormant|offline|frozen|petrified|sleeping|asleep|unconscious|stunned|resting|wounded|'
+                  r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cowering|crying|begging|dancing|statue|'
+                  r'invisible|trigger|dummy)\b', re.I)
 TALK, TALK_GROUP, INTERACT = 3, 18, {12, 28}     # QuestObjective types: talk to it; free it, hold it, tame it
 
 
@@ -54,8 +62,10 @@ def ints(o, key, out):
 
 class Rules:
     def __init__(self, table, units):
-        self.table = table
+        self.table, self.units = table, units
         self.named = collections.Counter(u['name'] for u in units)
+        self.squaring = {id(units[i]) for i in around.staged(units)}
+        self.factions = around.Factions()
         with open(KINDS) as f:
             self.kinds = json.load(f)
         self.walk = {m['ID']: m for m in captured.rows(
@@ -103,6 +113,28 @@ class Rules:
         k = self.kinds['races'].get(str(unit['race']))
         return ('race %d' % unit['race'], k) if k else None
 
+    def evidence(self, unit):
+        """'name' when the figures are of its own kind, 'race' when only of its race."""
+        return 'race' if self.kind(unit)[0].startswith('race ') else 'name'
+
+    def stood(self, unit):
+        """Has its name too few units for a figure that counts, but was seen at home?"""
+        few = self.kinds['few'].get(unit['name'].lower())
+        return few is not None and few['home'] >= MOVED
+
+    def serves(self, unit):
+        """Is it someone players come to: a quest, wares, a service?"""
+        row = self.table.get(unit['creature']) or {}
+        return any(row.get(c) for c in GIVEN + around.SERVICES) or self.sells(unit)
+
+    def sells(self, unit):
+        return unit['creature'] in self.vendors or (
+            unit['world'], *(round(p, 1) for p in unit['position'])) in self.sold_at
+
+    def hostile(self, unit):
+        """Does it start fights with players?"""
+        return self.factions.hostile(unit['faction'] or self.table[unit['creature']]['factionId'])
+
     def radius(self, unit):
         name, k = self.kind(unit)
         spread = k.get('spread') or self.kinds['races'].get(str(unit['race']), {}).get('spread') or SPREAD
@@ -114,7 +146,7 @@ class Rules:
 
     def body(self, unit):
         """The radius a walk keeps clear of walls: the model's hit radius at the creature's scale, 0.4 to 1.5 m."""
-        row = self.table[unit['creature']]
+        row = self.table.get(unit['creature']) or {'creature2ModelInfoId': 0, 'modelScale': 1}
         m = self.walk.get(row['creature2ModelInfoId']) or {}
         return min(max((m.get('hitRadius') or 0.5) * (row['modelScale'] or 1), 0.4), 1.5)
 
@@ -126,13 +158,17 @@ class Rules:
             return 'no evidence of its kind'
         if k[1]['home'] >= MOVED:
             return 'its kind stood'
+        if k[0].startswith('race ') and self.stood(unit):
+            return 'its name stood, whatever its race did'
+        if id(unit) in self.squaring:
+            return 'a staged fight'
         if unit['route']:
             return 'a captured route'
         if k[0].startswith('race ') and self.named[unit['name']] == 1:
             return 'one of a kind (no figures of its own)'
         if any(row[c] for c in GIVEN):
             return 'gives or takes a quest'
-        if i in self.vendors or (unit['world'], *(round(p, 1) for p in unit['position'])) in self.sold_at:
+        if self.sells(unit):
             return 'a vendor'
         if any(row[c] for c in USED) or row['CreationTypeEnum']:
             return 'used or talked to'
@@ -146,9 +182,10 @@ class Rules:
             return 'a rest cycle, an escort or a moved unit'
         if row['creature2ArcheTypeId'] == OBJECT or row['aimYawConstraint']:
             return 'an object or a turret'
-        if POSTED.search(unit['name']) or re.search(r'\b(corpse|dead|captive|prisoner|invisible|trigger|dummy)\b',
-                                                    unit['name'] + ' ' + (row['description'] or ''), re.I):
-            return 'a guard, soldier, miner or the like, a captive or a body'
+        if POSTED.search(unit['name']):
+            return 'a guard, soldier, miner or the like'
+        if HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row['description'] or ''))):
+            return 'held, kept or hurt'
         if row['flags'] & SWIMMER:
             return 'a swimmer'
         if not self.speed(unit):

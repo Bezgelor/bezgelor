@@ -7,18 +7,23 @@ defmodule BezgelorData.IdleWander do
   looked up while the server runs.
 
   A creature is found by its world, Creature2 id and captured position. Place 0 is that position, its home.
-  Distances in an entry are whole centimetres from home. Read once.
+  Distances in an entry are whole centimetres from home. Read once, when the application starts: a file that is
+  missing or broken is logged as an error then, and every creature stands.
   """
+
+  require Logger
 
   @file_name "idle_wander.json"
 
   @typedoc """
-  `home`: the share of the time the archive shows its kind at one place. `radius`: its circle, in metres.
+  `home`: the share of the time the archive shows its kind at one place. `evidence`: is that kind its own name, or
+  only its race (few or no sightings of its name)? `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
   @type entry :: %{
           kind: String.t(),
           home: float(),
+          evidence: :name | :race,
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -35,41 +40,63 @@ defmodule BezgelorData.IdleWander do
 
   @doc "Every entry: `%{world_id => %{{creature_id, x, y, z} => entry}}`."
   @spec all() :: %{non_neg_integer() => %{tuple() => entry()}}
-  def all do
-    case :persistent_term.get({__MODULE__, :all}, nil) do
-      nil ->
-        all = load()
-        :persistent_term.put({__MODULE__, :all}, all)
-        all
+  def all, do: :persistent_term.get({__MODULE__, :all}, nil) || load()
 
-      all ->
-        all
-    end
+  @doc "Reads the file (`BezgelorData.Application`, at start). One that can't be read is an error in the log, once."
+  @spec load(Path.t()) :: %{non_neg_integer() => %{tuple() => entry()}}
+  def load(path \\ Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)) do
+    all =
+      case read(path) do
+        {:ok, all} ->
+          all
+
+        {:error, reason} ->
+          Logger.error("#{path}: #{reason}. No idle creature walks about.")
+          %{}
+      end
+
+    :persistent_term.put({__MODULE__, :all}, all)
+    all
   end
 
-  defp load do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
-
+  @doc "The entries of the file at `path`, or what is wrong with it."
+  @spec read(Path.t()) ::
+          {:ok, %{non_neg_integer() => %{tuple() => entry()}}} | {:error, String.t()}
+  def read(path) do
     with {:ok, body} <- File.read(path),
          {:ok, %{"kinds" => kinds, "worlds" => worlds}} <- Jason.decode(body) do
       homes = Map.new(kinds, fn {kind, %{"home" => home}} -> {kind, home / 1} end)
 
-      Map.new(worlds, fn {world, rows} ->
-        {String.to_integer(world), Map.new(rows, &entry(&1, homes))}
-      end)
+      {:ok,
+       Map.new(worlds, fn {world, rows} ->
+         {String.to_integer(world), Map.new(rows, &entry(&1, homes))}
+       end)}
     else
-      _ -> %{}
+      {:ok, _other} -> {:error, "it has no kinds and worlds"}
+      {:error, %Jason.DecodeError{} = error} -> {:error, Exception.message(error)}
+      {:error, posix} -> {:error, "#{:file.format_error(posix)}"}
     end
+  rescue
+    # A row that is not one: nobody walks rather than some on half a file.
+    error -> {:error, "a broken entry (#{Exception.message(error)})"}
   end
 
-  defp entry([creature_id, x, y, z, kind, radius, places, legs], homes) do
+  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], homes)
+       when evidence in ["name", "race"] and rem(length(places), 3) == 0 do
+    last = div(length(places), 3)
+
     {{creature_id, x / 1, y / 1, z / 1},
      %{
        kind: kind,
        home: Map.fetch!(homes, kind),
+       evidence: if(evidence == "name", do: :name, else: :race),
        radius: radius,
        places: List.to_tuple(places),
-       legs: Enum.map(legs, fn [from, to, bends] -> {from, to, List.to_tuple(bends)} end)
+       legs:
+         Enum.map(legs, fn [from, to, bends]
+                           when from in 0..last and to in 0..last and rem(length(bends), 3) == 0 ->
+           {from, to, List.to_tuple(bends)}
+         end)
      }}
   end
 end

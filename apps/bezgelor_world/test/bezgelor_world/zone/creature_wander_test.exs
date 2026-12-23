@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Zone.CreatureWanderTest do
   @moduledoc """
   Idle creatures walk about by kind (#1291, `BezgelorWorld.Zone.CreatureWander`), on the captured creatures of the
-  Northern Wilds (426) and Alizar (51), ticked on a simulated clock (`seed: true`: the tick's time is the AI's
-  clock), so minutes pass in a moment.
+  Northern Wilds (426), the Crimson Isle (870) and Alizar (51), ticked on a simulated clock (`seed: true`: the
+  tick's time is the AI's clock), so minutes pass in a moment.
   """
   use ExUnit.Case, async: false
 
@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
   @moduletag timeout: 300_000
 
   @wilds 426
+  @isle 870
   @alizar 51
   @step_ms 250
   @player 7_701
@@ -262,6 +263,55 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
         1_800,
         &(&1.ai.state == :idle and AI.distance(&1.entity.position, home) < 0.5)
       )
+  end
+
+  # A creature that starts a fight with a player 11 m from it and not at 13.5 m, with a place 4 m or more away.
+  defp hostile_walker(cs) do
+    Enum.find(wanderers(cs), fn %{spawn_position: {x, y, z} = home, wander: walks} = c ->
+      seen = &CreatureCombat.aggro_target(c, visitor({x + &1, y, z}), home)
+      last = div(tuple_size(walks.places), 3)
+
+      seen.(11.0) == @player and seen.(13.5) == nil and
+        Enum.any?(1..last, &(flat(CreatureWander.place(walks, home, &1), home) >= 4.0))
+    end)
+  end
+
+  defp visitor(position), do: %{@player => player(position, %{stealthed?: false, level: 1})}
+
+  test "a walking creature notices a player 12 m from where it is, not from its home" do
+    # The Crimson Isle, where the Scarhide walk about.
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@isle))
+    %{entity: %{guid: guid}, spawn_position: home} = hostile_walker(cs)
+    hidden = %{@player => player(home)}
+
+    off? = fn c ->
+      c.ai.state == :wandering and hd(c.ai.movement_path) == home and
+        flat(List.last(c.ai.movement_path), home) >= 4.0
+    end
+
+    {cs, now} = until(cs, hidden, 1_000_000, guid, 3_600, off?)
+    now = now + round(cs.creatures[guid].ai.movement_duration * 0.6)
+    {cs, _casts} = Creatures.tick(cs, hidden, now, idle: false, seed: true)
+    c = cs.creatures[guid]
+    assert c.ai.state == :wandering
+    {ax, ay, az} = at = CreatureCombat.current_position(c, now)
+    away = flat(at, home)
+    assert away > 2.0
+
+    # Players straight on from it, as seen from home: one it doesn't notice, one it does, who is out of its reach
+    # at home.
+    {hx, _, hz} = home
+    beyond = &{ax + (ax - hx) / away * &1, ay, az + (az - hz) / away * &1}
+    {far, _casts} = Creatures.tick(cs, visitor(beyond.(13.5)), now, idle: true, seed: true)
+    assert far.creatures[guid].ai.state == :wandering
+
+    assert CreatureCombat.aggro_target(c, visitor(beyond.(11.0)), home) == nil
+    {near, _casts} = Creatures.tick(cs, visitor(beyond.(11.0)), now, idle: true, seed: true)
+    c = near.creatures[guid]
+    assert c.ai.state == :combat
+    # The fight begins where it had got to.
+    assert flat(c.entity.position, at) < 0.6
+    assert c.spawn_position == home
   end
 
   test "a creature a player turns to stops where it is and stands for a while", %{wilds: cs} do

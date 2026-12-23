@@ -1,20 +1,29 @@
 defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @moduledoc """
   The creatures that wander while idle and their walks (`idle_wander.json`, `tools/idle_wander`, #1291): nobody a
-  player talks to, no guard, soldier or miner, nothing scripted or in an instance, and only walks that stay in the
-  creature's circle and lead home.
+  player talks to, no guard, soldier or miner, nobody held or in a staged fight, nothing scripted or in an instance,
+  and only walks that stay in the creature's circle, lead home and keep clear of who stands there; those of creatures
+  that start fights keep away from the people players come to.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorData.{IdleWander, Names, Store}
+  alias BezgelorWorld.{Faction, HoloCrypt}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Vendor
-  alias BezgelorWorld.Zone.{Creatures, CreatureWander, Hazards}
+  alias BezgelorWorld.Zone.{Creatures, CreatureWander, Hazards, Sparring}
 
   @moduletag timeout: 300_000
   # The starting zones: small enough to load whole.
   @small [426, 870, 990, 1387]
+  # The least distance of a creature that starts fights from the people players come to (designed-values.md).
+  @service 15.0
+  # Units nearer to each other than this share a place; a unit so much higher is on another floor.
+  @apart 0.6
+  @storey 3.0
+  # Creature2DisplayInfo of units nobody sees.
+  @invisible 21_780
 
   defp units,
     do: for({world, units} <- IdleWander.all(), {key, entry} <- units, do: {world, key, entry})
@@ -22,7 +31,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   defp ids, do: units() |> Enum.map(fn {_world, {id, _, _, _}, _entry} -> id end) |> Enum.uniq()
 
   test "thousands of creatures walk, in the open world only" do
-    assert length(units()) > 7_000
+    assert length(units()) > 6_500
     for world <- Map.keys(IdleWander.all()), do: refute(Rules.instanced?(world), "world #{world}")
   end
 
@@ -50,6 +59,158 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       refute (Names.text(text) || "") =~ ~r/\b(Guard|Soldier|Trooper|Sentry|Miner|Lookout)\b/,
              "#{id}"
     end
+  end
+
+  test "none is held, kept or hurt" do
+    held =
+      ~r/\b(captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying)\b/i
+
+    for id <- ids(), {:ok, row} <- [Store.get_creature_full(id)] do
+      text = "#{Names.text(row[:localizedTextIdName])} #{row[:description]}"
+      refute String.replace(text, "_", " ") =~ held, "#{id} #{text}"
+    end
+
+    # Loyal Companion, Captured Rockside Digger, two broken probes.
+    for id <- [71_167, 51_736, 37_648, 37_649], do: refute(id in ids(), "#{id}")
+  end
+
+  test "no fighter of a staged fight walks" do
+    staged =
+      for {world, units} <- IdleWander.all() do
+        fighters =
+          for spawn <- captured(world),
+              fighter = Sparring.spawn_fighter(spawn, key(spawn)),
+              do: fighter
+
+        pairs = Sparring.pairs(fighters)
+
+        for {key, partner} <- pairs do
+          refute Map.has_key?(units, key),
+                 "world #{world}: #{inspect(key)} faces #{inspect(partner)}"
+        end
+
+        map_size(pairs)
+      end
+
+    assert Enum.sum(staged) > 50
+  end
+
+  test "who starts fights keeps 15 m from the people players come to, or as far as it was captured" do
+    for {world, units} <- IdleWander.all() do
+      people =
+        for spawn <- captured(world), serves?(spawn), {_, x, y, z} <- [key(spawn)], do: {x, y, z}
+
+      assert people != []
+      grid = Enum.group_by(people, &cell(&1, 30))
+      factions = Map.new(captured(world), &{key(&1), &1[:faction1]})
+
+      for {{id, x, y, z} = key, entry} <- units,
+          hostile?(id, factions[key]),
+          person <- around(grid, {x, y, z}, 30) do
+        least = min(@service, distance(person, {x, y, z}))
+
+        for point <- points(entry, {x, y, z}) do
+          assert distance(person, point) > least - 0.15,
+                 "world #{world}: #{inspect(key)} comes #{distance(person, point)} m near to #{inspect(person)}"
+        end
+      end
+    end
+  end
+
+  test "no walk leads through a creature that stands, and no place is two walkers'" do
+    for {world, units} <- IdleWander.all() do
+      standing =
+        for spawn <- captured(world),
+            key = key(spawn),
+            not Map.has_key?(units, key),
+            spawn[:display_info] != @invisible,
+            spawn[:patrol_path_id] in [nil, 0],
+            # (a unit captured on a spline moves)
+            spawn[:spline_config] == nil,
+            {_, x, y, z} = key,
+            do: {x, y, z}
+
+      grid = Enum.group_by(standing, &cell(&1, 15))
+
+      for {{_, x, y, z} = key, entry} <- units,
+          home = {x, y, z},
+          {ux, uy, uz} = unit <- around(grid, home, 15),
+          least = min(@apart, flat(unit, home)),
+          {px, py, pz} <- points(entry, home),
+          abs(py - uy) < @storey do
+        assert flat({px, py, pz}, {ux, uy, uz}) > least - 0.1,
+               "world #{world}: #{inspect(key)} walks through the unit at #{inspect(unit)}"
+      end
+
+      places =
+        for {{_, x, y, z} = key, entry} <- units,
+            i <- 0..div(tuple_size(entry.places), 3),
+            do: {key, CreatureWander.place(entry, {x, y, z}, i)}
+
+      grid = Enum.group_by(places, fn {_key, place} -> cell(place, 2) end)
+
+      for {key, place} <- places, {other, taken} <- around(grid, place, 2), other != key do
+        assert distance(place, taken) > @apart - 0.02,
+               "world #{world}: #{inspect(key)} and #{inspect(other)} at #{inspect(place)}"
+      end
+    end
+  end
+
+  # Every captured unit of a world, and the objects.
+  defp captured(world) do
+    {:ok, zone} = Store.get_creature_spawns(world)
+    zone.creature_spawns ++ (zone[:object_spawns] || [])
+  end
+
+  defp key(%{creature_id: id, position: [x, y, z]}), do: {id, x / 1, y / 1, z / 1}
+
+  # Who players come to: a quest, wares, a taxi, a bind point, a station, a trainer, a mailbox, a Holo-Crypt.
+  @services [:gossipSetId, :taxiNodeId, :bindPointId, :instancePortalId, :tradeSkillIdStation] ++
+              [:tradeSkillIdTrainer, :trainerClassIdMask, :questIdGiven00, :questIdReceive00]
+  defp serves?(%{creature_id: id} = spawn) do
+    spawn[:entity_type] in [12, 14, 19] or id in HoloCrypt.creature_ids() or Vendor.offered?(id) or
+      case Store.get_creature_full(id) do
+        {:ok, row} -> Enum.any?(@services, &((row[&1] || 0) != 0))
+        _ -> false
+      end
+  end
+
+  defp hostile?(id, faction) do
+    {:ok, row} = Store.get_creature_full(id)
+    own = if faction in [nil, 0], do: row[:factionId], else: faction
+    Enum.any?([166, 167], &(Faction.disposition(own, &1) == :hostile))
+  end
+
+  # A leg's points, a quarter of a metre apart.
+  defp points(entry, home) do
+    for {from, to, bends} <- entry.legs,
+        between =
+          for(
+            [x, y, z] <- bends |> Tuple.to_list() |> Enum.chunk_every(3),
+            {hx, hy, hz} = home,
+            do: {hx + x / 100, hy + y / 100, hz + z / 100}
+          ),
+        ends = &CreatureWander.place(entry, home, &1),
+        [a, b] <- Enum.chunk_every([ends.(from)] ++ between ++ [ends.(to)], 2, 1, :discard),
+        n = max(1, ceil(distance(a, b) * 4)),
+        i <- 0..n,
+        do: between(a, b, i / n)
+  end
+
+  defp between({ax, ay, az}, {bx, by, bz}, t),
+    do: {ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t}
+
+  defp distance({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
+  defp flat({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+  defp cell({x, _y, z}, size), do: {floor(x / size), floor(z / size)}
+
+  # What the grid holds in a point's cell and the eight round it.
+  defp around(grid, point, size) do
+    {cx, cz} = cell(point, size)
+    for dx <- -1..1, dz <- -1..1, thing <- Map.get(grid, {cx + dx, cz + dz}, []), do: thing
   end
 
   test "every place is in the circle, on a leg from home, and no leg is steeper than a creature climbs" do

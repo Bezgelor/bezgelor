@@ -12,7 +12,8 @@ comes up only by chance. For every captured unit with four sightings or more wit
   * `chance`: the same for twelve spots 5 m away from it, on average;
   * the share at home of a kind is (hit - chance) / (1 - chance) over its units.
 
-A kind is a name (six units or more), else a race (UnitRace, fifteen units or more). `spread` is the median distance of the
+A kind is a name (six units or more), else a race (UnitRace, fifteen units or more). `few` has the figures of the names with
+fewer units: too few to say that a name moved, but one that was seen at home stands, whatever its race did. `spread` is the median distance of the
 sightings from the captured spot, over the units that have no other of their name near.
 
 Writes tools/idle_wander/kinds.json, which generate.py reads. The pages are a local cache (GT_CACHE) and are not
@@ -99,12 +100,14 @@ def study(units, seen):
 
 def build(units, seen):
     by_name, by_race, spread = study(units, seen)
-    names, race_of = {}, {u['name'].lower(): u['race'] for u in units if u['name']}
+    names, few, race_of = {}, {}, {u['name'].lower(): u['race'] for u in units if u['name']}
     for name, rows in sorted(by_name.items()):
         if len(rows) >= NAME_UNITS:
             names[name] = {'units': len(rows), 'home': share(rows)}
             if len(spread[name]) >= 10:
                 names[name]['spread'] = round(statistics.median(spread[name]), 1)
+        else:
+            few[name] = {'units': len(rows), 'home': share(rows)}
     races = {}
     for race, rows in sorted(by_race.items()):
         if race and len(rows) >= RACE_UNITS:
@@ -114,7 +117,7 @@ def build(units, seen):
                 races[str(race)]['spread'] = round(statistics.median(d), 1)
     return {'source': 'Archived Jabbithole NPC pages (web.archive.org, 2014 to 2020): %d places' %
                       sum(len(p) for p in seen.values()),
-            'names': names, 'races': races}
+            'names': names, 'few': few, 'races': races}
 
 
 def main():
