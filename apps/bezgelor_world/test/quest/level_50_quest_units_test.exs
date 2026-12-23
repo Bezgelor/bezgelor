@@ -6,17 +6,21 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     * Defense of the Lightspire (9792; The Defile): Drusera's Portal there and back, the six rifts, the way to Drusera,
     * Supply Drop (7443; Crimson Badlands): the step of the second Rations Flare,
     * Guarding the Front (7463, 7467; Crimson Badlands): the Stolen Munitions in the Dreg camps.
+
+  Each is taken from its giver too, and two are played across a new login. The quest after Forging Ahead is not offered:
+  its terminals stand nowhere (`Quest.UnservedDailies.stories/0`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{ClientActivation, MemoryStore}
 
   @moduletag timeout: 180_000
 
   @exile 167
   @dominion 166
   @achieved 2
+  @completed 3
 
   setup do
     id = 82_000 + System.unique_integer([:positive])
@@ -44,12 +48,12 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   defp quest(id, quest), do: get_in(MemoryStore.dump(id), [:quests, quest]) || %{}
   defp counted(id, quest, index), do: Enum.at(quest(id, quest)[:objectives] || [], index)
 
-  defp join(zone, id, at, faction \\ @exile) do
+  defp join(zone, id, at, faction \\ @exile, path \\ 0) do
     guid =
       enter(zone, connection(),
         id: id,
         position: at,
-        character: [level: 50, faction_id: faction],
+        character: [level: 50, faction_id: faction, active_path: path],
         health: 100_000_000
       )
 
@@ -78,6 +82,96 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
 
   defp distance({x1, y1, z1}, {x2, y2, z2}),
     do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+  describe "the offer" do
+    # {quest, world, giver, where it stands, side, path (Guarding the Front is for path 1: Prerequisite 2968)}
+    for {quest, world, giver, at, faction, path} <- [
+          {10_425, 3335, 70_779, {-158.9, -895.4, -311.7}, @exile, 0},
+          {10_431, 3335, 70_779, {-158.9, -895.4, -311.7}, @dominion, 0},
+          {9792, 1061, 68_209, {3997.2, -936.3, -4376.4}, @exile, 0},
+          {9792, 1061, 68_209, {3997.2, -936.3, -4376.4}, @dominion, 0},
+          {7443, 2997, 36_498, {-22_028.0, -992.5, -28_152.0}, @exile, 0},
+          {7463, 2997, 36_023, {-21_983.0, -970.5, -28_327.0}, @exile, 1},
+          {7467, 2997, 36_022, {-22_487.0, -941.5, -27_820.0}, @dominion, 1}
+        ] do
+      test "#{quest} is taken from #{giver} (faction #{faction})", %{id: id} do
+        zone = zone(unquote(world))
+        at = unquote(Macro.escape(at))
+        guid = join(zone, id, beside(at), unquote(faction), unquote(path))
+
+        assert [giver | _] = creatures_of(zone, unquote(giver), at, 5.0)
+        refute MapSet.member?(Instance.hidden_units(zone, guid), giver.entity.guid)
+        assert {:new, unquote(quest)} in ClientActivation.dialog(unquote(giver), %{})
+
+        Instance.quest_accept(zone, guid, unquote(quest))
+
+        assert eventually(fn -> quest(id, unquote(quest))[:state] == 1 end, 5_000),
+               inspect(quest(id, unquote(quest)))
+
+        assert script_errors(zone) == []
+      end
+    end
+
+    for {done, next, faction} <- [{10_425, 10_029, @exile}, {10_431, 10_421, @dominion}] do
+      test "after #{done} the Caretaker does not hand out #{next}, which has no end here", %{
+        id: id
+      } do
+        hold(id, unquote(done), [1, 1], @completed)
+        zone = zone(3335)
+        guid = join(zone, id, beside({-158.9, -895.4, -311.7}), unquote(faction))
+
+        refute {:new, unquote(next)} in ClientActivation.dialog(70_779, %{
+                 unquote(done) => {@completed, [1, 1]}
+               })
+
+        Instance.quest_accept(zone, guid, unquote(next))
+        collect_packets_for(1_500)
+        assert quest(id, unquote(next)) == %{}
+      end
+    end
+  end
+
+  describe "a new login in the middle" do
+    defp relog(zone, id, guid, at, faction \\ @exile) do
+      {:ok, _} = Instance.leave(zone, guid)
+      join(zone, id, at, faction)
+    end
+
+    test "a sealed rift stays sealed, and the next one counts", %{id: id} do
+      first_at = {2180.9, -900.9, -3636.1}
+      second_at = {2641.8, -900.9, -3565.6}
+      hold(id, 9792, [0, 0, 0, 0, 0, 0])
+      zone = zone(1061)
+      guid = join(zone, id, beside(first_at))
+      press(zone, guid, hd(creatures_of(zone, 68_260, first_at, 1.0)))
+      assert eventually(fn -> counted(id, 9792, 2) == 1 end, 8_000), inspect(quest(id, 9792))
+
+      guid = relog(zone, id, guid, beside(second_at))
+      assert quest(id, 9792).objectives == [0, 0, 1, 0, 0, 0]
+      press(zone, guid, hd(creatures_of(zone, 68_283, second_at, 1.0)))
+
+      assert eventually(fn -> quest(id, 9792).objectives == [0, 0, 1, 1, 0, 0] end, 8_000),
+             inspect(quest(id, 9792))
+
+      assert script_errors(zone) == []
+    end
+
+    test "the munitions taken so far stay counted", %{id: id} do
+      {at, radius} = {{-22_760.4, -941.2, -28_508.3}, 157.6}
+      hold(id, 7463, [0, 0])
+      zone = zone(2997)
+      [first, second | _] = creatures_of(zone, 36_211, at, radius)
+      guid = join(zone, id, beside(first.entity.position))
+      press(zone, guid, first)
+      assert eventually(fn -> counted(id, 7463, 0) == 1 end, 8_000), inspect(quest(id, 7463))
+
+      guid = relog(zone, id, guid, beside(second.entity.position))
+      assert counted(id, 7463, 0) == 1
+      press(zone, guid, second)
+      assert eventually(fn -> counted(id, 7463, 0) == 2 end, 8_000), inspect(quest(id, 7463))
+      assert script_errors(zone) == []
+    end
+  end
 
   describe "Forging Ahead (10425, 10431)" do
     # WorldLocation2 50194 and 50196

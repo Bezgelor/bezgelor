@@ -18,6 +18,12 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     * `:no_units`: the units of the step stand nowhere, most in Arcterra and the Halon Ring;
     * `:no_receiver`: nobody stands to hand it in to, and it has no hand-in by communicator.
 
+  A second, short list (`stories/0`, refused with `:quest_not_served`) has the story quests that follow one that can be
+  finished and are a dead end themselves: "Clues in the Ice" (10029, 10421) after Forging Ahead. Its Holo-Scroll
+  Terminals (70846) and the last one (73020) stand nowhere. The client gives the places (WorldLocation2 51249 to 51255,
+  on the six Pell control panels of the Tower-Engineer's Grotto); the quest after it (10031, 10422) needs a disguise and
+  people who stand nowhere either.
+
   `unserved_dailies_test.exs` fails for a quest whose reason no longer holds: take it out of the list then.
   """
 
@@ -188,6 +194,13 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     9689 => {:no_receiver, nil}
   }
 
+  @stories %{
+    # Clues in the Ice (Exile)
+    10_029 => {:no_units, 19_123},
+    # Clues in the Ice (Dominion)
+    10_421 => {:no_units, 21_102}
+  }
+
   @doc "Whether `quest_id` is a rotating daily that cannot be finished here."
   @spec unserved?(non_neg_integer()) :: boolean()
   def unserved?(quest_id), do: is_map_key(@quests, quest_id)
@@ -195,4 +208,12 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   @doc "The list: the reason and the objective that cannot be done (nil: the hand-in), by quest."
   @spec all() :: %{non_neg_integer() => {reason(), non_neg_integer() | nil}}
   def all, do: @quests
+
+  @doc "Whether `quest_id` is a story quest that cannot be finished here (`stories/0`)."
+  @spec unserved_story?(non_neg_integer()) :: boolean()
+  def unserved_story?(quest_id), do: is_map_key(@stories, quest_id)
+
+  @doc "The story quests that are not handed out, as `all/0`."
+  @spec stories() :: %{non_neg_integer() => {reason(), non_neg_integer() | nil}}
+  def stories, do: @stories
 end

@@ -53,6 +53,23 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     assert %{active: [%{quest_id: @unserved}]} = QuestLog.init_packet(log)
   end
 
+  test "a story quest that is a dead end is refused, and stays with who has it" do
+    for {id, {_reason, step}} <- UnservedDailies.stories() do
+      {:ok, info} = Info.get(id)
+      assert Enum.any?(info.objectives, &(&1.id == step)), "quest #{id}"
+      refute UnservedDailies.unserved?(id)
+
+      done = for p <- info.prerequisite_quests, do: held(p, 3)
+      assert {:error, :quest_not_served} = QuestLog.accept(QuestLog.new(done), id, ctx(id))
+
+      log = QuestLog.new([held(id, 1) | done])
+      assert {:error, :already_in_progress} = QuestLog.accept(log, id, ctx(id))
+      assert QuestLog.quest_state(log, id) == QuestLog.state(:accepted)
+    end
+  end
+
+  defp held(id, state), do: %{id: id, state: state, flags: 2, objectives: [], reset: nil}
+
   test "each is a quest of a rotating group, with a step of its own" do
     assert map_size(UnservedDailies.all()) > 0
 
@@ -106,7 +123,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       standing = standing_creatures()
       assert MapSet.size(standing) > 1000
 
-      for {id, {:no_units, step}} <- UnservedDailies.all() do
+      for {id, {:no_units, step}} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()) do
         {:ok, info} = Info.get(id)
         units = info.objectives |> Enum.find(&(&1.id == step)) |> units()
         assert Enum.filter(units, &(&1 in standing)) == [], served(id)

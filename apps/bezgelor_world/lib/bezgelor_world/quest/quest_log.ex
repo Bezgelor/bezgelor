@@ -387,9 +387,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_contract(info),
     do: if(Info.contract?(info), do: {:error, :contracts_not_available}, else: :ok)
 
-  # A rotating daily that could never be finished here (Quest.UnservedDailies).
-  defp check_daily_served(info),
-    do: if(UnservedDailies.unserved?(info.id), do: {:error, :daily_not_served}, else: :ok)
+  # A rotating daily or a story quest that could never be finished here (Quest.UnservedDailies).
+  defp check_daily_served(info) do
+    cond do
+      UnservedDailies.unserved?(info.id) -> {:error, :daily_not_served}
+      UnservedDailies.unserved_story?(info.id) -> {:error, :quest_not_served}
+      true -> :ok
+    end
+  end
 
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),

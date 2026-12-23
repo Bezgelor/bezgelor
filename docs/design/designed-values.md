@@ -8041,7 +8041,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   client.
   - Forging Ahead (10425, 10431, Arcterra): the Osun Thought Forge 70834 on the map's own prop 6997731, which has the
     model of its display and stands on the step's marker (WorldLocation2 50194); the Caretaker 70779 at the quests' receiver
-    location 50196. Status: derived.
+    location 50196. Status: derived. He would hand out the next quest, "Clues in the Ice" (10029, 10421), which is a dead
+    end, so a new one is refused (`Quest.UnservedDailies.stories/0`, `:quest_not_served`; who holds one keeps it). The
+    client gives the places of its terminals: 70846 on the six Pell control panels in the Tower-Engineer's Grotto, whose
+    model it shares (WorldLocation2 51250 to 51255, four are to be read), and the last one 73020 (51249). Open is how the
+    unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422),
+    whose people, disguise and scroll are missing. Status: designed.
   - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
     QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
     markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
@@ -12419,9 +12424,13 @@ it is designed.
   ward has been defended" (4511, 4512, 120 s), is active; the events 700 and 699 spawn them with that objective, 3 m from
   their own rift. The sixth ward, the Evoker (event 703), was the only one the server did not run, and its rift 68318 can be
   used only while its countdown 4560 is active (prerequisite 36222). Its entry is hand-written: three Umbral Leeches 68395
-  attack, one kill counts (the table's count), the countdown follows. Left out are "Seal the Dimensional Rift" (4536) and
-  "Catch Ephemeral Flares" (4538), for which no table names a unit's use, a group or a spell. Start, radius, cooldown and
-  the number and place of the units are its sisters' or ours. Where: `QUEST_UNITS` of
+  attack, one kill counts (the table's count), the countdown follows. Two of its steps are named in the client and not
+  built: "Catch Ephemeral Flares at the Ward of the Evoker" (4538, twenty of them), whose text names the flare 68320, and
+  "Seal the Dimensional Rift at the Ward of the Evoker" (4536), whose rift is evidently 68318, shown until 4538 is
+  done (prerequisite 36259). The flare 68452, the "Umbral Strike" 68455, the "Umbral Despoiler" 68457 and the ward itself
+  (68313, shown with the countdown) belong to them. Missing is what a catch is: the flare has no activate spell, and no
+  table gives a group, a spell or places. Start, radius, cooldown and the number and place of the units are its sisters'
+  or ours. Where: `QUEST_UNITS` of
   `tools/research/open_world_events.py`, `public_event_definitions.json`. Status: derived (which rift, when) / guess (event
   703, the 3 m).
 
