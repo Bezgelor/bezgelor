@@ -75,6 +75,20 @@ defmodule BezgelorWorld.DyeCratePricesTest do
     end
   end
 
+  # Madame Fay's Dyebag and the Shade's Eve Devilish Dye Pack: the client's rows of both have no amount.
+  test "the two dye bags of the live events stand on no vendor's list" do
+    for bag <- [81_223, 84_766], vendor <- Store.get_all_vendors() do
+      lists = [Vendor.stock(vendor.creature_id), Store.get_entity_vendor(vendor.creature_id)]
+
+      for {:ok, list} <- lists,
+          do:
+            refute(
+              Enum.any?(list.items, &(&1.item_id == bag)),
+              "#{bag} at vendor #{vendor.creature_id}"
+            )
+    end
+  end
+
   # The later copies of the crates (73717 to 73722) have a price in the client's own row: it stays, with nothing extra in
   # the packet.
   test "a crate the client prices keeps the client's price" do
