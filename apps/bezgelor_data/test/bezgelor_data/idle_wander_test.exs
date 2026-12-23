@@ -22,6 +22,9 @@ defmodule BezgelorData.IdleWanderTest do
     {:ok, before: before}
   end
 
+  # The app's own log formatter lives in bezgelor_core, which this app's test run does not have.
+  defp log_of(fun), do: capture_log([format: "[$level] $message\n"], fun)
+
   defp write(dir, content) do
     path = Path.join(dir, "idle_wander.json")
     File.write!(path, if(is_binary(content), do: content, else: Jason.encode!(content)))
@@ -41,7 +44,7 @@ defmodule BezgelorData.IdleWanderTest do
 
   test "an entry says what its evidence is", %{tmp_dir: dir} do
     path = write(dir, @file_ok)
-    assert capture_log(fn -> IdleWander.load(path) end) == ""
+    assert log_of(fn -> IdleWander.load(path) end) == ""
 
     assert IdleWander.get(51, 7, {1.5, 2, 3}) == %{
              kind: "roan",
@@ -55,13 +58,13 @@ defmodule BezgelorData.IdleWanderTest do
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do
     path = Path.join(dir, "gone.json")
-    log = capture_log(fn -> assert IdleWander.load(path) == %{} end)
+    log = log_of(fn -> assert IdleWander.load(path) == %{} end)
     assert log =~ "[error]"
     assert log =~ path
     assert log =~ "no such file"
 
     # Asked again and again by the zones: not read or logged a second time.
-    assert capture_log(fn ->
+    assert log_of(fn ->
              for _ <- 1..3, do: assert(IdleWander.get(51, 7, {1.5, 2.0, 3.0}) == nil)
              assert IdleWander.all() == %{}
            end) == ""
@@ -82,7 +85,7 @@ defmodule BezgelorData.IdleWanderTest do
 
     for content <- broken do
       path = write(dir, content)
-      log = capture_log(fn -> assert IdleWander.load(path) == %{} end)
+      log = log_of(fn -> assert IdleWander.load(path) == %{} end)
       assert length(String.split(log, "[error]")) == 2, "#{inspect(content)}: #{log}"
     end
   end
