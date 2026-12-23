@@ -53,7 +53,8 @@ defmodule BezgelorWorld.Script.Actions do
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
-      achievements still count it). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
+      no quest, challenge, path or achievement). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
