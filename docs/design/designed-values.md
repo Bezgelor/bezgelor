@@ -18540,7 +18540,7 @@ trade. "Rules" is `BezgelorWorld.Trade.Rules`, "Core" the state machine
   `bind_flags` with bit 0x08 (mask `:bop_mask`). The bits aren't named in any
   table we have; sampling Item2 shows 0x08 on PvP and boss gear (bind on
   pickup) and 0x10 on crafted and bind-on-equip gear, which therefore trades
-  until equipping sets `bound` (nothing sets it yet). Where: `Rules.tradable/1`.
+  until equipping sets `bound`. Where: `Rules.tradable/1`.
   Status: designed, **basis weak: check in the client (see the research doc)**.
 - **Soulbound items can't be mailed, auctioned or put in the guild bank** (bez-ckm1):
   the same test as trade (`Trade.Rules.soulbound?/2`): the row's `bound`, or the
@@ -18560,8 +18560,12 @@ trade. "Rules" is `BezgelorWorld.Trade.Rules`, "Core" the state machine
   may go to another character on the sender's account (next to "Which items may be
   mailed" under Mail).
 - **Quest items can't be traded**: any item a quest pushes (Quest2
-  `pushed_itemId*`) or collects (QuestObjective type 4 `data`). Where:
-  `Rules.quest_items/0`. Status: designed.
+  `pushed_itemId*`) or collects (QuestObjective type 4 `data`), except that
+  collected goods that are neither of Item2Family 24 (Quest Item) nor bound when
+  picked up trade like any other: 82 items (ore, medishots, crafted gear, decor)
+  that crafting and gathering quests ask for. Basis: the client's trade window
+  takes them (`Trading.lua`, `IsAlwaysTradeable`), and mail, the auction house
+  and the guild bank do too. Where: `Rules.quest_items/0`. Status: designed.
 - **Items the tables don't know can't be traded.** Where: `Rules.tradable/1`.
   Status: designed.
 - **Limits**: 8 items and 2147483648 credits per player are the client's own
