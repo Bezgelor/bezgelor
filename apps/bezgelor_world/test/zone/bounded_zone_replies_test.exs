@@ -130,7 +130,8 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         creature,
         patrolling,
         %{creature | ai: %{creature.ai | state: :dead}},
-        Map.put(creature, :tag, {EntityId.player(1), 0})
+        Map.put(creature, :tag, {EntityId.player(1), 0}),
+        Map.put(creature, :held_casts, [{:server_spell_start, <<1, 2, 3>>}])
       ]
 
       for variant <- variants do

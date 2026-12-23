@@ -105,7 +105,7 @@ defmodule BezgelorProtocol.CreatureView do
 
   def shown_to?(_creature_state, _player_guid), do: true
 
-  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path."
+  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path and the casts it holds on."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
     create = ServerEntityCreate.from_creature(creature_state)
@@ -188,9 +188,13 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
+    # The casts it holds on (`BezgelorWorld.Spell.Caster.held_view/1`): a beam's circle, for who comes later.
+    held_casts = if ai.state == :dead, do: [], else: Map.get(creature_state, :held_casts, [])
+
     [
       create_packet
-      | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
+      | mimic_packets(creature_state) ++
+          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ held_casts
     ]
   end
 

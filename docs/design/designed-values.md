@@ -2871,7 +2871,8 @@ Within each area the most gameplay-relevant entries come first.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
-  | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
+  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
+  | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 0.25 s |
   | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
@@ -2881,6 +2882,15 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
+
+  The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
+  its base spell on for as long as anyone has it in view, so its circle is seen
+  before it hits. The circle, the 250 ms and the damage are the client's (35997
+  "Eldan Security Beam - Base" casts 35998, 15 % of maximum health, at whoever is in
+  the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
+  beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
+  ability is 35998. Before, 35998 went off at most once a second. Who comes into
+  view of any cast held on (`repeat_ms`) is sent its start (`Caster.held_view/1`).
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the

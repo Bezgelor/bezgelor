@@ -2,12 +2,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   @moduledoc """
   Idle hazard units cast their spell while a player is in reach (reports 551 and 1058: the
   Exo-Lab 71 beam did nothing; report 1448: a Deradune Cactoid never went off). Each hazard of the designed list is walked
-  into in a live zone and must hurt the player; out of reach it must do nothing.
+  into in a live zone and must hurt the player; out of reach it must do nothing. A security beam's circle is there
+  before it hurts anyone (report 2037), also for a player who comes later.
   """
   # Real zone timers.
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{AI, Entity, EntityId}
+  alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor}
@@ -51,17 +53,20 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     guid
   end
 
-  defp enter(zone, faction) do
-    conn =
-      spawn_link(fn ->
-        loop = fn loop ->
-          receive do
-            _ -> loop.(loop)
-          end
+  defp sink do
+    spawn_link(fn ->
+      loop = fn loop ->
+        receive do
+          _ -> loop.(loop)
         end
+      end
 
-        loop.(loop)
-      end)
+      loop.(loop)
+    end)
+  end
+
+  defp enter(zone, faction, conn \\ nil) do
+    conn = conn || sink()
 
     player = %Entity{
       guid: @player,
@@ -143,9 +148,79 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
+  # `{caster, spell4_id}` of a ServerSpellStart.
+  defp start(data) do
+    r = PacketReader.new(data)
+    {:ok, _cast, r} = PacketReader.read_uint32(r)
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, _root, r} = PacketReader.read_bits(r, 18)
+    {:ok, _parent, r} = PacketReader.read_bits(r, 18)
+    {:ok, caster, _} = PacketReader.read_uint32(r)
+    {caster, spell}
+  end
+
+  # The spells `guid` starts for this process within `ms`.
+  defp starts_of(guid, ms) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, data}} ->
+        case start(data) do
+          {^guid, spell} -> [spell | starts_of(guid, ms)]
+          _ -> starts_of(guid, ms)
+        end
+    after
+      ms -> []
+    end
+  end
+
+  defp seen_as(zone, guid) do
+    zone
+    |> Instance.creatures_in_range(@at, 100.0)
+    |> Enum.find(&(&1.entity.guid == guid))
+    |> CreatureView.packets_for()
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp eventually?(fun, ms) do
+    cond do
+      fun.() -> true
+      ms <= 0 -> false
+      true -> Process.sleep(100) && eventually?(fun, ms - 100)
+    end
+  end
+
+  # The beam of each place, and the spell that draws its circle and hits whoever is in it.
+  for {creature_id, name, base} <- [{36_198, "Exo-Lab 71", 83_281}, {33_874, "Celestion", 35_997}] do
+    test "the security beam of #{name} shows its circle before it hits, once, to who sees it and who comes later", %{
+      zone: zone,
+      world_id: w
+    } do
+      enter(zone, 167, self())
+      full = health(zone)
+      guid = hazard(w, unquote(creature_id), {1010.0, 10.0, 1000.0})
+      refute eventually?(fn -> :server_spell_start in seen_as(zone, guid) end, 1_000), "nobody has it in view"
+
+      CreatureViewers.add(guid, self())
+      assert unquote(base) in starts_of(guid, 1_500)
+      assert health(zone) == full
+      assert starts_of(guid, 1_500) == [], "its circle is drawn again and again"
+
+      # A player who comes into its view now is sent the circle with the beam.
+      packets = seen_as(zone, guid)
+      assert :server_spell_start in packets and :server_spell_go in packets
+
+      # Nobody left to see it: it lets go, and starts again for the next one.
+      CreatureViewers.remove(guid, self())
+      assert eventually?(fn -> :server_spell_start not in seen_as(zone, guid) end, 3_000)
+      CreatureViewers.add(guid, self())
+      assert unquote(base) in starts_of(guid, 1_500)
+    end
+  end
+
   # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
   # the unit's name, then the base's name.
   @named_by_base %{
+    33_874 => {"Eldan Security Beam", "Eldan Security Beam"},
+    36_198 => {"Eldan Security Beam", "Eldan Security Beam"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"}
   }
@@ -176,6 +251,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     for {creature_id, %{spell: spell}} <- Hazards.all() do
       {state, players} = in_reach(creature_id, pod)
+      # (a beam holds its spell on while someone has it in view)
+      CreatureViewers.add(state.entity.guid, self())
       assert {_, [{guid, request}]} = Hazards.cast(state, players, 0)
       assert {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
 

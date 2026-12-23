@@ -4104,6 +4104,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # A creature's cast time elapsed.
   def handle_info({:creature_spell_execute, guid, cast_id}, state) do
     now = now()
+    state = stop_unseen_hazard(state, guid)
 
     {:noreply,
      update_creature_caster(
@@ -6295,10 +6296,41 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
-        state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
-        perform_creature_actions(state, guid, actions)
+        state
+        |> put_creature_caster(guid, caster)
+        |> perform_creature_actions(guid, actions)
 
       nil ->
+        state
+    end
+  end
+
+  # A creature's cast state, and with the creature what its held casts show who comes into view later
+  # (`Caster.held_view/1`, read by `BezgelorProtocol.CreatureView.packets_for/1`).
+  defp put_creature_caster(state, guid, caster) do
+    state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+    creature = Map.get(state.zone_creatures.creatures, guid) || %{}
+
+    case {Caster.held_view(caster), Map.get(creature, :held_casts, [])} do
+      {same, same} ->
+        state
+
+      {[], _} ->
+        %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :held_casts))}
+
+      {held, _} ->
+        %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.put(&1, :held_casts, held))}
+    end
+  end
+
+  # A hazard that holds its spell on (Zone.Hazards) lets go of it when nobody has it in view any more; it starts
+  # again for the next one who does.
+  defp stop_unseen_hazard(state, guid) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{held_casts: _} = creature ->
+        if BezgelorWorld.Zone.Hazards.unseen?(creature), do: cancel_creature_casts(state, guid), else: state
+
+      _ ->
         state
     end
   end
@@ -7314,10 +7346,11 @@ defmodule BezgelorWorld.Zone.Instance do
           &send_near_creature(state, guid, &1, &2)
         )
 
+        state = put_creature_caster(state, guid, caster)
+
         %{
           state
-          | creature_casters: Map.put(state.creature_casters, guid, caster),
-            zone_creatures:
+          | zone_creatures:
               Creatures.update(state.zone_creatures, guid, &Map.put(&1, :casting_until, nil))
         }
 
@@ -7371,10 +7404,11 @@ defmodule BezgelorWorld.Zone.Instance do
           )
         end
 
+        state = put_creature_caster(state, guid, caster)
+
         %{
           state
-          | creature_casters: Map.put(state.creature_casters, guid, caster),
-            zone_creatures:
+          | zone_creatures:
               Creatures.update(
                 state.zone_creatures,
                 guid,
@@ -7419,10 +7453,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp creature_cast_interrupted(state, guid, caster, pending) do
+    state = put_creature_caster(state, guid, caster)
+
     state = %{
       state
-      | creature_casters: Map.put(state.creature_casters, guid, caster),
-        zone_creatures:
+      | zone_creatures:
           Creatures.update(
             state.zone_creatures,
             guid,
@@ -7640,10 +7675,11 @@ defmodule BezgelorWorld.Zone.Instance do
                 kind in [:to_all, :to_others],
                 do: send_to_players(state, opcode, data, nil)
 
+            state = put_creature_caster(state, target, caster)
+
             state = %{
               state
-              | creature_casters: Map.put(state.creature_casters, target, caster),
-                zone_creatures:
+              | zone_creatures:
                   Creatures.update(
                     state.zone_creatures,
                     target,
