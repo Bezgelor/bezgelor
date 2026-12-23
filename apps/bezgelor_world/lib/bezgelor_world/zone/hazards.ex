@@ -9,12 +9,13 @@ defmodule BezgelorWorld.Zone.Hazards do
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
   the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's,
-  the Strain Mine's, the Wilderrun Trap's and the Sunderstone mine's only by their spell base's names,
-  "Strainpod Proximity", "Strain Mine", "Wilderrun Trap" and "Sunderstone Mine Explosion"), and a zone test
-  shows that the cast hurts a player in reach. Reach and period are designed values.
+  the Wilderrun Trap's and the mines' only by their spell base's names, "Strainpod Proximity", "Wilderrun
+  Trap", "Strain Mine", "Mine Detonation" and "Sunderstone Mine Explosion"), and a zone test shows that the
+  cast hurts a player in reach. Reach and period are designed values.
 
-  The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
-  who is disarming it (quest 5593), and how close retail let a player come is not known.
+  The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
+  who is disarming it, and how close retail let a player come is not known. The mines of quests 7079 and 7080 are on
+  the list, since those say that a mine explodes; they go off well inside the distance from which they are disarmed.
 
   A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one when a
   player comes in reach and its blast when the fuse has run out, whoever is near by then. While a player is using
@@ -25,12 +26,18 @@ defmodule BezgelorWorld.Zone.Hazards do
   by it. Whom a blast with a `:respite_ms` caught is spared by the blasts of its like for that long (`blast/3`):
   such mines lie close together, and one point is within reach of up to five.
 
-  A hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
+  An Eldan Security Beam is not set off by the player: it holds its spell on (`hold_ms`) for as long as anyone has it
+  in view, so its circle is there to be seen before it hits, and the spell takes whoever is in the circle. That is
+  what its own spell says (Spell4 35997 "Eldan Security Beam - Base": no end, every 250 ms Spell4 35998 at whoever is
+  in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282).
+
+  Another hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
   is the spell's and the faction rules' business (`Faction.units_hostile?/2`). One that `pulls` takes only
   a player within `@pull_band` m of its own height, or it would pull down who stands on something above it.
   """
 
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.CreatureCombat
 
   @height_band 3.0
@@ -39,14 +46,16 @@ defmodule BezgelorWorld.Zone.Hazards do
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
-  # the primary target (`at_self?/1`). With `once` it leaves a player it has caught alone until they
+  # the primary target (`at_self?/1`) or the entry says so (`at_self`). With `once` it leaves a player it has caught alone until they
   # have been out of its reach. With `pulls: true` the zone puts that player onto the unit as it casts
   # (the request's `pull_to`). With `arm` it casts that spell first and the blast `fuse_ms` later, both
-  # at itself; `foe` and `respite_ms`: whom the blast hurts, and how often.
+  # at itself; `foe` and `respite_ms`: whom the blast hurts, and how often. With `hold_ms` the unit
+  # holds the spell on itself instead, and it goes off that often at whoever is in its circle
+  # (`reach`, the circle's radius).
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
-    36_198 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
-    33_874 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
+    36_198 => %{spell: 83_281, reach: 2.0, hold_ms: 250},
+    33_874 => %{spell: 35_997, reach: 2.0, hold_ms: 250},
     # Snap Trap (Celestion): the cast takes the trap away after 7 s. It springs at the size its model
     # has (Creature2ModelInfo hitRadius 1.0 at modelScale 0.5) and `pulls`: the player it catches is
     # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
@@ -95,7 +104,14 @@ defmodule BezgelorWorld.Zone.Hazards do
       fuse_ms: 2_000,
       foe: 166,
       respite_ms: 3_000
-    }
+    },
+    # Exile Mine and Dominion Mine of the Northern Wastes (quests 7079 and 7080, "Find the mines and disarm them safely
+    # before they explode"; GitHub #2696): stepping onto one sets off Mine Detonation (38258: 1 s cast, 8 m telegraph,
+    # a knock and 25% of the maximum health; it despawns its primary target a second later, so the mine casts it at
+    # itself). Not a recorded ability: the spell's base is named for it, no table links them. With the player's own
+    # hit radius it goes off at 1.5 m; it is disarmed (38424) from up to 3 m, so whoever stops there stays safe.
+    34_017 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true},
+    34_018 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true}
   }
 
   @doc "The designed hazard list."
@@ -153,6 +169,26 @@ defmodule BezgelorWorld.Zone.Hazards do
          |> Map.put(:hazard_ready_at, now + hazard.every_ms),
          [{guid, Map.put(request, :blast, true)}]}
     end
+  end
+
+  # Held on from the moment someone has the unit in view (`:held_casts`: it is). Its repeats that strike nobody send
+  # nothing (`quiet_repeats`), and it does not stop to face anywhere (`track`): a beam moves on.
+  defp cast(%{hold_ms: ms, spell: spell}, %{entity: %{guid: guid}} = creature_state, _players, _now) do
+    if Map.has_key?(creature_state, :held_casts) or not seen?(guid),
+      do: {creature_state, []},
+      else:
+        {creature_state,
+         [
+           {guid,
+            %{
+              spell4_id: spell,
+              target_id: guid,
+              user_initiated: false,
+              repeat_ms: ms,
+              quiet_repeats: true,
+              track: true
+            }}
+         ]}
   end
 
   defp cast(hazard, creature_state, players, now) do
@@ -244,6 +280,13 @@ defmodule BezgelorWorld.Zone.Hazards do
   defp at_itself(%{entity: %{guid: guid}}, spell),
     do: {guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
 
+  @doc "Is this a hazard that holds its spell on, and that nobody has in view?"
+  @spec unseen?(map()) :: boolean()
+  def unseen?(%{entity: %{guid: guid, creature_id: id}} = c),
+    do: hazard?(c) and is_map_key(@hazards[id], :hold_ms) and not seen?(guid)
+
+  defp seen?(guid), do: CreatureViewers.viewers(guid) != []
+
   defp ready?(c, now) do
     hazard?(c) and c.ai.state not in [:combat, :evade, :dead] and (c.entity.health || 0) > 0 and
       Map.get(c, :busy) != true and (Map.get(c, :casting_until) || now) <= now and
@@ -280,7 +323,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   end
 
   defp request(hazard, self, guid, player, _position) do
-    if at_self?(hazard.spell),
+    if Map.get(hazard, :at_self, false) or at_self?(hazard.spell),
       do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
       else: %{
         spell4_id: hazard.spell,
@@ -299,7 +342,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   # the unit; such a spell reaches the player through its telegraph rows (Spell4Effects
   # targetFlags 0x4). Of the list only 42183 has such a row: the others are drawn on the caster
   # (0x1), at its InitialPosition (falling rock, 0x1000) or at the field point (the tendril, 0x8),
-  # and the beam's, the Snap Trap's and the Bee Swarm's hits are on the primary target itself.
+  # and the Snap Trap's and the Bee Swarm's hits are on the primary target itself.
   @drawn_at_position 0x1000
   @drawn_at_server_position 0x4000
 

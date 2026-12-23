@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.RepeatCastTest do
   use ExUnit.Case, async: true
 
   alias BezgelorCore.Telegraph
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.Spell.Caster
 
   @flamethrower 76_209
@@ -92,6 +93,65 @@ defmodule BezgelorWorld.Spell.RepeatCastTest do
     end
 
     assert Map.has_key?(caster.pending, id)
+  end
+
+  test "who comes into view later is sent the held cast's start and its first Go, without the hits of that Go" do
+    inside = player(0x2000_0001, Telegraph.point_for_telegraph(@pos, :math.pi() / 2, 8.0))
+    request = %{spell4_id: @flamethrower, target_id: 0, user_initiated: false, repeat_ms: 500}
+    {caster, started} = Caster.cast(Caster.new(), request, @totem, 0)
+    [start] = for {:to_all, :server_spell_start, data} <- started, do: data
+    [id] = for {:schedule, _, id} <- started, do: id
+    assert [{:server_spell_start, held}] = Caster.held_view(caster)
+    assert encode(held) == start
+
+    {caster, first} = Caster.execute(caster, id, @totem, 500, world([@totem, inside]))
+    [struck] = for {:to_all, :server_spell_go, data} <- first, do: data
+    assert [{:server_spell_start, ^held}, {:server_spell_go, go}] = Caster.held_view(caster)
+    assert go.target_infos == []
+    assert byte_size(encode(go)) < byte_size(struck)
+
+    # (as it was after the first: a repeat adds nothing)
+    {caster, _} = Caster.execute(caster, id, @totem, 1_000, world([@totem, inside]))
+    assert [{:server_spell_start, ^held}, {:server_spell_go, ^go}] = Caster.held_view(caster)
+
+    {caster, _} = Caster.interrupt(caster, 0x06, @totem, 1_200)
+    assert Caster.held_view(caster) == []
+
+    # (and a cast that isn't held shows a latecomer nothing)
+    {caster, _} = Caster.cast(Caster.new(), Map.delete(request, :repeat_ms), @totem, 0)
+    assert Caster.held_view(caster) == []
+  end
+
+  test "who comes into view later is sent a held cast where its caster has got to, not where it began" do
+    request = %{spell4_id: @flamethrower, target_id: 0, user_initiated: false, repeat_ms: 500}
+    {caster, started} = Caster.cast(Caster.new(), request, @totem, 0)
+    [id] = for {:schedule, _, id} <- started, do: id
+
+    {caster, places} =
+      Enum.reduce(1..3, {caster, []}, fn n, {caster, places} ->
+        moved = %{@totem | position: {n * 5.0, 1.0, 2.0}, rotation: {n / 2, 0.0, 0.0}}
+        {caster, _} = Caster.execute(caster, id, moved, n * 500, world([moved]))
+        {caster, places ++ [{moved.position, held_places(caster)}]}
+      end)
+
+    for {{x, y, z} = position, held} <- places, {place, yaw, shapes} <- held do
+      assert place == position
+      assert yaw == x / 10
+      # (the cone starts at the caster: its rows have no offset of more than a few metres)
+      assert shapes != []
+      for shape <- shapes, do: assert(Telegraph.distance(shape, {x, y, z}) < 5.0)
+    end
+  end
+
+  # `{the caster's place, its yaw, the places of the shapes}` of each packet a latecomer is sent.
+  defp held_places(caster) do
+    for {_, %{initial_positions: [%{position: at, yaw: yaw}], telegraph_positions: shapes}} <- Caster.held_view(caster),
+        do: {at, yaw, Enum.map(shapes, & &1.position)}
+  end
+
+  defp encode(%module{} = packet) do
+    {:ok, writer} = module.write(packet, PacketWriter.new())
+    PacketWriter.to_binary(writer)
   end
 
   test "a repeating cast's cone is placed where its caster faces at each execution" do

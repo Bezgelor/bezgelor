@@ -2871,7 +2871,8 @@ Within each area the most gameplay-relevant entries come first.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
-  | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
+  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
+  | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 0.25 s |
   | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
   | Wilderrun Trap (49808) | 47818 | 1 m | 20 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
@@ -2883,6 +2884,17 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
   | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 0.5 m | 10 s |
+  | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 38258, at itself | 0.5 m | 10 s |
+
+  The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
+  its base spell on for as long as anyone has it in view, so its circle is seen
+  before it hits. The circle, the 250 ms and the damage are the client's (35997
+  "Eldan Security Beam - Base" casts 35998, 15 % of maximum health, at whoever is in
+  the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
+  beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
+  ability is 35998. Before, 35998 went off at most once a second. Who comes into
+  view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
+  where the caster was at its last one (`Caster.held_view/1`).
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period, are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
@@ -2928,8 +2940,15 @@ Within each area the most gameplay-relevant entries come first.
   all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
   Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
   of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
-  is armed does not go off; one that went off stays, and arms again. The Exile Mine (24251) has no trigger: one would also
-  catch the player disarming it. Where: `Zone.Hazards`; checked by
+  is armed does not go off; one that went off stays, and arms again.
+  The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
+  and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
+  22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.
+  It despawns its primary target a second after it goes off, so the mine casts it at itself (`at_self` in the list)
+  and is gone; it is back after 45 to 75 s, as any creature of its rank (`Zone.Respawn`), so that the field does not run
+  empty. That a mine goes off when a player comes near, and the 0.5 m, are ours: with the player's hit radius of 1 m it
+  goes off at 1.5 m, half of the 3 m from which one is disarmed (38424), so a player who stops there is safe. The Exile Mine of quest 5593 (24251) has no trigger: one
+  would also catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
