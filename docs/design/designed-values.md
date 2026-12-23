@@ -2784,6 +2784,20 @@ Within each area the most gameplay-relevant entries come first.
   fights stays where it stands (the `:stationary` script flag). Where:
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
+- **Creeping Spawners send out crawlers when a player comes near** (2026-12-23, GitHub #1420; Creature2 38054 and
+  58674, 59 captured spawns in Southern Grimvault; "Can't Turn Back Now" 7704 and 8030). They are drawn with a prop's
+  model, which makes a unit an object that never fights (above), and a creature casts only in a fight. Captures
+  (quanticascience, #429) show them casting "Creeping Crawler Spawn" (Spell4 45121: 2 s, one Creeping Crawler 46330
+  for each of three directions, 15 to 25 m off). The spell, its directions and distances are the client's. Ours, with
+  no recording: that it starts when a player comes within 12 m (the distance at which creatures notice one); at most
+  three crawlers of a spawner at a time (each of the three rows has a caster prerequisite of type 47, which no table
+  names; read as "this row's crawler is not there"); 18 s from one cast to the next, the cooldown of the
+  spell; that only the missing ones come; that they attack the nearest player at once; that a crawler comes out
+  4 m beside the spawner where the ground at the spell's distance is unknown (12 of the 59 stand in caves), more than
+  5 m higher or lower, or out of its sight; that they give no loot and no experience, since they do not end; and that
+  they go when the spawner dies or no player is within 60 m. The spawner itself still neither moves nor strikes.
+  Where: `BezgelorWorld.Scripts.CreepingSpawner`; checked by
+  `test/bezgelor_world/script/creeping_spawner_test.exs`. Status: designed.
 - **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit
   players harder or softer: `config :bezgelor_world, creature_damage_multiplier: x`, or
   `CREATURE_DAMAGE_MULTIPLIER=2.0` in the environment when the server starts (`config/runtime.exs`;
