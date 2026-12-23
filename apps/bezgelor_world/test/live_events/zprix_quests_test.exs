@@ -59,7 +59,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixQuestsTest do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
     before = for key <- keys, do: {key, Application.fetch_env(:bezgelor_world, key)}
     for key <- keys, do: Application.delete_env(:bezgelor_world, key)
-    Application.put_env(:bezgelor_world, :live_events, ["zprix"])
+    Application.put_env(:bezgelor_world, :live_events, ["hoverboard_zprix"])
 
     on_exit(fn ->
       for {key, value} <- before do

@@ -291,7 +291,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
 
         assert map_size(state.zone_creatures.creatures) == length(added)
 
-        assert length(added) == length(entries(world)),
+        # (another event's unit that stays for a hand-in is not of these)
+        assert length(added) - MapSet.size(kept_back(state)) == length(entries(world)),
                "world #{world}: the file places #{length(entries(world))} units and the hook spawned " <>
                  "#{length(added)}"
 

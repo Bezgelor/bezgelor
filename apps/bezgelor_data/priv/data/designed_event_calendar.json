@@ -11,7 +11,7 @@
    "basis": "A chosen date. The 2015 announcement ran Winterfest from 16 December to 1 January and ended it at 11:59pm PST (https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1); the 2016 one began on 18 December. Repeating it every year, and starting at midnight Pacific, is ours."
   },
   {
-   "event": "zprix",
+   "event": "hoverboard_zprix",
    "yearly": true,
    "start": "10-21",
    "end": "10-25",

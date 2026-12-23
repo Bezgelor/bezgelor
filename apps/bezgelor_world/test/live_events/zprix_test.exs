@@ -22,6 +22,10 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
   @doc_unit 71_683
   @ring 71_985
   @boost 72_039
+  # Doc at each of the quests' markers in world 51: Thayd, and the starts and finishes of Celestion and Whitevale.
+  @docs [50_685, 50_836, 50_837, 50_838, 50_839]
+  # The three quests, and a reward of each.
+  @rewards %{10_115 => 8_647, 10_116 => 8_649, 10_117 => 8_677}
   @load_ms 200_000
 
   setup do
@@ -30,7 +34,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     for key <- keys, do: Application.delete_env(:bezgelor_world, key)
 
     on_exit(fn ->
-      LiveEvents.override("zprix", :auto)
+      LiveEvents.override("hoverboard_zprix", :auto)
 
       for {key, value} <- before do
         case value do
@@ -66,7 +70,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     test "the shipped calendar has it on from 21 to 25 October, Pacific time, every year" do
       on = fn moment ->
         {:ok, at, 0} = DateTime.from_iso8601(moment)
-        "zprix" in Calendar.on(Calendar.rules(), at)
+        "hoverboard_zprix" in Calendar.on(Calendar.rules(), at)
       end
 
       refute on.("2027-10-21T06:59:59Z")
@@ -79,7 +83,9 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
 
     test "public event 822 names no world, and its definition gives it the two worlds of the tracks" do
       assert %{type: 16, world_id: 0} = BezgelorData.PublicEvents.template(@event)
-      assert %{start: %{kind: :live_event}, live_event: "zprix"} = Definitions.get(@event)
+
+      assert %{start: %{kind: :live_event}, live_event: "hoverboard_zprix"} =
+               Definitions.get(@event)
 
       for world <- [22, 51],
           do:
@@ -90,11 +96,11 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
 
     test "the three quests are the event's, offered only while it is on" do
       for quest <- [10_115, 10_116, 10_117] do
-        assert LiveEventGivers.event_of(quest) == "zprix"
+        assert LiveEventGivers.event_of(quest) == "hoverboard_zprix"
         refute LiveEventGivers.offerable?(quest)
       end
 
-      LiveEvents.override("zprix", :on)
+      LiveEvents.override("hoverboard_zprix", :on)
       for quest <- [10_115, 10_116, 10_117], do: assert(LiveEventGivers.offerable?(quest))
     end
 
@@ -154,7 +160,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     collect_packets(500)
     assert state.() == nil, "taken while the event is off"
 
-    LiveEvents.override("zprix", :on)
+    LiveEvents.override("hoverboard_zprix", :on)
 
     # (the summary has the number of members, and the player is the only one here)
     assert eventually(
@@ -167,7 +173,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     Instance.quest_accept(zone, player, @quest)
     assert eventually(fn -> state.() == 1 end, 5_000), "not accepted while the event is on"
 
-    LiveEvents.override("zprix", :off)
+    LiveEvents.override("hoverboard_zprix", :off)
 
     assert eventually(fn -> public_events(zone)[@event].status != :active end, 10_000),
            "822 still runs"
@@ -183,7 +189,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
 
   test "in Celestion and Whitevale the tracks, their scripts and their speed pads come and go with it" do
     zone = zone(51)
-    units = [71_711, 71_716, 71_848, 71_854, 72_057, 72_058, 72_179, @doc_unit, @ring]
+    units = [71_711, 71_716, 71_848, 71_854, 72_057, 72_058, 72_179, @ring]
 
     absent = fn ->
       Enum.all?(units, &(count_of(zone, &1) == 0)) and pads(zone, @ring) == 0 and
@@ -195,7 +201,7 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
 
     assert absent.()
 
-    LiveEvents.override("zprix", :on)
+    LiveEvents.override("hoverboard_zprix", :on)
 
     assert eventually(fn -> scripts_named(zone, "HoverboardRaceFinish") == 2 end, 30_000),
            "no scripts"
@@ -207,16 +213,107 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     assert pads(zone, @ring) == count_of(zone, @ring)
     assert pads(zone, @boost) >= count_of(zone, @boost)
 
-    # Doc at each of the quests' markers here: Thayd, and the two starts and finishes.
-    for marker <- [50_685, 50_836, 50_837, 50_838, 50_839],
+    for marker <- @docs,
         do:
           assert(
             [_] = creatures_of(zone, @doc_unit, wl(marker), 4.0),
             "no Doc at WorldLocation2 #{marker}"
           )
 
-    LiveEvents.override("zprix", :off)
+    LiveEvents.override("hoverboard_zprix", :off)
     assert eventually(absent, 30_000), "the track still stands"
     assert script_errors(zone) == []
+  end
+
+  test "after the event Doc is there in Thayd, Celestion and Whitevale for a player with a race finished, and takes it in" do
+    LiveEvents.override("hoverboard_zprix", :on)
+    zone = zone(51)
+    assert eventually(fn -> count_of(zone, @ring) > 0 end, 30_000), "no tracks"
+
+    # The event ends with a player in the zone who has a race finished.
+    there = come_in(zone, rider(%{10_115 => {2, [1, 1, 1, 1, 1, 1]}}), 50_837)
+    LiveEvents.override("hoverboard_zprix", :off)
+    assert eventually(fn -> count_of(zone, @ring) == 0 end, 30_000), "the tracks still stand"
+    for at <- @docs, do: assert(doc?(zone, there, at), "Doc left WorldLocation2 #{at}")
+    Instance.leave(zone, there)
+
+    # Nobody else sees him: a player without the quests, and one whose race is not finished.
+    idle = rider(%{})
+    racing = rider(%{10_115 => {1, [1, 1, 0, 0, 0, 0]}, 10_117 => {1, [1, 0, 0, 0, 0, 0]}})
+
+    for {id, marker} <- [{idle, 50_685}, {racing, 50_837}] do
+      player = come_in(zone, id, marker)
+      for at <- @docs, do: refute(doc?(zone, player, at), "Doc shows at WorldLocation2 #{at}")
+      Instance.leave(zone, player)
+    end
+
+    # What is not finished stays in the log.
+    for quest <- [10_115, 10_117],
+        do: assert(MemoryStore.dump(racing).quests[quest].state == 1, "#{quest} is gone")
+
+    for {quest, reward} <- @rewards, marker <- @docs do
+      id = rider(%{quest => {2, [1, 1, 1, 1, 1, 1]}})
+      player = come_in(zone, id, marker)
+      for at <- @docs, do: assert(doc?(zone, player, at), "#{quest}: no Doc at #{at}")
+
+      # He gives nothing new.
+      other = if quest == 10_115, do: 10_117, else: 10_115
+      Instance.quest_accept(zone, player, other)
+      Instance.quest_complete(zone, player, quest, reward, false)
+      state = fn quest -> get_in(MemoryStore.dump(id), [:quests, quest, :state]) end
+
+      assert eventually(fn -> state.(quest) == 3 end, 5_000),
+             "#{quest} not handed in at #{marker}"
+
+      assert state.(other) == nil
+
+      assert eventually(fn -> not doc?(zone, player, marker) end, 5_000), "Doc stays at #{marker}"
+      Instance.leave(zone, player)
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  # A character with these quests: `%{quest => {state, steps}}`.
+  defp rider(quests) do
+    id = 822_700_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    for {quest, {state, steps}} <- quests do
+      MemoryStore.save_quest(id, %{
+        id: quest,
+        state: state,
+        flags: 2,
+        objectives: steps,
+        reset: nil
+      })
+    end
+
+    id
+  end
+
+  # An Exile beside the marker.
+  defp come_in(zone, id, marker) do
+    {x, y, z} = wl(marker)
+
+    player =
+      enter_sturdy(zone, connection(),
+        id: id,
+        position: {x + 2.0, y, z},
+        character: [level: 12, faction_id: 167, race: 1]
+      )
+
+    Instance.info(zone)
+    player
+  end
+
+  # Does the player see Doc at the marker?
+  defp doc?(zone, player, marker) do
+    hidden = Instance.hidden_units(zone, player)
+
+    zone
+    |> creatures_of(@doc_unit, wl(marker), 4.0)
+    |> Enum.any?(&(not MapSet.member?(hidden, &1.entity.guid)))
   end
 end
