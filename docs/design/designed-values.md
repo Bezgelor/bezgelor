@@ -16530,6 +16530,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   The 9206 move stays: it fires at the edge of the step's 15 m area, before the player reaches the pad's sphere. A
   movement update that completes the step and reaches the pad together moves the player once: an objective move
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
+  2026-12-22 (GitHub #1486): the pad carried a player who had not rerouted the station's power, while the client shows it
+  dark until "Rerouting Power" (5867) is completed (Prerequisite 38856 on Creature2 47103's idle animation). It now
+  carries a player who has completed 5867 (derived) or has a quest that leads through it (`quests` of the record: 5868
+  and later) in the log or completed (designed: 5868 itself asks for no quest before it, so nobody is left outside).
+  The way out is not touched. Where: `zone/teleporter_hooks.ex` `available?/3`.
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
 - **The Elder Vault's north pad leads up to Surfskitter Cave, for anyone and any number of times** (2026-12-23, issue

@@ -200,6 +200,25 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     not Prerequisite.met?(prerequisite, player)
   end
 
+  # The Star-Comm Station surface pad into The Elder Vault (its captured unit, Creature2 47103): the client lights it
+  # once "Rerouting Power" (5867) is completed (Prerequisite 38856, of its idle animation) and shows it dark before
+  # (GitHub #1486). A player with a quest that leads through the pad ("Enter the Station" 5868, which itself asks for
+  # no quest before it, or a later one) is let in however their log came about; the way out is never shut.
+  @rerouting_power 5867
+  # QuestState: completed; and accepted, achieved or completed.
+  @completed 3
+  @under_way [1, 2, 3]
+  defp available?(zone, guid, %{id: "wl19318-wl20473:in" <> _marker, quests: quests}) do
+    case zone.player_info[guid] do
+      %{quests: %{quests: log}} ->
+        match?(%{state: @completed}, log[@rerouting_power]) or
+          Enum.any?(quests, &match?(%{state: state} when state in @under_way, log[&1]))
+
+      _ ->
+        true
+    end
+  end
+
   defp available?(_state, _guid, _pad), do: true
 
   # A player who waited at the shut door, or logged in at it (`prior` nil), goes through with a move once it is open, without

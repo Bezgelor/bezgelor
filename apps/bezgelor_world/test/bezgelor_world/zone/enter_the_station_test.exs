@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
   # Reports after 1.1.0: the move above fires once, when 9206 completes. A player who did the step on
   # 1.0 (9206 already done, reports 31, 32 and 37) or who comes back later stood on the pad and nothing
   # happened. The surface pad is a standing teleporter into the vault now (eldan_teleporters.json,
-  # wl19318-wl20473:in), for anyone, as the vault's other doors are.
+  # wl19318-wl20473:in), for anyone the quests have led that far.
   describe "the surface pad carries anyone into the Elder Vault" do
     test "a player whose teleporter step is already done", %{id: id, zone: zone} do
       MemoryStore.save_quest(id, quest(5868, 1, [1, 1, 0]))
@@ -67,6 +67,34 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
       MemoryStore.save_quest(id, quest(5865, 1, [1, 0]))
       assert_pad_carries(zone, id)
     end
+  end
+
+  # The client shows the pad dark until "Rerouting Power" (5867) is completed (Creature2 47103, Prerequisite 38856),
+  # and it carried a player all the same (GitHub #1486).
+  describe "before the power is rerouted" do
+    for {name, log} <- [
+          {"not taken", []},
+          {"accepted", [{1, [1, 1, 0]}]},
+          {"done, not reported", [{2, [1, 1, 1]}]}
+        ] do
+      test "the pad carries nobody (Rerouting Power #{name})", %{zone: zone} do
+        step_onto_pad(zone, newcomer(unquote(log)))
+        refute_receive {:teleport_to, _}, BezgelorWorld.Teleporters.carry_delay_ms() + 1_000
+      end
+    end
+
+    test "and it works as soon as the quest is completed", %{zone: zone} do
+      assert_pad_carries(zone, newcomer([{3, [1, 1, 1]}]))
+    end
+  end
+
+  # A character without the setup's "Enter the Station"; `log`: Rerouting Power's `{state, objectives}`, or none.
+  defp newcomer(log) do
+    id = 75_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    for {state, objectives} <- log, do: MemoryStore.save_quest(id, quest(5867, state, objectives))
+    id
   end
 
   # The step's move (9206, at the edge of its 15 m area) and the surface pad (4 m) both lead to the
@@ -107,6 +135,16 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
     do: %{id: id, state: state, flags: 2, objectives: objectives, reset: nil}
 
   defp assert_pad_carries(zone, id) do
+    step_onto_pad(zone, id)
+
+    assert_receive {:teleport_to, location}, 3_000
+    assert location.world_id == 1387
+    assert location.position == @arrival
+    assert location.world_zone == 2599
+    assert location.source == :teleporter
+  end
+
+  defp step_onto_pad(zone, id) do
     guid =
       enter(zone, connection(), id: id, position: @beside, character: [level: 5], health: 10_000)
 
@@ -115,11 +153,5 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
     Instance.player_moved(zone, guid, {-2677.0, -1027.1, -5874.5}, nil)
     _ = Instance.info(zone)
     Instance.player_moved(zone, guid, @marker, nil)
-
-    assert_receive {:teleport_to, location}, 3_000
-    assert location.world_id == 1387
-    assert location.position == @arrival
-    assert location.world_zone == 2599
-    assert location.source == :teleporter
   end
 end
