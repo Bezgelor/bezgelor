@@ -67,7 +67,8 @@ LEAST_TIME_MS = 1000
 SEEN_AFTER_MS = 200
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
-                           'lasts 15 s in place of 29 s'}}
+                           'lasts 15 s in place of 29 s'},
+            62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'}}
 
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '

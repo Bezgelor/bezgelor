@@ -2889,10 +2889,11 @@ Within each area the most gameplay-relevant entries come first.
   moves and acts, and the limit for a whole cast already takes a player who never gets out.
   The limits are for one cast. Two different abilities can start 5 s apart, and for eight bosses the two together take
   more than 100 % from a player who stands in both (124 % for the six Ultraform Smasher kinds: 58253, 58277, 63213,
-  63728, 63729, 63730). One spell is left out by hand (`LEFT_OUT`): Double Strike (49350) of the Darkspur Enforcers
+  63728, 63729, 63730). Two spells are left out by hand (`LEFT_OUT`): Shock Ring (65456) of the Arid Vortex (62042),
+  which stays on whoever it catches and takes 68 % over 11.5 s wherever they go, and Double Strike (49350) of the Darkspur Enforcers
   (61751), as public event 532 sends six at once. Two of them on one player who stands still take that player down in
   about 35 s with swings alone, 29 s with Hack and Slash, 15 s with Double Strike as well.
-  That leaves 75 bosses with abilities and holds back 105 spells of 66 bosses, each named with its reason under
+  That leaves 75 bosses with abilities and holds back 106 spells of 67 bosses, each named with its reason under
   `held_back` in `creature_abilities.json`; 21 of the 96 keep only their swing.
   Bosses with a recorded list are not measured against these limits. Where: `tools/ground_truth/creature_abilities.py`
   (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_UNHURRIED`, `LEAST_TIME_MS`, `MOST_CONTROL_MS`,

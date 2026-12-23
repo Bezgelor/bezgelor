@@ -349,7 +349,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     assert [{_at, _row, 10}] = rows(70_632)
 
     # Shock Ring: 11.5 s, a tick every 0.5 s. The bleed of Double Strike has a time of its own, 6 s, a tick every 2 s.
+    # The ring stays on whoever it catches, so the Arid Vortex does not cast it (LEFT_OUT in the tool).
     assert [{_, _, 23}] = rows(65_456)
+    refute 65_456 in CreatureAbilities.spell_ids(62_042)
     assert [{_, _, 3}] = rows(43_759)
 
     level = Enum.max(levels(62_113))
