@@ -346,6 +346,22 @@
       "spawns": [{"creature_id": 70853, "count": 1, "radius": 0, "offset": [0.0, 0.0, 0.0]}],
       "sequence": [[4872, 4869, 4870]],
       "no_complete": [4869]
+    },
+    {
+      "id": 703,
+      "name": "Evoker Ward (Grimvault)",
+      "provenance": "guess",
+      "basis": "the sixth ward of 'Defense of the Lightspire' (9792); its five sisters 699 to 702 and 704 are generated (public_event_open_world.json) and this one is not, because two of its objectives have no unit, group or spell to advance them. derived: the event's WorldLocation2 48848 is its anchor; objective 4565 KillClusterTargetGroup: target group 12397, Creature2 68395 (Umbral Leech); objective 4560 TimedWin: timer 120 s, during which the quest's rift 68318 can be used (its activation prerequisite 36222 is objective 4560 active). Guesses: proximity start, area radius and cooldown (its sisters'), three leeches 14 m round the anchor, the order of the steps. Left out (omit): 4536 'Seal the Dimensional Rift' and 4538 'Catch Ephemeral Flares' (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "proximity"},
+      "anchor": [1917.0, -900.8, -3213.1],
+      "radius": 100,
+      "cooldown_ms": 300000,
+      "omit": [4536, 4538],
+      "objective_spawns": {
+        "4565": [{"creature_id": 68395, "count": 3, "radius": 14.0, "aggro": true, "offset": [0.0, 0.0, 0.0]}],
+        "4560": [{"creature_id": 68318, "count": 1, "radius": 0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
+      },
+      "sequence": [[4565], [4560]]
     }
   ]
 }

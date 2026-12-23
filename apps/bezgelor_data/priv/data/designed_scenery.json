@@ -4705,6 +4705,857 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70834,
+   "entity_type": 10,
+   "position": [
+    -136.26,
+    -894.353,
+    -206.407
+   ],
+   "rotation": [
+    0.3594,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 38144,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10425,
+   "active_prop_id": 6997731,
+   "role": "activate",
+   "basis": "Forging Ahead (10425 Exile, 10431 Dominion), objectives 21113 and 21114 'Access the Osun Thought Forge' at WorldLocation2 50194: Creature2 70834 on the map's own prop 6997731 (PRP_ControlPanel_Osun_Snow_000, the model of its display 38144), which stands on that marker to the millimetre, before the large PRP_Osun_ThoughtForge_000; position and yaw are the area file's (tools/research/npe/prop_bindings.py area_records). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70779,
+   "entity_type": 0,
+   "position": [
+    -158.918,
+    -895.367,
+    -311.746
+   ],
+   "rotation": [
+    0.0496,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10425,
+   "role": "receiver",
+   "basis": "The Caretaker, who gives and takes Forging Ahead (10425, 10431): the quests' receiver location, WorldLocation2 50196 in Shiverskull Tower, with its facing. The generator places him only as the giver of 10024 in the Spaceport of Thayd.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68260,
+   "entity_type": 10,
+   "position": [
+    2180.861,
+    -900.875,
+    -3636.138
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18767 'Seal the Dimensional Rift at the Ward of the Maker': its data's unit on its marker WorldLocation2 48946, on the ground. Not captured. The rifts of the other three wards come with the wards' public events (699, 700, 703).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68283,
+   "entity_type": 10,
+   "position": [
+    2641.792,
+    -900.875,
+    -3565.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18765 'Seal the Dimensional Rift at the Ward of the Weaver': its data's unit, 3 m from its marker WorldLocation2 48953, on the ground. Not captured. The marker is also where the ward's public event (702) spawns its own rift 68231; standing apart is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68294,
+   "entity_type": 10,
+   "position": [
+    2734.896,
+    -900.875,
+    -2666.886
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18764 'Seal the Dimensional Rift at the Ward of the Progenitor': its data's unit on its marker WorldLocation2 48968, on the ground. Not captured. The rifts of the other three wards come with the wards' public events (699, 700, 703).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68210,
+   "entity_type": 10,
+   "position": [
+    3997.487,
+    -936.343,
+    -4369.622
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4158,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "Drusera's Portal beside Drusera, the way to the Lightspire: every rift objective's QuestDirection of Defense of the Lightspire (9792) sends the Exile player here first (WorldLocation2 48939). Its activate spell 77273 'Dimensional Shift - Q9792' teleports to WorldLocation2 49283 in the Promenade of Light. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68210,
+   "entity_type": 10,
+   "position": [
+    4125.128,
+    -937.75,
+    -4401.687
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "Drusera's Portal beside Drusera, the way to the Lightspire: every rift objective's QuestDirection of Defense of the Lightspire (9792) sends the Dominion player here first (WorldLocation2 48940). Its activate spell 77273 'Dimensional Shift - Q9792' teleports to WorldLocation2 49283 in the Promenade of Light. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68212,
+   "entity_type": 10,
+   "position": [
+    2417.6,
+    -868.982,
+    -3187.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4428,
+   "display_info": 36547,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "The Portal to Lightspire Interior: the completion direction of Defense of the Lightspire (9792, QuestDirection 2319) sends a player in the Lightspire here (WorldLocation2 48943). The client shows it once 9792 is achieved (prerequisite 36056); its activate spell 77277 teleports to WorldLocation2 47112. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 67381,
+   "entity_type": 0,
+   "position": [
+    2923.416,
+    -1417.242,
+    -4522.143
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 4442,
+   "display_info": 29337,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "receiver",
+   "basis": "Drusera, the only unit that takes Defense of the Lightspire (9792): the quest has no receiver location, and its completion direction (QuestDirection 2319) leads to WorldLocation2 48942 inside the Lightspire, with its facing. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68241,
+   "entity_type": 10,
+   "position": [
+    2925.6,
+    -1417.538,
+    -4445.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4442,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "exit",
+   "basis": "Drusera's Portal back from the Lightspire: its activate spell 77289 'Return to Quest Hub - Q9792' teleports each faction to its own quest hub (WorldLocation2 48936, 48937). The client does not say where it stands; this spot, 3 m from where the way in lands (47112), is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22765.0,
+    -941.25,
+    -28508.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 1 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22669.0,
+    -941.25,
+    -28578.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 2 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22775.0,
+    -941.25,
+    -28430.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 3 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22699.0,
+    -941.25,
+    -28507.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 4 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22777.0,
+    -940.44,
+    -28567.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 5 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22725.0,
+    -941.25,
+    -28457.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 6 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22721.0,
+    -941.25,
+    -28577.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 7 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22795.0,
+    -935.16,
+    -28490.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 8 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22688.0,
+    -941.25,
+    -28547.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 9 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22750.0,
+    -941.25,
+    -28478.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 10 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22720.0,
+    -941.25,
+    -28545.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 11 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22764.0,
+    -941.25,
+    -28538.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 12 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22567.0,
+    -950.38,
+    -28487.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 13 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22436.0,
+    -955.69,
+    -28503.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 14 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22622.0,
+    -945.6,
+    -28573.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 15 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22501.0,
+    -949.56,
+    -28413.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 16 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22589.0,
+    -950.38,
+    -28400.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 17 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22550.0,
+    -950.12,
+    -28562.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 18 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22618.0,
+    -950.38,
+    -28461.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 19 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22482.0,
+    -953.5,
+    -28462.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 20 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22480.0,
+    -954.62,
+    -28534.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 21 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22524.0,
+    -950.38,
+    -28508.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 22 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22532.0,
+    -950.5,
+    -28438.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 23 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22602.0,
+    -950.25,
+    -28535.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 24 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
   }
  ]
 }

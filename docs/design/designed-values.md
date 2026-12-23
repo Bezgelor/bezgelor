@@ -4804,6 +4804,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   prompt or gossip, friendly to the player. They are the fifth and sixth entries of the list: coming up to one (4 m
   past the hit radius) does the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **One Rations Flare is enough for the Exile's Supply Drop** (2026-12-22, 7443, Crimson Badlands). Hidden steps count the two
+  flares of TargetGroup 8286 (36412, 36985) one by one. The Dominion's row for the second (7442, 13817) is optional, the
+  Exile's (13814) is not, and players of retail saw 36412 at both drop points and 36985 at neither. The text asks for one
+  drop, so a use of 36412 counts for 13814 too. Where: `Quest.ObjectiveRules` (`@designed_credit_units`). Status: designed.
 - **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
   spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
   spell. Designed: each is its step's quest ability (`@designed` in `quest/zone_abilities.ex`); a cast is for the
@@ -8032,6 +8036,21 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   draws the objective. Status: derived (the place of the marker, the rule's reach is ours, `MARKER_RANGE`); the test
   is `apps/bezgelor_world/test/bezgelor_world/everpool_escapade_test.exs`; client check pending: at the marker the
   camera casts on the unit and credits 9771, 9768 and 9770.
+- **Level 50 quest units written by hand** (2026-12-22, `designed_scenery.json`). Quests whose holders waited for a unit no
+  capture has and whose zones the generator does not place. Test: `quest/level_50_quest_units_test.exs`. Not yet tried in a
+  client.
+  - Forging Ahead (10425, 10431, Arcterra): the Osun Thought Forge 70834 on the map's own prop 6997731, which has the
+    model of its display and stands on the step's marker (WorldLocation2 50194); the Caretaker 70779 at the quests' receiver
+    location 50196. Status: derived.
+  - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
+    QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
+    markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
+    places of its completion direction (48943, 48942). Status: derived. The rift of the Weaver 68283 3 m from its marker
+    48953, where the ward's event has a rift of its own, and the portal back 68241, 3 m from where the way in lands:
+    Status: guess (the client gives no place for the portal back).
+  - Guarding the Front (7463, 7467, Crimson Badlands): 24 Stolen Munitions 36211 for a count of 20, twelve in each of the
+    step's two areas (28484, 28485), each on the client's ground beside a sighted Dreg, back after 60 s. The client gives
+    only the areas. Status: guess.
 
 ## Wounded quest units
 
@@ -12395,6 +12414,16 @@ it is designed.
 - `The kill of a veteran creature counts for the TargetGroups of its normal row, the pairs being the instance documents' `{"normal", "veteran"}` creature ids` — a kill objective's TargetGroup sometimes lists only the normal rows: Fragment Zero's "Eliminate Skeech" (4416, and the veteran-only 4584-4586 for 50, 100 and 200) names TargetGroup 12254, Creature2 67516 / 67518 / 67519 / 67520, and no TargetGroup lists their veteran twins 69629-69632 ("Veteran Fragment Zero - Space Skeech ..."), which are the hordes of a veteran run, so the objective could not move on veteran. Other groups of the same event list both rows (12255 Project "Matron" 69088 / 69664, 12269 Prototype Alpha 67526 / 69672), and the definitions already credited the veteran ambush rows by hand (4425: 69681, 69682), so counting the twin is read as the designers' intent; whether retail spawned the veteran rows or the normal ones at veteran level is not recorded — `BezgelorData.Instances.normal_rows/1`, `Zone.PublicEvents.creature_killed/4` — designed
 
 - `Placed mall units stand outside the client's collision geometry: no unit stands inside a prop or the terrain, and a unit the geometry leaves without a floor stands on the nearest standable surface beside it; checked with the geometry scripts (they read the client's files of world 3094 and are not in the repository). Moved on 21 Dec 2026: u1358 (Main Event Barrier (Round)) from (297.171, -861.264, 272.466) to (297.171, -860.718, 272.466), on the top of the island's water terrain (its provenance is now derived; the contributed value is kept in its basis) (prp_skymapisland_water_terrain_000, which it had sunk into); u1428 (Bargain Basement bobblehead) from (344.122, -907.3, 226.641) to (343.621, -906.62, 229.14), on the Bargain Basement floor (the client has no floor under its first spot). Four units the check flagged stay where they are, because the check's inside verdict was a parity artefact and a box test finds nothing solid around them: u1405 and u1413 (the plushies) float in the store's air, the platform the check named lies 36 m higher; u251 stands on the red rug, its floor piano lies 22 m higher; u144 stands on the memorycore floor slab, its teleporter lies 19 m higher` — the units' positions; `instances/protostar-supermall.json`, `test/live_events/mall_run_data_test.exs` — designed
+- **The six wards of the Lightspire and the rifts of quest 9792** (2026-12-22, Defense of the Lightspire). The rifts of the
+  Archon 68422 and the Watcher 68429 have as visibility prerequisites (36238, 36268) that the ward's last countdown, "The
+  ward has been defended" (4511, 4512, 120 s), is active; the events 700 and 699 spawn them with that objective, 3 m from
+  their own rift. The sixth ward, the Evoker (event 703), was the only one the server did not run, and its rift 68318 can be
+  used only while its countdown 4560 is active (prerequisite 36222). Its entry is hand-written: three Umbral Leeches 68395
+  attack, one kill counts (the table's count), the countdown follows. Left out are "Seal the Dimensional Rift" (4536) and
+  "Catch Ephemeral Flares" (4538), for which no table names a unit's use, a group or a spell. Start, radius, cooldown and
+  the number and place of the units are its sisters' or ours. Where: `QUEST_UNITS` of
+  `tools/research/open_world_events.py`, `public_event_definitions.json`. Status: derived (which rift, when) / guess (event
+  703, the 3 m).
 
 ### The Bargain Basement station
 

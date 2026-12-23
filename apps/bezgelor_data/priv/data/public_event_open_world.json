@@ -1158,6 +1158,19 @@
        0.0
       ]
      }
+    ],
+    "4512": [
+     {
+      "creature_id": 68429,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       3.0,
+       0.0,
+       0.0
+      ]
+     }
     ]
    },
    "credit": {
@@ -1183,7 +1196,7 @@
     4531
    ],
    "provenance": "guess",
-   "basis": "derived: the event's WorldLocation2 48849; objective 4506 Script: script objective credited by kills (\"stop\"): the objective text names Creature2 68227, 68243; 0 captured in the area, the event spawns 1 more (Creature2 68227, Malevolent Insurgent); objective 4510 ActivateTargetGroup: target group 12372; 0 captured in the area, the event spawns 1 more (Creature2 68244, Dimensional Rift); objective 4512 TimedWin: timer 120 s. Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb), the order of the steps (docs/design/designed-values.md, Public events)"
+   "basis": "derived: the event's WorldLocation2 48849; objective 4506 Script: script objective credited by kills (\"stop\"): the objective text names Creature2 68227, 68243; 0 captured in the area, the event spawns 1 more (Creature2 68227, Malevolent Insurgent); objective 4510 ActivateTargetGroup: target group 12372; 0 captured in the area, the event spawns 1 more (Creature2 68244, Dimensional Rift); objective 4512 TimedWin: timer 120 s; Creature2 68429: the rift that quest 9792 seals (objective 18768), shown while objective 4512 is active (prerequisite 36268). Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb), the order of the steps (docs/design/designed-values.md, Public events)"
   },
   {
    "id": 700,
@@ -1224,6 +1237,19 @@
        0.0
       ]
      }
+    ],
+    "4511": [
+     {
+      "creature_id": 68422,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       3.0,
+       0.0,
+       0.0
+      ]
+     }
     ]
    },
    "sequence": [
@@ -1238,7 +1264,7 @@
     ]
    ],
    "provenance": "guess",
-   "basis": "derived: the event's WorldLocation2 48930; objective 4507 ActivateTargetGroup: target group 12368; 0 captured in the area, the event spawns 1 more (Creature2 68231, Dimensional Rift); objective 4508 KillTargetGroup: target group 12369; 0 captured in the area, the event spawns 1 more (Creature2 68237, Cyclopean Colossus); objective 4511 TimedWin: timer 120 s. Guesses: proximity start, area radius, where and how many of the spawned units, the order of the steps (docs/design/designed-values.md, Public events)"
+   "basis": "derived: the event's WorldLocation2 48930; objective 4507 ActivateTargetGroup: target group 12368; 0 captured in the area, the event spawns 1 more (Creature2 68231, Dimensional Rift); objective 4508 KillTargetGroup: target group 12369; 0 captured in the area, the event spawns 1 more (Creature2 68237, Cyclopean Colossus); objective 4511 TimedWin: timer 120 s; Creature2 68422: the rift that quest 9792 seals (objective 18763), shown while objective 4511 is active (prerequisite 36238). Guesses: proximity start, area radius, where and how many of the spawned units, the order of the steps (docs/design/designed-values.md, Public events)"
   },
   {
    "id": 701,
