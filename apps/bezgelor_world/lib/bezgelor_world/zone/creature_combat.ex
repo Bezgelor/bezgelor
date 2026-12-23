@@ -252,6 +252,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
+  @doc """
+  The player that a unit which does not fight itself would start a fight with if it did, or nil: the players'
+  half of `aggro_target/3` (alive, not stealthed, past the loading screen, no AggroImmune aura, in sight, hostile,
+  and near enough for the level difference), without the unit's own (an attack, no scene). For a script that acts
+  on being noticed (`BezgelorWorld.Scripts.CreepingSpawner`).
+  """
+  @spec notice_target(map(), players(), {float(), float(), float()}) :: non_neg_integer() | nil
+  def notice_target(creature_state, players, position),
+    do: aggro_pick(creature_state, players, position, %{}, aggro_scan_facts(creature_state, nil))
+
   # A script's passive flag: it only fights back. It fights if it has an attack spell, or a script gives it
   # attacks or abilities.
   defp excluded?(creature_state, flags, facts) do

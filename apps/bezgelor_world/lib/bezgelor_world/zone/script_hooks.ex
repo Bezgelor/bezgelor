@@ -2781,7 +2781,23 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy])
+            Map.take(opts, [
+              :entity_type,
+              :display_info,
+              :outfit_info,
+              :birth,
+              :active_prop_id,
+              :quest_checklist_idx,
+              :keep_height,
+              :aggro_height,
+              :scale,
+              :script_data,
+              :far_view,
+              :experience,
+              :yields_at,
+              :training_dummy,
+              :credit
+            ])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
