@@ -224,11 +224,13 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
   # Every quest that takes a player there, by what the accept says to one who has done the quests before it.
   @arcterra %{
     handed_out: [
-      # An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead
+      # An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, Clues in the Ice
       10_024,
       10_025,
+      10_029,
       10_419,
       10_420,
+      10_421,
       10_425,
       10_431,
       # [WEEKLY] Tundra Tyrants: the Iceblood Coven's event brings Darkwitch Kulgha; handed in by communicator
@@ -244,12 +246,10 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_451
     ],
     step_not_counted: [
-      # Clues in the Ice, A Scroll Too Far, The Flow of Power, Priming the Pillar
-      10_029,
+      # A Scroll Too Far, The Flow of Power, Priming the Pillar
       10_031,
       10_412,
       10_413,
-      10_421,
       10_422,
       10_423,
       10_424,
@@ -318,12 +318,14 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     test "what is missing is named: the step's units, or who takes the quest" do
       # "Access the HOLOCUBE: Shiverskull Tower" (72286), and Dorian Walker
       assert [%{id: 21_118}, :receiver] = UncountedSteps.unplaced(info(10_433))
-      # Four terminals 70846, and the last one 73020
-      assert [%{id: 19_123}, %{id: 21_168}] = UncountedSteps.unplaced(info(10_029))
       assert [:receiver] = UncountedSteps.unplaced(info(10_434))
-      # Forging Ahead: the Thought Forge and the Caretaker stand
-      assert UncountedSteps.unplaced(info(10_425)) == []
-      assert UncountedSteps.unplaced(info(10_431)) == []
+      # The three kinds of enemies of The Flow of Power; its Soulfrost Conduits stand
+      assert [%{id: 21_273}, %{id: 21_274}, %{id: 21_275}] =
+               UncountedSteps.unplaced(info(10_412))
+
+      # Forging Ahead, Clues in the Ice: the Thought Forge, the terminals and the Caretaker stand
+      for quest <- [10_425, 10_431, 10_029, 10_421],
+          do: assert(UncountedSteps.unplaced(info(quest)) == [], "quest #{quest}")
     end
 
     test "the giver in Thayd does not list a dead end, and the refusal says why" do

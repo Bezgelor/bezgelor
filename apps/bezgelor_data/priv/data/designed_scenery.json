@@ -6177,6 +6177,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 10425,
    "active_prop_id": 6997731,
+   "keep_height": true,
    "role": "activate",
    "basis": "Forging Ahead (10425 Exile, 10431 Dominion), objectives 21113 and 21114 'Access the Osun Thought Forge' at WorldLocation2 50194: Creature2 70834 on the map's own prop 6997731 (PRP_ControlPanel_Osun_Snow_000, the model of its display 38144), which stands on that marker to the millimetre, before the large PRP_Osun_ThoughtForge_000; position and yaw are the area file's (tools/research/npe/prop_bindings.py area_records). Arcterra has no capture.",
    "provenance": "derived"
@@ -6204,6 +6205,491 @@
    "quest_id": 10425,
    "role": "receiver",
    "basis": "The Caretaker, who gives and takes Forging Ahead (10425, 10431): the quests' receiver location, WorldLocation2 50196 in Shiverskull Tower, with its facing. The generator places him only as the giver of 10024 in the Spaceport of Thayd.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -979.741,
+    -844.242,
+    426.794
+   ],
+   "rotation": [
+    -0.8176,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23987399351819,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5585 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51250, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -939.443,
+    -845.532,
+    494.979
+   ],
+   "rotation": [
+    1.3631,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23974514449931,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5582 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51251, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -967.737,
+    -847.07,
+    536.652
+   ],
+   "rotation": [
+    0.5624,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 22003124461067,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5123 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51252, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -985.379,
+    -850.209,
+    475.965
+   ],
+   "rotation": [
+    2.0939,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23995989286411,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5587 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51253, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -994.621,
+    -844.349,
+    442.831
+   ],
+   "rotation": [
+    2.2461,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23922974842379,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5570 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51254, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -1020.57,
+    -848.422,
+    505.841
+   ],
+   "rotation": [
+    -2.0808,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23901500005899,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5565 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51255, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 73020,
+   "entity_type": 10,
+   "position": [
+    -946.861,
+    -848.36,
+    369.111
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4912,
+   "display_info": 27794,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Locate the final Holo-Scroll Terminal': Creature2 73020 at WorldLocation2 51249, the marker beside the six of the other terminals (51250 to 51255), in the wreckage at the Grotto's first hall. No prop of the map is the terminal: its display is the placement mark of a quest (PRP_Quest_Item_Placement_000). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72222,
+   "entity_type": 10,
+   "position": [
+    69.333,
+    -1289.643,
+    65.195
+   ],
+   "rotation": [
+    -0.0855,
+    0.0,
+    0.0
+   ],
+   "area_id": 4875,
+   "display_info": 24067,
+   "active_prop_id": 4302042734,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10031,
+   "role": "activate",
+   "basis": "A Scroll Too Far (10031, Exile, under Ivory Hall), step 'retrieve the stolen Holo-Scroll' at WorldLocation2 51112: Creature2 72222 on the panel that stands on that marker (PRP_ControlPanel_Pell_001, the model of its display 24067). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72222,
+   "entity_type": 10,
+   "position": [
+    -236.263,
+    -1292.509,
+    65.195
+   ],
+   "rotation": [
+    -0.0855,
+    0.0,
+    0.0
+   ],
+   "area_id": 4881,
+   "display_info": 24067,
+   "active_prop_id": 4302042735,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10422,
+   "role": "activate",
+   "basis": "A Scroll Too Far (10422, Dominion, under The Icebox), step 'retrieve the stolen Holo-Scroll' at WorldLocation2 51273: Creature2 72222 on the panel that stands on that marker (PRP_ControlPanel_Pell_001, the model of its display 24067). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72226,
+   "entity_type": 10,
+   "position": [
+    -626.79,
+    -922.787,
+    -516.825
+   ],
+   "rotation": [
+    -2.4394,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 38147,
+   "active_prop_id": 7089855,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21086 and 21107 'Power the Soulfrost Conduit' at WorldLocation2 50980: Creature2 72226 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72227,
+   "entity_type": 10,
+   "position": [
+    80.402,
+    -931.65,
+    -747.366
+   ],
+   "rotation": [
+    1.0769,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 38147,
+   "active_prop_id": 7089857,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21087 and 21108 'Power the Soulfrost Conduit' at WorldLocation2 50981: Creature2 72227 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72228,
+   "entity_type": 10,
+   "position": [
+    40.926,
+    -919.322,
+    -924.319
+   ],
+   "rotation": [
+    3.049,
+    0.0,
+    0.0
+   ],
+   "area_id": 4871,
+   "display_info": 38147,
+   "active_prop_id": 7089858,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21088 and 21109 'Power the Soulfrost Conduit' at WorldLocation2 50982: Creature2 72228 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72825,
+   "entity_type": 0,
+   "position": [
+    -726.991,
+    -1443.795,
+    146.383
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4919,
+   "display_info": 28674,
+   "active_prop_id": 3229822432441,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10435,
+   "role": "activate",
+   "basis": "The Iceblood Barrow (10435 Exile, 10442 Dominion), step 'Combine ... with the correct relic': Creature2 72825 'Ossuary Urn' on the one container of its display's model (PRP_Container_DrakkenSkullsBones_Brown_002) in the area the quest points to, the Iceblood Barrow (WorldLocation2 51180). The step has no marker. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72817,
+   "entity_type": 10,
+   "position": [
+    -873.71,
+    -1423.698,
+    89.062
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4919,
+   "display_info": 35034,
+   "active_prop_id": 12764649829561,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10435,
+   "role": "activate",
+   "basis": "The Iceblood Barrow (10435 Exile, 10442 Dominion), step 'Open the tomb of Darkmatron Morlagh': Creature2 72817 on the one casket of its display's model (PRP_Osun_CryoPod_Snow_000) in the area the quest points to, the Iceblood Barrow (WorldLocation2 51180). The step has no marker. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72436,
+   "entity_type": 10,
+   "position": [
+    -60.589,
+    -999.604,
+    -1369.509
+   ],
+   "rotation": [
+    -2.0876,
+    0.0,
+    0.0
+   ],
+   "area_id": 4942,
+   "display_info": 26276,
+   "active_prop_id": 7089729,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10454,
+   "role": "activate",
+   "basis": "Apparition Apprehension (10454 Dominion), step 'Activate the Parasite Collection Controls' at WorldLocation2 51218: Creature2 72436 on the panel that stands on that marker (PRP_ControlPanel_Imperium_Base_Monitor_Standing_001, the model of its display 26276). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72765,
+   "entity_type": 10,
+   "position": [
+    -85.714,
+    -999.604,
+    -1338.727
+   ],
+   "rotation": [
+    -2.7032,
+    0.0,
+    0.0
+   ],
+   "area_id": 4943,
+   "display_info": 26276,
+   "active_prop_id": 7089728,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10456,
+   "role": "activate",
+   "basis": "Apparition Apprehension (10456 Exile), step 'Activate the Parasite Collection Controls' at WorldLocation2 51274: Creature2 72765 on the panel that stands on that marker (PRP_ControlPanel_Shiphand_000). Its display 26276 is another panel; 37 % of the captured units on a prop differ from it so. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72438,
+   "entity_type": 10,
+   "position": [
+    -57.859,
+    -999.87,
+    -1360.163
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4942,
+   "display_info": 32618,
+   "active_prop_id": 7092320,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10454,
+   "role": "scenery",
+   "basis": "Apparition Apprehension (10454 Dominion), the Primal Parasite Collection Intake at WorldLocation2 51227: Creature2 72438 on the pad below that marker (PRP_Sign_Pod_Teleport_002, the model of its display 32618, at the unit's own size). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72767,
+   "entity_type": 10,
+   "position": [
+    -75.841,
+    -999.872,
+    -1333.709
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4943,
+   "display_info": 32618,
+   "active_prop_id": 7092319,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10456,
+   "role": "scenery",
+   "basis": "Apparition Apprehension (10456 Exile), the Primal Parasite Collection Intake at WorldLocation2 51276: Creature2 72767 on the pad below that marker (PRP_Sign_Pod_Teleport_002, the model of its display 32618, at the unit's own size). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
    "provenance": "derived"
   },
   {
