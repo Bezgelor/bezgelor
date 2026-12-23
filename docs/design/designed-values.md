@@ -16178,9 +16178,12 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   normal adventure and the prime types 10 and 11 show and pay nothing. The level is
   the one the character queued at, as the window shows the bonus on the entry they
   queue with. Paying it on
-  every run is designed: the real game paid a daily first, which needs the
-  reward rotations. Where: `Matching.Rewards`. Status: derived (amounts), to tune
-  (how often).
+  every run is designed. Basis: client display, no limit shown (`GetReward` reads
+  the match type, the difficulty and the level, no "received" mark; the Content
+  Finder hides a received reward only for the reward rotations); a limit kept by
+  retail's server alone cannot be ruled out. The random normal dungeon's once-a-day
+  reward is a separate one, of the reward rotations. Where: `Matching.Rewards`.
+  Status: derived (amounts), designed (how often).
 - **Queue penalty for declining: none (0); the hook exists.** Where:
   `Rules.decline_penalty_ms/0`. Status: designed.
 - **Maps the server can't run are refused with UnableToQueue: no instance data

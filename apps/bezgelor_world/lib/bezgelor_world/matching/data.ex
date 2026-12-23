@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Matching.Data do
   @moduledoc """
   The group finder's static data: the client's MatchingGameMap (99 maps),
   MatchingGameType (69 types: match type, team size, level range, flags,
-  timings) and MatchingRandomReward (the daily random reward per match type)
+  timings) and MatchingRandomReward (the random queue's bonus per match type)
   tables joined into one record per map, plus which maps the server can run.
 
   A map is **available** when this server can put a team into it: an

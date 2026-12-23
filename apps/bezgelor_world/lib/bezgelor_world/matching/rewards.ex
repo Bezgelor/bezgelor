@@ -13,9 +13,13 @@ defmodule BezgelorWorld.Matching.Rewards do
   of 62,500 and 12.5). A row without `...LevelScale` values gives nothing below
   the cap, and a run the Content Finder shows no bonus for pays none
   (`Matching.Data.random_reward/2`). The level is the one the character queued at:
-  the window shows the bonus on the entry they queue with. Designed: the bonus is paid on every completed random run (the real
-  game limited it to a daily first; the reward rotations that did so are not
-  built).
+  the window shows the bonus on the entry they queue with.
+
+  Designed: the bonus is paid on every completed random run. The client shows it
+  always and shows no limit: `GetReward` reads the match type, the difficulty and
+  the level, no "received" mark. Whether retail's server limited it is not known.
+  The random normal dungeon's once-a-day reward is another one, of the reward
+  rotations (`BezgelorWorld.Rewards.Rotations`).
 
   Actions are in the format of `BezgelorWorld.Zone.PlayerQuests.reward/2`.
   """
