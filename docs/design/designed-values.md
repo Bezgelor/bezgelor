@@ -8045,8 +8045,10 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
     end, so a new one is refused (`Quest.UnservedDailies.stories/0`, `:quest_not_served`; who holds one keeps it). The
     client gives the places of its terminals: 70846 on the six Pell control panels in the Tower-Engineer's Grotto, whose
     model it shares (WorldLocation2 51250 to 51255, four are to be read), and the last one 73020 (51249). Open is how the
-    unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422),
-    whose people, disguise and scroll are missing. Status: designed.
+    unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422, refused
+    too), whose people, disguise and scroll are missing. `/c why` gives the reason, for the rotating dailies as well. The
+    client rings call 7632 for 10029 by itself in WorldZone 4762 (its row lacks the flag of a call the server starts), so
+    it still comes; who answers is refused and told why. Status: designed.
   - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
     QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
     markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two

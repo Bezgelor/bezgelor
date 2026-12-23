@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   A second, short list (`stories/0`, refused with `:quest_not_served`) has the story quests that follow one that can be
   finished and are a dead end themselves: "Clues in the Ice" (10029, 10421) after Forging Ahead. Its Holo-Scroll
   Terminals (70846) and the last one (73020) stand nowhere. The client gives the places (WorldLocation2 51249 to 51255,
-  on the six Pell control panels of the Tower-Engineer's Grotto); the quest after it (10031, 10422) needs a disguise and
-  people who stand nowhere either.
+  on the six Pell control panels of the Tower-Engineer's Grotto). The quest after it, "A Scroll Too Far" (10031, 10422),
+  needs a disguise, the stolen scroll 72222 and people (72242, 72290) who stand nowhere either. The client rings call
+  7632 for 10029 by itself; the server has no message that stops it, so the player who answers is told why.
 
   `unserved_dailies_test.exs` fails for a quest whose reason no longer holds: take it out of the list then.
   """
@@ -198,7 +199,11 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     # Clues in the Ice (Exile)
     10_029 => {:no_units, 19_123},
     # Clues in the Ice (Dominion)
-    10_421 => {:no_units, 21_102}
+    10_421 => {:no_units, 21_102},
+    # A Scroll Too Far (Exile)
+    10_031 => {:no_units, 19_126},
+    # A Scroll Too Far (Dominion)
+    10_422 => {:no_units, 21_105}
   }
 
   @doc "Whether `quest_id` is a rotating daily that cannot be finished here."

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Why.Quest do
   server's own rules and invents none:
 
     * `blockers/2` walks the checks of `BezgelorWorld.Quest.QuestLog.accept/3` in their order
-      (already in the log or done, faction, race, class, level, the previous quests, quests that
+      (already in the log or done, not served here, faction, race, class, level, the previous quests, quests that
       exclude each other, the quest's Prerequisite.tbl entry through
       `BezgelorWorld.Why.Prereq`, the size of the quest log) and says in words what fails.
       It then asks the server's own verdict (`QuestLog.meets_prerequisites?/3`): if the server
@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Why.Quest do
   import Bitwise
 
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations, UnservedDailies}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Prereq
@@ -54,7 +54,8 @@ defmodule BezgelorWorld.Why.Quest do
       rest =
         if state == [] or match?([%{tag: :wait}], state) do
           found =
-            work_order(info) ++
+            not_served(info) ++
+              work_order(info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
@@ -102,6 +103,13 @@ defmodule BezgelorWorld.Why.Quest do
   end
 
   defp state_reasons(_, _info), do: []
+
+  # `QuestLog.accept/3` refuses it: a rotating daily or a story quest that has no end here (`Quest.UnservedDailies`).
+  defp not_served(info) do
+    if UnservedDailies.unserved?(info.id) or UnservedDailies.unserved_story?(info.id),
+      do: [reason(nil, "it is not offered yet: it cannot be completed on this server")],
+      else: []
+  end
 
   defp work_order(info) do
     if WorkOrders.offered?(info),

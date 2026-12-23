@@ -6,9 +6,10 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.{Paths, Store}
-  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.{DesignedSpawns, Why, WhyFixtures}
 
   alias BezgelorWorld.Quest.{
+    Communicator,
     ContentSteps,
     Info,
     ObjectiveRules,
@@ -17,7 +18,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     UnservedDailies
   }
 
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests}
 
   # "Adventure: Veteran War of the Wilds" (Exile), and "Dungeon: Prime Stormtalon's Lair", which can be finished.
   @unserved 9865
@@ -69,6 +70,63 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
   end
 
   defp held(id, state), do: %{id: id, state: state, flags: 2, objectives: [], reset: nil}
+
+  test "/c why gives the reason for each of them, as the accept does" do
+    for {id, _} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()) do
+      {:ok, info} = Info.get(id)
+      done = for p <- info.prerequisite_quests, do: held(p, 3)
+      snap = WhyFixtures.snap(%{level: 50, log: QuestLog.new(done)})
+
+      assert {:ok, reasons} = Why.Quest.blockers(id, snap)
+      assert Why.Quest.blocked?(reasons), "quest #{id}"
+
+      assert Enum.any?(reasons, &(&1.text =~ "it cannot be completed on this server")),
+             "quest #{id}"
+
+      {lines, _meta} = Why.explain_quest(id, snap)
+      refute Enum.any?(lines, &(&1 =~ "Nothing stops you")), "quest #{id}"
+    end
+
+    # Who has one is not told that it is in the way.
+    log = QuestLog.new([held(@unserved, 1)])
+
+    assert {:ok, [%{tag: :state}]} =
+             Why.Quest.blockers(@unserved, WhyFixtures.snap(%{level: 50, log: log}))
+  end
+
+  describe "the calls that deliver one" do
+    test "none is the server's to ring: the client starts them by itself" do
+      for {id, _} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()),
+          call <- Communicator.delivering(id),
+          do: assert(Communicator.call_zone(call) == nil, "call #{call.id} for quest #{id}")
+    end
+
+    test "7632 for Clues in the Ice: the answer is refused, and the player is told in chat and by /c why" do
+      {quest, before} = {10_029, 10_425}
+      assert [%{id: 7632}] = Communicator.delivering(quest)
+
+      info = %{
+        # (far above any database character's id: the call saves the quest's state under it)
+        character: %{id: 7_000_029, level: 50, race: 1, class: 1, faction_id: 167},
+        quests: QuestLog.new([held(before, 3)])
+      }
+
+      # The client shows the call and says so: the quest is Mentioned, a missed call in its log.
+      {info, _} = PlayerQuests.communicator_action(info, quest, true)
+
+      {info, out} =
+        PlayerQuests.accept(info, quest, PlayerQuests.no_item(), %{visible_creatures: []})
+
+      refute QuestLog.quest_state(info.quests, quest) in [1, 2]
+      assert [{:player, :server_chat, _}] = out
+
+      snap = WhyFixtures.snap(%{level: 50, log: info.quests})
+      assert {:ok, [%{text: "it is not offered yet" <> _}]} = Why.Quest.blockers(quest, snap)
+
+      assert Why.QuestRefusal.text(:accept, :quest_not_served, quest, snap) ==
+               "This quest cannot be completed on this server yet, so it is not offered."
+    end
+  end
 
   test "each is a quest of a rotating group, with a step of its own" do
     assert map_size(UnservedDailies.all()) > 0
