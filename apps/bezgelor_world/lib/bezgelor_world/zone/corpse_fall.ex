@@ -39,7 +39,8 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   ## How
 
   When the corpse is more than 2 m above the terrain (less is the
-  client's own correction), it is sent along a straight path to the terrain
+  client's own correction, which only a unit in Walk gets: one in hover mode
+  falls from 0.1 m up), it is sent along a straight path to the terrain
   below at free-fall pace (time sqrt(2h/g), g 9.8 m/s²), its state with the
   ground bit 0x100 so that the client puts it on its own terrain at the end
   (not in hover mode, where the client would lower it to 1 m under the ground on
@@ -63,8 +64,10 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   # Creature2ArcheType 29: objects (BezgelorWorld.Zone.SceneProps)
   @object_archetype 29
 
-  # The client lowers a unit with state bit 0x100 by up to 2 m itself.
+  # The client lowers a unit in Walk (state bit 0x100) by up to 2 m itself.
   @min_drop 2.0
+  # In the other modes it lowers none, so the whole way down is the server's.
+  @min_drop_unlowered 0.1
   @gravity 9.8
   @min_fall_ms 250
 
@@ -94,7 +97,8 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   @doc """
   Where a creature that died at `position` in world `world_id` comes to rest:
   `{:fall, landing, fall_ms}` for a flyer above the terrain, else `:stay`.
-  `height_fun` (`fn x, z -> y | nil end`) defaults to the world's terrain.
+  `height_fun` (`fn x, z -> y | nil end`) defaults to the world's terrain; `mode` is
+  the movement mode the creature is in (`ServerEntityCreate.movement_mode/1`).
   """
   @spec landing(
           non_neg_integer() | nil,
@@ -102,33 +106,47 @@ defmodule BezgelorWorld.Zone.CorpseFall do
           {number(), number(), number()},
           (number(), number() ->
              number() | nil)
-          | nil
+          | nil,
+          non_neg_integer()
         ) ::
           {:fall, {float(), float(), float()}, pos_integer()} | :stay
-  def landing(world_id, creature_id, position, height_fun \\ nil)
+  def landing(world_id, creature_id, position, height_fun \\ nil, mode \\ 0)
 
-  def landing(world_id, creature_id, {x, y, z}, height_fun)
+  def landing(world_id, creature_id, {x, y, z}, height_fun, mode)
       when is_number(x) and is_number(y) and is_number(z) do
     if flyer?(creature_id) do
       height_fun = height_fun || fn hx, hz -> world_id && Terrain.height_at(world_id, hx, hz) end
-      fall_to(height_fun.(x, z), {x, y, z})
+      fall_to(height_fun.(x, z), {x, y, z}, mode)
     else
       :stay
     end
   end
 
-  def landing(_world_id, _creature_id, _position, _height_fun), do: :stay
+  def landing(_world_id, _creature_id, _position, _height_fun, _mode), do: :stay
 
-  @doc "The fall from `{x, y, z}` to terrain height `ground` (nil: no terrain known)."
-  @spec fall_to(number() | nil, {number(), number(), number()}) ::
+  @doc """
+  The fall from `{x, y, z}` to terrain height `ground` (nil: no terrain known) of a unit in `mode`: in Walk
+  from more than 2 m, else from more than 0.1 m.
+  """
+  @spec fall_to(number() | nil, {number(), number(), number()}, non_neg_integer()) ::
           {:fall, {float(), float(), float()}, pos_integer()} | :stay
-  def fall_to(ground, {x, y, z}) when is_number(ground) and y - ground > @min_drop do
+  def fall_to(ground, position, mode \\ 0)
+
+  def fall_to(ground, {x, y, z}, mode) when is_number(ground) do
     drop = y - ground
-    fall_ms = max(round(:math.sqrt(2 * drop / @gravity) * 1000), @min_fall_ms)
-    {:fall, {x / 1, ground / 1, z / 1}, fall_ms}
+
+    if drop > min_drop(mode) do
+      fall_ms = max(round(:math.sqrt(2 * drop / @gravity) * 1000), @min_fall_ms)
+      {:fall, {x / 1, ground / 1, z / 1}, fall_ms}
+    else
+      :stay
+    end
   end
 
-  def fall_to(_ground, _position), do: :stay
+  def fall_to(_ground, _position, _mode), do: :stay
+
+  defp min_drop(0), do: @min_drop
+  defp min_drop(_mode), do: @min_drop_unlowered
 
   @doc """
   The ServerEntityCommand payload of the fall: face `rotation` (`{yaw, pitch,

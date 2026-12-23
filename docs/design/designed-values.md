@@ -3015,10 +3015,14 @@ Within each area the most gameplay-relevant entries come first.
   Status: guess (derived from the capture).
 - **Falls only from more than 2 m above the terrain** (less is the client's
   own ground correction with state bit 0x100). Where: `CorpseFall` `@min_drop`.
-  Status: derived (client movement tick 0x1405b5070).
+  Status: derived (client movement tick 0x1405b5070). One in hover mode gets no
+  such correction and falls from 0.1 m up (`@min_drop_unlowered`, ours). A
+  floor or bridge less than 2 m above the terrain is not known to the server,
+  so its corpse sinks into it.
 - **Fall time sqrt(2h / g), g = 9.8 m/s², at least 250 ms**, as one straight
   path at constant speed; state 0x100 so the client puts it on its terrain at
-  the end (0x480 for one in hover mode, see "Hover creatures"); the corpse turns to its spawn facing. Where: `CorpseFall`
+  the end (0x480 for one in hover mode, see "Hover creatures"); the corpse turns
+  to its spawn facing. Where: `CorpseFall`
   `@gravity`, `@min_fall_ms`, `commands/5`. Status: guess (no capture of a
   retail fall).
 - **Swimmers stay where they die; objects (nests, crystals) too.** Where:
@@ -20988,16 +20992,6 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
 
 ## Hover creatures (2026-12-06)
 
-- **A creature that walks a path, runs after somebody or falls dead gets the state the client derives for its
-  mode** (2026-12-23, hover mode is the next entry; `CreatureMovement.path_commands/3`, `resting_state/1`,
-  `CorpseFall.commands/5`): moving, Walk 0x102, swimming 0x282, hover 0x482, free 0x082; at rest the same without Move (0x140783231). Only Walk has the
-  ground bit 0x100. Until then every mode was sent it. With it the client lowers a unit in hover mode by up to 2 m,
-  to `Creature2DisplayInfo.groundOffsetHover` above the terrain (0x1405b5553), and that is -1 on 13,620 of 13,868
-  displays. Of the 3,496 captured spawns that hover, 837 would be drawn up to 1 m in the ground while they move near
-  where they stand, and 758 would lie 1 m under the terrain after a fall (computed from the tables and the terrain
-  files). Now they move at the height of their path and lie where the fall ends, on the terrain. Not captured, not
-  tried in a client. Open, both ours: a straight run over a dip is drawn up to 2 m higher above it than before; one
-  that dies 2 m or less above the terrain stays at that height, since the client corrects nothing in hover mode.
 - **A creature whose Creature2 `flags` carry 0x1000 (hover) is created in hover mode: SetMode 2 in its
   ServerEntityCreate in place of ModeDefault** (not objects, archetype 29, nor swimmers, 0x200). Why: the client
   picks a unit's animations by its movement mode (unit +0x1088; ModelSequenceByMode, and the death in 0x14046e5f0:
@@ -21018,15 +21012,20 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   of the creatures on such a spline hover; 286 of them have a model with a hover death and no ground death
   (`buzzbing.m3`, `steamglider.m3`: read from the models' sequence tables), so they stayed standing when killed.
   Derived from the rule above; not captured.
-- **A creature on a client spline gets the state the client derives itself for a moving unit in its mode**
-  (2026-12-23; `CreatureMovement.moving_state/1`): Walk 0x102, swimming 0x282, hover 0x482, free 0x082 (0x140783231).
-  Only Walk has the ground bit 0x100. With it the client lowers the drawn unit by up to 2 m, in Walk onto the
-  terrain, in hover mode to `Creature2DisplayInfo.groundOffsetHover` above it (0x1405b5553), and that is -1 on 432 of
-  the 820: with the bit, 109 of the 753 with terrain under their path would be drawn up to 1 m lower than in Walk.
-  Without it they are drawn at the height of their path, as they are when they stand. In Walk they were
-  drawn up to 2 m lower: of the 753, 712 rise by more than 5 cm somewhere on the way and none sinks (computed from the
-  splines and the terrain files). Not captured, not tried in a client. A unit placed tilted (mode 3) that is given
-  such a path keeps mode 3; no captured spawn is one.
+- **A creature that moves or falls dead gets the state the client derives for its mode** (2026-12-23;
+  `CreatureMovement.moving_state/1`, `resting_state/1`; the client splines, wandering, waypoints, chases, a script's
+  moves, `CorpseFall.commands/5`): moving, Walk 0x102, swimming 0x282, hover 0x482, free 0x082; at rest the same
+  without Move (0x140783231). Only Walk has the ground bit 0x100, and until then every mode was sent it. With the bit the
+  client lowers the drawn unit by up to 2 m, in Walk onto the terrain, in hover mode to
+  `Creature2DisplayInfo.groundOffsetHover` above it (0x1405b5553), -1 on 13,620 of 13,868 displays. Without it the unit
+  is drawn at the height of its path, or raised to that offset where its path runs lower. Computed from the tables, the
+  splines and the terrain files, which know no water, bridges or floors:
+  - Of the 820 on a client spline, 712 rise by more than 5 cm somewhere on the way, by up to 2 m, and none sinks.
+  - Of the 3,496 captured spawns that hover, 837 would be drawn up to 1 m in the ground with the bit while they move
+    near where they stand, and 758 would lie 1 m under the terrain after a fall.
+
+  Not captured, not tried in a client. Open: a straight run over a dip is drawn up to 2 m higher above it than before.
+  A unit placed tilted (mode 3) that is given a path keeps mode 3; no captured spawn is one.
 
 ## Empty zones (2026-12-07)
 
