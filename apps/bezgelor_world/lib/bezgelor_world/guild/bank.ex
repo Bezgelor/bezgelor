@@ -182,7 +182,6 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec withdraw(ctx(), integer(), map()) :: [struct()]
   def withdraw(ctx, gid, req) do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     # The player's queued write-behind writes (loot, credits) land first, before the transaction.
     BezgelorDb.WriteBehind.flush(cid)
@@ -190,11 +189,13 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         tab = req.tab
         check!(tab_exists(access, tab))
         check!(visible(access, tab))
         withdraw = count_withdrawal!(access, withdrawals_today(access.member, now), tab)
 
+        if req.slot not in 0..(@slots - 1), do: rollback(:no_bank_item_selected)
         row = Guilds.lock_bank_slot(gid, tab, req.slot) || rollback(:no_bank_item_selected)
         before = touched(gid, tab, req.slot)
         count = pick_count(req.count, row.quantity)
@@ -249,11 +250,11 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec move(ctx(), integer(), map()) :: [struct()]
   def move(ctx, gid, %{from: {from_tab, from_slot}, to: {to_tab, to_slot}} = req) do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         for tab <- Enum.uniq([from_tab, to_tab]), do: (check!(tab_exists(access, tab)); check!(visible(access, tab)))
         if to_slot not in 0..(@slots - 1), do: rollback(:cannot_deposit_bank_item)
 
@@ -273,7 +274,8 @@ defmodule BezgelorWorld.Guild.Bank do
           unless same_tab?,
             do: count_withdrawal!(access, withdrawals_today(access.member, now), from_tab)
 
-        if {from_tab, from_slot} == {to_tab, to_slot}, do: rollback(:no_bank_item_selected)
+        if from_slot not in 0..(@slots - 1) or {from_tab, from_slot} == {to_tab, to_slot},
+          do: rollback(:no_bank_item_selected)
 
         before = touched(gid, from_tab, from_slot) ++ touched(gid, to_tab, to_slot)
         source = Guilds.lock_bank_slot(gid, from_tab, from_slot) || rollback(:no_bank_item_selected)
@@ -348,7 +350,6 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec money(ctx(), integer(), integer()) :: [struct()]
   def money(ctx, gid, amount) when amount != 0 do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     # The player's queued write-behind writes (loot, credits) land first, before the transaction.
     BezgelorDb.WriteBehind.flush(cid)
@@ -356,6 +357,7 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         withdraw = withdrawals_today(access.member, now)
 
         if amount < 0 do
@@ -440,11 +442,11 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec pay_repair(ctx(), integer(), non_neg_integer()) :: :ok | {:error, atom()}
   def pay_repair(ctx, gid, price) do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         used = withdrawals_today(access.member, now)
         limit = access.rank.repair_limit
 
@@ -572,7 +574,8 @@ defmodule BezgelorWorld.Guild.Bank do
 
   ## Transaction helpers
 
-  # Lock the guild and the member; load their rank and the guild's tab count.
+  # Lock the guild and the member; load their rank and the guild's tab count. A day's count is read and written with a
+  # time taken after this: whoever waited for the lock over midnight counts for the new day.
   defp lock(gid, cid) do
     data = Guilds.lock_data(gid) || rollback(:not_a_guild)
     member = Guilds.lock_member(gid, cid) || rollback(:not_in_that_guild)

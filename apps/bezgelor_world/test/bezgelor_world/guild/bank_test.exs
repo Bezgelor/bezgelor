@@ -201,6 +201,17 @@ defmodule BezgelorWorld.Guild.BankTest do
       assert Result.atom(c) == :no_bank_item_selected
     end
 
+    test "a slot past the tab's last one", %{gid: gid, leader: l} do
+      for slot <- [128, 0x8000_0000, 0xFFFF_FFFF] do
+        assert [%P.Result{result: c}] =
+                 Bank.withdraw(ctx(l), gid, %{tab: 0, slot: slot, count: 1})
+
+        assert Result.atom(c) == :no_bank_item_selected
+      end
+
+      assert [%{slot: 2, quantity: 5}] = Guilds.bank_items(gid, 0)
+    end
+
     test "the same item can only be taken once", %{gid: gid, leader: l} do
       assert [_ | _] = Bank.withdraw(ctx(l), gid, %{tab: 0, slot: 2, count: 0})
       assert [%P.Result{result: c}] = Bank.withdraw(ctx(l), gid, %{tab: 0, slot: 2, count: 0})
@@ -555,6 +566,9 @@ defmodule BezgelorWorld.Guild.BankTest do
       {"a part onto a full stack", %{}, %{}, [0, 0], {0, 0}, {1, 1}, 2,
        :cannot_deposit_bank_item},
       {"an empty slot", %{}, %{}, [0, 0], {0, 9}, {1, 9}, 0, :no_bank_item_selected},
+      {"from past the last slot", %{}, %{}, [0, 0], {0, 128}, {1, 9}, 0, :no_bank_item_selected},
+      {"from the highest slot the client can name", %{}, %{}, [0, 0], {0, 0xFFFF_FFFF}, {1, 9}, 0,
+       :no_bank_item_selected},
       {"onto itself", %{}, %{}, [0, 0], {0, 0}, {0, 0}, 0, :no_bank_item_selected},
       {"past the last slot", %{}, %{}, [0, 0], {0, 0}, {1, 128}, 0, :cannot_deposit_bank_item},
       {"before the first slot", %{}, %{}, [0, 0], {0, 0}, {1, -1}, 0, :cannot_deposit_bank_item},
