@@ -6227,8 +6227,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   designed.
 - **A quest that takes the player to Arcterra is handed out only when what it needs stands there** (2026-12-22). In world
   3335 nothing is captured, so the placed spawns (`DesignedSpawns`) and the units of its public events are what stands.
-  (Not asked for: the world boss script's Tower-Engineer Renhakul 70445, a target of Tundra Tyrants, whose other target
-  Darkwitch Kulgha an event brings.) A quest with its marker or its receiver there is withheld while a required step
+  (Not asked for: the world boss script's Tower-Engineer Renhakul 70445, a target of Tundra Tyrants, another target of
+  which, Darkwitch Kulgha, an event brings.) A quest with its marker or its receiver there is withheld while a required step
   names units and none of them stands (for a checklist step: fewer than its count), or while nobody who takes the quest
   stands and it is not handed in by communicator. A step that something else does (a challenge) wants no unit. There is no
   list: a quest comes back by itself once its units are placed. Withheld on 2026-12-22: Clues in the Ice, A Scroll Too
