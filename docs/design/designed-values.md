@@ -5970,6 +5970,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   three Torine Initiates (the descriptions name no count), the offsets, the pause, the arena and the restart are ours.
   Where: `scripts/blademothers_trial.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
   `test/bezgelor_world/zone/blademothers_trial_test.exs`. Status: designed.
+- **The crate of Citizen Concerns goes off when it is delivered** (2026-12-23, GitHub #2061, report 2627). When "Deliver
+  Dealer Rakon's Crate to the City Hall" (quest 3751, QuestObjective 8617, the quest's last step) is done, the player is
+  knocked down for 6 s, with no damage. Reference: the text of the quest that follows (5662: Rakon was paid "to deliver
+  an explosive crate to City Hall"), and the spell, Spell4 31105 "Q3751_Knockdown" (one row, a Knockdown of its caster
+  for 6000 ms). Ours: the moment, since no client table, capture or recording we have says what casts it or when; the
+  step is done within 15 m of its marker (`ObjectiveRules`' floor for a map marker). The report remembers damage too;
+  the spell has none and none is added. Once per delivery: entering the world with the quest achieved does not
+  repeat it. The knockdown lands on the player who casts it only for this spell (`Spell.AuraEffects`,
+  `@quest_holds`). The crate stays in the player's hands until the quest is turned in, as before. Where:
+  `Scripts.CitizenConcerns`. Test: `test/bezgelor_world/zone/citizen_concerns_test.exs`. Status: designed.
 - **Hold the Line's Stormwing waves** (2026-12-16, GitHub #2055, report 2603). "Kill Stormwing Falkrin near
   $p(creature=17168) troopers in Crosswind Fields" (Hold the Line 4694, Galeras, QuestObjective 16116) is the
   CompleteEvent of public event 111, "Criminal Enterprise: Overclock", an event of world 1323 (Crimelords of
