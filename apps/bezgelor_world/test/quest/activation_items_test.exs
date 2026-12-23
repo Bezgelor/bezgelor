@@ -54,6 +54,16 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
   @laser_target 19_308
   @laser_target_pos {4652.609, -1010.044, -3696.472}
 
+  setup_all do
+    # The lookup tables a server builds as it starts (`BezgelorWorld.Application`). The tests run without them
+    # (`config :bezgelor_world, warmup: false`), and run alone the first zone change then built the challenge tables in
+    # the zone (several reads of every creature) before it gave the missing item, longer than the 2 s waited for it.
+    BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(true))
+    Info.warm()
+    BezgelorWorld.Warmup.run()
+    :ok
+  end
+
   setup context do
     if context[:entry_shortcut], do: :ok, else: setup_player(context[:native_item])
   end

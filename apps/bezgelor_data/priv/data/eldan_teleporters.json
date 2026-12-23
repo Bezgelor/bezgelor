@@ -4361,6 +4361,53 @@
     "zone_id": 1650
    },
    "to_marker": 15604
+  },
+  {
+   "basis": "Issue 3149. The Luminai Hybridization Complex (WorldZone 2184) exits at WorldLocation2 32360, 5 m over 30514, on a teleport pad of the map (prp_floor_pod_teleport_002). Every direction of its quests lists WorldLocation2 32354 for a player anywhere else: the same pad model in the middle of the Strange Glade. The rule quest_direction does not see the pair, because no objective text names a teleporter and the unit in the glade (Creature2 40754) is not described as one. Hand-written (rule designed, kept by the generator). A player arrives on the glade's pad.",
+   "from": {
+    "position": [
+     1639.585,
+     -989.898,
+     -3624.339
+    ],
+    "rotation": [
+     0.0764,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2184
+   },
+   "from_marker": 30514,
+   "id": "luminai-hybridization-complex:out",
+   "name": "Luminai Hybridization Complex: out",
+   "one_way": "the way in is the glade's own unit, Creature2 40754 (objective_teleports.json), which moves a player only while it is lit for them",
+   "provenance": "derived",
+   "quests": [
+    7760
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1502.839,
+     -671.094,
+     -3655.717
+    ],
+    "position": [
+     1502.839,
+     -671.094,
+     -3655.717
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2076
+   },
+   "to_marker": 32354
   }
  ]
 }

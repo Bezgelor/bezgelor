@@ -428,7 +428,14 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert packet.inactive == [%{quest_id: 3670, state: 4}]
 
     assert packet.active == [
-             %{quest_id: 3480, state: 1, flags: 2, objectives: [1, 375], timer: 0}
+             %{
+               quest_id: 3480,
+               state: 1,
+               quest_objective_id: 0,
+               flags: 2,
+               objectives: [1, 375],
+               timer: 0
+             }
            ]
   end
 
@@ -487,6 +494,25 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     # 2026-10-10 is a Saturday; the next Tuesday is the 13th.
     assert QuestLog.next_reset(2, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-13 10:00:00Z]
     assert QuestLog.next_reset(0, ~U[2026-10-10 12:00:00Z]) == nil
+  end
+
+  test "monthly resets on the 1st and yearly resets on 1 January, at 10:00 UTC" do
+    assert QuestLog.next_reset(3, ~U[2026-10-10 12:00:00Z]) == ~U[2026-11-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-11-01 09:59:59Z]) == ~U[2026-11-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-11-01 10:00:00Z]) == ~U[2026-12-01 10:00:00Z]
+    assert QuestLog.next_reset(3, ~U[2026-12-31 23:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+
+    assert QuestLog.next_reset(4, ~U[2026-10-10 12:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+    assert QuestLog.next_reset(4, ~U[2027-01-01 09:00:00Z]) == ~U[2027-01-01 10:00:00Z]
+    assert QuestLog.next_reset(4, ~U[2027-01-01 10:00:00Z]) == ~U[2028-01-01 10:00:00Z]
+  end
+
+  test "every repeat period of the client's quests has a reset" do
+    periods = for q <- BezgelorData.Store.list(:quests), do: Map.get(q, :questRepeatPeriodEnum, 0)
+
+    for period <- periods |> Enum.uniq() |> Enum.reject(&(&1 == 0)) do
+      assert %DateTime{} = QuestLog.next_reset(period, ~U[2026-10-10 12:00:00Z])
+    end
   end
 
   describe "Experience.grant (XpManager.GrantXp)" do

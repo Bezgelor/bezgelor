@@ -419,6 +419,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressComponent do
   defp bar(%{amount: amount, min: min, max: max}) when max > min,
     do: round(max(0.0, min(1.0, (amount - min) / (max - min))) * 100)
 
+  # (Beloved, the top: both bounds are 32000)
+  defp bar(%{amount: amount, max: max}) when amount >= max, do: 100
   defp bar(_), do: 0
 
   # -- events --------------------------------------------------------------------
@@ -486,10 +488,13 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressComponent do
           {:noreply, socket |> load() |> assign(notice: {:info, done})}
 
         {:error, reason} ->
-          {:noreply, assign(socket, notice: {:error, "Refused: #{inspect(reason)}"})}
+          {:noreply, assign(socket, notice: {:error, "Refused: #{reason_text(reason)}"})}
       end
     else
       {:noreply, assign(socket, notice: {:error, "You may not change progression"})}
     end
   end
+
+  defp reason_text(:reputation_cap), do: "reputation is only gained up to 32000 (Beloved); use Set for more"
+  defp reason_text(other), do: inspect(other)
 end

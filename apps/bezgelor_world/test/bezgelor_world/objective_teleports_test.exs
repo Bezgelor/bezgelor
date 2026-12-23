@@ -256,9 +256,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # of the Explorer doors of missions 13, 15, 20 and 35: the eight in have neither prompt nor activate spell, the four
     # ways back have both. Plus the Air Vent of
     # Wilderrun's Ancient Crash Site (49609, #2792). Plus the Exanite Resonance Tower: the four quest steps that find
-    # the traitor (9179, 9180, 9185, 9186), its control panel for each of them (25454) and the panel back (51123). Plus Mount Tempest's two Secret Doors
+    # the traitor (9179, 9180, 9185, 9186), its control panel for each of them (25454) and the panel back (51123).
+    # Plus Mount Tempest's two Secret Doors
     # (20386 down, 20385 up; report 3379).
-    assert length(entries) == 111
+    # Plus the teleport pad of the Strange Glade (40754, The Gatekeeper; issue 3149).
+    assert length(entries) == 112
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

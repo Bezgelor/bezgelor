@@ -669,7 +669,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
              "he keeps the players his knockback throws out"
 
       spec = spec(@trogun, abilities: [])
-      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+
+      # (out of his aggro reach, so the hit is the pull: at 6 m he could pull by himself first, and was then
+      # invulnerable to it, as he should be)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {40.0, 0.0, 0.0})
       flush()
       {:ok, :damaged, _} = damage(zone, guid, player, 1)
       assert state_of(zone, guid).phase == 1
@@ -753,9 +756,13 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     test "a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
       spec = spec(@trogun, abilities: ["Volcanic Strike"])
-      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      # (out of his aggro reach: the 1% hit is the pull)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {40.0, 0.0, 0.0})
       flush()
       health_pct(zone, guid, player, 99)
+
+      # (then beside him, inside Volcanic Strike's 5 m: what keeps him from it is the opening, not the distance)
+      Instance.player_moved(zone, player, {4.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
       assert state_of(zone, guid).phase == 1, "the pull's own hit entered phase 2"
       assert {:error, :invulnerable} = damage(zone, guid, player, 5)
       Process.sleep(1_000)
@@ -1449,7 +1456,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "Trogun's floor: the opening's Fissure waves, Volcanic Strike's Fissure, the Call's spheres, the forge stage" do
       zone = dungeon_zone()
       forge = {-16.28, -737.08, 998.57}
-      _player = join(zone, position: {-10.0, -737.08, 990.0})
+
+      # (out of his aggro reach: he stands at the forge for the whole test, as its places are measured from there)
+      _player = join(zone, position: {-60.0, -737.08, 1_040.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
       trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 1.0), do: c.entity.guid end, 3_000)
       fissures = fn -> Map.get(script_state(zone, "RuinsOfKelVoreth"), :fissures, %{}) end
@@ -1788,8 +1797,23 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         {:cast, blaster, 36_864, beam, [follow_target: true]}
       ]})
 
+      # The hits the client is shown, the channel's ServerSpellGo results on the player. (Not the player's health: the
+      # blaster is passive, so the player is out of combat and heals 0.5 % of their health every 250 ms, more than a
+      # pulse takes. Pulses come every 500 ms, so all of them fall about equally long before a heal; when that is less
+      # than the 50 ms between two looks, the looks miss it.)
+      channel = await_spell_start(36_864)
+
+      struck = fn ms ->
+        packets = [{:server_spell_start, channel} | collect_packets_for(ms)]
+
+        for {^blaster, ^player, 36_864, amount} <-
+              BezgelorWorld.Test.SpellPacketDecode.go_hits(packets),
+            amount > 0,
+            do: amount
+      end
+
       # (the first pulse after the channel's 2.5 s)
-      assert eventually(fn -> player_health(zone, player) < @sturdy end, 8_000),
+      assert eventually(fn -> struck.(500) != [] end, 8_000),
              "the first pulse (the beam at #{inspect(Instance.get_creature(zone, beam).entity.position)})"
 
       # the beam goes 20 m away: its pulses go on with it and miss the player (placed once, they kept striking here)
@@ -1799,11 +1823,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       end
 
       Instance.scripts(zone, {:signal_maps, :act, [{:move_to, beam, {20.0, 0.0, 0.0}, 100.0}]})
-      Process.sleep(800)
-      {away, before} = {player_health(zone, player), step.()}
-      Process.sleep(1_500)
+      struck.(800)
+      before = step.()
+      assert struck.(1_500) == [], "a pulse struck where the beam was"
       assert step.() >= before + 2, "the channel pulsed on"
-      assert player_health(zone, player) == away, "a pulse struck where the beam was"
     end
 
     test "Enslave: each player is put at a place of their own, with an Enslavement Unit that holds only them" do

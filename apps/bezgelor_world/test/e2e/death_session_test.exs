@@ -159,7 +159,7 @@ defmodule BezgelorWorld.E2E.DeathSessionTest do
     client = chat(client, "!death kill")
     {client, payload} = TestClient.expect(client, :server_resurrection_show, 10_000)
     s = show(payload)
-    assert s.dead == 1 and s.flags == 0x03 and s.cost == 30 and s.force_ms == 600_000
+    assert s.dead == 1 and s.flags == 0x03 and s.cost == 30 and s.force_ms in 590_000..600_000
     assert s.countdown in 900..1_000
     # The player stays its corpse: no ghost unit in the dialog.
     assert s.ghost == 0

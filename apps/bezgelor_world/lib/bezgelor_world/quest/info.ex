@@ -11,11 +11,13 @@ defmodule BezgelorWorld.Quest.Info do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.DesignedCalls
+  alias BezgelorWorld.Quest.{DesignedCalls, Relations}
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   @type objective :: %{
           optional(:quest_worlds) => [non_neg_integer()],
           optional(:zones) => [non_neg_integer()],
+          optional(:set_items) => [non_neg_integer()],
           id: non_neg_integer(),
           type: non_neg_integer(),
           data: non_neg_integer(),
@@ -149,8 +151,9 @@ defmodule BezgelorWorld.Quest.Info do
             # creatures the objective is about (when `data` doesn't name them).
             target_group: Map.get(o, :targetGroupIdRewardPane, 0),
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
-            locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
+            locations: indicators(o)
           }
+          |> WorkOrders.put_set()
           |> put_direction(o)
           |> put_designed_area()
           |> put_exit_zones()
@@ -175,6 +178,10 @@ defmodule BezgelorWorld.Quest.Info do
        }}
     end
   end
+
+  @doc "The map markers (WorldLocation2 ids) of a QuestObjective row."
+  @spec indicators(map()) :: [non_neg_integer()]
+  def indicators(row), do: for(k <- @indicator_keys, l = Map.get(row, k, 0), l != 0, do: l)
 
   # QuestObjective questDirectionId: the client's direction arrow for the objective, a QuestDirection of
   # QuestDirectionEntry rows, each a WorldLocation2 in a WorldZone (zone 0 = anywhere else). While the
@@ -454,6 +461,22 @@ defmodule BezgelorWorld.Quest.Info do
   3168), and only 4 of them also have flag 0x8.
   """
   def call_turn_in?(info), do: flag?(info, @flag_call_turn_in)
+
+  @doc """
+  A quest an NPC or object gives, handed in over the datachron (flag 0x8), that no creature receives.
+  The client's hand-in button (quest tracker, quest log, alert) needs a contact: `Quest:GetContactInfo`
+  (0x140663eb0) looks for one among the creatures with the quest in `questIdReceive` and returns nothing
+  for a quest without any, and all three then show no button. One quest is such: "Torine Battlecall"
+  (6558, #2342), "Speak to Dorian via the datachron", which no Dorian Walker receives. The server hands it
+  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`) for who still holds it: no giver of it is placed
+  any more (#3001).
+  """
+  @spec unreceived?(t()) :: boolean()
+  def unreceived?(%__MODULE__{id: id} = info) do
+    communicator_received?(info) and not call_turn_in?(info) and Relations.receivers(id) == [] and
+      Relations.givers(id) != []
+  end
+
   def cannot_abandon?(info), do: flag?(info, @flag_cannot_abandon)
   def cannot_abandon_when_achieved?(info), do: flag?(info, @flag_cannot_abandon_when_achieved)
   def contract?(info), do: flag?(info, @flag_contract)
@@ -478,7 +501,7 @@ defmodule BezgelorWorld.Quest.Info do
   (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
   and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
   Ignored). An alternative only set aside that way does not shut the quest out, which is
-  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  `BezgelorWorld.Quest.QuestLog.shut_out_by/3`'s rule for the accept as well.
   """
   @spec exclusions(t()) :: [non_neg_integer()]
   def exclusions(info),
@@ -773,6 +796,14 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   def collect_item(_), do: nil
+
+  @doc """
+  The items the objective can ask for: `collect_item/1`'s, or the six of a work order's set, of which an
+  order in the log asks for one (`BezgelorWorld.Tradeskills.WorkOrders.item/2`). [] when it counts no item.
+  """
+  @spec collect_items(objective()) :: [non_neg_integer()]
+  def collect_items(%{set_items: items}), do: items
+  def collect_items(objective), do: objective |> collect_item() |> List.wrap()
 
   @doc "The progress at which the objective is complete."
   def max_progress(objective), do: if(dynamic?(objective), do: 1000, else: objective.count)

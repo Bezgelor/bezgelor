@@ -786,6 +786,16 @@
    "derived": "The panel itself moved the player until a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, from 14:45) showed that it does not: the player uses it, sees Calidor's cinematic, and stands at the panel again with the step 'Leave the Recombination Chamber' to do. No quest gate on the entry: the pad's own light decides (issue 2747)."
   },
   {
+   "creature": 40754,
+   "quest": null,
+   "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
+   "to": {
+    "world_location": 30514
+   },
+   "provenance": "derived",
+   "derived": "Creature2 40754 'Luminai Hybridization Complex - Wilderrun - Tract 2 - RR' stands under the teleport pad in the middle of the Strange Glade, on WorldLocation2 32354, the last entry of every direction into the complex (QuestDirection 2067 of step 18042, 'Meet the Caretaker inside the Luminai Hybridization Complex'): the way in for anyone outside. The complex's exit marker (WorldZone 2184, WorldLocation2 32360) is 5 m over WorldLocation2 30514, on the same teleport pad model below (prp_floor_pod_teleport_002, both ends in the map's geometry). The unit has no activate spell and no activation prompt, so it is walked into; it is drawn lit (AP_State1_Idle) only under prerequisite 28898, step 18042 open or quest 7760 achieved or completed, and dark it moves nobody (PortalPads, 'Lit and dim'). No quest gate on the entry: the pad's own light decides (issue 3149). The way back is luminai-hybridization-complex:out in eldan_teleporters.json."
+  },
+  {
    "objective": 9621,
    "quest": 6273,
    "label": "Deadman's Landing: 'Take the teleporter from High Stakes to Deadman's Landing'",

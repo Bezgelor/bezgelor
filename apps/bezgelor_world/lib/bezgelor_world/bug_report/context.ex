@@ -39,6 +39,7 @@ defmodule BezgelorWorld.BugReport.Context do
   alias BezgelorWorld.BugReport.{Activity, Challenges, LogBuffer}
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Quest.Store, as: QuestStore
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Zone.Instance
 
   require Logger
@@ -343,7 +344,7 @@ defmodule BezgelorWorld.BugReport.Context do
       %{
         id: o.id,
         type: o.type,
-        text: objective_text(o.id),
+        text: objective_text(WorkOrders.shown_row(o, quest)),
         progress: progress,
         max: max,
         done: progress >= max

@@ -174,6 +174,27 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressTest do
       assert "character.reputation_reset" in actions
     end
 
+    test "above 32,000: an admin can set it, it is shown with a full bar, and nothing adds to it",
+         %{conn: conn} do
+      character = character()
+      {view, _} = open(conn, character, "Reputation")
+      view |> form("#reputation-search", %{"query" => "Algoroc"}) |> render_change()
+
+      change = fn mode, amount ->
+        view
+        |> form("#reputation-260 form", %{"amount" => amount})
+        |> render_submit(%{"mode" => mode})
+      end
+
+      html = change.("set", "35529")
+      assert html =~ "Reputation changed"
+      assert html =~ "35529 (32000 to 32000)"
+      assert view |> element("#reputation-260 progress") |> render() =~ ~s(value="100")
+
+      assert change.("add", "100") =~ "Refused: reputation is only gained up to 32000 (Beloved); use Set for more"
+      assert Reputations.amounts(character.id) == %{260 => 35_529.0}
+    end
+
     test "factions the client does not track are refused", %{conn: conn} do
       character = character()
       assert {:error, _} = Progress.command(character.id, {:add_reputation, 1135, 100})

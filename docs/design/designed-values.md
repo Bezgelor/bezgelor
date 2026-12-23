@@ -4564,6 +4564,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Simple objects used with an item or vehicle (4771, 6594) and combatants whose model
   has no auto attack. 11 units qualify. Where: `quest/objective_rules.ex`,
   `zone/pass_through.ex`, `zone/instance.ex` `inert_units_credit/4`. Status: designed.
+- **The Crystallized Water of Silverscale Station is a sample when jumped into** (2026-12-22, GitHub #1190). "Collect
+  Crystallized Primal Water samples around Silverscale Station" (Into the Undertow, 5887 Exile and 5888 Dominion,
+  VirtualCollect 8858 / 8859, count 25) names only the Ikthians who carry samples (TargetGroup 4196). The 24 captured
+  crystals 26215, described "Q5887 and Q5888 - Crystalized Water - Quest Objective", gave nothing. They have no activate
+  spell or prompt, and wear the model (Creature2ModelInfo 1265, display group 24862) of the Loftite Crystals 13120 that
+  5076 collects "by jumping through it"; players report that jumping into them counted in retail. Passing through one
+  counts one sample and it leaves that player's view, as a pass-through unit does (above); it counts again for them once
+  its respawn time (300 s) has passed. A search of
+  the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
+  found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
+  `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
 - **A quest collectable with nothing to press is collected by running into it** (player reports 730,
   1542, 1601): a CollectableUnit (Creature2 CreationTypeEnum 8) with no activate spell, activation
   prompt or datacube, in the reward pane of a VirtualCollect objective that holds only such units
@@ -5484,6 +5495,35 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `designed_calls.json`, `DesignedCalls.retired_quest_ids/0`, `PlayerQuests.interacted/4`), so no one is left
   with a quest they cannot finish. Where: `quest/designed_calls.ex`, `zone/player_quests.ex`. Status: reference
   (the quest off at launch); designed (the hand-in for those who hold it).
+- **Torine Battlecall (6558) is withdrawn, and who holds it can finish it** (2026-12-22, GitHub #2342, #3001). The
+  Exile quest of Wilderrun could be taken, but not finished as the client's data has it, for two reasons:
+  - *No hand-in.* The last step reads "Speak to Dorian via the datachron" (Quest2 flag 0x8), but no Creature2 row has
+    6558 in `questIdReceive`, and no CommunicatorMessages row delivers it. The client takes the contact of a datachron
+    hand-in from those rows (`Quest:GetContactInfo` 0x140663eb0, `CommunicatorLib.CallContact` 0x14043c700); the quest
+    tracker, the quest log and the alert show no button without one. Its receiver location (WorldLocation2 20961) is
+    where Dorian Walker 27455 stands at the Fallen Stone Ruins, and he offers nothing for it either.
+  - *Nothing to press.* The step's unit, the Torine Pumera Relic 29736 ("Q6173" in its description), is offered only
+    while the relic step of Pumera Tamers (6173, 6374) is open (prerequisite 10723).
+
+  **Not offered any more (our decision).** The quest lists Jabbithole's contributors left hold 83 of the 84 titled
+  Wilderrun quests, all but this one, so retail's players very likely never had it. Its giver 29929 stood only by the
+  rule for givers. A player who holds it cannot share it either (`Group.QuestShare`: a shared quest needs no giver).
+  The tool now lists the giver of a quest no creature receives as `unplaced` (`tools/designed_spawns/generate.py`); this
+  was the only one placed (4549 and 4550 were unplaced already). Nothing is lost behind it: no quest has it as a
+  prerequisite, it is in no episode, and no achievement's checklist names it (Quest Finder: Wilderrun lists 16 others).
+  Its own experience, money and reputation are no longer to be had.
+
+  **Who holds it finishes it.** Coming within 5 m of either relic does the step while it is open
+  (`ObjectiveRules.stand_in_step/1`, the rule of the Special Delivery supplies; the reach of the relic's own use). If
+  the relic step of Pumera Tamers is open too, that counts with it, as one use does. The server then hands in, once
+  Achieved, a quest with the flag that has a giver row and no receiver (`Info.unreceived?/1`,
+  `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds it
+  achieved is done with it at the next login. 6558 is the only such quest: the 209 others without a receiver have no
+  giver row either (some come from an item or a call; 6261 "Fueling Graylight's Defenses", given by communicator message
+  2883, would stick the same way). There is no choice of reward, and Dorian's closing words are not shown.
+
+  Status: reference (the missing receiver, the relic's gate), derived (that players were never offered it), designed
+  (the withdrawal, the walk to the relic, the server's hand-in); not checked in a client.
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
   it in** (every record of `designed_calls.json`; none since issue 986, which took out 8944's). The 22:31 client test of 2026-12-10 showed the
   Mention was never offered: the M.A.C. answered the click with interaction type 0x2A (Trainer, which the client
@@ -7266,6 +7306,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Monthly and yearly quests come back on the 1st and on 1 January, at 10:00 UTC** (Quest2 `questRepeatPeriodEnum` 3 and
+  4: 3 and 14 quests, 2026-12-22). The hour is that of the daily and weekly reset (NexusForever `CalculateResetTimes`,
+  which has no monthly or yearly one). That a period ends with the calendar's month and year, and not a month or a year
+  after the hand-in, is our choice. Where: `quest/quest_log.ex` `next_reset/2`.
+  Status: designed.
 - **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
   Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
   "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
@@ -7301,11 +7346,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   an alternative in the quest manager's active map (Accepted or Achieved) or in
   its completed set refuses the quest, and one in its map of inactive quests
   (Botched, Mentioned, Abandoned, Ignored) does not. Where: `quest/quest_log.ex`
-  `excluded?/2` for the accept; `quest/client_activation.ex` `may_take?/3`
+  `shut_out_by/3` for the accept; `quest/client_activation.ex` `may_take?/3`
   (through `quest/info.ex` `exclusions/1`) for the server's model of what a
   giver offers, which counted an excluded quest as offered before (issue
-  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. Status:
-  reference (the client's check).
+  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. The
+  daily work orders are held to it for a quest day only (see "Work orders").
+  Status: reference (the client's check).
 - **Quest items drop in the creature's XpMultiplier, rounded** (a Superior 2, a
   Prime 3, ordinary ranks 1), never more than the objective still needs. Basis:
   "Tougher enemies now drop additional quest items for faster quest
@@ -7677,6 +7723,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the defeat opened (`ObjectiveRules.follow_on_kill?/1`, `PlayerQuests` kill event). Basis: our reading of the two
   steps, not a client row. Where: `quest/objective_rules.ex` `@follow_on_kills`; `zone/player_quests.ex`. Test:
   `test/quest/enemy_at_the_gates_test.exs`. Status: designed, not checked in a client.
+- **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366). "Challenge and Defeat Deathbringer Kala"
+  (6175 Exile, 6373 Dominion, Wilderrun): her flag 58529 did nothing, and a player who came after her defeat waited 5
+  minutes for her. From the client's tables (derived): the flag's activate spell 68534 "Q6175 & Q6373 Custom Activate" is
+  offered while the step is open (Prerequisite 28184); Kala 28167 is neutral; her lines are Creature2ActionText 498 (372285,
+  372286 on entering combat, 372287, 372288 on her defeat). Reference: the patch notes of 20 June 2014 ("She can now be attacked at
+  any time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes
+  if she is left alone in the middle of her vignette. Her flag should reset in all cases."). Designed here: using the flag
+  makes the Kala who stands there attack the player; with none alive, one comes to her captured place and attacks, and
+  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. It answers only
+  a player whose own quest is at that step (the server checks what the client offers it by). The Kala it calls gives quest credit
+  but no experience and no loot. No pause after her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
+  (after her 5 minutes) beside a called one. What she says on killing a player (372289, 372290) and her speech after the
+  defeat are not built. Where: `scripts/deathbringer_kala.ex`. Test:
+  `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: designed, not checked in a client.
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
@@ -8325,6 +8385,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
   centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
   a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
+- **Burn Them Out's belongings stand by the camp's tents** (2026-12-22, GitHub #1157). "Burn Them Out" (7162,
+  Malgrave, world 1061) has no capture of its three units, invisible prompts named Flammable Dreg Belongings, five for
+  each step. The marker rule stood them on rings of 12 m in the open, and the "storage tents" ring (42239, objective
+  13225) hung 2.4 m over the floor. The client's map props show the camp: two Dreg tents and shanty tarps inside the
+  radius of the "dwelling tents" marker (42237, objective 13224, WorldLocation2 27310), a Dreg house and awnings
+  inside that of 27308, and piles of barrels, bags, crates and jars beside them. A correction (`CORRECTED_PLACES`)
+  stands each unit on the free floor by one of the five nearest piles of two or more to a tent, tarp, house or awning.
+  The watchtower's ring (42238, objective 13219) stays: the map's tower stands 3 m from its marker, inside the ring.
+  Which places retail used is not known. Status: derived (the camp from the client, the five nearest piles of two or
+  more by our rule), not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't**, except the six who may lead the band of "Fallen
   Stars" (9621, 9618), whom a player of the other faction can kill. The
   same creature is not placed twice within **40 units** (a creature that is
@@ -11047,6 +11117,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   15606 on the exit marker of the first hall (24925, WorldZone 1649). Designed: the pad carries anyone who steps on it, with no
   use of the console beside it (39889). Where: `eldan_teleporters.json` (`exo-lab-k58:in`, `:out`, rule designed),
   `test/teleporters_test.exs`. Not checked in a client.
+- **The pad of the Strange Glade into the Luminai Hybridization Complex** (2026-12-22, issue 3149, report 3580). With the four
+  nodes of "The Gatekeeper" (7760, Wilderrun) repaired, the pad (Creature2 40754) moved nobody, so its last step and the quests
+  inside could not be reached. It now leads to the pad inside and back. Basis (derived): the unit has no activate spell and
+  no prompt and is lit under prerequisite 28898 (the last step open, or 7760 achieved or completed); its marker WorldLocation2 32354
+  is the last entry of the complex's quest directions; the complex exits (WorldZone 2184) over WorldLocation2 30514, on the same
+  pad model. Designed: the 4 m trigger, as for the other pads, and that the way out carries anyone. Where: `objective_teleports.json`
+  (40754), `eldan_teleporters.json` (`luminai-hybridization-complex:out`), `Zone.GatekeeperPadTest`. Not checked in a client.
 - **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
   and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
   unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest
@@ -13691,6 +13768,8 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `General (2) with target 0 and a reward pane counts the uses of the pane's units (13 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090, The Price of Clean Energy 1114)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
 - `General (2) whose row names nothing to count (no reward pane; target 0, or a number that is no creature list and no unit's activate spell) counts the uses of the units labelled with it: the Creature2 rows whose description reads "CHnnn" or "Challenge nnn" and whose activate spell has a DespawnUnit effect (Spell4Effects 97), and any unit with the same name and activate spell` — seven challenges with a count as first tier (not time-tiered): Green Thumb 185, Hot Hand 467, Dig Site Security 504, Lowland Lavender Eggs 505, Capital Trash 710, Hot Feet 952 and 954. GitHub #2329: 504's target 3513 is a TargetGroup of two Pell factions and an unused Esper spell, so its lights (33146 "Dominion Bio-Mech Security - Challenge 504", 14 spawns, tiers 4 and 8) counted nothing; the other six have target 0 and were completed by reaching the indicator, which they no longer are. Retail recordings show the count: 504 starts at 0/4, 467, 505 and 710 at 1/6 and 185 at 1/4 on the first use. The DespawnUnit condition keeps out the beacons and people that start a challenge. The "Bad Vegetable" units of 185 (21186, 21188: their spell 39920 poisons) do not count. 952 and 954 share the Fire Mote 45263, the one the world data has in both halls. Not covered, as their units are not used: Larallen Lake Currents 494 (swum through) and Getting into the Flow 496 (its crystals 32188 have no spawn), which have the same target 3513 — `Challenge.labelled_creatures/1` — derived (the labels, the recordings), designed (the shared Fire Mote) (2026-12-15)
 - `Chasing Fireflies (493) counts the Fireflies (30974) the player jumps through` — a General (2) challenge with target 0, no reward pane and a first tier of 6, "Collect Fireflies near Celestial Falls", so it was completed by reaching its indicator. Its unit's label names the quest of the same place ("Q6680 - Fireflies ... (Quest Target)"), not the challenge, so the rule above does not find it. Recordings show the first swarm start it at 1/6 with 5:00 on the clock (links in `designed_challenge_durations.json`; also, uploaded before the launch, https://www.youtube.com/watch?v=WsK4_CD6v_A&t=110). Reaching the indicator no longer counts — `Challenge:@designed_units`, `Zone.Instance` (`launched_by_spout/3`) — derived (the unit), 2026-12-22, #1451
+- `The same rule (a General challenge whose row names nothing to count counts the units labelled with it) also reads a label "Cnnn" or the challenge's name, and also takes a unit whose use does not take it away, when the challenge has no flag 0x04 and either the client offers the unit for the challenge (its Creature2 prerequisiteIdAnimState reads PrerequisiteType 69 "challenge is active" of it) or the label calls it a target` — six more challenges, which were completed by standing at their indicator: Defusing the Situation 236 (Sunderstone Proximity Mine 23151, "Ch236 - Quest Target"), Veggie Delight 294 (Sallec Radish 25444 and Sallec Carrot 25445, prerequisite 22390), Speeder Beater 424 (Darkspur Speeder 29638, prerequisite 10368), Shifting Priorities 437 (Eldan Relay 29893, prerequisite 22392), Here Comes the Boom 490 (Mining Burrow 32060, prerequisite 11654) and Waterlogged 603 (Shipwrecked Victims 36879, 36888 to 36890; 31 of 36879 stand in world 2997). The flag condition keeps out the beacons of 183 and 433, which start a challenge; the bottle 31482 that begins What's on Tap? 460 has neither the prerequisite nor the word. The plagued vegetables of 294 (25447, 25448) do not count ("Gather good Veggies"). Not enforced: "without taking any damage from the blast" (236) — `Challenge.labelled_creatures/1`, `counted_unit?/2` — derived (2026-12-22)
+- `Veggie Delight (294) takes 12 vegetables` — GitHub #2240: a time-tiered challenge's row has only the times that must be left for silver (60 s) and gold (120 s), its first tier is 0, and no table or recording found gives the number. 12 is the gold count of Green Thumb (185, "Collect healthy vegetables from Clearfield Farm", tiers 4, 8, 12), the same task in Galeras; 33 good vegetables stand in the farmstead (another 11 in Vandarin Market, outside the challenge's area). Its time limit is the 5-minute default — `Challenge:@designed_goals` — designed: our choice, not known from retail (2026-12-22)
 - `Collect (5) with no reward pane counts the uses of the one challenge object (Creature2 creation type 8) whose name is the collected virtual item's (target)` — 11 Collect challenges have no pane and were counted by nothing (reports 1021, 1466, 1697, 1745: "Grim Cargo" 1047's Grimvoid Shipping Manifests; production since 12-01: 1047 activated 57 times, 0 completed; Scrap Yard 80, 50 times, 0; Roan Skulls 576, 3, 0). Six get one: 80 "Eldan Scrap" 18441 (its description names CH80), 412 "Solarsting Stalk" 65601 (Ch412), 576 "Roan Skull" 36293, 839 "Phantom Bloom" 43430 (CH839), 1027 "Incongruous Item" 53569 (c1027), 1047 "Grimvoid Shipping Manifest" 54220; only 80, 576 and 1047's units are spawned. 996 "Eldan Artifact" names many collectables and takes none; 492, 622, 660 and 817 have no such unit. The name match is the rule quest VirtualCollect objectives already use for vendor items (`ObjectiveRules.purchase_matches?/3`). A kill does not count. Switch: `config :bezgelor_world, :challenge_collect_by_name, false` — `Challenge.collect_creatures/1`, `counts?/2` — designed (the link; the tables give no source for the item) (2026-12-08)
 - `An unlocked challenge without flag 0x04 starts on its first counted kill, use, touch or cast in its area, and that event counts; one with the flag starts at its start place` — retail recordings: FlamingGnats' Dominion playthrough (October 2018, 44 episodes) shows 56 challenges starting with a count on the HUD; every one of the 45 without flag 0x04 came up with its first kill or use already counted (Record Time 315 at 1/5, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1191; Pilfering Pearls 328 at 1/6, https://www.youtube.com/watch?v=6pbJg81Xss8&t=1966; Savannah Slayer 18 at 8%; Arachnicide 252 at 2%), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 326 at 0%, https://www.youtube.com/watch?v=F2szcBQY6b4&t=583; Falkrin War Banners 309 at 0/6); the one exception, Explosive Beginnings 302 at 1/5, may be a walk-in and an egg in the same second. Menelamdir's Exile playthrough (late 2018, 50 of its episodes) agrees with no exception: all 46 starts without flag 0x04 whose first frame shows the count came up above 0, 14 of them with neither 0x04 nor 0x20 (Canimid Killer 76 at 10%, Scrap Yard 80 at 1/4, https://www.youtube.com/watch?v=sVtq91ypp1s&t=2378), and all 7 with it came up at 0 (Bull's-Eye! 621 at 0/25, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655; Breakneck Bouncing 701 at 0/8). A General challenge with no target that counts nothing (reaching its indicator is its goal) keeps its old start. — `Challenge.maybe_auto_start/4`, `start_place/1` — reference (the rule, from the recordings), designed (applying it to the challenges no recording shows) (2026-12-13)
 - `General (2) whose Spell4 target is one of a unit's activate spells also counts that unit's other activate spells, those no other unit has` — "Everything's Coming Up Radishes" (521) targets 37176 "Radish Pull - lvl 1", but the Wiggleroot Radish (33717) offers 38434 (lvl 3), 38433 (lvl 2) and 37176 in that order, picked by Gardener's Grip (38432) stacks (prerequisites 12972, 12970), so every pull after the first was another spell and counted nothing (issue #982, reports 1030, 2073). 521 is the one challenge with such alternates — `Challenge.general_casts/1` (`casts`), `counts?/2` — designed (2026-12-11)
@@ -15962,15 +16041,86 @@ repeats and rewards them. Added: the objective and reward types they need.
 - **CraftSchematic (33) advances on each craft of the schematic (or the
   variant made); LearnTradeskill (37) on learning one.** Where:
   `Tradeskills.QuestHooks`. Status: derived.
-- **A work order with objective type 31 (260 quests, one such objective each,
-  no text) is offered only when we know the item it asks for; accepting any
-  other is refused with a message.** None is known yet, so none is offered. An
-  order already in a log stays until it is abandoned. A craft of a known item
-  advances the objective once per craft, which fits only orders the client
-  counts as one. Basis: the objective's data matches no client table, so the
-  items were evidently held by the retail server; refusing is ours. Where:
-  `Tradeskills.WorkOrders`, `QuestLog.accept/3`, `Tradeskills.QuestHooks`.
-  Status: designed; GitHub issue 743 collects the missing items.
+- **Which items a work order with objective type 31 can name: the client's own
+  sets.** Type 31 means "draw a row from set `data`". 1440 QuestObjective rows
+  no quest owns (19381 to 20950, type 38, count 6, "Obtain Apprentice's Training
+  Brand to be delivered to Thayd") form 240 runs of six; each of the 240 orders
+  10146 to 10404 (60 each for the Armorer, the Weaponsmith, the Outfitter and the
+  Tailor) pairs with the run of its tradeskill, tier, group and hand-in place.
+  The server sends the drawn row's id (ServerQuestStateChange, ServerQuestInit)
+  and the client puts that row in the objective's place (WildStar64.exe
+  0x14054f290, 0x1405fbdc0), so its tracker has the row's text and its count of
+  6. Three orders share each trade, tier and place; they are matched to its three
+  runs in number order, which agrees with the group in 238 of 240 titles (10245
+  and 10255, the Outfitter's Master Genetic Armor, get rows that name Complex
+  pieces; nobody gives out either order). Where: `Tradeskills.WorkOrders`.
+  Status: derived.
+- **Such an order asks for six of the one item its drawn row names, and the
+  hand-in takes them.** The client's own row says so ("Obtain Apprentice's Training
+  Brand to be delivered to Thayd", count 6, the schematic of that one item), and
+  its tracker shows that text and count. The other five items of the set do not
+  count. Items in the bags count, as for ObtainSchematic (38) above: crafted for
+  the order or not, traded ones too; equipped and banked ones do not. Where:
+  `Tradeskills.WorkOrders.item/2` and `hand_in/2`, `Zone.PlayerQuests`. Status:
+  reference (QuestObjective 19381 to 20950).
+- **The six items must be in the bags at the hand-in.** An order that was ready and
+  has fewer (they were sold, lost, or taken by another order that asks for the same
+  item) is refused with a message that gives the count, and is open again at that
+  count, so it can be filled again. The items are taken in the turn-in's own
+  transaction, all six or the turn-in is undone. Abandoning an order takes nothing.
+  Where: `Quest.QuestLog.recount_order/3`, `Quest.ItemRewards.handle/4`. Status:
+  designed.
+- **How the row is drawn is our choice.** One of the set's rows, each as likely as
+  the others, from the quest day and the order's number: the same for every player
+  and for the whole day (10:00 UTC to 10:00 UTC), so abandoning an order and taking
+  it again does not draw anew. It is kept with the quest, so an order carried into
+  the next day keeps its row. Nothing shows how retail drew. Where:
+  `Tradeskills.WorkOrders.draw/2`, `Quest.QuestLog.add/3`. Status: designed.
+- **Only rows whose schematic somebody can learn are drawn.** A schematic comes with
+  the tradeskill's tier (TradeskillSchematic2 flag 1) or from a tradeskill
+  achievement (TradeskillAchievementReward). That holds for all 1296 rows of the
+  first five tiers: the Training schematics come with the tier, crafting a Training
+  item 1 to 5 times (the tier's number) teaches its Prototype, and crafting the
+  Prototype as often teaches its Capstone. An order needs its own tier, and the 24
+  Expert orders accept Expert or Master, so whoever may take it can get there. None
+  of the 144 Master rows qualifies: recipe items (82569 to 82640) teach them, and
+  nothing here gives those. So the 24 Master
+  orders are refused with a message: 10151, 10157, 10177, 10187, 10197 and 10207
+  (Armorer), 10225, 10235, 10245, 10255, 10265 and 10275 (Outfitter), 10289, 10302,
+  10312, 10322, 10332 and 10344 (Tailor), 10354, 10364, 10374, 10384, 10394 and
+  10404 (Weaponsmith). No creature gives them either. Where:
+  `Tradeskills.WorkOrders.learnable?/1` and `refusal/1`. Status: designed; the way
+  each schematic is learned is reference (client tables).
+- **Five rows that name one item and ask for another are not drawn.** The text the
+  tracker shows and the schematic of the row differ: 19735 (10185) shows the
+  Artisan's Training Guards and asks for the Prototype Guards, 19949 (10338) the
+  Apprentice's Capstone Runners and the Prototype Runners, 20484 (10352) the
+  Artisan's Training Chargers and the Journeyman's; 20134 and 20152 belong to the
+  Master orders 10289 and 10322. The three orders that are offered draw among their
+  other five rows. Where: `Tradeskills.WorkOrders` (`@misnamed`). Status: designed;
+  the mismatch is reference (QuestObjective).
+- **The same order can be done in one town a day.** 168 of the orders have an
+  exclusion (Quest2 `questIdExclusionPreq0-1`): 165 the same order of another town,
+  and 10308, 10368 and 10378 themselves. The exclusion holds while the other order
+  is in the log and until the reset (10:00 UTC) after its hand-in, then no more: the
+  orders are daily, and held for good the first hand-in would end them. An order of
+  an earlier day is left out of ServerQuestInit's completed quests, because the
+  client keeps each of those as Completed and makes the same check (WildStar64.exe
+  0x1405fb350, 0x140552c80). A client that stays online past the reset learns of it
+  at its next login. 10309, 10369 and 10379 name 10308, 10368 and 10378, which do
+  not name them back, so these three pairs shut each other out in one direction
+  only, as in the client. Where: `Quest.QuestLog.shut_out_by/3` and `init_packet/2`.
+  Status: designed; the columns and the client's check are reference.
+- **An order saved without a row** (taken before rows were drawn) names the first
+  row of its set from the next login on and counts what the bags hold; one that was
+  ready at the old count of 1 is open again until it has six. Where:
+  `Quest.QuestLog.new/1`, `Zone.PlayerQuests.entered/1`. Status: designed.
+- **Twenty quests with a type 31 objective are refused with a message**, because
+  no rows pair with their sets: 6216, 6217, 6218, 6383, 7236, 7237, 7238 and 7270
+  (Armorer, titanium), 6292, 6293 and 6294 (Armorer, xenocite), 7292, 7293, 7294,
+  8426, 8427 and 9224 (Tailor), 6252, 10081 and 10082 (no trade). One already in
+  a log stays until it is abandoned. Where: `Tradeskills.WorkOrders.refusal/1`,
+  `QuestLog.accept/3`. Status: designed; GitHub issue 743.
 - **Resetting talents costs Crafting Vouchers, the tier's respecCost**
   (100 to 12,800), not credits. Basis: the work order text "crafting
   vouchers are used to reset tradeskill talents"; the client takes the
@@ -16872,21 +17022,42 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   the same faction. NexusForever skips both. Where: `Quest.Info.reward_reputations/1`.
   Status: designed (the default formula is by analogy with XP; the columns
   exist in the table).
-- **Kill reputation:** killing a creature of faction C gives `+5` reputation
-  with each window faction F (tracked, not a header, under a window tab) that
-  a Faction2Relationship row says C treats as an enemy (level Reviled or
-  Hated, on C or an ancestor), unless the player's base faction is hostile to
-  F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
-  NexusForever has no sources at all. Where: `Progress.Reputation`
-  (`kill_gains/2`, config `:kill_reputation, amount:/cap:`). Status: designed,
-  to tune.
+- **Kill reputation** (2026-12-22, GitHub #2460; owner decision): a kill pays the reputation of the zone
+  it happens in and no other. The creature gives `+5` with a window faction F (tracked, not a header, under
+  a window tab) when F belongs to the place of the kill, a Faction2Relationship row says the creature's
+  faction C treats F as an enemy (level Reviled or Hated, on C or an ancestor), and the player's base
+  faction is not hostile to F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
+  NexusForever has no sources at all. Before, a kill paid every faction with such a row, wherever the
+  creature stood: a Dominion soldier paid Galeras and Whitevale in Illium. Where: `Progress.Reputation`
+  (`kill_gains/3`, config `:kill_reputation, amount:/cap:`), `Progress.KillZones`. Status: the zone rule is
+  derived (next entry); the amount and the level are designed, to tune.
+- **Which reputation belongs to which place** (2026-12-22, GitHub #2460): `priv/data/kill_reputation_zones.json`,
+  each record with its provenance and basis. Open world: the client's MapZoneNemesisRegion rows, the
+  Nemesis Regions its zone map marks (text 521760: "Need some rep? Take a peek at the Nemesis Regions on
+  the world map to find out who to eliminate!"), each with one settlement's faction; the zone's quests pay the
+  same ones. Row 18 (Auroria, but The Algoroc Accord) is left out. Containment R-12 (1282, 1285) is a part of
+  Malgrave, Redmoon Terror pays The Bloodied (patch notes, 16 November 2016), and four instances pay the zone
+  they belong to. The regions are smaller than the zones: here the whole zone pays (designed). A sub-zone pays
+  what its zone pays. The zone of a kill is the one the creature was spawned in, else the killer's. Capitals,
+  starting areas and the zones whose own reputation counts no creature as an enemy (Blighthaven, The Defile,
+  Northern Wastes, Crimson Badlands, Star-Comm Basin, Murkmire) pay nothing. The Halon Ring pays nothing for
+  now: its Deadman's Emporium counts the ring's pirates as enemies, and none is placed yet; Sulak, of the Strain,
+  is not one. The file gives each reason, and
+  `KillZonesTest` fails for a place whose creatures would pay and that has none. Status: reference for the
+  open-world zones and Redmoon Terror, derived for the other instances.
 - **Reputation levels use the client's ladder** (read from the client:
   Neutral between -2000 and 2000, then 2000 / 4000 / 8000 / 16000 / 32000 up to
   Beloved, mirrored below). NexusForever's negative half is one step off.
   Where: `Progress.Reputation.level/1`. Status: NF deviation (client rule).
-- **Reputation bounds -42000 .. 42000:** the client has no cap; Beloved's bar
-  needs a maximum. Where: `Progress.Reputation` `@max_amount`. Status:
-  designed, to tune.
+- **Reputation is gained up to 32,000** (2026-12-22, GitHub #2928): every gain, whatever its source (kills,
+  quests, spells, the GM command `add`), stops at Beloved. Basis: the client's `GetReputationLevels` gives
+  Beloved the bounds 32000 to 32000, and retail discarded what a gain put beyond it (patch notes, 1 July
+  2014). A character above it from before keeps the amount, at login and on save, and gains nothing; a loss
+  counts from the real amount. Where: `Progress.Reputation` `@gain_cap`, `apply_delta/4`. Status: reference;
+  what happens above the limit is designed.
+- **Reputation bounds -42000 .. 42000:** the least and most that is stored. Only an explicit admin setting
+  (`/c reputation set`, the portal's Set) goes above 32,000. Where: `Progress.Reputation` `@max_amount`,
+  `@min_amount`. Status: designed, to tune.
 - **Reputation with the player's own base faction and with factions the
   client does not track** (Faction2 flag bit 0, or no name) is not stored or
   sent: the client ignores those updates. Where: `Progress.Engine`. Status:

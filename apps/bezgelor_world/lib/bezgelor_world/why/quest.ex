@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Why.Quest do
   alias BezgelorWorld.Quest.{Info, LiveEventGivers, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
-  alias BezgelorWorld.Why.Prereq
+  alias BezgelorWorld.Why.{Hidden, Prereq}
 
   @accepted 1
   @achieved 2
@@ -63,7 +63,9 @@ defmodule BezgelorWorld.Why.Quest do
               prerequisite(info, snap) ++ log_full(log, info)
 
           # The server refuses, but none of the checks above found the reason: say so.
-          if found == [] and not server_meets?(log, info, snap),
+          # (A quest that names itself as its exclusion only has to wait for its reset.)
+          if found == [] and info.id not in QuestLog.shut_out_by(log, info) and
+               not server_meets?(log, info, snap),
             do: [%{kind: :unknown, tag: nil, text: "a condition we don't fully understand yet"}],
             else: found
         else
@@ -121,9 +123,26 @@ defmodule BezgelorWorld.Why.Quest do
   end
 
   defp work_order(info) do
-    if WorkOrders.offered?(info),
-      do: [],
-      else: [reason(nil, "this work order is not offered yet: we do not know which item it asks for")]
+    case WorkOrders.refusal(info) do
+      nil ->
+        []
+
+      :work_order_unlearnable ->
+        [
+          reason(
+            nil,
+            "this work order is not offered yet: nobody can learn to craft the items it asks for"
+          )
+        ]
+
+      _ ->
+        [
+          reason(
+            nil,
+            "this work order is not offered yet: we do not know which items it asks for"
+          )
+        ]
+    end
   end
 
   defp identity(info, character) do
@@ -185,13 +204,20 @@ defmodule BezgelorWorld.Why.Quest do
   end
 
   defp exclusions(log, info) do
-    for key <- ~w(questIdExclusionPreq0 questIdExclusionPreq1 questIdExclusionPreq2)a,
-        other = Info.field(info, key),
-        other != 0,
-        QuestLog.quest_state(log, other) in [@accepted, @achieved, @completed] do
-      reason(nil, "you took #{quote_title(other)} instead, and the two exclude each other")
+    for other <- QuestLog.shut_out_by(log, info), other != info.id do
+      reason(nil, excluded_by(other, QuestLog.quest_state(log, other), WorkOrders.order?(info)))
     end
   end
+
+  # A work order excludes the same order of another town, under the same title and for the day only.
+  defp excluded_by(_other, @completed, true),
+    do:
+      "you did this order in another town today; you can take it again after the daily reset (10:00 UTC)"
+
+  defp excluded_by(_other, _state, true), do: "you have this order from another town already"
+
+  defp excluded_by(other, _state, false),
+    do: "you took #{quote_title(other)} instead, and the two exclude each other"
 
   defp prerequisite(info, snap) do
     case Info.field(info, :prerequisiteId) do
@@ -266,7 +292,8 @@ defmodule BezgelorWorld.Why.Quest do
       if progress >= max or Info.optional?(o) or Info.undriven?(o) do
         []
       else
-        text = Context.objective_text(o.id) || "Objective #{i + 1}"
+        text = Context.objective_text(WorkOrders.shown_row(o, quest))
+        text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
         text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
         [text <> emote_hint(o, text)]
       end

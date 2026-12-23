@@ -55,6 +55,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
     ZoneAbilities
   }
 
+  alias BezgelorWorld.Tradeskills.WorkOrders
+  alias BezgelorWorld.Why.Hidden
+
   @key :tp_offered
   @list_max 8
   @offer_ttl_ms 300_000
@@ -569,8 +572,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
         Enum.find_value(ordered, fn {o, _i} ->
           case objective_place(o, me, opts) do
-            {:ok, location, label} -> {location, "To #{label} for #{title}: #{objective_text(o)}"}
-            :none -> nil
+            {:ok, location, label} ->
+              {location, "To #{label} for #{title}: #{objective_text(o, quest)}"}
+
+            :none ->
+              nil
           end
         end) || if(open == [], do: hand_in(info, title, me))
       end
@@ -586,10 +592,10 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
-  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place", and
-  # `$(vitem=144)` becomes the quest item's name.
-  defp objective_text(o) do
-    case Context.objective_text(o.id) do
+  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place",
+  # `$(vitem=144)` becomes the quest item's name, and the names `Why.Hidden.plain/1` knows are filled in.
+  defp objective_text(o, quest) do
+    case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
         "the next step"
 
@@ -600,9 +606,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
             virtual_item_name(String.to_integer(id))
           end)
         )
+        |> Hidden.plain()
         |> String.replace(~r/<[^>]*>/, "")
-        |> String.replace(~r/\s+/, " ")
-        |> String.trim()
     end
   end
 

@@ -1924,9 +1924,20 @@
   },
   "31": {
    "name": "Unknown31",
-   "meaning": "Unknown; texts empty, count mostly 1. Work-order (tradeskill) quests hold most of them.",
-   "status": "unknown",
-   "hypotheses": [],
+   "meaning": "Draw one QuestObjective row from set `data`: the client puts the row the server names in the objective's place, with its text and count. The sets of 240 work orders are six ObtainSchematic (38) rows each.",
+   "status": "probable",
+   "hypotheses": [
+    {
+     "statement": "each of the orders 10146 to 10404 draws from the run of six consecutive ObtainSchematic rows with its tradeskill, tier, group and hand-in place",
+     "confidence": "high",
+     "evidence": [
+      "240 orders and 240 runs of six unowned rows (19381 to 20950); 80 combinations of tradeskill, tier and place, three orders and three runs in each; the group in the order's title is the group in the rows' names in 238 of 240"
+     ],
+     "counter_evidence": [
+      "10245 and 10255 (Master Genetic Armor) pair with rows that name Complex pieces"
+     ]
+    }
+   ],
    "evidence": [
     {
      "kind": "nf",
@@ -1934,22 +1945,26 @@
      "note": "'ObjectiveText are all empty'"
     },
     {
-     "kind": "data-correlation",
-     "source": "QuestObjective.tbl (quest_objectives.json), 260 rows of this type",
-     "note": "260 rows, none with a TargetGroup; data values overlap many tables"
+     "kind": "client-decompile",
+     "source": "WildStar64.exe 1.7.8.16042, 0x14054f290 and 0x1405fbdc0",
+     "note": "a quest keeps the index of its type 31 objective (quest+0x98); ServerQuestStateChange and ServerQuestInit carry a QuestObjectiveId, and when it is not 0 that row replaces the objective"
     },
     {
-     "kind": "observation",
-     "source": "apps/bezgelor_world/lib/bezgelor_world/tradeskills/quest_hooks.ex",
-     "note": "documented as not driven (#163)"
+     "kind": "data-correlation",
+     "source": "QuestObjective.tbl (quest_objectives.json), 260 rows of this type",
+     "note": "260 rows, none with a TargetGroup; 240 pair with a set, 20 (sets 0, 38, 39, 41, 126 to 128, 178, 179, 278, 281 to 284, 286, 287, 356) with none"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Tradeskills.WorkOrders",
+    "BezgelorWorld.Tradeskills.QuestHooks"
+   ],
    "tests": [
+    "apps/bezgelor_world/test/tradeskills/work_order_sets_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Issue #163: correlate data with the work-order quests' tradeskill and tier."
+   "next_experiment": "Take a work order with a real client: does the tracker show the drawn row's text and count to 6?"
   },
   "32": {
    "name": "VirtualCollect",

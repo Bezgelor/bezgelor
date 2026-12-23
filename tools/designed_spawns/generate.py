@@ -20,7 +20,7 @@ where the quest says they are, from the client's own tables:
     objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
-    too, else the first objective's marker;
+    too, else the first objective's marker; none for a quest no Creature2 row receives;
   * a receiver captured or placed only out of view (more than 200 m, or in another world)
     of its quest's receiver location: a second spawn there (report 35's question);
   * a quest whose completion QuestDirection is one of its objectives' and has the receiver
@@ -282,6 +282,21 @@ CORRECTED_PLACES = {
     (1061, 64870, 9618): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
     (1061, 63555, 9618): ((4331.522, -930.287, -4267.64), MARKER_FACING, 0.4749),
     (1061, 64847, 9618): ((4355.912, -946.79, -4493.479), MARKER_FACING, 2.5397),
+    # "Burn Them Out" (7162, Malgrave, world 1061, GitHub #1157): the belongings to burn (42237, 42239: an invisible unit
+    # with a prompt) stood on rings of 12 m round the markers of objectives 13224 "dwelling tents" and 13225 "storage
+    # tents", in the open; the storage ring hung 2.4 m over the floor. The client's map has the camp there: two Dreg
+    # tents and shanty tarps inside the first marker's radius (48 m), a Dreg house and awnings inside the second's (44 m),
+    # and piles of barrels, bags, crates and jars beside them. Each unit stands on the free floor by one of the five
+    # nearest piles of two props or more to a tent, house or awning. Which five retail used is not known. The
+    # watchtower's ring (42238, objective 13219) is left alone: the map's tower stands 3 m from its marker, inside it.
+    (1061, 42237, 7162): ([(435.53, -970.38, 4031.85), (424.81, -970.38, 4024.14), (407.57, -970.38, 4014.12),
+                           (476.55, -965.25, 4029.44), (410.51, -970.16, 4037.67)],
+                          "by the five nearest piles of two or more belongings to the Dreg tents and tarps of the "
+                          "client's map (the marker's ring stood in the open)"),
+    (1061, 42239, 7162): ([(493.04, -974.25, 4201.06), (540.59, -974.25, 4213.64), (527.38, -974.25, 4220.07),
+                           (533.81, -974.25, 4225.77), (520.94, -974.25, 4208.63)],
+                          "by the five nearest piles of two or more belongings to the Dreg house and awnings of the "
+                          "client's map (the marker's ring hung 2.4 m over the floor)"),
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
     # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
@@ -2008,6 +2023,13 @@ def main():
             if qgiv and none_spawned(qgiv):
                 for cid in qgiv:
                     if cid in designed_ids:
+                        continue
+                    if not receivers.get(qid):
+                        # Nobody to hand it in to, in person or over the datachron: the client offers the call only for
+                        # a quest some Creature2 row receives (Quest:GetContactInfo, 0x140663eb0). Torine Battlecall
+                        # 6558 is the one such quest a rule below would offer; retail's players very likely never
+                        # had it.
+                        mark_unplaced(cid, 'giver', qid, 'no Creature2 row receives the quest, so nobody can take the hand-in')
                         continue
                     preq = quests.get(q.get('preq_quest0') or 0)
                     plocs = receiver_locations(preq) if preq else []

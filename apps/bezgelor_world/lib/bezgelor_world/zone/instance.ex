@@ -9554,6 +9554,16 @@ defmodule BezgelorWorld.Zone.Instance do
           {:arity, 2} -> fun.(info, entity)
         end
 
+      old_quests = get_in(state.player_info, [guid, :quests])
+
+      # A quest just Achieved that the client cannot hand in.
+      {info, handed} =
+        if info[:quests] == old_quests,
+          do: {info, []},
+          else: PlayerQuests.hand_in_unreceived(info)
+
+      outbound = outbound ++ handed
+
       # Designed calls: the zone, the level or a quest changed.
       {info, designed} = PlayerQuests.designed_calls(info)
       outbound = outbound ++ designed
@@ -9561,7 +9571,6 @@ defmodule BezgelorWorld.Zone.Instance do
       # Server-started calls of the zone the player is in, when a quest's state changed
       # (`PlayerQuests.quest_changed/3`): a call whose prerequisites a state change just met rings now,
       # not at the next zone entry. A ring does not change the log, so it does not touch `chain_seen`.
-      old_quests = get_in(state.player_info, [guid, :quests])
       {info, zone_calls} = PlayerQuests.quest_changed(info, old_quests)
       outbound = outbound ++ zone_calls
 
@@ -10746,7 +10755,7 @@ defmodule BezgelorWorld.Zone.Instance do
       ObjectiveRules.scenery_object?(creature_id) or
         ObjectiveRules.touch_collectable?(creature_id) or
         ObjectiveRules.gathered_unit?(creature_id) or
-        ObjectiveRules.tower_loftite_crystal?(creature_id) or
+        ObjectiveRules.jump_crystal?(creature_id) or
           ObjectiveRules.stand_in_pickup?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)
 

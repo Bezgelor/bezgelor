@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Why.Objective do
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, ZoneAbilities}
   alias BezgelorWorld.TeleportShortcuts
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
 
   @accepted 1
@@ -197,7 +198,7 @@ defmodule BezgelorWorld.Why.Objective do
     max = Info.max_progress(o)
     done? = progress >= max or quest.state == @achieved
     ids = creatures(o, opts)
-    {counts, unknown?} = counts_text(o, ids)
+    {counts, unknown?} = counts(o, quest, ids)
     units = units(ids, snap, opts)
 
     {waiting, blocked?} =
@@ -210,7 +211,7 @@ defmodule BezgelorWorld.Why.Objective do
 
     %{
       index: i,
-      text: text(o) || "Step #{i + 1}",
+      text: text(o, quest) || "Step #{i + 1}",
       progress: progress,
       max: max,
       done: done?,
@@ -233,7 +234,7 @@ defmodule BezgelorWorld.Why.Objective do
       not Info.optional?(o) and Enum.at(quest.objectives, j, 0) < Info.max_progress(o)
     end)
     |> case do
-      {o, j} -> "It starts after step #{j + 1}: #{text(o) || "the step before it"}."
+      {o, j} -> "It starts after step #{j + 1}: #{text(o, quest) || "the step before it"}."
       nil -> "It starts after an earlier step."
     end
   end
@@ -279,6 +280,14 @@ defmodule BezgelorWorld.Why.Objective do
   end
 
   # -- what it counts --------------------------------------------------------------------------
+
+  # A work order counts the item it names (`Tradeskills.WorkOrders`).
+  defp counts(%{set_items: _} = o, quest, _ids) do
+    name = Item.name(WorkOrders.item(o, quest)) || "the item it names"
+    {"It counts #{name} in your bags. The hand-in takes #{o.count}.", false}
+  end
+
+  defp counts(o, _quest, ids), do: counts_text(o, ids)
 
   # Vital Harvest's farmers have no activation prompt. The tracker supplies the toss.
   defp counts_text(%{id: 9447} = o, _ids) do
@@ -621,8 +630,8 @@ defmodule BezgelorWorld.Why.Objective do
 
   # -- names and text ----------------------------------------------------------------------------
 
-  defp text(o) do
-    case Context.objective_text(o.id) do
+  defp text(o, quest) do
+    case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
         nil
 

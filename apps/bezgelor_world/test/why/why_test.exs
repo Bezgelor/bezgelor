@@ -132,6 +132,30 @@ defmodule BezgelorWorld.WhyTest do
       assert texts(reasons) == ["you have already finished it"]
     end
 
+    test "a work order done in another town today says so; one of an earlier day is no reason" do
+      # Capstone Crafts of Thermock Hold (10368, which names itself) and of Thayd (10369)
+      reasons = fn id, reset ->
+        done = QuestLog.new([%{id: 10_368, state: 3, flags: 0, objectives: [], reset: reset}])
+        # An Apprentice Weaponsmith
+        {:ok, reasons} =
+          Quest.blockers(id, snap(%{log: done, unit: %{tradeskills: %{1 => 2}}}))
+
+        texts(reasons)
+      end
+
+      now = BezgelorCore.WallClock.now()
+      today = DateTime.add(now, 1, :hour)
+      earlier = DateTime.add(now, -1, :hour)
+
+      assert [other_town] = reasons.(10_369, today)
+      assert other_town =~ "you did this order in another town today"
+      assert reasons.(10_369, earlier) == []
+
+      assert [wait] = reasons.(10_368, today)
+      assert wait =~ "you can do it again later"
+      assert reasons.(10_368, earlier) == []
+    end
+
     test "an open quest has no reasons" do
       {id, _, _} = open_quest()
       assert {:ok, []} = Quest.blockers(id, snap())
@@ -178,6 +202,16 @@ defmodule BezgelorWorld.WhyTest do
       {:ok, {:objectives, todo}} = Quest.hand_in(id, snap(%{log: log([{id, 1, 0}])}))
       assert todo != []
       assert Enum.all?(todo, &is_binary/1)
+    end
+
+    test "a step's text names the item of a schematic, without the client's markup" do
+      # Weaponsmith Training (10348); 20277 is "Obtain $m(schematic=5619) to be delivered to Thayd"
+      order = %{id: 10_348, state: 1, flags: 0, objectives: [2], reset: nil, drawn: 20_277}
+
+      assert {:ok, {:objectives, todo}} =
+               Quest.hand_in(10_348, snap(%{log: QuestLog.new([order])}))
+
+      assert todo == ["Obtain Apprentice's Training Chargers to be delivered to Thayd (2 of 6)"]
     end
 
     test "a finished quest is ready, or its receiver is far", %{id: id} do

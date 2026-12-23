@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Progress do
   ## Events
 
       {:kill, creature_id, creature_faction}
+      {:kill, creature_id, creature_faction, {world_id, world_zone_id}}  the kill and its place, whose reputation it pays (Progress.KillZones)
       {:quest_complete, quest_id}
       {:level, level}
       {:zone_entered, [world_zone_id | parents], world_id}
