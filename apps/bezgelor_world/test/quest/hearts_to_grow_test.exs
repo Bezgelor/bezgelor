@@ -26,9 +26,14 @@ defmodule BezgelorWorld.Quest.HeartsToGrowTest do
   @vessel_step 10_547
   @lake_step 10_548
   @mother_step 10_549
+  @fester 30_269
   @totem 30_742
+  @vessel 30_493
   @mother 30_246
-  # creature_spawns.json, world 22: a Stormseeker Totem (spawn 1359) and the Elder Brood-Mother (734).
+  # creature_spawns.json, world 22: a Darkwood Fester (spawn 855), a Stormseeker Totem (1359), a Primal Water
+  # Vessel (1169) and the Elder Brood-Mother (734).
+  @fester_at {-2918.048, -818.4737, -3645.515}
+  @vessel_at {-2922.713, -817.6371, -3601.507}
   @totem_at {-2828.677, -814.2968, -3617.336}
   @mother_at {-2831.577, -815.492, -3533.687}
   # CastResult SpellPreRequisites.
@@ -104,6 +109,43 @@ defmodule BezgelorWorld.Quest.HeartsToGrowTest do
       {:ok, spell4_id, r} = PacketReader.read_bits(r, 18)
       {:ok, result, _} = PacketReader.read_bits(r, 9)
       {cast_id, spell4_id, result}
+    end
+  end
+
+  describe "at the Darkwood Festers" do
+    setup do: setup_zone([0, 0, 0, 0, 0])
+
+    test "a kick counts a Fester, which stays, and the ball flies at it", %{id: id, zone: zone} do
+      {x, y, z} = @fester_at
+      guid = enter(zone, connection(), id: id, position: {x + 12.0, y, z}, character: [level: 9])
+      # Festers walk about: whichever is nearest.
+      festers = for f <- creatures_of(zone, @fester, @fester_at, 32.0), do: f.entity.guid
+      assert festers != []
+      collect_packets(200)
+
+      kick(zone, guid)
+      assert objectives(id) == [1, 0, 0, 0, 0]
+      packets = collect_packets(500)
+      assert [{^guid, fester}] = balls(packets)
+      assert fester in festers
+      refute Enum.any?(packets, &destroyed?(&1, fester))
+    end
+  end
+
+  describe "at the Primal Water Vessel" do
+    setup do: setup_zone([1, 1, 0, 0, 0])
+
+    test "a kick counts the vessel, which stays, and the ball flies at it", %{id: id, zone: zone} do
+      {x, y, z} = @vessel_at
+      guid = enter(zone, connection(), id: id, position: {x + 12.0, y, z}, character: [level: 9])
+      vessel = unit(zone, @vessel, @vessel_at)
+      collect_packets(200)
+
+      kick(zone, guid)
+      assert objectives(id) == [1, 1, 1, 0, 0]
+      packets = collect_packets(500)
+      refute Enum.any?(packets, &destroyed?(&1, vessel))
+      assert balls(packets) == [{guid, vessel}]
     end
   end
 
