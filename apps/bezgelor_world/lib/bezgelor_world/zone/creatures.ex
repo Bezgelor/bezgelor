@@ -54,7 +54,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # no index, in_range/5 scans every creature. Kept by put/2 and the two deletes.
   #
   # `active` is the set of fighters (combat or evade) and `autonomous` the creatures that can act with no player
-  # near (`autonomous?/1`); the culled tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
+  # near (`autonomous?/1`); the tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
   #
   # `by_creature` is the units of each creature, creature_id => %{guid => true} (`units_by_creature/1`), kept by
@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # The aggro reach of a creature that is not fighting yet: `CreatureCombat` notices a player at 15 m at most, and
   # the prefilter adds the player's hit radius and 2 m (`aggro_candidates/4`).
   @aggro_reach 15.0 + 2.0
-  # Metres added to that reach by the spatial prefilter of the culled tick, over the grid's cells.
+  # Metres added to that reach by the spatial prefilter of the tick, over the grid's cells.
   @aggro_margin 4.0
   @grid_max_cells 1024
   # The most cells one creature is filed in; a leg or path whose box covers more is filed as :mobile. A pet's
@@ -2124,31 +2124,26 @@ defmodule BezgelorWorld.Zone.Creatures do
   players as CreatureCombat sees them. Returns the creatures' casts for the
   zone to run, as `{creature_guid, request}`.
 
-  The creatures that are looked at are chosen by `tick_mode/0` (config `:creature_tick_cull`):
+  Only the creatures that can do something this tick are looked at, found through the indexes (`active`,
+  `autonomous`) and the grid (the creatures near a player). Every other creature would do nothing, so it is not
+  visited; zone/creature_tick_modes_test.exs holds the tick against one that visits them all.
 
-    * `:relevant` (the default): only the creatures that can do something this tick, found through the
-      indexes (`active`, `autonomous`) and the grid (the creatures near a player). Every other creature would
-      do nothing, so it is not visited.
-    * `:walk`: every creature, as before 1.2.1. It is the reference the equality tests compare against.
-
-  `opts` may set `mode:` (overrides the config), `idle:`, `activity_range:` and, for the tests only, `seed:`
+  `opts` may set `idle:`, `activity_range:` and, for the tests only, `seed:`
   (each creature's turn on the tick's clock and its own random stream) and `near_margin:` (metres added to the
   aggro reach of the spatial prefilter; the default is safe, a smaller value is a deliberate mutation).
   """
   @spec tick(t(), map(), integer(), keyword()) :: {t(), [{non_neg_integer(), map()}]}
   def tick(%__MODULE__{} = cs, players, now, opts \\ []) do
     cs = ensure_indexes(cs)
-    ctx = tick_ctx(players, opts)
+    ctx = with_near(cs, tick_ctx(players, opts))
 
-    if Keyword.get(opts, :mode, tick_mode()) == :relevant and indexed?(cs),
-      do: tick_relevant(cs, ctx, now),
-      else: tick_walk(cs, ctx, now)
-  end
-
-  @doc false
-  # The tick's mode from the config (`CREATURE_TICK_CULL`, read in config/runtime.exs).
-  def tick_mode do
-    if Application.get_env(:bezgelor_world, :creature_tick_cull, false), do: :relevant, else: :walk
+    # Creatures are ticked in ascending guid order (`candidates/2`): a creature's turn can read another's current
+    # state (a sparring partner's position and readiness), so the order must not depend on which are visited.
+    cs
+    |> candidates(ctx)
+    |> Enum.reduce({cs, []}, fn {guid, creature_state}, acc ->
+      tick_one(acc, guid, creature_state, ctx, now)
+    end)
   end
 
   defp tick_ctx(players, opts) do
@@ -2159,7 +2154,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       idle?: Keyword.get(opts, :idle, true),
       seed?: Keyword.get(opts, :seed, false),
       near_margin: Keyword.get(opts, :near_margin, @aggro_margin),
-      near: nil,
+      near: %{},
       players?: players?,
       players: players,
       range: range,
@@ -2167,51 +2162,22 @@ defmodule BezgelorWorld.Zone.Creatures do
     }
   end
 
-  # The original: every creature, in map order.
-  # Creatures are ticked in ascending guid order in both modes: a creature's turn can read another's current state
-  # (a sparring partner's position and readiness), so the order must not depend on which creatures are visited.
-  defp tick_walk(cs, ctx, now) do
-    cs.creatures
-    |> Enum.sort()
-    |> Enum.reduce({cs, []}, fn {guid, creature_state}, acc ->
-      tick_one(acc, guid, creature_state, ctx, now)
-    end)
-  end
-
-  # Only the creatures `candidates/2` names. Each still goes through tick_one/5, which decides as the walk does.
-  defp tick_relevant(cs, ctx, now) do
-    ctx = with_near(cs, ctx)
-
-    cs
-    |> candidates(ctx)
-    |> Enum.reduce({cs, []}, fn {guid, creature_state}, acc ->
-      tick_one(acc, guid, creature_state, ctx, now)
-    end)
-  end
-
-  # Both indexes and the grid are there (`ensure_indexes/1` makes them on the first tick of a zone).
-  defp indexed?(%__MODULE__{grid: grid, active: active, autonomous: autonomous})
-       when is_map(grid) and is_map(active) and is_map(autonomous),
-       do: true
-
-  defp indexed?(_cs), do: false
-
-  # A zone whose struct predates the indexes (hot-loaded state, a struct built by hand) gets them rebuilt from its
-  # creatures on its first tick, so a tick never reads a missing field.
+  # A zone whose struct has no grid or predates the indexes (hot-loaded state, a struct built by hand) gets them
+  # rebuilt from its creatures on its first tick, so a tick never reads a missing field.
   defp ensure_indexes(%__MODULE__{} = cs) do
     cs =
       if Map.has_key?(cs, :active) and Map.has_key?(cs, :autonomous),
         do: cs,
         else: Map.merge(cs, %{active: nil, autonomous: nil})
 
-    if cs.grid != nil and not (is_map(cs.active) and is_map(cs.autonomous)),
-      do: reindex(cs),
-      else: cs
+    if is_map(cs.grid) and is_map(cs.active) and is_map(cs.autonomous),
+      do: cs,
+      else: reindex(%{cs | grid: %{}})
   end
 
   # The `{guid, state}` pairs `tick_one/5` could act on: the fighters, the autonomous creatures (patrol, wander,
   # scripted, sparring, hazards, ambient emotes) and the creatures within aggro reach of a player (`ctx.near`).
-  # With no player, only the fighters.
+  # With no player only the fighters among them do anything.
   defp candidates(cs, ctx) do
     ctx.near
     |> Map.merge(cs.active)
@@ -2233,7 +2199,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     %{ctx | near: near}
   end
 
-  defp with_near(_cs, ctx), do: %{ctx | near: %{}}
+  defp with_near(_cs, ctx), do: ctx
 
   # The creatures filed in a grid cell within the aggro reach of a player. `CreatureCombat` notices a player at
   # most 15 m from the creature, plus the player's hit radius and 2 m (`aggro_candidates/4`); the grid's cells
@@ -2253,7 +2219,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # One creature's turn in a tick, `{cs, casts}` in and out (the body of the original walk).
+  # One creature's turn in a tick, `{cs, casts}` in and out.
   defp tick_one({cs, casts}, guid, creature_state, ctx, now) do
     %{idle?: idle?, players?: players?, players: players, range: range, cells: cells} = ctx
 
@@ -2407,9 +2373,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp quiet_idle?(_c, _scan?, _now), do: false
 
-  # Whether a creature looks at the players this tick: all do, unless the tick knows who is within reach of one
-  # (`with_near/2`); a scripted unit's `aggro_range` may be wider, so it always does.
-  defp scan?(%{near: nil}, _guid, _c), do: true
+  # Whether a creature looks at the players this tick: those within reach of one do (`with_near/2`); a scripted
+  # unit's `aggro_range` may be wider, so it always does.
   defp scan?(%{near: near}, guid, c), do: Map.has_key?(near, guid) or Map.has_key?(c, :script_flags)
 
   defp idle_ai_tick(cs, %{ai: ai} = creature_state, players, now, scan?) do

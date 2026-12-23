@@ -1422,11 +1422,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp off(%{to: to}, destination), do: distance(to, destination)
 
   # What a chase leg may follow the ground by (Zone.ChaseTerrain): the world and where the target
-  # is. Nil, the straight line, with the switch off, for a flyer, or for a target with no world.
+  # is. Nil, the straight line, for a flyer or a target with no world.
   defp over(%{position: at} = target, profile) do
     world_id = Map.get(target, :world_id)
 
-    if ChaseTerrain.on?() and not profile.flyer? and is_integer(world_id), do: {world_id, at}
+    if not profile.flyer? and is_integer(world_id), do: {world_id, at}
   end
 
   # A leg is planned at the pace it was planned at. When the pace changes (a Snare landed or ran out),

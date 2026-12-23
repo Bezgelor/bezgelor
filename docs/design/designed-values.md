@@ -2360,10 +2360,8 @@ Within each area the most gameplay-relevant entries come first.
   cast as a timed ability it hit from across the room.) Where:
   `Script.EncounterSpec.engage_range/1`, script flag `engage_range`. Status:
   designed.
-- **A chase leg follows rising ground** (`config :bezgelor_world, :creature_chase_terrain`, env
-  `CREATURE_CHASE_TERRAIN=on|off`, default off). A straight leg runs inside a hill; with the switch on, the line is
-  sampled about every 3 m (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a
-  path of at most 11 points. It stays straight unless the creature is within 1.5 m of the terrain and its target is
+- **A chase leg follows rising ground.** A straight leg runs inside a hill, so the line is sampled about every 3 m
+  (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a path of at most 11 points. It stays straight unless the creature is within 1.5 m of the terrain and its target is
   from 1.5 m under it to 3 m over it (caves, bridges, buildings), where the ground rises more than 10 m over the
   line, for flyers, for tethered creatures, and on maps with no terrain file. A point is never lowered. Evade,
   wander and patrol legs are not changed. Basis: the terrain heights are the client's; the tolerances are chosen.
