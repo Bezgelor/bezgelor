@@ -56,6 +56,10 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   # (0x1407799e0 and 0x140779980 test the type before the row's duration).
   @memory 5
 
+  # Prerequisite type UnderSpell and comparison NotEqual.
+  @under_spell 15
+  @not_equal 2
+
   # Designed: how long past the row's time limit the server waits for the client's own
   # failure answer before it ends the cast itself (latency, a stalled frame).
   @time_limit_grace_ms 2_000
@@ -300,7 +304,8 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   action, the second spell's cast plays what the unit does (the Bramble Trap's
   break: window 33673, break 56669, a 4 s cast whose property-modifier effect
   is the animation the client plays; bez-nek). Its own Activate effect credits
-  nothing new - the unit is already used, once per player.
+  nothing new - the unit is already used, once per player. The other way to use a unit after a
+  failed interaction (`failure_aura/2`) is none: nobody calibrates a turret by hand after a yes.
   """
   @spec follow_up_spell(Creatures.t(), non_neg_integer()) :: non_neg_integer() | nil
   def follow_up_spell(zone_creatures, unit_id) do
@@ -313,9 +318,56 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
             id > 0,
             do: id
 
-      ids
-      |> Enum.reject(&csi_spell?/1)
-      |> Enum.find(&normal_cast?/1)
+      if Enum.any?(ids, &failure_aura(creature, &1)),
+        do: nil,
+        else: ids |> Enum.reject(&csi_spell?/1) |> Enum.find(&normal_cast?/1)
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The spell a player comes under when the interaction `spell4_id` of `creature` (a Creature2 row)
+  fails, or nil.
+
+  24 Creature2 rows offer another way after a failure: the slot of their interaction asks that the
+  player is not under a spell (a prerequisite of type 15, NotEqual), and the next slot is a plain
+  cast or an easier interaction. The GL-04 Auto Turrets of "Running Dry" (30752, 35583): 34481, the
+  minigame, unless under 35836 "manual calibration" (10 s, "You can manually calibrate the
+  turret."), else 35838 "calibrating", a 10 s cast. No row of the client's tables casts one of these
+  spells. That a failure does is read from their names ("Terminal 1 Security Bypass Failed" 41894,
+  "Interact Fail Fluff" 43569, "Activate Fail Attack" 48755, "zapped" 36357) and from the names of
+  the slots they open ("Failure_Secondary Activate Spell" 58838).
+  """
+  @spec failure_aura(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def failure_aura(creature, spell4_id) do
+    slot =
+      Enum.find(0..2, &(Map.get(creature, String.to_atom("spell4IdActivate0#{&1}")) == spell4_id))
+
+    with true <- slot != nil and csi_spell?(spell4_id),
+         true <- (Map.get(creature, String.to_atom("spell4IdActivate0#{slot + 1}")) || 0) > 0,
+         id when is_integer(id) and id > 0 <-
+           Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{slot}")),
+         {:ok, prerequisite} <- Store.get(:prerequisites, id) do
+      Enum.find_value(0..2, fn i ->
+        type = Map.get(prerequisite, String.to_atom("prerequisiteTypeId#{i}"))
+        comparison = Map.get(prerequisite, String.to_atom("prerequisiteComparisonId#{i}"))
+        aura = Map.get(prerequisite, String.to_atom("value#{i}")) || 0
+        if type == @under_spell and comparison == @not_equal and aura > 0, do: aura
+      end)
+    else
+      _ -> nil
+    end
+  end
+
+  @doc "`failure_aura/2` for a unit of the zone."
+  @spec unit_failure_aura(Creatures.t(), non_neg_integer(), non_neg_integer()) ::
+          non_neg_integer() | nil
+  def unit_failure_aura(zone_creatures, unit_id, spell4_id) do
+    with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
+           zone_creatures.creatures[unit_id],
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      failure_aura(creature, spell4_id)
     else
       _ -> nil
     end

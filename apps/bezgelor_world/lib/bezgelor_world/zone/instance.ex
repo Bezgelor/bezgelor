@@ -3333,7 +3333,9 @@ defmodule BezgelorWorld.Zone.Instance do
     state =
       case failed do
         {target, spell4_id} when is_integer(target) ->
-          ScriptHooks.interaction_failed(state, guid, target, spell4_id, &script_effect/2)
+          state
+          |> ScriptHooks.interaction_failed(guid, target, spell4_id, &script_effect/2)
+          |> offer_other_way(guid, target, spell4_id)
 
         _ ->
           state
@@ -3388,6 +3390,19 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:path_mission, guid, request}, state),
     do: {:noreply, PathHooks.client(state, guid, request, &script_effect/2)}
+
+  # A failed interaction of a unit that can be used another way after it: the player comes under the spell
+  # that opens that way (`ClientSideInteractions.failure_aura/2`).
+  defp offer_other_way(state, guid, unit_id, spell4_id) do
+    case ClientSideInteractions.unit_failure_aura(state.zone_creatures, unit_id, spell4_id) do
+      nil ->
+        state
+
+      aura ->
+        request = %{spell4_id: aura, target_id: guid, user_initiated: false}
+        update_caster(state, guid, &Caster.cast(&1, request, &2, now()))
+    end
+  end
 
   # The unit's follow-up spell after a yes to its window, or nil.
   defp follow_up_spell_for(unit_id, state) when is_integer(unit_id) do
