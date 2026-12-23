@@ -96,13 +96,14 @@ defmodule BezgelorWorld.Quest.ArcterraChallengeUnitsTest do
 
       for row <- rows do
         assert row["basis"] =~ ~r|https://www\.youtube\.com/watch\?v=[\w-]{11}&t=\d+|
-        # A place where the recording shows this unit's name plate, or a place without one.
+
+        # A place is a `reference` only when its entry says where the name is read and where the dot is.
         assert row["provenance"] ==
-                 if(row["basis"] =~ "its name plate, and its dot",
-                   do: "reference",
-                   else: "derived"
-                 )
+                 if(row["basis"] =~ name_and_dot(), do: "reference", else: "derived")
       end
+
+      assert Enum.frequencies_by(rows, & &1["provenance"]) ==
+               %{"reference" => 23, "derived" => 28}
     end
 
     test "those on the ice floes keep their height: the terrain there is under the water" do
@@ -185,6 +186,45 @@ defmodule BezgelorWorld.Quest.ArcterraChallengeUnitsTest do
 
       assert script_errors(zone) == []
     end
+
+    # Three units count for it and it asks for five, so two have to come back (after 50 s, here 1.7 s).
+    test "Dead Snow (10055): the named units come back, and it is handed in by communicator", %{
+      id: id
+    } do
+      BezgelorCore.TimeScale.put_factor!(30)
+      on_exit(fn -> BezgelorCore.TimeScale.put_factor!(1) end)
+
+      MemoryStore.save_quest(id, %{id: 10_055, state: 1, flags: 2, objectives: [0], reset: nil})
+      zone = zone()
+      named = for u <- standing(zone, @coast), u.entity.creature_id in [70_522, 71_237], do: u
+      assert [pudge, iceberg] = Enum.sort_by(named, & &1.entity.creature_id, :desc)
+      guid = join(zone, id, @coast)
+
+      for {unit, n} <- Enum.with_index([pudge, iceberg, pudge, iceberg], 1) do
+        assert killed?(zone, unit, guid), "kill #{n}"
+      end
+
+      # Four of five: nothing to hand in yet.
+      assert eventually(fn -> match?(%{objectives: [4]}, stored(id, 10_055)) end, 5_000)
+      Instance.quest_complete(zone, guid, 10_055, 0, true)
+      # (The zone has answered this, so it has handled the hand-in before it.)
+      _ = challenges(zone, guid)
+      assert %{state: 1} = stored(id, 10_055)
+
+      assert killed?(zone, pudge, guid), "kill 5"
+      assert eventually(fn -> match?(%{state: 2}, stored(id, 10_055)) end, 5_000)
+
+      # Handed in, until the next day's reset.
+      Instance.quest_complete(zone, guid, 10_055, 0, true)
+
+      assert eventually(
+               fn -> match?(%{state: 3, reset: %DateTime{}}, stored(id, 10_055)) end,
+               5_000
+             ),
+             inspect(stored(id, 10_055))
+
+      assert script_errors(zone) == []
+    end
   end
 
   describe "a player alone in the zone" do
@@ -262,6 +302,22 @@ defmodule BezgelorWorld.Quest.ArcterraChallengeUnitsTest do
         unit <- creatures_of(zone, creature, {x, y, z}, 1_000.0),
         do: unit
   end
+
+  # The basis of a place whose unit a recording names: a link with a second for the name, one for the dot.
+  defp name_and_dot do
+    link = ~S"https://www\.youtube\.com/watch\?v=[\w-]{11}&t=\d+"
+    Regex.compile!("its name is read at #{link}, and its dot on the minimap, .* is at #{link}")
+  end
+
+  # The unit dies by this hit, once it stands (again).
+  defp killed?(zone, unit, guid),
+    do:
+      eventually(
+        fn -> match?({:ok, :killed, _}, damage(zone, unit.entity.guid, guid, 10_000_000)) end,
+        10_000
+      )
+
+  defp stored(id, quest), do: get_in(MemoryStore.dump(id), [:quests, quest])
 
   defp challenges(zone, guid), do: activity(zone, {:player_challenges, guid}).challenges
 

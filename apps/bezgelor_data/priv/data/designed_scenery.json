@@ -4728,7 +4728,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Pudge the Engorged stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1005): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Pudge the Engorged stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1033, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=167 (another recording). Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -4753,7 +4753,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Iceberg stood on this spot in a retail recording (https://www.youtube.com/watch?v=05BzHFsYgVQ&t=116): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Iceberg stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=126, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=118. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -4778,7 +4778,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1009): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1052, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1034. A Snowfrosted Slug has nearly the same name; the 42,000 health tells them apart. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -4803,7 +4803,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1009): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1052, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1013. A Snowfrosted Slug has nearly the same name; the 42,000 health tells them apart. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -4853,8 +4853,8 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1036): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
-   "provenance": "reference",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1036), laid over the client's own map; its name was not read, so Coldwater Icetusk is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
    "keep_height": true
   },
   {
@@ -4931,7 +4931,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood on this spot in a retail recording (https://www.youtube.com/watch?v=05BzHFsYgVQ&t=148): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=152, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=149. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5006,7 +5006,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood on this spot in a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=471): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=473. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5031,7 +5031,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood on this spot in a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=472): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=471. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5056,7 +5056,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood on this spot in a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=471): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=471. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference",
    "keep_height": true
   },
@@ -5082,7 +5082,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood on this spot in a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=396): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=396, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=420. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference",
    "keep_height": true
   },
@@ -5186,8 +5186,8 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1112): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
-   "provenance": "reference",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=2796), laid over the client's own map. In another recording Snowfrosted Glugs were fought about here (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1119), but that player's own place on the map is not certain. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
    "keep_height": true
   },
   {
@@ -5212,8 +5212,8 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1112): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
-   "provenance": "reference",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=2804), laid over the client's own map. In another recording Snowfrosted Glugs were fought about here (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1119), but that player's own place on the map is not certain. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
    "keep_height": true
   },
   {
@@ -5238,7 +5238,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1196): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1215, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1202. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5263,7 +5263,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1230), laid over the client's own map; the name plates of the pack were read, Coldwater Icetusk among them. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=471), laid over the client's own map; a Coldwater Icetusk was fought about 30 m from it in another (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1239). Good to about 5 m; the height is the client's ground.",
    "provenance": "derived"
   },
   {
@@ -5366,7 +5366,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=577): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=577, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=579. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5391,7 +5391,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=608): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=609, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=608. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5416,7 +5416,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=608): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=609, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=608. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5441,7 +5441,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=634): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=637, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=613. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5591,7 +5591,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=785): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5616,7 +5616,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=784): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=784, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5641,7 +5641,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Stalker stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=748): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Stalker stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=748, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=692. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5666,7 +5666,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=721): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=722, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=684. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5716,7 +5716,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood on this spot in a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=713): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=714, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=696. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5791,7 +5791,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1130 \"Moving Mountains\". Rimetusk stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2425): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1130 \"Moving Mountains\". Rimetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2434, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2399. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5816,7 +5816,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Mammoth stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2458): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Mammoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2458, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=P-fFi40lxeY&t=70 (another recording). Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5841,7 +5841,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1130 \"Moving Mountains\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2247), laid over the client's own map; the name plates of the pack were read, Woolly Mammoth among them. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1130 \"Moving Mountains\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=P-fFi40lxeY&t=96), laid over the client's own map; a Woolly Mammoth was fought about 45 m from it in another (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2247). Good to about 5 m; the height is the client's ground.",
    "provenance": "derived"
   },
   {
@@ -5916,7 +5916,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2368): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2373, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=P-fFi40lxeY&t=95 (another recording). Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
@@ -5941,7 +5941,7 @@
    "respawn_time_ms": 50000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood on this spot in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2325): its name plate, and its dot on the minimap laid over the client's own map. Good to about 5 m; the height is the client's ground.",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2325, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2325. Good to about 5 m; the height is the client's ground.",
    "provenance": "reference"
   },
   {
