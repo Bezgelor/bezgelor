@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
   require Logger
 
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{Creatures, EventHooks}
+  alias BezgelorWorld.Zone.{ActivityHooks, Creatures, EventHooks}
 
   @property_threat_multiplier 132
 
@@ -161,7 +161,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
       state = %{state | zone_creatures: cs}
       Logger.debug("[Threat] heal on #{target}: #{total} threat for #{unit}, #{length(added)} new lists")
       EventHooks.heal_threat(state, unit, target, total, Enum.map(added, &elem(&1, 1)))
-      state
+      ActivityHooks.healed(state, unit, target)
     else
       state
     end

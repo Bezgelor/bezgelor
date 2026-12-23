@@ -57,7 +57,7 @@ defmodule BezgelorWorld.ClientGateTest do
     assert ClientGate.read(9889, player, 2) == :offered
   end
 
-  test "prerequisiteIdAnimState decides where there is one" do
+  test "prerequisiteIdAnimState decides for a unit without a quest step" do
     # The rift of the Ward of the Maker (68260): public event objective 4516 active and step 2 of quest 9792 open
     quest = [{9792, @accepted, [0, 0, 0, 0, 0, 0]}]
     sealed = [{9792, @accepted, [0, 0, 1, 0, 0, 0]}]
@@ -66,6 +66,19 @@ defmodule BezgelorWorld.ClientGateTest do
     assert {:closed, _} = ClientGate.read(68_260, player(quest))
     assert ClientGate.read(68_260, player(quest, defended)) == :offered
     assert {:closed, _} = ClientGate.read(68_260, player(sealed, defended))
+  end
+
+  test "a unit with a quest step and a prerequisiteIdAnimState wants both" do
+    # The Scientific Supplies (33366): questAnimStateId 7032, objective 0, and prerequisite 2968, a Settler
+    {:ok, info} = BezgelorWorld.Quest.Info.get(7032)
+    none = List.duplicate(0, length(info.objectives))
+    done = Enum.map(info.objectives, & &1.count)
+    settler = %{path: 1}
+
+    assert ClientGate.read(33_366, player([{7032, @accepted, none}], settler)) == :offered
+    assert {:closed, _} = ClientGate.read(33_366, player([{7032, @accepted, none}], %{path: 0}))
+    assert {:closed, _} = ClientGate.read(33_366, player([{7032, @achieved, done}], settler))
+    assert {:closed, _} = ClientGate.read(33_366, player([], settler))
   end
 
   test "a closed activate slot closes the unit, and a unit without a gate is open" do

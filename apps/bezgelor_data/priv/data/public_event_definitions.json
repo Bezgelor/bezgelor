@@ -385,6 +385,41 @@
         "4560": [{"creature_id": 68318, "count": 1, "radius": 0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
       },
       "sequence": [[4565], [4560]]
+    },
+    {
+      "id": 203,
+      "name": "Assault on Kel Voreth (Southern Auroria, Ruins of Kel Voreth)",
+      "provenance": "guess",
+      "basis": "our own design (GitHub #369): no capture or recording of the event is known. derived: the 21 objectives with their texts, counts, places and target groups, the 45 minutes, and that Toric Antevian's own yes/no window begins it (Spell4 42454); the units of the four counted Script objectives (credit) are those their target groups 3510, 3520 and 3600 name, and the Chain Bases (30803) the capture holds in the Kennels. designed: the order of the steps (the client's display order of the places, one after the other), that everyone in the Ruins of Kel Voreth (WorldZone 1546 with its staging ground) sees the event and takes part by doing something for it (takes_part), that a rally point is reached within 12 m of its marker, that everyone who took part has bronze (thresholds: a healer earns no contribution, which only a kill or a use that counts gives), and that it ends without a result five minutes after the last one who takes part has left. The 30 minutes between two starts are the script's. The course is played by BezgelorWorld.Scripts.AssaultOnKelVoreth.Event (docs/design/designed-values.md, The Assault on Kel Voreth)",
+      "start": {"kind": "script", "zone_id": 1546},
+      "scope": "zone",
+      "takes_part": "by_deed",
+      "thresholds": [0, 50, 100],
+      "idle_reset_ms": 300000,
+      "sequence": [
+        [1434],
+        [703],
+        [683, 686],
+        [689],
+        [1435],
+        [731],
+        [708, 704, 705, 706, 707],
+        [723],
+        [1436],
+        [735],
+        [732, 733],
+        [734],
+        [1437],
+        [737],
+        [738]
+      ],
+      "radii": {"703": 12, "731": 12, "735": 12, "737": 12},
+      "credit": {
+        "683": {"kill": [30803]},
+        "686": {"kill": [30386, 30377, 30359]},
+        "689": {"kill": [30394, 30433]},
+        "708": {"kill": [30347, 30558, 30549, 61989]}
+      }
     }
   ]
 }

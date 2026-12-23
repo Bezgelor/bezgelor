@@ -137,6 +137,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
       empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
+    * `takes_part` - `"by_deed"`: being in the event's area makes a player a member (they see its tracker), but not
+      one who takes part. Only who began it, or fought or used what an objective asks for, counts as present for
+      `idle_reset_ms`, and only a deed is paid at the end (`PublicEvent.took_part?/2`).
   """
 
   require Logger
@@ -273,6 +276,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
+      takes_part: Map.get(%{"by_deed" => :by_deed}, e["takes_part"]),
       advance_with:
         int_map(e["advance_with"], fn counts ->
           Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end)

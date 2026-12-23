@@ -34,6 +34,9 @@ defmodule BezgelorWorld.Script.Context do
   alias BezgelorCore.Entity
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
+  # InventoryLocation 1
+  @bags 1
+
   defstruct [:zone, :world_id, :key, :owner, :state, :args, :now, :z, spawned: %{}]
 
   @type t :: %__MODULE__{}
@@ -114,6 +117,30 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> get_in([guid, :auras])
     |> Kernel.||(%{})
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
+  end
+
+  @doc """
+  How many of Item2 `item_id` player `guid` has in the bags; `:unknown` when they cannot be read. (An atom is greater than
+  any number: compare with `== 0` or `!= 0`.)
+  """
+  @spec item_count(t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | :unknown
+  def item_count(%__MODULE__{z: z}, guid, item_id) do
+    with_bags(z, guid, :unknown, &BezgelorWorld.Inventory.item_count(&1, item_id))
+  end
+
+  @doc "Has player `guid` a free slot in the bags?"
+  def bag_space?(%__MODULE__{z: z}, guid),
+    do: with_bags(z, guid, false, &(BezgelorWorld.Inventory.first_free(&1, @bags) != nil))
+
+  defp with_bags(z, guid, unread, fun) do
+    case get_in(z.player_info, [guid, :character]) do
+      %{id: id} when is_integer(id) -> id |> BezgelorWorld.Inventory.load() |> fun.()
+      _ -> unread
+    end
+  rescue
+    _ -> unread
+  catch
+    :exit, _ -> unread
   end
 
   @doc "Is the window of the castMethod 5 spell `spell4_id` open for player `guid`, waiting for the answer?"

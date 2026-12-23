@@ -34,6 +34,13 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       captured 18876, 18878 and 18879 with 1, 2 and 0) read 0 and shared bit 0 with each other
       and with 18879; they get 3 and 4.
 
+  A public event objective that counts one bit per unit (types 4 and 18, `BezgelorWorld.PublicEvent.credit/6`) has the
+  same need where the capture numbers none of its units: the 17 Voreth Cage Doors (31496) of the Assault on Kel
+  Voreth's "Release Voreth prisoners" (objective 733, count 12) all read 0, so one opened cage counted for all of
+  them, and the client drew all 17 open. They get 0 to 16. It counts as an objective here (`{:event, objective_id}`)
+  only then: a unit without an index of its own (an instance document's, a script's) stays without
+  (`event_unit/1`), and one numbered unit leaves the whole objective to the data.
+
   A spawn already numbered for another objective keeps its index; with no bit below 32 free a
   spawn gets 255, "none". Captured units that share an index keep it: the data says so. Which
   unit had which bit in retail is not known; any distinct numbering behaves the same (one bit
@@ -82,6 +89,9 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
         |> Enum.sort_by(fn {objective_id, _} -> objective_id end)
         |> Enum.map(fn {objective_id, positions} ->
           {objective_id, Enum.sort_by(positions, &sort_key(by_pos[&1], &1))}
+        end)
+        |> Enum.reject(fn {objective_id, positions} ->
+          match?({:event, _}, objective_id) and Enum.any?(positions, &(index_of(by_pos[&1]) != 0))
         end)
 
       # The spawns to number: every unit of an objective that the data numbers not at all,
@@ -238,6 +248,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       |> Enum.reduce(acc, fn key, acc -> Map.update(acc, key, [o.id], &[o.id | &1]) end)
     end)
     |> add_path_missions()
+    |> add_event_objectives()
   rescue
     _ -> %{}
   end
@@ -267,6 +278,24 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end)
   rescue
     # path data that fails to read leaves the quest checklists numbered as before
+    _ -> keys
+  end
+
+  # PublicEventObjectiveType ActivateTargetGroupChecklist and TalkToChecklist: their `objectId` is a TargetGroup.
+  @event_checklists [4, 18]
+
+  defp add_event_objectives(keys) do
+    :public_event_objectives
+    |> Store.list()
+    |> Enum.reduce(keys, fn row, acc ->
+      group = Map.get(row, :objectId, 0)
+
+      if Map.get(row, :publicEventObjectiveTypeEnum, 0) in @event_checklists and group > 0,
+        do: Map.update(acc, {:group, group}, [{:event, row.id}], &[{:event, row.id} | &1]),
+        else: acc
+    end)
+  rescue
+    # event data that fails to read leaves the quest checklists numbered as before
     _ -> keys
   end
 

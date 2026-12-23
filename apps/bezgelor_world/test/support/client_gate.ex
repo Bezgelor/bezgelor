@@ -13,8 +13,8 @@ defmodule BezgelorWorld.ClientGate do
     * 0x14046c4d0 sets the unit's state. A unit tied to a quest step (`questAnimStateId`, `questAnimObjectiveIndex`) is
       open only while the quest is accepted (0x1405a8b30) and that objective can be worked on: unfinished, not waiting for
       a step before it (0x140550c00), and in a checklist objective the unit's own bit still clear (0x140611680). Index -1
-      (161 units) is the quest as a whole. `prerequisiteIdAnimState`, where there is one, then decides instead: open while
-      the player meets it.
+      (161 units) is the quest as a whole. `prerequisiteIdAnimState`, where there is one, is asked after that and has to
+      be met too: a closed step returns first (0x14046c501 to 0x14046c51a). 109 units have both.
     * 0x140479560, which builds what can be done with the unit, returns before it adds anything for a closed one: no
       click, no F, only targeting.
     * 0x14046c580 casts the first activate spell whose `prerequisiteIdActivateSpell00..03` the player meets; with none
@@ -23,9 +23,16 @@ defmodule BezgelorWorld.ClientGate do
   The player is read as the zone has it (`Instance.command_snapshot/4`): quest log, auras, the public events it is in,
   the zone its client last named. A unit the server hides from the player is not offered either.
 
-  Not read: distance, line of sight, the mouse pick's own flags (`uiFlags`; 0x80 makes the pick skip a closed unit), and
-  the head of 0x1405a8b30, which closes the units of a quest without flag 0x40000 while bit 1 of a client state
-  (+0x6c50, not identified) is set.
+  Not read, so `:offered` may still be wrong for these:
+
+    * distance, line of sight, and the mouse pick's own flag (`uiFlags` 0x80 makes the pick skip a closed unit).
+    * `uiFlags` 0x4000 (4,220 units): 0x140479560 adds nothing at all for the unit (0x1404796f9). `activationFlags` 0x800
+      (136 units): it leaves out the activate spell (0x140479d50) and the use by `prerequisiteIdAnimState` (0x140479dc4).
+    * an objective with flag 1 and not flag 2 (196 objectives). It waits until each step before it is done or can be worked
+      on (0x140553840). `QuestLog.can_update?/4` knows flag 2 only and takes it as open from the start; 39 steps with a
+      unit of their own are among those the client holds back at first.
+    * the head of 0x1405a8b30, which closes the units of a quest without flag 0x40000 while bit 1 of a client state
+      (+0x6c50, not identified) is set.
   """
 
   import ExUnit.Assertions
@@ -91,13 +98,22 @@ defmodule BezgelorWorld.ClientGate do
            "the client offers the use of #{unit.entity.creature_id}: #{inspect(answer)}"
   end
 
+  # Both have to hold; the quest step is asked first.
   defp state(creature, player) do
-    case {field(creature, :prerequisiteIdAnimState), field(creature, :questAnimStateId)} do
-      {0, 0} -> :offered
-      {0, quest} -> quest_step(quest, field(creature, :questAnimObjectiveIndex), player)
-      {prerequisite, _quest} -> decided(prerequisite, player, "prerequisiteIdAnimState")
+    with :offered <-
+           quest_step(
+             field(creature, :questAnimStateId),
+             field(creature, :questAnimObjectiveIndex),
+             player
+           ) do
+      case field(creature, :prerequisiteIdAnimState) do
+        0 -> :offered
+        prerequisite -> decided(prerequisite, player, "prerequisiteIdAnimState")
+      end
     end
   end
+
+  defp quest_step(0, _index, _player), do: :offered
 
   defp quest_step(quest_id, @whole_quest, player) do
     if QuestLog.quest_state(player.quests, quest_id) == @accepted,
