@@ -1,0 +1,305 @@
+defmodule BezgelorWorld.Zone.CreatureWander do
+  @moduledoc """
+  Idle creatures that walk about (issue #1291): the animals and other kinds an archive of the retail game shows
+  away from one spot take a short walk now and then, in a circle round the spot they were captured at.
+
+  Which creatures, how wide a circle and the walks themselves are data (`BezgelorData.IdleWander`), made with the
+  client's floors, walls, props and water: a creature walks only a leg that is in it, and every place has a leg
+  back home. A creature that has an entry has `:wander` (the entry) and `:wander_at` (when it may walk next, nil
+  until a player first comes near). `Zone.Creatures` files them by the cell of their home (`file/3`), so a tick
+  reads the times of the creatures round the players and nothing else, and a zone without players reads nothing.
+
+  The pace is ours (docs/design/designed-values.md): it stands 8 to 25 s, walks one leg at its model's walk speed
+  and stands again. How often a walk leads home is drawn so that it stands there for the share of its stops that
+  the archive shows its kind at home. At most 6 walks start in a second within sight of any one player, and no
+  two within 30 m of each other in one tick; one that has to wait goes the next second, the longest waiting first.
+
+  It walks only while it is idle and nobody has a use for it: not in a fight or evading, under crowd control,
+  scripted, busy, casting, sparring, dead, playing an emote or tapped. One that was moved off its walks (a
+  push) stands until it is back on them. A player who targets, uses or casts on it stops it for 10 s (`hold/2`).
+  """
+
+  alias BezgelorCore.{AI, Movement}
+  alias BezgelorData.IdleWander
+  alias BezgelorWorld.Zone.{CreatureCombat, CreatureRest}
+
+  # How long it stands between two walks, in ms.
+  @pause_min 8_000
+  @pause_max 25_000
+  # How long it stands after a player turned to it.
+  @hold_ms 10_000
+  # The most walks that start in one idle tick (a second) in sight of one player.
+  @starts_in_sight 6
+  # No two walks start in one tick nearer to each other than this.
+  @apart 30.0
+  # The least chance that a walk from another place leads home: every creature comes back.
+  @home_least 0.1
+  # It stands at a place, or on a leg, when it is this near to it.
+  @near 0.5
+  # The edge of a cell of the index, and how far from its home a creature can be (choose.py's widest circle).
+  @cell 100.0
+  @widest 12.0
+
+  @type cell :: {integer(), integer()}
+  @type index :: %{cell() => %{non_neg_integer() => integer() | nil}}
+
+  @doc "The most walks that start in a second in sight of one player."
+  def starts_in_sight, do: @starts_in_sight
+
+  @doc "How long a creature stands between two walks, `{least, most}` in ms."
+  def pause_ms, do: {@pause_min, @pause_max}
+
+  @doc "How long a creature a player turned to stands."
+  def hold_ms, do: @hold_ms
+
+  @doc "The distance two creatures that start in one tick keep."
+  def apart, do: @apart
+
+  @doc """
+  A creature just built from its spawn definition, with the walks round the place it stands at when the data has
+  any there. `Zone.Creatures` calls it in the one function that builds units, so one that comes back at another
+  place walks round that one. One that comes back where it was keeps its walks.
+  """
+  @spec spawned(map()) :: map()
+  def spawned(%{spawn_def: spawn_def, ai: %AI{} = ai, entity: entity} = c) do
+    with true <- (spawn_def[:entity_type] || 0) == 0,
+         false <- spawn_def[:vendor] == true or spawn_def[:designed] == true,
+         false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
+         %{} = walks <- IdleWander.get(c.world_id, entity.creature_id, c.spawn_position) do
+      Map.merge(c, %{wander: walks, wander_at: nil})
+    else
+      _ -> c
+    end
+  end
+
+  def spawned(c), do: c
+
+  @doc "The index with creature `new` filed as it is now, and as it was (`old`, or nil) no longer."
+  @spec file(index(), map() | nil, map() | nil) :: index()
+  def file(index, old, new) do
+    case {entry(old), entry(new)} do
+      {same, same} -> index
+      {old, new} -> index |> unfile(old, new) |> add(new)
+    end
+  end
+
+  defp entry(%{wander: _, wander_at: at} = c), do: {cell(c.spawn_position), c.entity.guid, at}
+  defp entry(_c), do: nil
+
+  defp unfile(index, nil, _new), do: index
+  defp unfile(index, {cell, guid, _}, {cell, guid, _}), do: index
+
+  defp unfile(index, {cell, guid, _}, _new) do
+    case Map.get(index, cell) do
+      nil -> index
+      units when map_size(units) == 1 and is_map_key(units, guid) -> Map.delete(index, cell)
+      units -> Map.put(index, cell, Map.delete(units, guid))
+    end
+  end
+
+  defp add(index, nil), do: index
+
+  defp add(index, {cell, guid, at}),
+    do: Map.update(index, cell, %{guid => at}, &Map.put(&1, guid, at))
+
+  defp cell({x, _y, z}), do: {floor(x / @cell), floor(z / @cell)}
+
+  @doc """
+  The creatures whose time has come, `{time, guid}`, the longest waiting first: of those whose home is within
+  sight of a player (by cell).
+  """
+  @spec due(index(), [{number(), number(), number()}], number(), integer()) ::
+          [{integer() | nil, non_neg_integer()}]
+  def due(index, _players, _sight, _now) when map_size(index) == 0, do: []
+
+  def due(index, players, sight, now) do
+    reach = sight + @widest
+
+    cells =
+      for {x, _y, z} <- players,
+          cx <- floor((x - reach) / @cell)..floor((x + reach) / @cell),
+          cz <- floor((z - reach) / @cell)..floor((z + reach) / @cell),
+          into: MapSet.new(),
+          do: {cx, cz}
+
+    due =
+      for cell <- cells,
+          {guid, at} <- Map.get(index, cell, %{}),
+          at == nil or at <= now,
+          do: {at, guid}
+
+    Enum.sort(due)
+  end
+
+  @doc """
+  One due creature's turn: `{:walk, path, creature, starts}` (the zone sends the path and moves the entity to its
+  end), `{:wait, creature}` (its next time is drawn) or `:stay` (asked again next second). `may?`: it is not
+  scripted, busy, under incapacitating crowd control or a quest scene's. `starts` are the places the walks of
+  this tick began at.
+  """
+  @spec step(map(), boolean(), [tuple()], number(), [tuple()], integer(), (-> float())) ::
+          {:walk, [tuple()], map(), [tuple()]} | {:wait, map()} | :stay
+  def step(
+        %{wander: walks, wander_at: at} = c,
+        may?,
+        players,
+        sight,
+        starts,
+        now,
+        rand \\ &:rand.uniform/0
+      ) do
+    position = c.entity.position
+
+    cond do
+      # Nobody has been near for a while (or ever): not all of them at once.
+      at == nil or now - at > @pause_max ->
+        {:wait, %{c | wander_at: now + round(rand.() * @pause_max)}}
+
+      not may? or not free?(c, now) ->
+        :stay
+
+      true ->
+        case Enum.filter(players, &within?(&1, position, sight)) do
+          [] ->
+            {:wait, pause(c, now, rand)}
+
+          seers ->
+            if room?(seers, position, sight, starts),
+              do: walk(c, walks, starts, now, rand),
+              else: :stay
+        end
+    end
+  end
+
+  @doc "A player turned to it: no walk for a while."
+  @spec hold(map(), integer()) :: map()
+  def hold(%{wander_at: at} = c, now), do: %{c | wander_at: max(at || now, now + @hold_ms)}
+
+  defp pause(c, from, rand),
+    do: %{c | wander_at: from + @pause_min + round(rand.() * (@pause_max - @pause_min))}
+
+  defp free?(%{ai: %AI{state: :idle, patrol_enabled: false}} = c, now) do
+    Enum.all?([:move, :tag, :spar_partner, :emote_ends_at], &(Map.get(c, &1) == nil)) and
+      not over?(c, :casting_until, now) and not over?(c, :stand_until, now) and
+      MapSet.size(CreatureCombat.cc_states(c, now)) == 0
+  end
+
+  defp free?(_c, _now), do: false
+
+  # Is the time under `key` still to come?
+  defp over?(c, key, now) do
+    case Map.get(c, key) do
+      until when is_integer(until) -> until > now
+      _ -> false
+    end
+  end
+
+  defp room?(seers, position, sight, starts) do
+    not Enum.any?(starts, &within?(&1, position, @apart)) and
+      Enum.all?(seers, fn seer ->
+        Enum.count(starts, &within?(&1, seer, sight)) < @starts_in_sight
+      end)
+  end
+
+  defp within?({ax, _ay, az}, {bx, _by, bz}, range),
+    do: (ax - bx) ** 2 + (az - bz) ** 2 <= range * range
+
+  defp walk(%{ai: ai} = c, walks, starts, now, rand) do
+    position = c.entity.position
+
+    case way(walks, c.spawn_position, position, rand) do
+      nil ->
+        {:wait, pause(c, now, rand)}
+
+      points ->
+        path = [position | points]
+        duration = Movement.path_duration(path, ai.wander_speed)
+        c = pause(%{c | ai: AI.start_wander(ai, path, duration, now)}, now + duration, rand)
+        {:walk, path, c, [position | starts]}
+    end
+  end
+
+  @doc """
+  The next walk of a creature that stands at `position`: the points after it, or nil when it stands on none of
+  its walks (`home` is its spawn). From home it goes to one of the other places; from another place home, as
+  often as makes its share of stops at home the kind's, or on to a place next to it. One that was stopped on a
+  leg goes on to an end of it.
+  """
+  @spec way(IdleWander.entry(), tuple(), tuple(), (-> float())) :: [tuple()] | nil
+  def way(walks, home, position, rand \\ &:rand.uniform/0) do
+    at =
+      Enum.find(
+        0..div(tuple_size(walks.places), 3),
+        &(AI.distance(place(walks, home, &1), position) <= @near)
+      )
+
+    ways = if at, do: from_place(walks, home, at), else: from_leg(walks, home, position)
+
+    case Enum.split_with(ways, fn {to, _points} -> to == 0 end) do
+      {[], []} ->
+        nil
+
+      {back, []} ->
+        pick(back, rand)
+
+      {[], on} ->
+        pick(on, rand)
+
+      {back, on} ->
+        if rand.() < home_chance(walks.home), do: pick(back, rand), else: pick(on, rand)
+    end
+  end
+
+  # A stop at home is always followed by one elsewhere. With the chance h of going home from elsewhere, a share
+  # of h / (1 + h) of the stops are at home; for the share s that is h = s / (1 - s).
+  defp home_chance(share) when share >= 0.5, do: 1.0
+  defp home_chance(share), do: max(share / (1 - share), @home_least)
+
+  defp pick(ways, rand),
+    do: ways |> Enum.at(min(trunc(rand.() * length(ways)), length(ways) - 1)) |> elem(1)
+
+  defp from_place(walks, home, at) do
+    Enum.flat_map(walks.legs, fn
+      {^at, to, _bends} = leg -> [{to, walks |> line(home, leg) |> tl()}]
+      {from, ^at, _bends} = leg -> [{from, walks |> line(home, leg) |> Enum.reverse() |> tl()}]
+      _leg -> []
+    end)
+  end
+
+  # On the way of a leg: what is left of it to either end.
+  defp from_leg(walks, home, position) do
+    Enum.find_value(walks.legs, [], fn {from, to, _bends} = leg ->
+      line = line(walks, home, leg)
+
+      case line
+           |> Enum.zip(tl(line))
+           |> Enum.find_index(fn {a, b} -> beside?(position, a, b) end) do
+        nil -> nil
+        i -> [{from, line |> Enum.take(i + 1) |> Enum.reverse()}, {to, Enum.drop(line, i + 1)}]
+      end
+    end)
+  end
+
+  defp beside?({px, py, pz} = p, {ax, ay, az}, {bx, by, bz}) do
+    {dx, dy, dz} = {bx - ax, by - ay, bz - az}
+    square = dx * dx + dy * dy + dz * dz
+    t = if square > 0, do: ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / square, else: 0.0
+    t = t |> max(0.0) |> min(1.0)
+    AI.distance(p, {ax + t * dx, ay + t * dy, az + t * dz}) <= @near
+  end
+
+  # A leg from end to end.
+  defp line(walks, home, {from, to, bends}) do
+    between = for i <- 0..(div(tuple_size(bends), 3) - 1)//1, do: point(bends, i, home)
+    [place(walks, home, from)] ++ between ++ [place(walks, home, to)]
+  end
+
+  @doc "A place of an entry: 0 is home."
+  @spec place(IdleWander.entry(), tuple(), non_neg_integer()) :: tuple()
+  def place(_walks, home, 0), do: home
+  def place(walks, home, i), do: point(walks.places, i - 1, home)
+
+  defp point(cm, i, {x, y, z}) do
+    {x + elem(cm, 3 * i) / 100, y + elem(cm, 3 * i + 1) / 100, z + elem(cm, 3 * i + 2) / 100}
+  end
+end

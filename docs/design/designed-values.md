@@ -2655,7 +2655,8 @@ Within each area the most gameplay-relevant entries come first.
   movement every 4th tick (1 s). Where: `zone/instance.ex`
   `@creature_tick_ms`, `@idle_ticks`. Status: designed.
 - **Idle behaviour:** creatures with no spline stand still (as NF spawns without
-  an entity_spline); wandering is opt-in per spawn. When on: radius 10, at
+  an entity_spline), but for those that walk about (next entry); this older
+  random wandering is opt-in per spawn. When on: radius 10, at
   least 5 s between wanders, a 50% chance per tick once the cooldown has
   passed ("higher chance makes creatures more active for testing").
   Walking speed (waypoint patrols without their own speed, and wandering): the
@@ -2663,6 +2664,32 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
+- **Idle creatures walk about, by kind (#1291):** 7,205 captured creatures of the seven open worlds take short walks round
+  the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
+  - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
+    is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
+    names of 6 units or more and 74 races of 15 or more. A creature walks when its name's share, or without one its race's, is
+    under **0.35** (ours: between the kinds near 0 and those over 0.8). It stands when it has a captured route, gives or takes
+    a quest, sells, is used, talked to or freed in a quest step, belongs to a quest scene, is named in a script, rests, is
+    escorted, is an object or a turret, swims, has no walking speed, or is by name a guard, soldier, miner, citizen or the
+    like. Kinds without enough evidence stand. Basis: derived (the shares), ours (the limit and the exclusions).
+  - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
+    pages' positions are where players met it, fights included, so only the kinds' proportion is used), and straight legs between
+    them that the creature's body clears: no step over 0.5 m, no slope over 40 degrees, no wall or prop, no water deeper than
+    0.3 m, no place more than 4 m above or below home (`tools/idle_wander/generate.py`, from the client's collision shapes).
+    Where the map cannot be read, or home is on or in a prop, it stands. Basis: derived, the limits ours.
+  - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again; a creature nobody has
+    been near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
+    another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
+    stops that are at home.
+  - *Limits (ours).* Only with a player within the activity range (200 units). At most 6 walks start in a second in sight of
+    one player (a walk is one ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting
+    goes first.
+  - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
+    for 10 s (ours) when a player targets it, uses it or casts at it. Spawn and respawn points do not change; one that comes
+    back to life faces as captured.
+  Where: `zone/creature_wander.ex`. Status: derived (which and where), designed (the pace and the limits); not tried in a
+  client.
 - **Auto-spline guess:** a spawn with `auto_spline: true` takes the nearest
   spline within 15 units. Where: `zone/creatures.ex` `find_auto_spline`.
   Status: designed, opt-in.

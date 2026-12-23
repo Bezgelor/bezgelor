@@ -1,0 +1,474 @@
+defmodule BezgelorWorld.Zone.CreatureWanderTest do
+  @moduledoc """
+  Idle creatures walk about by kind (#1291, `BezgelorWorld.Zone.CreatureWander`), on the captured creatures of the
+  Northern Wilds (426) and Alizar (51), ticked on a simulated clock (`seed: true`: the tick's time is the AI's
+  clock), so minutes pass in a moment.
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorCore.{AI, Movement}
+  alias BezgelorData.{IdleWander, Store}
+  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, CreatureWander}
+
+  @moduletag timeout: 300_000
+
+  @wilds 426
+  @alizar 51
+  @step_ms 250
+  @player 7_701
+  @sight 200.0
+
+  setup_all do
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@wilds))
+    {:ok, wilds: cs}
+  end
+
+  # A player nobody attacks (stealthed), so what the creatures do is their own business.
+  defp player({x, y, z}, extra \\ %{}) do
+    Map.merge(
+      %{
+        position: {x, y, z},
+        hit_radius: 1.0,
+        faction: 166,
+        alive?: true,
+        level: 3,
+        connection: nil,
+        stealthed?: true
+      },
+      extra
+    )
+  end
+
+  defp wanderers(cs), do: cs |> Creatures.list() |> Enum.filter(&Map.has_key?(&1, :wander))
+
+  defp flat({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+  # The home with the most wanderers in sight.
+  defp busiest(cs) do
+    homes = Enum.map(wanderers(cs), & &1.spawn_position)
+    Enum.max_by(homes, fn home -> Enum.count(homes, &(flat(&1, home) <= @sight)) end)
+  end
+
+  # `seconds` of ticks from `now`; `fun` sees the creatures after every tick: `fun.(cs, now, acc)`.
+  defp run(cs, players, now, seconds, acc, fun, opts \\ []) do
+    Enum.reduce(1..(seconds * 4), {cs, now, acc}, fn n, {cs, now, acc} ->
+      now = now + @step_ms
+
+      {cs, _casts} =
+        Creatures.tick(cs, players, now, [idle: rem(n, 4) == 0, seed: true] ++ opts)
+
+      {cs, now, fun.(cs, now, acc)}
+    end)
+  end
+
+  defp run(cs, players, now, seconds) do
+    {cs, now, _} = run(cs, players, now, seconds, nil, fn _, _, _ -> nil end)
+    {cs, now}
+  end
+
+  # Ticks until `test.(creature)` is true of creature `guid`, for at most `seconds`.
+  defp until(cs, players, now, guid, seconds, test) do
+    Enum.reduce_while(1..(seconds * 4), {cs, now}, fn n, {cs, now} ->
+      now = now + @step_ms
+      {cs, _casts} = Creatures.tick(cs, players, now, idle: rem(n, 4) == 0, seed: true)
+      if test.(cs.creatures[guid]), do: {:halt, {:ok, cs, now}}, else: {:cont, {cs, now}}
+    end)
+    |> case do
+      {:ok, cs, now} -> {cs, now}
+      _ -> flunk("creature #{guid} did not get there in #{seconds} s")
+    end
+  end
+
+  # A walker of the busy place, half a second into a walk of at least a second and a half.
+  defp walking(cs) do
+    home = busiest(cs)
+    players = %{@player => player(home)}
+    now = 1_000_000
+
+    guid =
+      cs |> wanderers() |> Enum.min_by(&flat(&1.spawn_position, home)) |> then(& &1.entity.guid)
+
+    long? = &(&1.ai.state == :wandering and &1.ai.movement_duration >= 1_500)
+    {cs, now} = until(cs, players, now, guid, 600, long?)
+    now = now + 500
+    {cs, _casts} = Creatures.tick(cs, players, now, idle: false, seed: true)
+    assert cs.creatures[guid].ai.state == :wandering
+    {cs, players, now, guid}
+  end
+
+  # The movement packets this process was sent as a viewer of `guid` so far.
+  defp commands(guid) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_entity_command, data}} ->
+        case SpellPacketDecode.entity_command(data) do
+          %{guid: ^guid} = command -> [command | commands(guid)]
+          _other -> commands(guid)
+        end
+
+      {:"$gen_cast", _other} ->
+        commands(guid)
+    after
+      0 -> []
+    end
+  end
+
+  defp stun(cs, guid, until) do
+    aura = %{
+      effect_unique_id: 1,
+      effect_id: 1,
+      spell4_id: 58_591,
+      type: 17,
+      cc_state: 0,
+      caster_guid: guid,
+      cast_id: 1,
+      duration: 5_000,
+      applied_at: until - 5_000,
+      expires_at: until
+    }
+
+    Creatures.update(cs, guid, &Map.put(&1, :auras, %{1 => aura}))
+  end
+
+  test "creatures round a player walk, stay on their walks and in their circle, and come back home",
+       %{
+         wilds: cs
+       } do
+    home = busiest(cs)
+    near = for c <- wanderers(cs), flat(c.spawn_position, home) <= 150.0, do: c.entity.guid
+    assert length(near) > 20
+
+    # Per creature: how often it stood elsewhere, and how often at home again after that.
+    {_cs, _now, seen} =
+      run(cs, %{@player => player(home)}, 1_000_000, 900, %{}, fn cs, now, seen ->
+        Enum.reduce(near, seen, fn guid, seen ->
+          c = cs.creatures[guid]
+          at = CreatureCombat.current_position(c, now)
+          assert flat(at, c.spawn_position) <= c.wander.radius + 0.1
+          assert abs(elem(at, 1) - elem(c.spawn_position, 1)) <= 5.0
+
+          case {c.ai.state, AI.distance(at, c.spawn_position) < 0.5, Map.get(seen, guid)} do
+            {:idle, false, nil} -> Map.put(seen, guid, :away)
+            {:idle, true, :away} -> Map.put(seen, guid, :back)
+            _ -> seen
+          end
+        end)
+      end)
+
+    assert map_size(seen) == length(near)
+
+    # A quarter of an hour is some 40 stops: nearly every one has been home again (one in ten walks at the least).
+    assert Enum.count(seen, fn {_guid, how} -> how == :back end) > 0.8 * length(near)
+  end
+
+  test "a walk is one leg at the model's walk speed, sent once", %{wilds: cs} do
+    {cs, _players, _now, guid} = walking(cs)
+    %{ai: ai, entity: entity, wander: walks} = c = cs.creatures[guid]
+    {:ok, %{model_info_id: model}} = Store.get(:creatures, entity.creature_id)
+
+    assert ai.wander_speed == Store.get_model_walk_speed(model)
+    assert ai.movement_duration == Movement.path_duration(ai.movement_path, ai.wander_speed)
+    assert entity.position == List.last(ai.movement_path)
+
+    places =
+      for i <- 0..div(tuple_size(walks.places), 3),
+          do: CreatureWander.place(walks, c.spawn_position, i)
+
+    assert Enum.any?(places, &(AI.distance(&1, entity.position) < 0.01))
+  end
+
+  test "no creature walks, and nothing is changed, with no player near", %{wilds: cs} do
+    {far, _} = run(cs, %{@player => player({90_000.0, 0.0, 90_000.0})}, 1_000_000, 120)
+    {empty, _} = run(cs, %{}, 1_000_000, 120)
+
+    for after_ticks <- [far, empty], c <- wanderers(cs) do
+      assert after_ticks.creatures[c.entity.guid] == c
+    end
+  end
+
+  test "a soldier, a quest giver and everything else without walks stand where they were captured",
+       %{
+         wilds: cs
+       } do
+    standing =
+      for c <- Creatures.list(cs),
+          not Map.has_key?(c, :wander),
+          not c.ai.patrol_enabled,
+          not c.ai.wander_enabled,
+          not Map.has_key?(c, :rest),
+          do: c
+
+    # Soldier Benzaga and Commander Durek, with a player beside each and one in the busy place.
+    soldier = Enum.find(standing, &(&1.entity.creature_id == 71_089))
+    giver = Enum.find(standing, &(&1.entity.creature_id == 11_061))
+    assert quest_giver?(giver)
+
+    players =
+      for {position, i} <-
+            Enum.with_index([soldier.spawn_position, giver.spawn_position, busiest(cs)]),
+          into: %{},
+          do: {@player + i, player(position)}
+
+    {later, _} = run(cs, players, 1_000_000, 180)
+
+    for c <- standing do
+      assert later.creatures[c.entity.guid].entity.position == c.entity.position, c.entity.name
+    end
+
+    refute Enum.any?(wanderers(cs), &quest_giver?/1)
+  end
+
+  defp quest_giver?(%{entity: %{creature_id: id}}) do
+    case Store.get_creature_full(id) do
+      {:ok, row} -> (row[:questIdGiven00] || 0) > 0 or (row[:questIdReceive00] || 0) > 0
+      _ -> false
+    end
+  end
+
+  test "a fight ends the walk; afterwards the creature takes up its walks and comes home", %{
+    wilds: cs
+  } do
+    {cs, players, now, guid} = walking(cs)
+    CreatureViewers.add(guid, self())
+    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+
+    at = CreatureCombat.current_position(cs.creatures[guid], now)
+    cs = Creatures.enter_combat(cs, guid, @player, now)
+    assert cs.creatures[guid].ai.state == :combat
+    assert AI.distance(cs.creatures[guid].entity.position, at) < 0.01
+    assert [_stop | _] = commands(guid)
+
+    # It takes no walk in the fight.
+    beside = %{@player => player(at, %{stealthed?: false})}
+
+    {cs, now, _} =
+      run(cs, beside, now, 5, nil, fn cs, _now, _ ->
+        refute cs.creatures[guid].ai.state == :wandering
+      end)
+
+    # The player gets away: it goes back to where the fight began, and on with its walks.
+    {cs, now} = until(cs, %{}, now, guid, 120, &(&1.ai.state == :idle))
+    assert AI.distance(cs.creatures[guid].entity.position, at) < 0.6
+    {cs, now} = until(cs, players, now, guid, 120, &(&1.ai.state == :wandering))
+    home = cs.creatures[guid].spawn_position
+
+    {_cs, _now} =
+      until(
+        cs,
+        players,
+        now,
+        guid,
+        1_800,
+        &(&1.ai.state == :idle and AI.distance(&1.entity.position, home) < 0.5)
+      )
+  end
+
+  test "a creature a player turns to stops where it is and stands for a while", %{wilds: cs} do
+    {cs, players, now, guid} = walking(cs)
+    CreatureViewers.add(guid, self())
+    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+
+    at = CreatureCombat.current_position(cs.creatures[guid], now)
+    cs = Creatures.hold_wander(cs, guid, now)
+    assert %{ai: %{state: :idle}, entity: %{position: ^at}} = cs.creatures[guid]
+    assert [_stop] = commands(guid)
+
+    {cs, now} = run(cs, players, now, div(CreatureWander.hold_ms(), 1000) - 1)
+    assert cs.creatures[guid].entity.position == at
+    assert commands(guid) == []
+
+    # From the middle of its way it goes on along it.
+    {cs, _now} = until(cs, players, now, guid, 120, &(&1.ai.state == :wandering))
+    c = cs.creatures[guid]
+    assert flat(c.entity.position, c.spawn_position) <= c.wander.radius + 0.1
+
+    # Nothing else is touched by a click.
+    other = Enum.find(Creatures.list(cs), &(not Map.has_key?(&1, :wander)))
+    assert Creatures.hold_wander(cs, other.entity.guid, now) === cs
+    assert Creatures.hold_wander(cs, nil, now) === cs
+  end
+
+  test "crowd control stops the walk and no other begins until it ends", %{wilds: cs} do
+    {cs, players, now, guid} = walking(cs)
+    cs = stun(cs, guid, now + 60_000)
+    {cs, now} = run(cs, players, now, 1)
+    at = cs.creatures[guid].entity.position
+    assert cs.creatures[guid].ai.state == :idle
+
+    {cs, now} = run(cs, players, now, 55)
+    assert cs.creatures[guid].entity.position == at
+
+    until(cs, players, now, guid, 120, &(&1.ai.state == :wandering))
+  end
+
+  test "a creature a script, a use or a tag has hold of does not walk", %{wilds: cs} do
+    home = busiest(cs)
+
+    [a, b, c | _] =
+      cs
+      |> wanderers()
+      |> Enum.sort_by(&flat(&1.spawn_position, home))
+      |> Enum.map(& &1.entity.guid)
+
+    cs =
+      cs
+      |> Creatures.update(a, &Map.put(&1, :script_flags, %{passive: true}))
+      |> Creatures.set_busy(b, true, @player)
+      |> Creatures.update(c, &Map.put(&1, :tag, {@player, 0}))
+
+    {later, _} = run(cs, %{@player => player(home)}, 1_000_000, 120)
+
+    for guid <- [a, b, c],
+        do: assert(later.creatures[guid].entity.position == cs.creatures[guid].entity.position)
+  end
+
+  test "a creature comes back to life at its captured place, facing as captured", %{wilds: cs} do
+    {cs, _players, now, guid} = walking(cs)
+    before = cs.creatures[guid]
+    {_result, cs} = Creatures.damage(cs, guid, 0, 100_000_000, now)
+    :ok = Creatures.cancel_timers(cs)
+    cs = Creatures.respawn(cs, guid)
+    c = cs.creatures[guid]
+
+    assert c.spawn_position == before.spawn_position
+    assert c.entity.position == c.spawn_position
+    assert c.entity.rotation == Creatures.spawn_rotation(c.spawn_def[:rotation])
+    assert Creatures.index_consistent?(cs)
+  end
+
+  test "a unit walks round the place it appears at; one a script spawns there does not walk", %{
+    wilds: cs
+  } do
+    {_id, [a, b | _]} =
+      cs
+      |> wanderers()
+      |> Enum.group_by(& &1.entity.creature_id)
+      |> Enum.max_by(fn {_id, all} -> length(all) end)
+
+    {x, y, z} = b.spawn_position
+    spawn_def = %{a.spawn_def | position: [x, y, z]}
+    {1, moved} = Creatures.load_spawns(Creatures.new(@wilds), spawns: [spawn_def])
+    [c] = Creatures.list(moved)
+    assert c.spawn_position == b.spawn_position
+    assert c.wander == b.wander
+    refute c.wander == a.wander
+
+    {{:ok, guid}, scripted} = Creatures.spawn_dynamic(Creatures.new(@wilds), spawn_def)
+    refute Map.has_key?(scripted.creatures[guid], :wander)
+    assert scripted.wanderers == %{}
+  end
+
+  test "both tick modes walk the same creatures, and the index is what a rebuild gives", %{
+    wilds: cs
+  } do
+    players = %{@player => player(busiest(cs))}
+    none = fn _, _, _ -> nil end
+    {walk, _, _} = run(cs, players, 1_000_000, 120, nil, none, mode: :walk)
+    {cull, _, _} = run(cs, players, 1_000_000, 120, nil, none, mode: :relevant)
+
+    walked = Enum.count(wanderers(walk), &(&1.entity.position != &1.spawn_position))
+    assert walked > 10
+
+    # (What a creature keeps of its look at the players depends on the mode, not on what it does.)
+    same = &Map.take(&1, [:entity, :ai, :wander_at])
+    for c <- wanderers(walk), do: assert(same.(cull.creatures[c.entity.guid]) == same.(c))
+    assert Creatures.index_consistent?(walk)
+    assert Creatures.index_consistent?(cull)
+
+    gone = Creatures.remove(cull, hd(wanderers(cull)).entity.guid)
+    assert Creatures.index_consistent?(gone)
+  end
+
+  test "in Alizar's busiest place a player gets at most 6 walks a second, and neighbours never start together" do
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@alizar))
+    home = busiest(cs)
+    in_sight = Enum.filter(wanderers(cs), &(flat(&1.spawn_position, home) <= @sight + 12.0))
+    guids = MapSet.new(in_sight, & &1.entity.guid)
+    seconds = 300
+
+    {_cs, _now, starts} =
+      run(cs, %{@player => player(home)}, 1_000_000, seconds, [], fn cs, now, starts ->
+        begun =
+          for guid <- guids,
+              %{ai: %{state: :wandering, movement_start_time: ^now, movement_path: [from | _]}} <-
+                [cs.creatures[guid]],
+              do: from
+
+        assert Enum.count(begun, &(flat(&1, home) <= @sight)) <= CreatureWander.starts_in_sight()
+
+        for a <- begun, b <- begun, a != b, do: assert(flat(a, b) > CreatureWander.apart())
+        [length(begun) | starts]
+      end)
+
+    # Each walk is one packet to each player who sees it.
+    rate = Enum.sum(starts) / seconds
+
+    IO.puts(
+      "\n  Alizar's busiest place: #{MapSet.size(guids)} walkers in sight, #{Float.round(rate, 2)} walks a second"
+    )
+
+    assert rate > 0.5
+    assert rate <= 6.0
+  end
+
+  test "a tick looks only at the walkers whose time has come, near the players", %{wilds: cs} do
+    home = busiest(cs)
+    {cs, now} = run(cs, %{@player => player(home)}, 1_000_000, 60)
+    all = length(wanderers(cs))
+    near = Enum.count(wanderers(cs), &(flat(&1.spawn_position, home) <= 500.0))
+
+    assert length(CreatureWander.due(cs.wanderers, [home], @sight, now)) <= near / 2
+    assert CreatureWander.due(cs.wanderers, [], @sight, now) == []
+    assert CreatureWander.due(cs.wanderers, [{90_000.0, 0.0, 90_000.0}], @sight, now) == []
+    assert cs.wanderers |> Map.values() |> Enum.map(&map_size/1) |> Enum.sum() == all
+  end
+
+  describe "way/4" do
+    # Home, a place 5 m east and one 5 m north; a leg to each, with a bend on the first, and one between them.
+    @walks %{
+      kind: "test",
+      home: 0.0,
+      radius: 5.0,
+      places: {500, 20, 0, 0, 0, 500},
+      legs: [{0, 1, {250, 50, 0}}, {0, 2, {}}, {1, 2, {}}]
+    }
+    @home {100.0, 10.0, 100.0}
+
+    test "from home to a place, over the leg's bends" do
+      assert CreatureWander.way(@walks, @home, @home, fn -> 0.0 end) == [
+               {102.5, 10.5, 100.0},
+               {105.0, 10.2, 100.0}
+             ]
+
+      assert CreatureWander.way(@walks, @home, @home, fn -> 0.99 end) == [{100.0, 10.0, 105.0}]
+    end
+
+    test "from a place home as often as the kind is seen there, else on to the next" do
+      at = {105.0, 10.2, 100.0}
+      back = [{102.5, 10.5, 100.0}, @home]
+      assert CreatureWander.way(@walks, @home, at, fn -> 0.05 end) == back
+      assert CreatureWander.way(@walks, @home, at, fn -> 0.5 end) == [{100.0, 10.0, 105.0}]
+      # A third of its stops at home: every second walk from elsewhere leads there.
+      assert CreatureWander.way(%{@walks | home: 1 / 3}, @home, at, fn -> 0.49 end) == back
+      assert CreatureWander.way(%{@walks | home: 1.0}, @home, at, fn -> 0.99 end) == back
+    end
+
+    test "from the middle of a leg on to an end of it, and from off its walks nowhere" do
+      at = {101.25, 10.25, 100.0}
+      assert CreatureWander.way(@walks, @home, at, fn -> 0.05 end) == [@home]
+
+      assert CreatureWander.way(@walks, @home, at, fn -> 0.5 end) == [
+               {102.5, 10.5, 100.0},
+               {105.0, 10.2, 100.0}
+             ]
+
+      assert CreatureWander.way(@walks, @home, {96.0, 10.0, 96.0}, fn -> 0.5 end) == nil
+    end
+  end
+
+  test "creatures the data has no walks for get none" do
+    assert IdleWander.get(@wilds, 1, {0.0, 0.0, 0.0}) == nil
+    assert IdleWander.get(999_999, 1, {0.0, 0.0, 0.0}) == nil
+  end
+end
