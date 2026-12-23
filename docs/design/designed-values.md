@@ -26151,6 +26151,11 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   Where: `rule.timed`, `activate_main`. Status: designed.
 - **Objectives the rooms do not build are failed when the room begins, so that they give no points.** Basis: designed (the
   same rule as the other dungeons). Where: `kind: "unbuilt"` rules. Status: designed.
+- **Redemption Value (2870) is done when all three tanks of the Destruct-O-Derby stand at 50% of their health or less at one
+  moment, looked at every 0.5 s; a tank destroyed before that loses it; 250 points, as the other challenges.** Basis: derived
+  (the objective's text: "Get all of the tanks to 50% health without destroying any of them"), guess (that it is done at
+  that moment and the tanks may be destroyed after it, as the room's own objective asks). Where: `kind: "health_low"`
+  rules, `Scripts.UltimateProtogames`. Status: designed.
 - **Interrupt armor casts (`extra.armored`): Carbonated Destruction armor 0, Gastric Rupture armor 0, Devour 1, Burrowed Pursuit 1,
   Shield 0, Pulverize 1, Squirg Onslaught 0; a cast that completes costs everyone 50% (Carbonated Destruction) or 70%
   (Gastric Rupture) of their health.** Basis: derived for the armor ("InterruptArmor=0" in the spells; the others are guesses)
