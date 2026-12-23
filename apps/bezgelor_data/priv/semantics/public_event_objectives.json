@@ -2068,6 +2068,15 @@
      ],
      "issue": "bez-wnxy",
      "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@plant 2582",
+     "ids": [
+      2582
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the sixteen Seeds of Hope count when a form is chosen for them, not when they are used (`script_counts`), so the script advances the step; it closes it at the end of the build phase."
     }
    ],
    "next_experiment": "",
@@ -3831,6 +3840,15 @@
      ],
      "issue": "#369",
      "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script sends the four Destroyers to the monument and ends the step after their last volley; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@phase_holder 2415",
+     "ids": [
+      2415
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the step without a text that the whole battle hangs on; the script does it when the battle is won. The table gives a Script step without a unit or a rule."
     }
    ],
    "next_experiment": "",
@@ -5028,6 +5046,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's optional \"Defend the Accelerite Shards\" (type 12, DefendObjectiveUnit, event 108): the script activates it, counts down the shards still in the hold, fails it when the last shard has left and succeeds it when Rorgh falls. The data names no shard count and no unit the objective counts, so only the script knows which objective tracks the shards."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@protect_specials 2598",
+     "ids": [
+      2598
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): \"Protect Special Sproutlings for the battle's duration\": the script opens it with the first round, shows the health they have left between them and fails it when none stands. The data names no unit it defends."
     }
    ],
    "next_experiment": "",
@@ -5195,6 +5222,15 @@
      ],
      "issue": "#243",
      "reason": "A battleground or arena script names objectives 5157 (type 13, Main), 5159 (type 13, Main), 5175 (type 13, Main) of event 876 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@build_timer 2392",
+     "ids": [
+      2392
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the 600 s of the first build phase; the script ends it early once the last seed is planted."
     }
    ],
    "next_experiment": "",
@@ -7019,6 +7055,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's gold medal timer (4702, type 25, ScriptWithoutMax, count 0): the 20 minutes run from the cargo hold on, as the retail tracker showed (a community tester). Nothing in the row gives the objective it starts from or its length, so the script names it and its clock."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@summon_specials 2440",
+     "ids": [
+      2440
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the challenge to grow Special Sproutlings: only the script knows which form a seed was given, so it counts them, and closes the step when the build phase ends."
     }
    ],
    "next_experiment": "",
