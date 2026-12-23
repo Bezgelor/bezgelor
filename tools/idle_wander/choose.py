@@ -26,10 +26,9 @@ RADIUS, SPREAD = 10.0, 8.0
 RADII = (5.0, 12.0)
 
 GIVEN = ['questId%s%02d' % (k, i) for k in ('Given', 'Receive') for i in range(25)]
-USED = ['spell4IdActivate%02d' % i for i in range(4)] + [
-    'localizedTextIdActivateSpellText', 'gossipSetId', 'taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId',
-    'datacubeVolumeId', 'tradeSkillIdStation', 'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId',
-    'tradeskillHarvestingInfoId']
+PRESSED = ['spell4IdActivate%02d' % i for i in range(4)] + ['localizedTextIdActivateSpellText', 'gossipSetId']
+USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId', 'datacubeVolumeId', 'tradeSkillIdStation',
+                  'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId']
 COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
            'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
            'factionId'] + GIVEN + USED
@@ -61,7 +60,8 @@ def ints(o, key, out):
 
 
 class Rules:
-    def __init__(self, table, units):
+    def __init__(self, table, units, objects=()):
+        """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
         self.table, self.units = table, units
         self.named = collections.Counter(u['name'] for u in units)
         self.squaring = {id(units[i]) for i in around.staged(units)}
@@ -83,6 +83,7 @@ class Rules:
                         for v in captured.load('entity_vendors.json')['entity_vendors']}
         self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
         self.asked = self._asked()
+        self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
     def _asked(self):
         """The creatures a quest step has the player talk to or interact with. Those to press have an activate spell or
@@ -130,6 +131,15 @@ class Rules:
         """Does it give or take a quest?"""
         row = self.table.get(unit['creature']) or {}
         return any(row.get(c) for c in GIVEN)
+
+    def scene(self, unit):
+        """Is it held, kept, hurt or dead, or something players use, talk to or need for a quest step?"""
+        row = self.table.get(unit['creature']) or {}
+        return self.held(unit) or unit['creature'] in self.asked or any(row.get(c) for c in GIVEN + PRESSED)
+
+    def held(self, unit):
+        row = self.table.get(unit['creature']) or {}
+        return bool(HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row.get('description') or ''))))
 
     def evidence(self, unit):
         """'name' when the figures are of its own kind, 'race' when only of its race."""
@@ -186,6 +196,8 @@ class Rules:
             return 'one of a ring round an enemy'
         if id(unit) in self.company:
             return 'beside someone who gives or takes a quest'
+        if around.key(unit) in self.attending:
+            return 'at a corpse, a captive or something players use'
         if unit['route']:
             return 'a captured route'
         if k[0].startswith('race ') and self.named[unit['name']] == 1:
@@ -208,7 +220,7 @@ class Rules:
             return 'an object or a turret'
         if POSTED.search(unit['name']):
             return 'a guard, soldier, miner or the like'
-        if HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row['description'] or ''))):
+        if self.held(unit):
             return 'held, kept or hurt'
         if row['flags'] & SWIMMER:
             return 'a swimmer'
@@ -221,7 +233,7 @@ def chosen():
     """(rules, [unit that wanders], Counter of the reasons to stand)."""
     table = captured.creatures(COLUMNS)
     units = list(captured.units(table))
-    rules, out, why = Rules(table, units), [], collections.Counter()
+    rules, out, why = Rules(table, units, captured.units(table, set(OPEN_WORLDS))), [], collections.Counter()
     for unit in units:
         if unit['world'] not in OPEN_WORLDS:
             why['an instance'] += 1

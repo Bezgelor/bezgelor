@@ -5,6 +5,8 @@
   * `ringed`: units that surround an enemy who can face only one of them: RING of one name or more within BESIDE metres of a
     creature of another faction, each facing it within RING_FACING.
   * `beside`: units captured within BESIDE metres of someone who gives or takes a quest: part of that scene.
+  * `attending`: units captured within SCENE metres of a corpse, a captive or something players use, and facing it: they eat
+    it, watch it or guard it.
   * `Around.free`: is a walk clear of every unit that stands? Two units have a common place when they are nearer than
     their two bodies are wide.
   * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
@@ -21,6 +23,7 @@ import captured
 
 PAIR, FACING = 6.5, math.radians(40)       # (the server: 6 m and 35 degrees)
 BESIDE, RING, RING_FACING = 5.0, 3, math.radians(30)
+SCENE = 3.0             # with RING_FACING
 # Our value (docs/design/designed-values.md): a creature notices a player at 12 m, and people stand a step round a vendor.
 SERVICE = 15.0
 LEAST = 0.6             # units nearer to each other than this share a place, however small they are
@@ -93,6 +96,21 @@ def ringed(units):
 def beside(units, gives):
     """The ids of the creatures beside someone who gives or takes a quest (`gives(unit)`)."""
     return {i for i, j in neighbours(units, BESIDE) if gives(units[j])}
+
+
+def attending(units, things):
+    """The keys of the creatures that face one of `things` (captured units, objects too) from within SCENE metres of it."""
+    grid = collections.defaultdict(list)
+    for thing in things:
+        if thing['display'] != INVISIBLE:
+            grid[(thing['world'], *cell(thing['position']))].append(thing)
+    out = set()
+    for u in units:
+        cx, cz = cell(u['position'])
+        if any(math.dist(u['position'], t['position']) <= SCENE and key(t) != key(u) and turn(u, t) <= RING_FACING
+               for a in (-1, 0, 1) for b in (-1, 0, 1) for t in grid.get((u['world'], cx + a, cz + b), ())):
+            out.add(key(u))
+    return out
 
 
 class Factions:

@@ -8,11 +8,12 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   use ExUnit.Case, async: false
 
   alias BezgelorData.{IdleWander, Names, Store}
-  alias BezgelorWorld.{Faction, HoloCrypt}
+  alias BezgelorWorld.{DesignedSpawns, Faction, HoloCrypt}
   alias BezgelorWorld.Instances.Rules
+  alias BezgelorWorld.Quest.{ObjectiveRules, PrimalLifeEnergy}
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Vendor
-  alias BezgelorWorld.Zone.{Creatures, CreatureWander, Hazards, Sparring}
+  alias BezgelorWorld.Zone.{Creatures, CreatureWander, Hazards, PassThrough, Sparring}
 
   @moduletag timeout: 300_000
   # The starting zones: small enough to load whole.
@@ -24,6 +25,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @storey 3.0
   # Creature2DisplayInfo of units nobody sees.
   @invisible 21_780
+  # Who is held, kept or hurt, by its name or its row's description.
+  @held ~r/\b(corpse|captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignette)\b/i
 
   defp units,
     do: for({world, units} <- IdleWander.all(), {key, entry} <- units, do: {world, key, entry})
@@ -62,16 +65,68 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   end
 
   test "none is held, kept or hurt" do
-    held =
-      ~r/\b(captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignette)\b/i
-
-    for id <- ids(), {:ok, row} <- [Store.get_creature_full(id)] do
-      text = "#{Names.text(row[:localizedTextIdName])} #{row[:description]}"
-      refute String.replace(text, "_", " ") =~ held, "#{id} #{text}"
-    end
+    for id <- ids(), do: refute(held?(id), "#{id}")
 
     # Loyal Companion, Captured Rockside Digger, two broken probes.
     for id <- [71_167, 51_736, 37_648, 37_649], do: refute(id in ids(), "#{id}")
+  end
+
+  defp held?(id) do
+    case Store.get_creature_full(id) do
+      {:ok, row} ->
+        text = "#{Names.text(row[:localizedTextIdName])} #{row[:description]}"
+        String.replace(text, "_", " ") =~ @held
+
+      _ ->
+        false
+    end
+  end
+
+  test "none is a unit whose quest step is done by coming near: the zone knows only its spawn place" do
+    for id <- ids() do
+      assert PassThrough.touch_trigger(id) == nil, "#{id}"
+      assert ObjectiveRules.stand_in_step(id) == nil, "#{id}"
+      refute ObjectiveRules.pass_through_unit?(id), "#{id}"
+      refute ObjectiveRules.approach_unit?(id), "#{id}"
+      refute ObjectiveRules.touch_collectable?(id), "#{id}"
+      refute PrimalLifeEnergy.anomaly?(id), "#{id}"
+    end
+  end
+
+  @pressed [:spell4IdActivate00, :spell4IdActivate01, :spell4IdActivate02, :spell4IdActivate03] ++
+             [:localizedTextIdActivateSpellText, :gossipSetId]
+
+  test "nobody walks away from a corpse, a captive or something players use that it faces" do
+    facing =
+      for {world, units} <- IdleWander.all() do
+        things =
+          for spawn <- captured(world),
+              spawn[:display_info] != @invisible,
+              id = spawn.creature_id,
+              held?(id) or pressed?(id),
+              {_, x, y, z} = key = key(spawn),
+              do: {key, {x, y, z}}
+
+        grid = Enum.group_by(things, fn {_key, at} -> cell(at, 3) end)
+
+        for spawn <- captured(world),
+            (spawn[:entity_type] || 0) == 0,
+            {_, x, y, z} = key = key(spawn),
+            {thing, at} <- around(grid, {x, y, z}, 3),
+            thing != key and distance({x, y, z}, at) <= 3.0 and faces?(spawn, {x, y, z}, at) do
+          refute Map.has_key?(units, key), "world #{world}: #{inspect(key)} at #{inspect(thing)}"
+        end
+      end
+
+    # The check had something to look at.
+    assert facing |> Enum.concat() |> length() > 100
+  end
+
+  defp pressed?(id) do
+    case Store.get_creature_full(id) do
+      {:ok, row} -> Enum.any?(@pressed, &((row[&1] || 0) != 0))
+      _ -> false
+    end
   end
 
   test "no fighter of a staged fight walks" do
@@ -162,8 +217,12 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "who starts fights keeps 15 m from the people players come to, or as far as it was captured" do
     for {world, units} <- IdleWander.all() do
+      # (The designed units too: they change between releases, and the walks are not made again for them.)
       people =
-        for spawn <- captured(world), serves?(spawn), {_, x, y, z} <- [key(spawn)], do: {x, y, z}
+        for spawn <- captured(world) ++ DesignedSpawns.for_world(world),
+            serves?(spawn),
+            {_, x, y, z} <- [key(spawn)],
+            do: {x, y, z}
 
       assert people != []
       grid = Enum.group_by(people, &cell(&1, 30))

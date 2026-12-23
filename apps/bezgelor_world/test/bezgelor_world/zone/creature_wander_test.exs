@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.{AI, Movement}
-  alias BezgelorData.{IdleWander, Store}
+  alias BezgelorData.{AmbientEmotes, IdleWander, Store}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, CreatureWander}
@@ -350,6 +350,36 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert cs.creatures[guid].entity.position == at
 
     until(cs, players, now, guid, 120, &(&1.ai.state == :wandering))
+  end
+
+  # The emotes this process was sent as a viewer so far.
+  defp emotes do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_emote, _data}} -> 1 + emotes()
+    after
+      0 -> 0
+    end
+  end
+
+  test "a creature on a walk plays no emote; one that came due is played when it stands", %{
+    wilds: cs
+  } do
+    %{entity: %{guid: guid}, spawn_position: home} =
+      Enum.find(wanderers(cs), &AmbientEmotes.get(&1.entity.creature_id))
+
+    CreatureViewers.add(guid, self())
+    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+    players = %{@player => player(home)}
+    {cs, now} = until(cs, players, 1_000_000, guid, 600, &(&1.ai.state == :wandering))
+    emotes()
+
+    cs = Creatures.update(cs, guid, &Map.put(&1, :next_emote_at, now))
+    ends? = &(&1.ai.state != :wandering or emotes() > 0)
+    {cs, now} = until(cs, players, now, guid, 60, ends?)
+    assert cs.creatures[guid].ai.state == :idle, "it emoted on its way"
+
+    run(cs, players, now, 2)
+    assert emotes() == 1
   end
 
   test "a creature a script, a use or a tag has hold of does not walk", %{wilds: cs} do

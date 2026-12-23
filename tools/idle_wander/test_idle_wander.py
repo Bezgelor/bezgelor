@@ -85,6 +85,25 @@ class Scenes(unittest.TestCase):
         self.assertEqual(around.beside(units, lambda u: u['creature'] == 1), {1})
 
 
+class Attending(unittest.TestCase):
+    # It looks along +z.
+    EATER = unit(1, 0, 0, yaw=math.pi)
+
+    def test_who_faces_a_corpse_or_the_like_from_near(self):
+        self.assertEqual(around.attending([self.EATER], [self.EATER, unit(2, 0.5, 2.9, kind=10)]), {around.key(self.EATER)})
+
+    def test_not_from_further_nor_looking_away_nor_at_what_nobody_sees(self):
+        for other in (unit(2, 0, 3.1), unit(2, 0, -2), unit(2, 2, 2), {**unit(2, 0, 2), 'display': around.INVISIBLE}):
+            self.assertEqual(around.attending([self.EATER], [other]), set())
+
+    def test_what_it_stays_at(self):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.table = {2: {'description': 'Oxian Corpse - Scavenger Food'}, 3: {'spell4IdActivate00': 5}, 4: {'questIdGiven01': 6}}
+        rules.asked = {5}
+        self.assertEqual([i for i in range(1, 8) if rules.scene({'creature': i, 'name': 'Webbed Captive' if i == 6 else 'Oxian'})],
+                         [2, 3, 4, 5, 6])
+
+
 class Mixed(unittest.TestCase):
     def test_a_race_counts_only_when_more_of_it_moved_than_stood(self):
         rules = choose.Rules.__new__(choose.Rules)
@@ -157,6 +176,13 @@ class Round(unittest.TestCase):
         self.assertEqual(len(stands), 1)
         rows, stands = gen.settle([row[:7] + [[800, 0, 0], [[0, 1, []]]]], [[2, 4.0, 0.0, 0.0, 'x']], others, lambda _r: 0.4)
         self.assertEqual((rows, len(stands)), ([], 2))
+
+    def test_every_walk_is_looked_at_also_when_nobody_turned_out_to_stand(self):
+        # A designed unit placed on the way after the walks were made.
+        others = self.around(self.WALKER, self.STANDS, walkers=[self.WALKER])
+        row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
+        rows, stands = gen.settle([row], [], others, lambda _r: 0.4)
+        self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
 
 
 class Kinds(unittest.TestCase):

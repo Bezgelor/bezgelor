@@ -25,10 +25,16 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     guid = walker.entity.guid
     {x, y, z} = home = walker.spawn_position
     enter(zone, connection(), position: {x + 30.0, y, z}, health: 1_000_000)
+    show(zone, guid)
     # It has seen a player now, and always goes straight back home from another place.
     Instance.update_creature(zone, guid, &put_in(&1, [:wander, :home], 1.0))
     {:ok, zone: zone, guid: guid, home: home}
   end
+
+  # The players in range who don't see the creature yet are sent it, and what it does from now on. (A real connection
+  # does this itself as its player moves, `BezgelorProtocol.CreatureView`; a test's does not.)
+  defp show({world, instance}, guid),
+    do: send(GenServer.whereis(Instance.via_tuple(world, instance)), {:introduce_creature, guid})
 
   # Has it a walk of 5 m or more from home (some 2 s of walking and more)?
   defp walks_far?(zone, guid) do
@@ -79,6 +85,23 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
            )
   end
 
+  # The creature on a walk with more than 3 m to go. It has only its longest one from now on.
+  defp walk_off(zone, guid) do
+    Instance.update_creature(zone, guid, &put_in(&1, [:wander, :legs], [farthest(&1.wander)]))
+    walk(zone, guid)
+    c = state(zone, guid)
+
+    if c.ai.state == :wandering and left(c) > 3.0 do
+      c
+    else
+      Process.sleep(50)
+      walk_off(zone, guid)
+    end
+  end
+
+  # How far the walk has yet to go, from where the creature is.
+  defp left(c), do: AI.distance(at(c), List.last(c.ai.movement_path))
+
   # The player was sent the creature's movement.
   defp assert_told(guid) do
     data = await_packet(:server_entity_command, 5_000)
@@ -110,18 +133,20 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     for turn_to <- [
           fn -> Instance.set_target(zone, player_guid(), guid) end,
           fn -> Instance.activate_unit(zone, player_guid(), guid, :plain) end,
+          fn -> Instance.activate_unit(zone, player_guid(), guid, :cast) end,
           # (Relentless Strikes, far out of its range: the cast is refused, and it was still meant for it.)
           fn ->
             Instance.cast_spell(zone, player_guid(), %{spell4_id: 18_309, target_id: guid})
           end
         ] do
-      walk(zone, guid)
+      place = List.last(walk_off(zone, guid).ai.movement_path)
       turn_to.()
       assert eventually(fn -> state(zone, guid).ai.state == :idle end, 2_000)
       c = state(zone, guid)
       assert c.wander_at - System.monotonic_time(:millisecond) > 5_000
-      # It stands where it had got to.
+      # It stands where it had got to, not at the end of the walk.
       assert at(c) == c.entity.position
+      assert AI.distance(c.entity.position, place) > 1.0
     end
 
     assert script_errors(zone) == []
@@ -189,15 +214,9 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     guid: guid,
     home: {x, y, z}
   } do
-    # It has only its longest walk: long enough to come in the middle of.
-    Instance.update_creature(
-      zone,
-      guid,
-      &put_in(&1, [:wander, :legs], [farthest(&1.wander)])
-    )
-
-    walk(zone, guid)
-    c = state(zone, guid)
+    enter(zone, connection(), id: 2_002, position: {x + 30.0, y, z + 5.0}, health: 1_000_000)
+    # Long enough to come in the middle of.
+    c = walk_off(zone, guid)
     begun = c.ai.movement_start_time
     left = begun + div(c.ai.movement_duration, 2) - System.monotonic_time(:millisecond)
     Process.sleep(max(left, 0))
@@ -205,7 +224,8 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     flush()
     before = at(state(zone, guid))
 
-    enter(zone, connection(), id: 2_002, position: {x + 30.0, y, z + 5.0}, health: 1_000_000)
+    # The second player gets it in view.
+    show(zone, guid)
     [first | _] = points = await_path(guid)
     c = state(zone, guid)
     assert c.ai.movement_start_time == begun, "it was the same walk"

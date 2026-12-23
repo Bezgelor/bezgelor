@@ -21,8 +21,8 @@ The server walks only these legs; nothing is looked up while it runs.
 Heavy: about 1 GB and more than an hour for all worlds. `--part` writes the units of the given worlds to a file of its own,
 `--merge` puts such files together. `--prune` needs no geometry: after a change that makes fewer units walk (a stricter rule, a
 unit that a script now names or that is gone) it takes those out of both files, and the walks that lead through them where they
-now stand. `--check` needs no geometry: every unit choose.py picks now is in one of the two files, with
-the kind and circle it has now, and no other; else it exits 1.
+now stand, or through a designed unit that is new. `--check` needs no geometry: every unit choose.py picks now is in one of
+the two files, with the kind and circle it has now, and no other; else it exits 1.
 """
 
 import argparse
@@ -212,9 +212,10 @@ def clear(row, others, body):
 
 
 def settle(rows, stands, others, body):
-    """Units that turned out to stand are in the way of walks found before: drop those legs, until nothing changes."""
+    """Units that stand are in the way of walks found before: drop those legs, until nothing changes. Every walk is looked at
+    once, also when nobody turned out to stand: a designed unit may be new there."""
     new = stands
-    while new:
+    while True:
         for r in new:
             others.stands({'position': r[1:4]}, body(r))
         kept, new = [], []
@@ -225,7 +226,8 @@ def settle(rows, stands, others, body):
             else:
                 new.append([*row[:4], 'a standing unit is in the way'])
         rows, stands = kept, stands + new
-    return rows, stands
+        if not new:
+            return rows, stands
 
 
 def look_at(args, worlds):
