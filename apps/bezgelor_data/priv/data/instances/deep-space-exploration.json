@@ -80,6 +80,38 @@
    "yaw": 89.9,
    "provenance": "derived",
    "basis": "NF world DB Instance/Expedition/Deep Space Exploration.sql: map_entrance (mapId 2188, team 0, WorldLocation2 38906), on the shuttle of the Galactic Observer"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Expedition Shuttle, world 22",
+   "world_id": 22,
+   "creature_id": 48856,
+   "instance_portal_id": 67,
+   "position": [
+    2180.47,
+    -844.25,
+    -1649.4
+   ],
+   "yaw": 79.1,
+   "provenance": "derived",
+   "basis": "creature_spawns.json world 22 (object spawns): Creature2 48856 'Q8874 Shiphand Shuttle - Ship - taxi to ship', entity type 14, InstancePortal 67; the \"Expedition Shuttle\" the only step of the quest \"Expedition: Into Deep Space\" sends the player to (8874 for the Exiles, 8875 for the Dominion: EnterZone 2624, the Galactic Observer of world 2188), on the step's marker (WorldLocation2 39093, 39092)",
+   "faction": 167
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Expedition Shuttle, world 22",
+   "world_id": 22,
+   "creature_id": 48857,
+   "instance_portal_id": 68,
+   "position": [
+    1435.64,
+    -719.9,
+    -1999.39
+   ],
+   "yaw": 132.2,
+   "provenance": "derived",
+   "basis": "creature_spawns.json world 22 (object spawns): Creature2 48857 'Q8875 Shiphand Shuttle - Ship - taxi to ship', entity type 14, InstancePortal 68; the \"Expedition Shuttle\" the only step of the quest \"Expedition: Into Deep Space\" sends the player to (8874 for the Exiles, 8875 for the Dominion: EnterZone 2624, the Galactic Observer of world 2188), on the step's marker (WorldLocation2 39093, 39092)",
+   "faction": 166
   }
  ],
  "objectives": [],
@@ -2543,7 +2575,7 @@
   }
  },
  "notes": [
-  "Deep Space Exploration is a shiphand (the Jabbithole event is called \"Deep Space Disappearance\"; renamed expedition by the 2015 Reloaded patch). Matching maps 77 (normal), 84 (veteran), 120 (Prime); entered through the group finder or !instance enter 2188.",
+  "Deep Space Exploration is a shiphand (the Jabbithole event is called \"Deep Space Disappearance\"; renamed expedition by the 2015 Reloaded patch). Matching maps 77 (normal), 84 (veteran), 120 (Prime); entered through the group finder, the faction's Expedition Shuttle in Wilderrun (Creature2 48856, 48857) or !instance enter 2188.",
   "The map holds the Galactic Observer three times (right side up near x 1000 z -900, standing on end near x 1030 z 1150, upside down near x -1030 z 1000) and the Steel Serpent (x -250 to -760, z -1000 to -380). The retail ship transitions are spells (Spell4 48079 \"Knocked Down - Upside down Ship Transition\", 48289, 48688, 48488 \"Knocked Forward\"); here the group is teleported between the places (designed).",
   "Not built: the ship transitions as effects, the ice, goo and steam vents, the laser fences (Spell4 48489, 48490, 47249), the prison cages and CSI breakouts, the abduction scenes (Spell4 47117), the maintenance drone (1966) and Ikthian guns (4687), the stasis (Spell4 47110), the cinematics."
  ],
