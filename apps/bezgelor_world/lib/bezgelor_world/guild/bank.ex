@@ -297,10 +297,11 @@ defmodule BezgelorWorld.Guild.Bank do
               else: {:ok, _} = Guilds.update_bank_item(source, %{quantity: source.quantity - n})
 
           count == source.quantity ->
-            # swap: park the target on a slot nobody uses while the source moves
-            {:ok, _} = Guilds.update_bank_item(target, %{slot: -1})
+            # swap: park the target on a slot nobody uses while the source moves. It comes back from there: against
+            # the row as it was, a slot with the same number would not be written.
+            {:ok, parked} = Guilds.update_bank_item(target, %{slot: -1})
             {:ok, _} = Guilds.update_bank_item(source, %{tab: to_tab, slot: to_slot})
-            {:ok, _} = Guilds.update_bank_item(target, %{tab: from_tab, slot: from_slot})
+            {:ok, _} = Guilds.update_bank_item(parked, %{tab: from_tab, slot: from_slot})
 
           true ->
             rollback(:cannot_deposit_bank_item)

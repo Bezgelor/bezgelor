@@ -251,6 +251,68 @@ defmodule BezgelorWorld.Guild.BankTest do
     end
   end
 
+  describe "swapping two items" do
+    for {name, from, to} <- [
+          {"inside one tab", {0, 0}, {0, 3}},
+          {"between two tabs, the same slot number", {0, 0}, {1, 0}},
+          {"between two tabs, the same slot number, the other way", {1, 5}, {0, 5}},
+          {"between two tabs, different slot numbers", {0, 0}, {1, 3}}
+        ] do
+      @tag from: from, to: to
+      test "both items are there afterwards, with all they had: #{name}",
+           %{gid: gid, leader: l} = c do
+        first = put_worn(gid, c.from, @stackable, 5, 6, 1)
+        second = put_worn(gid, c.to, @single, 1, 1, 2)
+        swap = %{from: c.from, to: c.to, count: 0}
+
+        assert [] = Bank.move(ctx(l), gid, swap)
+        assert rows(gid) == Enum.sort([at(first, c.to), at(second, c.from)])
+        assert shown(gid, l) == Enum.sort([{c.to, first.id}, {c.from, second.id}])
+
+        # and back again
+        assert [] = Bank.move(ctx(l), gid, swap)
+        assert rows(gid) == Enum.sort([at(first, c.from), at(second, c.to)])
+        assert shown(gid, l) == Enum.sort([{c.from, first.id}, {c.to, second.id}])
+      end
+    end
+
+    # An item worn and marked in its own way (`n`), so that a mixed-up row shows.
+    defp put_worn(gid, {tab, slot}, item_id, quantity, max_stack, n) do
+      {:ok, row} =
+        Guilds.insert_bank_item(%{
+          guild_id: gid,
+          tab: tab,
+          slot: slot,
+          item_id: item_id,
+          quantity: quantity,
+          max_stack: max_stack,
+          durability: 10 + n,
+          max_durability: 90 + n,
+          charges: n,
+          random_seed: 4_000 + n,
+          enchant_id: 500 + n,
+          gem_ids: [600 + n, 700 + n]
+        })
+
+      row
+    end
+
+    # Every bank row with all its columns.
+    defp rows(gid), do: gid |> Guilds.all_bank_items() |> Enum.map(&columns/1) |> Enum.sort()
+    defp at(row, {tab, slot}), do: columns(%{row | tab: tab, slot: slot})
+    defp columns(row), do: row |> Map.from_struct() |> Map.delete(:__meta__)
+
+    # What the bank window shows in the two tabs.
+    defp shown(gid, p) do
+      Enum.sort(
+        for tab <- 0..1,
+            %P.BankTabInventory{items: items} <- Bank.open_tab(ctx(p), gid, 100 + tab),
+            item <- items,
+            do: {{item.location - 100, item.bag_index}, GuildBankItem.id_of(item.guid)}
+      )
+    end
+  end
+
   describe "credits" do
     test "a deposit takes the character's credits into the bank and is logged", %{gid: gid, leader: l} do
       before = credits(l)
