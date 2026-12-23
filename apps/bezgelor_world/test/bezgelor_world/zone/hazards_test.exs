@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor}
 
   @player EntityId.player(92)
@@ -174,8 +175,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
   defp seen_as(zone, guid) do
     zone
-    |> Instance.creatures_in_range(@at, 100.0)
-    |> Enum.find(&(&1.entity.guid == guid))
+    |> creature(guid)
     |> CreatureView.packets_for()
     |> Enum.map(&elem(&1, 0))
   end
@@ -214,6 +214,46 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       CreatureViewers.add(guid, self())
       assert unquote(base) in starts_of(guid, 1_500)
     end
+  end
+
+  # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
+  # gets the places of now, as good as the last hit (250 ms).
+  test "a moving beam's circle is sent to who comes later where the beam has got to", %{zone: zone, world_id: w} do
+    enter(zone, 167, self())
+    from = {1010.0, 10.0, 1000.0}
+    guid = hazard(w, 33_874, from)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        ends = [%{position: from}, %{position: {1040.0, 10.0, 1000.0}}]
+        %{c | ai: AI.new(from, patrol_waypoints: ends, patrol_speed: 4.0)}
+      end)
+
+    CreatureViewers.add(guid, self())
+    assert eventually?(fn -> x_of(zone, guid) > 1016.0 end, 8_000), "the beam does not move"
+
+    packets = zone |> creature(guid) |> CreatureView.packets_for()
+    {_, start} = List.keyfind(packets, :server_spell_start, 0)
+    {_, go} = List.keyfind(packets, :server_spell_go, 0)
+
+    # (4 m a second: a metre in 250 ms, and another for the time the test takes)
+    for %{initial_positions: [%{unit_id: ^guid, position: {x, _, _}}]} <- [
+          SpellPacketDecode.start(start),
+          SpellPacketDecode.go(go)
+        ] do
+      assert abs(x - x_of(zone, guid)) < 3.0, "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
+    end
+  end
+
+  defp creature(zone, guid) do
+    zone
+    |> Instance.creatures_in_range(@at, 100.0)
+    |> Enum.find(&(&1.entity.guid == guid))
+  end
+
+  defp x_of(zone, guid) do
+    %{entity: %{position: {x, _, _}}} = creature(zone, guid)
+    x
   end
 
   # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):

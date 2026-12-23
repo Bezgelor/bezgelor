@@ -189,7 +189,11 @@ defmodule BezgelorProtocol.CreatureView do
         else: node_pose_packet(create)
 
     # The casts it holds on (`BezgelorWorld.Spell.Caster.held_view/1`): a beam's circle, for who comes later.
-    held_casts = if ai.state == :dead, do: [], else: Map.get(creature_state, :held_casts, [])
+    held_casts =
+      for {opcode, %module{} = packet} <- Map.get(creature_state, :held_casts, []), ai.state != :dead do
+        {:ok, writer} = module.write(packet, PacketWriter.new())
+        {opcode, PacketWriter.to_binary(writer)}
+      end
 
     [
       create_packet

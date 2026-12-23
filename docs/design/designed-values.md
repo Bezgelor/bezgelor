@@ -2890,7 +2890,8 @@ Within each area the most gameplay-relevant entries come first.
   the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
   beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
   ability is 35998. Before, 35998 went off at most once a second. Who comes into
-  view of any cast held on (`repeat_ms`) is sent its start (`Caster.held_view/1`).
+  view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
+  where the caster was at its last one (`Caster.held_view/1`).
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
