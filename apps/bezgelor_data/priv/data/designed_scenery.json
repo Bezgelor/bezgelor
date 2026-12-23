@@ -6693,6 +6693,110 @@
    "provenance": "derived"
   },
   {
+   "world_id": 3335,
+   "creature_id": 72383,
+   "entity_type": 0,
+   "position": [
+    -296.864,
+    -904.238,
+    -267.058
+   ],
+   "rotation": [
+    -2.7515,
+    0.0,
+    0.0
+   ],
+   "area_id": 4765,
+   "display_info": 29153,
+   "outfit_info": 9410,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10449,
+   "role": "giver",
+   "basis": "Professor Papovich, who gives and takes Spirited Snowdrift Sprint (10449): the quest's receiver location, WorldLocation2 51146 in the Icebox of Shiverskull Tower, with its facing. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72380,
+   "entity_type": 0,
+   "position": [
+    -28.008,
+    -903.824,
+    -348.78
+   ],
+   "rotation": [
+    -0.4991,
+    0.0,
+    0.0
+   ],
+   "area_id": 4766,
+   "display_info": 30441,
+   "outfit_info": 9057,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10446,
+   "role": "giver",
+   "basis": "Doctor Claremont, who gives and takes Spirited Snowdrift Sprint (10446): the quest's receiver location, WorldLocation2 51143 in the Ivory Hall of Shiverskull Tower, with its facing. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72373,
+   "entity_type": 32,
+   "position": [
+    -415.872,
+    -955.223,
+    -590.525
+   ],
+   "rotation": [
+    0.3627,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 28589,
+   "active_prop_id": 7088381,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10449,
+   "role": "activate",
+   "basis": "Spirited Snowdrift Sprint (10449 Exile, 10446 Dominion), step 'Activate the Iceblood Soulstone': Creature2 72373 on the pylon (prop PRP_Osun_Pylon_Snow_000) at WorldLocation2 51149, 4 cm from the marker. Place and yaw are the prop's in the client's map. Its twin, the Sonic Resonance Device 56511 of the race in Blighthaven, was captured as entity type 32 at that race's start. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 73032,
+   "entity_type": 0,
+   "position": [
+    -977.335,
+    -915.591,
+    -1380.722
+   ],
+   "rotation": [
+    1.1583,
+    0.0,
+    0.0
+   ],
+   "area_id": 4768,
+   "display_info": 37952,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Spirited Snowdrift Sprint (10449 Exile, 10446 Dominion), the Holoring Goal of the race Diabolic Drift Dash (challenge 1134): the challenge's indicator location, WorldLocation2 51157, with its facing. The client shows it to a racer only (visibility prerequisite 39523). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 1061,
    "creature_id": 68260,
    "entity_type": 10,
