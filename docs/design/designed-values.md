@@ -8072,6 +8072,16 @@ first; everything after them is ours and gives way to any recording of the event
     find Hidden Explosives" (Bomb Threat 8896, 15976, 49672). Reach 15 m: ours; the four explosives stand 12 m from
     the step's marker (derived places).
   Status: designed, client check pending.
+- **The CSP Disruptor of Spurious Logic** (2026-12-22, GitHub #1644): "Use the CSP Disruptor to learn which of the XAS
+  Staff has the Exo-Lab Key" (4850, level 17, Galeras, QuestObjective 6845: ActivateEntity, count 1, TargetGroup 1775 =
+  the nine staff 18004, 18005 and 18318 to 18324, faction 171, no activate spell, prompt or gossip). Spell4 26955
+  "Q4850 - CSP Disruptor" (2 s, 10 m, cast group 1775) sits only in ActionBarShortcutSet 183, which no spell shows, so
+  the step could not be done. Designed: it is the step's quest ability (`@designed` in `quest/zone_abilities.ex`),
+  reach its targetMaxRange, 10 m, and any of the nine has the key; who is hit stays in view. Not modelled: the quest's
+  puzzle, in which one of them has the key and the others lie about it when asked (texts 162118 to 162122, "A Granok
+  has the key." and so on; its hidden, optional steps 6860, talk to four of them, and 7764). Which of the staff said
+  what, and who had the key, is not in the client tables. The quest's text allows the short way: "you can just zap them
+  all". Status: designed, client check pending.
 - **"Secure the Flank Points" listed** (2026-12-19, issue 963, reports 1539, 1728, 2078, 2079, 2584, 2628, 3036):
   Gates of Fire, Exile 8054 QuestObjective 14573 and Dominion 7664 QuestObjective 14042, are Unknown10 objectives of
   count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
