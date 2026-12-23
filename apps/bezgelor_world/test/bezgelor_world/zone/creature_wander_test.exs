@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
 
   alias BezgelorCore.{AI, Movement}
   alias BezgelorData.{AmbientEmotes, IdleWander, Store}
-  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.{CreatureViewers, EveryCreatureTick}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, CreatureWander}
 
@@ -52,14 +52,13 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     Enum.max_by(homes, fn home -> Enum.count(homes, &(flat(&1, home) <= @sight)) end)
   end
 
-  # `seconds` of ticks from `now`; `fun` sees the creatures after every tick: `fun.(cs, now, acc)`.
-  defp run(cs, players, now, seconds, acc, fun, opts \\ []) do
+  # `seconds` of ticks from `now`; `fun` sees the creatures after every tick: `fun.(cs, now, acc)`. `tick`: the zone's,
+  # or the reference that looks at every creature.
+  defp run(cs, players, now, seconds, acc, fun, tick \\ &Creatures.tick/4) do
     Enum.reduce(1..(seconds * 4), {cs, now, acc}, fn n, {cs, now, acc} ->
       now = now + @step_ms
 
-      {cs, _casts} =
-        Creatures.tick(cs, players, now, [idle: rem(n, 4) == 0, seed: true] ++ opts)
-
+      {cs, _casts} = tick.(cs, players, now, idle: rem(n, 4) == 0, seed: true)
       {cs, now, fun.(cs, now, acc)}
     end)
   end
@@ -439,18 +438,18 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert scripted.wanderers == %{}
   end
 
-  test "both tick modes walk the same creatures, and the index is what a rebuild gives", %{
+  test "the tick walks the same creatures as one over all, and its index is a rebuild's", %{
     wilds: cs
   } do
     players = %{@player => player(busiest(cs))}
     none = fn _, _, _ -> nil end
-    {walk, _, _} = run(cs, players, 1_000_000, 120, nil, none, mode: :walk)
-    {cull, _, _} = run(cs, players, 1_000_000, 120, nil, none, mode: :relevant)
+    {walk, _, _} = run(cs, players, 1_000_000, 120, nil, none, &EveryCreatureTick.tick/4)
+    {cull, _, _} = run(cs, players, 1_000_000, 120, nil, none)
 
     walked = Enum.count(wanderers(walk), &(&1.entity.position != &1.spawn_position))
     assert walked > 10
 
-    # (What a creature keeps of its look at the players depends on the mode, not on what it does.)
+    # (What a creature keeps of its look at the players depends on which are looked at, not on what it does.)
     same = &Map.take(&1, [:entity, :ai, :wander_at])
     for c <- wanderers(walk), do: assert(same.(cull.creatures[c.entity.guid]) == same.(c))
     assert Creatures.index_consistent?(walk)

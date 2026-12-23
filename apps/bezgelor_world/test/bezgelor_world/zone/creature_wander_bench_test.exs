@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
 
   Alizar with its captured creatures and 1, 13, 40 and 100 players in its busiest places, and 100 in one crowd in
   the busiest of them, 200 seconds each, with the walks and without them (the same creatures, `:wander` taken
-  off), in both tick modes. Every player has a connection that is sent the walks of the creatures in its sight. It
+  off). Every player has a connection that is sent the walks of the creatures in its sight. It
   prints the median, the 99th percentile and the slowest of the ticks with the idle pass over the creatures (one a
   second, where the walks start) and of the ticks between them, how many creatures were due, and how many packets one
   player gets a second.
@@ -82,18 +82,18 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
 
   # Microseconds of a tick with the idle pass and of one between two (median, 99th percentile, slowest), and the mean
   # number of due creatures.
-  defp measure(cs, players, mode) do
+  defp measure(cs, players) do
     positions = for {_guid, p} <- players, do: p.position
 
     {_cs, idle, between, due} =
       Enum.reduce(1..@ticks, {cs, [], [], 0}, fn n, {cs, idle, between, due} ->
         now = 1_000_000 + n * 1_000
         due = due + length(CreatureWander.due(cs.wanderers, positions, @sight, now))
-        {us, cs} = tick(cs, players, now, true, mode)
+        {us, cs} = tick(cs, players, now, true)
 
         {cs, between} =
           Enum.reduce(1..3, {cs, between}, fn i, {cs, between} ->
-            {us, cs} = tick(cs, players, now + i * 250, false, mode)
+            {us, cs} = tick(cs, players, now + i * 250, false)
             {cs, [us | between]}
           end)
 
@@ -103,11 +103,9 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
     %{idle: spread(idle), between: spread(between), due: due / @ticks}
   end
 
-  defp tick(cs, players, now, idle?, mode) do
+  defp tick(cs, players, now, idle?) do
     {us, {cs, _casts}} =
-      :timer.tc(fn ->
-        Creatures.tick(cs, players, now, idle: idle?, seed: true, mode: mode)
-      end)
+      :timer.tc(fn -> Creatures.tick(cs, players, now, idle: idle?, seed: true) end)
 
     {us, cs}
   end
@@ -156,16 +154,16 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
       for(count <- [1, 13, 40, 100], do: {"#{count} players apart", Enum.take(places, count)}) ++
         [{"100 players in one crowd", crowd}]
 
-    for {name, positions} <- groups, mode <- [:relevant, :walk] do
+    for {name, positions} <- groups do
       players = players(positions)
       pids = watch(walkers, players)
-      with_walks = measure(cs, players, mode)
+      with_walks = measure(cs, players)
       packets = sent(pids)
-      without = measure(still, players, mode)
+      without = measure(still, players)
       for pid <- pids, do: CreatureViewers.remove_all(pid)
 
       IO.puts(
-        "  #{name}, #{mode}: the idle pass #{times(without.idle)} before, #{times(with_walks.idle)} with walks; " <>
+        "  #{name}: the idle pass #{times(without.idle)} before, #{times(with_walks.idle)} with walks; " <>
           "a tick between #{times(without.between)} before, #{times(with_walks.between)} with walks; " <>
           "#{Float.round(with_walks.due, 1)} creatures due, " <>
           "#{Float.round(packets / @ticks, 2)} walks a second to a player at the most"
