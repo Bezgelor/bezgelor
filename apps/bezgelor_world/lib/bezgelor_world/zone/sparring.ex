@@ -370,6 +370,13 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   def tick(cs, _c, _now, _players), do: cs
 
+  @doc """
+  A fight of its own ends creature `c`'s bout (`CreatureCombat.entered_combat/2`): the last swing's end is sent now,
+  as its next idle tick comes only after the fight, and the next bout draws the weapons again.
+  """
+  @spec end_bout(map()) :: map()
+  def end_bout(c), do: c |> finish_swing() |> Map.drop([:spar_stance, :spar_swung_at])
+
   defp put(cs, c), do: Creatures.update(cs, c.entity.guid, fn _ -> c end)
 
   defp sparring?(cs, c, partner_guid, now) do

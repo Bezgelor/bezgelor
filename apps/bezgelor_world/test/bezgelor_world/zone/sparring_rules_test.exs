@@ -130,6 +130,26 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
       assert casts(packets) != []
       assert stances(packets, yeti) == [ServerEntityStandState.stand()]
     end
+
+    test "a hit right after a swing ends the swing at once, and only once", ctx do
+      %{cs: cs, yeti: yeti} = ctx
+      now = System.monotonic_time(:millisecond)
+
+      {cs, packets} = swing_due(cs, now, ctx)
+      assert casts(packets) != []
+      assert finishes(packets) == []
+
+      c = Map.fetch!(cs.creatures, yeti)
+      fighting = %{c | ai: AI.enter_combat(c.ai, 1)}
+      hit = CreatureCombat.entered_combat(fighting, c.entity.position)
+      assert length(finishes(sent())) == 1, "the swing's end waits for the end of the fight"
+
+      # Back at peace: the next idle tick has nothing left to end.
+      cs = Creatures.update(cs, yeti, fn _ -> %{hit | ai: c.ai} end)
+      {_cs, packets} = swing_due(cs, now + 4_000, ctx)
+      assert casts(packets) != []
+      assert finishes(packets) == []
+    end
   end
 
   # The yeti's idle tick at `now` with its next swing due, and what the player was sent.
@@ -152,6 +172,8 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
         %{caster_id: caster, primary_target_id: target} = SpellPacketDecode.start(data),
         do: {caster, target}
   end
+
+  defp finishes(packets), do: for({:server_spell_finish, data} <- packets, do: data)
 
   defp stances(packets, guid) do
     for {:server_entity_stand_state, <<^guid::little-32, _::4, state::4, _::binary>>} <- packets,
