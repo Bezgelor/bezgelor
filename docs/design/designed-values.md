@@ -2882,7 +2882,7 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
-  | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 38258, at itself | 1.5 m | 10 s |
+  | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 38258, at itself | 0.5 m | 10 s |
 
   The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
   its base spell on for as long as anyone has it in view, so its circle is seen
@@ -2917,8 +2917,9 @@ Within each area the most gameplay-relevant entries come first.
   and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
   22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.
   It despawns its primary target a second after it goes off, so the mine casts it at itself (`at_self` in the list)
-  and is gone. That a mine goes off when a player comes near, and the 1.5 m, are ours: well inside the 3 m from which
-  one is disarmed (38424), so a player who stops there is safe. The Exile Mine of quest 5593 (24251) has no trigger: one
+  and is gone; it is back after 45 to 75 s, as any creature of its rank (`Zone.Respawn`), so that the field does not run
+  empty. That a mine goes off when a player comes near, and the 0.5 m, are ours: with the player's hit radius of 1 m it
+  goes off at 1.5 m, half of the 3 m from which one is disarmed (38424), so a player who stops there is safe. The Exile Mine of quest 5593 (24251) has no trigger: one
   would also catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 

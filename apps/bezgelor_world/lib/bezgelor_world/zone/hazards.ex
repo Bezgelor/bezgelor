@@ -69,10 +69,10 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Exile Mine and Dominion Mine of the Northern Wastes (quests 7079 and 7080, "Find the mines and disarm them safely
     # before they explode"; GitHub #2696): stepping onto one sets off Mine Detonation (38258: 1 s cast, 8 m telegraph,
     # a knock and 25% of the maximum health; it despawns its primary target a second later, so the mine casts it at
-    # itself). Not a recorded ability: the spell's base is named for it, no table links them. Disarmed (38424) from up
-    # to 3 m, so whoever stops there stays safe.
-    34_017 => %{spell: 38_258, reach: 1.5, every_ms: 10_000, at_self: true},
-    34_018 => %{spell: 38_258, reach: 1.5, every_ms: 10_000, at_self: true}
+    # itself). Not a recorded ability: the spell's base is named for it, no table links them. With the player's own
+    # hit radius it goes off at 1.5 m; it is disarmed (38424) from up to 3 m, so whoever stops there stays safe.
+    34_017 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true},
+    34_018 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true}
   }
 
   @doc "The designed hazard list."

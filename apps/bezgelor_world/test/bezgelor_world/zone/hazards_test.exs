@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn}
 
   @player EntityId.player(92)
   @at {1000.0, 10.0, 1000.0}
@@ -173,15 +173,28 @@ defmodule BezgelorWorld.Zone.HazardsTest do
              "still there"
     end
 
+    # (the player's hit radius of 1 m counts too: it goes off at 1.5 m)
     test "the #{name} (#{creature_id}) does nothing to a player who is as close as it is disarmed from",
          %{zone: zone, world_id: w} do
       conn = enter(zone, unquote(faction))
       full = health(zone)
-      guid = hazard(w, unquote(creature_id), {1003.0, 10.0, 1000.0})
-      CreatureViewers.add(guid, conn)
+
+      mines =
+        for m <- [2.0, 3.0], do: hazard(w, unquote(creature_id), {1000.0 + m, 10.0, 1000.0})
+
+      for guid <- mines, do: CreatureViewers.add(guid, conn)
 
       refute hurt_within?(zone, full, 2_500)
-      assert creature(zone, guid), "it went off"
+      for guid <- mines, do: assert(creature(zone, guid), "it went off")
+    end
+
+    test "the #{name} (#{creature_id}) is back within a minute or so" do
+      {:ok, %{difficulty_id: rank}} = BezgelorData.get_creature(unquote(creature_id))
+      ms = captured(unquote(creature_id)).respawn_time_ms
+
+      for pick <- [fn low, _ -> low end, fn _, high -> high end] do
+        assert Respawn.for_creature(ms, rank, unquote(creature_id), pick) in 45_000..75_000
+      end
     end
   end
 
