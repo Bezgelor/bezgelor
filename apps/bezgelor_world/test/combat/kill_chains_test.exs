@@ -52,10 +52,10 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
     assert steps(@player) == []
 
     kill(w, guid)
-    assert steps(@player) == [{:reward, @kill_chain, 2, @double}, {:log, guid, @kill_chain, 2}]
+    assert steps(@player) == [{:reward, @kill_chain, 2, @double}]
 
     kill(w, guid)
-    assert steps(@player) == [{:reward, @kill_chain, 3, @triple}, {:log, guid, @kill_chain, 3}]
+    assert steps(@player) == [{:reward, @kill_chain, 3, @triple}]
 
     assert steps(@other) == []
   end
@@ -79,7 +79,24 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
 
     # (and does not end the chain)
     kill(w, guid)
-    assert [{:reward, @kill_chain, 2, @double}, _log] = steps(@player)
+    assert steps(@player) == [{:reward, @kill_chain, 2, @double}]
+  end
+
+  test "a creature a script finishes is nobody's kill in a chain", %{world: w} do
+    guid = join(w, @player)
+
+    # Both were fought by the player, and then died without a blow (a script's damage has no attacker).
+    for _ <- 1..2 do
+      creature = creature(w, @level)
+      {:ok, _, _} = CreatureManager.damage_creature(w, creature, guid, 10)
+      {:ok, :killed, _} = CreatureManager.damage_creature(w, creature, nil, 20)
+    end
+
+    assert steps(@player) == []
+
+    # Nor does it lengthen the player's own chain.
+    kill(w, guid)
+    assert steps(@player) == []
   end
 
   test "each step counts for its achievements and for the contract's Triple Kills", %{world: w} do
@@ -137,6 +154,11 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
   end
 
   defp kill(world_id, killer, level \\ @level) do
+    guid = creature(world_id, level)
+    {:ok, :killed, _} = CreatureManager.damage_creature(world_id, guid, killer, 30)
+  end
+
+  defp creature(world_id, level) do
     {:ok, guid} = CreatureManager.spawn_creature(1, {1060.0, 10.0, 1000.0}, world_id)
 
     :ok =
@@ -146,10 +168,11 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
         |> Map.put(:spawn_def, %{faction1: 171, faction2: 171, entity_type: 0})
       end)
 
-    {:ok, :killed, _} = CreatureManager.damage_creature(world_id, guid, killer, 30)
+    guid
   end
 
-  # The kill chain packets a player got so far, in order.
+  # The kill chain packets a player got so far, in order: the rewards, and any combat log line of a
+  # streak (type 20), which the client makes from the reward itself: with both it showed two.
   defp steps(id) do
     receive do
       {:sent, ^id, :server_combat_reward, data} ->

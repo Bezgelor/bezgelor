@@ -6706,7 +6706,8 @@ defmodule BezgelorWorld.Zone.Instance do
                credit_kill(
                  state,
                  Enum.reject([attacker_guid | info.participants], &is_nil/1),
-                 creature
+                 creature,
+                 attacker_guid
                )}
 
         # (it gave up: what it was casting stops; no kill, so nothing is earned with it)
@@ -6763,17 +6764,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # killer: loot (BezgelorWorld.Zone.Loot: pinatas for the tagger or every
   # contributor's party), quest kill credit (NexusForever
   # UnitEntity.RewardKiller) and experience (BezgelorWorld.KillExperience; a
-  # TODO in NexusForever).
+  # TODO in NexusForever). `struck_by` is whose blow it was: nil for a script's, whose kill is credited to
+  # those on the threat list and is nobody's multi-kill.
   #
   # Nobody is credited with a player's Tether anchor, as with a class pet (`hurt_creature/4`): it is part
   # of that player's ability, and a duel would pay for each one broken.
-  defp credit_kill(state, guids, %Entity{guid: guid} = creature) do
-    if TetherAnchors.owner(state, guid), do: state, else: reward_kill(state, guids, creature)
+  defp credit_kill(state, guids, %Entity{guid: guid} = creature, struck_by) do
+    if TetherAnchors.owner(state, guid), do: state, else: reward_kill(state, guids, creature, struck_by)
   end
 
-  defp credit_kill(state, _guids, _creature), do: state
+  defp credit_kill(state, _guids, _creature, _struck_by), do: state
 
-  defp reward_kill(state, [killer | _] = guids, %Entity{creature_id: creature_id} = creature)
+  defp reward_kill(state, [killer | _] = guids, %Entity{creature_id: creature_id} = creature, struck_by)
        when is_integer(creature_id) do
     BezgelorWorld.Zone.InstanceHooks.killed(state, creature)
     # A gathering node pays no monster loot or experience (Zone.Harvest.destroyed/3 yields it).
@@ -6811,7 +6813,7 @@ defmodule BezgelorWorld.Zone.Instance do
     before = state
 
     # Double Kill, Triple Kill and so on, for whoever struck the blow: the kills experience is given for.
-    state = if pays?, do: KillChains.killed(state, killer, creature, now(), &script_effect/2), else: state
+    state = if pays?, do: KillChains.killed(state, struck_by, creature, now(), &script_effect/2), else: state
 
     state =
       Enum.reduce(quest_credited, state, fn guid, state ->
@@ -6838,7 +6840,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state
   end
 
-  defp reward_kill(state, _guids, _creature), do: state
+  defp reward_kill(state, _guids, _creature, _struck_by), do: state
 
   # A script's spawn that says `experience: false` (Script.Actions): a Steamglider of Steamglider Flurry.
   defp experienceless?(state, guid),

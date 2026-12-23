@@ -5706,14 +5706,14 @@ docs/research/2026-10-14-death-and-flavour.md.
   last one makes the chain one longer, and from the second on the player gets the step's CombatReward
   row: 2 Double (4), 3 Triple (5), **4 Mega (6)**, 5 Super (20), **6 Uber (7), 7 Epic (21), 8 and more
   Godly (22)**. What the client carries: the seven rows with their texts and voices, the message
-  (0x0919, stat 25 KillChain, read at 0x3c7ac0), the texts for 2, 3 and 5 kills (FloatText.lua), the
-  combat log's line (CombatLog.lua), that creatures count which "grant experience" (objectives 18968,
+  (0x0919, stat 25 KillChain, read at 0x3c7ac0; the client makes the combat log's line from it, 0x3c8493),
+  the texts for 2, 3 and 5 kills (FloatText.lua), that creatures count which "grant experience" (objectives 18968,
   18969), and that the kill is the player's or a pet's (the event's documentation). The patch notes of
   2015-02-03 add that three creatures killed at once are a Double Kill, then a Triple Kill. Five for
   the Super Kill is read from its guild achievement's title, "Furious Five", and the client's "Penta"
   text. Ours: the window (the contract only says "in a short period of time"), the four steps in bold,
   that a creature which is not grey counts at the level cap too, that a step counts once in a chain,
-  and that nobody but the killer is told. The experience a multi-kill gave (text 536819 "Multi-kill!
+  that a creature a script finishes is nobody's, and that nobody but the killer is told. The experience a multi-kill gave (text 536819 "Multi-kill!
   +$1c XP", and "Multi-Kills now grant an Enlighten") is not given: no source has the amount. Where:
   `BezgelorCore.KillChain`, `zone/kill_chains.ex`. Status: rows and message reference, five for Super
   derived, window and the other steps guess.

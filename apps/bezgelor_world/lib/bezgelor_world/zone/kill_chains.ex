@@ -7,11 +7,10 @@ defmodule BezgelorWorld.Zone.KillChains do
   pet's: the client's CombatLogKillStreak event names "the unit that got the kill streak ... the
   current player or one of their pets". Group members' kills do not count for each other.
 
-  From the second kill on the player, and nobody else, gets
-
-    * ServerCombatReward (0x0919) with stat 25 (KillChain), the length of the chain and its
-      CombatReward row: the client (0x3c7ac0) raises the floating text and plays the row's voice;
-    * the combat log line, CombatLogKillStreak.
+  From the second kill on the player, and nobody else, gets ServerCombatReward (0x0919) with stat 25
+  (KillChain), the length of the chain and its CombatReward row. The client (0x3c7ac0) raises the
+  floating text, plays the row's voice and builds the combat log's CombatLogKillStreak line itself
+  (0x3c8493), so ServerCombatLog type 20, which raises the same event, is not sent as well.
 
   Each step reached counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and
   the achievements of type 61, the guild's as well. Nothing is kept: a chain ends with its window,
@@ -20,7 +19,7 @@ defmodule BezgelorWorld.Zone.KillChains do
 
   alias BezgelorCore.{Entity, KillChain}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.{ServerCombatLog, ServerCombatReward}
+  alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorWorld.{KillExperience, Progress}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -29,8 +28,11 @@ defmodule BezgelorWorld.Zone.KillChains do
   # QuestObjectiveType CombatMomentum
   @objective_combat_momentum 44
 
-  @doc "Player `killer` killed `creature`, whose kill pays experience, at `now`. `effect` as in `ActivityHooks`."
-  @spec killed(map(), non_neg_integer(), Entity.t(), integer(), (map(), tuple() -> map())) ::
+  @doc """
+  Player `killer` killed `creature`, whose kill pays experience, at `now` (nil or another unit: nobody's
+  multi-kill). `effect` as in `ActivityHooks`.
+  """
+  @spec killed(map(), non_neg_integer() | nil, Entity.t(), integer(), (map(), tuple() -> map())) ::
           map()
   def killed(state, killer, creature, now, effect) do
     with %{^killer => info} <- state.player_info,
@@ -41,7 +43,7 @@ defmodule BezgelorWorld.Zone.KillChains do
       {kills, _} = chain = KillChain.kill(info[:kill_chain], now)
       state = put_in(state.player_info[killer], Map.put(info, :kill_chain, chain))
 
-      if reward = KillChain.reward(kills), do: send_step(info.connection, killer, kills, reward)
+      if reward = KillChain.reward(kills), do: send_step(info.connection, kills, reward)
 
       case KillChain.reached(kills) do
         nil -> state
@@ -61,20 +63,19 @@ defmodule BezgelorWorld.Zone.KillChains do
     )
   end
 
-  defp send_step(connection, killer, kills, reward) do
-    for packet <- [
-          %ServerCombatReward{stat: @stat_kill_chain, new_value: kills, combat_reward_id: reward},
-          %ServerCombatLog{
-            entry: {:kill_streak, %{unit_id: killer, stat: @stat_kill_chain, amount: kills}}
-          }
-        ] do
-      {:ok, writer} = packet.__struct__.write(packet, PacketWriter.new())
+  defp send_step(connection, kills, reward) do
+    packet = %ServerCombatReward{
+      stat: @stat_kill_chain,
+      new_value: kills,
+      combat_reward_id: reward
+    }
 
-      Connection.send_packet(
-        connection,
-        packet.__struct__.opcode(),
-        PacketWriter.to_binary(writer)
-      )
-    end
+    {:ok, writer} = ServerCombatReward.write(packet, PacketWriter.new())
+
+    Connection.send_packet(
+      connection,
+      ServerCombatReward.opcode(),
+      PacketWriter.to_binary(writer)
+    )
   end
 end
