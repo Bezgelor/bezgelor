@@ -471,8 +471,11 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     end
   end
 
-  test "no whole cast takes more than 80 % from a player who runs straight away at its first hit" do
-    limit = @most_per_cast + @rounding
+  test "the same limits hold for a player who runs straight away at the first hit" do
+    over? = fn {hit, whole} ->
+      hit > @most_per_hit + @rounding or whole > @most_per_cast + @rounding
+    end
+
     victims = victims()
 
     too_much =
@@ -482,12 +485,12 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           boss = boss(id, level),
           {class, victim} <- victims[level],
           all = once({:rows, spell}, fn -> rows(spell) end),
-          elem(shares(boss, victim, all, &worst_roll/2), 1) > limit,
+          over?.(shares(boss, victim, all, &worst_roll/2)),
           run <- runs(spell, id),
-          {_, whole} = shares(boss, victim, run, &worst_roll/2),
-          whole > limit,
+          {hit, whole} = shares(boss, victim, run, &worst_roll/2),
+          over?.({hit, whole}),
           uniq: true,
-          do: {id, spell, level, class, Float.round(whole, 3)}
+          do: {id, spell, level, class, Float.round(hit, 3), Float.round(whole, 3)}
 
     assert too_much == []
   end
@@ -558,14 +561,15 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
               reason
             )
           ],
+          who = if(reason =~ "from a player who runs along", do: :runs, else: :stays),
           do:
-            {String.to_integer(creature), String.to_integer(spell), kind,
+            {String.to_integer(creature), String.to_integer(spell), {kind, who},
              String.to_integer(percent), String.to_integer(level)}
 
     plain = &plain_roll/2
 
     apart =
-      for {id, spell, kind, percent, level} <- said,
+      for {id, spell, {kind, who}, percent, level} <- said,
           # Every strike is rounded to a whole number, three times on its way.
           strikes = Enum.sum(for {_at, _row, ticks, _where} <- rows(spell), do: ticks),
           boss = boss(id, level),
@@ -576,7 +580,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
               &most(
                 boss,
                 &1,
-                if(kind == "a cast", do: runs(spell, id), else: places(spell, id)),
+                if(who == :runs, do: runs(spell, id), else: places(spell, id)),
                 plain
               )
             )
@@ -585,12 +589,14 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           server = 100 * if(kind == "one hit", do: hit, else: whole),
           least = victims |> Enum.map(& &1.max_health) |> Enum.min(),
           abs(server - percent) > 1 + 300 * strikes / least,
-          do: {id, spell, kind, percent, Float.round(server, 1)}
+          do: {id, spell, kind, who, percent, Float.round(server, 1)}
 
     assert apart == []
 
-    assert Enum.any?(said, &match?({_, _, "a cast", _, _}, &1)),
-           "no cast is held back for a runner"
+    for kind <- ["one hit", "a cast"] do
+      assert Enum.any?(said, &match?({_, _, {^kind, :runs}, _, _}, &1)),
+             "#{kind}: nothing is held back for a runner"
+    end
 
     # All three schools are among them.
     types =
@@ -650,6 +656,20 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
     # Of Tsunami Strike (71903), a circle and three cones that turn, a runner takes three of four.
     assert 71_903 |> runs(61_635) |> Enum.map(&length/1) |> Enum.max() == 3
+  end
+
+  test "two cones that strike 0.1 s apart are one blow to a player who runs: Tsunami Strike is held back" do
+    # Slenderskin Crusher, level 12. A player who stays is in one of the three cones.
+    boss = boss(61_635, 12)
+    victims = for class <- @classes, do: victim(class, 12)
+
+    worst = fn ways ->
+      victims |> Enum.map(&elem(most(boss, &1, ways, &plain_roll/2), 0)) |> Enum.max()
+    end
+
+    assert worst.(places(71_903, 61_635)) < 0.3
+    assert worst.(runs(71_903, 61_635)) > 0.4
+    refute 71_903 in CreatureAbilities.spell_ids(61_635)
   end
 
   test "two lanes that strike 33 ms apart are one blow where they meet: Acrobatic Dash is held back" do

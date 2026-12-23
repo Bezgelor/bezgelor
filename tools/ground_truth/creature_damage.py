@@ -489,6 +489,11 @@ class Model:
         return max((sum(self.hit(cid, level, e, player) * self.ticks(e) for _, e in run)
                     for run in self.runs(cid, sid) for player in self.players(level)), default=0.0)
 
+    def running_hit(self, cid, level, sid):
+        """The most that lands on such a runner at once (within ONE_BLOW_MS), as a share of their health."""
+        return max((sum(self.hit(cid, level, e, player) for t, e in run if at <= t < at + ONE_BLOW_MS)
+                    for run in self.runs(cid, sid) for player in self.players(level) for at, _ in run), default=0.0)
+
     def whole(self, cid, level, sid):
         """All of a cast, wherever it hits: the most anybody could take."""
         return max(sum(self.hit(cid, level, e, player) * self.ticks(e) for _, e, _, _ in self.executions(sid)

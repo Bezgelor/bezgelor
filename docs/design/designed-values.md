@@ -2879,16 +2879,16 @@ Within each area the most gameplay-relevant entries come first.
   the rule was tuned on the same creatures, so that flatters it.
   Ours are the limits. A spell is held back when one hit takes more than **40 %** of the health of a player of the
   creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a
-  whole cast more than **80 %** of the health of a player who stays where it takes the most, or of one who runs along
-  with it; when a whole cast takes more than **40 %** and its first hit comes less than **1.2 s** after its telegraph
-  (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a swing does; 10 casts of 10 bosses
-  take 40 to 80 % and stay, because a mark that leaves a second to step out is what such a cast is for); when it gives
-  no warning (the entry above); and, longest first, while a boss's abilities together take a player's control away for
-  more than **3 s**, as its abilities come up every 10 s (Stun Spore, 4.5 s with no telegraph). A damage row that
-  lasts its spell counts with every tick, as it goes with the player (Plasma Slam, 70632: ten ticks, 115 %). Control
-  means a stun, sleep, polymorph, fear, hold, knockdown, disable or subdue. A snare (Overgrowth, 10 s), a disorient
-  (Trick Spell, 5 s) and a disarm do not count: the player still moves and acts, and the limit for a whole cast
-  already takes a player who never gets out.
+  whole cast more than **80 %**, both of the health of a player who stays where it takes the most, or of one who runs
+  along with it; when a whole cast takes more than **40 %** from a player who stays and its first hit comes less than
+  **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
+  swing does; 9 casts of 9 bosses take 40 to 80 % and stay, because a mark that leaves a second to step out is what
+  such a cast is for); when it gives no warning (the entry above); and, longest first, while a boss's abilities
+  together take a player's control away for more than **3 s**, as its abilities come up every 10 s (Stun Spore, 4.5 s
+  with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the player (Plasma
+  Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable or subdue. A
+  snare (Overgrowth, 10 s), a disorient (Trick Spell, 5 s) and a disarm do not count: the player still moves and acts,
+  and the limit for a whole cast already takes a player who never gets out.
   Phases that hit different places do not add up for a player who stays. Where a player can stand is worked out from
   the telegraphs, 0.25 m apart, a cone thicker by half the boss's hit radius as the server has it. All phases count
   together when the cast moves the player before its last hit. Hits less than **0.2 s** apart are one: Acrobatic Dash
@@ -2897,16 +2897,19 @@ Within each area the most gameplay-relevant entries come first.
   A runner stands still until the first hit and then runs straight away at **7 m/s** (as the bots of `EncounterSim`
   do), tried from every place 0.5 m apart and in 24 directions. Acrobatic Slam (46405) is why: its five phases move
   outward 3.5 to 4 m every half second. A player who stays takes two or three of them (37 to 75 %, SCS Prime 88 %),
-  one who runs straight out with them takes all five, 92 to 147 %, so none of the six Eldan protectors casts it. The
+  one who runs straight out with them takes all five, 92 to 147 %, so none of the six Eldan protectors casts it.
+  Tsunami Strike (71903) of the Slenderskin Crusher (61635) is held back for a runner too: two of its three cones, 0.1 s
+  apart, take 44 % at level 12, where a player who stays is in one of them. The
   hardest that stay for a runner are Sweeping Strike (34055) of 62341, 78 %, and Boulder Dash (51827) of the Ultraform
-  Smashers, 75 %.
+  Smashers, 75 %. Even if every phase hit, wherever it lands, none of the 132 casts that stay would take more than 78 %,
+  or more than 39 % within 0.2 s.
   The limits are for one cast. Two different abilities can start 5 s apart; the two hardest of one boss together take
-  at most 83 % from a player who stays (Slenderskin Crusher, 61635). Two spells are left out by hand (`LEFT_OUT`):
+  at most 79 % from a player who stays (Sandswarm Hive Lord, 62112). Two spells are left out by hand (`LEFT_OUT`):
   Shock Ring (65456) of the Arid Vortex (62042), which stays on whoever it catches and takes 68 % over 11.5 s wherever
   they go, and Double Strike (49350) of the Darkspur Enforcers (61751), as public event 532 sends six at once. Two of
   them on one player who stands still take that player down in about 35 s with swings alone, 29 s with Hack and Slash,
   15 s with Double Strike as well.
-  That leaves 75 bosses with abilities and holds back 103 spells of 66 bosses, each named with its reason under
+  That leaves 75 bosses with abilities and holds back 104 spells of 67 bosses, each named with its reason under
   `held_back` in `creature_abilities.json`; 21 of the 96 keep only their swing. 11 abilities of 11 bosses have no
   telegraph at all and hit their target 0.3 to 0.5 s after the cast starts (Toss, 55154, up to 35 %): the rule for a
   hit without warning leaves such a spell alone, as it is aimed at its target and not at an area.
