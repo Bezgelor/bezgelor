@@ -243,7 +243,16 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_446,
       10_449,
       10_450,
-      10_451
+      10_451,
+      # [DAILY] Shudder-Step Giants, Savory Shore, Dead Snow, Pride of the North: the units of three challenges
+      10_048,
+      10_049,
+      10_052,
+      10_053,
+      10_055,
+      10_056,
+      10_092,
+      10_093
     ],
     step_not_counted: [
       # A Scroll Too Far, The Flow of Power, Priming the Pillar
@@ -276,22 +285,14 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     daily_not_served: [
       10_046,
       10_047,
-      10_048,
-      10_049,
       10_050,
       10_051,
-      10_052,
-      10_053,
-      10_055,
-      10_056,
       10_057,
       10_058,
       10_063,
       10_064,
       10_079,
       10_080,
-      10_092,
-      10_093,
       10_452,
       10_453,
       10_454,
