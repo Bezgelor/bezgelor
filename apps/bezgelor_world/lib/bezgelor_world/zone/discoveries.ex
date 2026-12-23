@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Zone.Discoveries do
       PathXpModify, dataBits00);
     * a spot is one discovery: where two indicators of different tiers stand at the same point (14 of
       the 232 captured points), uncovering either spends both for the player (`same_spot?/2`); the
-      stash and the path XP are those of the tier uncovered;
+      stash and the path XP are those of the higher tier, whichever was pressed;
     * an uncovered indicator is spent for the player for `spent_ms/0` (an hour; whether retail renewed
       an indicator for a player at all, and how often, is not verified), across logouts and trips to
       other zones while the zone runs (`uncovered?/3`): it leaves their view as the stash appears and

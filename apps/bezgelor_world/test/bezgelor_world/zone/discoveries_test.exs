@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   @stash 72_341
   @tier1 11_254
   @tier2 11_255
-  # "Uncovering Discovery", Tier 1's.
+  @tier4 11_257
+  # "Uncovering Discovery", Tier 1's and Tier 4's.
   @uncovering 7105
   @explorer 3
   @soldier 0
@@ -60,6 +61,12 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   defp quiet_connection, do: connection(spawn_link(fn -> Process.sleep(:infinity) end))
 
   defp ops(packets), do: for({op, _} <- packets, do: op)
+
+  # The path XP gained with each ServerPathUpdateXP among `packets`, for a path that had none (each has the total).
+  defp path_xp_gains(packets) do
+    totals = for {:server_path_update_xp, <<total::little-32>>} <- packets, do: total
+    Enum.zip_with([totals, [0 | totals]], fn [total, before] -> total - before end)
+  end
 
   defp created?({:server_entity_create, <<unit::little-32, _::bits>>}, guid), do: unit == guid
   defp created?(_packet, _guid), do: false
@@ -327,13 +334,16 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
 
   # GitHub #936: a Tier 1 and a Tier 2 at the exact same point, as at the Crowe Family Homestead. Each
   # was a discovery of its own: a second stash and path XP a second time for one spot.
+  # The spot gives its higher tier whichever is pressed: 4 of the 14 pair a Tier 1 with a Tier 4.
   for {first, second, spell} <- [
         {@tier1, @tier2, @uncovering_tier2},
-        {@tier2, @tier1, @uncovering}
+        {@tier2, @tier1, @uncovering},
+        {@tier1, @tier4, @uncovering},
+        {@tier4, @tier1, @uncovering}
       ] do
-    test "two indicators at one spot are one discovery: uncovering #{first} spends #{second} too",
+    test "two indicators at one spot are one discovery: uncovering #{first} spends #{second} too, and gives the higher tier",
          %{id: id} do
-      {world_id, _} = zone = start_zone()
+      {world_id, instance_id} = zone = start_zone()
       at = {100.0, 0.0, 100.0}
       indicator = &spawn_creature(world_id, &2, creature_id: &1, faction: 219)
       pressed = indicator.(unquote(first), at)
@@ -361,8 +371,15 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
       assert twin in hidden
       refute apart in hidden
 
+      # The stash and the path XP are the higher tier's (the spell's own PathXpModify gives 1 more).
+      top = max(Discoveries.tier(unquote(first)), Discoveries.tier(unquote(second)))
+      %{discovery_stashes: record} = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+      assert [%{owner: ^guid, tier: ^top}] = Map.values(record)
+      gains = path_xp_gains(collect_packets(1_000))
+      assert Discoveries.path_xp(top) in gains
+      assert Enum.sum(gains) <= Discoveries.path_xp(top) + 1
+
       # A press on the second that still reaches the server casts nothing, and gives nothing.
-      collect_packets(1_000)
       Instance.activate_unit(zone, guid, twin)
       packets = collect_packets(3_000)
       refute unquote(spell) in spell_starts(packets)

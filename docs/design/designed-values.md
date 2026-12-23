@@ -6488,7 +6488,7 @@ table or NF data has drop rates) and **to tune**.
   300 or 400 path XP by tier on uncovering (besides the 1 of the spell's own PathXpModify, dataBits00). A spot is
   one discovery (2026-12-22, GitHub #936): at 14 of the 232 captured points two indicators of different tiers
   share the exact position, and uncovering either spends both for the player; the stash and the path XP are those
-  of the tier uncovered (whether retail showed one of the two at a time is not recorded). The rule reads the
+  of the higher tier, whichever was pressed (whether retail showed one of the two at a time is not recorded). The rule reads the
   positions (indicators within 1 m; the next nearest two of a world are 38 m apart), not a list. An
   uncovered indicator is spent for the player for 1 hour, kept by their character across logouts and trips to other
   zones while the zone runs (a server restart clears it): it leaves their view as the stash appears and stays out

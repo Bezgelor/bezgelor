@@ -13914,19 +13914,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a Discovery Stash for the player
   # to open, and path XP for an Explorer; once per spot per player: another indicator standing at the
-  # same point is spent with it (`discovery_spot/3`). `state.discovery_stashes` keeps each stash's
-  # owner and tier until it is opened or its time is up.
+  # same point is spent with it, and the spot gives its highest tier, whichever was pressed
+  # (`discovery_spot/3`). `state.discovery_stashes` keeps each stash's owner and tier until it is
+  # opened or its time is up.
   defp discovery_uncovered(state, guid, unit_id) do
     with %{} = info <- state.player_info[guid],
          %{entity: %Entity{position: position} = indicator} = creature <-
            Creatures.get(state.zone_creatures, unit_id, now()),
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
-         tier when is_integer(tier) <- Discoveries.tier(creature_id),
+         pressed when is_integer(pressed) <- Discoveries.tier(creature_id),
          false <- uncovered?(state, guid, unit_id) do
       character = Map.get(info, :character) || %{}
       {yaw, _, _} = indicator.rotation || {0.0, 0.0, 0.0}
       # (What is no longer spent goes from the record, every player's: `Discoveries.prune/2`.)
-      spot = discovery_spot(state, unit_id, position)
+      others = discovery_spot(state, unit_id, position)
+      spot = [unit_id | Map.keys(others)]
+      tier = Enum.max([pressed | Map.values(others)])
       record = Discoveries.uncover(uncovered(state, guid), spot, now())
       by_player = Discoveries.prune(Map.get(state, :uncovered_discoveries), now())
       by_player = Map.put(by_player, guid, record)
@@ -13967,20 +13970,18 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The indicators at `position`, `unit_id` first: 14 of the captured points hold two, of different
-  # tiers (`Discoveries.same_spot?/2`). One that is away until its respawn is among them.
+  # The other indicators at `position`, `%{unit_id => tier}`: 14 of the captured points hold two, of
+  # different tiers (`Discoveries.same_spot?/2`). One that is away until its respawn is among them.
   defp discovery_spot(state, unit_id, position) do
     units = Creatures.units_by_creature(state.zone_creatures)
 
-    others =
-      for creature_id <- Discoveries.indicators(),
-          {other, _} <- Map.get(units, creature_id, %{}),
-          other != unit_id,
-          %{entity: %Entity{position: at}} <- [Creatures.get(state.zone_creatures, other, now())],
-          Discoveries.same_spot?(at, position),
-          do: other
-
-    [unit_id | others]
+    for creature_id <- Discoveries.indicators(),
+        {other, _} <- Map.get(units, creature_id, %{}),
+        other != unit_id,
+        %{entity: %Entity{position: at}} <- [Creatures.get(state.zone_creatures, other, now())],
+        Discoveries.same_spot?(at, position),
+        into: %{},
+        do: {other, Discoveries.tier(creature_id)}
   end
 
   # The indicators each character uncovered (Zone.Discoveries), `%{unit_id => expires_at}` by player
