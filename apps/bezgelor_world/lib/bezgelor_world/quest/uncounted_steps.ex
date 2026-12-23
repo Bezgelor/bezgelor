@@ -19,11 +19,12 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
 
   ## Worlds that hold only what we placed
 
-  In Arcterra (world 3335) nothing is captured and no script puts a quest's units there, so our own data says all of
-  what stands: `DesignedSpawns` and the units its public events spawn. A quest that takes the player there is not handed
-  out either while a required step names units and too few of them stand, or while nobody who takes the quest stands
-  (`unplaced/1`). "The Secret of Shiverskull Tower" (10433, 10440) is one: the console 72286 and its receivers stand
-  nowhere. Such a quest comes back by itself, too, once its units have a place.
+  In Arcterra (world 3335) nothing is captured, so our own data says what stands: `DesignedSpawns` and the units its
+  public events spawn. (The world boss script brings one quest unit more, Tower-Engineer Renhakul 70445, who is not asked
+  for: his quest, Tundra Tyrants 10059 and 10060, has another of its bosses from an event.) A quest that takes the player
+  there is not handed out either while a required step names units and too few of them stand, or while nobody who takes
+  the quest stands (`unplaced/1`). "The Secret of Shiverskull Tower" (10433, 10440) is one: the console 72286 and its
+  receivers stand nowhere. Such a quest comes back by itself, too, once its units have a place.
 
   Not asked for any other world: elsewhere a script, a spell or an instance's document may bring the units, and a missing
   unit is a fault to repair. `Quest.UnservedDailies` lists the rotating dailies whose units or receivers do not stand.
