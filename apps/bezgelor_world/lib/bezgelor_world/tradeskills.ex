@@ -344,6 +344,18 @@ defmodule BezgelorWorld.Tradeskills do
     end
   end
 
+  @doc """
+  Tell the client of XP a zone has given (the `packets` of `award_xp/4`). A tier it reached may give a
+  talent point, which the tracker stores and tells: so the tracker tells the XP too, after that.
+  Without one, `send` gets the packets.
+  """
+  @spec tell_xp(integer(), non_neg_integer() | nil, [struct()], (struct() -> term())) :: :ok
+  def tell_xp(cid, tradeskill_id, packets, send) do
+    if packets != [] and BezgelorWorld.Progress.whereis(cid) != nil,
+      do: BezgelorWorld.Progress.publish(cid, {:tradeskill_changed, tradeskill_id}),
+      else: Enum.each(packets, send)
+  end
+
   @doc "ServerProfessionUpdate for a tradeskill as it is stored now; none when the character lacks it."
   @spec update_packets(integer(), non_neg_integer()) :: [struct()]
   def update_packets(cid, tradeskill_id) do

@@ -210,6 +210,35 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     assert Instance.creatures_in_range(ctx.zone, @position, 5.0) |> Enum.any?(&(&1.entity.creature_id == @iron_node))
   end
 
+  # #1872: a tier may give a talent point, which the tracker stores while the zone gives the XP.
+  test "the XP is told with the talent points as they are stored", ctx do
+    a = join(ctx.zone, player("PointMiner", level: 10), :a)
+    {guid, _spawn_def} = node(ctx.world_id, @iron_node)
+    {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, 13, 0)
+    equip_granted(a.cid, 12_631)
+
+    {:ok, tracker} =
+      BezgelorWorld.Progress.start_tracker(
+        a.conn,
+        Map.take(a.character, [:id, :name, :level, :race, :class, :faction_id])
+      )
+
+    on_exit(fn -> BezgelorWorld.Progress.stop(a.cid) end)
+    {:ok, _} = BezgelorWorld.Progress.state(a.cid)
+    :ok = :sys.suspend(tracker)
+    Instance.activate_unit(ctx.zone, a.guid, guid, :plain)
+    sync(ctx.pid)
+    assert Instance.get_creature(ctx.zone, guid) == nil
+    refute_receive {:sent, :a, :server_profession_update, _}, 200
+
+    BezgelorDb.Tradeskills.put_tradeskill(a.cid, 13, %{talent_points: 3})
+    :ok = :sys.resume(tracker)
+
+    # tradeskill, XP, active, flags, talent points
+    assert <<13::little-32, 60::little-32, _::64, 3::little-32, _::binary>> =
+             packet(:a, :server_profession_update)
+  end
+
   test "an ore node's chunks follow its health: an Iron Node of two health steps gives 2", ctx do
     p = player("SmallNode", level: 10)
     a = join(ctx.zone, p, :a)
