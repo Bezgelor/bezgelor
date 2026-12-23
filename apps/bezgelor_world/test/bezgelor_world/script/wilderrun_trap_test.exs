@@ -7,6 +7,8 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.Test.SpellPacketDecode
+
   @moduletag timeout: 120_000
 
   @trap 49_808
@@ -74,6 +76,30 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     refute held?(zone, other)
     assert health(zone, other) == @health
     assert script_errors(zone) == []
+  end
+
+  test "who stays on the trap is not caught again, who comes back to it is", ctx do
+    %{zone: zone, walker: walker} = ctx
+    walk_to(zone, walker, 0.5)
+    await_spell_start(@spell, 3_000)
+
+    # (it springs every 20 s)
+    assert springs(24_000) == 0
+    refute held?(zone, walker)
+
+    walk_to(zone, walker, 4.0)
+    assert springs(1_000) == 0
+    walk_to(zone, walker, 0.5)
+    await_spell_start(@spell, 3_000)
+    assert eventually(fn -> held?(zone, walker) end, 1_000), "not held"
+    assert script_errors(zone) == []
+  end
+
+  # How often the trap springs within `ms`.
+  defp springs(ms) do
+    Enum.count(collect_packets_for(ms), fn {opcode, data} ->
+      opcode == :server_spell_start and SpellPacketDecode.start(data).spell4_id == @spell
+    end)
   end
 
   defp lowest_while_held(zone, guid, lowest, deadline) do

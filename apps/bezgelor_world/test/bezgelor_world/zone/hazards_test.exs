@@ -231,6 +231,26 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     {state, players}
   end
 
+  # The Wilderrun Trap (#1912) holds for 10 s and springs every 20 s.
+  test "a trap leaves the player it caught alone until they have left it, and catches others meanwhile" do
+    {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
+    away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
+    other = EntityId.player(93)
+
+    assert {caught, [{_, %{target_id: @player}}]} = Hazards.cast(trap, near, 0)
+    assert {caught, []} = Hazards.cast(caught, near, 20_000)
+    assert {caught, []} = Hazards.cast(caught, near, 900_000)
+
+    both = Map.put(near, other, near[@player])
+    assert {_, [{_, %{target_id: ^other}}]} = Hazards.cast(caught, both, 900_000)
+
+    # Left while it could not spring yet, and back.
+    {caught, [_]} = Hazards.cast(trap, near, 0)
+    {free, []} = Hazards.cast(caught, away, 12_000)
+    assert {_, []} = Hazards.cast(free, near, 19_000)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 20_000)
+  end
+
   test "a scripted unit is left to its script" do
     c = %{entity: %Entity{creature_id: 36_198}}
     assert Hazards.hazard?(c)

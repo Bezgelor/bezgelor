@@ -2908,7 +2908,9 @@ Within each area the most gameplay-relevant entries come first.
   161791 takes 11% of the maximum health every second for 10 s, past the armor, which nobody survives who cannot
   break out, and the server has no way out of such a hold; it takes 3.3% a second, a third of the health in all
   (`spell_effect_overrides.json`). Its reach (1 m and the player's hit radius of 1 m: 2 m; the report was made 1.9 m
-  from the trap) and its period, which lets go for 10 s before it springs again, are ours as well. The Exile Mine (24251) has no trigger: one would also
+  from the trap) and its period, which lets go for 10 s before it springs again, are ours as well, and so is that it
+  leaves the player it caught alone until they have been out of its reach: who is away from the keyboard would be
+  caught every 20 s and die in it. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
