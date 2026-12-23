@@ -3,6 +3,8 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
   A hovering creature that follows a client spline stays in hover mode (2). The launch said Walk (0) for
   every creature, and nothing puts the mode back: a Buzzbing or a Steamglider has hover animations only,
   so it moved in its standing pose and stayed standing when it was killed.
+  Its state is the one the client derives for that mode, without the ground bit: with it the client would
+  draw most of these models up to 1 m in the ground.
   """
   use ExUnit.Case, async: true
 
@@ -15,8 +17,12 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
   # Needs no client data: the Creature2 rows are given.
   @moduletag :no_client_data
 
-  # ServerEntityCommand's SetMode
+  # ServerEntityCommand's SetMode and SetState
   @set_mode 27
+  @set_state 24
+  # Moving, as the client derives it itself in each mode: only Walk has the ground bit 0x100
+  @moving_hover 0x482
+  @moving_on_ground 0x102
   @start {5000.0, 0.0, 5000.0}
   # A player 40 m away: in the zone's activity range, out of aggro reach.
   @player_at {5040.0, 0.0, 5000.0}
@@ -46,9 +52,9 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
     }
   end
 
-  # The mode in a ServerEntityCommand whose first command is SetMode: guid, time, two flags, the
-  # count, then the command's id and value.
-  defp first_mode(payload) do
+  # The mode and the state in a ServerEntityCommand that starts with SetMode and SetState: guid, time,
+  # two flags, the count, then each command's id and value.
+  defp mode_and_state(payload) do
     {_, reader} =
       Enum.reduce([32, 32, 1, 1, 5], {nil, PacketReader.new(payload)}, fn bits, {_, reader} ->
         {:ok, value, reader} = PacketReader.read_bits(reader, bits)
@@ -56,12 +62,14 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
       end)
 
     {:ok, @set_mode, reader} = PacketReader.read_bits(reader, 5)
-    {:ok, mode, _reader} = PacketReader.read_bits(reader, 32)
-    mode
+    {:ok, mode, reader} = PacketReader.read_bits(reader, 32)
+    {:ok, @set_state, reader} = PacketReader.read_bits(reader, 5)
+    {:ok, state, _reader} = PacketReader.read_bits(reader, 32)
+    {mode, state}
   end
 
-  # The mode in the command that players near the creature get when it sets out.
-  defp launched_mode(row) do
+  # The mode and state in the command that players near the creature get when it sets out.
+  defp launched(row) do
     {{:ok, guid}, cs} = Creatures.spawn(Creatures.new(1), 1, @start)
 
     cs =
@@ -69,17 +77,18 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
         c |> Map.put(:creature_row, row) |> Map.put(:ai, patrol())
       end)
 
-    CreatureViewers.add(guid, self())
-    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+    viewer = self()
+    CreatureViewers.add(guid, viewer)
+    on_exit(fn -> CreatureViewers.remove_all(viewer) end)
     Creatures.tick(cs, %{1 => player()}, System.monotonic_time(:millisecond), idle: true)
 
     assert_receive {:"$gen_cast", {:send_packet, :server_entity_command, payload}}
-    CreatureViewers.remove(guid, self())
-    first_mode(payload)
+    CreatureViewers.remove(guid, viewer)
+    mode_and_state(payload)
   end
 
-  # The mode in the command a player gets who comes into view while it is on its way.
-  defp seen_mode(row) do
+  # The same in the command a player gets who comes into view while it is on its way.
+  defp seen(row) do
     {:start_spline_patrol, ai, position} = AI.tick(patrol(), %{})
 
     creature = %{
@@ -93,17 +102,17 @@ defmodule BezgelorWorld.Zone.HoverPatrolTest do
     assert {:server_entity_command, payload} =
              creature |> CreatureView.packets_for() |> List.keyfind(:server_entity_command, 0)
 
-    first_mode(payload)
+    mode_and_state(payload)
   end
 
   test "a hovering creature sets out in hover mode, one on the ground in Walk" do
-    assert launched_mode(@hover_row) == 2
-    assert launched_mode(@ground_row) == 0
+    assert launched(@hover_row) == {2, @moving_hover}
+    assert launched(@ground_row) == {0, @moving_on_ground}
   end
 
   test "who comes into view on its way is told the same" do
-    assert seen_mode(@hover_row) == 2
-    assert seen_mode(@ground_row) == 0
+    assert seen(@hover_row) == {2, @moving_hover}
+    assert seen(@ground_row) == {0, @moving_on_ground}
   end
 
   test "the mode is the one the creature is created in, its spawn's own first" do

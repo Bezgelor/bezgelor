@@ -20831,10 +20831,19 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   ground correction (up to 2 m): watch for 0x1000 units that now hang slightly above the ground.
 - **A hovering creature keeps that mode when it sets out on a client spline** (2026-12-23; `CreatureMovement.spline_commands/3`,
   `ServerEntityCreate.movement_mode/1`). The launch follows NexusForever's SplineAI, SetMode Walk then the spline, and
-  did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 819
+  did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 820
   of the creatures on such a spline hover; 286 of them have a model with a hover death and no ground death
   (`buzzbing.m3`, `steamglider.m3`: read from the models' sequence tables), so they stayed standing when killed.
-  Derived from the rule above; not captured. The state bit 0x100 stays, so their height is as it was.
+  Derived from the rule above; not captured.
+- **A creature on a client spline gets the state the client derives itself for a moving unit in its mode**
+  (2026-12-23; `CreatureMovement.moving_state/1`): Walk 0x102, swimming 0x282, hover 0x482, free 0x082 (0x140783231).
+  Only Walk has the ground bit 0x100. With it the client lowers the drawn unit by up to 2 m, in Walk onto the
+  terrain, in hover mode to `Creature2DisplayInfo.groundOffsetHover` above it (0x1405b5553), and that is -1 on 432 of
+  the 820: with the bit, 109 of the 753 with terrain under their path would be drawn up to 1 m lower than in Walk.
+  Without it they are drawn at the height of their path, as they are when they stand. In Walk they were
+  drawn up to 2 m lower: of the 753, 712 rise by more than 5 cm somewhere on the way and none sinks (computed from the
+  splines and the terrain files). Not captured, not tried in a client. A unit placed tilted (mode 3) that is given
+  such a path keeps mode 3; no captured spawn is one.
 
 ## Empty zones (2026-12-07)
 
