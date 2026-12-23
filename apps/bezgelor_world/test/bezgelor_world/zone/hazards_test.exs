@@ -113,7 +113,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {46_431, "Bee Swarm", 167},
         {23_155, "Cactoid of Deradune", 166},
         {48_281, "Cactoid of the Defile", 167},
-        {39_170, "Strainpod of Vitara's Refuge", 166}
+        {39_170, "Strainpod of Vitara's Refuge", 166},
+        {23_151, "Sunderstone Proximity Mine", 166}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,
@@ -147,7 +148,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   # the unit's name, then the base's name.
   @named_by_base %{
     39_170 => {"Strainpod", "Strainpod Proximity"},
-    39_679 => {"Strain Mine", "Strain Mine"}
+    39_679 => {"Strain Mine", "Strain Mine"},
+    23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"}
   }
 
   test "every listed hazard casts the spell recorded as its ability, or one named for it" do
@@ -228,6 +230,44 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5}}
     {state, players}
   end
+
+  # The Sunderstone mine (#1139): its warning (72840) when a player comes near, its blast (29856) 2 s later.
+  test "a mine with a fuse warns first and goes off when the fuse has run out" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+
+    assert {armed, [{^guid, %{spell4_id: 72_840, target_id: ^guid}}]} =
+             Hazards.cast(mine, near, 0)
+
+    assert {^armed, []} = Hazards.cast(armed, near, 1_900)
+
+    # (whoever has left by then: it goes off all the same)
+    assert {spent, [{^guid, %{spell4_id: 29_856, target_id: ^guid}}]} =
+             Hazards.cast(armed, %{}, 2_000)
+
+    assert {^spent, []} = Hazards.cast(spent, near, 11_900)
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(spent, near, 12_000)
+  end
+
+  test "a mine that is disarmed before its fuse has run out does not go off, and later warns again" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    assert {disarmed, []} = Hazards.cast(Map.put(armed, :busy, true), near, 1_000)
+    assert {disarmed, []} = Hazards.cast(disarmed, near, 2_500)
+
+    assert {_, [{_, %{spell4_id: 72_840}}]} =
+             Hazards.cast(Map.put(disarmed, :busy, false), near, 34_000)
+  end
+
+  test "a mine's warning is as long as its fuse and its circle as wide as the blast" do
+    for {_, %{arm: arm, spell: blast, fuse_ms: ms}} <- Hazards.all() do
+      assert {:ok, %{cast_time: ^ms}} = BezgelorData.Store.get(:spells, arm)
+      assert radii(arm) == radii(blast)
+    end
+  end
+
+  defp radii(spell4_id),
+    do: for(row <- BezgelorData.Store.get_spell4_telegraphs(spell4_id), do: row.param00)
 
   test "a scripted unit is left to its script" do
     c = %{entity: %Entity{creature_id: 36_198}}
