@@ -2848,6 +2848,18 @@ Within each area the most gameplay-relevant entries come first.
   `@not_ability`), `Zone.CreatureCombat` `use_ability/6`,
   `BezgelorData.CreatureAbilities`. Status: to tune.
 
+- **Warlord Vogor and Doomsting cast the spells the client has for them.** No capture or page lists either, so both
+  only swung their auto-attack. Vogor (Creature2 22356, an Osun male with a two-handed hammer and the tank role) casts
+  Bludgeon (73113) and Leaping Spin Slam (73116) of the kit the client names "Osun Male 2H Hammer (Base - Tank)";
+  Doomsting (30321) casts "Doomsting (Quest Boss) - Doomsting's Flurry" (71203), the one combat spell with its name.
+  Basis: derived. The three captured creatures of Vogor's race, weapon and role (30316, 30318, 58256) cast 73113, and
+  58256, a boss of the same kind, 73116 too; that Vogor had these two is our conclusion from that. The kit's Temper
+  Resolve (73127) and Offensive Healing (73134) were seen cast by none and are left out. Damage, range, warning and
+  phases are the client's rows: the first hits come 0.33, 2.1 and 0.63 s after the warning, and the damage of one whole
+  cast is 2.8, 2.8 and 6.2 times the creature's power, where the listed spells of creatures of difficulty 5 and 6 and
+  about the same level have a median of 4.3 (level 18 to 26) and 3.5 (level 1 to 12). How often they cast is the rule
+  above. Where: `creature_abilities.json`, source `designed`. Status: derived, not seen in a recording.
+
   Held back: an ability that would hit as its telegraph appears, or 250 ms or
   less after it, as the server runs it (`unwarned?/1`, `@min_warning_ms`;
   proxied spells followed). There is no time to step out (#273); the 250 ms
