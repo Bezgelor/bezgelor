@@ -227,6 +227,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
+      `{:public_event, :rewarded, event_id, %{character_id => unit_id}}` (who is rewarded when it is won,
+      instead of every member: `BezgelorWorld.PublicEvent`),
       `{:public_event, :complete, event_id, :success | :failure}` - the zone's
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at

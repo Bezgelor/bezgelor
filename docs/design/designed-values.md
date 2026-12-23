@@ -21438,7 +21438,11 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 | Value | Ours | Provenance | Basis |
 |---|---|---|---|
 | The event's area | 200 m round the tree's centre (WorldLocation2 43383) | `guess` | The four quadrants' centres (45436 to 45439) lie 151 m from it |
-| Who gets the quest's objective (17625) | everyone in the event when it is won | `guess` | The client's row is a script step. Retail asked for an active participant (patch 2014-08-07) and gives no measure of it |
+| Who takes part | a seed grown counts 5, a turn (2 s) of fighting the Strain or healing somebody who does counts 1; 15 are enough: three seeds, or half a minute's fight | `guess` | Retail asked for an active participant (patch 2014-08-07) and gives no measure of it. A turn counts when the player's threat on one of the units has grown |
+| Who gets the quest's objective (17625) and the medal | those who took part, wherever they are in the zone when the battle is won | `guess` | The client's row is a script step |
+| How many a wave comes for | the players in the event who grew a seed or fought in the last 3 minutes, one at least | `guess` | A rest of 2 minutes and one more |
+| A round without a fight | it is lost when its last wave comes, if no player has fought in it | `guess` | None in the client |
+| What sproutlings and constructs leave of a unit | a quarter of its health: the rest is the players' | `guess` | The auras alone (5 % every 2 s) would kill every unit in 40 s |
 | The grove's rest | 10 min after a battle won, 2 min after one lost | `guess` | The client has a line for it (LocalizedText 525520) and a countdown (525521), no length |
 | Places of the seeds and the primals | four of each per quadrant, 14 m and 6 m from its centre, on the flat floor | places `guess`, number of seeds `reference` | Objective 2582 counts 16. The number of primals is ours |
 | A seed nobody planted | one of the three forms, each as likely; in a rest the form it was | odds `guess`, rule `reference` | The rule is Drusera's line for the build phases |
@@ -21458,7 +21462,7 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 | Anti-Primals after a lost round | one to four per quadrant (a player in five), each with a striker beside it, and one Grove Protector per quadrant | `guess` | "You must take it back from outside the grove with help from Eldan constructs, but no sproutlings" (569313) |
 | Medal | bronze for a win, silver with 9 Special Sproutlings standing, gold with 13 | silver a player's account, gold `guess` | "The more that survive until the end, the greater the medal" (569312) |
 
-**Scale by the players in the event.** `guess`; the client's text asks for 20 or more.
+**Scale by the players who take part.** `guess`; the client's text asks for 20 or more.
 
 | Players | Quadrants a wave attacks | Units for each | Grove-Breaker's health | Anti-Primals per quadrant |
 |---|---|---|---|---|
@@ -21475,6 +21479,9 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 - **Sources.** The client's tables and texts; ["The Strain MegaDrop"](https://mmohuts.com/news/wildstar-e3-the-strain-megadrop)
   for how the event was announced; a player's account for the nine Special Sproutlings of a silver medal
   ([Blighthaven: Guardians of the Grove](http://tmv.boards.net/thread/27/blighthaven-guardians-grove), read as a search result's extract only).
+- **Balance.** Simulated with the scripts' own `Plan` and `Fight`, not played. With an assumed 5,000 damage a second per player
+  a battle with sproutlings of random forms is won by 1 to 20 players; with 2,500 mostly by one or two. The model has no deaths of players,
+  and for 20 it seldom reaches the silver medal: that needs a play test.
 - **Status.** Not checked in a client. The sproutlings' auras work but their visuals are not shown.
-- Code: `BezgelorWorld.Scripts.GuardiansOfTheGrove` (`Battle`, `Plan`, `Fight`, `Grow`), `PublicEvent.Definitions`
-  (`script_counts`). Tests: `test/bezgelor_world/scripts/guardians_of_the_grove_event_test.exs`.
+- Code: `BezgelorWorld.Scripts.GuardiansOfTheGrove` (`Battle`, `Plan`, `Fight`, `Defenders`, `Grow`), `PublicEvent.Definitions`
+  (`script_counts`), `PublicEvent.reward_only/2`. Tests: `test/bezgelor_world/scripts/guardians_of_the_grove_event_test.exs`.

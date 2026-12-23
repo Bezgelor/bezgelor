@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
        this phase alone, a Special Sproutling (2440). What nobody planted grows by itself, at random. The phase ends a moment after the last
        seed is planted.
     2. **Defend phase n** (2401, 2404, 2407, 480 s): the Strain comes in waves for the sproutlings and the primals; constructs come to help from
-       the tree. The round is won when its time is up, or when its last wave is destroyed. It is lost when no primal is left.
+       the tree. The round is won when its time is up, or when its last wave is destroyed. It is lost when no primal is left,
+       or when its last wave comes and no player has fought in it.
     3. **Attack phase** (2402, 2405, 600 s) after a lost round 1 or 2: the sproutlings are out of reach, Anti-Primals stand in the primals'
        places, and destroying them (2591, 2594) takes the tree back. Time up: the event is lost.
     4. **Rest and build phase n** (2403, 2406, 120 s): the fallen Offensive and Defensive Sproutlings have a seed again (2592, 2595), which
@@ -17,8 +18,12 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   lost. The final attack phase (2408, 2597) never opens: patch 2015-09-29 removed it.
 
   The objectives' bars are filled from here (`{:public_event, :set, ...}`, percents): the zone's own health bars count only what a player
-  does to a unit. Every unit is spawned and taken away here too, as the client alone knows the rows' visibility prerequisites
-  (25967, 26054). The blows come from `Fight`, the places, waves and numbers from `Plan`.
+  does to a unit. What the fight between creatures takes off a unit is set, not dealt (`{:set_health, ...}`): a blow with no player behind it
+  would put the unit in combat with nobody, and it would run home and be whole again. Every unit is spawned and taken away here too, as the
+  client alone knows the rows' visibility prerequisites (25967, 26054). The blows come from `Fight`, the places, waves and numbers from `Plan`.
+
+  The battle counts who takes part in it (`Defenders`), and only them: a wave is as big as they are many, a round in which nobody has fought
+  when its last wave comes is lost, and when the battle is won they are rewarded, wherever in the zone they are.
   """
   use BezgelorWorld.Script, public_event: 523, name: "GuardiansOfTheGrove.Battle"
 
@@ -27,7 +32,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.AdventureChain
-  alias BezgelorWorld.Scripts.GuardiansOfTheGrove.{Fight, Plan}
+  alias BezgelorWorld.Scripts.GuardiansOfTheGrove.{Defenders, Fight, Plan}
 
   @event 523
 
@@ -84,6 +89,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       orders: %{},
       specials?: false,
       attacked?: false,
+      # who takes part, and whether anybody has fought in this round
+      defenders: Defenders.new(),
+      fought?: false,
       # how many Anti-Primals an attack phase began with
       anti_primals: 0
     }
@@ -106,6 +114,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     with true <- may_grow?(s.phase, form),
          {_quadrant, _i} = slot <- chosen_seed(choice, ctx) do
       s = grown(s, slot, form)
+      s = %{s | defenders: Defenders.planted(s.defenders, character(player, ctx), now(ctx))}
 
       {grow(slot, form) ++
          [{:remove_aura, player, @seed_use}] ++
@@ -191,7 +200,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         if id == Plan.objectives(n).defend, do: won_round(n, ctx), else: :ok
 
       {:attack, id, :succeeded} ->
-        if id == Plan.objectives(n).attack, do: rest(n + 1, ctx), else: :ok
+        if id == Plan.objectives(n).attack, do: rest(n + 1, state(ctx), ctx), else: :ok
 
       {:attack, id, :failed} ->
         if id == Plan.objectives(n).attack, do: ejected(ctx), else: :ok
@@ -222,11 +231,12 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         arrivals: %{},
         orders: %{},
         attacked?: false,
+        fought?: false,
         specials?: s.specials? or specials?
     }
 
     Logger.info(
-      "[PublicEvent] Guardians of the Grove: defend phase #{n}, #{length(members(ctx))} players",
+      "[PublicEvent] Guardians of the Grove: defend phase #{n}, #{size(s, ctx)} of #{length(members(ctx))} players take part",
       zone_id: Plan.world()
     )
 
@@ -270,7 +280,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
 
   defp wave(n, k, s, ctx) do
     last? = k >= Plan.waves_per_round()
-    size = length(members(ctx))
+    size = size(s, ctx)
     standing = ctx |> primals() |> Enum.map(& &1.quadrant) |> Enum.uniq() |> Enum.shuffle()
     wave = Plan.wave(n, k, size, standing)
 
@@ -366,7 +376,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         else: {[], s}
 
     cond do
-      primals == [] ->
+      # (nobody has fought by the time its last wave comes: the tree is not held by itself)
+      primals == [] or (s.wave >= Plan.waves_per_round() and not s.fought?) ->
         {lost, s} = lost_round(n, s, ctx)
         {actions ++ fallen ++ bars ++ lost, s}
 
@@ -399,6 +410,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
 
   defp fight(field, s, ctx) do
     turn = Fight.turn(field, s.orders)
+    foes = field.strain ++ field.anti_primals
+    {defenders, fighters} = Defenders.fought(s.defenders, threat(foes, ctx), now(ctx))
 
     hunts =
       for guid <- turn.hunts, unit = Enum.find(field.strain, &(&1.guid == guid)) do
@@ -407,8 +420,28 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       end
 
     {for({guid, position, pace} <- turn.moves, do: {:move_to, guid, position, pace}) ++
-       hunts ++ for({guid, amount} <- turn.hits, do: {:hurt, guid, amount, nil}),
-     %{s | orders: turn.orders}}
+       hunts ++
+       wounds(turn.hits, foes, :strain) ++
+       wounds(turn.hits, field.sproutlings ++ field.primals ++ field.constructs, :grove),
+     %{s | orders: turn.orders, defenders: defenders, fought?: s.fought? or fighters != []}}
+  end
+
+  # (one that runs home from a fight cannot be wounded, by anybody: `Creatures.refusal/1`)
+  defp wounds(hits, units, side) do
+    for %{ai_state: ai_state} = unit when ai_state != :evade <- units,
+        amount = hits[unit.guid],
+        left = Fight.left(unit, amount, side),
+        left != unit.health,
+        do: {:set_health, unit.guid, left}
+  end
+
+  # What the players have done to these units, or for those who fight them: the threat they have there.
+  defp threat(units, ctx) do
+    for unit <- units,
+        {guid, n} <- Context.threat(ctx, unit.guid),
+        character = character(guid, ctx),
+        into: %{},
+        do: {{unit.guid, character}, n}
   end
 
   # The sproutlings that stood and stand no more: their quadrant's line, and their place (an Offensive or Defensive one is a seed again at the
@@ -468,8 +501,10 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       for id <- [objectives.onslaught, objectives.primals | standing_bars(n, ctx)],
           do: {:public_event, :succeed, @event, id}
 
-    {next, s} = if n < Plan.last_round(), do: rest(n + 1, ctx), else: victory(ctx)
-    {over ++ next, s}
+    # (a sproutling may have fallen since the last turn)
+    {fallen, s} = fallen(field(ctx).sproutlings, state(ctx), ctx)
+    {next, s} = if n < Plan.last_round(), do: rest(n + 1, s, ctx), else: victory(s, ctx)
+    {over ++ fallen ++ next, s}
   end
 
   defp standing_bars(n, ctx),
@@ -479,26 +514,38 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         do: Plan.health_bar(n, quadrant)
       )
 
-  defp victory(ctx) do
-    s = %{state(ctx) | phase: :over}
+  defp victory(s, ctx) do
+    s = %{s | phase: :over}
 
     specials =
       for {{:sproutling, slot}, _} <- units(ctx), s.slots[slot].form == :special, do: slot
 
+    # Those who took part, wherever they are in the zone now.
+    rewarded =
+      for player <- Context.players(ctx),
+          character = character(player),
+          Defenders.took_part?(s.defenders, character),
+          into: %{},
+          do: {character, player.guid}
+
     Logger.info(
-      "[PublicEvent] Guardians of the Grove won, #{length(specials)} Special Sproutlings stand",
+      "[PublicEvent] Guardians of the Grove won, #{length(specials)} Special Sproutlings stand, #{map_size(rewarded)} players took part",
       zone_id: Plan.world()
     )
 
-    {for(guid <- members(ctx), do: {:advance_objective, guid, @quest_objective, 1}) ++
+    {for(
+       {_character, guid} <- rewarded,
+       do: {:advance_objective, guid, @quest_objective, 1}
+     ) ++
        if(specials == [], do: [], else: [{:public_event, :succeed, @event, @protect_specials}]) ++
        [
+         {:public_event, :rewarded, @event, rewarded},
          {:public_event, :thresholds, @event, Plan.thresholds(length(specials))},
          {:public_event, :succeed, @event, @phase_holder}
        ], s}
   end
 
-  # The last primal fell: the Strain has the tree. The first two rounds have a second chance, the third has none.
+  # The last primal fell, or nobody fought for them: the Strain has the tree. The first two rounds have a second chance, the third has none.
   defp lost_round(n, s, ctx) do
     objectives = Plan.objectives(n)
 
@@ -507,7 +554,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     )
 
     failed =
-      for id <- [objectives.onslaught, objectives.primals, objectives.defend],
+      for id <- [
+            objectives.onslaught,
+            objectives.primals,
+            objectives.defend | standing_bars(n, ctx)
+          ],
           do: {:public_event, :fail, @event, id}
 
     if n < Plan.last_round() do
@@ -523,7 +574,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   # "If the Strain takes the tree, you must take it back from outside the grove with help from Eldan constructs, but no sproutlings" (569313).
   defp attack(n, s, ctx) do
     objectives = Plan.objectives(n)
-    size = length(members(ctx))
+    size = size(s, ctx)
     each = Plan.anti_primals(size)
 
     anti_primals =
@@ -555,7 +606,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     arrivals = Map.new(constructs, fn {{tag, ms}, _} -> {tag, now(ctx) + ms} end)
     s = %{s | phase: {:attack, n}, arrivals: arrivals, orders: %{}, anti_primals: 4 * each}
 
-    {off(ctx, [:strain, :construct, :sproutling]) ++
+    {off(ctx, [:strain, :construct, :sproutling, :primal]) ++
        [{:cancel_timer, :wave}] ++
        List.flatten(anti_primals) ++
        guards ++
@@ -577,10 +628,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
 
   # -- a rest -------------------------------------------------------------------------------------------
 
-  defp rest(n, ctx) do
+  defp rest(n, s, ctx) do
     objectives = Plan.objectives(n)
     here = units(ctx)
-    s = state(ctx)
 
     # Every primal is back at full health, and so is every sproutling that stood when the round ended (designed).
     primals =
@@ -695,6 +745,21 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   # Take away the living units of these kinds.
   defp off(ctx, kinds),
     do: for({tag, unit} <- units(ctx), elem(tag, 0) in kinds, do: {:despawn, unit.guid})
+
+  # -- players ---
+
+  # How many the battle is for: those in the event who take part.
+  defp size(s, ctx) do
+    here = ctx |> members() |> Enum.map(&character(&1, ctx))
+    Defenders.count(s.defenders, here, now(ctx))
+  end
+
+  # A player's character id (nil for a guid that is no player's in the zone).
+  defp character(guid, ctx) do
+    with %{} = player <- player(ctx, guid), do: character(player)
+  end
+
+  defp character(player), do: player.character_id || player.guid
 
   # -- objectives and lines ---------------------------------------------------------------------------------
 

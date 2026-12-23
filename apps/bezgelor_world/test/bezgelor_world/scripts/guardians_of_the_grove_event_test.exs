@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.GuardiansOfTheGrove
-  alias BezgelorWorld.Scripts.GuardiansOfTheGrove.{Battle, Fight, Grow, Plan}
+  alias BezgelorWorld.Scripts.GuardiansOfTheGrove.{Battle, Defenders, Fight, Grow, Plan}
 
   @moduletag timeout: 400_000
 
@@ -93,6 +93,27 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
             %{player: player, form: form, targets: [seed.entity.guid]}
           ])
   end
+
+  # A player walks up to a unit of the Strain and strikes it, and the battle's next turn sees it.
+  defp strike(zone, player, %{entity: %{guid: guid, position: position}}) do
+    Instance.player_moved(zone, player, position, nil)
+    damage(zone, guid, player, 1_000)
+    turn(zone)
+  end
+
+  # One more player in the grove, by the tree.
+  defp join(zone, id, position \\ Plan.centre()) do
+    enter(zone, connection(),
+      id: id,
+      position: position,
+      character: [level: 50],
+      health: 5_000_000
+    )
+  end
+
+  # Whose quest step was counted, in order.
+  defp counted(zone),
+    do: for({_, {:advance_objective, guid, 17_625, 1}} <- actions(zone), do: guid)
 
   # -- the plan ---------------------------------------------------------------------------------------
 
@@ -289,6 +310,16 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert Fight.turn(field).hits == %{}
     end
 
+    test "what stands for the grove leaves a unit of the Strain its last quarter, and can fall itself" do
+      whole = %{health: 1_000, max_health: 1_000}
+      assert Fight.left(whole, 50, :strain) == 950
+      assert Fight.left(whole, 5_000, :strain) == 250
+      # (one the players have brought lower stays there)
+      assert Fight.left(%{whole | health: 100}, 50, :strain) == 100
+      assert Fight.left(whole, 400, :grove) == 600
+      assert Fight.left(whole, 5_000, :grove) == 0
+    end
+
     test "a construct goes to the nearest of the Strain or of its Anti-Primals and strikes it" do
       defender =
         Map.merge(unit(30, 0, []), %{creature_id: Plan.construct(:defender), walking?: false})
@@ -303,6 +334,53 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert Fight.turn(
                field(constructs: [%{defender | walking?: true}], anti_primals: [unit(40, 3, [])])
              ).hits == %{}
+    end
+  end
+
+  # -- who takes part -------------------------------------------------------------------------------------------
+
+  describe "who takes part" do
+    # `threat` on the list of unit 1 after each turn, two seconds apart.
+    defp fought(defenders, turns) do
+      Enum.reduce(Enum.with_index(turns), defenders, fn {threat, i}, defenders ->
+        {defenders, _} = Defenders.fought(defenders, threat, i * 2_000)
+        defenders
+      end)
+    end
+
+    test "a turn's fight is threat that has grown; to be attacked is none" do
+      opening = BezgelorCore.AI.opening_threat()
+      new = Defenders.new()
+      assert {_, []} = Defenders.fought(new, %{{1, 7} => opening}, 0)
+      assert {one, [7]} = Defenders.fought(new, %{{1, 7} => opening + 1}, 0)
+      assert {_, []} = Defenders.fought(one, %{{1, 7} => opening + 1}, 2_000)
+      assert {_, [7]} = Defenders.fought(one, %{{1, 7} => opening + 2}, 2_000)
+      # on two units in one turn it is one turn
+      assert {two, [7]} = Defenders.fought(new, %{{1, 7} => 500, {2, 7} => 500}, 0)
+      assert two.turns == %{7 => 1}
+    end
+
+    test "half a minute's fight, or three seeds, or some of both, and one is rewarded" do
+      grown = for n <- 1..15, do: %{{1, 7} => 1_000 * n}
+      refute Defenders.new() |> Defenders.took_part?(7)
+      refute Defenders.new() |> fought(Enum.take(grown, 14)) |> Defenders.took_part?(7)
+      assert Defenders.new() |> fought(grown) |> Defenders.took_part?(7)
+
+      seeds = fn n ->
+        Enum.reduce(1..n, Defenders.new(), fn _, d -> Defenders.planted(d, 7, 0) end)
+      end
+
+      refute Defenders.took_part?(seeds.(2), 7)
+      assert Defenders.took_part?(seeds.(3), 7)
+      assert 2 |> seeds.() |> fought(Enum.take(grown, 5)) |> Defenders.took_part?(7)
+    end
+
+    test "the battle is for those who did something in the last three minutes and are here, one at least" do
+      defenders = Enum.reduce(1..6, Defenders.new(), &Defenders.planted(&2, &1, 0))
+      assert Defenders.count(defenders, [], 0) == 1
+      assert Defenders.count(defenders, [8, 9], 0) == 1
+      assert Defenders.count(defenders, [1, 2, 3, 8, 9], 180_000) == 3
+      assert Defenders.count(defenders, [1, 2, 3], 180_001) == 1
     end
   end
 
@@ -426,27 +504,35 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       full = a.entity.max_health
       assert full == b.entity.max_health and full > 100_000
 
+      # Turn after turn: a wound that sent the unit home would be whole again before the next.
       assert eventually(
                fn ->
-                 Enum.any?(living(zone, Plan.strain(:striker)), &(&1.entity.health < full))
+                 Enum.any?(living(zone, Plan.strain(:striker)), &(&1.entity.health < full * 0.5))
                end,
-               60_000
+               120_000
              ),
              "the offensive sproutlings wound them"
 
-      assert eventually(fn -> objective(zone, 2444).count < 100 end, 60_000),
-             "they strike the primals"
+      # (seven blows of one striker's)
+      assert eventually(fn -> length(living(zone, Plan.primal())) < 16 end, 120_000),
+             "a primal falls to them"
 
+      assert eventually(fn -> objective(zone, 2444).count < 100 end, 10_000)
       assert Enum.any?(2639..2642, &(objective(zone, &1).count < 100))
+
+      # What is left of them is the players' to kill.
+      assert [_, _] = left = living(zone, Plan.strain(:striker))
+      assert Enum.all?(left, &(&1.entity.health >= full * 0.25))
       assert_action(zone, {:packet, _, %{text_id: 527_429}})
       assert script_errors(zone) == []
     end
 
-    test "a round is won when its last wave is destroyed", %{zone: zone} do
+    test "a round is won when its last wave is destroyed", %{zone: zone, player: player} do
       done(zone, 2392)
 
-      for _ <- 1..Plan.waves_per_round() do
+      for k <- 1..Plan.waves_per_round() do
         trigger(zone, @battle, :on_timer, [:wave, nil])
+        if k == 1, do: strike(zone, player, hd(strain(zone)))
         kill(zone, strain(zone))
       end
 
@@ -458,6 +544,116 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
           do: assert(status(zone, id) == :succeeded, "#{id}")
 
       assert status(zone, 2403) == :active
+      assert script_errors(zone) == []
+    end
+
+    test "a round without a fight is lost when its last wave comes, and so is the tree", %{
+      zone: zone
+    } do
+      done(zone, 2392)
+
+      for _ <- 1..(Plan.waves_per_round() - 1) do
+        trigger(zone, @battle, :on_timer, [:wave, nil])
+        kill(zone, strain(zone))
+        turn(zone)
+        assert phase(zone) == {:defend, 1}
+      end
+
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      kill(zone, strain(zone))
+      turn(zone)
+
+      assert phase(zone) == {:attack, 1}
+
+      for id <- [2401, 2444, 2590, 2639, 2640, 2641, 2642],
+          do: assert(status(zone, id) == :failed, "#{id}")
+
+      assert living(zone, Plan.primal()) == []
+      assert length(living(zone, Plan.anti_primal())) == 4
+      assert script_errors(zone) == []
+    end
+
+    test "a wave is as big as those who take part are many", %{zone: zone, player: player} do
+      others = for i <- 1..11, do: join(zone, 7_800 + i)
+      assert eventually(fn -> event(zone).members == 12 end, 10_000)
+
+      # Ten of the twelve grow a seed each: two quadrants are attacked, five players for each.
+      for guid <- [player | Enum.take(others, 9)], do: plant(zone, guid, :defensive, 1)
+      done(zone, 2392)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      assert length(living(zone, Plan.strain(:striker))) == 12
+      assert script_errors(zone) == []
+    end
+
+    test "a wave is measured by who takes part, not by who is there", %{zone: zone} do
+      for i <- 1..11, do: join(zone, 7_800 + i)
+      assert eventually(fn -> event(zone).members == 12 end, 10_000)
+      done(zone, 2392)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      assert length(living(zone, Plan.strain(:striker))) == 2
+      assert script_errors(zone) == []
+    end
+
+    test "those who took part are rewarded, away, dead or logged in again; nobody else is", %{
+      zone: zone,
+      player: player
+    } do
+      [dead, back, gone, idle] = for i <- 1..4, do: join(zone, 7_810 + i)
+      assert eventually(fn -> event(zone).members == 5 end, 10_000)
+      for guid <- [player, dead, back, gone], do: plant(zone, guid, :special, 3)
+      plant(zone, idle, :special, 1)
+
+      # One walks out of the event's area, one falls, two log out and one of them comes back.
+      {x, y, z} = Plan.centre()
+      Instance.player_moved(zone, player, {x + 300.0, y, z}, nil)
+      run(zone, [{:hurt, dead, 50_000_000, nil}])
+      for guid <- [back, gone], do: assert({:ok, _} = Instance.leave(zone, guid))
+      assert eventually(fn -> event(zone).members == 2 end, 10_000)
+      assert join(zone, 7_812) == back
+
+      for id <- [2392, 2401, 2403, 2404, 2406], do: done(zone, id)
+      late = join(zone, 7_820)
+      assert eventually(fn -> event(zone).members == 4 end, 10_000)
+      done(zone, 2407)
+
+      assert event(zone).status == :success
+      assert Enum.sort(counted(zone)) == Enum.sort([player, dead, back])
+      refute late in counted(zone)
+
+      # Thirteen Special Sproutlings: gold for them, nothing for the others.
+      medals = event(zone).medals
+      assert for({id, 3} <- medals, do: id) |> Enum.sort() == [7_701, 7_811, 7_812]
+      assert Map.take(medals, [7_813, 7_814, 7_820]) == %{7_813 => 0, 7_814 => 0, 7_820 => 0}
+      assert script_errors(zone) == []
+    end
+
+    test "a yes while the battle runs starts nothing and says that it has begun", %{
+      zone: zone,
+      player: player
+    } do
+      done(zone, 2392)
+      yes = [player, 62_587, :succeeded]
+      trigger(zone, "GuardiansOfTheGrove", :on_interaction_answer, yes)
+      assert_action(zone, {:packet, ^player, %{text_id: 530_671}})
+      assert phase(zone) == {:defend, 1}
+      assert script_errors(zone) == []
+    end
+
+    test "a Special Sproutling that falls as the round ends is gone", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :special, 4)
+      plant(zone, player, :defensive, 12)
+      done(zone, 2392)
+      kill(zone, zone |> living(Plan.sproutling(:special)) |> Enum.take(1))
+      kill(zone, zone |> living(Plan.sproutling(:defensive)) |> Enum.take(1))
+      done(zone, 2401)
+
+      assert phase(zone) == {:rest, 2}
+      assert length(living(zone, Plan.sproutling(:special))) == 3
+      assert length(living(zone, Plan.sproutling(:defensive))) == 11
+      assert length(seeds(zone)) == 1
       assert script_errors(zone) == []
     end
 
@@ -622,6 +818,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     assert eventually(fn -> event(zone)[:status] == :active end, 5_000), "the event runs"
     assert eventually(fn -> event(zone).members == 1 end, 5_000), "in the event"
 
+    plant(zone, player, :defensive, 3)
     for id <- [2392, 2401, 2403, 2404, 2406], do: done(zone, id)
     assert quest.()[:objectives] == [0, 0, 0, 0, 0, 0], "not before the battle is won"
     done(zone, 2407)

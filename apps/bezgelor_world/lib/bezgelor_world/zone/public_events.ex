@@ -245,6 +245,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def script_op(state, :thresholds, id, [_, _, _] = thresholds, effect),
     do: with_event(state, id, effect, fn e, _now -> {%{e | thresholds: thresholds}, []} end)
 
+  # Who is rewarded when it is won, instead of every member (`PublicEvent.reward_only/2`).
+  def script_op(state, :rewarded, id, %{} = characters, effect),
+    do: with_event(state, id, effect, fn e, _now -> PublicEvent.reward_only(e, characters) end)
+
   def script_op(state, :fail, id, objective_id, effect),
     do: with_event(state, id, effect, &PublicEvent.fail(&1, objective_id, &2))
 

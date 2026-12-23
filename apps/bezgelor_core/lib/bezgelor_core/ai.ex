@@ -172,6 +172,10 @@ defmodule BezgelorCore.AI do
   # Threat the unit that starts a fight has at least (an aggro with no blow struck yet).
   @opening_threat 100
 
+  @doc "The threat of a target that did nothing yet but be there (`enter_combat/2`)."
+  @spec opening_threat() :: pos_integer()
+  def opening_threat, do: @opening_threat
+
   @doc """
   Enter combat with a target. The target has at least #{@opening_threat} threat;
   threat it already has (the hit that pulled the creature, added just before)

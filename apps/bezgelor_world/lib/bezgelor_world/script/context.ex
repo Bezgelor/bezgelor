@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Script.Context do
     * `challenge/3` - a player's running challenge (`%{count, tier, ends_at}`), nil if it does not run
     * `spawn_data/1` - the `script_data` the owner was spawned with
     * `spawned/2` - unit ids this script spawned with a tag
-    * `threat/1` - the owner's threat list, highest first
+    * `threat/1` - the owner's threat list, highest first (`threat/2`: any creature's)
     * `zone/1` - `{world_id, instance_id}`
     * `instance/1` - for an instanced map (F4, `BezgelorWorld.Instances`): its
       `kind`, `owner` (`{:group, id}` or `{:solo, character_id}`),
@@ -220,14 +220,16 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def spawned(%__MODULE__{spawned: spawned}, tag), do: Map.get(spawned, tag, [])
 
   @doc "The owner creature's threat list as `[{guid, threat}]`, highest first."
-  def threat(%__MODULE__{z: z, owner: guid}) when is_integer(guid) do
+  def threat(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: threat(ctx, guid)
+  def threat(_ctx), do: []
+
+  @doc "The threat list of creature `guid`, as `threat/1` gives the owner's."
+  def threat(%__MODULE__{z: z}, guid) do
     case z.zone_creatures.creatures[guid] do
       %{ai: %{threat_table: threat}} -> threat |> Enum.sort_by(fn {_, t} -> -t end)
       _ -> []
     end
   end
-
-  def threat(_ctx), do: []
 
   # -- views -----------------------------------------------------------------------
 
