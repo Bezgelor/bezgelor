@@ -17,12 +17,14 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   A hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
-  is the spell's and the faction rules' business (`Faction.units_hostile?/2`).
+  is the spell's and the faction rules' business (`Faction.units_hostile?/2`). One that `pulls` takes only
+  a player within `@pull_band` m of its own height, or it would pull down who stands on something above it.
   """
 
   alias BezgelorWorld.Zone.CreatureCombat
 
   @height_band 3.0
+  @pull_band 1.0
 
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
@@ -82,7 +84,7 @@ defmodule BezgelorWorld.Zone.Hazards do
     with true <- ready?(creature_state, now),
          hazard = Map.fetch!(@hazards, creature_state.entity.creature_id),
          position = CreatureCombat.current_position(creature_state, now),
-         {guid, player} <- nearest(players, position, hazard.reach) do
+         {guid, player} <- nearest(players, position, hazard.reach, band(hazard)) do
       {Map.put(creature_state, :hazard_ready_at, now + hazard.every_ms),
        [
          {creature_state.entity.guid,
@@ -99,12 +101,15 @@ defmodule BezgelorWorld.Zone.Hazards do
       (Map.get(c, :hazard_ready_at) || now) <= now
   end
 
-  defp nearest(players, {x, y, z}, reach) do
+  defp band(%{pulls: true}), do: @pull_band
+  defp band(_hazard), do: @height_band
+
+  defp nearest(players, {x, y, z}, reach, band) do
     players
     |> Enum.filter(fn {_, p} ->
       {px, py, pz} = p.position
 
-      p.alive? and not Map.get(p, :arriving?, false) and abs(py - y) <= @height_band and
+      p.alive? and not Map.get(p, :arriving?, false) and abs(py - y) <= band and
         :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= reach + p.hit_radius
     end)
     |> Enum.min_by(

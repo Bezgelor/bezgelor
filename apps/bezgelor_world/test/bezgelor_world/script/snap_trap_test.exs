@@ -72,6 +72,13 @@ defmodule BezgelorWorld.Script.SnapTrapTest do
     refute held?(zone, walker), "it springs from 2.2 m"
     assert_in_delta from_trap(zone, walker), 2.2, 0.01
 
+    # On something 2 m above the trap.
+    {x, y, z} = @trap_at
+    Instance.player_moved(zone, walker, {x, y + 2.0, z}, {0.0, 0.0, 0.0})
+    _ = collect_packets_for(1_500)
+    refute held?(zone, walker), "it springs at who stands 2 m above it"
+    assert_in_delta elem(entity(zone, walker).position, 1), y + 2.0, 0.01
+
     walk_to(zone, walker, 1.2)
     await_spell_start(@spell, 3_000)
     assert eventually(fn -> held?(zone, walker) end, 1_000), "not held"

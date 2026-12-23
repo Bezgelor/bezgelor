@@ -2886,8 +2886,9 @@ Within each area the most gameplay-relevant entries come first.
   every period, are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
   modelScale 0.5; 1.5 m before, so with the player's hit radius it caught players 2.5 m from its middle) and puts the
   player it catches onto it, whose spell then holds them for 5 s (GitHub #1527, a player report). No client row moves
-  the player, so both are ours. The zone looks every 250 ms: a runner whose path crosses the edge of the trap can get
-  past, and so can a fast rider. Who rides a taxi or a vehicle is not moved. The Strainpod (2026-12-13, GitHub #1955; Clearing the
+  the player, so both are ours, and so is that it takes only a player within 1 m of its own height (3 m for the other
+  hazards), so that nobody is pulled down from something above it. The zone looks every 250 ms: a runner whose path
+  crosses the edge of the trap can get past, and so can a fast rider. Who rides a taxi or a vehicle is not moved. The Strainpod (2026-12-13, GitHub #1955; Clearing the
   Air 7790, the Podsweeper challenge 683, "Destroy Strainpods while avoiding
   blasts") is the one entry whose spell is not its recorded ability: Strainpod
   Proximity (42183, base 26375 named "Strainpod Proximity": 1.25 s cast, 5 m
