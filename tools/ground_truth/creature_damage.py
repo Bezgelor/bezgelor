@@ -1,0 +1,345 @@
+"""What a creature's spell takes from a player who stands in all of it, worked out from the client tables the way the
+server does (tools/ground_truth/creature_abilities.py holds back a derived ability that takes too much).
+
+Ports, each named where it is used: BezgelorWorld.CreatureProperties, Spell.DamageCalculator (`base_value/3`,
+`mitigation/2`), Spell.CastMethod (`schedule/2`), ItemProperties and EncounterSim.Kit (the player's quest gear).
+apps/bezgelor_world/test/combat/derived_abilities_test.exs works the same numbers out with the server's own modules.
+
+Not counted: variance (95 to 102 %), deflects, crits, glances and the player's shield.
+"""
+import json
+import math
+import os
+import struct
+import sys
+
+# SpellEffectType
+TRANSFERENCE, CC_STATE_SET, DAMAGE, DISTANCE_DAMAGE, PROXY, DISTRIBUTED, NPC_DELAY = 0x05, 0x04, 0x08, 0x0C, 0x1A, 0x21, 0x23
+DAMAGES = (TRANSFERENCE, DAMAGE, DISTANCE_DAMAGE, DISTRIBUTED)
+HITS_OTHERS = 0x6           # targetFlags: the primary target and the units in a telegraph
+ALL_PHASES = 0xFFFFFFFF
+CHANNELED, CHANNELED_FIELD, MULTIPHASE = 1, 3, 8
+MIN_WARNING_MS = 250        # CreatureAbilityRotation @min_warning_ms
+PARAMETERLESS_FACTOR = 1.5  # DamageCalculator @parameterless_factor
+HEALTH_PER_STAMINA = 14     # CreatureProperties
+
+HEALTH, ASSAULT, SUPPORT, STAMINA, ARMOR = 7, 35, 36, 40, 42
+STATS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 11: 40}  # SpellEffectParameterType -> property
+STAT_PARAMETERS = (1, 2, 3, 4, 5, 11, 12, 13)
+# damageType -> its resist property and its mitigation offset property
+SCHOOLS = {1: (26, 104), 2: (27, 105), 3: (28, 106)}
+# CCState: the ones that take the player's control away (Stun, Sleep, Polymorph, Fear, Hold, Knockdown, Disable, Subdue)
+HARD_CC = {0: 'stun', 1: 'sleep', 5: 'polymorph', 6: 'fear', 7: 'hold', 8: 'knockdown', 12: 'disable', 24: 'subdue'}
+
+SPELL_COLUMNS = {'id', 'description', 'base_spell_id', 'tier_index', 'cast_time', 'channel_initial_delay',
+                 'channel_max_time', 'channel_pulse_time'}
+EFFECT_COLUMNS = {'ID', 'spellId', 'effectType', 'targetFlags', 'damageType', 'delayTime', 'tickTime', 'durationTime',
+                  'phaseFlags', 'dataBits00', 'dataBits01', 'dataBits02', 'dataBits03', 'dataBits04', 'dataBits08',
+                  *('parameter%s0%d' % (k, i) for k in ('Type', 'Value') for i in range(4))}
+CREATURE_COLUMNS = {'ID', 'description', 'creature2ModelInfoId', 'unitRaceId', 'itemIdDisplayItemRight', 'minLevel',
+                    'maxLevel', 'creature2ArcheTypeId', 'creature2DifficultyId', 'creature2TierId'}
+ITEM_COLUMNS = {'id', 'required_level', 'quality_id', 'class_required', 'type_id', 'family_id', 'category_id',
+                'power_level', 'stat_id', 'budget_id'}
+
+# EncounterSim.Kit: the armor types of a class (chest, legs, head, shoulder, feet, hands)
+HEAVY, MEDIUM, LIGHT = range(15, 21), range(8, 14), range(1, 7)
+ARMOR_TYPES = {1: HEAVY, 2: HEAVY, 4: MEDIUM, 5: MEDIUM, 3: LIGHT, 7: LIGHT}
+WEAPON_TYPE = {1: 51, 2: 204, 3: 46, 4: 79, 5: 48, 7: 45}
+# Spell.PlayerProperties: base health per level
+PLAYER_HEALTH = 200.0
+
+
+def f32(bits):
+    v = struct.unpack('<f', struct.pack('<I', int(bits or 0) & 0xFFFFFFFF))[0]
+    return 0.0 if math.isnan(v) or math.isinf(v) else v
+
+
+def power(x, y):
+    if x == 0:
+        return 1.0 if y == 0 else 0.0
+    return 0.0 if x < 0 and y != int(y) else x ** y
+
+
+def read(path, columns=None):
+    """The JSON of a client table, its rows with the wanted columns only (the big tables fill gigabytes otherwise)."""
+    keep = columns and (lambda pairs: {sys.intern(k): v for k, v in pairs if k in columns or isinstance(v, list)})
+    with open(path, encoding='utf8') as f:
+        return json.load(f, object_pairs_hook=keep)
+
+
+class Model:
+    def __init__(self, find, spells, effects, creatures):
+        """`find(file name)` gives the path of a client table's JSON; `spells` {Spell4: row}, `effects` {Spell4: its
+        rows} and `creatures` {Creature2: its creatures_part*.json row}."""
+        self.find = find
+        self.spells, self.effects, self.creatures = spells, effects, creatures
+        self.telegraphs = self.many('Spell4Telegraph', 'spell4Id')
+        self.phases = {k: sorted(v, key=lambda r: r.get('orderIndex') or 0)
+                       for k, v in self.many('SpellPhase', 'spell4IdOwner').items()}
+        self.bases = self.rows('Spell4Base')
+        self.telegraph_damage = self.rows('TelegraphDamage')
+        self.by_base = {}
+        for s in self.spells.values():
+            if s.get('tier_index') == 1:
+                self.by_base.setdefault(s['base_spell_id'], s['id'])
+        self.levels = self.rows('CreatureLevel')
+        self.multipliers = [(self.rows('Creature2ArcheType'), 'creature2ArcheTypeId'),
+                            (self.rows('Creature2Difficulty'), 'creature2DifficultyId'),
+                            (self.rows('Creature2Tier'), 'creature2TierId')]
+        self.overrides = {k: dict(map(tuple, r['properties'])) for k, r in
+                          self.rows('Creature2OverrideProperties').items()}
+        self.unit_properties = self.rows('UnitProperty2')
+        self.formulas = self.rows('GameFormula')
+        self.auto_attacks = self.rows('creature_auto_attacks')
+        self.items = read(find('items.json'), ITEM_COLUMNS)['items']
+        self.item_types = self.rows('Item2Type')
+        self.item_categories = self.rows('Item2Category')
+        self.item_slots = self.rows('ItemSlot')
+        self.item_budgets = self.rows('ItemBudget')
+        self.item_stats = self.rows('ItemStat')
+        self._players = {}
+
+    def list(self, name):
+        return next(v for v in read(self.find(name + '.json')).values() if isinstance(v, list))
+
+    def rows(self, name):
+        return {r.get('ID', r.get('id')): r for r in self.list(name)}
+
+    def many(self, name, key):
+        out = {}
+        for r in self.list(name):
+            out.setdefault(r.get(key) or 0, []).append(r)
+        return out
+
+    # -- the creature (BezgelorWorld.CreatureProperties) ------------------------------------------
+
+    def creature_property(self, cid, level, prop):
+        if prop == HEALTH:
+            return self.raw_property(cid, level, HEALTH) + HEALTH_PER_STAMINA * self.raw_property(cid, level, STAMINA)
+        return self.raw_property(cid, level, prop)
+
+    def raw_property(self, cid, level, prop):
+        if prop in (HEALTH, STAMINA) and prop in self.overrides.get(cid, {}):
+            return float(self.overrides[cid][prop])
+        entry = self.unit_properties.get(prop)
+        if not entry:
+            return 0.0
+        value = float(entry.get('defaultValue') or 0)
+        if not (entry.get('flags') or 0) & 1:
+            row = self.levels[max(self.levels) if prop >= 100 else level]['values']
+            i = prop - 100 if prop >= 100 else prop
+            value = row[i] if i < len(row) else value
+        for table, key in self.multipliers:
+            m = (table.get(self.creatures[cid].get(key)) or {}).get('multipliers') or []
+            value *= m[prop] if prop < len(m) else 1.0
+        return value
+
+    # -- a hit (Spell.DamageCalculator) -----------------------------------------------------------
+
+    @staticmethod
+    def parameters(effect):
+        return [(effect.get('parameterType0%d' % i), effect.get('parameterValue0%d' % i) or 0.0)
+                for i in range(4) if effect.get('parameterType0%d' % i)]
+
+    def level_budget(self, level):
+        low, mid, high = (self.formulas[i] for i in (991, 65, 253))
+        f = low if level < mid['dataint0'] else mid if level < high['dataint0'] else high
+        x = level - f['dataint0']
+        return f['datafloat0'] * math.exp(f['datafloat01'] * x) + f['datafloat02'] * power(x, f['datafloat03'])
+
+    def base_value(self, cid, level, effect, player):
+        """What the row deals before armor to a player at full health."""
+        parameters = self.parameters(effect)
+        if not parameters:
+            return self.auto_attack(cid, level, player)
+        scale = self.formulas[1266]
+        stat = unit = 0.0
+        for kind, value in parameters:
+            if kind in STATS:
+                stat += self.creature_property(cid, level, STATS[kind]) * value
+            elif kind == 12:
+                stat += self.creature_property(cid, level, ASSAULT) * scale['datafloat0'] * value
+            elif kind == 13:
+                stat += self.creature_property(cid, level, SUPPORT) * scale['datafloat01'] * value
+            elif kind in (7, 19):
+                unit += player['health'] * value
+            elif kind in (8, 23):
+                unit += int(self.creature_property(cid, level, HEALTH)) * value
+            elif kind == 10:
+                unit += level * value
+            elif kind == 18:
+                unit += self.level_budget(level) * value
+        stat = math.floor(stat + 0.5)
+        if effect['effectType'] == TRANSFERENCE:
+            multiplier, base = f32(effect.get('dataBits02')), effect.get('dataBits03') or 0
+        else:
+            multiplier, base = f32(effect.get('dataBits00')), effect.get('dataBits01') or 0
+        typed = (base + unit) * multiplier
+        # A creature's stat part is capped (GameFormula 712).
+        f = self.formulas[712]
+        values = [v for k, v in parameters if k in STAT_PARAMETERS]
+        cap = (level * f['datafloat0'] + f['datafloat01']) * (abs(sum(values) / len(values)) if values else 0.0)
+        if stat > cap:
+            excess = (stat - cap) / cap if cap else 0.0
+            stat = ((1.0 - math.exp(-excess)) * f['datafloat02'] + 1.0) * cap
+        dealt = max(0.0, self.creature_property(cid, level, (effect.get('damageType') or 0) + 140))
+        return dealt * (stat + typed) / f['datafloat03']
+
+    def auto_attack(self, cid, level, player):
+        """A row with nothing to compute from hits as the creature's own swing, times 1.5."""
+        row = self.auto_attacks.get(self.creatures[cid].get('creature2ModelInfoId')) or {}
+        for e in self.effects.get(row.get('spell4Id'), []):
+            if e['effectType'] == DAMAGE and self.parameters(e):
+                return PARAMETERLESS_FACTOR * self.base_value(cid, level, e, player)
+        return 0.0
+
+    def rating(self, formula, level, rating, base):
+        f = self.formulas[formula]
+        offset, soft = f['dataint0'], f['datafloat02']
+        k = f['datafloat0'] / max(level, 1) * f['datafloat01']
+        if k <= 0:
+            pct = offset
+        elif rating < (soft - offset) / k:
+            pct = offset + k * rating
+        else:
+            e = rating - (soft - offset) / k
+            d = e + f['datafloat03']
+            pct = soft + k * e * (math.cos(e / d * math.pi / 2) if d > 0 else 1.0)
+        return max(min(pct / 100 + base, f['dataint01'] / 100), 0.0)
+
+    def hit(self, cid, level, effect, player):
+        """The share of the player's full health one execution of a damage row takes."""
+        value = self.base_value(cid, level, effect, player)
+        school = SCHOOLS.get(effect.get('damageType'))
+        if school:
+            default = lambda p: float((self.unit_properties.get(p) or {}).get('defaultValue') or 0)
+            # A share of the target's health pierces as much armor as its row says.
+            kinds = [k for k, v in self.parameters(effect) if v]
+            pierce = min(max(f32(effect.get('dataBits04')), 0.0), 1.0) if kinds and set(kinds) <= {7, 19, 21} else 0.0
+            armor = self.rating(1234, level, player['armor'] + default(school[0]), default(103) + default(school[1]))
+            value *= 1.0 - armor * (1.0 - pierce)
+        return value / player['health']
+
+    # -- the player (Spell.PlayerProperties, EncounterSim.Kit, ItemProperties) ----------------------
+
+    def players(self, level):
+        """A player of each class at a level, in quest gear (those with the same health and armor once)."""
+        if level not in self._players:
+            dressed = [self.dressed(c, level) for c in ARMOR_TYPES]
+            self._players[level] = list({(p['health'], p['armor']): p for p in dressed}.values())
+        return self._players[level]
+
+    def dressed(self, cls, level):
+        candidates = [i for i in self.items if level - 2 <= i['required_level'] <= level and i['quality_id'] in (2, 3)
+                      and i['class_required'] in (0, cls)]
+        health, armor = PLAYER_HEALTH * level, 0.0
+        for kind in [*ARMOR_TYPES[cls], WEAPON_TYPE[cls]]:
+            worn = min((i for i in candidates if i['type_id'] == kind), key=lambda i: (i['quality_id'], i['id']),
+                       default=None)
+            if worn:
+                h, a = self.item(worn)
+                health, armor = health + h, armor + a
+        return {'health': int(health), 'armor': armor}
+
+    def item(self, item):
+        """The health and armor an item gives (its stat budgets and its slot's own)."""
+        level = item['power_level'] or 0
+        slot = self.item_slots.get((self.item_types.get(item['type_id']) or {}).get('itemSlotId')) or {}
+        modifier = slot.get('armorModifier') or 1.0
+        f = self.formulas[1028 if level < 50 else 1027 if level < 130 else 1255]
+        x = level - f['dataint0']
+        item_power = (math.exp(f['datafloat01'] * x) * f['datafloat0'] + power(x, f['datafloat03']) * f['datafloat02'])
+        item_power *= modifier
+        out = {HEALTH: 0.0, ARMOR: 0.0}
+        stat, budget = self.item_stats.get(item['stat_id']), self.item_budgets.get(item['budget_id'])
+        if stat and budget:
+            given = {p: b for t, p, b in zip(stat['types'], stat['data'], budget['budgets']) if t == 1}
+            for prop, amount in given.items():
+                entry = self.unit_properties.get(prop) or {}
+                if prop in out and (entry.get('flags') or 0) & 4:
+                    out[prop] = amount * item_power * (entry.get('valuePerPoint') or 0.0)
+        if item['family_id'] == 1 and level and slot:
+            f = self.formulas[547 if level < 50 else 1286 if level < 120 else 1287]
+            category = (self.item_categories.get(item['category_id']) or {}).get('armorModifier') or 0.0
+            out[ARMOR] = (f['datafloat0'] * f['datafloat03'] + f['datafloat02'] * (level - f['dataint0'])) * category * modifier
+            f = self.formulas[67]
+            out[HEALTH] = ((f['datafloat03'] * f['datafloat0'] + level * f['datafloat02']) * modifier
+                           * (slot.get('itemLevelModifier') or 1.0))
+        return out[HEALTH], out[ARMOR]
+
+    # -- a cast (Spell.CastMethod.schedule/2, CreatureAbilityRotation.unwarned?/1) ------------------
+
+    def steps(self, sid):
+        """[(ms after the cast starts, phase)]: when the spell's rows run."""
+        s = self.spells[sid]
+        method = (self.bases.get(s['base_spell_id']) or {}).get('castMethod') or 0
+        initial, longest, pulse = (s.get(k) or 0 for k in
+                                   ('channel_initial_delay', 'channel_max_time', 'channel_pulse_time'))
+        if method in (CHANNELED, CHANNELED_FIELD) and longest > 0 and pulse > 0:
+            return [(initial + k * pulse, -1) for k in range((longest - initial + pulse) // pulse)]
+        if method == MULTIPHASE and self.phases.get(sid):
+            out, at = [], 0
+            for row in self.phases[sid]:
+                at += row.get('phaseDelay') or 0
+                out.append((at, row.get('orderIndex') or 0))
+            return out
+        delay = min((e.get('delayTime') or 0 for e in self.effects.get(sid, [])), default=0)
+        return [((s.get('cast_time') or 0) + delay, -1)]
+
+    def proxied(self, effect):
+        target = effect.get('dataBits00') or 0
+        return self.by_base.get(target) if effect.get('dataBits08') == 1 else target if target in self.spells else None
+
+    def executions(self, sid, start=0, warned=None, seen=()):
+        """[(ms, row, ms since the first telegraph or None)] of a cast, the spells its Proxy rows cast included."""
+        drawn = [start + self.telegraph_start(t) for t in self.telegraphs.get(sid, [])]
+        warned = min([t for t in [warned, min(drawn, default=None)] if t is not None], default=None)
+        out = []
+        for at, phase in self.steps(sid):
+            for e in self.effects.get(sid, []):
+                flags = e.get('phaseFlags') or 0
+                if phase >= 0 and flags != ALL_PHASES and not flags >> phase & 1:
+                    continue
+                if e['effectType'] == PROXY:
+                    child = self.proxied(e)
+                    if child and child not in (*seen, sid):
+                        out += self.executions(child, start + at + (e.get('tickTime') or 0), warned, (*seen, sid))
+                else:
+                    out.append((start + at, e, None if warned is None else start + at - warned))
+        return out
+
+    def telegraph_start(self, row):
+        return (self.telegraph_damage.get(row.get('telegraphDamageId')) or {}).get('telegraphTimeStartMs') or 0
+
+    def unwarned(self, sid):
+        return any(since is not None and since <= MIN_WARNING_MS and (e.get('targetFlags') or 0) & HITS_OTHERS
+                   and e['effectType'] != NPC_DELAY for _, e, since in self.executions(sid))
+
+    def cast(self, cid, level, sid):
+        """What a whole cast does to a player who stands in all of it: `hit` the most that lands at one moment and `all`
+        the sum, as shares of their health (the class that loses the most), and `cc` the ms of the longest state that takes their control away."""
+        players = self.players(level)
+        moments, total, cc = [{} for _ in players], [0.0 for _ in players], 0
+        for at, e, _ in self.executions(sid):
+            if not (e.get('targetFlags') or 0) & HITS_OTHERS:
+                continue
+            if e['effectType'] in DAMAGES:
+                tick, lasts = e.get('tickTime') or 0, e.get('durationTime') or 0
+                ticks = lasts // tick if tick and lasts else 1
+                for n, player in enumerate(players):
+                    share = self.hit(cid, level, e, player)
+                    moments[n][at] = moments[n].get(at, 0.0) + share
+                    total[n] += share * ticks
+            elif e['effectType'] == CC_STATE_SET and (e.get('dataBits00') or 0) in HARD_CC:
+                cc = max(cc, e.get('durationTime') or 0)
+        return {'hit': max((max(m.values(), default=0.0) for m in moments)), 'all': max(total), 'cc': cc}
+
+
+def finder(*dirs):
+    def find(name):
+        for d in dirs:
+            path = os.path.join(d, name)
+            if os.path.exists(path):
+                return path
+        raise SystemExit('%s: not in %s' % (name, ' or '.join(dirs)))
+    return find

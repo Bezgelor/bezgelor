@@ -2870,6 +2870,29 @@ Within each area the most gameplay-relevant entries come first.
   often he casts is the rule of the entry above. Where: `creature_abilities.json`, source `designed`. Status: derived,
   not seen in a recording.
 
+- **Group bosses no source lists get abilities by a rule.** 170 of the 233 placed creatures the client describes as
+  "[BAM]" or "Group Boss" had no list and only swung. The client names most creature spells by kit ("Gronyx (Base - DPS)
+  - Terra-Maw"), and recorded creatures share kits when they share a body, so such a boss casts the kit spells that at
+  least half of the recorded creatures of the same body (Creature2 model info), race, held weapon and role (archetype)
+  cast. A recorded or hand-written list always wins. The rule finds a kit for 96 bosses. Basis: derived. Tested on the
+  58 group bosses with a recorded kit, three of four spells it picks are right and it finds three of four known ones;
+  the rule was tuned on the same creatures, so that flatters it.
+  Ours are the limits. A spell is held back when one hit takes more than **40 %** of the health of a player of the
+  creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a whole
+  cast, all of it stood in, more than **80 %**; when it gives no warning (the entry above); and, longest first, while a
+  boss's abilities together take a player's control away for more than **3 s**, as its abilities come up every 10 s
+  (Stun Spore, 4.5 s with no telegraph). That leaves 87 bosses with abilities and holds back 79 spells of 56 bosses,
+  each named with its reason under `held_back` in `creature_abilities.json`; nine of the 96 keep only their swing.
+  Bosses with a recorded list are not measured against these limits. Where: `tools/ground_truth/creature_abilities.py`
+  (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_CONTROL_MS`), `creature_damage.py`. Status: derived (the
+  lists), ours (the limits); not seen in a recording.
+
+- **Darkwitch Hevika casts Firestorm.** No source lists her (Creature2 22355, an Osun female with a staff, caster role),
+  and no recorded creature has her body. The one of her race, weapon and role, Ulgar Slavebreaker (38012), casts
+  Firestorm (55848) of the client's fire staff kit. The client has that kit for six elements and nothing found says which
+  was hers. A whole cast takes about 15 % of the health of a level 22 player. Where: `creature_abilities.json`, source
+  `designed`. Status: guess.
+
 ## Hazards
 
 - **Idle hazard units cast while a player is in reach.** Lasers, traps and
