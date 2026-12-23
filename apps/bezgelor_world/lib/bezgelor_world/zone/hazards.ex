@@ -8,9 +8,9 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
-  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's
-  and the Strain Mine's only by their spell base's names, "Strainpod Proximity" and "Strain Mine"), and a
-  zone test shows that the cast hurts a player in reach. Reach and period are designed values.
+  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's,
+  the Strain Mine's and the Wilderrun Trap's only by their spell base's names, "Strainpod Proximity",
+  "Strain Mine" and "Wilderrun Trap"), and a zone test shows that the cast hurts a player in reach. Reach and period are designed values.
 
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it (quest 5593), and how close retail let a player come is not known.
@@ -34,6 +34,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     33_874 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
     # Snap Trap (Celestion): the cast takes the trap away after 7 s.
     31_507 => %{spell: 46_537, reach: 1.5, every_ms: 10_000},
+    # Wilderrun Trap (Giant's Wall; GitHub #1912): the client's one spell of that name (47818) holds the
+    # player (Disable) and hurts for 10 s, about a third of the maximum health in all (ours: the client's row
+    # would take more than all of it, spell_effect_overrides.json). Not a recorded ability: the spell's base
+    # is named for the trap, no table links them. It springs again 10 s after it has let go.
+    49_808 => %{spell: 47_818, reach: 1.0, every_ms: 20_000},
     # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
     # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658
     # (41567: 2 s cast, 15 m telegraph, damage to the players in it, and 200% of its own health to the

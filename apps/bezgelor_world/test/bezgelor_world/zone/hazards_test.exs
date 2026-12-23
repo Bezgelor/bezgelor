@@ -106,6 +106,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {36_198, "Eldan Security Beam of Exo-Lab 71", 167},
         {33_874, "Eldan Security Beam of Celestion", 167},
         {31_507, "Snap Trap", 167},
+        {49_808, "Wilderrun Trap", 166},
         {39_679, "Strain Mine of the Boiling Cauldron", 166},
         {52_367, "Elderoot Tendril", 167},
         {39_598, "falling rock", 167},
@@ -146,6 +147,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
   # the unit's name, then the base's name.
   @named_by_base %{
+    49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"}
   }

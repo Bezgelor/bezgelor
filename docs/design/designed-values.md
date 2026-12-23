@@ -2873,6 +2873,7 @@ Within each area the most gameplay-relevant entries come first.
   |---|---|---|---|
   | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
   | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Wilderrun Trap (49808) | 47818 | 1 m | 20 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
@@ -2901,7 +2902,13 @@ Within each area the most gameplay-relevant entries come first.
   entry whose spell is not its recorded ability: Strain Mine - C658 (41567, base 25763 named "Strain Mine": 2 s
   cast, 15 m telegraph, 34% damage to the players in it, 200% of the mine's own health to the mine) is linked to
   it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
-  to leave the circle. The Exile Mine (24251) has no trigger: one would also
+  to leave the circle. The Wilderrun Trap (2026-12-23, GitHub #1912) casts the client's one spell of its name (47818,
+  base 31741 "Wilderrun Trap"), linked to it by that name and by a player's comment on its archived page (it catches
+  you and hurts a lot). The hold of 10 s (CCState 12, Disable) is the client's. The damage is ours: the client's row
+  161791 takes 11% of the maximum health every second for 10 s, past the armor, which nobody survives who cannot
+  break out, and the server has no way out of such a hold; it takes 3.3% a second, a third of the health in all
+  (`spell_effect_overrides.json`). Its reach (1 m and the player's hit radius of 1 m: 2 m; the report was made 1.9 m
+  from the trap) and its period, which lets go for 10 s before it springs again, are ours as well. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
