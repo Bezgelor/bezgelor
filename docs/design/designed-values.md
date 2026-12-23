@@ -4857,6 +4857,47 @@ Within each area the most gameplay-relevant entries come first.
   `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
 
+- **A creature casts a harmless spell for itself at itself, not at the player (2026-12-22).** An unscripted creature's
+  ability goes to the creature when the client aims the spell at its caster (Spell4TargetMechanics `targetType` 0 or
+  2), when it has rows for a primary or a telegraph target, and when neither it nor a spell it proxies has a telegraph
+  or damage (`CreatureAbilityRotation.aimed_at_self?/1`). Seven spells of the lists above fit. Three of them never come
+  from this rule in the game: Grendelus casts Empower Tower (63556) by his script, the Destructo Drone (58649) is
+  gone before its first System Upgrade (83006), and Freeze Breath (47146) is off the yeti's list (below). The other
+  four change:
+  - Gnashing Jaws (44804: Seaspine Dagun 25977, Mystpaw Thrasher 27878) and Maul (47143: Yeti Snowstalker 51126, Yeti
+    Frostclaw 11948 and 12844): their knockdown (1.5 s a time) landed on the player with nothing to step out of. Their
+    rows are for telegraph targets only (0x4), so they now land on nobody: the creature plays its animation.
+  - Bolster Shields (55186: Palehusk Scrapper 35993, Grimvoid Probe 57232) and Prey Damage Taken Increase (38225: 32882,
+    33385): the player was given the creature's shield and its avoid chance, or its mark. They land on the creature.
+
+  Status: derived, not proven. What speaks for it: the target type; the word "[Flavor]" in the developers' names of the
+  three knockdowns; and the recordings. What speaks against it: each of the three has a target search of its own
+  (Spell4AoeTargetConstraints: the nearest unit within 10 m in front, or 20 m all round for Gnashing Jaws; its target
+  mechanic 50 allows foes and allies), which would take a player who stands nearest. Nine recordings were watched:
+
+  | Creature | Recording | Date | Seen |
+  |---|---|---|---|
+  | Seaspine Dagun | `MFUTNdZ2vZo` (Medic, level 3) | 2015-10-08 | four fights, cast bar "Lunge" |
+  | Seaspine Dagun | `oxJRnZaxyYE` (Spellslinger, level 3) | 2014-09-09 | two fights, cast bar "Lunge" |
+  | Seaspine Dagun | `J9ChuhRMRks` (Spellslinger) | 2015-10-20 | four fights |
+  | Seaspine Dagun | `8xcZgipjP_Y` (Engineer in a group) | 2014-05-12, open beta | several fights |
+  | Mystpaw Thrasher | `QLcPEKpPH1Q` (Warrior, level 5) | 2018-10-26 | two fights, no cast |
+  | Yeti Frostclaw | `FK_RM8c5ZyM` (Spellslinger, level 5) | 2015-10-06 | three fights, swings only |
+  | Yeti Frostclaw | `xTuNwM7lhwA` (Warrior in melee) | 2014-04-25, closed beta | four fights, cast bar "Claw Slam" twice |
+  | Yeti Snowstalker | `UgIzK2VKoq4` (Warrior, level 3) | 2016-05-20 | five fights, cast bar "Ice Breath" in each |
+  | Yeti Snowstalker | `-7oDY34D-bY` (Esper, level 3) | 2014-04-24, closed beta | three fights looked at closely, cast bar "Ice Breath" in each |
+
+  No player falls in any of them. They do not go further than that: most of the fights last 3 to 10 s, and none of the
+  three spells was recognized in them, not even as an animation. A recording that shows
+  one land on a player settles it for that spell: it goes into `@cast_at_target`, with the recording as its basis, and
+  is cast at the player again.
+
+  Not concerned: the spells aimed this way that do damage (73 on the lists, 71 of them cast, most of them attacks of
+  dungeon and raid bosses; 39633 and 43788 are held back for want of a warning). They go to the creature's target as
+  before, or they would hit nobody.
+
+## Hazards
+
 - **A captured creature also casts abilities of its page.** A recording holds what a creature was seen casting at least five
   times, not all it can do: the Northern Wilds yeti 51126 was recorded with four short animations and nothing to step out of,
   while its archived page lists Ice Breath (55635), which the recordings show of the other yeti of its name, 11945. So a captured
