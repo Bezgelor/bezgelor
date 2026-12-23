@@ -122,3 +122,9 @@ def collect(reader):
 def key(unit):
     """What identifies a placement across commits: world, creature and position to the centimetre."""
     return (unit['world'], unit['creature'], tuple(round(v, 2) for v in unit['pos']))
+
+
+def changed(now, before):
+    """The units of `now` that `before` does not have at the same place and bound to the same map prop."""
+    known = {(key(u), u['prop']) for u in before}
+    return [u for u in now if (key(u), u['prop']) not in known]

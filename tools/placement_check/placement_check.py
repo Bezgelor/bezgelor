@@ -268,7 +268,7 @@ def main(argv=None):
     scope.add_argument('--world', type=int, nargs='+', help='the worlds to check')
     scope.add_argument('--all', action='store_true', help='every world we place units in')
     scope.add_argument('--changed-since', metavar='REF',
-                       help='only the units added or moved since git commit REF (a batch: the main it started from)')
+                       help='only the units added, moved or bound to another prop since git commit REF (a batch: the main it started from)')
     ap.add_argument('--controls', default=os.path.join(HERE, 'controls.json'))
     ap.add_argument('--out', default='.', help='directory for report.md and report.json')
     ap.add_argument('--jobs', type=int, default=1, help='worlds checked at once, one process each (default 1)')
@@ -285,9 +285,8 @@ def main(argv=None):
     started = time.monotonic()
     every = placed.collect(placed.working_tree())
     if args.changed_since:
-        before = {placed.key(u) for u in placed.collect(placed.at_commit(args.changed_since))}
-        todo = [u for u in every if placed.key(u) not in before]
-        scope_text = 'units added or moved since %s' % args.changed_since
+        todo = placed.changed(every, placed.collect(placed.at_commit(args.changed_since)))
+        scope_text = 'units added, moved or bound to another prop since %s' % args.changed_since
     elif args.all:
         todo, scope_text = every, 'every unit we place'
     else:

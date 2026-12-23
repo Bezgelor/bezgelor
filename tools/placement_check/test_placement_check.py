@@ -194,6 +194,12 @@ class Units(unittest.TestCase):
         self.assertEqual(units.key(a), units.key(dict(a, pos=[1.001, 2.0, 3.0])))
         self.assertNotEqual(units.key(a), units.key(dict(a, pos=[1.0, 2.5, 3.0])))
 
+    def test_a_unit_bound_to_another_prop_is_checked_again(self):
+        a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0], 'prop': 7}
+        self.assertEqual(units.changed([a], [dict(a)]), [])
+        for now in (dict(a, prop=8), dict(a, prop=None), dict(a, pos=[1.0, 2.5, 3.0])):
+            self.assertEqual(units.changed([now], [a]), [now])
+
 
 class Baseline(unittest.TestCase):
     def result(self, world, verdict, pos=(1.0, 2.0, 3.0)):

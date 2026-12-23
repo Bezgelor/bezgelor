@@ -24,7 +24,7 @@ and gives the nearest spot where a player can stand. Run it after every change t
 Exit 0 means no new finding. Exit 1 means at least one unit is wrong, or could not be read, and is not listed in
 `baseline.json`. Exit 2 means a control point failed. A command-line error also ends the run before it starts.
 
-`--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
+`--changed-since REF` checks only the units that were added, moved or bound to another prop since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
 
 The check needs the client files, so it cannot run on CircleCI. Keep the client files and the reports out of
