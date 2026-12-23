@@ -605,6 +605,15 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | cooldowns: %{}, shared_cooldowns: %{}, cooldown_links: %{}}, personal ++ shared}
   end
 
+  @doc """
+  A creature gave up its fight (it evades): its cooldowns, shared cooldowns and charges start anew ("All cooldowns on
+  NPC's should now be properly being cleared on evasion", PN-09/29/2015). Everything else stays, the casts whose
+  ServerSpellFinish is still to come (`finishing/1`) above all: the client drops a spell object for nothing else.
+  """
+  @spec evaded(t()) :: t()
+  def evaded(%__MODULE__{} = caster),
+    do: %{caster | cooldowns: %{}, shared_cooldowns: %{}, cooldown_links: %{}, charges: %{}}
+
   @doc "Shared cooldowns still running at now, by group with their source Spell4 and remaining ms."
   @spec remaining_shared_cooldowns(t(), integer()) :: %{pos_integer() => {pos_integer(), pos_integer()}}
   def remaining_shared_cooldowns(%__MODULE__{shared_cooldowns: cooldowns}, now) do

@@ -7592,7 +7592,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state =
       Enum.reduce(casts ++ pet_casts, state, fn
         {guid, %{cancel_casts: true}}, state ->
-          cancel_creature_casts(state, guid)
+          state |> cancel_creature_casts(guid) |> clear_creature_cooldowns(guid)
 
         {guid, %{pull_to: position} = request}, state ->
           state
@@ -9421,6 +9421,16 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A creature evades: its next fight starts with every ability up (`Caster.evaded/1`), as its rotation's timers do
+  # (`CreatureCombat`). After its casts were stopped, which can start a cooldown. A script that only stops a cast
+  # (`{:stop_casting, who}`) keeps the cooldowns: that fight goes on.
+  defp clear_creature_cooldowns(state, guid) do
+    case Map.get(state.creature_casters, guid) do
+      nil -> state
+      caster -> %{state | creature_casters: Map.put(state.creature_casters, guid, Caster.evaded(caster))}
     end
   end
 
