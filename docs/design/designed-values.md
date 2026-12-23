@@ -8622,8 +8622,9 @@ messages; everything below is ours.
   (designed: the client shows the button there, retail's circle isn't known). Basis: the button shows while
   GetExplorerClueRatio is above 0, which is 1 - distance / radius with the WorldLocation2's own radius and the distance
   in three dimensions (WildStar64.exe `0x140571c60`; PathExplorerMissions.lua). The server takes the larger of that radius and the clue's activeRadius (clue 67 only) plus
-  the 10 units every Explorer place has, since a running player's last known place lags. The circles are 4 to 250 units
-  wide, most of them 50 to 120; before, 20 units round the centre counted. One dig solves one clue. The client's dig is
+  the 10 units every Explorer place has, since a running player's last known place lags. The circles have a radius of 4
+  to 250 units, most of them 50 to 120; before, 20 units round the centre counted. Clues 49, 50, 55 and 56 have circles
+  of 4 to 12 units, where 14 to 22 count now. One dig solves one clue, and only in a started hunt. The client's dig is
   a cast of its own (Spell4 27712 to 27714 by radius band, GameFormula 1012), so one that finds nothing is refused with
   ServerSpellCastResult 174 (InvalidPosition, "Invalid position"). That result is our choice: the client has no line made
   for a dig, and retail's answer isn't known.

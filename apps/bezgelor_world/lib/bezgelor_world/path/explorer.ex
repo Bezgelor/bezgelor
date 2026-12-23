@@ -238,8 +238,9 @@ defmodule BezgelorWorld.Path.Explorer do
   end
 
   @doc """
-  The Spell4 the client casts for a dig of radius band 0, 1 or 2 (GameFormula 1012, "Searching - Global - Explorer Path
-  Spell"; the constants are the client's own, WildStar64.exe `0x14039bf20`).
+  The Spell4 the client casts for a dig of radius band 0 (outside the circle), 1 (inside) or 2 (further in): GameFormula
+  1012, "Searching - Global - Explorer Path Spell". The bands (`0x14056ff88`) and the constants (`0x14039bf20`) are the
+  client's own (WildStar64.exe).
   """
   def search_spell(band) do
     spells =

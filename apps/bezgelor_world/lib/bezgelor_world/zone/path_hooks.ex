@@ -1559,6 +1559,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
          [{row, index, clue} | _] <-
            for(
              {row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+             Missions.hunt_started?(progress),
              {index, clue} <- Explorer.clues(row),
              clue_id in [0, clue.id],
              Explorer.clue_kind(clue) == :dig,

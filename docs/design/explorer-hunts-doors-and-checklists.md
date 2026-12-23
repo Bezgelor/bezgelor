@@ -8,7 +8,7 @@ doors came back unsupported and one activate checklist (3205) stuck; counts belo
 each mission in the world of its episode, from `ExplorerPlan` (tests in `explorer_plan_test.exs`). A hunt is counted
 under the first gap the plan meets (start creature, then clues in order), so its other gaps are not in the counts.
 
-## Scavenger hunts (13): 36 of 56 can be played
+## Scavenger hunts (13): 41 of 56 can be played
 
 The server starts a hunt on activating its start creature and solves a clue on a kill (CreatureDrop, type 0), an
 activation (ActivateCreature, type 1) or a search within the clue's radius (Dig, type 2) (`Zone.PathHooks.hunt_unit/7`,
@@ -29,6 +29,9 @@ made for the hunt stands at their place. The server now takes that unit (`Path.E
 in designed-values.md), which makes six more hunts playable: 787, 815, 880, 1483, 2082 and 2311. 796 and 831 have their
 unit too but still lack another one (796 the Secured Chest of its first clue, 831 its start creature).
 
+**Farside (counted 2026-12-23).** World 1421 has its units since 2026-12-14 (`creature_spawns_jabbithole.json`), but this
+note still listed its five hunts as without a start creature. They can be played: 1583, 2274, 2310, 2356 and 2959.
+
 **A started hunt stays started (2026-12-15).** The client reads a hunt as Started from state flag bit 30 of the mission
 (GetMissionState `0x14056b410`), fires PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`), and shows the
 clue list, the clues' proximity and the dig button only for a started hunt. The server sent no such bit and forgot the hunt when
@@ -41,8 +44,7 @@ open clue (WildStar64.exe `0x140571850`); it has not been tried in a client.
 
 The rest cannot be finished, each counted under its first gap:
 
-* **Start creature without a spawn (11 hunts):** 831, 868, 1583, 2234, 2268, 2274, 2310, 2356, 2959, 3090, 3092. 831 also has a
-  clue that names no creature.
+* **Start creature without a spawn (6 hunts):** 831, 868, 2234, 2268, 3090, 3092.
 * **Clues that name no creature (4 hunts):** 713, 796, 2536, 3135. 713 and 796 have an activate clue with creature 0 and target
   group 0 whose unit stands nowhere in their world. 2536 and 3135 have a kill clue whose target group names a faction
   (type 3), which `target_group_creatures/1` does not read.

@@ -140,26 +140,54 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     assert eventually(fn -> progress(id).completed end, 3_000)
   end
 
-  test "a dig counts anywhere in the clue's circle, and not outside it", %{id: id, zone: zone} do
-    guid = join(zone, id, @leona_at)
-    start_hunt(zone, guid)
+  # The hunt's dig clue and the centre of its circle, 60 units in radius.
+  defp dig_place do
     {2, dig} = List.keyfind(Explorer.clues(PathData.mission(@hunt)), 2, 0)
     {:ok, place} = Store.get(:world_locations, dig.worldLocation2IdMiniMap)
     assert place.radius == 60.0
-    {x, y, z} = {place.position0, place.position1, place.position2}
+    {dig, {place.position0, place.position1, place.position2}}
+  end
 
-    # A dig that finds nothing is refused as the client's cast it is: "Invalid position", for the spell of its band.
-    Instance.player_moved(zone, guid, {x + 90.0, y, z}, nil)
-    dig_from_client(zone, guid, 77, 1, dig.id)
-    assert refusal(await_packet(:server_spell_cast_result, 3_000)) == {77, 27_713, 174}
-    refute solved?(id, 2)
+  test "a dig counts 45 units from the centre of the clue's circle", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
 
-    # 45 units from the centre: the client shows the button, the marker's middle is out of sight.
+    # The client shows the button there (radius band 1), and the marker's middle is out of sight.
     Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
     _ = collect_packets_for(100)
-    dig_from_client(zone, guid, 78, 0, dig.id)
+    dig_from_client(zone, guid, 78, 1, dig.id)
     assert eventually(fn -> solved?(id, 2) end, 3_000)
     refute Enum.any?(collect_packets_for(300), &(elem(&1, 0) == :server_spell_cast_result))
+  end
+
+  test "a dig outside the circle finds nothing and is refused as the cast it is", %{
+    id: id,
+    zone: zone
+  } do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
+
+    # "Invalid position", for the spell of radius band 0.
+    Instance.player_moved(zone, guid, {x + 90.0, y, z}, nil)
+    dig_from_client(zone, guid, 77, 0, dig.id)
+    assert refusal(await_packet(:server_spell_cast_result, 3_000)) == {77, 27_712, 174}
+    refute solved?(id, 2)
+  end
+
+  test "a dig belongs to a started hunt, as the use of an object does", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    {dig, at} = dig_place()
+    Instance.player_moved(zone, guid, at, nil)
+    dig_from_client(zone, guid, 79, 2, dig.id)
+    _ = collect_packets_for(500)
+    refute solved?(id, 2)
+
+    start_hunt(zone, guid)
+    Instance.player_moved(zone, guid, at, nil)
+    dig_from_client(zone, guid, 80, 2, dig.id)
+    assert eventually(fn -> solved?(id, 2) end, 3_000)
   end
 
   # ClientCastPathExplorerSearching: the client's cast id, the radius band, the clue.
@@ -251,7 +279,7 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
                 3165,
                 3169,
                 3234
-              ] ++ [787, 815, 880, 1483, 2082, 2311]
+              ] ++ [787, 815, 880, 1483, 2082, 2311] ++ [1583, 2274, 2310, 2356, 2959]
 
   @tag timeout: 900_000
   test "every hunt with its units in the world can be played to the end", %{id: id} do
