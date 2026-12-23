@@ -8626,6 +8626,16 @@ messages; everything below is ours.
   wide, most of them 50 to 120; before, 20 units round the centre counted. One dig solves one clue. A dig outside every
   circle gets no answer: the client has no text for it and offers none.
   Status: the types, the flag and the circle reference (client), the rest designed.
+- **Scavenger hunt clues whose row names no unit** (2026-12-23). Eight ActivateCreature clues have creature 0 and target
+  group 0; the server gives each the unit made for it that stands at its place (`Path.Explorer.clue_units/0`): 31 (787)
+  Buzzbing Honey 21180, 38 (796) Security Crate 21253, 46 (815) Secured Crate 21530, 51 (831) Excavator's Lockbox 21930,
+  68 (880) Dominion Lockbox 23136, 214 (1483) Bingberry Sapling 28194, 295 (2082) Chompacabra Mound 58706, 342 (2311)
+  Ancient War Drum 39637. Basis: the unit's name or its description in the client ("m880 - Explorer Scavenger Hunt"), its
+  place in the clue's circle and the clue's text. 21180, 21253, 23136, 28194 and 58706 have the AnimState prerequisite
+  14638 (type 171, a unit of a clue the server has sent), so the client lets nobody use them before that. The units
+  without an activate spell can be used as well: for an Explorer the client offers every unit of an open clue
+  (WildStar64.exe `0x140571850`, interaction 0x23, which its test of uiFlags 0x80 lets through) and sends the plain
+  ClientActivateUnit (`0x14039d4a0`). Status: derived; the click has not been seen in a client.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear

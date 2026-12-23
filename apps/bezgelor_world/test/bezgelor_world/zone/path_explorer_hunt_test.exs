@@ -158,6 +158,45 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     assert eventually(fn -> solved?(id, 2) end, 3_000)
   end
 
+  test "a clue whose row names no unit is given the one at its place, in a started hunt only", %{
+    id: id,
+    zone: zone
+  } do
+    # Receiving Stolen Property (880): "One piece of the relic was stored in a lockbox", Dominion Lockbox 23136.
+    mission = PathData.mission(880)
+    start = Explorer.hunt(mission).creature2IdStart
+    [giver | _] = creatures_of(zone, start, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = giver.entity.position
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 1.5, y, z},
+        character: [
+          level: 50,
+          faction_id: 166,
+          active_path: 3,
+          world_zone_id: PathData.episode(mission.pathEpisodeId).worldZoneId
+        ],
+        health: 1_000_000
+      )
+
+    saved = fn -> Map.get(MemoryStore.dump(id).missions, 880) || Missions.new(mission) end
+    [box | _] = creatures_of(zone, 23_136, {x, y, z}, 100_000.0)
+    beside(zone, guid, box.entity.position)
+    Instance.activate_unit(zone, guid, box.entity.guid, :plain)
+    _ = Instance.info(zone)
+    refute Missions.bit?(saved.(), 0)
+
+    beside(zone, guid, giver.entity.position)
+    Instance.activate_unit(zone, guid, giver.entity.guid)
+    assert eventually(fn -> Missions.hunt_started?(saved.()) end, 5_000)
+
+    beside(zone, guid, box.entity.position)
+    Instance.activate_unit(zone, guid, box.entity.guid, :plain)
+    assert eventually(fn -> Missions.bit?(saved.(), 0) end, 3_000)
+  end
+
   test "a hunt that was not started gets no clues on entry and counts nothing", %{
     id: id,
     zone: zone
@@ -189,7 +228,7 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
                 3165,
                 3169,
                 3234
-              ]
+              ] ++ [787, 815, 880, 1483, 2082, 2311]
 
   @tag timeout: 900_000
   test "every hunt with its units in the world can be played to the end", %{id: id} do
@@ -303,6 +342,30 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
         end
       end
       |> List.flatten()
+    end
+
+    test "a clue whose row leaves its unit out has that unit at its place" do
+      by_id =
+        for m <- Store.list(:path_missions),
+            m.pathMissionTypeEnum == 13,
+            {_, clue} <- Explorer.clues(m),
+            into: %{},
+            do: {clue.id, clue}
+
+      for {id, creature} <- Explorer.clue_units() do
+        clue = Map.fetch!(by_id, id)
+        assert {clue.creature2Id, clue.targetGroupId} == {0, 0}
+        assert Explorer.clue_kind(clue) == :activate
+        assert Explorer.clue_creatures(clue) == [creature]
+        {:ok, wl} = Store.get(:world_locations, clue.worldLocation2IdMiniMap)
+
+        assert Enum.any?(Map.get(Knowledge.spawns(wl.worldId), creature, []), fn u ->
+                 {x, _y, z} = u.position
+                 off = :math.sqrt((x - wl.position0) ** 2 + (z - wl.position2) ** 2)
+                 u.live and off <= wl.radius
+               end),
+               "clue #{id}: no #{creature} in its circle"
+      end
     end
 
     test "a unit with an activate spell is used, never killed" do
