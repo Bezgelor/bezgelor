@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Guild.BankTest do
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorWorld.Guild.{Bank, Manager, Permissions, Result}
+  alias BezgelorWorld.{Social, SocialCase}
 
   @moduletag :database
 
@@ -450,6 +451,180 @@ defmodule BezgelorWorld.Guild.BankTest do
           do: assert([] = Bank.move(ctx(l), gid, %{from: {0, slot}, to: {1, slot}, count: 0}))
 
       assert counted(gid, l) == [3, 0]
+    end
+
+    test "each tab counts its own number, a small one and a large one", %{gid: gid, member: m} do
+      two_tabs(gid, %{limit_id: 2}, %{limit_id: 4})
+      for slot <- 0..1, do: put_item(gid, 0, slot, @single, 1, 1)
+      for slot <- 0..5, do: put_item(gid, 1, slot, @single, 1, 1)
+      move = fn from, to -> Bank.move(ctx(m), gid, %{from: from, to: to, count: 0}) end
+
+      assert [] = move.({0, 0}, {1, 20})
+      assert refusal(move.({0, 1}, {1, 21})) == :bank_tab_withdraws_exceeded
+      assert counted(gid, m) == [1, 0]
+
+      # the second tab's five are all there, and using them gives the first tab nothing back
+      for slot <- 0..4, do: assert([] = move.({1, slot}, {0, 30 + slot}))
+      assert refusal(move.({1, 5}, {0, 35})) == :bank_tab_withdraws_exceeded
+      assert refusal(move.({0, 1}, {1, 21})) == :bank_tab_withdraws_exceeded
+      assert counted(gid, m) == [1, 5]
+    end
+
+    test "the mover's client is told the day's new count", %{gid: gid, member: m} do
+      two_tabs(gid, %{limit_id: 4}, %{limit_id: 4})
+      put_item(gid, 0, 0, @stackable, 5, 6)
+      put_item(gid, 1, 0, @single, 1, 1)
+      Manager.reload()
+      Manager.login(m.character, SocialCase.connection(:mover))
+      Manager.sync()
+      _login = SocialCase.packets(:mover)
+
+      told = fn tabs ->
+        Manager.sync()
+        payload = SocialCase.expect(:mover, :server_guild_bank_withdraw)
+        withdraw = %{money: 0, repair: 0, tabs: tabs ++ List.duplicate(0, 8)}
+        assert payload == Social.encode(%P.BankWithdraw{id: gid, withdraw: withdraw})
+      end
+
+      Bank.move(ctx(m), gid, %{from: {0, 0}, to: {1, 5}, count: 1})
+      told.([1, 0])
+      Bank.move(ctx(m), gid, %{from: {0, 0}, to: {1, 0}, count: 0})
+      told.([2, 1])
+
+      # inside one tab nothing is counted, so there is nothing to tell
+      Bank.move(ctx(m), gid, %{from: {0, 0}, to: {0, 7}, count: 0})
+      Manager.sync()
+      refute SocialCase.received?(:mover, :server_guild_bank_withdraw)
+      Manager.logout(m.character.id)
+      Manager.sync()
+    end
+
+    test "yesterday's count is forgotten", %{gid: gid, member: m} do
+      two_tabs(gid, %{limit_id: 2}, %{limit_id: 2})
+      for slot <- 0..1, do: put_item(gid, 0, slot, @single, 1, 1)
+      count_so_far(gid, m, [1, 1], Date.add(Date.utc_today(), -1))
+
+      assert [] = Bank.move(ctx(m), gid, %{from: {0, 0}, to: {1, 0}, count: 0})
+      assert counted(gid, m) == [1, 0]
+      assert Guilds.get_member(gid, m.character.id).withdraw_day == Date.utc_today()
+
+      assert refusal(Bank.move(ctx(m), gid, %{from: {0, 1}, to: {1, 1}, count: 0})) ==
+               :bank_tab_withdraws_exceeded
+    end
+
+    test "a swap refused for the second tab leaves the first tab's count as it was", %{
+      gid: gid,
+      member: m
+    } do
+      two_tabs(gid, %{limit_id: 3}, %{limit_id: 2})
+      put_item(gid, 0, 0, @stackable, 5, 6)
+      put_item(gid, 1, 0, @single, 1, 1)
+      count_so_far(gid, m, [1, 1])
+
+      assert refusal(Bank.move(ctx(m), gid, %{from: {0, 0}, to: {1, 0}, count: 0})) ==
+               :bank_tab_withdraws_exceeded
+
+      assert counted(gid, m) == [1, 1]
+
+      # so the first tab's second withdrawal of the day is still there
+      assert [] = Bank.move(ctx(m), gid, %{from: {0, 0}, to: {1, 1}, count: 0})
+      assert counted(gid, m) == [2, 1]
+    end
+
+    # What the first and the second tab allow, the day's counts so far, the move, and the refusal. The bank holds:
+    # tab 0: a stack of 5 of 6 in slot 0, a full one in slot 1; tab 1: a single item in slot 0, a full stack in slot 1.
+    @refused [
+      {"the target tab takes no deposits", %{}, %{deposit: false}, [0, 0], {0, 0}, {1, 9}, 0,
+       :bank_tab_does_not_accept_deposits},
+      {"the source tab gives nothing", %{limit_id: 1}, %{}, [0, 0], {0, 0}, {1, 9}, 0,
+       :bank_tab_cannot_withdraw},
+      {"the day's number is used up", %{limit_id: 2}, %{}, [1, 0], {0, 0}, {1, 9}, 0,
+       :bank_tab_withdraws_exceeded},
+      {"a part, the day's number used up", %{limit_id: 2}, %{}, [1, 0], {0, 0}, {1, 9}, 2,
+       :bank_tab_withdraws_exceeded},
+      {"a merge, the day's number used up", %{}, %{limit_id: 2}, [0, 1], {1, 1}, {0, 0}, 0,
+       :bank_tab_withdraws_exceeded},
+      {"a swap, the source tab takes no deposits", %{deposit: false}, %{}, [0, 0], {0, 0}, {1, 0},
+       0, :bank_tab_does_not_accept_deposits},
+      {"a swap, the other tab gives nothing", %{}, %{limit_id: 1}, [0, 0], {0, 0}, {1, 0}, 0,
+       :bank_tab_cannot_withdraw},
+      {"a swap, the other tab's number is used up", %{}, %{limit_id: 2}, [0, 1], {0, 0}, {1, 0},
+       0, :bank_tab_withdraws_exceeded},
+      {"a part onto another item", %{}, %{}, [0, 0], {0, 0}, {1, 0}, 2,
+       :cannot_deposit_bank_item},
+      {"a part onto a full stack", %{}, %{}, [0, 0], {0, 0}, {1, 1}, 2,
+       :cannot_deposit_bank_item},
+      {"an empty slot", %{}, %{}, [0, 0], {0, 9}, {1, 9}, 0, :no_bank_item_selected},
+      {"onto itself", %{}, %{}, [0, 0], {0, 0}, {0, 0}, 0, :no_bank_item_selected},
+      {"past the last slot", %{}, %{}, [0, 0], {0, 0}, {1, 128}, 0, :cannot_deposit_bank_item},
+      {"before the first slot", %{}, %{}, [0, 0], {0, 0}, {1, -1}, 0, :cannot_deposit_bank_item},
+      {"to a tab nobody bought", %{}, %{}, [0, 0], {0, 0}, {2, 0}, 0, :not_a_bank_tab},
+      {"from a tab nobody bought", %{}, %{}, [0, 0], {2, 0}, {0, 9}, 0, :not_a_bank_tab},
+      {"to a tab the rank can't see", %{}, %{visible: false}, [0, 0], {0, 0}, {1, 9}, 0,
+       :bank_tab_not_visible},
+      {"from a tab the rank can't see", %{visible: false}, %{}, [0, 0], {0, 0}, {1, 9}, 0,
+       :bank_tab_not_visible},
+      {"inside a tab without a right to it", %{deposit: false, limit_id: 1}, %{}, [0, 0], {0, 0},
+       {0, 9}, 0, :bank_tab_does_not_accept_deposits}
+    ]
+
+    for {name, first, second, used, from, to, count, reason} <- @refused do
+      @tag first: first, second: second, used: used
+      @tag move: %{from: from, to: to, count: count}, reason: reason
+      test "refused, and every row stays as it was: #{name}", %{gid: gid, member: m} = c do
+        fill_bank(gid)
+        two_tabs(gid, c.first, c.second)
+        count_so_far(gid, m, c.used)
+        before = everything(gid, m)
+
+        assert refusal(Bank.move(ctx(m), gid, c.move)) == c.reason
+        assert everything(gid, m) == before
+      end
+    end
+
+    test "refused, and every row stays as it was: somebody outside the guild, no such guild, a circle",
+         %{gid: gid, member: m, leader: l} do
+      fill_bank(gid)
+      before = everything(gid, m)
+      move = %{from: {0, 0}, to: {1, 9}, count: 0}
+
+      {:ok, circle} =
+        Guilds.create(%{
+          type: 2,
+          name: "Circle",
+          leader_id: l.character.id,
+          ranks: Permissions.default_ranks(2, "Boss", "Officer", "Grunt"),
+          data: %{}
+        })
+
+      outsider = player("Other", faction_id: 166, level: 20)
+      assert refusal(Bank.move(ctx(outsider), gid, move)) == :not_in_that_guild
+      assert refusal(Bank.move(ctx(l), circle.id + 1_000_000, move)) == :not_a_guild
+      assert refusal(Bank.move(ctx(l), circle.id, move)) == :no_bank
+      assert everything(gid, m) == before
+    end
+
+    defp fill_bank(gid) do
+      put_worn(gid, {0, 0}, @stackable, 5, 6, 1)
+      put_worn(gid, {0, 1}, @stackable, 6, 6, 2)
+      put_worn(gid, {1, 0}, @single, 1, 1, 3)
+      put_worn(gid, {1, 1}, @stackable, 6, 6, 4)
+    end
+
+    # Every bank row with all its columns, the member's counters and the logs of both tabs.
+    defp everything(gid, p) do
+      member = Guilds.get_member(gid, p.character.id)
+
+      {rows(gid),
+       Map.take(member, [:withdraw_day, :money_withdrawn, :repair_money, :tab_withdrawals]),
+       log(gid, {:tab, 0}) ++ log(gid, {:tab, 1})}
+    end
+
+    defp count_so_far(gid, p, tabs, day \\ Date.utc_today()) do
+      {:ok, :ok} =
+        Guilds.transaction(fn ->
+          Guilds.save_member(gid, p.character.id, %{withdraw_day: day, tab_withdrawals: tabs})
+        end)
     end
   end
 
