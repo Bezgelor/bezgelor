@@ -9,7 +9,7 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
       zones than the server counts is reported as a server gap (1783).
     * Power map (18): reported as a server gap (1097).
     * Scavenger hunt (13): start it, activate / kill / dig for its clues (816, 843); a hunt with a clue that
-      names no creature (815) or only objects (879) is reported as a server gap.
+      names no creature (796) or only objects (879) is reported as a server gap.
     * Activate checklist (17): 3205 wants six units of a creature with four spawns; reported with that reason.
     * Door (12): use an entrance or an activate target, or kill a kill target (788, 794, 793); a door row that
       names no creature is reported as a server gap (704).
@@ -276,16 +276,28 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Hunt: a clue that names no creature is reported as a server gap", ctx do
-    # Mission 815 (Galeras): clue 2 is an ActivateCreature clue with creature 0 and target group 0.
-    s = bot_near_start(ctx.port, 815)
-    s = Bot.sweep_path_mission(s, 815)
+  test "Hunt: a clue whose row leaves its unit out is solved at the unit made for it", ctx do
+    # Mission 815 (Galeras): clue 2 is an ActivateCreature clue with creature 0 and target group 0: Secured Crate 21530.
+    s = bot_near_start(ctx.port, 815, 0b011)
+    s = Bot.sweep_path_mission(s, 815, 600)
 
-    refute Bot.sweep_path_completed?(s, 815)
-    assert %{result: :unsupported} = s.report.paths.missions[815]
+    assert Bot.sweep_path_completed?(s, 815),
+           "flags #{Bot.sweep_path_flags(s, 815)} " <> Enum.join(Enum.take(s.report.notes, -25), "\n")
+
+    assert s.report.counters.path_missions_unsupported == 0
+    Bot.sweep_close(s)
+  end
+
+  test "Hunt: a clue that names no creature is reported as a server gap", ctx do
+    # Mission 796 (Whitevale): clue 0 is an ActivateCreature clue with creature 0 and target group 0, and no unit for it.
+    s = bot_near_start(ctx.port, 796)
+    s = Bot.sweep_path_mission(s, 796)
+
+    refute Bot.sweep_path_completed?(s, 796)
+    assert %{result: :unsupported} = s.report.paths.missions[796]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
     assert detail =~ "server gap"
-    assert detail =~ "clue 2"
+    assert detail =~ "clue 0"
     Bot.sweep_close(s)
   end
 
