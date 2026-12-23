@@ -47,7 +47,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         |> Map.put(:spawn_def, %{
           faction1: spawn.faction1,
           faction2: spawn.faction2,
-          entity_type: 0
+          entity_type: spawn.entity_type
         })
       end)
 
@@ -146,6 +146,42 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       CreatureViewers.add(guid, conn)
 
       refute hurt_within?(zone, full, 2_500)
+    end
+  end
+
+  # The mines of quests 7079 (Exile Mine, disarmed by the Dominion) and 7080: one goes off once and is gone, so three
+  # lie together (a hit can be deflected). They are disarmed from up to 3 m.
+  for {creature_id, name, faction} <- [
+        {34_017, "Exile Mine", 166},
+        {34_018, "Dominion Mine", 167}
+      ] do
+    test "the #{name} (#{creature_id}) explodes under a player who steps on it, and is gone", %{
+      zone: zone,
+      world_id: w
+    } do
+      conn = enter(zone, unquote(faction))
+      full = health(zone)
+
+      mines =
+        for z <- [999.8, 1000.0, 1000.2], do: hazard(w, unquote(creature_id), {1000.5, 10.0, z})
+
+      for guid <- mines, do: CreatureViewers.add(guid, conn)
+
+      assert hurt_within?(zone, full, 5_000), "no damage"
+
+      assert eventually?(fn -> Enum.all?(mines, &(creature(zone, &1) == nil)) end, 5_000),
+             "still there"
+    end
+
+    test "the #{name} (#{creature_id}) does nothing to a player who is as close as it is disarmed from",
+         %{zone: zone, world_id: w} do
+      conn = enter(zone, unquote(faction))
+      full = health(zone)
+      guid = hazard(w, unquote(creature_id), {1003.0, 10.0, 1000.0})
+      CreatureViewers.add(guid, conn)
+
+      refute hurt_within?(zone, full, 2_500)
+      assert creature(zone, guid), "it went off"
     end
   end
 
@@ -256,10 +292,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     x
   end
 
-  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #2696):
   # the unit's name, then the base's name.
   @named_by_base %{
     33_874 => {"Eldan Security Beam", "Eldan Security Beam"},
+    34_017 => {"Exile Mine", "Mine Detonation"},
+    34_018 => {"Dominion Mine", "Mine Detonation"},
     36_198 => {"Eldan Security Beam", "Eldan Security Beam"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"}

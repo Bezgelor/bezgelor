@@ -9,11 +9,12 @@ defmodule BezgelorWorld.Zone.Hazards do
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
   the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's
-  and the Strain Mine's only by their spell base's names, "Strainpod Proximity" and "Strain Mine"), and a
+  and the mines' only by their spell base's names, "Strainpod Proximity", "Strain Mine" and "Mine Detonation"), and a
   zone test shows that the cast hurts a player in reach. Reach and period are designed values.
 
-  The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
-  who is disarming it (quest 5593), and how close retail let a player come is not known.
+  The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
+  who is disarming it, and how close retail let a player come is not known. The mines of quests 7079 and 7080 are on
+  the list, since those say that a mine explodes; they go off well inside the distance from which they are disarmed.
 
   An Eldan Security Beam is not set off by the player: it holds its spell on (`hold_ms`) for as long as anyone has it
   in view, so its circle is there to be seen before it hits, and the spell takes whoever is in the circle. That is
@@ -33,8 +34,9 @@ defmodule BezgelorWorld.Zone.Hazards do
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
-  # the primary target (`at_self?/1`). With `hold_ms` the unit holds the spell on itself instead, and
-  # it goes off that often at whoever is in its circle (`reach`, the circle's radius).
+  # the primary target (`at_self?/1`) or the entry says so (`at_self`). With `hold_ms` the unit
+  # holds the spell on itself instead, and it goes off that often at whoever is in its circle
+  # (`reach`, the circle's radius).
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 83_281, reach: 2.0, hold_ms: 250},
@@ -63,7 +65,14 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Proximity (42183: 1.25 s cast, 5 m telegraph, damage and a knock-up; the pod despawns itself
     # 400 ms later). Not a recorded ability: the spell's base is named for the pod, no table links them.
     # Destroying a pod from its 4 m activate range stays safe.
-    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000}
+    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000},
+    # Exile Mine and Dominion Mine of the Northern Wastes (quests 7079 and 7080, "Find the mines and disarm them safely
+    # before they explode"; GitHub #2696): stepping onto one sets off Mine Detonation (38258: 1 s cast, 8 m telegraph,
+    # a knock and 25% of the maximum health; it despawns its primary target a second later, so the mine casts it at
+    # itself). Not a recorded ability: the spell's base is named for it, no table links them. Disarmed (38424) from up
+    # to 3 m, so whoever stops there stays safe.
+    34_017 => %{spell: 38_258, reach: 1.5, every_ms: 10_000, at_self: true},
+    34_018 => %{spell: 38_258, reach: 1.5, every_ms: 10_000, at_self: true}
   }
 
   @doc "The designed hazard list."
@@ -146,7 +155,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   end
 
   defp request(hazard, self, guid, player) do
-    if at_self?(hazard.spell),
+    if Map.get(hazard, :at_self, false) or at_self?(hazard.spell),
       do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
       else: %{
         spell4_id: hazard.spell,
