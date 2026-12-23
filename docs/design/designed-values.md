@@ -14174,20 +14174,35 @@ Nexus Survival Kit, had been salvaged into materials).
   `Crafting.LootBags.voucher/1` and `for_level/2`, `Crafting.Salvage`. Status:
   designed guess; retail amount unknown.
 
+- **A dye crate puts a tradeable dye item into the bags.** GitHub #3137, #2989.
+  A Dye Loot Bag (Item2Type 450) or a dye bag by name taught its dye on the
+  spot, over every learnable dye; when the account knew the dye, the crate left
+  nothing. The client's text of the Duffel Bag of Distinguished Dyes is
+  "Contains a tradeable dye, with a good chance of a rare dye.", and the
+  archived pages of the Expedition Supplies (below) record 135 dyes that came
+  out of a box, all of them tradeable dye items. The crate now gives such an
+  item: the player learns the dye by using it, or passes it on. The dyes are
+  those the client has twice, as a bound and as a tradeable item, less the ones
+  an AccountItem row (the store) sells: 159 of the 251 learnable dyes, with all
+  135 recorded ones. With full bags the crate is refused and kept. Where:
+  `Crafting.LootBags.dye_bag/1`, `Account.Unlocks.crate_dyes/0`,
+  `Crafting.Salvage`. Status: the item and the list derived; that the crates
+  without a tooltip work the same way is derived from their type.
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
   account knows.** The owner's call (2026-12-09): a dye box rolls like creature
   loot, not "a dye you lack". A crate whose tooltip names its dyes ("one random
   dye from the Protostar Premium Dye collection: Black Beetle, Lava, Chrome, or
   Sunset") rolls over those dyes (the names are the client's DyeColorRamp
   names); a Common Dye Bag or any other dye bag (Item2Type 450, or "Dye Bag",
-  "Dye Crate", "Dye Pack" in its name) rolls over every learnable dye. Each dye's
+  "Dye Crate", "Dye Pack" in its name) rolls over the dyes of the entry above. Each dye's
   weight is 1 / its DyeColorRamp `costMultiplier` (0.35 for the cheap ramps, 0.55,
   0.75, 1.0 for the full-price ones), so a full-price dye comes up about a third
   as often as a cheap one: the client has no rarity column, the price multiplier
   is the closest data and the weights are designed. No creature-loot helper
   fits (it rolls item profiles by quality bands), so `LootBags.roll_dye/2` does
-  the weighted pick. A roll that lands on a dye the account already knows uses
-  the box up and tells the player which dye it was; a box is never refused only
+  the weighted pick. A crate that names its dyes teaches the dye at once: a roll
+  that lands on a dye the account already knows uses the box up and tells the
+  player which dye it was; a box is never refused only
   because the account knows every dye. Where: `Crafting.LootBags.dye_bag/1` and
   `roll_dye/2`, `Crafting.Salvage`, `Account.Unlocks.dye_weight/1`. Status:
   named crates derived; the weights and the generic bags designed. Replaces the

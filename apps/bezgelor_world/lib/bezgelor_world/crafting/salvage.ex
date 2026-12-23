@@ -373,6 +373,19 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A dye crate: the dye goes to the bags as an item, so an opened crate always leaves something, also when the
+  # account knows the dye. With no dye to give, the crate is refused and stays.
+  defp bag_yield(%{dye: :item} = bag, _cid, rand) do
+    case Unlocks.crate_dyes() do
+      dyes when map_size(dyes) == 0 ->
+        {:error, :not_openable}
+
+      dyes ->
+        entry = dyes |> Map.keys() |> Enum.sort() |> LootBags.roll_dye(rand)
+        {:ok, [{Map.fetch!(dyes, entry), 1}], %{bag | dye: nil}}
+    end
+  end
+
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
 
   # An account item a chest gives (AccountItem rows, BezgelorWorld.Account.Items.grant/3), in the transaction.
@@ -423,7 +436,6 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
     pool =
       case spec do
-        :any -> Unlocks.learnable_entry_ids()
         {:named, ramps} -> for ramp <- ramps, entry = Unlocks.entry_for_ramp(ramp), do: entry
         {:cost, cost} -> Unlocks.learnable_entry_ids(cost)
       end
