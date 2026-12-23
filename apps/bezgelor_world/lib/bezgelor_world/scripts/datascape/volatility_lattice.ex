@@ -50,21 +50,26 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   @void_first 30_000
   @void_min 45_000
   @void_max 75_000
-  @void_ms 10_200
+  # The casts' bars (Spell4 castTime); Obliterate's is the start of its channel (channelInitialDelay), its first hit.
+  @void_ms 10_000
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   @breaker_health 200_000
   @devourer_first 20_000
   @devourer_min 10_000
   @devourer_max 68_000
   @devourer_walk 6_000
-  @devour_ms 10_200
+  @devour_ms 10_000
   @devourer_health 300_000
   @cubes 12
   @cube_radius 12.0
   @fall_radius 5.0
   @format_at [40, 80]
   @omega_at [20, 60]
+  # (Format's 15 s and a moment, designed: nothing says how soon Obliterate follows.)
   @format_ms 15_200
-  @obliterate_ms 5_200
+  @obliterate_ms 5_000
   @wall_radius 7.0
   @hide_loss 0.6
 
@@ -123,7 +128,7 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
         mechanic(ctx, "null_and_void", "started")
 
         {[{:yell, :self, "Avatus prepares to delete all data!"}, {:cast, :self, @null_and_void, :self}] ++
-           breakers ++ [{:timer, :breaker_flags, 300}, {:timer, :void_end, @void_ms}, {:timer, :void, Enum.random(@void_min..@void_max)}],
+           breakers ++ [{:timer, :breaker_flags, 300}, {:timer, :void_end, @void_ms + @net_ms}, {:timer, :void, Enum.random(@void_min..@void_max)}],
          %{s | voiding: true, breakers_off: 0}}
     end
   end
@@ -241,6 +246,11 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   end
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
+
+  # Null and Void ran to its end: whoever still has a Circuit Breaker on is out of time.
+  @impl true
+  def on_cast_completed(@null_and_void, _hit, ctx), do: Encounter.chain([{:cancel_timer, :void_end}], ctx, &on_timer(:void_end, nil, &1))
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
 
   # -- switches -----------------------------------------------------------------------------------------------
 

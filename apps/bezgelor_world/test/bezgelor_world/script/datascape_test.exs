@@ -838,6 +838,95 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  # Refs #387: these came 0.1 to 0.3 s after the bar, on a timer. The cast's own end brings them now; the timer is
+  # left for a cast that never started, and is cancelled.
+  describe "the end of a cast" do
+    test "Maelstrom Authority: Shatter lands, the weather turns and a station's Accelerate Weather counts as their casts end" do
+      zone = raid_zone()
+      {ax, ay, az} = @maelstrom_at
+      tank = join(zone, {ax + 3.0, ay, az})
+      boss = unit(zone, @maelstrom, @maelstrom_at)
+      {:ok, :damaged, _} = damage(zone, boss, tank, 10)
+      assert eventually(fn -> sstate(zone, MaelstromAuthority, boss).phase == 1 end, 2_000)
+
+      # (Activate Weather Cycle's whole 3 s cast runs here.)
+      fire(zone, MaelstromAuthority, boss, :on_timer, [:activate, nil])
+      assert sstate(zone, MaelstromAuthority, boss).weather == nil
+      assert_action(zone, {:cancel_timer, :weather}, 6_000)
+      assert %{weather: weather, cycles: 1} = sstate(zone, MaelstromAuthority, boss)
+      assert weather in [:air, :ice, :lightning]
+
+      platform = sstate(zone, MaelstromAuthority, boss).platform
+      fire(zone, MaelstromAuthority, boss, :on_cast_completed, [45_503, []])
+      assert sstate(zone, MaelstromAuthority, boss).platform == platform + 1
+      assert_action(zone, {:cancel_timer, :shattered})
+
+      fire(zone, MaelstromAuthority, boss, :on_timer, [:station, nil])
+      id = %{air: 45_451, ice: 45_453, lightning: 45_452}[weather]
+
+      station =
+        eventually(fn -> Enum.find(script_list(zone), &(&1.owner && match?(%{entity: %{creature_id: ^id}}, Instance.get_creature(zone, &1.owner)))) end, 3_000)
+
+      assert station, "the #{weather} station"
+      Instance.scripts(zone, {:trigger, station.id, :on_timer, [:accelerate, nil]})
+      Instance.scripts(zone, {:trigger, station.id, :on_cast_completed, [65_240, []]})
+      assert eventually(fn -> sstate(zone, MaelstromAuthority, boss).accelerated == 1 end, 2_000)
+      assert_action(zone, {:cancel_timer, :accelerated})
+      drain_packets()
+    end
+
+    test "Limbo Infomatrix: Desiccate kills as its cast ends" do
+      zone = raid_zone()
+      {cx, cy, cz} = @limbo_at
+      tank = join(zone, {cx + 2.0, cy, cz})
+      k1 = creatures_of(zone, @keeper, @limbo_at, 60.0) |> Enum.map(& &1.entity.guid) |> Enum.min()
+      {:ok, :damaged, _} = damage(zone, k1, tank, 10)
+      assert eventually(fn -> sstate(zone, LimboInfomatrix, k1).phase == 1 end, 2_000)
+
+      fire(zone, LimboInfomatrix, k1, :on_timer, [:desiccate, nil])
+      assert sstate(zone, LimboInfomatrix, k1).desiccating
+      fire(zone, LimboInfomatrix, k1, :on_cast_completed, [46_356, []])
+      refute sstate(zone, LimboInfomatrix, k1).desiccating
+      assert_action(zone, {:cancel_timer, :desiccated})
+      assert eventually(fn -> not alive?(zone, tank) end, 2_000)
+    end
+
+    test "Volatility Lattice: Null and Void as its cast ends; a Data Devourer's meal at 10 s, Obliterate at its first pulse" do
+      zone = raid_zone()
+      {cx, cy, cz} = @lattice_at
+      tank = join(zone, {cx + 10.0, cy, cz})
+      avatus = unit(zone, @wdb, @lattice_at)
+      assert eventually(fn -> sstate(zone, VolatilityLattice, avatus).phase == 1 end, 8_000), "the room engages when a player is near"
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:devourer, nil])
+      assert eventually(fn -> length(creatures_of(zone, 48_771, @lattice_at, 80.0)) == 1 end, 3_000), "a Data Devourer"
+      cube = Enum.at(VolatilityLattice.cubes(@lattice_at), 6)
+      fire(zone, VolatilityLattice, avatus, :on_timer, [{:devourer_eat, {:devourer, 1}, cube}, nil])
+      assert_action(zone, {:timer, {:devoured, {:devourer, 1}, ^cube}, 10_000})
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:obliterate, nil])
+      assert_action(zone, {:timer, :obliterated, 5_000})
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:void, nil])
+      assert sstate(zone, VolatilityLattice, avatus).voiding
+      fire(zone, VolatilityLattice, avatus, :on_cast_completed, [69_485, []])
+      refute sstate(zone, VolatilityLattice, avatus).voiding
+      assert_action(zone, {:cancel_timer, :void_end})
+      assert eventually(fn -> not alive?(zone, tank) end, 2_000), "the breakers were on: the raid dies"
+    end
+
+    test "System Daemons: Disconnect takes its target at the end of the 5.2 s bar, Memory Wipe clears the threat as its cast ends" do
+      {zone, _tank, null} = surge_zone()
+      fire(zone, SystemDaemons, null, :on_timer, [:disconnect, nil])
+      assert_action(zone, {:timer, :disconnect_exec, 5_200})
+
+      fire(zone, SystemDaemons, null, :on_cast_completed, [43_370, []])
+      assert_action(zone, {:threat_reset, :self})
+      assert_action(zone, {:cancel_timer, :wipe})
+      drain_packets()
+    end
+  end
+
   describe "Gloomclaw" do
     test "each shield threshold burrows him for an add wave; the wave dead, he comes up at the next section with the essences repaired; Rupture completed hurts the raid and loses Defy Corruption" do
       zone = raid_zone()

@@ -61,6 +61,11 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
   @ventilation_every 20_000
   @siphon_first 37_000
   @siphon_every 88_000
+  # DNA Siphon's channel (Spell4 channelMaxTime).
+  @siphon_ms 3_000
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   @cultivate_first 73_000
   @cultivate_every 66_000
   @cocoon_cast_after 10_000
@@ -202,7 +207,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
 
   def on_timer(:dna_siphon, _data, ctx) do
     if state(ctx).phase == 2 do
-      {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @dna_siphon, :target}, {:timer, :siphon_over, 3_300}, {:timer, :dna_siphon, @siphon_every}],
+      {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @dna_siphon, :target}, {:timer, :siphon_over, @siphon_ms + @net_ms}, {:timer, :dna_siphon, @siphon_every}],
        %{state(ctx) | siphon: true}}
     else
       :ok
@@ -282,6 +287,10 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
   def on_timer({:burst, cocoon}, _data, ctx), do: on_signal(:cocoon_burst, cocoon, ctx)
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
+
+  @impl true
+  def on_cast_completed(@dna_siphon, _hit, ctx), do: Encounter.chain([{:cancel_timer, :siphon_over}], ctx, &on_timer(:siphon_over, nil, &1))
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
 
   @impl true
   def on_interrupted(spell4_ids, ctx) do

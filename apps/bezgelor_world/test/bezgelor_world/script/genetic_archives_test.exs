@@ -457,6 +457,25 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       drain_packets()
     end
 
+    # Refs #387: the window stayed open 0.3 s after the channel. The whole 3 s channel runs here.
+    test "Kuralak's DNA Siphon: the interrupt window closes with the end of the channel" do
+      zone = raid_zone()
+      {ax, ay, az} = @kuralak_at
+      player = join(zone, {ax + 4.0, ay, az})
+      k = unit(zone, @kuralak, @kuralak_at)
+      {:ok, :damaged, _} = damage(zone, k, player, 10)
+      health_pct(zone, k, player, 65)
+      assert eventually(fn -> sstate(zone, Kuralak, k).phase == 2 end, 2_000)
+
+      fire(zone, Kuralak, k, :on_timer, [:dna_siphon, nil])
+      assert sstate(zone, Kuralak, k).siphon
+      assert eventually(fn -> Instance.get_creature(zone, k).interrupt_armor == 0 end, 1_000)
+      assert_action(zone, {:cancel_timer, :siphon_over}, 6_000)
+      refute sstate(zone, Kuralak, k).siphon
+      assert eventually(fn -> Instance.get_creature(zone, k).interrupt_armor == -1 end, 1_000)
+      drain_packets()
+    end
+
     test "Kuralak's eggs: Cultivate incubates players; interrupting the cocoon frees them; the fifth Cultivate (16 eggs) is the enrage" do
       zone = raid_zone()
       {ax, ay, az} = @kuralak_at
@@ -552,6 +571,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       carrier = sstate(zone, PhageMaw, maw).shield_carrier
       assert carrier in [player, helper]
       other = if carrier == player, do: helper, else: player
+      # The strike lands at the end of the 7.5 s bar, not after it (#387).
+      assert_action(zone, {:timer, :crater_hit, 7_500})
       {:ok, %{position: cp}} = Instance.get_entity(zone, carrier)
       :ok = Instance.update_entity(zone, other, &%{&1 | position: cp})
       fire(zone, PhageMaw, maw, :on_timer, [:crater_hit, nil])

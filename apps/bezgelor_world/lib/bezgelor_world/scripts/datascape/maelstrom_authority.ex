@@ -47,7 +47,12 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
   @platform_radius 75.0
   @shatter_first 3_000
   @shatter_every 75_000
-  @shatter_cast 8_200
+  # The casts' bars (Spell4 castTime).
+  @shatter_cast 8_000
+  @activate_cast 3_000
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   @cycle_ms 60_000
   @meter_step 3_000
   @station_first 25_000
@@ -96,7 +101,7 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
       Logger.info("[Script] Maelstrom Authority: Shatter #{s.shatters + 1} (platform #{s.platform})", zone_id: ctx.world_id)
       mechanic(ctx, "shatter", "cast_#{s.shatters + 1}")
 
-      {[{:yell, :self, "JUMP!"}, {:cast, :self, @shatter, :self}, {:timer, :shattered, @shatter_cast}, {:timer, :shatter, @shatter_every}], s}
+      {[{:yell, :self, "JUMP!"}, {:cast, :self, @shatter, :self}, {:timer, :shattered, @shatter_cast + @net_ms}, {:timer, :shatter, @shatter_every}], s}
     end
   end
 
@@ -131,7 +136,7 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
   def on_timer(:activate, _data, ctx) do
     if state(ctx).phase == nil,
       do: :ok,
-      else: [{:cast, :self, @activate, :self}, {:timer, :weather, 3_200}]
+      else: [{:cast, :self, @activate, :self}, {:timer, :weather, @activate_cast + @net_ms}]
   end
 
   def on_timer(:weather, _data, ctx) do
@@ -166,7 +171,7 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
 
       tick =
         if meter >= 100,
-          do: [{:cast, :self, @activate, :self}, {:timer, :weather, 3_200}, {:public_event, :set, @event, {@meter_objective, 100}}],
+          do: [{:cast, :self, @activate, :self}, {:timer, :weather, @activate_cast + @net_ms}, {:public_event, :set, @event, {@meter_objective, 100}}],
           else: [{:timer, :meter, @meter_step}, {:public_event, :set, @event, {@meter_objective, meter}}]
 
       {typhoon ++ tick, if(meter >= 100, do: %{s | weather: nil}, else: s)}
@@ -203,6 +208,15 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
     mechanic(ctx, "typhoon", "#{length(victims)}_knocked")
     [{:cast, :self, @typhoon, :self}] ++ for(p <- victims, do: {:hurt, p.guid, round((p.max_health || 1) * @fall_pct), nil})
   end
+
+  # -- the casts' ends: Shatter lands, the weather turns ---------------------------------------------
+
+  @impl true
+  def on_cast_completed(@shatter, _hit, ctx), do: cast_over(:shattered, ctx)
+  def on_cast_completed(@activate, _hit, ctx), do: cast_over(:weather, ctx)
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
+
+  defp cast_over(timer, ctx), do: Encounter.chain([{:cancel_timer, timer}], ctx, &on_timer(timer, nil, &1))
 
   # -- stations --------------------------------------------------------------------------------------
 
@@ -264,13 +278,15 @@ defmodule BezgelorWorld.Scripts.Datascape.WeatherStation do
 
   @boss 30_497
   @accelerate 65_240
+  # Its bar (Spell4 castTime) and a second: the timer only stands in for a cast that never started or was dropped.
+  @accelerate_net_ms 9_000
 
   @impl true
   def on_load(_ctx), do: {[{:timer, :accelerate, 3_000}], %{casting: false}}
 
   @impl true
   def on_timer(:accelerate, _data, ctx) do
-    {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @accelerate, :self}, {:timer, :accelerated, 8_200}, {:timer, :accelerate, 12_000}], %{state(ctx) | casting: true}}
+    {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @accelerate, :self}, {:timer, :accelerated, @accelerate_net_ms}, {:timer, :accelerate, 12_000}], %{state(ctx) | casting: true}}
   end
 
   def on_timer(:accelerated, _data, ctx) do
@@ -282,6 +298,12 @@ defmodule BezgelorWorld.Scripts.Datascape.WeatherStation do
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_cast_completed(@accelerate, _hit, ctx),
+    do: BezgelorWorld.Script.Encounter.chain([{:cancel_timer, :accelerated}], ctx, &on_timer(:accelerated, nil, &1))
+
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
 
   @impl true
   def on_interrupted(spell4_ids, ctx) do

@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   @bomb_waves [20_000, 49_000, 78_000]
   @ground_ms 104_000
   @air_ms 45_000
+  # Crater's bar (Spell4 castTime), where its fourth phase does the damage (SpellPhase, phaseFlags 8); a last phase
+  # follows 0.5 s later, so the end of the cast would be too late.
   @crater_ms 7_500
   @rocket_every 3_000
   @shield_radius 8.6
@@ -260,7 +262,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       shield = if carrier, do: [{:apply_aura, carrier, @candidate}, {:apply_aura, carrier, @super_shield}], else: []
 
       {[{:say, :self, "Phage Maw begins charging an orbital strike!"}] ++ shield ++
-         [{:cast, :self, @crater, :self}, {:timer, :crater_hit, @crater_ms + 100}], %{s | stage: :crater, shield_carrier: carrier}}
+         [{:cast, :self, @crater, :self}, {:timer, :crater_hit, @crater_ms}], %{s | stage: :crater, shield_carrier: carrier}}
     else
       :ok
     end

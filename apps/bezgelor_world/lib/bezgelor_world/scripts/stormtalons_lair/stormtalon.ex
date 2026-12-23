@@ -45,6 +45,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @static_wave 39_681
   @static_wave_explosion 40_014
   @static_wave_ms 10_000
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   @thunder_call_ms 2_600
   # Thunder Call's row for Static Wave: 1.5 s after the call goes off (Spell4Effects delayTime).
   @wave_after_call_ms 1_500
@@ -140,6 +143,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   @impl true
+  def on_cast_completed(@static_wave, _hit, ctx), do: Encounter.chain([{:cancel_timer, :wave_end}], ctx, &on_timer(:wave_end, nil, &1))
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
+
+  @impl true
   def on_interrupted(spell4_ids, ctx) do
     if state(ctx).wave == true and @static_wave in spell4_ids do
       Logger.info("[Script] Stormtalon: Static Wave interrupted", zone_id: ctx.world_id)
@@ -158,7 +165,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
   # Static Wave's interrupt window: its interrupt armor, and the explosion if it runs out.
   defp wave_window(ctx),
-    do: [{:set_interrupt_armor, :self, @wave_armor[Encounter.difficulty(ctx)]}, {:timer, :wave_end, @static_wave_ms + 300}]
+    do: [{:set_interrupt_armor, :self, @wave_armor[Encounter.difficulty(ctx)]}, {:timer, :wave_end, @static_wave_ms + @net_ms}]
 
   # Thunder Call went off (its Static Wave is on its way); Static Charge stacks;
   # Lightning Rod's target (for the group to stack on).

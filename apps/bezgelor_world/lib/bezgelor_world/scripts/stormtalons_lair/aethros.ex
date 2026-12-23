@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   @gust %{"normal" => 17_316, "veteran" => 34_707}
   @twister %{"normal" => 31_592, "veteran" => 34_712}
   @tempest %{"normal" => 39_682, "veteran" => 63_114}
+  # Tempest's bar (Spell4 castTime), where its seventh phase does the damage (SpellPhase, phaseFlags 0x40); a last
+  # phase follows 2 s later, so the end of the cast would be too late.
   @tempest_ms %{"normal" => 30_000, "veteran" => 15_000}
   @tempest_armor %{"normal" => 2, "veteran" => 3}
   @gusts 3
@@ -101,7 +103,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:set_flags, :self, %{invulnerable: false, passive: false}},
        {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
        {:cast, :self, @tempest[difficulty], :self},
-       {:timer, :tempest_end, ms + 300}
+       {:timer, :tempest_end, ms}
      ], %{state(ctx) | stage: :tempest}}
   end
 

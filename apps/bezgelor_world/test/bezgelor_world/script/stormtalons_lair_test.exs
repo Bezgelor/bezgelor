@@ -506,6 +506,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     for g <- eventually(fn -> match(alive(zone, @gust, {ax, ay, az})) end, 2_000), do: kill(zone, g.entity.guid, p1)
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
 
+    # (At the end of its 30 s bar, not after it.)
+    assert_action(zone, {:timer, :tempest_end, 30_000})
     trigger(zone, "Aethros", :on_timer, [:tempest_end, nil])
     assert eventually(fn -> match?({:ok, %{health: 0}}, Instance.get_entity(zone, p1)) end, 2_000)
     assert eventually(fn -> objective(zone, 842) == :failed end, 2_000)
@@ -585,6 +587,25 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> match?(%{145 => %{status: :success}}, public_events(zone)) or public_events(zone)[145] == nil end, 3_000)
     assert eventually(fn -> match(alive(zone, 40_770, arena)) end, 2_000)
     assert script_state(zone, "StormtalonsLair").complete
+  end
+
+  # Refs #387: the explosion waited 0.3 s after the bar.
+  test "a Static Wave that runs to its end explodes with the end of its cast" do
+    zone = start_lair()
+    {x, y, z} = arena = StormtalonsLair.arena()
+    p1 = warrior(zone, 1, {x - 41.0, y, z})
+    {:ok, :killed, _} = kill(zone, one!(zone, @aethros).entity.guid, p1)
+    Instance.player_moved(zone, p1, {x + 5.0, y, z}, {0.0, 0.0, 0.0})
+    st = eventually(fn -> match(alive(zone, @stormtalon, arena)) end, 5_000) || flunk("Stormtalon was not summoned")
+    st = hd(st).entity.guid
+    {:ok, :damaged, _} = damage(zone, st, p1, 1)
+    thunder_call(zone, st)
+    assert eventually(fn -> state_of(zone, st).wave == true end, 5_000)
+
+    trigger(zone, "Stormtalon", :on_cast_completed, [39_681, []])
+    refute state_of(zone, st).wave
+    assert_action(zone, {:cast, :self, 40_014, _})
+    assert_action(zone, {:cancel_timer, :wave_end})
   end
 
   # Veteran: the Lightning Rod's player is disoriented for the rod's 15 s (Spell4 63801 "(V) Lightning Rod - Proxy

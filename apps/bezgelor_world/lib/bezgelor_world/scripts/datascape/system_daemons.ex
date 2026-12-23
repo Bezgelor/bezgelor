@@ -88,6 +88,13 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
   @ic_health 400_000
   @ic_rise 3
   @surge_rise 10
+  # Disconnect's bar (Spell4 castTime), where its second phase sends the target down (SpellPhase, phaseFlags 2); a
+  # third phase follows 0.5 s later, so the end of the cast would be too late.
+  @disconnect_ms 5_200
+  # Memory Wipe's bar. `:wipe` is a safety net: a cast that runs to its end is heard as `on_cast_completed`, which
+  # cancels it; this much after the bar it stands in for a cast that never started or was dropped.
+  @memory_wipe_ms 4_500
+  @net_ms 1_000
   # The cast is 3.0 s; the window is a safety net for a cast that never started (see :surge_over).
   @surge_window_ms 5_000
   @sync_every 2_000
@@ -241,7 +248,7 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
 
       true ->
         Logger.info("[Script] System Daemons: INVALID SIGNAL. DISCONNECTING", zone_id: ctx.world_id)
-        {[{:yell, :self, "INVALID SIGNAL. DISCONNECTING."}, {:cast, :self, @disconnect, :target}, {:timer, :disconnect_exec, 5_300}], s}
+        {[{:yell, :self, "INVALID SIGNAL. DISCONNECTING."}, {:cast, :self, @disconnect, :target}, {:timer, :disconnect_exec, @disconnect_ms}], s}
     end
   end
 
@@ -287,7 +294,7 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
          {:despawn, {:spawned, :core_add}},
          {:despawn, {:spawned, :core_wave}},
          {:cast, :self, @memory_wipe, :self},
-         {:timer, :wipe, 4_600},
+         {:timer, :wipe, @memory_wipe_ms + @net_ms},
          {:timer, :disconnect, if(s.wave > 0, do: @disconnect_after_enhancement, else: @disconnect_every)}
        ], %{s | downstairs: nil, adds: 0}}
     else
@@ -464,6 +471,9 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
       :ok
     end
   end
+
+  # Memory Wipe's bar ran out: the threat goes.
+  def on_cast_completed(@memory_wipe, _hit, ctx), do: Encounter.chain([{:cancel_timer, :wipe}], ctx, &on_timer(:wipe, nil, &1))
 
   def on_cast_completed(_spell, _hit, _ctx), do: :ok
 

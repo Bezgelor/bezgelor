@@ -61,6 +61,9 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   @moo_collapse 83_048
   # Spell4 castTime: Collapse's 8.1 s bar.
   @collapse_cast_ms 8_100
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   # Interrupt armor while the Collapse is cast (guess).
   @collapse_armor 5
 
@@ -112,7 +115,7 @@ defmodule BezgelorWorld.Scripts.Kraggar do
     end
   end
 
-  # The cast bar ran out: it was not interrupted.
+  # The cast bar ran out: it was not interrupted (`on_cast_completed`).
   def on_timer(:armor_off, _data, ctx) do
     s = state(ctx)
 
@@ -130,6 +133,10 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   def on_timer({:field_start, id}, _data, ctx), do: field_start(id, ctx)
   def on_timer({:field_tick, id}, _data, ctx), do: field_tick(id, ctx)
   def on_timer(name, data, ctx), do: super(name, data, ctx)
+
+  @impl true
+  def on_cast_completed(@collapse, _hit, ctx), do: Encounter.chain([{:cancel_timer, :armor_off}], ctx, &on_timer(:armor_off, nil, &1))
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
 
   @impl true
   def on_interrupted(spell4_ids, ctx) do
@@ -167,7 +174,7 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   defp after_cast(_spell, _target, _ctx), do: :ok
 
   defp armor_on(kind, spell, armor, cast_ms, ctx) do
-    {[{:set_interrupt_armor, :self, armor}, {:timer, :armor_off, cast_ms + 200}], %{state(ctx) | casting: kind, cast_spell: spell}}
+    {[{:set_interrupt_armor, :self, armor}, {:timer, :armor_off, cast_ms + @net_ms}], %{state(ctx) | casting: kind, cast_spell: spell}}
   end
 
   defp moment(kind, moo, ctx) do
