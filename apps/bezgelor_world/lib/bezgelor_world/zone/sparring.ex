@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Zone.Sparring do
       other (`Faction.client_disposition/3`). Each fighter spars with its nearest such partner
       (`pairs/1`). A unit whose description names it a captive, a prisoner, a scan target, a
       quest NPC or livestock is not a fighter; two monsters of friendly factions side by side
-      and a cult's ritual circle don't qualify. Across every zone this pairs 180 fighters: the
+      and a cult's ritual circle don't qualify. Across every zone this pairs about 180 fighters: the
       Landing Site's 28 yetis and survivors, Whitevale's prison riot, Galeras' "Endless Combat"
       troopers, Everstar Grove's Bloodbloom Vale defense, the Grimvault Tract 1.2 battle, ...
     * **What.** While both are idle, alive and at hand, each swings its auto-attack (one its model
@@ -30,6 +30,10 @@ defmodule BezgelorWorld.Zone.Sparring do
       within 40 m who see both (every pair in view at the Landing Site filled the client's sound
       channels and cut the music off). No damage, threat, combat state or aggro: only the
       animation, with weapons out once per bout (`CreatureCombat.combat_stance/2`).
+    * **Cowering.** A fighter whose captured idle emote is a cower (`cowers?/1`: both kinds of Crash
+      Survivor, every 5 to 7 s) does not swing back: it keeps cowering, and its partner attacks it.
+      One that swings plays no ambient emotes during the bout (`Zone.Creatures.may_emote?/2`): each
+      ends in the idle stand state, which would put its fighting pose away between two swings.
     * **Ending.** A fighter in combat (a player engaged it), dead or despawned stops the sparring
       for both until it is idle and alive again; its partner puts its weapons away.
 
@@ -79,6 +83,9 @@ defmodule BezgelorWorld.Zone.Sparring do
   # ServerSpellGo TargetInfo: primary target (0x2) and a target of the spell (0x4); a hit.
   @target_flags 0x6
   @combat_result_hit 2
+
+  # The Emotes rows whose animation is a cower (Default_Emote_Cower and its kin, ModelSequence).
+  @cower_emotes [40, 92, 132, 239, 339]
 
   @type fighter :: %{
           guid: term(),
@@ -284,8 +291,31 @@ defmodule BezgelorWorld.Zone.Sparring do
   def staged?(_c), do: false
 
   @doc """
+  Does a creature cower when nobody fights it: is what the captures show it playing out of combat
+  (`BezgelorData.AmbientEmotes`) mostly a cower?
+  """
+  @spec cowers?(non_neg_integer() | nil) :: boolean()
+  def cowers?(creature_id) do
+    case BezgelorData.AmbientEmotes.get(creature_id) do
+      %{emotes: [_ | _] = emotes} ->
+        {emote, _seen} = Enum.max_by(emotes, &elem(&1, 1))
+        emote in @cower_emotes
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
+  Is creature `c` in a bout (it has its weapons out and swung not long ago)?
+  """
+  @spec in_bout?(map()) :: boolean()
+  def in_bout?(c), do: Map.get(c, :spar_stance, false) and staged?(c)
+
+  @doc """
   An idle tick of creature `c` (`Zone.Creatures`): a staged fighter whose swing is due swings at
-  its partner, or stops when the partner isn't there to spar with. Others are left alone.
+  its partner, or stops when the partner isn't there to spar with. One that cowers (`cowers?/1`)
+  only stands there. Others are left alone.
   `players` are the zone's players as `Zone.CreatureCombat` sees them (`position`,
   `connection`): a swing goes to those within #{40.0} m who see both fighters.
   """
@@ -296,6 +326,9 @@ defmodule BezgelorWorld.Zone.Sparring do
     c = finish_swing(c)
 
     cond do
+      cowers?(c.entity.creature_id) ->
+        cs
+
       not Map.has_key?(c, :spar_next_at) ->
         put(cs, Map.put(c, :spar_next_at, now + Enum.random(@first_swing)))
 
@@ -381,7 +414,9 @@ defmodule BezgelorWorld.Zone.Sparring do
       telegraph_positions: []
     })
 
+    # (an ambient emote it was playing is over: the swing's stance replaced it)
     c
+    |> Map.delete(:emote_ends_at)
     |> Map.put(:spar_cast, {cast_id, pids})
     |> Map.put(:spar_stance, true)
     |> Map.put(:spar_swung_at, now)

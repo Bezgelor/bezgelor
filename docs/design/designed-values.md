@@ -2175,8 +2175,14 @@ Within each area the most gameplay-relevant entries come first.
   and ServerSpellFinish a tick later, to the players within 40 m who see both, weapons out once per bout (a
   swing after 6 s without one starts a new bout). Sent to every player in view at first, the Landing Site's
   56 fighters filled the client's sound channels and the music and ambience cut out (player report). No damage,
-  threat or combat state; a player engaging either one, or a death, stops it until both are idle again. A survey of every
-  zone pairs 180 fighters: the Landing Site's 28 yetis and survivors, Whitevale's prison riot and the
+  threat or combat state; a player engaging either one, or a death, stops it until both are idle again.
+  A fighter whose captured idle emote is a cower (Emotes 92 and its kin: both kinds of Crash Survivor, every 5 to 7 s,
+  `creature_ambient_emotes.json`) does not swing back: it cowers and its partner attacks it. One that swings plays no
+  ambient emotes during the bout, as each ends in the idle stance, which would put its fighting pose away.
+  Cost: only fighters near a player are looked at, once a second. A player has at most 13 of them within 40 m
+  (Whitevale's prison riot; 9 at the Landing Site), which is about ten packets a second; counted by a script on the
+  spawns, checked by `test/perf/sparring_cost_test.exs`. A survey of every
+  zone pairs about 180 fighters: the Landing Site's 28 yetis and survivors, Whitevale's prison riot and the
   Gas'N'Guzzle raid, Galeras' "Endless Combat" troopers, Everstar Grove's Bloodbloom Vale defense, Auroria's
   Blackheart rushers, the Grimvault Tract 1.2 battle, Algoroc's miners and brawlers; captors and captives, a
   farmer's roan and quest NPCs in conversation are left out. Where: `BezgelorWorld.Zone.Sparring`,
