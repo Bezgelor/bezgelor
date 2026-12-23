@@ -132,22 +132,10 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     10_046 => {:no_units, 19_145},
     # [DAILY] Big Wings, Big Feet (Dominion)
     10_047 => {:no_units, 19_146},
-    # [DAILY] Shudder-Step Giants (Exile)
-    10_048 => {:no_units, 19_147},
-    # [DAILY] Shudder-Step Giants (Dominion)
-    10_049 => {:no_units, 19_148},
     # [DAILY] Frozen Bones (Exile)
     10_050 => {:no_units, 19_149},
     # [DAILY] Frozen Bones (Dominion)
     10_051 => {:no_units, 19_150},
-    # [DAILY] Savory Shore (Exile)
-    10_052 => {:no_units, 19_151},
-    # [DAILY] Savory Shore (Dominion)
-    10_053 => {:no_units, 19_152},
-    # [DAILY] Dead Snow (Exile)
-    10_055 => {:no_units, 19_155},
-    # [DAILY] Dead Snow (Dominion)
-    10_056 => {:no_units, 19_157},
     # [DAILY] If It's Not One Threat, It's Another [GROUP 2+] (Exile)
     10_057 => {:no_units, 19_159},
     # [DAILY] If It's Not One Threat, It's Another [GROUP 2+] (Dominion)
@@ -160,10 +148,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     10_079 => {:no_units, 19_179},
     # [DAILY] The Pillar of Kel Havik (Dominion)
     10_080 => {:no_units, 19_180},
-    # [DAILY] Pride of the North (Exile)
-    10_092 => {:no_units, 19_301},
-    # [DAILY] Pride of the North (Dominion)
-    10_093 => {:no_units, 19_302},
     # [DAILY] What a Frosty Web We Weave (Exile)
     10_452 => {:no_units, 21_141},
     # [DAILY] What a Frosty Web We Weave (Dominion)
