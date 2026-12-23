@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Scripts.CitizenConcerns do
   (Spell4 31098), an aura with no expiry. Remove it when Citizen Concerns is
   successfully turned in.
 
-  The crate is a bomb (the text of quest 5662, which follows: Rakon was paid "to deliver an
+  The crate is a bomb (the text of a later quest in the area, 5662: Rakon was paid "to deliver an
   explosive crate to City Hall"). When the delivery, the quest's last step, is done, the player
   casts the quest's own spell on itself: Spell4 31105 "Q3751_Knockdown", a knockdown of 6 s with no
   damage. The spell is the client's; no source says when it was cast, so the moment is ours
