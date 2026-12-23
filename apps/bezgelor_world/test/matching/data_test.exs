@@ -98,15 +98,27 @@ defmodule BezgelorWorld.Matching.DataTest do
   end
 
   describe "rewards" do
-    test "the random bonus: the table's values, the level-scale ones below the cap, nothing for a normal queue" do
+    test "the random bonus: what the Content Finder shows, by level; nothing for a normal queue" do
       match = %{match_type: 8, difficulty: 0}
       assert Rewards.random_bonus(match, false, 50) == []
       full = Rewards.random_bonus(match, true, 50)
       assert {:xp, 75_000, _} = Enum.find(full, &match?({:xp, _, _}, &1))
       assert {:currency, 1, 150_000} in full
-      scaled = Rewards.random_bonus(match, true, 30)
-      assert {:xp, 37_500, _} = Enum.find(scaled, &match?({:xp, _, _}, &1))
-      assert {:currency, 1, 75_000} in scaled
+
+      # Below the cap: the level-scale columns (37,500 and 75,000) times level / 50, and no item.
+      assert [{:xp, 22_500, _}, {:currency, 1, 45_000}] = Rewards.random_bonus(match, true, 30)
+      assert [{:xp, 4_500, _}, {:currency, 1, 9_000}] = Rewards.random_bonus(match, true, 6)
+
+      # A dungeon at level 20: "25,000 experience and 5 gold" (GitHub #2585).
+      dungeon = %{match_type: 1, difficulty: 0}
+      assert [{:xp, 25_000, _}, {:currency, 1, 50_000}] = Rewards.random_bonus(dungeon, true, 20)
+
+      # An adventure's row has no level-scale values: the client shows no reward below the cap.
+      adventure = %{match_type: 2, difficulty: 0}
+      assert Rewards.random_bonus(adventure, true, 30) == []
+
+      assert {:xp, 100_000, _} =
+               adventure |> Rewards.random_bonus(true, 50) |> Enum.find(&match?({:xp, _, _}, &1))
     end
   end
 end

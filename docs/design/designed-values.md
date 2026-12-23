@@ -16168,10 +16168,14 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   hook** (`rating_ok?`) accepts everyone for PvE. Where: `Matcher`. Status:
   designed.
 - **The random-queue bonus (MatchingRandomReward) is paid on every completed
-  random run, with the table's `...LevelScale` values to characters below
-  level 50.** Basis: the table doesn't say what the columns mean; the real
-  game paid a daily first, which needs the reward rotations. Where:
-  `Matching.Rewards`. Status: to tune.
+  random run, and is what the Content Finder shows the character.** The amounts
+  are derived: the client's MatchingGame `GetReward` (0x14073b390) shows the plain
+  columns at the level cap (GameFormula 145, 50) and below it only the
+  `...LevelScale` columns, credits and experience times level / cap, rounded
+  down; a row without them (adventures) shows nothing below the cap. Paying it on
+  every run is designed: the real game paid a daily first, which needs the
+  reward rotations. Where: `Matching.Rewards`. Status: derived (amounts), to tune
+  (how often).
 - **Queue penalty for declining: none (0); the hook exists.** Where:
   `Rules.decline_penalty_ms/0`. Status: designed.
 - **Maps the server can't run are refused with UnableToQueue: no instance data
