@@ -159,12 +159,7 @@ defmodule BezgelorWorld.E2E.TransmatAlreadyBoundSessionTest do
     {client, _} = enter(ctx.port, p)
     terminal = unit(@terminal, 10_817)
 
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<7::little-32, terminal::little-32>>
-      )
+    client = BezgelorWorld.BindWindow.bind(client, terminal)
 
     {client, bind} = TestClient.expect(client, :server_bind_point)
     assert <<@bind_point::little-16>> = bind

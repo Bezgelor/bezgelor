@@ -18938,6 +18938,18 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   Transmat Terminal.", "You can't bind to that Transmat Terminal.", ...), and so
   are the recall refusals: the client has no known message for them. Where:
   `recall.ex`, `handler/services_handler.ex`. Status: designed.
+- **A press on a terminal casts Spell4 8566 for its Yes/No window only**
+  (2026-12-23, issues 78 and 365). The client sends its bind message at the
+  press and opens the window ("Are you sure you want to bind your recall point
+  to this Transmat Terminal?") on the cast's ServerSpellStart, so the server
+  casts the spell and binds on Yes. Its two effect rows do not run: a 2.6 s
+  change of the player's move speed (22123), which the client's own movement
+  could disagree with, and an Activate on the terminal (48901), which the bind
+  already credits. A second press closes the open window and asks again; the
+  terminal's reach and faction are checked at the press and again at the Yes.
+  Where: `zone/bind_prompt.ex`, `handler/services_handler.ex` BindHandler.
+  Status: the question and its answers are the client's (read in its code, to
+  be confirmed in a client test); leaving the two rows out is designed.
 - **A successful bind is shown as "Recall point set: <name>."** in a Medium
   ServerRealmBroadcast (large text over the player and a Realm chat line), after
   ServerBindPoint and a ServerSpellUpdate of Recall - Transmat (which fires the
