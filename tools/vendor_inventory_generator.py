@@ -465,13 +465,14 @@ def retail_record(fact_rec, items_by_id):
     return items, unknown
 
 
-# Items no vendor sells: item id -> why (our choice, or a retail change later than the archived pages). The pages list
-# them, so the `reference` records are cut here, after they are built, and each record that lost one says so in its
-# basis. A character that already has such an item keeps it (nothing here touches a character).
+# Items no vendor sells: item id -> why (our choice, or a retail change later than the archived pages). A page or a
+# guessed list holds them, so the records are cut here, after they are built, and each record that lost one says so in
+# its basis. A character that already has such an item keeps it (nothing here touches a character).
 GENESIS_KEY = ('Genesis Key %d is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests '
                'give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). '
                'The page is older than that change; no vendor page from after it was found.')
 REMOVED_ITEMS = {
+    13954: 'Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.',
     19183: 'Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at '
            'about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the '
            'client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.',
