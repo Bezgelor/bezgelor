@@ -81,10 +81,10 @@ written except the report.
 
 | Verdict | Meaning |
 |---|---|
-| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or it is bound to a map prop (`active_prop_id`) and stands within 0.1 m of that prop's own origin: the client itself puts the model there. |
-| floating | The unit is more than 1.0 m above that surface. |
+| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or it is bound to a map prop (`active_prop_id`) or set into one (`in_prop`) and stands within 0.1 m of that prop's own origin: the client itself puts the model there. |
+| floating | The unit is more than 1.0 m above that surface. A unit whose height comes from retail counts as fine: its place is `reference`, it is sent at its own height (`keep_height`), and it has no `height` entry, which marks a height the project worked out. |
 | sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
-| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. |
+| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. So is the prop an instance's unit is set into (`in_prop`), such as a forge in its frame. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
 | unknown | The archive could not be read there, or the client has no map of the world. A new unknown unit counts as a finding. |

@@ -100,7 +100,8 @@
    "yaw": -44.3,
    "basis": "Creature2 40771 \"e161 - Leave the Ruins of Kel Voreth - Portal\" (InstancePortal 42, portal type 3 = exit; derived). Spawned by the map script (Scripts.RuinsOfKelVoreth) when Trogun is down, not before (a community tester, retail), entity type 14 with the display of the entrance portal 33528 (guess); place: the tester's in-game /loc in retail after free-to-play (x, y, z, yaw), kept at that height.",
    "provenance": "reference",
-   "spawned_by": "script"
+   "spawned_by": "script",
+   "keep_height": true
   }
  ],
  "objectives": [
@@ -1745,16 +1746,22 @@
    },
    "name": "Blood Pit Announcer",
    "position": [
-    298.0,
-    -881.5,
-    225.0
+    298.5,
+    -881.12,
+    225.5
    ],
    "yaw": 45.8,
    "role": "flavour",
    "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4186 (was [298.0, -881.5, 225.0]).",
    "faction1": 691,
    "faction2": 691,
-   "provenance": "reference"
+   "provenance": "reference",
+   "keep_height": true,
+   "height": {
+    "was": -881.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the wall round the Blood Pit; the terrain lies 0.5 m under it."
+   }
   },
   {
    "id": "kv-gurka",
@@ -1853,7 +1860,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1629502 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1629502
   },
   {
    "id": "kv-obj-forge-2",
@@ -1873,7 +1881,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1628669 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1628669
   },
   {
    "id": "kv-obj-forge-3",
@@ -1893,7 +1902,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632362 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1632362
   },
   {
    "id": "kv-obj-forge-4",
@@ -1913,7 +1923,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632481 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.896
+   "scale": 1.896,
+   "in_prop": 1632481
   },
   {
    "id": "kv-obj-forge-5",
@@ -1933,7 +1944,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632364 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1632364
   },
   {
    "id": "kv-obj-forge-6",
@@ -1953,7 +1965,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632482 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.896
+   "scale": 1.896,
+   "in_prop": 1632482
   },
   {
    "id": "kv-obj-supplies-1",
@@ -2285,9 +2298,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    112.0,
-    -759.5,
-    868.0
+    112.5,
+    -757.38,
+    868.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2295,7 +2308,12 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "height": {
+    "was": -759.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.1 m over the sighting, which lies under the ground with no floor near it."
+   }
   },
   {
    "id": "kv-obj-supplies-19",
@@ -2380,9 +2398,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    140.0,
-    -774.5,
-    968.0
+    140.5,
+    -772.12,
+    968.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2390,7 +2408,12 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "height": {
+    "was": -774.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.4 m over the sighting, which lies under the ground with no floor near it."
+   }
   },
   {
    "id": "kv-obj-data-1",
@@ -2458,8 +2481,8 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    721.0,
-    -859.5,
+    721.5,
+    -859.58,
     667.0
    ],
    "yaw": 0.0,
@@ -2468,7 +2491,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 2.9 m under it, and the middle of the cell lies in the tower's upper part, so it stands on the cell's edge, half a metre off."
+   }
   },
   {
    "id": "kv-obj-data-5",
@@ -2683,7 +2712,8 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "in_prop": 1338598
   },
   {
    "id": "kv-obj-monitor-3",
@@ -2960,16 +2990,22 @@
    "creature_id": 41250,
    "name": "Explorer's Log",
    "position": [
-    508.0,
-    -871.5,
-    829.0
+    508.5,
+    -871.14,
+    829.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 41250 \"JRNL - Kel Voreth - 1 - Explorer's Log\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/13189",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -871.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the crate; the terrain lies 1.4 m under it."
+   }
   },
   {
    "id": "kv-journal-slavemaster",
@@ -2992,16 +3028,22 @@
    "creature_id": 41252,
    "name": "The Power of Exanite",
    "position": [
-    -21.0,
-    -737.5,
-    1029.0
+    -21.5,
+    -737.02,
+    1029.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 41252 \"JRNL - Kel Voreth - 1 - Power of Exanite\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2708",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -737.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the walkway; the terrain lies 9.1 m under it."
+   }
   },
   {
    "id": "kv-datacube-games",

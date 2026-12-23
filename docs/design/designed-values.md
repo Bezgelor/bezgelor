@@ -16801,6 +16801,14 @@ its own label and basis.
   middle of its frame, a map prop PRP_Vent_Osun_HeatVent_000 (osundungeon.4140.area), turned as the frame; drawn at
   the frame's scale (1.295 or 1.896; a community tester saw them too small at the frame's over 1.295; guess: that
   forge and frame are drawn to one size). Instance spawns take a `scale` (ServerEntityCreate SetScale; opt-in).
+- **Six Kel Voreth units on the floor of their sighting (reference the place, derived the height):** the archive's
+  sightings are cut toward zero in x and z too (the six forges, whose exact places are known, show it), so a sighting
+  is a cell of one metre. Six units stood on the corner of their cell, inside a prop or under the ground: The Power of
+  Exanite, the Explorer's Log, the Blood Pit Announcer, one Eldan Schematic Data Storage and two Kel Voreth War
+  Supplies. They stand at the middle of the cell (the data storage on its edge: the middle lies inside the tower), on
+  the floor of the client's collision meshes there. The first four stand on a prop and are sent at their own height
+  (`keep_height`). The two war supplies stand on the terrain, 2.1 and 2.4 m over their sighting, which has no floor
+  near it: that height is ours. Where: `SETTLED` in `tools/research/kel_voreth_jabbithole.py`.
 - **The Tracking Beacon warning (Drokk's constructs; reference: a retail screenshot, a community tester):** "A tracking
   beacon has been attached to <name>!" (LocalizedText 318681) in the urgent story panel as each construct is called
   on a player, the name as the player actor of the token Beacon_Target. To every player, 5 s (guesses); no client

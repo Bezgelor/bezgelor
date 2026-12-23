@@ -105,7 +105,7 @@ def check_world(geo, world, todo, names):
             x, _, z = u['pos']
             near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
                     & (scene.low[:, 2] <= z + R) & (scene.high[:, 2] >= z - R))
-            if u.get('prop'):  # the client draws the unit in place of this prop, so it is not inside it
+            if u.get('prop'):  # the unit is drawn in place of this prop or set into it, so it is not inside it
                 near &= scene.ids != u['prop']
             if not near.any():
                 out.append(dict(r, verdict='unknown', why='no geometry within %.0f m' % R))
@@ -117,6 +117,8 @@ def check_world(geo, world, todo, names):
                 found = spots(patch, u['pos'])
                 spot = found[0] if found else None
             v, why = verdict(u, seen, spot)
+            if v == 'floating' and u.get('retail'):
+                v, why = 'fine', '%s, at the height it had in retail' % why
             if bad and v in ('floating', 'sunk', 'no surface'):
                 # a building piece of this box could not be read: the floor under the unit may be the missing one
                 why = 'would be %s (%s), but part of the scene could not be read: %s' % (v, why, bad[0][0].split('/')[-1])

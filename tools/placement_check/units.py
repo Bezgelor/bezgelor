@@ -56,9 +56,15 @@ def _position(value):
     return None
 
 
-def _unit(source, n, world, creature, pos, label='', prop=None):
+def _unit(source, n, world, creature, pos, label='', prop=None, retail=False):
     return {'id': '%s#%d' % (source, n), 'source': source, 'world': world, 'creature': creature,
-            'pos': pos, 'label': label, 'prop': prop}
+            'pos': pos, 'label': label, 'prop': prop, 'retail': retail}
+
+
+def _retail_height(node):
+    """Whether a unit hangs where retail had it: a place seen in retail (`reference`), sent at its own height
+    (`keep_height`), and that height not one we worked out ourselves (`height` says so)."""
+    return bool(node.get('keep_height')) and node.get('provenance') == 'reference' and not node.get('height')
 
 
 def _spawns(source, rows):
@@ -88,7 +94,8 @@ def _instance(source, doc):
             pos, creature = _position(node.get('position')), _creature(node.get('creature_id'))
             if pos and creature and world:
                 label = node.get('id') or node.get('name') or node.get('label') or ''
-                out.append(_unit(source, len(out), world, creature, pos, str(label), node.get('active_prop_id')))
+                out.append(_unit(source, len(out), world, creature, pos, str(label),
+                                 node.get('active_prop_id') or node.get('in_prop'), _retail_height(node)))
             for key, value in node.items():
                 if key != 'position':
                     walk(value, world)
@@ -101,7 +108,7 @@ def _instance(source, doc):
 
 def collect(reader):
     """All units the project places, from `reader` (working_tree() or at_commit(ref)). `prop` is the map prop a unit
-    is drawn in place of, if any: its own `active_prop_id`, or that of the scenery or captured unit it names (the
+    is drawn in place of or set into, if any: its own `active_prop_id` or `in_prop`, or that of the scenery or captured unit it names (the
     `entrances` of an instance repeat the creature and position of a unit that stands elsewhere in our data)."""
     read, listing = reader
     out = []

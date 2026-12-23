@@ -113,7 +113,7 @@ class Verdicts(unittest.TestCase):
 
 
 class BoundUnits(unittest.TestCase):
-    def check(self, prop, at=(0.0, 0.0, 0.0)):
+    def check(self, prop, at=(0.0, 0.0, 0.0), retail=False):
         faces, ids = [np.concatenate(v) for v in zip(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7),
                                                      box((3, 0, 3), (5, 1.5, 5), 8))]
         lo, hi = np.full(3, -20.0), np.full(3, 20.0)
@@ -124,7 +124,8 @@ class BoundUnits(unittest.TestCase):
             def scene(self, world, lower, upper):
                 return (Scene(faces.astype(float), ids.astype(np.int64), lo, hi),
                         {7: 'a/crate.m3', 8: 'a/crate.m3', 9: 'a/door.m3'}, [])
-        unit = {'id': 'a#0', 'source': 'a', 'world': 1, 'creature': 2, 'pos': list(at), 'label': '', 'prop': prop}
+        unit = {'id': 'a#0', 'source': 'a', 'world': 1, 'creature': 2, 'pos': list(at), 'label': '', 'prop': prop,
+                'retail': retail}
         return pc.check_world(Client(), 1, [unit], {})[0]['verdict']
 
     def test_a_unit_drawn_in_place_of_a_prop_is_not_inside_it(self):
@@ -139,6 +140,12 @@ class BoundUnits(unittest.TestCase):
         self.assertEqual(self.check(None, (0.0, 0.7, 0.0)), 'inside a prop')
         self.assertEqual(self.check(9, (0.0, 0.7, 0.0)), 'fine')
         self.assertEqual(self.check(9, (0.0, 0.7, 0.3)), 'inside a prop', 'beside its prop it is judged like any unit')
+
+    def test_only_a_floating_unit_is_excused_by_a_height_seen_in_retail(self):
+        self.assertEqual(self.check(None, (-4.0, 3.0, -4.0)), 'floating')
+        self.assertEqual(self.check(None, (-4.0, 3.0, -4.0), retail=True), 'fine')
+        self.assertEqual(self.check(None, retail=True), 'inside a prop')
+        self.assertEqual(self.check(None, (-4.0, -1.0, -4.0), retail=True), 'sunk')
 
 
 class Units(unittest.TestCase):
@@ -188,6 +195,16 @@ class Units(unittest.TestCase):
         self.assertEqual([(u['source'], u['world'], u['prop']) for u in got], [
             ('designed_scenery', 22, 7), ('instances/a.json', 22, 7), ('instances/a.json', 51, 8),
             ('instances/a.json', 51, None), ('instances/a.json', 3094, 10)])
+
+    def test_a_height_is_retails_only_when_it_was_seen_there_and_is_sent(self):
+        seen = {'creature_id': 1, 'position': [1, 2, 3], 'keep_height': True, 'provenance': 'reference'}
+        rows = [seen, dict(seen, provenance='guess'), dict(seen, provenance='derived'), dict(seen, keep_height=False),
+                dict(seen, height={'provenance': 'derived'}), dict(seen, position=[4, 5, 6], in_prop=7)]
+        with tempfile.TemporaryDirectory() as root:
+            self.write(root, units.DATA + 'instances/a.json', {'world_id': 1, 'spawns': rows})
+            got = units.collect(units.working_tree(root))
+        self.assertEqual([u['retail'] for u in got], [True, False, False, False, False, True])
+        self.assertEqual([u['prop'] for u in got], [None] * 5 + [7], 'the prop a unit is set into')
 
     def test_a_unit_counts_as_changed_only_when_it_moves(self):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0]}
