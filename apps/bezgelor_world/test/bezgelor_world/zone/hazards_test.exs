@@ -227,7 +227,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       ai: AI.new(position, wander_enabled: false)
     }
 
-    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5}}
+    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5, faction: 166}}
     {state, players}
   end
 
@@ -257,6 +257,40 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     assert {_, [{_, %{spell4_id: 72_840}}]} =
              Hazards.cast(Map.put(disarmed, :busy, false), near, 34_000)
+  end
+
+  test "a mine's fuse stands still while a player disarms it, and goes on from there" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    disarming = put_in(near[@player][:activating], guid)
+
+    assert {^mine, []} = Hazards.cast(mine, disarming, 0)
+
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    {held, []} = Hazards.cast(armed, disarming, 500)
+    assert {^held, []} = Hazards.cast(held, disarming, 9_000)
+
+    # (another unit's use holds nothing)
+    elsewhere = put_in(near[@player][:activating], guid + 1)
+    {going, []} = Hazards.cast(held, elsewhere, 10_000)
+    assert {^going, []} = Hazards.cast(going, elsewhere, 11_400)
+    assert {_, [{^guid, %{spell4_id: 29_856, blast: true}}]} = Hazards.cast(going, near, 11_500)
+  end
+
+  test "a mine is for its foes only, and spares for 3 s whom another has caught" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    exile = put_in(near[@player][:faction], 167)
+    assert {^mine, []} = Hazards.cast(mine, exile, 0)
+    assert Hazards.blast(mine, exile, 0) == {[@player], []}
+
+    assert {[], [{@player, 3_000}]} = Hazards.blast(mine, near, 0)
+    caught = put_in(near[@player][:blast_respite_until], 3_000)
+    assert Hazards.blast(mine, caught, 2_999) == {[@player], []}
+    assert {[], [{@player, 6_000}]} = Hazards.blast(mine, caught, 3_000)
+
+    # Out of the circle: not caught, so the next blast is not spared them.
+    away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
+    assert Hazards.blast(mine, away, 0) == {[], []}
   end
 
   test "a mine's warning is as long as its fuse and its circle as wide as the blast" do

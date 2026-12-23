@@ -6136,6 +6136,19 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The units a hazard's blast spares (`Hazards.blast/3`: players, here with their pets), the players it catches
+  # marked with their respite from the next one.
+  defp hazard_blast(state, guid, now) do
+    creature = Map.fetch!(state.zone_creatures.creatures, guid)
+    {spared, caught} = BezgelorWorld.Zone.Hazards.blast(creature, combat_players(state), now)
+    pets = for player <- spared, {pet, _} <- state.player_info[player][:pets] || %{}, do: pet
+
+    {spared ++ pets,
+     Enum.reduce(caught, state, fn {player, until}, state ->
+       update_player_info(state, player, &Map.put(&1, :blast_respite_until, until))
+     end)}
+  end
+
   # The zone's players as creature combat sees them.
   # The work of creature tick `n` (`{:creature_tick_run, n, started_us}`). The clock is read between
   # its parts; a slow tick is logged with each part's time (Zone.TickPhases).
@@ -6176,6 +6189,12 @@ defmodule BezgelorWorld.Zone.Instance do
       Enum.reduce(casts ++ pet_casts, state, fn
         {guid, %{cancel_casts: true}}, state ->
           cancel_creature_casts(state, guid)
+
+        # A mine's blast, but for whom it is not meant and who has just been caught by another (Zone.Hazards).
+        {guid, %{blast: true} = request}, state ->
+          {spared, state} = hazard_blast(state, guid, now)
+          request = request |> Map.delete(:blast) |> Map.put(:spared, spared)
+          update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))
 
         {guid, request}, state ->
           state
@@ -6246,6 +6265,9 @@ defmodule BezgelorWorld.Zone.Instance do
          level: entity.level || 1,
          connection: info.connection,
          target: info.target,
+         # The unit whose activate spell it is casting, and its respite from mines (Zone.Hazards).
+         activating: activating(info),
+         blast_respite_until: Map.get(info, :blast_respite_until),
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
          aggro_immune?: PlayerAuras.aggro_immune?(info),
@@ -6259,6 +6281,12 @@ defmodule BezgelorWorld.Zone.Instance do
        }}
     end
   end
+
+  # The unit a player is using: the one its pending ClientActivateUnitCast names, or nil.
+  defp activating(%{caster: %{pending: pending}}) when map_size(pending) > 0,
+    do: Enum.find_value(pending, fn {_id, cast} -> Map.get(cast, :activate_unit) end)
+
+  defp activating(_info), do: nil
 
   # The units this player's client is not sent (`hidden_units/2`): kept out by a visibility gate,
   # used up or held back by the zone, or taken out of their view by a script (`{:hide_from, ...}`:

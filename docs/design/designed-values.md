@@ -2881,7 +2881,7 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
-  | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 4 m | 10 s |
+  | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 0.5 m | 10 s |
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
@@ -2906,9 +2906,13 @@ Within each area the most gameplay-relevant entries come first.
   the challenge Defusing the Situation 236, "Safely defuse mines without taking any damage from the blast"): the
   blast is the client's (29856, base 16304 named "Sunderstone Mine Explosion": 5 m telegraph, 30% of the player's
   maximum health before armor, about a fifth of it after, and a knock), linked to the mine by that name only. Ours
-  are the distance (4 m and the player's hit radius of 1 m: 5 m, the blast's own radius), the fuse of 2 s and the
-  period. The fuse is there because the mine is disarmed from 3 m: a blast at once would hit everyone who comes to
-  disarm it, and the challenge could not be won. Its warning is the client's Proximity Mine Arming (72840: a circle
+  are the distance (0.5 m and the player's hit radius of 1 m: 1.5 m, half of the 3 m it is disarmed from, so
+  whoever stops there stays safe), the fuse of 2 s and the period. The fuse stands still while a player is disarming
+  the mine, which takes 2 s too (Creature2 `activateSpellCastTime`), and goes on if that is broken off: the blast
+  would always come first otherwise, and the challenge could not be won by who walks right up to it. Ours too: whom a
+  blast has caught no other mine hurts for 3 s (up to five of them reach one point, more than a player's health in
+  all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
+  Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
   of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
   is armed does not go off; one that went off stays, and arms again. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by

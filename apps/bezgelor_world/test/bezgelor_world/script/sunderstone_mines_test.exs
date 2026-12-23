@@ -4,8 +4,9 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
   Sunderstone Proximity Mines" (8 of TargetGroup 5274 = Creature2 23151). The mines never went off. The mines are
   the captured ones of world 51; each is disarmed with its activate spell 34512.
 
-  A mine now arms when a player comes within 5 m (Proximity Mine Arming 72840, 2 s) and then goes off (Sunderstone
-  Mine Explosion 29856, 30% of the maximum health before armor), unless it was disarmed in time (`Zone.Hazards`).
+  A mine now arms when a Dominion player comes within 1.5 m (Proximity Mine Arming 72840, 2 s) and then goes off
+  (Sunderstone Mine Explosion 29856, 5 m, 30% of the maximum health before armor). It is disarmed from 3 m in 2 s
+  (Creature2 activateSpellCastTime), and its fuse stands still meanwhile (`Zone.Hazards`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,6 +21,9 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
   @arming 72_840
   @blast 29_856
   @health 1_000
+  # Two mines 4.9 m apart, and a point within 5 m of both.
+  @pair [{2332.992, -999.577, -200.9148}, {2337.443, -997.9477, -202.2423}]
+  @between {2335.2, -998.7, -201.6}
   # The eight mines nearest to where the report was made; the nearest two are 7 m apart.
   @mines [
     {2119.104, -997.3429, -401.0345},
@@ -90,29 +94,31 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
         do: spell
   end
 
-  test "a mine arms when a player comes within 5 m, and its blast takes about a third, not from who stands farther off",
+  defp cast?(mine, spell, ms), do: eventually(fn -> spell in casts(mine, 100) end, ms)
+
+  defp another_player(ctx, faction, position) do
+    enter(ctx.zone, connection(),
+      id: ctx.id + 1_000_000,
+      position: position,
+      character: [faction_id: faction, level: 23],
+      health: @health,
+      luck: false
+    )
+  end
+
+  test "a mine arms when a player comes within 1.5 m, and its blast takes about a third, not from who stands farther off",
        ctx do
     at = hd(@mines)
     mine = mine_at(ctx.zone, ctx.conn, at)
-
-    far =
-      enter(ctx.zone, connection(),
-        id: ctx.id + 1_000_000,
-        position: beside(at, 9.0),
-        character: [faction_id: 166, level: 23],
-        health: @health,
-        luck: false
-      )
-
+    far = another_player(ctx, 166, beside(at, 9.0))
     assert far == EntityId.player(ctx.id + 1_000_000)
-    walk_to(ctx.zone, ctx.guid, at, 5.5)
-    assert casts(mine, 1_500) == [], "it is set off from more than 5 m"
+    walk_to(ctx.zone, ctx.guid, at, 2.0)
+    assert casts(mine, 1_500) == [], "it is set off from where it is disarmed"
 
-    walk_to(ctx.zone, ctx.guid, at, 4.9)
-    await_spell_start(@arming)
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    assert cast?(mine, @arming, 2_000)
     assert health(ctx.zone, ctx.guid) == @health, "the warning hurts"
-
-    await_spell_start(@blast, 4_000)
+    assert cast?(mine, @blast, 4_000)
 
     assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000),
            "the blast hurt nobody"
@@ -126,37 +132,97 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
 
   test "a player who leaves while the mine arms is not hurt", ctx do
     at = hd(@mines)
-    _ = mine_at(ctx.zone, ctx.conn, at)
-    walk_to(ctx.zone, ctx.guid, at, 4.0)
-    await_spell_start(@arming)
+    mine = mine_at(ctx.zone, ctx.conn, at)
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    assert cast?(mine, @arming, 2_000)
     walk_to(ctx.zone, ctx.guid, at, 9.0)
-    await_spell_start(@blast, 4_000)
+    assert cast?(mine, @blast, 4_000)
     _ = collect_packets_for(1_000)
     assert health(ctx.zone, ctx.guid) == @health
   end
 
-  test "a mine that is disarmed while it arms does not go off", ctx do
+  test "a mine that is being disarmed does not go off, though disarming takes as long as its fuse",
+       ctx do
     at = hd(@mines)
     mine = mine_at(ctx.zone, ctx.conn, at)
-    walk_to(ctx.zone, ctx.guid, at, 2.5)
-    await_spell_start(@arming)
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    assert cast?(mine, @arming, 2_000)
     Instance.activate_unit(ctx.zone, ctx.guid, mine, :cast, 1)
-    assert eventually(fn -> counted(ctx.id) == 1 end, 1_500), "not disarmed"
 
-    assert @blast not in casts(mine, 4_000)
+    assert @blast not in casts(mine, 5_000)
+    assert counted(ctx.id) == 1, "not disarmed"
     assert health(ctx.zone, ctx.guid) == @health
   end
 
-  test "disarming eight mines counts each and completes the objective", ctx do
-    for {at, n} <- Enum.with_index(@mines, 1) do
-      mine = mine_at(ctx.zone, ctx.conn, at)
-      walk_to(ctx.zone, ctx.guid, at, 1.5)
-      _ = collect_packets_for(300)
-      Instance.activate_unit(ctx.zone, ctx.guid, mine, :cast, n)
-      assert eventually(fn -> counted(ctx.id) == n end, 6_000), "mine #{n}: #{counted(ctx.id)}/8"
-    end
+  test "the fuse goes on when the disarming is broken off", ctx do
+    at = hd(@mines)
+    mine = mine_at(ctx.zone, ctx.conn, at)
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    assert cast?(mine, @arming, 2_000)
+    Instance.activate_unit(ctx.zone, ctx.guid, mine, :cast, 1)
+    assert @blast not in casts(mine, 1_500)
 
-    assert health(ctx.zone, ctx.guid) > 0
+    # (a step in the cast's first second does not end it, `Spell.Caster.moved/3`)
+    walk_to(ctx.zone, ctx.guid, at, 4.0)
+    assert cast?(mine, @blast, 4_000), "the fuse stands still for good"
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000)
+    assert counted(ctx.id) == 0
+  end
+
+  # As a player does it: who stops where the mine can be used, and who walks right up to it.
+  for {distance, armed?} <- [{2.5, false}, {1.0, true}] do
+    test "disarming eight mines from #{distance} m completes the objective, and nobody is hurt",
+         ctx do
+      for {at, n} <- Enum.with_index(@mines, 1) do
+        mine = mine_at(ctx.zone, ctx.conn, at)
+        walk_to(ctx.zone, ctx.guid, at, unquote(distance))
+        assert cast?(mine, @arming, 1_000) == unquote(armed?)
+        Instance.activate_unit(ctx.zone, ctx.guid, mine, :cast, n)
+
+        assert eventually(fn -> counted(ctx.id) == n end, 6_000),
+               "mine #{n}: #{counted(ctx.id)}/8"
+
+        assert health(ctx.zone, ctx.guid) == @health, "hurt at mine #{n}"
+      end
+
+      # (the last fuse would have run out by now)
+      _ = collect_packets_for(2_500)
+      assert health(ctx.zone, ctx.guid) == @health
+      assert script_errors(ctx.zone) == []
+    end
+  end
+
+  test "who was caught by one blast is spared by the next", ctx do
+    [{at_first, first}, {at_second, second}] =
+      for at <- @pair, do: {at, mine_at(ctx.zone, ctx.conn, at)}
+
+    walk_to(ctx.zone, ctx.guid, at_first, 1.0)
+    assert cast?(first, @arming, 2_000)
+    walk_to(ctx.zone, ctx.guid, at_second, 1.0)
+    assert cast?(second, @arming, 1_500)
+    Instance.player_moved(ctx.zone, ctx.guid, @between, {0.0, 0.0, 0.0})
+
+    assert cast?(first, @blast, 3_000)
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 1_000)
+    left = health(ctx.zone, ctx.guid)
+
+    # (back from where the knock threw them)
+    Instance.player_moved(ctx.zone, ctx.guid, @between, {0.0, 0.0, 0.0})
+    assert cast?(second, @blast, 3_000)
+    _ = collect_packets_for(500)
+    assert health(ctx.zone, ctx.guid) >= left, "caught twice"
+  end
+
+  test "an Exile neither sets a mine off nor is hurt by it", ctx do
+    at = hd(@mines)
+    mine = mine_at(ctx.zone, ctx.conn, at)
+    exile = another_player(ctx, 167, beside(at, 1.0))
+    assert casts(mine, 3_000) == []
+
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    assert cast?(mine, @blast, 5_000)
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000)
+    assert health(ctx.zone, exile) == @health
   end
 
   # ServerSpellStart: {spell4 id, caster}.
