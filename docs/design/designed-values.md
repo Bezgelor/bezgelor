@@ -8052,9 +8052,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
     QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
     markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
-    places of its completion direction (48943, 48942). Status: derived. The rift of the Weaver 68283 3 m from its marker
-    48953, where the ward's event has a rift of its own, and the portal back 68241, 3 m from where the way in lands:
-    Status: guess (the client gives no place for the portal back).
+    places of its completion direction (48943, 48942); the rift of the Weaver 68283 on its marker (48953). Status:
+    derived. The portal back 68241 3 m from where the way in lands: Status: guess (the client gives no place for it).
   - Guarding the Front (7463, 7467, Crimson Badlands): 24 Stolen Munitions 36211 for a count of 20, twelve in each of the
     step's two areas (28484, 28485), each on the client's ground beside a sighted Dreg, back after 60 s. The client gives
     only the areas. Status: guess.
@@ -12435,6 +12434,28 @@ it is designed.
   or ours. Where: `QUEST_UNITS` of
   `tools/research/open_world_events.py`, `public_event_definitions.json`. Status: derived (which rift, when) / guess (event
   703, the 3 m).
+- **Every rift of quest 9792 is sealed in the 120 s after its ward has been defended** (2026-12-22). Those of the Maker
+  68260, the Weaver 68283 and the Progenitor 68294 stand there all the time, but their activation prerequisites (36240 and
+  its likes) ask for the countdown of their event (4516, 4534, 4546) as well: the client offers no use of them before. So
+  a ward whose event cannot be finished holds up the quest, and two could not be. Basis: Creature2
+  `prerequisiteIdAnimState`. Status: derived.
+- **The Ward of the Maker (event 701) has four Entropic Wombs** (2026-12-22), one on the marker of each of its four
+  objectives (4514, 4521, 4522, 4523; WorldLocation2 48949 to 48952). A KillEventObjectiveUnit counts only the unit spawned
+  for it; the generator had given the four one womb to share, so three could never be done. Where: `supply` in
+  `tools/research/open_world_events.py`; no other event shared units that way. Status: derived.
+- **The Ward of the Weaver (event 702): Coherence Fragments are carried to the rift** (2026-12-22,
+  `Scripts.WeaverWard`). A fragment 68282 is offered while "Return Coherence Fragments to the Dimensional Rift" (4533, six)
+  runs and its user carries none (prerequisite 36101); its use removes it and puts "Logic Buff" 77359 on the player, two
+  minutes, whose text says "Touch the weaver rift to stabilize it". The first use counts for "Collect Coherence Fragments"
+  (4532, one), and both objectives are open from the start. Before, the event brought the Archon's rift 68231, which the
+  client offers only at the Ward of the Archon (prerequisite 36574). Status: derived. Ours: the touch is coming within 5 m
+  of the rift 68283 with the buff on (the client offers no use of it then), which takes the buff and counts one; twelve
+  fragments for the six needed, 14 m round the rift, since one that is lost does not come back before the event starts
+  again. Status: guess.
+- **"Logic Buff" lasts in the Promenade of Light** (2026-12-22, prerequisite 36548). Its target persistence asks for phase 2
+  (type 24) and WorldZone 4427. The server runs no world phases, so the phase counts as held for this one prerequisite, and
+  the zone is asked; unread, the buff was gone on the next tick. Where: `Spell.Prerequisite` `@checked_in_phase`. Status:
+  designed.
 
 ### The Bargain Basement station
 

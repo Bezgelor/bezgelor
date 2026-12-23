@@ -217,7 +217,8 @@ defmodule BezgelorWorld.Script.Actions do
 
     * `{:public_event, :start, event_id}` (or `{:public_event, :start, event_id, :stays}`: it does not
       end by itself when nobody is in it, so the script has to end it),
-      `{:public_event, :advance, event_id, objective_id, amount}`,
+      `{:public_event, :advance, event_id, objective_id, amount}` (or `{:public_event, :advance,
+      event_id, {objective_id, amount, player}}`: the player's contribution),
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:

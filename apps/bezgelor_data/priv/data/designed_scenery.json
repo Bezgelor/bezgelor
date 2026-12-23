@@ -4787,7 +4787,7 @@
    "creature_id": 68283,
    "entity_type": 10,
    "position": [
-    2641.792,
+    2638.792,
     -900.875,
     -3565.6
    ],
@@ -4804,8 +4804,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 9792,
    "role": "activate",
-   "basis": "Defense of the Lightspire (9792), objective 18765 'Seal the Dimensional Rift at the Ward of the Weaver': its data's unit, 3 m from its marker WorldLocation2 48953, on the ground. Not captured. The marker is also where the ward's public event (702) spawns its own rift 68231; standing apart is ours.",
-   "provenance": "guess"
+   "basis": "Defense of the Lightspire (9792), objective 18765 'Seal the Dimensional Rift at the Ward of the Weaver': its data's unit on its marker WorldLocation2 48953, on the ground. Not captured. The Coherence Fragments of the ward's public event (702) are brought to it (Scripts.WeaverWard).",
+   "provenance": "derived"
   },
   {
    "world_id": 1061,
@@ -5137,8 +5137,8 @@
    "creature_id": 36211,
    "entity_type": 8,
    "position": [
-    -22795.0,
-    -935.16,
+    -22789.0,
+    -941.25,
     -28490.0
    ],
    "rotation": [

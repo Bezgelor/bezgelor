@@ -6726,7 +6726,9 @@
    "tests": []
   },
   "24": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6753,9 +6755,21 @@
    "meaning": "Unknown (generic failure text 'You cannot do that').",
    "name": "InPhase",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      36548
+     ],
+     "issue": "#374",
+     "match": "@checked_in_phase",
+     "reason": "Prerequisite 36548 (phase 2 and WorldZone 4427) is checked, its phase as held: it is the target persistence of Logic Buff 77359, the Coherence Fragment a player carries at the Ward of the Weaver (public event 702). Unhandled, the buff was removed on the next tick and no fragment could be returned. The server runs no world phases, so the type stays out of the handled types; an evaluator for phases would remove the entry. No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "unknown",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/scripts/weaver_ward_test.exs"
+   ]
   },
   "240": {
    "consumers": [

@@ -546,11 +546,13 @@ def plan_event(ctx, ev):
             cid = max(ids, key=lambda c: (static[c], -c)) if have else ids[0]
             extra = need - have
             key = (cid, 'start' if o['initial'] else o['id'])
-            if key in spawned_for:
-                # (two objectives active together for one kind of unit, e.g. one per team: they share the units)
+            if key in spawned_for and o['type'] not in EVENT_UNITS:
+                # (two objectives active together for one kind of unit, e.g. one per team: they share the units. Not a
+                # KillEventObjectiveUnit and its like, which counts only the unit spawned for it: the Ward of the
+                # Maker, 701, has a womb on each of its four markers)
                 txt += ', shares the %d Creature2 %d units of objective %d' % (min(extra, MAX_SPAWN), cid, spawned_for[key])
             else:
-                spawned_for[key] = o['id']
+                spawned_for.setdefault(key, o['id'])
                 spawns.setdefault(o['id'], []).append(spec(cid, extra, offset=offset_of(o['wl']), aggro=aggro))
                 txt += ', the event spawns %d more (Creature2 %d, %s)' % (min(extra, MAX_SPAWN), cid, ctx.cname(cid))
         return txt

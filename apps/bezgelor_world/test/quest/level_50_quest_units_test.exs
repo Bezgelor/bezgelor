@@ -7,11 +7,17 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     * Supply Drop (7443; Crimson Badlands): the step of the second Rations Flare,
     * Guarding the Front (7463, 7467; Crimson Badlands): the Stolen Munitions in the Dreg camps.
 
+  Before every press the client's own gates are asked (`BezgelorWorld.ClientGate`), so the rifts are sealed only as a
+  player can seal them: in the two minutes after their ward has been defended.
+
   Each is taken from its giver too, and two are played across a new login. The quest after Forging Ahead is not offered:
   its terminals stand nowhere (`Quest.UnservedDailies.stories/0`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import BezgelorWorld.ClientGate, only: [assert_offered: 3, offer: 3, refute_offered: 3]
+
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{ClientActivation, MemoryStore}
 
@@ -61,20 +67,39 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     guid
   end
 
-  # ClientActivateUnitCast, with yes to an interaction window.
+  # ClientActivateUnitCast of a unit the client offers, with yes to an interaction window.
   defp press(zone, guid, unit) do
-    collect_packets(50)
+    assert_offered(zone, guid, unit)
+    collect_packets_for(50)
     Instance.activate_unit(zone, guid, unit.entity.guid, :cast, 1)
 
+    {:ok, creature} = BezgelorData.Store.get_creature_full(unit.entity.creature_id)
+
+    spells =
+      for i <- 0..3, id = Map.get(creature, :"spell4IdActivate0#{i}"), id not in [nil, 0], do: id
+
+    answer(zone, guid, unit, spells, System.monotonic_time(:millisecond) + 3_000)
+  end
+
+  # The unit's own spell: in a ward's fight others cast as well.
+  defp answer(zone, guid, unit, spells, deadline) do
     receive do
-      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
-        Instance.client_side_interaction(zone, guid, cast_id, 3)
-        Instance.client_side_interaction(zone, guid, cast_id, 1)
+      {:sent, :server_spell_start, data, _} ->
+        {:ok, cast_id, reader} = PacketReader.read_uint32(PacketReader.new(data))
+        {:ok, spell, _} = PacketReader.read_bits(reader, 18)
+
+        if spell in spells do
+          Instance.client_side_interaction(zone, guid, cast_id, 3)
+          Instance.client_side_interaction(zone, guid, cast_id, 1)
+        else
+          answer(zone, guid, unit, spells, deadline)
+        end
 
       {:sent, :server_spell_confirm_cast, _, _} ->
         :ok
     after
-      3_000 -> flunk("using #{unit.entity.creature_id} cast nothing")
+      max(deadline - System.monotonic_time(:millisecond), 0) ->
+        flunk("using #{unit.entity.creature_id} cast nothing")
     end
   end
 
@@ -82,6 +107,110 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
 
   defp distance({x1, y1, z1}, {x2, y2, z2}),
     do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+  # The six wards of the Lightspire: {event, {step of 9792, its rift, what defends the ward}}. `:use`: every unit of the
+  # kind is used, `:kill`: every one is killed, `:carry`: six of them are brought to the rift.
+  @wards [
+    {700, {0, 68_422, use: 68_231, kill: 68_237}},
+    {703, {1, 68_318, kill: 68_395}},
+    {701, {2, 68_260, kill: 68_251, kill: 68_254}},
+    {702, {3, 68_283, carry: 68_282}},
+    {699, {4, 68_429, use: 68_244, kill: 68_227}},
+    {704, {5, 68_294, use: 68_299, kill: 68_298}}
+  ]
+  # WorldZone "Promenade of Light", where all six are
+  @promenade_of_light 4427
+  # "Logic Buff": the Coherence Fragment a player carries
+  @essence 77_359
+
+  defp lightspire(events) do
+    zone(1061,
+      public_events: Enum.map(events, &Definitions.get/1),
+      scripts: [{:creature, [68_283], BezgelorWorld.Scripts.WeaverWard, nil}]
+    )
+  end
+
+  defp join_ward(zone, id, event) do
+    guid = join(zone, id, beside(Definitions.get(event).anchor, 8.0))
+    Instance.zone_entered(zone, guid, @promenade_of_light)
+    guid
+  end
+
+  defp units(zone, event, creature),
+    do: creatures_of(zone, creature, Definitions.get(event).anchor, 100.0)
+
+  # The rift can be used only once its ward has been defended, and not again when it is sealed.
+  defp seal(zone, id, guid, event) do
+    {_, {index, rift, steps}} = List.keyfind(@wards, event, 0)
+
+    assert eventually(
+             fn -> match?(%{^event => %{status: :active}}, public_events(zone)) end,
+             5_000
+           )
+
+    refute Enum.any?(units(zone, event, rift), &(offer(zone, guid, &1) == :offered))
+
+    for step <- steps, do: defend(zone, guid, event, rift, step)
+
+    assert eventually(
+             fn -> Enum.any?(units(zone, event, rift), &(offer(zone, guid, &1) == :offered)) end,
+             8_000
+           ),
+           inspect(public_events(zone))
+
+    [unit] = units(zone, event, rift)
+    Instance.player_moved(zone, guid, beside(unit.entity.position), nil)
+    press(zone, guid, unit)
+    assert eventually(fn -> counted(id, 9792, index) == 1 end, 8_000), inspect(quest(id, 9792))
+  end
+
+  defp defend(zone, guid, event, _rift, {:use, creature}) do
+    assert eventually(fn -> units(zone, event, creature) != [] end, 8_000)
+
+    for unit <- units(zone, event, creature) do
+      before = public_events(zone)[event].objectives
+      Instance.player_moved(zone, guid, beside(unit.entity.position), nil)
+      press(zone, guid, unit)
+
+      assert eventually(fn -> public_events(zone)[event].objectives != before end, 8_000),
+             "using #{creature} did not count: #{inspect(public_events(zone)[event])}"
+    end
+  end
+
+  defp defend(zone, guid, event, _rift, {:kill, creature}) do
+    assert eventually(fn -> units(zone, event, creature) != [] end, 8_000),
+           "no #{creature}: #{inspect(public_events(zone)[event])}"
+
+    for unit <- units(zone, event, creature),
+        do: damage(zone, unit.entity.guid, guid, 100_000_000)
+  end
+
+  defp defend(zone, guid, event, rift, {:carry, creature}) do
+    [at] = for unit <- units(zone, event, rift), do: unit.entity.position
+    assert eventually(fn -> length(units(zone, event, creature)) >= 6 end, 8_000)
+
+    for n <- 1..6 do
+      [fragment, other | _] = units(zone, event, creature)
+      Instance.player_moved(zone, guid, beside(fragment.entity.position), nil)
+      press(zone, guid, fragment)
+
+      assert eventually(fn -> carrying?(zone, guid) end, 8_000), "fragment #{n} was not taken"
+      # one at a time
+      refute_offered(zone, guid, other)
+
+      Instance.player_moved(zone, guid, beside(at), nil)
+
+      assert eventually(fn -> public_events(zone)[event].objectives[4533] == n end, 8_000),
+             "fragment #{n} did not count: #{inspect(public_events(zone)[event])}"
+
+      assert eventually(fn -> not carrying?(zone, guid) end, 3_000)
+    end
+  end
+
+  defp carrying?(zone, guid) do
+    {:ok, %{unit: unit}} = Instance.command_snapshot(zone, guid)
+    @essence in unit.auras
+  end
 
   describe "the offer" do
     # {quest, world, giver, where it stands, side, path (Guarding the Front is for path 1: Prerequisite 2968)}
@@ -138,21 +267,17 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     end
 
     test "a sealed rift stays sealed, and the next one counts", %{id: id} do
-      first_at = {2180.9, -900.9, -3636.1}
-      second_at = {2641.8, -900.9, -3565.6}
       hold(id, 9792, [0, 0, 0, 0, 0, 0])
-      zone = zone(1061)
-      guid = join(zone, id, beside(first_at))
-      press(zone, guid, hd(creatures_of(zone, 68_260, first_at, 1.0)))
-      assert eventually(fn -> counted(id, 9792, 2) == 1 end, 8_000), inspect(quest(id, 9792))
+      zone = lightspire([700, 703])
+      guid = join_ward(zone, id, 700)
+      seal(zone, id, guid, 700)
+      assert quest(id, 9792).objectives == [1, 0, 0, 0, 0, 0]
 
-      guid = relog(zone, id, guid, beside(second_at))
-      assert quest(id, 9792).objectives == [0, 0, 1, 0, 0, 0]
-      press(zone, guid, hd(creatures_of(zone, 68_283, second_at, 1.0)))
-
-      assert eventually(fn -> quest(id, 9792).objectives == [0, 0, 1, 1, 0, 0] end, 8_000),
-             inspect(quest(id, 9792))
-
+      {:ok, _} = Instance.leave(zone, guid)
+      guid = join_ward(zone, id, 703)
+      assert quest(id, 9792).objectives == [1, 0, 0, 0, 0, 0]
+      seal(zone, id, guid, 703)
+      assert quest(id, 9792).objectives == [1, 1, 0, 0, 0, 0]
       assert script_errors(zone) == []
     end
 
@@ -223,72 +348,13 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       end
     end
 
-    # The three rifts that need no more than the quest: {step, rift, marker}
-    for {index, rift, at} <- [
-          {2, 68_260, {2180.9, -900.9, -3636.1}},
-          {3, 68_283, {2641.8, -900.9, -3565.6}},
-          {5, 68_294, {2734.9, -900.9, -2666.9}}
-        ] do
-      test "rift #{rift} stands at its ward and sealing it counts", %{id: id} do
+    for {event, _} <- @wards do
+      test "event #{event}: its ward is defended with what the client offers, and then its rift is sealed",
+           %{id: id} do
         hold(id, 9792, [0, 0, 0, 0, 0, 0])
-        zone = zone(1061)
-        guid = join(zone, id, beside(unquote(Macro.escape(at))))
-
-        assert [rift] = creatures_of(zone, unquote(rift), unquote(Macro.escape(at)), 1.0)
-        press(zone, guid, rift)
-
-        assert eventually(fn -> counted(id, 9792, unquote(index)) == 1 end, 8_000),
-               inspect(quest(id, 9792))
-
-        assert script_errors(zone) == []
-      end
-    end
-
-    # The other three come when their ward has been defended: {step, event, rift, what is used first, who attacks}
-    for {index, event, rift, first, foe} <- [
-          {0, 700, 68_422, 68_231, 68_237},
-          {1, 703, 68_318, nil, 68_395},
-          {4, 699, 68_429, 68_244, 68_227}
-        ] do
-      test "event #{event}: once the ward is defended rift #{rift} is there to be sealed", %{
-        id: id
-      } do
-        hold(id, 9792, [0, 0, 0, 0, 0, 0])
-        d = Definitions.get(unquote(event))
-        zone = zone(1061, public_events: [d])
-        guid = join(zone, id, beside(d.anchor))
-
-        assert eventually(
-                 fn -> match?(%{unquote(event) => %{status: :active}}, public_events(zone)) end,
-                 5_000
-               )
-
-        assert creatures_of(zone, unquote(rift), d.anchor, 100.0) == []
-
-        for first <- unquote(List.wrap(first)) do
-          assert eventually(fn -> creatures_of(zone, first, d.anchor, 100.0) != [] end, 5_000)
-          press(zone, guid, hd(creatures_of(zone, first, d.anchor, 100.0)))
-        end
-
-        assert eventually(
-                 fn -> creatures_of(zone, unquote(foe), d.anchor, 100.0) != [] end,
-                 8_000
-               )
-
-        for foe <- creatures_of(zone, unquote(foe), d.anchor, 100.0),
-            do: damage(zone, foe.entity.guid, guid, 100_000_000)
-
-        assert eventually(
-                 fn -> creatures_of(zone, unquote(rift), d.anchor, 5.0) != [] end,
-                 8_000
-               ),
-               inspect(public_events(zone))
-
-        press(zone, guid, hd(creatures_of(zone, unquote(rift), d.anchor, 5.0)))
-
-        assert eventually(fn -> counted(id, 9792, unquote(index)) == 1 end, 8_000),
-               inspect(quest(id, 9792))
-
+        zone = lightspire([unquote(event)])
+        guid = join_ward(zone, id, unquote(event))
+        seal(zone, id, guid, unquote(event))
         assert script_errors(zone) == []
       end
     end

@@ -348,10 +348,25 @@
       "no_complete": [4869]
     },
     {
+      "id": 702,
+      "name": "Weaver Ward (Grimvault)",
+      "provenance": "guess",
+      "basis": "a ward of 'Defense of the Lightspire' (9792), hand-written because the generator reads 'Collect' and 'Return' as activations of target group 12368, whose rift 68231 the client offers only while objective 4507 of the Ward of the Archon (event 700) is active (prerequisite 36574). derived: the event's WorldLocation2 48953 is its anchor; the Coherence Fragment 68282 (\"WS0 - Weaver - Logic Shard\", recorded in the event by Jabbithole's players) is offered while objective 4533 is active and its user is not under Spell4 77359 (prerequisite 36101); its use (77585) despawns it and casts 77359 on the user, whose text says to touch the weaver rift; objectives 4532 'Collect Coherence Fragments' (count 1) and 4533 'Return Coherence Fragments to the Dimensional Rift' (count 6) both open with the event (their initial flag), so the first use counts for 4532 and each fragment brought to the rift for 4533 (BezgelorWorld.Scripts.WeaverWard); objective 4534 TimedWin: timer 120 s, during which the quest's rift 68283 can be used (its activation prerequisite 36240 is objective 4534 active). Guesses: proximity start, area radius and cooldown (its sisters'), twelve fragments for the six needed (one that is lost does not come back) 14 m round the rift, that the touch is coming within 5 m (docs/design/designed-values.md, The Ward of the Weaver)",
+      "start": {"kind": "proximity"},
+      "anchor": [2638.8, -900.2, -3565.6],
+      "radius": 100,
+      "cooldown_ms": 300000,
+      "objective_spawns": {
+        "4533": [{"creature_id": 68282, "count": 12, "radius": 14.0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
+      },
+      "credit": {"4532": {"activate": [68282]}},
+      "sequence": [[4532, 4533], [4534]]
+    },
+    {
       "id": 703,
       "name": "Evoker Ward (Grimvault)",
       "provenance": "guess",
-      "basis": "the sixth ward of 'Defense of the Lightspire' (9792); its five sisters 699 to 702 and 704 are generated (public_event_open_world.json) and this one is not, because no target group or spell advances two of its objectives. derived: the event's WorldLocation2 48848 is its anchor; objective 4565 KillClusterTargetGroup: target group 12397, Creature2 68395 (Umbral Leech); objective 4560 TimedWin: timer 120 s, during which the quest's rift 68318 can be used (its activation prerequisite 36222 is objective 4560 active). Guesses: proximity start, area radius and cooldown (its sisters'), three leeches 14 m round the anchor, the order of the steps. Named, not built (omit): 4538 'Catch Ephemeral Flares' (its text names the flare 68320, which has no activate spell) and 4536 'Seal the Dimensional Rift' (evidently the rift 68318, shown until 4538 is done, prerequisite 36259); 68313, 68452, 68455 and 68457 belong to them (docs/design/designed-values.md, Public events)",
+      "basis": "the sixth ward of 'Defense of the Lightspire' (9792); its sisters 699 to 701 and 704 are generated (public_event_open_world.json), 702 stands above, and this one is written by hand because no target group or spell advances two of its objectives. derived: the event's WorldLocation2 48848 is its anchor; objective 4565 KillClusterTargetGroup: target group 12397, Creature2 68395 (Umbral Leech); objective 4560 TimedWin: timer 120 s, during which the quest's rift 68318 can be used (its activation prerequisite 36222 is objective 4560 active). Guesses: proximity start, area radius and cooldown (its sisters'), three leeches 14 m round the anchor, the order of the steps. Named, not built (omit): 4538 'Catch Ephemeral Flares' (its text names the flare 68320, which has no activate spell) and 4536 'Seal the Dimensional Rift' (evidently the rift 68318, shown until 4538 is done, prerequisite 36259); 68313, 68452, 68455 and 68457 belong to them (docs/design/designed-values.md, Public events)",
       "start": {"kind": "proximity"},
       "anchor": [1917.0, -900.8, -3213.1],
       "radius": 100,
