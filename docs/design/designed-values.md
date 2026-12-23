@@ -2165,7 +2165,9 @@ Within each area the most gameplay-relevant entries come first.
   neither may hurt the other) stand in 28 pairs 1.4 to 5.8 m apart, each facing the other within a few
   degrees, and stood still. Rule: two spawned creatures that fight (an auto-attack and a difficulty; not an
   object, critter, unit drawn as an object (uiFlags 0xAF), scene prop, corpse, quest-scene creature or
-  scripted unit; not one its description names a captive, prisoner, scan target, quest NPC or livestock),
+  scripted unit; not one its description names a captive, prisoner, scan target, quest NPC or livestock;
+  not one that gives or receives a quest, sells or has an activate spell; not one named injured, wounded, dead or
+  survivor, unless it only cowers, as the two Crash Survivors do),
   standing (no patrol path), within 6 m, each facing the other within 35 degrees (a unit faces atan2(dx, dz) =
   yaw + 180 degrees, as the Landing Site pairs and the telegraph code's "ahead" agree), where players may fight
   one and not the other (`Faction.units_hostile?/2`: the yetis, not the survivors at peace with everyone) or
@@ -2175,14 +2177,16 @@ Within each area the most gameplay-relevant entries come first.
   and ServerSpellFinish a tick later, to the players within 40 m who see both, weapons out once per bout (a
   swing after 6 s without one starts a new bout). Sent to every player in view at first, the Landing Site's
   56 fighters filled the client's sound channels and the music and ambience cut out (player report). No damage,
-  threat or combat state; a player engaging either one, or a death, stops it until both are idle again.
+  threat or combat state; a player engaging or using (SetBusy) either one, or a death, stops it until both are
+  idle again, and after a real fight the next swing brings the weapons out again.
   A fighter whose captured idle emote is a cower (Emotes 92 and its kin: both kinds of Crash Survivor, every 5 to 7 s,
   `creature_ambient_emotes.json`) does not swing back: it cowers and its partner attacks it. One that swings plays no
   ambient emotes during the bout, as each ends in the idle stance, which would put its fighting pose away.
   Cost: only fighters near a player are looked at, once a second. A player has at most 13 of them within 40 m
   (Whitevale's prison riot; 9 at the Landing Site), which is about ten packets a second; counted by a script on the
   spawns, checked by `test/perf/sparring_cost_test.exs`. A survey of every
-  zone pairs about 180 fighters: the Landing Site's 28 yetis and survivors, Whitevale's prison riot and the
+  zone pairs about 178 fighters (six fewer without the used and wounded units): the Landing Site's 28 yetis
+  and survivors, Whitevale's prison riot and the
   Gas'N'Guzzle raid, Galeras' "Endless Combat" troopers, Everstar Grove's Bloodbloom Vale defense, Auroria's
   Blackheart rushers, the Grimvault Tract 1.2 battle, Algoroc's miners and brawlers; captors and captives, a
   farmer's roan and quest NPCs in conversation are left out. Where: `BezgelorWorld.Zone.Sparring`,

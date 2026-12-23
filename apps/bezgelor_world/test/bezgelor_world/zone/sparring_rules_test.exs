@@ -1,0 +1,160 @@
+defmodule BezgelorWorld.Zone.SparringRulesTest do
+  @moduledoc """
+  Who takes part in a staged fight (`Zone.Sparring`, off by default, GitHub #1364) and when a bout stops: on the real
+  spawns, with the clock in the test's hand.
+  """
+  # async: false: the setting is the node's.
+  use ExUnit.Case, async: false
+
+  alias BezgelorCore.AI
+  alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.ServerEntityStandState
+  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.Quest.Relations
+  alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Sparring}
+
+  @moduletag timeout: 300_000
+
+  @worlds [22, 51, 426, 990, 1061]
+  @yeti 51_126
+  @survivors [11_172, 11_173]
+
+  # Injured Soldier, Injured Trooper (two), Dead Corrupted Cankertail, Wounded Galehorn Steer, Protostar Crash
+  # Survivor (a quest's unit, used), the Caretaker (a quest giver).
+  @left_out [38_178, 40_728, 40_729, 39_197, 35_850, 18_880, 47_398]
+
+  defp fighter?(creature_id) do
+    spawn = %{
+      id: 1,
+      creature_id: creature_id,
+      position: [0.0, 0.0, 0.0],
+      rotation: [0.0, 0.0, 0.0]
+    }
+
+    Sparring.spawn_fighter(spawn) != nil
+  end
+
+  describe "who fights" do
+    test "nobody hurt, and nobody a player comes to for something else" do
+      assert Enum.filter(@left_out, &fighter?/1) == []
+    end
+
+    test "the Landing Site's scene and Whitevale's prison riot stay" do
+      # Prison Guard, Deadly Deadrock Inmate (deadly, not dead).
+      for id <- [@yeti, 22_602, 37_545 | @survivors],
+          do: assert(fighter?(id), "#{id} no longer fights")
+    end
+
+    test "in no world does a unit with a quest or an activate spell fight" do
+      for world <- @worlds do
+        {:ok, %{creature_spawns: spawns}} = Store.get_creature_spawns(world)
+
+        for id <-
+              spawns
+              |> Enum.filter(&Sparring.spawn_fighter/1)
+              |> Enum.map(& &1.creature_id)
+              |> Enum.uniq() do
+          {:ok, row} = Store.get_creature_full(id)
+          refute Relations.service_creature?(id), "#{id} has quests or sells"
+
+          for n <- 0..3,
+              do: assert((row[:"spell4IdActivate0#{n}"] || 0) == 0, "#{id} has an activate spell")
+        end
+      end
+    end
+  end
+
+  describe "a bout" do
+    setup do
+      Application.put_env(:bezgelor_world, :sparring, true)
+      on_exit(fn -> Application.put_env(:bezgelor_world, :sparring, false) end)
+
+      {_count, cs} = Creatures.load_spawns(Creatures.new(426), [])
+      cs = Sparring.mark(cs)
+
+      yeti =
+        Enum.find(
+          Creatures.list(cs),
+          &(&1.entity.creature_id == @yeti and Map.has_key?(&1, :spar_partner))
+        )
+
+      assert yeti, "no yeti was marked"
+      me = self()
+
+      for guid <- [yeti.entity.guid, yeti.spar_partner] do
+        CreatureViewers.add(guid, me)
+        on_exit(fn -> CreatureViewers.remove(guid, me) end)
+      end
+
+      players = %{1 => %{position: yeti.entity.position, connection: me}}
+      {:ok, cs: cs, yeti: yeti.entity.guid, survivor: yeti.spar_partner, players: players}
+    end
+
+    test "stops while a player uses one of the two, and goes on afterwards", ctx do
+      %{cs: cs, yeti: yeti, survivor: survivor} = ctx
+      now = System.monotonic_time(:millisecond)
+
+      for used <- [yeti, survivor] do
+        {cs, packets} = swing_due(cs, now, ctx)
+        assert casts(packets) == [{yeti, survivor}]
+
+        {cs, packets} = cs |> Creatures.set_busy(used, true, 1) |> swing_due(now + 3_000, ctx)
+        assert casts(packets) == [], "a blow while #{used} was in use"
+
+        {_cs, packets} = cs |> Creatures.set_busy(used, false) |> swing_due(now + 5_000, ctx)
+        assert casts(packets) == [{yeti, survivor}]
+      end
+    end
+
+    test "brings the weapons out once, and again after a real fight however short", ctx do
+      %{cs: cs, yeti: yeti} = ctx
+      now = System.monotonic_time(:millisecond)
+
+      {cs, packets} = swing_due(cs, now, ctx)
+      assert stances(packets, yeti) == [ServerEntityStandState.stand()]
+
+      {cs, packets} = swing_due(cs, now + 2_000, ctx)
+      assert casts(packets) != []
+      assert stances(packets, yeti) == []
+
+      # A player hits it and is gone: two seconds later it is idle again, its weapons put away.
+      cs =
+        Creatures.update(cs, yeti, fn c ->
+          fighting = %{c | ai: AI.enter_combat(c.ai, 1)}
+          %{CreatureCombat.entered_combat(fighting, c.entity.position) | ai: c.ai}
+        end)
+
+      _ = sent()
+      {_cs, packets} = swing_due(cs, now + 4_000, ctx)
+      assert casts(packets) != []
+      assert stances(packets, yeti) == [ServerEntityStandState.stand()]
+    end
+  end
+
+  # The yeti's idle tick at `now` with its next swing due, and what the player was sent.
+  defp swing_due(cs, now, %{yeti: yeti, players: players}) do
+    cs = Creatures.update(cs, yeti, &Map.put(&1, :spar_next_at, now))
+    cs = Sparring.tick(cs, Map.fetch!(cs.creatures, yeti), now, players)
+    {cs, sent()}
+  end
+
+  defp sent do
+    receive do
+      {:"$gen_cast", {:send_packet, opcode, data}} -> [{opcode, data} | sent()]
+    after
+      0 -> []
+    end
+  end
+
+  defp casts(packets) do
+    for {:server_spell_start, data} <- packets,
+        %{caster_id: caster, primary_target_id: target} = SpellPacketDecode.start(data),
+        do: {caster, target}
+  end
+
+  defp stances(packets, guid) do
+    for {:server_entity_stand_state, <<^guid::little-32, _::4, state::4, _::binary>>} <- packets,
+        do: state
+  end
+end

@@ -20,7 +20,11 @@ defmodule BezgelorWorld.Zone.Sparring do
       other (`Faction.client_disposition/3`). Each fighter spars with its nearest such partner
       (`pairs/1`). A unit whose description names it a captive, a prisoner, a scan target, a
       quest NPC or livestock is not a fighter; two monsters of friendly factions side by side
-      and a cult's ritual circle don't qualify. Across every zone this pairs about 180 fighters: the
+      and a cult's ritual circle don't qualify. Nor is a unit players have business with (it gives
+      or receives a quest, sells, or has an activate spell: the Protostar Crash Survivor 18880),
+      or one named injured, wounded, dead or a survivor, unless it only cowers (the Landing
+      Site's Crash Survivors, who are attacked and never swing).
+      Across every zone this pairs about 180 fighters: the
       Landing Site's 28 yetis and survivors, Whitevale's prison riot, Galeras' "Endless Combat"
       troopers, Everstar Grove's Bloodbloom Vale defense, the Grimvault Tract 1.2 battle, ...
     * **What.** While both are idle, alive and at hand, each swings its auto-attack (one its model
@@ -34,8 +38,9 @@ defmodule BezgelorWorld.Zone.Sparring do
       Survivor, every 5 to 7 s) does not swing back: it keeps cowering, and its partner attacks it.
       One that swings plays no ambient emotes during the bout (`Zone.Creatures.may_emote?/2`): each
       ends in the idle stand state, which would put its fighting pose away between two swings.
-    * **Ending.** A fighter in combat (a player engaged it), dead or despawned stops the sparring
-      for both until it is idle and alive again; its partner puts its weapons away.
+    * **Ending.** A fighter in combat (a player engaged it), busy (a player uses it, SetBusy), dead
+      or despawned stops the sparring for both until it is idle and alive again; its partner puts
+      its weapons away. A real fight ends the bout: the next swing brings the weapons out again.
 
   `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
   that watch spell packets see only their own).
@@ -53,6 +58,7 @@ defmodule BezgelorWorld.Zone.Sparring do
   alias BezgelorProtocol.Packets.World.{ServerSpellFinish, ServerSpellGo, ServerSpellStart}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureViewers, Faction}
+  alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, SceneProps}
 
@@ -221,8 +227,27 @@ defmodule BezgelorWorld.Zone.Sparring do
     (row[:creature2ArcheTypeId] || 0) not in [@object_archetype, @critter_archetype] and
       Bitwise.band(row[:uiFlags] || 0, @object_ui_flags) != @object_ui_flags and
       (row[:creature2DifficultyId] || 0) != 0 and (row[:prerequisiteIdVisibility] || 0) == 0 and
-      not Regex.match?(@not_a_fighter, row[:description] || "")
+      not Regex.match?(@not_a_fighter, row[:description] || "") and not has_business?(row) and
+      not hurt?(row)
   end
+
+  # Players come to it for something else: it gives or receives a quest, sells, or is used (an activate spell).
+  @activate_spells [
+    :spell4IdActivate00,
+    :spell4IdActivate01,
+    :spell4IdActivate02,
+    :spell4IdActivate03
+  ]
+  defp has_business?(row) do
+    Relations.service_creature?(row[:ID]) or Enum.any?(@activate_spells, &((row[&1] || 0) != 0))
+  end
+
+  # Its name says it is past fighting (whole words: a "Deadly Deadrock Inmate" fights). One that
+  # only cowers stays: it never swings, and being attacked is its scene (the Crash Survivors).
+  @hurt ~r/\b(injured|wounded|dead|survivors?)\b/i
+  defp hurt?(row),
+    do:
+      Regex.match?(@hurt, BezgelorData.Names.name(:creature, row[:ID])) and not cowers?(row[:ID])
 
   defp nearest(a, grid) do
     {cx, cz} = cell(a.position)
@@ -360,11 +385,12 @@ defmodule BezgelorWorld.Zone.Sparring do
     end
   end
 
-  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand)
+  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand; nor is one a
+  # player is using, SetBusy)
   defp ready?(c),
     do:
       c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false) and
-        Map.get(c, :move) == nil
+        Map.get(c, :move) == nil and Map.get(c, :busy) != true
 
   defp swing(c, partner, now, players) do
     guid = c.entity.guid

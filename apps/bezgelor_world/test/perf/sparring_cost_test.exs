@@ -37,10 +37,16 @@ defmodule BezgelorWorld.Perf.SparringCostTest do
           for {spawn, n} <- Enum.with_index(spawns), f = Sparring.spawn_fighter(spawn, n), do: f
 
         pairs = Sparring.pairs(fighters)
+        spawn_ids = Map.new(Enum.with_index(spawns), fn {spawn, n} -> {n, spawn.creature_id} end)
         staged = for f <- fighters, is_map_key(pairs, f.guid), do: f.position
+        ids = for f <- fighters, is_map_key(pairs, f.guid), do: Map.fetch!(spawn_ids, f.guid)
         assert staged != [], "nobody fights in world #{world}"
         {close, _at} = busiest(staged, 40.0)
         IO.puts("world #{world}: #{length(staged)} staged fighters, #{close} at most within 40 m")
+
+        for {id, n} <- Enum.sort_by(Enum.frequencies(ids), &{-elem(&1, 1), elem(&1, 0)}),
+            do: IO.puts("  #{n} x #{id} #{BezgelorData.Names.name(:creature, id)}")
+
         assert close <= 20
         length(staged)
       end
