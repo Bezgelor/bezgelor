@@ -362,6 +362,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     |> Enum.max(fn -> 0 end)
   end
 
+  @doc """
+  The spell that shows a cast of Spell4 `spell4_id` on its unit, or nil: the ball the player sends
+  (Hearts To Grow 6594: "Kick the Ball!" 34698 has no visual, "Ball Missile - Player" 35778 has the
+  caster's motion and the ball that flies to its primary target).
+  """
+  @spec shown_spell(non_neg_integer()) :: non_neg_integer() | nil
+  def shown_spell(spell4_id), do: Map.get(data().shown, link_spell(spell4_id))
+
   @doc false
   def parse(%{"abilities" => abilities}) do
     %{
@@ -379,7 +387,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
           do: a["spell4_id"]
         ),
       every_unit:
-        for(%{"every_unit" => true} = a <- abilities, into: MapSet.new(), do: a["spell4_id"])
+        for(%{"every_unit" => true} = a <- abilities, into: MapSet.new(), do: a["spell4_id"]),
+      shown: for(%{"shown_spell4_id" => s} = a <- abilities, into: %{}, do: {a["spell4_id"], s})
     }
   end
 
@@ -391,7 +400,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
       targets: %{},
       advancing: MapSet.new(),
       kill_first: MapSet.new(),
-      every_unit: MapSet.new()
+      every_unit: MapSet.new(),
+      shown: %{}
     }
 
   defp load do

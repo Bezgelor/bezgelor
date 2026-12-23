@@ -60,7 +60,12 @@ quest anywhere in its description ("... - Q6594 - ...") whose effects are all Ra
 sibling spell of the same tag and no tooltip whose AoE group holds the creatures of one of that
 quest's objectives (its own TargetGroup's, or its `data` creature), is the ability of that objective;
 the reach is the sibling's targetMaxRange. The units are only aimed at, not used up
-(`spends_unit: false`): the server leaves them in the player's view.
+(`spends_unit: false`): the server leaves them in the player's view. Neither of the two spells draws a
+ball: 34698 has no visual, and the Proxy's missile (Spell4ClientMissile 4422) has no model. The quest's
+Spell4 35778 "Q6594 - Ball Missile - Player - ..." does: the caster plays Default_Throw (Spell4Visual
+12332) and a blue pearl flies from it to the spell's primary target (Spell4ClientMissile 4430,
+targetFlags 2). `shown_spell4_id` names it: the sibling with no tooltip, tagged with the quest and named
+"... Missile - Player", whose missile has a model and flies to the primary target.
 
 A fifth rule links a spell whose RavelSignals each wait on the caster standing near a place. "Dig at
 the ..." steps of Sylvan Test of Spirit (7023, QuestObjectives 12826-12828) are SucceedCSI on the Dig
@@ -245,6 +250,9 @@ from tbl_extractor import TblExtractor  # noqa: E402
 QUEST_TAG = re.compile(r'^\s*Q(\d{3,5})(?!\d)')
 # "Kick Ball - Q6594 - Ellevar Tract 1.2 - BB5": the tag between dashes (the fourth rule).
 QUEST_TAG_INNER = re.compile(r'\s-\s*Q(\d{3,5})\s*-\s')
+# "Q6594 - Ball Missile - Player - Ellevar Tract 1.2 - BB5": the ball the player sends (the fourth rule).
+PLAYER_MISSILE = re.compile(r'\bMissile - Player\b')
+MISSILE_TO_PRIMARY = 0x2
 RAVEL_SIGNAL = 0x51
 ACTIVATE = 0x07
 DESPAWN_UNIT = 0x61
@@ -392,7 +400,17 @@ def quest_tag(spell):
     return int(m.group(1)) if m else None
 
 
-def proxy_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups):
+def shown_missile(siblings, missiles):
+    """The spell among a quest's that shows the player sending a missile to a unit (the fourth rule), or None."""
+    for spell in siblings:
+        missile = missiles.get(spell.get('spell4ClientMissileId00') or 0) or {}
+        if (PLAYER_MISSILE.search(spell.get('description') or '') and not spell.get('localizedTextIdActionBarTooltip')
+                and missile.get('modelPath') and missile.get('targetFlags', 0) & MISSILE_TO_PRIMARY):
+            return spell['ID']
+    return None
+
+
+def proxy_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups, missiles):
     """Ability entries for a spell whose sibling Proxy flies at an objective's units (the fourth rule)."""
     tagged = {}
     for spell in spells:
@@ -402,6 +420,7 @@ def proxy_group_abilities(spells, bases, effects_of, granted, quests, objectives
     found = []
     for quest_id, siblings in sorted(tagged.items()):
         quest = quests[quest_id]
+        shown = shown_missile(siblings, missiles)
         for spell in siblings:
             own = effects_of.get(spell['ID'], [])
             base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
@@ -434,6 +453,7 @@ def proxy_group_abilities(spells, bases, effects_of, granted, quests, objectives
                             'radius': float(proxy.get('targetMaxRange') or 0) or None,
                             'radius_basis': 'Spell4 %d targetMaxRange' % proxy['ID'],
                             'spends_unit': False,
+                            'shown_spell4_id': shown,
                         })
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
@@ -1102,7 +1122,7 @@ def build(db):
 
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in proxy_group_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
-                                                      objectives, groups)
+                                                      objectives, groups, by_id(load(db, 'Spell4ClientMissile')))
                      if a['objective_id'] not in linked)
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in place_gated_abilities(load(db, 'Spell4'), effects_of, granted, granted_off_bar,

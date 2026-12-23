@@ -6377,8 +6377,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s. Only its hits and
   # heals and its proxies were held back for the shift, so an early Go put every other row (a
   # vital change, an aura removed, crowd control) the whole delay early. Such a cast waits, as
-  # before 1.1.1.
-  defp early_go?(%{type: :player}, request), do: user_initiated?(request)
+  # before 1.1.1. A cast that shows a press (`early_go: true`: the ball of Hearts To Grow) goes with it.
+  defp early_go?(%{type: :player}, request),
+    do: user_initiated?(request) or Map.get(request, :early_go, false) == true
 
   defp early_go?(_unit, _request), do: false
 
