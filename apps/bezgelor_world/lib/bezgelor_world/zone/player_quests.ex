@@ -45,7 +45,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ResidenceSteps,
     ScanSteps,
     StarterItems,
-    Store
+    Store,
+    UncountedSteps
   }
 
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
@@ -1541,7 +1542,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             if QuestLog.quest_state(log(info), call.questIdDelivered) in [nil, @mentioned_state],
               do: info |> designed_player(unit) |> Map.put(:zones, zones)
 
-          if player && Communicator.meets?(call, player) do
+          if player && Communicator.meets?(call, player) &&
+               UncountedSteps.offerable?(call.questIdDelivered) do
             quest_id = call.questIdDelivered
             ctx = check_ctx(info, %{unit: unit})
             {info, more} = run(info, :push, quest_id, QuestLog.push(log(info), quest_id, ctx))

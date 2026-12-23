@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Group.QuestShareTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.{Manager, QuestShare}
-  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Quest.{QuestLog, UncountedSteps}
 
   @a 9_200_001
   @b 9_200_002
@@ -38,7 +38,13 @@ defmodule BezgelorWorld.Group.QuestShareTest do
 
   setup_all do
     quests = Store.list(:quests)
-    shareable = Enum.find(quests, &(Map.get(&1, :questShareEnum, 0) != 0))
+    # (a quest that is no longer handed out is not shared either: Quest.UncountedSteps)
+    shareable =
+      Enum.find(
+        quests,
+        &(Map.get(&1, :questShareEnum, 0) != 0 and UncountedSteps.offerable?(&1.id))
+      )
+
     unshareable = Enum.find(quests, &(Map.get(&1, :questShareEnum, 0) == 0))
     {:ok, quest: shareable.id, unshareable: unshareable.id}
   end
@@ -118,6 +124,15 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     assert Map.get(state, :quest_shares, %{}) == %{}
 
     assert {_, []} = QuestShare.share(zone([{@a, [], %{}}, {@b, [], %{}}]), guid(@a), q, @now)
+  end
+
+  test "a quest that is no longer handed out is a 25: a step of it is counted by nothing" do
+    snowflakes = 8607
+    refute UncountedSteps.offerable?(snowflakes)
+    state = zone([{@a, [{snowflakes, 1}], %{}}, {@b, [], %{}}])
+    {state, out} = QuestShare.share(state, guid(@a), snowflakes, @now)
+    assert out == [{guid(@a), result(snowflakes, 25, 0)}]
+    assert Map.get(state, :quest_shares, %{}) == %{}
   end
 
   describe "answers" do

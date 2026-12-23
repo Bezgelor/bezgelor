@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Quest.Communicator do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Quest.{Info, QuestLog, UncountedSteps}
 
   @server_triggered 0x01
   @quest_conditions [{:quest00, :state00}, {:quest01, :state01}, {:quest02, :state02}]
@@ -95,6 +95,8 @@ defmodule BezgelorWorld.Quest.Communicator do
         m <- Map.get(index().server_by_zone, zone, []),
         f(m, :questIdDelivered) != 0,
         meets?(m, player),
+        # Its quest would be refused (`QuestLog.accept/3`, `:step_not_counted`).
+        UncountedSteps.offerable?(f(m, :questIdDelivered)),
         uniq: true,
         do: m.id
   end
@@ -221,6 +223,7 @@ defmodule BezgelorWorld.Quest.Communicator do
             delivered = f(m, :questIdDelivered),
             QuestLog.quest_state(log, delivered) == nil,
             Enum.any?(players, &meets?(m, &1)),
+            UncountedSteps.offerable?(delivered),
             uniq: true,
             do: delivered
     end

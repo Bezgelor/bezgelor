@@ -38,6 +38,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :work_order_unknown, _quest_id, _snap),
     do: "This work order cannot be offered yet: we do not know which item it asks for."
 
+  def text(:accept, :step_not_counted, _quest_id, _snap),
+    do: "This quest is not offered yet: one of its steps cannot be done on this server."
+
   def text(:accept, :contracts_not_available, _quest_id, _snap),
     do: "Contracts are not available on this server yet."
 
@@ -115,6 +118,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :already_completed,
              :not_reset,
              :daily_not_served,
+             :step_not_counted,
              :invalid_item,
              :no_quest_giver,
              :no_call,

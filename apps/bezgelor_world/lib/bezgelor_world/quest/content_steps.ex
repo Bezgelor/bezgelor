@@ -79,6 +79,15 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     end
   end
 
+  @doc "Is QuestObjective `objective_id` one that the end of some content does?"
+  @spec step?(non_neg_integer()) :: boolean()
+  def step?(objective_id) do
+    objective_id in (@expeditions ++
+                       @prime_expeditions ++
+                       @dungeons ++ @key_dungeons ++ @medal_dungeons ++ @veteran_adventures) or
+      Enum.any?(veteran_adventure_steps(), fn {_event, steps} -> objective_id in steps end)
+  end
+
   @activate_entity 5
   @objective_keys [
     :objective0,

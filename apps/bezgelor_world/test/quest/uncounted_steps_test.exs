@@ -1,0 +1,274 @@
+defmodule BezgelorWorld.Quest.UncountedStepsTest do
+  @moduledoc """
+  A quest with a required step that nothing counts is not handed out, and is again as soon as a rule or a place counts
+  the step (`BezgelorWorld.Quest.UncountedSteps`). The second half looks at every quest of the client a player could
+  be offered: a new one with such a step fails here.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.PublicEvent.Definitions
+
+  alias BezgelorWorld.Quest.{
+    ClientActivation,
+    Communicator,
+    Info,
+    LiveEventGivers,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    UncountedSteps
+  }
+
+  alias BezgelorWorld.Sweep.Semantics
+  alias BezgelorWorld.Why.{Quest, QuestRefusal}
+  alias BezgelorWorld.Zone.Creatures
+
+  # "Order of Snowflakes" (Murkmire): its giver, and "Collect samples from the microscopes".
+  @snowflakes 8607
+  @pattern_seeker 43_325
+  @microscopes 15_367
+
+  defp info(quest_id) do
+    {:ok, info} = Info.get(quest_id)
+    info
+  end
+
+  defp ctx(quest_id) do
+    %{
+      visible_creatures: MapSet.new(Relations.givers(quest_id)),
+      level: 50,
+      race: 1,
+      class: 1,
+      faction: 167,
+      meets_prerequisite: fn _ -> true end,
+      item: nil,
+      now: ~U[2026-12-22 12:00:00Z]
+    }
+  end
+
+  defp held(quest_id, objectives),
+    do: QuestLog.new([%{id: quest_id, state: 1, flags: 0, objectives: objectives, reset: nil}])
+
+  describe "Order of Snowflakes" do
+    test "is refused, and says why" do
+      assert {:error, :step_not_counted} =
+               QuestLog.accept(QuestLog.new(), @snowflakes, ctx(@snowflakes))
+
+      text = QuestRefusal.text(:accept, :step_not_counted, @snowflakes, %{})
+      assert text =~ "not offered yet"
+
+      assert {:ok, reasons} =
+               Quest.blockers(@snowflakes, BezgelorWorld.WhyFixtures.snap(%{level: 50}))
+
+      assert Enum.any?(reasons, &(&1.text =~ "not offered yet"))
+    end
+
+    test "its giver does not list it" do
+      assert @pattern_seeker in Relations.givers(@snowflakes)
+      refute {:new, @snowflakes} in ClientActivation.dialog(@pattern_seeker, %{})
+    end
+
+    test "who holds it keeps it, moves its other step and can give it up" do
+      log = held(@snowflakes, [2, 0, 0])
+      assert %{active: [%{quest_id: @snowflakes}]} = QuestLog.init_packet(log)
+
+      assert {:error, :already_in_progress} =
+               QuestLog.accept(log, @snowflakes, ctx(@snowflakes))
+
+      assert {:ok, log, _} = QuestLog.abandon(log, @snowflakes)
+      assert QuestLog.quest_state(log, @snowflakes) == nil
+    end
+
+    test "is offered by itself once the step has a place" do
+      info = info(@snowflakes)
+      assert [%{id: @microscopes}] = UncountedSteps.uncounted(info)
+
+      placed =
+        Enum.map(info.objectives, fn
+          %{id: @microscopes} = o -> %{o | locations: [35_271]}
+          o -> o
+        end)
+
+      assert UncountedSteps.offered?(%{info | objectives: placed})
+    end
+  end
+
+  describe "a step with nothing to use is counted by" do
+    for {quest_id, how} <- [
+          {9829, "a designed place (To the Lofty Outlet)"},
+          {9742, "the script that owns it (Scour the Sanctuary)"},
+          {10_504, "the end of any expedition (Lend a Hand)"},
+          {9865, "the end of its adventure (Veteran War of the Wilds)"},
+          {9909, "its expedition on prime difficulty (Fragment Zero)"},
+          {9516, "a challenge (Bobbing for Bob)"},
+          {10_510, "an item of the store (Learning to Shop)"},
+          {10_500, "an item to equip (Attuning the Key)"},
+          {6963, "a spell of the quest (Indigenous Mapping)"},
+          {5618, "the step before it (The New Plague)"},
+          {10_425, "the step before it (Forging Ahead)"},
+          {3766, "the accept (They're Back!)"}
+        ] do
+      test how do
+        assert UncountedSteps.uncounted(info(unquote(quest_id))) == []
+      end
+    end
+  end
+
+  # Every quest a player could be offered that has a step nothing counts, by the way it would be offered. A quest that
+  # shows up here for the first time needs a rule or a place for its step, or a line here; one that a rule counts now
+  # leaves the list.
+  @withheld %{
+    giver: [
+      # Order of Snowflakes; Beyond the Reach of Memory, An Ancient Test (Eldan gauntlets)
+      8607,
+      9299,
+      9442,
+      # A Scroll Too Far (Arcterra): "Equip the ... disguise"
+      10_031,
+      10_422,
+      # Weekly PVP Gladiator's Mark Bonus
+      10_512,
+      # PvP dailies (also in Quest.UnservedDailies)
+      9855,
+      9856,
+      9857,
+      9858,
+      9859,
+      9860,
+      9861,
+      9862,
+      # Expedition: Prime Outpost M-13 and Prime Rage Logic (also in Quest.UnservedDailies)
+      9915,
+      9916,
+      9919,
+      9920,
+      # World Story: OMNICore-1 and Vault of the Archon
+      10_576,
+      10_577,
+      10_578,
+      10_579
+    ],
+    # Code of the Convoy
+    call: [7809],
+    # Need Remote Control and the other gift components; Combat Training; Rebooting OMNICore-1
+    task: [9820, 9821, 9822, 9823, 9824, 9825, 9826, 9827, 9879, 10_574, 10_575],
+    # Need Batteries: nothing gives its item
+    item: [9793]
+  }
+
+  describe "the client's quests" do
+    test "the ones a player could be offered with a step that nothing counts are the known ones" do
+      standing = standing_creatures()
+      assert MapSet.size(standing) > 1000
+
+      found =
+        for quest <- Store.list(:quests),
+            {:ok, info} <- [Info.get(quest.id)],
+            UncountedSteps.uncounted(info) != [],
+            way = way(info, standing),
+            reduce: %{} do
+          acc -> Map.update(acc, way, [quest.id], &[quest.id | &1])
+        end
+
+      for {way, known} <- @withheld do
+        ids = Enum.sort(Map.get(found, way, []))
+        assert ids -- known == [], "new (#{way}): #{inspect(steps(ids -- known))}"
+
+        assert known -- ids == [],
+               "counted now, or not offered any more (#{way}): #{inspect(known -- ids)}"
+      end
+    end
+
+    test "each is refused, can be given up, and is listed by no giver" do
+      for quest_id <- @withheld |> Map.values() |> List.flatten() do
+        info = info(quest_id)
+        assert {:error, reason} = QuestLog.accept(QuestLog.new(), quest_id, ctx(quest_id))
+        assert reason in [:step_not_counted, :daily_not_served], "quest #{quest_id}: #{reason}"
+        refute Info.cannot_abandon?(info), "quest #{quest_id}"
+
+        done = for p <- info.prerequisite_quests, into: %{}, do: {p, {3, []}}
+
+        for giver <- Relations.givers(quest_id),
+            do:
+              refute(
+                {:new, quest_id} in ClientActivation.dialog(giver, done),
+                "quest #{quest_id}"
+              )
+      end
+    end
+
+    # The registry's own answer to "can a player's action do this step" (`Sweep.Semantics`), for the rows with no data:
+    # it must know no way for a step this rule withholds a quest for.
+    test "the semantic registry knows no way to do such a step either" do
+      ctx = %{
+        members: %{},
+        effects: Semantics.advanced_by_spell_effects(),
+        events: Definitions.all()
+      }
+
+      for quest <- Store.list(:quests),
+          {:ok, info} <- [Info.get(quest.id)],
+          o <- UncountedSteps.uncounted(info),
+          o.data == 0 do
+        assert Semantics.route(o, ctx) in [nil, false], "quest #{quest.id}, step #{o.id}"
+      end
+    end
+
+    # The Arcterra chain is offered or not by a decision of its own: this rule does not touch it.
+    test "Forging Ahead and the quests after it are not withheld here" do
+      for quest_id <- [10_425, 10_431, 10_433, 10_440],
+          do: assert(UncountedSteps.uncounted(info(quest_id)) == [], "quest #{quest_id}")
+    end
+  end
+
+  # How the client offers the quest to a player, or nil: a giver that stands somewhere, a call, an item, or, for a task
+  # (type 11), its zone's own list. An imbuement (category 62) comes with the item worn (`Imbuements`), not from
+  # that list.
+  @task 11
+  @imbuements 62
+  defp way(info, standing) do
+    cond do
+      LiveEventGivers.event_of(info.id) != nil -> :giver
+      Enum.any?(Relations.givers(info.id), &(&1 in standing)) -> :giver
+      Communicator.delivered?(info.id) -> :call
+      Info.starter_items(info) != [] -> :item
+      Info.field(info, :type) == @task and listed_task?(info) -> :task
+      true -> nil
+    end
+  end
+
+  defp listed_task?(info) do
+    Info.field(info, :worldZoneId) != 0 and Info.field(info, :questCategoryId) != @imbuements and
+      BezgelorData.Names.text(Info.field(info, :localizedTextIdTitle)) not in [nil, ""]
+  end
+
+  defp steps(ids) do
+    for id <- ids,
+        o <- UncountedSteps.uncounted(info(id)),
+        do: {id, o.id, Map.take(o, [:type, :data, :count])}
+  end
+
+  defp standing_creatures do
+    worlds =
+      Enum.map(Store.get_all_spawn_zones(), & &1.world_id) ++ Map.keys(DesignedSpawns.all())
+
+    open =
+      for world <- Enum.uniq(worlds),
+          {:ok, defs, _} <- [Creatures.world_spawn_defs(world)],
+          spawn <- defs,
+          do: spawn.creature_id
+
+    instances =
+      for file <- Path.wildcard(Application.app_dir(:bezgelor_data, "priv/data/instances/*.json")),
+          spawn <- file |> File.read!() |> Jason.decode!() |> Map.get("spawns") |> List.wrap(),
+          id <- creature_ids(spawn["creature_id"]),
+          do: id
+
+    MapSet.new(open ++ instances)
+  end
+
+  defp creature_ids(%{} = by_side), do: Map.values(by_side)
+  defp creature_ids(id), do: List.wrap(id)
+end

@@ -6206,6 +6206,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (9745, 9746, 9748, 9749, 9957, 9150, 9151) have a marker or a direction at their Sim Core and stay places. The ten
   dailies are still not handed out (`Quest.UnservedDailies`); who holds one can finish it. Where:
   `Quest.ContentSteps.veteran_adventure_steps/0`. Status: designed (client-derived reading).
+- **A quest with a required step that nothing counts is not handed out** (2026-12-22; giver, call, task, share). It would
+  stay in the quest log without an end. A step is one of these when its row names nothing (an ActivateEntity with no
+  unit, group, place or reputation; one with flag 0x400, which counts something else than its unit; in a content quest,
+  type 7, whatever unit it names, since all of them name one of two bosses; an EnterArea with no place) and no rule
+  that counts a step without a place does it. There is no list: the answer comes from the rules, so the quest is offered
+  again as soon as a rule, a script or a designed place counts the step. A quest already in the log stays and can be
+  abandoned. The client still shows it at its giver or in its zone's list, from its own tables; taking it is answered
+  with the reason. Of the quests a player could reach, these are withheld beside the ones of `Quest.UnservedDailies`:
+  Order of Snowflakes (8607), the Weekly PVP Gladiator's Mark Bonus (10512), World Story: OMNICore-1 and Vault of the
+  Archon (10576 to 10579), Rebooting OMNICore-1 (10574, 10575), Combat Training (9879), Code of the Convoy (7809), A
+  Scroll Too Far (10031, 10422), two quests of the Eldan gauntlets (9299, 9442) and nine gift tasks (9793, 9820 to
+  9827). Not asked: whether a step's units stand anywhere. Where: `Quest.UncountedSteps`,
+  `ObjectiveRules.names_nothing?/1`; `uncounted_steps_test.exs` holds the list and fails for a new one. Status: designed.
 - **"Help Spiritmother Selene's Echo cleanse the Sanctuary of the Swordmaiden" is done by the Spiritual Revival**
   (2026-12-22), for every player in the dungeon when its last wave is down: "[Dungeon] Scour the Sanctuary" (9742,
   9743; steps 18653, 18655) and the daily "Dungeon: Prime Sanctuary of the Swordmaiden" (9849, 9850; 18829, 18841).

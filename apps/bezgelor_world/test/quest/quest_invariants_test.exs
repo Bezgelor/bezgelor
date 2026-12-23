@@ -40,6 +40,8 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               Relations.receivers(q.id) != [],
               # work orders whose item we do not know are refused (Tradeskills.WorkOrders)
               BezgelorWorld.Tradeskills.WorkOrders.offered?(info),
+              # a quest with a step that nothing counts is refused (Quest.UncountedSteps)
+              BezgelorWorld.Quest.UncountedSteps.offered?(info),
               # a holiday daily the day's rotation does not offer is refused before the log's
               # own rules run (Quest.HolidayDailies): not what these properties are about.
               not BezgelorWorld.Quest.HolidayDailies.rotation?(q.id),

@@ -1688,6 +1688,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   @doc """
+  Does the step's row name nothing the server could count: an ActivateEntity (5) with no unit, TargetGroup, place or
+  reputation threshold, or an EnterArea (22) with no place? `data` names no unit when it is 0, when it is a trigger
+  volume (`volume_data?/1`), and in a row that counts something else than a unit (flag 0x400: "Complete PVP Matches"
+  21217 has Generic Creature 1). Whether another rule counts it all the same is `Quest.UncountedSteps`' question.
+  """
+  @spec names_nothing?(map()) :: boolean()
+  def names_nothing?(%{type: @activate_entity, data: data} = objective) do
+    Map.get(objective, :target_group, 0) in [0, nil] and Map.get(objective, :locations, []) == [] and
+      not reputation_objective?(objective) and
+      (data in [0, nil] or volume_data?(objective) or
+         (flag?(objective, @counts_elsewhere) and not unit_group?(data)))
+  end
+
+  def names_nothing?(%{type: @enter_area} = objective),
+    do: Map.get(objective, :locations, []) == [] and Map.get(objective, :zones, []) == []
+
+  def names_nothing?(_objective), do: false
+
+  @doc """
   An ActivateEntity (5) whose `data` names no Creature2 and no TargetGroup of units, with no
   TargetGroup of its own: nothing to use, so `data` is a trigger volume (TriggerVolume2, a server
   table the client does not have), as EnterArea's `data` is. "Leave the Recombination Chamber"
@@ -2391,6 +2410,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def hidden_follow_up?(_objective), do: false
+
+  @doc """
+  Does the step complete together with the one before it (`Quest.QuestLog`): a CompleteEvent with no event
+  (`paired_event?/1`) or one of the designed stand-ins and tallies here?
+  """
+  @spec follows_previous?(map()) :: boolean()
+  def follows_previous?(objective) do
+    paired_event?(objective) or delivery_tally?(objective) or scouting_tally?(objective) or
+      communique_step?(objective) or lure_reunion?(objective) or shard_charge?(objective) or
+      follow_up_stand_in?(objective) or hidden_follow_up?(objective)
+  end
 
   # "Sylvan Test of Heart" (7025): 12833 and 12834, hidden and required, no text, 5 each, at the two root
   # markers of the delivery before them (12891, 10). Their `data` 3975 and 3976, read as TargetGroups, are

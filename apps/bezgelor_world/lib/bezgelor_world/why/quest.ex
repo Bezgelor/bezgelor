@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Why.Quest do
   import Bitwise
 
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations, UncountedSteps}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Prereq
@@ -55,6 +55,7 @@ defmodule BezgelorWorld.Why.Quest do
         if state == [] or match?([%{tag: :wait}], state) do
           found =
             work_order(info) ++
+              uncounted_step(info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
@@ -107,6 +108,12 @@ defmodule BezgelorWorld.Why.Quest do
     if WorkOrders.offered?(info),
       do: [],
       else: [reason(nil, "this work order is not offered yet: we do not know which item it asks for")]
+  end
+
+  defp uncounted_step(info) do
+    if UncountedSteps.offered?(info),
+      do: [],
+      else: [reason(nil, "it is not offered yet: one of its steps cannot be done on this server")]
   end
 
   defp identity(info, character) do

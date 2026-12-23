@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Group.QuestShare do
     * 20 "You must be in a group to share quests.": not grouped and no player
       targeted.
     * 25 "The quest $2n cannot be shared.": the quest is the sharer's but its
-      `questShareEnum` is 0.
+      `questShareEnum` is 0, or it is no longer handed out (`Quest.UncountedSteps`).
     * 28 "$1n accepts your quest." / 27 "$1n rejects your quest.": the answer,
       28 only once the quest is in the recipient's log.
 
@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Group.QuestShare do
   alias BezgelorCore.EntityId
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Quest.{Info, QuestLog, UncountedSteps}
 
   @offer_ms 5 * 60 * 1000
 
@@ -177,7 +177,7 @@ defmodule BezgelorWorld.Group.QuestShare do
 
   defp shareable?(quest_id) do
     case Info.get(quest_id) do
-      {:ok, info} -> Info.field(info, :questShareEnum) != 0
+      {:ok, info} -> Info.field(info, :questShareEnum) != 0 and UncountedSteps.offered?(info)
       _ -> false
     end
   end
