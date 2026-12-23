@@ -1344,7 +1344,7 @@ defmodule BezgelorDb.Accounts do
   end
 
   # The player acts on their own account: the audit row names the account as actor and target.
-  # No address: the audit table's ip_address column is inet and its schema field a string.
+  # No address: none is recorded for any audit entry (GitHub #2316).
   defp discord_audit(account, action, details) do
     BezgelorDb.Authorization.log_action(account, action, "account", account.id, details)
   end
