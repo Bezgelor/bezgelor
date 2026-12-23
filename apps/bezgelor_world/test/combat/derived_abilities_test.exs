@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   @moduledoc """
   The abilities a rule gives the group bosses no source lists (`creature_abilities.json`, source `derived`,
   `tools/ground_truth/creature_abilities.py`), and those of Warlord Vogor and Darkwitch Hevika. The tool holds back what
-  takes too much of a player's health by its own port of the damage formula; here the server's own modules check it:
+  takes too much of a player's health by its own port of the damage formula; here the server's own modules check it,
+  the ticks of a lasting row counted from the aura it puts on the player (`Spell.Caster`, `Spell.Auras`):
   for every boss, level and class in quest gear no hit takes more than 40 % of the health and no whole cast more than
   80 %. In a real zone a boss of each kind hits the player in front of it, who survives, and nobody far away.
   """
@@ -13,7 +14,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.EncounterSim.Kit
-  alias BezgelorWorld.Spell.{CastMethod, DamageCalculator, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, CastMethod, Caster, DamageCalculator, PlayerProperties}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat, Instance}
 
@@ -49,8 +50,8 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     low..max(low, high)
   end
 
-  # The rows of a cast that hit others, as `{ms after the first cast starts, row}`: each execution's, and those of
-  # the spells its Proxy rows cast.
+  # The rows of a cast that hit others, as `{ms after the first cast starts, row, how often it strikes}`: each
+  # execution's, and those of the spells its Proxy rows cast.
   defp rows(spell4_id, start \\ 0) do
     {:ok, spell} = Store.get(:spells, spell4_id)
     effects = Store.get_spell4_effects(spell4_id)
@@ -59,28 +60,77 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     for step <- CastMethod.schedule(spell, (spell.cast_time || 0) + delay).steps,
         effect <- effects,
         CastMethod.in_phase?(effect, step.phase),
-        row <- row(effect, start + step.at),
+        row <- row(effect, spell, start + step.at),
         do: row
   end
 
-  defp row(%{effectType: @proxy} = effect, at) do
+  defp row(%{effectType: @proxy} = effect, _spell, at) do
+    # Neither is among these spells: a Proxy that repeats, or one that names a Spell4Base.
+    assert (Map.get(effect, :tickTime) || 0) == 0 and Map.get(effect, :dataBits08) != 1
+
     case Store.get(:spells, Map.get(effect, :dataBits00) || 0) do
-      {:ok, child} -> rows(child.id, at + (Map.get(effect, :tickTime) || 0))
+      {:ok, child} -> rows(child.id, at)
       _ -> []
     end
   end
 
-  defp row(effect, at) do
+  defp row(effect, spell, at) do
     if effect.effectType in @damages and
          Bitwise.band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0,
-       do: [{at, effect}],
+       do: [{at, effect, ticks(effect, spell)}],
        else: []
   end
 
-  defp ticks(effect) do
-    tick = Map.get(effect, :tickTime) || 0
-    lasts = Map.get(effect, :durationTime) || 0
-    if tick > 0 and lasts > 0, do: div(lasts, tick), else: 1
+  # How often a damage row strikes the unit it lands on: once, or at every tick of the aura the server puts on it.
+  defp ticks(effect, spell) do
+    unit = %{
+      position: {0.0, 0.0, 0.0},
+      rotation: {0.0, 0.0, 0.0},
+      hit_radius: 1.0,
+      level: 50,
+      health: 1_000_000,
+      max_health: 1_000_000,
+      shield: 0,
+      max_shield: 0,
+      properties: %{},
+      alive?: true
+    }
+
+    # The faction pair of `Spell.PrimaryTargetReachTest`: at war.
+    caster =
+      Map.merge(unit, %{
+        guid: 0x4000_0001,
+        type: :creature,
+        entity_type: 0,
+        creature_id: 73_465,
+        faction: 1442
+      })
+
+    victim = Map.merge(unit, %{guid: 0x2000_0001, type: :player, entity_type: 20, faction: 166})
+    target = %{unit: victim, flags: 0x7, effects: []}
+    world = %{effect_id: fn -> 1 end, random: fn low, _high -> low end}
+
+    {_targets, actions, _proxies} =
+      effect
+      |> Caster.bound_periodic_damage(spell)
+      |> Caster.run_effect(spell, caster, {[target], [], []}, world)
+
+    case for({:apply_aura, _guid, aura} <- actions, do: aura) do
+      [] ->
+        1
+
+      [aura] ->
+        {auras, _events} = Auras.add(Auras.new(), aura, 0)
+
+        # Past its end no more come due.
+        {_auras, struck} =
+          Enum.reduce(0..(aura.duration + 1_000)//50, {auras, 0}, fn now, {auras, struck} ->
+            {auras, due} = Auras.advance_ticks(auras, now)
+            {auras, struck + length(due)}
+          end)
+
+        struck
+    end
   end
 
   defp boss(creature_id, level) do
@@ -127,9 +177,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   # `{the most that lands at one moment, the whole cast}` as shares of the victim's health.
   defp shares(boss, victim, rows) do
     hits =
-      for {at, effect} <- rows do
+      for {at, effect, ticks} <- rows do
         {:hit, hit} = DamageCalculator.calculate(boss, victim, effect, random: &worst_roll/2)
-        {at, hit.adjusted_damage / victim.max_health, ticks(effect)}
+        {at, hit.adjusted_damage / victim.max_health, ticks}
       end
 
     moments = Enum.group_by(hits, &elem(&1, 0), &elem(&1, 1))
@@ -171,6 +221,25 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     assert too_much == []
     # Every ability deals damage: a list of spells that do nothing would pass the limits.
     for {spell, rows} <- rows, do: assert(rows != [], "spell #{spell} has no damage row")
+  end
+
+  test "a row that lasts its spell counts with every tick: Plasma Slam is held back" do
+    # The Calcified Augmented Gronyx's Plasma Slam (70632) casts 70633: a tick every 0.5 s, no durationTime, flag 0x2,
+    # in a spell of 5 s. The tenth part of it passes the limits, the whole takes more than a player has.
+    assert [{_at, _row, 10}] = rows(70_632)
+
+    # Shock Ring: 11.5 s, a tick every 0.5 s. The bleed of Double Strike has a time of its own, 6 s, a tick every 2 s.
+    assert [{_, _, 23}] = rows(65_456)
+    assert [{_, _, 3}] = rows(43_759)
+
+    level = Enum.max(levels(62_113))
+    boss = boss(62_113, level)
+
+    worst =
+      @classes |> Enum.map(&elem(shares(boss, victim(&1, level), rows(70_632)), 1)) |> Enum.max()
+
+    assert worst > 1.0
+    refute 70_632 in CreatureAbilities.spell_ids(62_113)
   end
 
   describe "in a real zone" do
@@ -266,6 +335,38 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
         assert unquote(spell) in CreatureAbilities.spell_ids(unquote(creature))
         stand_in(ctx, unquote(creature), unquote(spell))
       end
+    end
+
+    # Public event 532 (Hidden Protostar Warehouse) places six Darkspur Enforcers that attack at once: two each for a
+    # group of three. The rule gives them Double Strike as well, and the two would take a player down in about 15 s.
+    test "a player with two Darkspur Enforcers on them stands in all they do for 16 s and lives",
+         ctx do
+      enforcer = 61_751
+      assert CreatureAbilities.spell_ids(enforcer) == [34_131]
+      level = Enum.max(levels(enforcer))
+      gear = Kit.gear(3, level, :quest)
+
+      near =
+        enter_player(ctx.zone, 1, position: @pos, class: 3, level: level, equipped: gear)
+
+      full = player(ctx.zone, near).health
+
+      for yaw <- [0.0, :math.pi()] do
+        boss =
+          spawn_creature(ctx.world_id, ahead(@pos, yaw, 3.0),
+            creature_id: enforcer,
+            health: 1_000_000,
+            level: level
+          )
+
+        view(boss, zone_state(ctx.zone).player_info[near].connection)
+        Instance.creature_enter_combat(ctx.zone, boss, near)
+      end
+
+      collect(16_000, 1)
+      left = player(ctx.zone, near).health
+      assert left < full, "nobody hit the player"
+      assert left > 0
     end
   end
 end

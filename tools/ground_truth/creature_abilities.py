@@ -60,6 +60,9 @@ SPAWNS = ('creature_spawns.json', 'creature_spawns_jabbithole.json', 'designed_s
 MOST_PER_HIT = 0.40
 MOST_PER_CAST = 0.80
 MOST_CONTROL_MS = 3000
+# Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
+LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
+                           'lasts 15 s in place of 29 s'}}
 
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '
@@ -201,7 +204,9 @@ def safe(model, cid, picked, row):
     for i in picked:
         casts = [dict(model.cast(cid, level, i), level=level) for level in levels]
         hit, whole = max(casts, key=lambda c: c['hit']), max(casts, key=lambda c: c['all'])
-        if model.unwarned(i):
+        if i in LEFT_OUT.get(cid, {}):
+            out[i] = LEFT_OUT[cid][i]
+        elif model.unwarned(i):
             out[i] = 'a hit gives no warning'
         elif hit['hit'] > MOST_PER_HIT:
             out[i] = 'one hit takes %d %% of the health at level %d' % (math.ceil(100 * hit['hit']), hit['level'])

@@ -18,6 +18,8 @@ TRANSFERENCE, CC_STATE_SET, DAMAGE, DISTANCE_DAMAGE, PROXY, DISTRIBUTED, NPC_DEL
 DAMAGES = (TRANSFERENCE, DAMAGE, DISTANCE_DAMAGE, DISTRIBUTED)
 HITS_OTHERS = 0x6           # targetFlags: the primary target and the units in a telegraph
 ALL_PHASES = 0xFFFFFFFF
+UNTIL_REMOVED = 0x2         # Spell4Effects flags
+ENDLESS = 0xFFFFFFFF        # Spell4 spellDuration
 CHANNELED, CHANNELED_FIELD, MULTIPHASE = 1, 3, 8
 MIN_WARNING_MS = 250        # CreatureAbilityRotation @min_warning_ms
 PARAMETERLESS_FACTOR = 1.5  # DamageCalculator @parameterless_factor
@@ -31,10 +33,10 @@ SCHOOLS = {1: (26, 104), 2: (27, 105), 3: (28, 106)}
 # CCState: the ones that take the player's control away (Stun, Sleep, Polymorph, Fear, Hold, Knockdown, Disable, Subdue)
 HARD_CC = {0: 'stun', 1: 'sleep', 5: 'polymorph', 6: 'fear', 7: 'hold', 8: 'knockdown', 12: 'disable', 24: 'subdue'}
 
-SPELL_COLUMNS = {'id', 'description', 'base_spell_id', 'tier_index', 'cast_time', 'channel_initial_delay',
+SPELL_COLUMNS = {'id', 'description', 'base_spell_id', 'tier_index', 'cast_time', 'duration', 'channel_initial_delay',
                  'channel_max_time', 'channel_pulse_time'}
 EFFECT_COLUMNS = {'ID', 'spellId', 'effectType', 'targetFlags', 'damageType', 'delayTime', 'tickTime', 'durationTime',
-                  'phaseFlags', 'dataBits00', 'dataBits01', 'dataBits02', 'dataBits03', 'dataBits04', 'dataBits08',
+                  'flags', 'phaseFlags', 'dataBits00', 'dataBits01', 'dataBits02', 'dataBits03', 'dataBits04', 'dataBits08',
                   *('parameter%s0%d' % (k, i) for k in ('Type', 'Value') for i in range(4))}
 CREATURE_COLUMNS = {'ID', 'description', 'creature2ModelInfoId', 'unitRaceId', 'itemIdDisplayItemRight', 'minLevel',
                     'maxLevel', 'creature2ArcheTypeId', 'creature2DifficultyId', 'creature2TierId'}
@@ -315,6 +317,15 @@ class Model:
         return any(since is not None and since <= MIN_WARNING_MS and (e.get('targetFlags') or 0) & HITS_OTHERS
                    and e['effectType'] != NPC_DELAY for _, e, since in self.executions(sid))
 
+    def ticks(self, effect):
+        """How often a damage row strikes the unit it lands on (Spell.Caster `bound_periodic_damage/2`, Spell.Auras): one with a tick
+        and no time of its own that holds until removed lasts as long as its spell, and goes with the unit."""
+        tick, lasts = effect.get('tickTime') or 0, effect.get('durationTime') or 0
+        if tick and not lasts and effect['effectType'] in (DAMAGE, TRANSFERENCE) and (effect.get('flags') or 0) & UNTIL_REMOVED:
+            whole = (self.spells.get(effect.get('spellId')) or {}).get('duration') or 0
+            lasts = whole if whole < ENDLESS else 0
+        return lasts // tick if tick and lasts else 1
+
     def cast(self, cid, level, sid):
         """What a whole cast does to a player who stands in all of it: `hit` the most that lands at one moment and `all`
         the sum, as shares of their health (the class that loses the most), and `cc` the ms of the longest state that takes their control away."""
@@ -324,8 +335,7 @@ class Model:
             if not (e.get('targetFlags') or 0) & HITS_OTHERS:
                 continue
             if e['effectType'] in DAMAGES:
-                tick, lasts = e.get('tickTime') or 0, e.get('durationTime') or 0
-                ticks = lasts // tick if tick and lasts else 1
+                ticks = self.ticks(e)
                 for n, player in enumerate(players):
                     share = self.hit(cid, level, e, player)
                     moments[n][at] = moments[n].get(at, 0.0) + share
