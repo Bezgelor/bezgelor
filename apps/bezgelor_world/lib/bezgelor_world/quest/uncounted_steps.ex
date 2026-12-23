@@ -17,12 +17,23 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
   soon as one of them does its step: a designed place or unit, a `Quest.ContentSteps` entry, a script that owns the
   step (`objectives:`, `BezgelorWorld.Script`). A script that credits a step of this kind must own it.
 
-  Not asked here: whether the step's units stand anywhere. `Quest.UnservedDailies` lists the rotating dailies whose
-  units or receivers do not. Designed (docs/design/designed-values.md, Quests).
+  ## Worlds that hold only what we placed
+
+  In Arcterra (world 3335) nothing is captured and no script puts a quest's units there, so our own data says all of
+  what stands: `DesignedSpawns` and the units its public events spawn. A quest that takes the player there is not handed
+  out either while a required step names units and too few of them stand, or while nobody who takes the quest stands
+  (`unplaced/1`). "The Secret of Shiverskull Tower" (10433, 10440) is one: the console 72286 and its receivers stand
+  nowhere. Such a quest comes back by itself, too, once its units have a place.
+
+  Not asked for any other world: elsewhere a script, a spell or an instance's document may bring the units, and a missing
+  unit is a fault to repair. `Quest.UnservedDailies` lists the rotating dailies whose units or receivers do not stand.
+  Designed (docs/design/designed-values.md, Quests).
   """
 
+  alias BezgelorData.{Paths, Store}
   alias BezgelorWorld.Challenge.QuestCredit
-  alias BezgelorWorld.{Escorts, Script, Tutorial}
+  alias BezgelorWorld.{DesignedSpawns, Escorts, Script, Tutorial}
+  alias BezgelorWorld.PublicEvent.Definitions
 
   alias BezgelorWorld.Quest.{
     Abilities,
@@ -30,14 +41,15 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
     Info,
     ObjectiveRules,
     PrimalLifeEnergy,
+    Relations,
     ZoneAbilities
   }
 
   alias BezgelorWorld.Scripts.OpeningDoors
 
-  @doc "Can the quest be handed out: does something count each step it requires?"
+  @doc "Can the quest be handed out: can each step it requires be done, as far as this module asks?"
   @spec offered?(Info.t()) :: boolean()
-  def offered?(%Info{} = info), do: uncounted(info) == []
+  def offered?(%Info{} = info), do: uncounted(info) == [] and unplaced(info) == []
 
   @doc "`offered?/1` by quest id; a quest the game does not know is not this module's to refuse."
   @spec offerable?(non_neg_integer()) :: boolean()
@@ -91,5 +103,102 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
       Escorts.on_arrival?(id) or
       Tutorial.unit_objective?(id) or
       OpeningDoors.scripted_objective?(id)
+  end
+
+  # Arcterra. The Halon Ring (1068) is as empty, but no player can get there.
+  @placed_worlds [3335]
+
+  @doc """
+  What a quest of a world that holds only what we placed is waiting for: its required steps whose units do not stand
+  there, and `:receiver` when nobody who takes it does. Empty for a quest of any other world.
+  """
+  @spec unplaced(Info.t()) :: [map() | :receiver]
+  def unplaced(%Info{objectives: objectives} = info) do
+    receiver_world = world_of(Info.field(info, :WorldLocation2IdReceiver))
+    worlds = [receiver_world | Enum.map(objectives, &step_world/1)]
+
+    case Enum.find(@placed_worlds, &(&1 in worlds)) do
+      nil ->
+        []
+
+      world ->
+        standing = standing(world)
+
+        steps =
+          for o <- objectives,
+              not Info.optional?(o),
+              not Info.undriven?(o),
+              step_world(o) in [nil, world],
+              # A step that something else does wants no unit ("Complete the challenge Diabolic Drift Dash", 21134).
+              not counted?(o),
+              not enough_stand?(o, units(o), standing),
+              do: o
+
+        if receiver_world == world and not taken_back?(info, standing),
+          do: steps ++ [:receiver],
+          else: steps
+    end
+  end
+
+  # A checklist step ("Access the Holo-Scroll Terminals", 4 of them) counts each unit once.
+  defp enough_stand?(_objective, [], _standing), do: true
+
+  defp enough_stand?(objective, units, standing) do
+    count = units |> Enum.map(&Map.get(standing, &1, 0)) |> Enum.sum()
+    needed = if Info.checklist?(objective), do: objective.count, else: 1
+    count >= needed
+  end
+
+  defp taken_back?(info, standing) do
+    Info.auto_complete?(info) or Info.communicator_received?(info) or Info.call_turn_in?(info) or
+      Enum.any?(Relations.receivers(info.id), &is_map_key(standing, &1))
+  end
+
+  # How many of each creature stand in the world: the placed ones, and the ones its public events spawn.
+  defp standing(world) do
+    placed = for spawn <- DesignedSpawns.for_world(world), do: spawn.creature_id
+
+    from_events =
+      for definition <- Definitions.for_world(world),
+          specs <- [
+            definition.spawns
+            | Map.values(definition.objective_spawns) ++ Map.values(definition.phase_spawns)
+          ],
+          spec <- specs,
+          creature <- List.duplicate(spec.creature_id, spec.count),
+          do: creature
+
+    Enum.frequencies(placed ++ from_events)
+  end
+
+  # QuestObjectiveTypes whose `data` is a creature (KillCreature, TalkTo, ActivateEntity, SucceedCSI), and those whose
+  # `data` is a TargetGroup (KillTargetGroups, ActivateTargetGroupChecklist, KillTargetGroup, TalkToTargetGroup). Those
+  # and VirtualCollect (32) may name a TargetGroup beside it. No other type wants a unit.
+  @of_creature [2, 3, 5, 12]
+  @of_group [8, 14, 16, 18]
+  @virtual_collect 32
+
+  defp units(%{type: type, data: data} = objective)
+       when type in @of_creature or type in @of_group or type == @virtual_collect do
+    named =
+      cond do
+        type in @of_group -> Paths.target_group_creatures(data)
+        type in @of_creature and data not in [0, nil] -> [data]
+        true -> []
+      end
+
+    Enum.uniq(named ++ Paths.target_group_creatures(Map.get(objective, :target_group, 0)))
+  end
+
+  defp units(_objective), do: []
+
+  defp step_world(%{locations: [location | _]}), do: world_of(location)
+  defp step_world(_objective), do: nil
+
+  defp world_of(location) do
+    case Store.get_world_location(location) do
+      {:ok, %{worldId: world}} -> world
+      _ -> nil
+    end
   end
 end

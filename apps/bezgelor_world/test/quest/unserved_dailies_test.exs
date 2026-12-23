@@ -101,9 +101,11 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
           do: assert(Communicator.call_zone(call) == nil, "call #{call.id} for quest #{id}")
     end
 
+    # Refused by `Quest.UncountedSteps`: too few of its Holo-Scroll Terminals stand in Arcterra.
     test "7632 for Clues in the Ice: the answer is refused, and the player is told in chat and by /c why" do
       {quest, before} = {10_029, 10_425}
-      assert [%{id: 7632}] = Communicator.delivering(quest)
+      assert [%{id: 7632} = call] = Communicator.delivering(quest)
+      assert Communicator.call_zone(call) == nil
 
       info = %{
         # (far above any database character's id: the call saves the quest's state under it)
@@ -123,8 +125,8 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       snap = WhyFixtures.snap(%{level: 50, log: info.quests})
       assert {:ok, [%{text: "it is not offered yet" <> _}]} = Why.Quest.blockers(quest, snap)
 
-      assert Why.QuestRefusal.text(:accept, :quest_not_served, quest, snap) ==
-               "This quest cannot be completed on this server yet, so it is not offered."
+      assert Why.QuestRefusal.text(:accept, :step_not_counted, quest, snap) ==
+               "This quest is not offered yet: one of its steps cannot be done on this server."
     end
   end
 

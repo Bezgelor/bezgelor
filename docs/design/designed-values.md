@@ -6220,10 +6220,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   with the reason. Of the quests a player can reach, these are withheld beside the ones of `Quest.UnservedDailies`:
   Order of Snowflakes (8607), the Weekly PVP Gladiator's Mark Bonus (10512) and World Story: OMNICore-1 and Vault of the
   Archon (10576 to 10579). The rule holds for more that nobody gets to today for another reason: Rebooting OMNICore-1
-  (10574, 10575), Code of the Convoy (7809), A Scroll Too Far (10031, 10422), two quests of the Eldan gauntlets (9299,
-  9442), and Combat Training (9879) and nine gift tasks (9793, 9820 to 9827), which belong to a zone without a name,
-  map or location (WorldZone 12). Not asked: whether a step's units stand anywhere. Where: `Quest.UncountedSteps`,
-  `ObjectiveRules.names_nothing?/1`; `uncounted_steps_test.exs` holds the list and fails for a new one. Status: designed.
+  (10574, 10575), Code of the Convoy (7809), two quests of the Eldan gauntlets (9299, 9442), and Combat Training (9879)
+  and nine gift tasks (9793, 9820 to 9827), which belong to a zone without a name, map or location (WorldZone 12).
+  Whether a step's units stand is asked for Arcterra only (next entry). Where: `Quest.UncountedSteps`,
+  `ObjectiveRules.names_nothing?/1`; `uncounted_steps_test.exs` holds the list and fails for a new one. Status:
+  designed.
+- **A quest that takes the player to Arcterra is handed out only when what it needs stands there** (2026-12-22). In world
+  3335 nothing is captured and no script puts a quest's units there, so the placed spawns (`DesignedSpawns`) and the units
+  of its public events are all that stands. A quest with its marker or its receiver there is withheld while a required step
+  names units and none of them stands (for a checklist step: fewer than its count), or while nobody who takes the quest
+  stands and it is not handed in by communicator. A step that something else does (a challenge) wants no unit. There is no
+  list: a quest comes back by itself once its units are placed. Withheld on 2026-12-22: Clues in the Ice, A Scroll Too
+  Far, The Flow of Power, Priming the Pillar (10029, 10031, 10412, 10413; 10421 to 10424), the chain from The Secret of
+  Shiverskull Tower to The Vault of the Archon (10433 to 10439, 10440 to 10445), Expedition: Arcterra (10470) and
+  OPERATION: White Storm (10471). Handed out: An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, and as
+  zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
+  the one challenge that needs no unit, Diabolic Drift Dash (1134). A quest already in the log stays and can be abandoned.
+  Not asked for any other world: elsewhere scripts, spells and instances bring units too, and a missing one is a fault to
+  repair. Where: `Quest.UncountedSteps.unplaced/1`; `uncounted_steps_test.exs` holds the answer for each of the 61
+  quests. Status: designed.
 - **"Help Spiritmother Selene's Echo cleanse the Sanctuary of the Swordmaiden" is done by the Spiritual Revival**
   (2026-12-22), for every player in the dungeon when its last wave is down: "[Dungeon] Scour the Sanctuary" (9742,
   9743; steps 18653, 18655) and the daily "Dungeon: Prime Sanctuary of the Swordmaiden" (9849, 9850; 18829, 18841).
@@ -8071,7 +8086,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   - Forging Ahead (10425, 10431, Arcterra): the Osun Thought Forge 70834 on the map's own prop 6997731, which has the
     model of its display and stands on the step's marker (WorldLocation2 50194); the Caretaker 70779 at the quests' receiver
     location 50196. Status: derived. He would hand out the next quest, "Clues in the Ice" (10029, 10421), which is a dead
-    end, so a new one is refused (`Quest.UnservedDailies.stories/0`, `:quest_not_served`; who holds one keeps it). The
+    end, so a new one is refused (`Quest.UncountedSteps.unplaced/1`, `:step_not_counted`; who holds one keeps it). The
     client gives the places of its terminals: 70846 on the six Pell control panels in the Tower-Engineer's Grotto, whose
     model it shares (WorldLocation2 51250 to 51255, four are to be read), and the last one 73020 (51249). Open is how the
     unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422, refused

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   player can seal them: in the two minutes after their ward has been defended.
 
   Each is taken from its giver too, and two are played across a new login. The quest after Forging Ahead is not offered:
-  its terminals stand nowhere (`Quest.UnservedDailies.stories/0`).
+  its terminals stand nowhere (`Quest.UncountedSteps.unplaced/1`).
   """
   use BezgelorWorld.ScriptCase, async: false
 

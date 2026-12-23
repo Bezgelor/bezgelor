@@ -128,7 +128,7 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       # Undiscovered Panel 58487, which stands nowhere
       9299,
       9442,
-      # A Scroll Too Far (Arcterra): "Equip the ... disguise"; Forging Ahead before it cannot be finished
+      # A Scroll Too Far (Arcterra): "Equip the ... disguise"
       10_031,
       10_422,
       # Weekly PVP Gladiator's Mark Bonus
@@ -218,12 +218,175 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
         assert Semantics.route(o, ctx) in [nil, false], "quest #{quest.id}, step #{o.id}"
       end
     end
+  end
 
-    # The Arcterra chain is offered or not by a decision of its own: this rule does not touch it.
-    test "Forging Ahead and the quests after it are not withheld here" do
-      for quest_id <- [10_425, 10_431, 10_433, 10_440],
-          do: assert(UncountedSteps.uncounted(info(quest_id)) == [], "quest #{quest_id}")
+  # Arcterra holds only what we placed, so there the rule also asks whether a step's units and the receiver stand.
+  # Every quest that takes a player there, by what the accept says to one who has done the quests before it.
+  @arcterra %{
+    handed_out: [
+      # An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead
+      10_024,
+      10_025,
+      10_419,
+      10_420,
+      10_425,
+      10_431,
+      # [WEEKLY] Tundra Tyrants: the Iceblood Coven's event brings Darkwitch Kulgha; handed in by communicator
+      10_059,
+      10_060,
+      # [DAILY] A Frozen Frontier: a place
+      10_061,
+      10_062,
+      # [DAILY] Spirited Snowdrift Sprint, A Chilling Challenge: the challenge Diabolic Drift Dash needs no unit
+      10_446,
+      10_449,
+      10_450,
+      10_451
+    ],
+    step_not_counted: [
+      # Clues in the Ice, A Scroll Too Far, The Flow of Power, Priming the Pillar
+      10_029,
+      10_031,
+      10_412,
+      10_413,
+      10_421,
+      10_422,
+      10_423,
+      10_424,
+      # The Secret of Shiverskull Tower to The Vault of the Archon
+      10_433,
+      10_434,
+      10_435,
+      10_436,
+      10_437,
+      10_438,
+      10_439,
+      10_440,
+      10_441,
+      10_442,
+      10_443,
+      10_444,
+      10_445,
+      # Expedition: Arcterra, OPERATION: White Storm
+      10_470,
+      10_471
+    ],
+    # [DAILY] The Survivalist's Handbook
+    work_order_unknown: [10_081, 10_082],
+    daily_not_served: [
+      10_046,
+      10_047,
+      10_048,
+      10_049,
+      10_050,
+      10_051,
+      10_052,
+      10_053,
+      10_055,
+      10_056,
+      10_057,
+      10_058,
+      10_063,
+      10_064,
+      10_079,
+      10_080,
+      10_092,
+      10_093,
+      10_452,
+      10_453,
+      10_454,
+      10_456
+    ]
+  }
+
+  describe "Arcterra" do
+    test "each quest that takes a player there is handed out or refused as listed" do
+      listed = @arcterra |> Map.values() |> List.flatten()
+      assert Enum.sort(listed) == Enum.sort(to_arcterra())
+
+      for {answer, ids} <- @arcterra, id <- ids do
+        got =
+          case accept(id) do
+            {:ok, _, _} -> :handed_out
+            {:error, reason} -> reason
+          end
+
+        assert got == answer, "quest #{id}: #{got}"
+      end
     end
+
+    test "what is missing is named: the step's units, or who takes the quest" do
+      # "Access the HOLOCUBE: Shiverskull Tower" (72286), and Dorian Walker
+      assert [%{id: 21_118}, :receiver] = UncountedSteps.unplaced(info(10_433))
+      # Four terminals 70846, and the last one 73020
+      assert [%{id: 19_123}, %{id: 21_168}] = UncountedSteps.unplaced(info(10_029))
+      assert [:receiver] = UncountedSteps.unplaced(info(10_434))
+      # Forging Ahead: the Thought Forge and the Caretaker stand
+      assert UncountedSteps.unplaced(info(10_425)) == []
+      assert UncountedSteps.unplaced(info(10_431)) == []
+    end
+
+    test "the giver in Thayd does not list a dead end, and the refusal says why" do
+      # Professor Rhoda Wellspring, Chancellor Juro Takigurian (Illium)
+      for {quest, giver} <- [{10_433, 61_412}, {10_440, 61_415}] do
+        assert giver in Relations.givers(quest)
+        # (a call's quest: the client offers it once it is Mentioned, state 5)
+        refute {:new, quest} in ClientActivation.dialog(giver, %{quest => {5, []}})
+
+        snap = BezgelorWorld.WhyFixtures.snap(%{level: 50})
+        assert {:ok, reasons} = Quest.blockers(quest, snap)
+        assert Enum.any?(reasons, &(&1.text =~ "not offered yet"))
+      end
+    end
+
+    test "who holds one keeps it and can give it up" do
+      for quest <- @arcterra.step_not_counted do
+        steps = info(quest).objectives
+        log = held(quest, List.duplicate(0, length(steps)))
+        assert %{active: [%{quest_id: ^quest}]} = QuestLog.init_packet(log)
+        assert {:error, :already_in_progress} = QuestLog.accept(log, quest, ctx(quest))
+        assert {:ok, log, _} = QuestLog.abandon(log, quest)
+        assert QuestLog.quest_state(log, quest) == nil
+      end
+    end
+
+    test "no other world is asked" do
+      # Just Between Us (Western Grimvault): its Terminal 2112 stood nowhere either, and that is a fault to repair.
+      for quest <- [7687, 9200, 10_472], do: assert(UncountedSteps.unplaced(info(quest)) == [])
+
+      for quest <- Store.list(:quests),
+          quest.id not in to_arcterra(),
+          {:ok, info} <- [Info.get(quest.id)] do
+        assert UncountedSteps.unplaced(info) == [], "quest #{quest.id}"
+      end
+    end
+  end
+
+  # The accept as a player of the quest's side meets it, the quests before it done.
+  defp accept(quest_id) do
+    info = info(quest_id)
+
+    {race, faction} =
+      if Info.field(info, :questPlayerFactionEnum) == 1, do: {5, 166}, else: {1, 167}
+
+    done =
+      for p <- info.prerequisite_quests,
+          do: %{id: p, state: 3, flags: 0, objectives: [], reset: nil}
+
+    ctx = Map.merge(ctx(quest_id), %{race: race, faction: faction})
+    QuestLog.accept(QuestLog.new(done), quest_id, ctx)
+  end
+
+  # A step's marker or the receiver's place is in world 3335.
+  defp to_arcterra do
+    for quest <- Store.list(:quests),
+        {:ok, info} <- [Info.get(quest.id)],
+        places = [
+          Info.field(info, :WorldLocation2IdReceiver)
+          | Enum.flat_map(info.objectives, & &1.locations)
+        ],
+        Enum.any?(places, &match?({:ok, %{worldId: 3335}}, Store.get_world_location(&1))),
+        do: quest.id
   end
 
   # How the client offers the quest to a player, or nil: a giver that stands somewhere, a call, an item, or, for a task
