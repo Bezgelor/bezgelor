@@ -12796,8 +12796,11 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   client sends (0 = all); dropping on the same item merges up to the stack
   limit; dropping on a different item is refused (in the same tab or a move,
   a drop on another item swaps).** Where: `Guild.Bank`. Status: designed.
-- **Moving inside the bank needs the deposit bit or a withdraw limit and does
-  not count against the daily limit.** Where: `Guild.Bank`. Status: designed.
+- **Moving inside a tab needs its deposit bit or a withdraw limit and counts
+  nothing. Moving to another tab needs the withdraw limit of the one and the
+  deposit bit of the other, and is one of the day's withdrawals of the tab the
+  item leaves; a swap between two tabs needs both rights in both and is one
+  withdrawal in each.** Where: `Guild.Bank`. Status: designed.
 - **Every deposit and withdrawal of an item or credits is logged (the log
   the bank window shows); moves are not; each log keeps the latest 200
   lines.** The cap is `BezgelorDb.Guilds` `@log_cap`. Status: designed, to tune.
