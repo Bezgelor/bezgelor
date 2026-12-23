@@ -170,10 +170,11 @@ defmodule BezgelorWorld.Account.Unlocks do
   The dyes a dye crate can hold, `%{entry_id => item_id}`: the tradeable dye item of each learnable dye that the
   client has both as a bound item and as a tradeable one, unless the store sells one of the two (an AccountItem
   row). That leaves out the store's and the events' dyes. Derived; the dyes the archived pages of the Expedition
-  Supplies record are all in it (designed-values.md, "Loot bags").
+  Supplies record are all in it (designed-values.md, "Loot bags"). With a crate's Item2 quality, only the dyes
+  that crate can hold: those of a lower quality.
   """
-  @spec crate_dyes() :: %{integer() => pos_integer()}
-  def crate_dyes do
+  @spec crate_dyes(pos_integer() | :all) :: %{integer() => pos_integer()}
+  def crate_dyes(crate_quality \\ :all) do
     learnable = MapSet.new(learnable_entry_ids())
     sold = for a <- Store.list(:account_items), a.item2Id != 0, into: MapSet.new(), do: a.item2Id
 
@@ -188,8 +189,14 @@ defmodule BezgelorWorld.Account.Unlocks do
         Enum.any?(dyes, fn {_, bind} -> (bind &&& @bind_on_pickup) != 0 end),
         not Enum.any?(dyes, fn {id, _} -> MapSet.member?(sold, id) end),
         {item_id, 0} <- [Enum.find(dyes, &match?({_, 0}, &1))],
+        crate_quality == :all or below_quality?(item_id, crate_quality),
         into: %{},
         do: {entry, item_id}
+  end
+
+  defp below_quality?(item_id, quality) do
+    {:ok, item} = Store.get(:items, item_id)
+    item.quality_id < quality
   end
 
   @doc """

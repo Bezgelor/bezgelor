@@ -375,8 +375,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
   # A dye crate: the dye goes to the bags as an item, so an opened crate always leaves something, also when the
   # account knows the dye. With no dye to give, the crate is refused and stays.
-  defp bag_yield(%{dye: :item} = bag, _cid, rand) do
-    case Unlocks.crate_dyes() do
+  defp bag_yield(%{dye: {:item, quality}} = bag, _cid, rand) do
+    case Unlocks.crate_dyes(quality) do
       dyes when map_size(dyes) == 0 ->
         {:error, :not_openable}
 

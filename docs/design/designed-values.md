@@ -14185,9 +14185,21 @@ Nexus Survival Kit, had been salvaged into materials).
   those the client has twice, as a bound and as a tradeable item, less the ones
   an AccountItem row (the store) sells: 159 of the 251 learnable dyes, with all
   135 recorded ones. With full bags the crate is refused and kept. Where:
-  `Crafting.LootBags.dye_bag/1`, `Account.Unlocks.crate_dyes/0`,
+  `Crafting.LootBags.dye_bag/1`, `Account.Unlocks.crate_dyes/1`,
   `Crafting.Salvage`. Status: the item and the list derived; that the crates
   without a tooltip work the same way is derived from their type.
+- **A dye crate holds the dyes of a lower quality than its own.** GitHub #2989.
+  Every crate rolled over the same dyes, the Trunk of Tarnished Tints (250
+  Renown) as well as the Pouch of Pristine Pigments (250,000). The archived
+  pages of the Expedition Supplies record dyes of quality 2 (average) in the
+  box of quality 3, of 2 and 3 in the box of quality 4, and of 2 to 4 in the
+  box of quality 5. The dye crates have the qualities 3 to 6, so the Trunk
+  holds average dyes, the Case of Coordinated Colors also good ones, the Duffel
+  Bag also excellent ones and the Pouch also superb ones. The texts of the dye
+  bags of quality 3 agree ("Contains a rather common dye.", "Contains a random
+  Common Dye!"). How often each quality comes stays the weighting below. Where:
+  `Account.Unlocks.crate_dyes/1`. Status: derived; no source records the dye
+  crates' own contents.
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
   account knows.** The owner's call (2026-12-09): a dye box rolls like creature
   loot, not "a dye you lack". A crate whose tooltip names its dyes ("one random

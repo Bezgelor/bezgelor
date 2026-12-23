@@ -855,7 +855,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     test "a dye crate that names its dyes gives one of them", %{c: c, cid: cid} do
       assert %{dye: {:named, ramps}} = LootBags.dye_bag(84_620)
       assert length(ramps) == 4 and 372 in ramps and 370 in ramps and 369 in ramps
-      assert %{dye: :item} = LootBags.dye_bag(83_632)
+      assert %{dye: {:item, 3}} = LootBags.dye_bag(83_632)
       # a sack with a hat and a dye is not a dye box; a loot bag of gear is not either
       assert LootBags.dye_bag(91_341) == nil
       assert LootBags.dye_bag(80_875) == nil
@@ -916,6 +916,54 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
         {:ok, _} =
           cid |> Inventory.load() |> Inventory.remove_count(dye, 1, :admin) |> Inventory.commit()
+      end
+    end
+
+    # #2989: a cheap Trunk of Tarnished Tints gave the same dyes as a Pouch of Pristine Pigments. The Expedition
+    # Supplies of quality 3, 4 and 5 are recorded with dyes of quality 2, 2 to 3 and 2 to 4: a box holds the dyes
+    # below its own quality. The texts of the dye bags of quality 3 agree ("a rather common dye", "a random Common
+    # Dye!").
+    test "a dye crate holds the dyes of a lower quality than its own", %{c: c, cid: cid} do
+      quality = &row(&1).quality_id
+
+      for {box, best} <- [{55_396, 2}, {55_397, 3}, {55_398, 4}] do
+        dyes =
+          for {id, _} <- BezgelorData.Store.decor_chest(box).contents,
+              row(id).type_id == 332,
+              do: quality.(id)
+
+        assert quality.(box) == best + 1
+
+        assert dyes |> Enum.uniq() |> Enum.sort() == Enum.to_list(2..best),
+               "recorded dyes of box #{box}"
+      end
+
+      # Trunk of Tarnished Tints, Common Dye Bag, Madame Fay's and the Lopp Dye Bag; Case of Coordinated Colors;
+      # Duffel Bag of Distinguished Dyes; Pouch of Pristine Pigments
+      for {crates, best} <- [
+            {[37_107, 73_722, 83_632, 84_627, 85_264], 2},
+            {[37_106, 73_721], 3},
+            {[37_097, 73_719, 73_720], 4},
+            {[37_108, 73_717, 73_718], 5}
+          ],
+          crate <- crates do
+        assert %{dye: {:item, crate_quality}} = LootBags.dye_bag(crate)
+        dyes = crate_quality |> Unlocks.crate_dyes() |> Map.values()
+
+        assert dyes |> Enum.map(quality) |> Enum.uniq() |> Enum.sort() == Enum.to_list(2..best),
+               "crate #{crate}"
+
+        for roll <- [0.0, 0.25, 0.5, 0.75, 0.999] do
+          give(cid, crate)
+          assert {:ok, _, [{dye, 1}]} = Salvage.salvage(c, guid(cid, crate), rand: fn -> roll end)
+          assert dye in dyes, "crate #{crate} gave dye #{dye}"
+
+          {:ok, _} =
+            cid
+            |> Inventory.load()
+            |> Inventory.remove_count(dye, 1, :admin)
+            |> Inventory.commit()
+        end
       end
     end
 
