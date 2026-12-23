@@ -5,7 +5,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   takes too much of a player's health by its own port of the damage formula; here the server's own modules check it,
   the ticks of a lasting row counted from the aura it puts on the player (`Spell.Caster`, `Spell.Auras`):
   for every boss, level and class in quest gear no hit takes more than 40 % of the health and no whole cast more than
-  80 %. In a real zone a boss of each kind hits the player in front of it, who survives, and nobody far away.
+  80 %, and one of more than 40 % leaves a player a second to step out of its telegraph. What the tool says a spell takes
+  (`held_back`) is what the server deals, magic damage included. In a real zone a boss of each kind hits the player in
+  front of it, who survives, and nobody far away.
   """
   use BezgelorDb.DataCase
 
@@ -32,6 +34,12 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   @most_per_cast 0.80 * 1.02
   # Rounding: the server rounds every hit to a whole number.
   @rounding 0.005
+  # A whole cast over 40 % leaves this long from its first telegraph to its first hit: 1 s, and 0.2 s to see it.
+  @most_unhurried 0.40
+  @least_time_ms 1_200
+
+  @tool Path.expand("../../../../tools/ground_truth/creature_damage.py", __DIR__)
+  @data Path.expand("../../../bezgelor_data/priv/data/creature_abilities.json", __DIR__)
 
   @pos {1000.0, 10.0, 1000.0}
 
@@ -79,6 +87,27 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
          Bitwise.band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0,
        do: [{at, effect, ticks(effect, spell)}],
        else: []
+  end
+
+  # When a cast's telegraphs appear, those of the spells its Proxy rows cast included.
+  defp drawn(spell4_id, start \\ 0) do
+    {:ok, spell} = Store.get(:spells, spell4_id)
+    effects = Store.get_spell4_effects(spell4_id)
+    delay = effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min(fn -> 0 end)
+
+    own =
+      for row <- Store.get_spell4_telegraphs(spell4_id),
+          do: start + (Map.get(row, :telegraphTimeStartMs) || 0)
+
+    proxied =
+      for step <- CastMethod.schedule(spell, (spell.cast_time || 0) + delay).steps,
+          %{effectType: @proxy, dataBits00: id} = effect <- effects,
+          CastMethod.in_phase?(effect, step.phase),
+          match?({:ok, _}, Store.get(:spells, id)),
+          at <- drawn(id, start + step.at),
+          do: at
+
+    own ++ proxied
   end
 
   # How often a damage row strikes the unit it lands on: once, or at every tick of the aura the server puts on it.
@@ -174,11 +203,15 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   defp worst_roll(95, high), do: high - 1
   defp worst_roll(_low, high), do: high
 
+  # The value itself, as the tool counts it, and every chance missed.
+  defp plain_roll(95, _high), do: 100
+  defp plain_roll(_low, high), do: high
+
   # `{the most that lands at one moment, the whole cast}` as shares of the victim's health.
-  defp shares(boss, victim, rows) do
+  defp shares(boss, victim, rows, roll \\ &worst_roll/2) do
     hits =
       for {at, effect, ticks} <- rows do
-        {:hit, hit} = DamageCalculator.calculate(boss, victim, effect, random: &worst_roll/2)
+        {:hit, hit} = DamageCalculator.calculate(boss, victim, effect, random: roll)
         {at, hit.adjusted_damage / victim.max_health, ticks}
       end
 
@@ -221,6 +254,93 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     assert too_much == []
     # Every ability deals damage: a list of spells that do nothing would pass the limits.
     for {spell, rows} <- rows, do: assert(rows != [], "spell #{spell} has no damage row")
+  end
+
+  test "a cast that takes more than 40 % leaves a player a second to get out of its telegraph" do
+    hurried =
+      for {id, {:derived, spells}} <- CreatureAbilities.index(),
+          spell <- spells,
+          rows = rows(spell),
+          [_ | _] = drawn <- [drawn(spell)],
+          left = (rows |> Enum.map(&elem(&1, 0)) |> Enum.min()) - Enum.min(drawn),
+          left < @least_time_ms,
+          level <- levels(id),
+          boss = boss(id, level),
+          class <- @classes,
+          {_hit, whole} = shares(boss, victim(class, level), rows, &plain_roll/2),
+          whole > @most_unhurried + @rounding,
+          uniq: true,
+          do: {id, spell, left}
+
+    assert hurried == []
+  end
+
+  test "the tool reads the resists and mitigation offsets the server reads" do
+    [table] = Regex.run(~r/^SCHOOLS = \{(.+)\}$/m, File.read!(@tool), capture: :all_but_first)
+
+    schools =
+      for [_, type, resist, offset] <- Regex.scan(~r/(\d+): \((\d+), (\d+)\)/, table),
+          do: {String.to_integer(type), String.to_integer(resist), String.to_integer(offset)}
+
+    assert Enum.map(schools, &elem(&1, 0)) == [1, 2, 3]
+
+    against = fn type, properties ->
+      DamageCalculator.mitigation(%{level: 50, properties: properties}, type)
+    end
+
+    for {type, resist, offset} <- schools do
+      assert against.(type, %{}) == 0.0
+      assert_in_delta against.(type, %{offset => 0.1}), 0.1, 1.0e-6
+      assert against.(type, %{resist => 1_000.0}) > 0.0
+      # Each is the school's own: the other two do not count it.
+      for {other, _, _} <- schools, other != type do
+        assert against.(other, %{offset => 0.1, resist => 1_000.0}) == 0.0
+      end
+    end
+  end
+
+  test "what the tool says a held back spell takes is what the server deals" do
+    held = @data |> File.read!() |> Jason.decode!() |> Map.fetch!("held_back")
+
+    said =
+      for {creature, spells} <- held,
+          {spell, reason} <- spells,
+          [_, kind, percent, level] <- [
+            Regex.run(
+              ~r/^(one hit|a whole cast) takes (\d+) % of the health at level (\d+)/,
+              reason
+            )
+          ],
+          do:
+            {String.to_integer(creature), String.to_integer(spell), kind,
+             String.to_integer(percent), String.to_integer(level)}
+
+    plain = &plain_roll/2
+
+    apart =
+      for {id, spell, kind, percent, level} <- said,
+          rows = rows(spell),
+          # Every strike is rounded to a whole number, three times on its way.
+          strikes = Enum.sum(for {_at, _row, ticks} <- rows, do: ticks),
+          boss = boss(id, level),
+          victims = for(class <- @classes, do: victim(class, level)),
+          {hit, whole} =
+            victims
+            |> Enum.map(&shares(boss, &1, rows, plain))
+            |> Enum.unzip()
+            |> then(fn {hits, wholes} -> {Enum.max(hits), Enum.max(wholes)} end),
+          server = 100 * if(kind == "one hit", do: hit, else: whole),
+          least = victims |> Enum.map(& &1.max_health) |> Enum.min(),
+          abs(server - percent) > 1 + 300 * strikes / least,
+          do: {id, spell, kind, percent, Float.round(server, 1)}
+
+    assert apart == []
+
+    # All three schools are among them.
+    types =
+      for {_, spell, _, _, _} <- said, {_, row, _} <- rows(spell), uniq: true, do: Map.get(row, :damageType)
+
+    assert Enum.all?([1, 2, 3], &(&1 in types))
   end
 
   test "a row that lasts its spell counts with every tick: Plasma Slam is held back" do
@@ -319,11 +439,11 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
       assert player(ctx.zone, far).health == player(ctx.zone, far).max_health
     end
 
-    # A swordsman, a mammodin, an Eldan protector, a stemdragon, a spider's web, a pumera; and Hevika.
+    # A swordsman, a mammodin, a Triton guard (magic damage), a stemdragon, a spider's web, a pumera; and Hevika.
     for {creature, name, spells} <- [
           {17_908, "Crimson Trabant", [49_792, 51_383]},
-          {58_278, "Ultraform Charger", [55_151, 55_154]},
-          {57_165, "SCS-72 Commander", [46_006]},
+          {58_278, "Ultraform Charger", [55_154]},
+          {58_258, "Ultraform Triton", [71_966]},
           {58_259, "Ultraform Lasher", [57_624]},
           {62_106, "Skittering Slayer", [52_756]},
           {61_503, "Whitepaw Predator", [33_810, 33_969]},

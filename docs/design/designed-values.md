@@ -2879,22 +2879,24 @@ Within each area the most gameplay-relevant entries come first.
   the rule was tuned on the same creatures, so that flatters it.
   Ours are the limits. A spell is held back when one hit takes more than **40 %** of the health of a player of the
   creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a whole
-  cast, all of it stood in, more than **80 %**; when it gives no warning (the entry above); and, longest first, while a
+  cast, all of it stood in, more than **80 %**; when a whole cast takes more than **40 %** and its first hit comes less
+  than **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
+  swing does); when it gives no warning (the entry above); and, longest first, while a
   boss's abilities together take a player's control away for more than **3 s**, as its abilities come up every 10 s
   (Stun Spore, 4.5 s with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the
   player (Plasma Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable
   or subdue. A snare (Overgrowth, 10 s), a disorient (Trick Spell, 5 s) and a disarm do not count: the player still
   moves and acts, and the limit for a whole cast already takes a player who never gets out.
-  The limits are for one cast. Two different abilities can start 5 s apart, and for eleven bosses the two together take
+  The limits are for one cast. Two different abilities can start 5 s apart, and for eight bosses the two together take
   more than 100 % from a player who stands in both (124 % for the six Ultraform Smasher kinds: 58253, 58277, 63213,
   63728, 63729, 63730). One spell is left out by hand (`LEFT_OUT`): Double Strike (49350) of the Darkspur Enforcers
   (61751), as public event 532 sends six at once. Two of them on one player who stands still take that player down in
-  about 35 s with swings alone, 29 s with Hack and Slash, 15 s with Double Strike as well. The Derelict Dreadnoughts
-  (62070) keep Extermination: where two stand together their swings alone take about 11 s, with it about 9 s.
-  That leaves 86 bosses with abilities and holds back 81 spells of 58 bosses, each named with its reason under
-  `held_back` in `creature_abilities.json`; ten of the 96 keep only their swing.
+  about 35 s with swings alone, 29 s with Hack and Slash, 15 s with Double Strike as well.
+  That leaves 75 bosses with abilities and holds back 105 spells of 66 bosses, each named with its reason under
+  `held_back` in `creature_abilities.json`; 21 of the 96 keep only their swing.
   Bosses with a recorded list are not measured against these limits. Where: `tools/ground_truth/creature_abilities.py`
-  (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_CONTROL_MS`, `LEFT_OUT`), `creature_damage.py`. Status: derived (the
+  (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_UNHURRIED`, `LEAST_TIME_MS`, `MOST_CONTROL_MS`,
+  `LEFT_OUT`), `creature_damage.py`. Status: derived (the
   lists), ours (the limits); not seen in a recording.
 
 - **Darkwitch Hevika casts Firestorm.** No source lists her (Creature2 22355, an Osun female with a staff, caster role),

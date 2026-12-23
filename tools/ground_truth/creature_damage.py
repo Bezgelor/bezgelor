@@ -5,7 +5,9 @@ Ports, each named where it is used: BezgelorWorld.CreatureProperties, Spell.Dama
 `mitigation/2`), Spell.CastMethod (`schedule/2`), ItemProperties and EncounterSim.Kit (the player's quest gear).
 apps/bezgelor_world/test/combat/derived_abilities_test.exs works the same numbers out with the server's own modules.
 
-Not counted: variance (95 to 102 %), deflects, crits, glances and the player's shield.
+Not counted: variance (95 to 102 %), deflects, crits, glances and the player's shield; and what no creature that
+creature_abilities.py asks about has: armor pierce, strikethrough and Vigor (their properties are 0), and parameters
+that are shares of a shield or of missing health.
 """
 import json
 import math
@@ -28,8 +30,9 @@ HEALTH_PER_STAMINA = 14     # CreatureProperties
 HEALTH, ASSAULT, SUPPORT, STAMINA, ARMOR = 7, 35, 36, 40, 42
 STATS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 11: 40}  # SpellEffectParameterType -> property
 STAT_PARAMETERS = (1, 2, 3, 4, 5, 11, 12, 13)
-# damageType -> its resist property and its mitigation offset property
-SCHOOLS = {1: (26, 104), 2: (27, 105), 3: (28, 106)}
+# damageType -> its resist property and its mitigation offset property (UnitProperty2 DamageMitigationPctOffsetPhysical,
+# ...Tech and ...Magic; DamageCalculator @damage_mitigation_*)
+SCHOOLS = {1: (26, 144), 2: (27, 145), 3: (28, 146)}
 # CCState: the ones that take the player's control away (Stun, Sleep, Polymorph, Fear, Hold, Knockdown, Disable, Subdue)
 HARD_CC = {0: 'stun', 1: 'sleep', 5: 'polymorph', 6: 'fear', 7: 'hold', 8: 'knockdown', 12: 'disable', 24: 'subdue'}
 
@@ -184,7 +187,8 @@ class Model:
         if stat > cap:
             excess = (stat - cap) / cap if cap else 0.0
             stat = ((1.0 - math.exp(-excess)) * f['datafloat02'] + 1.0) * cap
-        dealt = max(0.0, self.creature_property(cid, level, (effect.get('damageType') or 0) + 140))
+        least = 0.0 if effect['effectType'] in (DAMAGE, TRANSFERENCE) else 1.0
+        dealt = max(least, self.creature_property(cid, level, (effect.get('damageType') or 0) + 140))
         return dealt * (stat + typed) / f['datafloat03']
 
     def auto_attack(self, cid, level, player):
@@ -303,9 +307,13 @@ class Model:
                 if phase >= 0 and flags != ALL_PHASES and not flags >> phase & 1:
                     continue
                 if e['effectType'] == PROXY:
-                    child = self.proxied(e)
-                    if child and child not in (*seen, sid):
-                        out += self.executions(child, start + at + (e.get('tickTime') or 0), warned, (*seen, sid))
+                    casts = [(at, self.proxied(e))]
+                    if self.lasts(e):
+                        # One that repeats casts dataBits00 at once and dataBits01 at every tick (Spell.AuraEffects).
+                        casts += [(at + (k + 1) * e['tickTime'], e.get('dataBits01')) for k in range(self.ticks(e))]
+                    for then, child in casts:
+                        if child in self.spells and child not in (*seen, sid):
+                            out += self.executions(child, start + then, warned, (*seen, sid))
                 else:
                     out.append((start + at, e, None if warned is None else start + at - warned))
         return out
@@ -317,14 +325,26 @@ class Model:
         return any(since is not None and since <= MIN_WARNING_MS and (e.get('targetFlags') or 0) & HITS_OTHERS
                    and e['effectType'] != NPC_DELAY for _, e, since in self.executions(sid))
 
+    def warning(self, sid):
+        """The ms from a spell's first telegraph to its first damage, or None without a telegraph."""
+        return min((since for _, e, since in self.executions(sid) if since is not None and e['effectType'] in DAMAGES
+                    and (e.get('targetFlags') or 0) & HITS_OTHERS), default=None)
+
+    def lasts(self, effect):
+        """The ms a row with a tick holds on the unit it lands on, 0 when it strikes once (Spell.AuraEffects `bounded/2`):
+        one with no time of its own that holds until removed lasts as long as its spell. A spell without an end counts
+        as one strike (Spell.Caster `bound_periodic_damage/2`)."""
+        if not effect.get('tickTime') or effect['effectType'] not in (DAMAGE, TRANSFERENCE, PROXY):
+            return 0
+        lasts = effect.get('durationTime') or 0
+        if not lasts and (effect.get('flags') or 0) & UNTIL_REMOVED:
+            lasts = (self.spells.get(effect.get('spellId')) or {}).get('duration') or 0
+        return lasts if lasts < ENDLESS else 0
+
     def ticks(self, effect):
-        """How often a damage row strikes the unit it lands on (Spell.Caster `bound_periodic_damage/2`, Spell.Auras): one with a tick
-        and no time of its own that holds until removed lasts as long as its spell, and goes with the unit."""
-        tick, lasts = effect.get('tickTime') or 0, effect.get('durationTime') or 0
-        if tick and not lasts and effect['effectType'] in (DAMAGE, TRANSFERENCE) and (effect.get('flags') or 0) & UNTIL_REMOVED:
-            whole = (self.spells.get(effect.get('spellId')) or {}).get('duration') or 0
-            lasts = whole if whole < ENDLESS else 0
-        return lasts // tick if tick and lasts else 1
+        """How often a row strikes the unit it lands on (Spell.Auras: every tick, and it goes with the unit)."""
+        lasts = self.lasts(effect)
+        return lasts // effect['tickTime'] if lasts else 1
 
     def cast(self, cid, level, sid):
         """What a whole cast does to a player who stands in all of it: `hit` the most that lands at one moment and `all`

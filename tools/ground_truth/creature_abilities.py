@@ -22,7 +22,8 @@ creatures with a known list share kits when they share a body. So it gets the ki
 creatures of the same body (model), race, held weapon and role (archetype) cast. Tested on the group bosses with a
 recorded list, three of four spells the rule picks are right. Held back, and listed with the reason in `held_back`: a
 spell of which one hit takes more than 40 % of the health of a player of the creature's level in quest gear, or a
-whole cast more than 80 % (`creature_damage.py`); a hit that gives no warning; and the longest hold of a boss whose
+whole cast more than 80 % (`creature_damage.py`); a whole cast of more than 40 % whose telegraph leaves less than 1 s
+to get out (0.2 s are for seeing it); a hit that gives no warning; and the longest hold of a boss whose
 abilities together take a player's control away for more than 3 s (its abilities come up every 10 s).
 
 Left out of both sources: Spell4 ids missing from the client's table, and creatures that are summoned pets (the
@@ -60,6 +61,10 @@ SPAWNS = ('creature_spawns.json', 'creature_spawns_jabbithole.json', 'designed_s
 MOST_PER_HIT = 0.40
 MOST_PER_CAST = 0.80
 MOST_CONTROL_MS = 3000
+# A cast that takes more than MOST_UNHURRIED has to leave a player LEAST_TIME_MS once they have seen its telegraph.
+MOST_UNHURRIED = 0.40
+LEAST_TIME_MS = 1000
+SEEN_AFTER_MS = 200
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
                            'lasts 15 s in place of 29 s'}}
@@ -212,12 +217,21 @@ def safe(model, cid, picked, row):
             out[i] = 'one hit takes %d %% of the health at level %d' % (math.ceil(100 * hit['hit']), hit['level'])
         elif whole['all'] > MOST_PER_CAST:
             out[i] = 'a whole cast takes %d %% of the health at level %d' % (math.ceil(100 * whole['all']), whole['level'])
+        elif whole['all'] > MOST_UNHURRIED and (left := time_left(model, i)) is not None and left < LEAST_TIME_MS:
+            out[i] = 'a whole cast takes %d %% of the health at level %d and leaves %.1f s to get out' % (
+                math.ceil(100 * whole['all']), whole['level'], max(left, 0) / 1000)
         else:
             keep[i] = casts[0]['cc']
     while sum(keep.values()) > MOST_CONTROL_MS:
         longest = max(keep, key=lambda i: (keep[i], i))
         out[longest] = 'takes control away for %.1f s, every 10 s' % (keep.pop(longest) / 1000)
     return sorted(keep), out
+
+
+def time_left(model, sid):
+    """The ms a player has to leave a spell's telegraph before the first hit, or None without a telegraph."""
+    warning = model.warning(sid)
+    return None if warning is None else warning - SEEN_AFTER_MS
 
 
 def castable(ids, spells, effects):
