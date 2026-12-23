@@ -144,6 +144,25 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     assert {guid(@b), %ServerQuestShared{sharer_unit_id: guid(@a), quest_id: 10_414}} in out
   end
 
+  # Issue 3001: "Torine Battlecall" is withdrawn, as no creature receives it (`Info.unreceived?/1`). Its row says it can
+  # be shared, and a shared quest needs no giver, so a player who still holds it could have passed it on.
+  test "the withdrawn Torine Battlecall (6558) is a 25, whatever its questShareEnum" do
+    quest = 6558
+    assert {:ok, %{questShareEnum: 1}} = Store.get_quest(quest)
+
+    for held <- [1, 2, 3] do
+      refute QuestShare.can_share?(
+               QuestLog.new([%{id: quest, state: held, flags: 0, reset: nil}]),
+               quest
+             )
+
+      state = zone([{@a, [{quest, held}], %{}}, {@b, [], %{}}])
+      {state, out} = QuestShare.share(state, guid(@a), quest, @now)
+      assert out == [{guid(@a), result(quest, 25, 0)}]
+      assert Map.get(state, :quest_shares, %{}) == %{}
+    end
+  end
+
   describe "answers" do
     setup %{quest: q} do
       {state, _} = QuestShare.share(zone([{@a, [{q, 1}], %{}}, {@b, [], %{}}]), guid(@a), q, @now)

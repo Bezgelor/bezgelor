@@ -447,6 +447,35 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert reason =~ "no place inside zone 1083"
   end
 
+  test "no giver is placed for a quest that no creature receives (Torine Battlecall 6558, report 3511)" do
+    # Torine Battlecall is handed in over the datachron (Quest2 flag 0x8), but no Creature2 row names it in
+    # questIdReceive, and the client takes the contact it offers to call from those rows: the quest could be taken from
+    # its placed giver 29929 and never handed in.
+    placed =
+      for e <- designed_entries(), e["role"] == "giver", do: {e["creature_id"], e["quest_id"]}
+
+    assert length(placed) > 100
+
+    assert Enum.filter(placed, fn {_creature, quest} -> Relations.receivers(quest) == [] end) ==
+             []
+
+    assert %{"role" => "giver", "reason" => reason} =
+             Enum.find(
+               designed_unplaced(),
+               &(&1["creature_id"] == 29_929 and &1["quest_id"] == 6558)
+             )
+
+    assert reason =~ "no Creature2 row receives the quest"
+    assert for(%{creature_id: 29_929} = spawn <- DesignedSpawns.for_world(22), do: spawn) == []
+
+    # The receiver of the quest it follows (6227) takes the spot the giver held.
+    assert %{"position" => [2202.065, -747.238, -2251.023]} =
+             Enum.find(
+               designed_entries(),
+               &(&1["creature_id"] == 27_455 and &1["quest_id"] == 6227)
+             )
+  end
+
   defp designed_unplaced do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
     path |> File.read!() |> Jason.decode!() |> Map.fetch!("unplaced")

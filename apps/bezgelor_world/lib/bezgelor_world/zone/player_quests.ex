@@ -202,6 +202,25 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The Achieved quests the client has no way to hand in (`Info.unreceived?/1`: over the datachron, with no
+  creature to call) are handed in by the server. Asked after every change of the log and on entering a
+  zone (`entered/1`), so a player who already has one Achieved is done with it at the next login.
+  """
+  @spec hand_in_unreceived(map()) :: {map(), outbound()}
+  def hand_in_unreceived(info) do
+    achieved = QuestLog.state(:achieved)
+
+    for {quest_id, %{state: ^achieved}} <- log(info).quests,
+        {:ok, quest_info} <- [Info.get(quest_id)],
+        Info.unreceived?(quest_info),
+        reduce: {info, []} do
+      {info, out} ->
+        {info, more} = finish(info, quest_id)
+        {info, out ++ more}
+    end
+  end
+
+  @doc """
   Carry out a change a tester command made to the log (`BezgelorWorld.Zone.QuestCommands`: the results of
   `QuestLog.force_accept/2`, `achieve/2`, `mark_completed/3` and `forget/2`) as every change is: the
   packets, the store, the experience and items, the objectives other quests take from it.
@@ -2029,7 +2048,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, out} = run(info, :entered, 0, {:ok, log(info), []})
     {info, imbued} = imbuements_changed(info)
     {info, counted} = collected_changed(info, order_items(info))
-    {info, out ++ imbued ++ counted}
+    {info, handed} = hand_in_unreceived(info)
+    {info, out ++ imbued ++ counted ++ handed}
   end
 
   # The items the player's accepted work orders ask for.

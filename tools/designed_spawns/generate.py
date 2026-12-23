@@ -20,7 +20,7 @@ where the quest says they are, from the client's own tables:
     objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
-    too, else the first objective's marker;
+    too, else the first objective's marker; none for a quest no Creature2 row receives;
   * a receiver captured or placed only out of view (more than 200 m, or in another world)
     of its quest's receiver location: a second spawn there (report 35's question);
   * a quest whose completion QuestDirection is one of its objectives' and has the receiver
@@ -2023,6 +2023,13 @@ def main():
             if qgiv and none_spawned(qgiv):
                 for cid in qgiv:
                     if cid in designed_ids:
+                        continue
+                    if not receivers.get(qid):
+                        # Nobody to hand it in to, in person or over the datachron: the client offers the call only for
+                        # a quest some Creature2 row receives (Quest:GetContactInfo, 0x140663eb0). Torine Battlecall
+                        # 6558 is the one such quest a rule below would offer; retail's players very likely never
+                        # had it.
+                        mark_unplaced(cid, 'giver', qid, 'no Creature2 row receives the quest, so nobody can take the hand-in')
                         continue
                     preq = quests.get(q.get('preq_quest0') or 0)
                     plocs = receiver_locations(preq) if preq else []

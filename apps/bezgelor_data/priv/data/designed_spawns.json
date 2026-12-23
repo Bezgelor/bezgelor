@@ -6094,7 +6094,7 @@
    "creature_id": 27455,
    "entity_type": 0,
    "position": [
-    2205.065,
+    2202.065,
     -747.238,
     -2251.023
    ],
@@ -6762,31 +6762,6 @@
    "quest_id": 6541,
    "role": "activate",
    "basis": "objective 10158 has no marker: QuestDirection 741 entry 1498, WorldLocation2 23050 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 29929,
-   "entity_type": 10,
-   "position": [
-    2202.065,
-    -747.238,
-    -2251.023
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25175,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 33,
-   "respawn_time_ms": 0,
-   "quest_id": 6558,
-   "role": "giver",
-   "basis": "quest 6558 giver at the receiver location of the quest it follows, 6227 (WorldLocation2 22084)",
    "provenance": "derived"
   },
   {
@@ -61650,7 +61625,7 @@
    "creature_id": 16742,
    "role": "giver",
    "quest_id": 4549,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
+   "reason": "no Creature2 row receives the quest, so nobody can take the hand-in"
   },
   {
    "creature_id": 16742,
@@ -61800,7 +61775,7 @@
    "creature_id": 16747,
    "role": "giver",
    "quest_id": 4550,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
+   "reason": "no Creature2 row receives the quest, so nobody can take the hand-in"
   },
   {
    "creature_id": 16747,
@@ -62365,6 +62340,12 @@
    "role": "giver",
    "quest_id": 6384,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
+  },
+  {
+   "creature_id": 29929,
+   "role": "giver",
+   "quest_id": 6558,
+   "reason": "no Creature2 row receives the quest, so nobody can take the hand-in"
   },
   {
    "creature_id": 31271,

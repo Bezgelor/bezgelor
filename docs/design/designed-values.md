@@ -5495,6 +5495,35 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `designed_calls.json`, `DesignedCalls.retired_quest_ids/0`, `PlayerQuests.interacted/4`), so no one is left
   with a quest they cannot finish. Where: `quest/designed_calls.ex`, `zone/player_quests.ex`. Status: reference
   (the quest off at launch); designed (the hand-in for those who hold it).
+- **Torine Battlecall (6558) is withdrawn, and who holds it can finish it** (2026-12-22, GitHub #2342, #3001). The
+  Exile quest of Wilderrun could be taken, but not finished as the client's data has it, for two reasons:
+  - *No hand-in.* The last step reads "Speak to Dorian via the datachron" (Quest2 flag 0x8), but no Creature2 row has
+    6558 in `questIdReceive`, and no CommunicatorMessages row delivers it. The client takes the contact of a datachron
+    hand-in from those rows (`Quest:GetContactInfo` 0x140663eb0, `CommunicatorLib.CallContact` 0x14043c700); the quest
+    tracker, the quest log and the alert show no button without one. Its receiver location (WorldLocation2 20961) is
+    where Dorian Walker 27455 stands at the Fallen Stone Ruins, and he offers nothing for it either.
+  - *Nothing to press.* The step's unit, the Torine Pumera Relic 29736 ("Q6173" in its description), is offered only
+    while the relic step of Pumera Tamers (6173, 6374) is open (prerequisite 10723).
+
+  **Not offered any more (our decision).** The quest lists Jabbithole's contributors left hold 83 of the 84 titled
+  Wilderrun quests, all but this one, so retail's players very likely never had it. Its giver 29929 stood only by the
+  rule for givers. A player who holds it cannot share it either (`Group.QuestShare`: a shared quest needs no giver).
+  The tool now lists the giver of a quest no creature receives as `unplaced` (`tools/designed_spawns/generate.py`); this
+  was the only one placed (4549 and 4550 were unplaced already). Nothing is lost behind it: no quest has it as a
+  prerequisite, it is in no episode, and no achievement's checklist names it (Quest Finder: Wilderrun lists 16 others).
+  Its own experience, money and reputation are no longer to be had.
+
+  **Who holds it finishes it.** Coming within 5 m of either relic does the step while it is open
+  (`ObjectiveRules.stand_in_step/1`, the rule of the Special Delivery supplies; the reach of the relic's own use). If
+  the relic step of Pumera Tamers is open too, that counts with it, as one use does. The server then hands in, once
+  Achieved, a quest with the flag that has a giver row and no receiver (`Info.unreceived?/1`,
+  `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds it
+  achieved is done with it at the next login. 6558 is the only such quest: the 209 others without a receiver have no
+  giver row either (some come from an item or a call; 6261 "Fueling Graylight's Defenses", given by communicator message
+  2883, would stick the same way). There is no choice of reward, and Dorian's closing words are not shown.
+
+  Status: reference (the missing receiver, the relic's gate), derived (that players were never offered it), designed
+  (the withdrawal, the walk to the relic, the server's hand-in); not checked in a client.
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
   it in** (every record of `designed_calls.json`; none since issue 986, which took out 8944's). The 22:31 client test of 2026-12-10 showed the
   Mention was never offered: the M.A.C. answered the click with interaction type 0x2A (Trainer, which the client

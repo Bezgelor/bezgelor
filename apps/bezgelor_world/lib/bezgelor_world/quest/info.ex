@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Quest.Info do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.DesignedCalls
+  alias BezgelorWorld.Quest.{DesignedCalls, Relations}
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   @type objective :: %{
@@ -461,6 +461,22 @@ defmodule BezgelorWorld.Quest.Info do
   3168), and only 4 of them also have flag 0x8.
   """
   def call_turn_in?(info), do: flag?(info, @flag_call_turn_in)
+
+  @doc """
+  A quest an NPC or object gives, handed in over the datachron (flag 0x8), that no creature receives.
+  The client's hand-in button (quest tracker, quest log, alert) needs a contact: `Quest:GetContactInfo`
+  (0x140663eb0) looks for one among the creatures with the quest in `questIdReceive` and returns nothing
+  for a quest without any, and all three then show no button. One quest is such: "Torine Battlecall"
+  (6558, #2342), "Speak to Dorian via the datachron", which no Dorian Walker receives. The server hands it
+  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`) for who still holds it: no giver of it is placed
+  any more (#3001).
+  """
+  @spec unreceived?(t()) :: boolean()
+  def unreceived?(%__MODULE__{id: id} = info) do
+    communicator_received?(info) and not call_turn_in?(info) and Relations.receivers(id) == [] and
+      Relations.givers(id) != []
+  end
+
   def cannot_abandon?(info), do: flag?(info, @flag_cannot_abandon)
   def cannot_abandon_when_achieved?(info), do: flag?(info, @flag_cannot_abandon_when_achieved)
   def contract?(info), do: flag?(info, @flag_contract)
