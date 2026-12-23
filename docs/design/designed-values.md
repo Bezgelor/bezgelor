@@ -3750,6 +3750,76 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Client row check (3044, Shade's Eve).** World 3044 (`Map\ShadesEveInstance`, flags 8, type 1) is named by 172 WorldLocation2 rows, 48 Spline2 rows, MatchingGameMap 98, MapZoneWorldJoin 227 and 228, public events 597, 627 and 630, and path episode 472. None of our data places a unit, a portal, a taxi or a matching entry in it, so a player has no path into 3044. A GM teleport to one of its locations enters it as an open world (no instance data). The level boost there (World flag 8, `level_scaling.ex`) follows the client's flag, the same flag that marks the mall. origin/main has no boost code at all, so the boost is new against main for that world. No change, by the owner's decision.
 - **Paths into 3094 while the mall is closed:** teleport_to (city teleporters, objective teleports, taxi, rapid transport, the instance portal, GM `/c tele`, matching enter and join-in-progress, `/c instance enter|join`) all pass `Instances.destination`, which refuses `:event_closed` before the same-instance branch; login into a saved position sends the player to their return location or the open-world entrance; the group finder excludes the mall (`group_finder: false`). Bind points: none in 3094. Party summon: none exists in our code.
 
+## The Assault on Kel Voreth (public event 203, #369)
+
+`Scripts.AssaultOnKelVoreth` and its `Event`, definition 203 in `public_event_definitions.json`. **The event is our own
+design.** No capture, recording or description of its course is known to us. The client's tables give the parts, listed
+first; everything after them is ours and gives way to any recording of the event.
+
+- **From the client (derived).** The 21 objectives with their texts, counts, places and target groups; the 45 minutes;
+  Toric Antevian's yes/no window (Spell4 42454) and his lines; the routes of Toric (Spline2 9055, 9128, 9135, 9232, 9279,
+  9280, 9281) and of the four Destroyers (9208, 9209, 9212, 9210); the carrier's aura (39465) and the four depositories;
+  the Destroyers' beam (35034); the achievement "Cool the Castle" for a success. From the capture of the zone: the
+  troops, the Chain Bases, Gorgesh, Rash 'Lola, the cages and the Warbot Parts, where they stand, and level 22.
+- **Order of the steps** (guess): Kennels (683 with 686, then 689), Parade Ground (708 with 704 to 707, then 723), Thrall
+  Pit (732 with 733, then 734), Warherald (738), and before each place its "Toric is moving" and "Meet Toric" step. The
+  client's display order of the places, one after the other.
+- **Who takes part** (designed): everyone in the Ruins of Kel Voreth (WorldZone 1546 with its staging ground), at any
+  level, sees the event and its counts. Only who does something for it takes part (`takes_part: "by_deed"`): hits a unit
+  that one of the steps asks for, whether that step is open, full or still to come, uses something that counts (a
+  depository, a cage), fetches a Warbot Part, or heals or shields somebody who takes part while a creature fights them.
+  Everyone who takes part has bronze, points or none (`thresholds` 0, 50, 100): points come only from a kill or a use
+  that counts, 10 each and to one player, so a healer has none, and achievement 3954 asks for bronze (its
+  `objectIdAlt` 1) and for the Dominion (its prerequisite 18): an Exile who takes part is paid, without the achievement. Who does none of it is not paid at the end: no experience, no money, no achievement, no medal in the
+  end window. Nor is who stands outside the ruins (zone 1546) at that moment, whatever they did before: who dies at the
+  Warherald and wakes at a Holo-Crypt outside is among them. A counted step counts for all;
+  a "Meet Toric" step needs one player within 12 m of its marker (the client gives the marker, not a distance the server
+  could read off it).
+- **Begin, end and pause** (designed): it begins on a yes in Toric's window. A yes while it runs changes nothing; he says
+  text 264779. Between two starts by players lie at least 30 minutes, won or lost (the time is lost
+  when the zone starts anew); a yes before that is answered with the time left. Five minutes after the last one who takes
+  part has left the ruins it ends without a result, and then it can begin again at once: a passer-by does not keep it
+  going, who began it does.
+- **Toric** (designed): a copy of him walks and the one in the staging ground stays for his quests. He walks at 5 m/s,
+  waits for nobody and cannot be fought or hurt. About 2,250 m, seven and a half minutes of a run. If he is gone, a watch every 5 s
+  sets him down at the last point he reached. After a success the copy stays 20 s, otherwise it leaves at once.
+- **His lines** (guess for the moment, the texts are the client's): at three points of his ways that the routes mark, and
+  as steps open and end, 6 s apart.
+- **Friends who turn** (designed): the Chain Bases (30803) for step 683, Gorgesh (30394) and Rash 'Lola (30433) for step
+  689 are of faction 1112 while their step runs and of their captured faction 219 before and after. The capture shows them
+  as friends to all, and the client's texts ask for their defeat. In their step they attack nobody who has not attacked
+  them. Once somebody fights Gorgesh or Lola, their area attacks hit everybody who stands in them, a passer-by as well.
+- **The Chain Base is a target** (derived from the client code, needs a client check): its row has flags bit 0 (0x4011),
+  with which the client's cast check refuses it ("Invalid Target", 0x1403b2240 through 0x1403b44b0), so nobody could have
+  hit one. It is sent without the bit (`BezgelorData.UnitFlags`), all day: outside its step it is a friend and cannot be
+  attacked. The other units of the event's kill steps have rows without the bit.
+- **The Warbot Parts**. Derived: a part in hand is the item "Warbot Part" (Item2 17390, stack of one), which the client's
+  four depots of this event name (PublicEventDepot 8 to 11). The carrier's aura 39465 holds only with it (prerequisite
+  13806), the client offers a depository only under the aura (13809) and a second part to nobody who has the item (11485).
+  Designed: a use of a part gives the item and the aura, only while a depository is open and with a free slot in the
+  bags; the part is back for that player after 60 s. A depository takes one, two each, and a part counts when it is
+  handed in: the event's script says who has one (`hands_in?/4`). The item goes with a fall, with
+  leaving the ruins or the game, and with the end, from everybody who was given one; bags that cannot be read count as
+  holding it. One left over from a server that went down is taken when its owner next changes zone in world 22.
+- **The Destroyers and the monument** (guess): each stands beside its depository when that has its parts. With step 723 all
+  four walk to the monument and fire at the captured statue (32252) four times, 2.5 s apart, and it falls; at the latest
+  120 s after the step opened, whatever became of them. The beam hurts nobody. The two fires (31406 at the captured
+  ground target, 32256 on the statue) are the client's units, their places are ours.
+- **The cages** (derived): the capture gives none of the 17 a number of its own, so they get 0 to 16
+  (`Quest.ChecklistIndex`). Which cage had which number is not known, and any distinct numbers behave the same.
+- **Argratha the Dark Witch (30434) and Warherald Mal'Aroth (30436)** (guess): they come at their objectives' markers when
+  their steps open, at level 22, the level of the captured troops. Their health is the client's own by the rule that
+  gives Gorgesh his captured 29,813: 34,961 and 63,420. Each fights with one spell of their own, Defilement (35902) and
+  Hammer Down (42209), and their weapon. Not used: Argratha's thrall spells (35928, 35943, 42088), one of which kills its
+  target, and Mal'Aroth's Unearthing Slam (42211) and Charging Hammer (42212). Whoever is gone while the step waits
+  comes again within 5 s.
+- **For how many players** (estimate, not measured): the packs are the captured ones. With 400 damage per second from each
+  player the Warherald takes about 80 s for two and 53 s for three. One player can do every step that asks for troops,
+  cages and parts, one pack at a time; Gorgesh with Rash 'Lola (49,600 health together) and the two bosses are meant for
+  two or three players of level 17 to 20.
+- **Not built**: the fight against the Destroyers and the Sentinels, "Sentinel Survival" and what the freed prisoners and
+  beasts do.
+
 ## The Winterfest Chain Store (the SuperMall's station, 1.2.7)
 
 - **The store's units** (2026-12-19). From the client: the trinkets (Creature2 68214, the Chain Store Tchotchke,

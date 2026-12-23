@@ -872,6 +872,8 @@
     "30414": {"abilities": [32867, 32868, 46670, 49792, 49879, 49928], "source": "jabbithole", "provenance": "reference"},
     "30416": {"abilities": [6916, 6917, 35400, 35417, 53868], "source": "jabbithole", "provenance": "reference"},
     "30417": {"abilities": [6916, 6917, 35400, 35417, 52760, 53868], "source": "jabbithole", "provenance": "reference"},
+    "30434": {"abilities": [35902], "source": "designed", "provenance": "guess", "basis": "Written by hand for the Assault on Kel Voreth (public event 203, GitHub #369; docs/design/designed-values.md): no capture has Argratha the Dark Witch. The client names Defilement (Spell4 35934) for her, a 5 s cast that puts its circle (Spell4 35902: 1 s, 2.5 m, under a player) on her enemies three times; this server casts the circle itself, one at a time. Her thrall spells (35928, 35943, 42088) need the thralls of a full boss fight and are left out"},
+    "30436": {"abilities": [42209], "source": "designed", "provenance": "guess", "basis": "Written by hand for the Assault on Kel Voreth (public event 203, GitHub #369; docs/design/designed-values.md): no capture has Mal'Aroth the Warherald. The client names Hammer Down (Spell4 42209, a 2 s telegraph before him that knocks down) for him. Unearthing Slam (42211, 1.6 times as hard) and Charging Hammer (42212) are left out"},
     "30437": {"abilities": [33247, 33248, 55318], "source": "jabbithole", "provenance": "reference"},
     "30446": {"abilities": [32726, 32727, 53505, 53506, 53508, 55297], "source": "jabbithole", "provenance": "reference"},
     "30447": {"abilities": [32726, 32727, 53505, 53506, 55297], "source": "jabbithole", "provenance": "reference"},

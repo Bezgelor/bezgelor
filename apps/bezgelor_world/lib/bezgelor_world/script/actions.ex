@@ -186,6 +186,8 @@ defmodule BezgelorWorld.Script.Actions do
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
+    * `{:take_item, player, item_id, count}` - up to `count` of the item leave the player's bags (an event's own item at
+      its end: `BezgelorWorld.Scripts.AssaultOnKelVoreth`)
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
     * `{:mail, player, opts}` - a system mail to the player's character, with the options of
       `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
@@ -224,7 +226,9 @@ defmodule BezgelorWorld.Script.Actions do
   ## Public events and phases
 
     * `{:public_event, :start, event_id}` (or `{:public_event, :start, event_id, :stays}`: it does not
-      end by itself when nobody is in it, so the script has to end it),
+      end by itself when nobody is in it, so the script has to end it; or `{:public_event, :start, event_id,
+      {:by, player}}`: the player began it, who counts as present in an event with `takes_part`),
+      `{:public_event, :took_part, event_id, player_guid}` (a deed for such an event: that player is paid at the end),
       `{:public_event, :advance, event_id, objective_id, amount}`,
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
@@ -330,7 +334,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
+            set_max_health set_damage_scale talking_head use_unit give_item take_item give_credits mail stand_state keep_stand_state award
             touch settle pose face turn)a
 
   @doc "Every action verb."

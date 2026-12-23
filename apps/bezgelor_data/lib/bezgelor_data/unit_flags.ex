@@ -42,10 +42,15 @@ defmodule BezgelorData.UnitFlags do
   # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
   # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
   # it is its own activation spell.
+  #
+  # Designed likewise (docs/design/designed-values.md, "The Assault on Kel Voreth"): the Chain Base (Creature2 30803) of
+  # "Destroy the Chain Bases" (public event objective 683) loses flags bit 0, as the mound does: its row flags are 0x4011,
+  # so the client refuses a cast on it whatever its faction. Its uiFlags (0x2F) have no 0x80: the mouse picks it.
   @designed %{
     25_165 => [0, 1, 0, 0x80],
     24_352 => [0, 1, 0, 0x80],
-    17_195 => [0, 0, 0, 0x80]
+    17_195 => [0, 0, 0, 0x80],
+    30_803 => [0, 1, 0, 0]
   }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."

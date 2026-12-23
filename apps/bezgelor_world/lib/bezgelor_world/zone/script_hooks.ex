@@ -830,6 +830,23 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  Does player `guid` hand something in with this use (`:activate` or `:interact`) of the depot `creature_id`, for the
+  running public event `event_id`? Its script says so where it knows who carries what (`hands_in?/4`: guid, creature id,
+  kind, ctx). For an event whose script has no such function each use counts.
+  """
+  def hands_in?(state, event_id, guid, kind, creature_id) do
+    s = scripts(state)
+
+    s
+    |> Scripts.keys(:public_event)
+    |> Enum.filter(fn {_, id, module} ->
+      id == event_id and Code.ensure_loaded?(module) and
+        function_exported?(module, :hands_in?, 4)
+    end)
+    |> Enum.all?(&Scripts.ask(s, &1, :hands_in?, [guid, creature_id, kind], state, false))
+  end
+
+  @doc """
   Whether a script-opened speed pad (Creature2 `creature_id`) may fire now: `pad_open?/2` of every running
   public event's script that exports it, with the script's state. With no such script running the pad is
   closed. `Zone.SpeedPads` asks this for the pads whose record says `script_opened`, so a pad whose station
@@ -2026,6 +2043,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         units(state, key, player),
         state,
         &effect.(&2, {:give_item, &1, item_id, count})
+      )
+
+  defp apply_action(state, key, {:take_item, player, item_id, count}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(&2, {:reward, &1, [{:take_item, item_id, count}]})
       )
 
   # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
