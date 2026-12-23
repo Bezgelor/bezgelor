@@ -106,6 +106,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {36_198, "Eldan Security Beam of Exo-Lab 71", 167},
         {33_874, "Eldan Security Beam of Celestion", 167},
         {31_507, "Snap Trap", 167},
+        {49_808, "Wilderrun Trap", 166},
         {39_679, "Strain Mine of the Boiling Cauldron", 166},
         {52_367, "Elderoot Tendril", 167},
         {39_598, "falling rock", 167},
@@ -146,6 +147,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
   # the unit's name, then the base's name.
   @named_by_base %{
+    49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"}
   }
@@ -227,6 +229,26 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5}}
     {state, players}
+  end
+
+  # The Wilderrun Trap (#1912) holds for 10 s and springs every 20 s.
+  test "a trap leaves the player it caught alone until they have left it, and catches others meanwhile" do
+    {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
+    away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
+    other = EntityId.player(93)
+
+    assert {caught, [{_, %{target_id: @player}}]} = Hazards.cast(trap, near, 0)
+    assert {caught, []} = Hazards.cast(caught, near, 20_000)
+    assert {caught, []} = Hazards.cast(caught, near, 900_000)
+
+    both = Map.put(near, other, near[@player])
+    assert {_, [{_, %{target_id: ^other}}]} = Hazards.cast(caught, both, 900_000)
+
+    # Left while it could not spring yet, and back.
+    {caught, [_]} = Hazards.cast(trap, near, 0)
+    {free, []} = Hazards.cast(caught, away, 12_000)
+    assert {_, []} = Hazards.cast(free, near, 19_000)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 20_000)
   end
 
   test "a scripted unit is left to its script" do
