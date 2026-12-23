@@ -22,7 +22,7 @@ creatures with a known list share kits when they share a body. So it gets the ki
 creatures of the same body (model), race, held weapon and role (archetype) cast. Tested on the group bosses with a
 recorded list, three of four spells the rule picks are right. Held back, and listed with the reason in `held_back`: a
 spell of which one hit takes more than 40 % of the health of a player of the creature's level in quest gear, or a
-whole cast more than 80 % (`creature_damage.py`); a whole cast of more than 40 % whose telegraph leaves less than 1 s
+whole cast more than 80 %, both at the place where they take the most (`creature_damage.py`); a whole cast of more than 40 % whose telegraph leaves less than 1 s
 to get out (0.2 s are for seeing it); a hit that gives no warning; and the longest hold of a boss whose
 abilities together take a player's control away for more than 3 s (its abilities come up every 10 s).
 

@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   takes too much of a player's health by its own port of the damage formula; here the server's own modules check it,
   the ticks of a lasting row counted from the aura it puts on the player (`Spell.Caster`, `Spell.Auras`):
   for every boss, level and class in quest gear no hit takes more than 40 % of the health and no whole cast more than
-  80 %, and one of more than 40 % leaves a player a second to step out of its telegraph. What the tool says a spell takes
+  80 %, and one of more than 40 % leaves a player a second to step out of its telegraph. A cast is counted at the place
+  where it takes the most (`Telegraph.inside?/3`): phases that hit different places do not add up. What the tool says a spell takes
   (`held_back`) is what the server deals, magic damage included. In a real zone a boss of each kind hits the player in
   front of it, who survives, and nobody far away.
   """
@@ -13,6 +14,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorCore.Telegraph
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.EncounterSim.Kit
@@ -23,7 +25,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     Caster,
     DamageCalculator,
     InterruptArmor,
-    PlayerProperties
+    PlayerProperties,
+    TelegraphRows,
+    Unit
   }
 
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -36,7 +40,15 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   # Spell4Effects types: Transference, Damage, DistanceDependentDamage, DistributedDamage; Proxy.
   @damages [0x05, 0x08, 0x0C, 0x21]
   @proxy 0x1A
+  @forced_move 0x03
+  @cc_state_set 0x04
+  # Spell4Effects targetFlags: the primary target; it or the units in a telegraph. TelegraphDamage targetTypeFlags: placed
+  # at the target.
+  @primary 0x2
   @hits_others 0x6
+  @at_target 0x2
+  # CCState: Knockback, Pushback, Pull, PositionSwitch.
+  @moved_by [16, 17, 18, 19]
 
   # The tool's limits; the highest roll of a hit is 102 % of its value.
   @most_per_hit 0.40 * 1.02
@@ -46,6 +58,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   # A whole cast over 40 % leaves this long from its first telegraph to its first hit: 1 s, and 0.2 s to see it.
   @most_unhurried 0.40
   @least_time_ms 1_200
+  # Hits closer together than this are one, and the metres between the places tried, as in the tool.
+  @one_blow_ms 100
+  @step 0.25
 
   @tool Path.expand("../../../../tools/ground_truth/creature_damage.py", __DIR__)
   @data Path.expand("../../../bezgelor_data/priv/data/creature_abilities.json", __DIR__)
@@ -67,9 +82,15 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     low..max(low, high)
   end
 
-  # The rows of a cast that hit others, as `{ms after the first cast starts, row, how often it strikes}`: each
-  # execution's, and those of the spells its Proxy rows cast.
-  defp rows(spell4_id, start \\ 0) do
+  # The rows of a cast that hit others, as `{ms after the first cast starts, row, how often it strikes, where}`: each
+  # execution's, and those of the spells its Proxy rows cast. `where`: `[{spell, phase}]`, whose telegraphs a player has
+  # to stand in to be hit, or `[]` when the row lands wherever they are. A proxied spell's own telegraphs are placed when it
+  # is cast, wherever the boss is by then: they count as everywhere.
+  defp rows(spell4_id),
+    do:
+      for({_, effect, _, _} = row <- all_rows(spell4_id), effect.effectType in @damages, do: row)
+
+  defp all_rows(spell4_id, start \\ 0, within \\ nil) do
     {:ok, spell} = Store.get(:spells, spell4_id)
     effects = Store.get_spell4_effects(spell4_id)
     delay = effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min(fn -> 0 end)
@@ -77,25 +98,134 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     for step <- CastMethod.schedule(spell, (spell.cast_time || 0) + delay).steps,
         effect <- effects,
         CastMethod.in_phase?(effect, step.phase),
-        row <- row(effect, spell, start + step.at),
+        where = within || where(spell4_id, step.phase, effect, effects),
+        row <- row(effect, spell, start + step.at, where),
         do: row
   end
 
-  defp row(%{effectType: @proxy} = effect, _spell, at) do
+  defp row(%{effectType: @proxy} = effect, _spell, at, where) do
     # Neither is among these spells: a Proxy that repeats, or one that names a Spell4Base.
     assert (Map.get(effect, :tickTime) || 0) == 0 and Map.get(effect, :dataBits08) != 1
 
     case Store.get(:spells, Map.get(effect, :dataBits00) || 0) do
-      {:ok, child} -> rows(child.id, at)
+      {:ok, child} -> all_rows(child.id, at, where)
       _ -> []
     end
   end
 
-  defp row(effect, spell, at) do
-    if effect.effectType in @damages and
-         Bitwise.band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0,
-       do: [{at, effect, ticks(effect, spell)}],
-       else: []
+  defp row(effect, spell, at, where) do
+    cond do
+      not hits_others?(effect) -> []
+      effect.effectType in @damages -> [{at, effect, ticks(effect, spell), where}]
+      true -> [{at, effect, 0, where}]
+    end
+  end
+
+  defp hits_others?(effect),
+    do: Bitwise.band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0
+
+  # `Caster.select_targets/5` for a creature: an execution without a telegraph hits its target anywhere, and so does a row
+  # for the target itself, unless every such row of the spell names the telegraph too. A Proxy at the boss itself needs
+  # nobody in a telegraph.
+  defp where(spell4_id, phase, effect, effects) do
+    flags = Map.get(effect, :targetFlags) || 0
+
+    follows? =
+      Enum.any?(
+        effects,
+        &(Bitwise.band(Map.get(&1, :targetFlags) || 0, @hits_others) == @primary)
+      )
+
+    cond do
+      not hits_others?(effect) -> []
+      Bitwise.band(flags, @primary) != 0 and follows? -> []
+      hit_areas(spell4_id, phase, 0.0) == [] -> []
+      true -> [{spell4_id, phase}]
+    end
+  end
+
+  # The hit areas of an execution round a boss at `{0, 0, 0}`, its target there too.
+  defp hit_areas(spell4_id, phase, hit_radius) do
+    {:ok, spell} = Store.get(:spells, spell4_id)
+    here = {0.0, 0.0, 0.0}
+
+    spell
+    |> Caster.telegraphs(%{position: here, rotation: here, hit_radius: hit_radius}, here)
+    |> Enum.filter(&CastMethod.in_phase?(&1.telegraph_damage, phase))
+    |> TelegraphRows.without_proxy_lanes(spell4_id, phase)
+    |> TelegraphRows.hit_areas(phase)
+  end
+
+  # For every place that differs, the damage rows that land on a player who stays there for the whole cast. All of them
+  # when the cast moves the player before its last hit, or has telegraphs both at the boss and at its target.
+  defp places(spell4_id, creature_id) do
+    radius = Unit.hit_radius(creature_id)
+
+    once({:places, spell4_id, radius}, fn ->
+      rows = rows(spell4_id)
+      wheres = rows |> Enum.flat_map(&elem(&1, 3)) |> Enum.uniq()
+      areas = Map.new(wheres, fn {id, phase} = where -> {where, hit_areas(id, phase, radius)} end)
+
+      if length(wheres) < 2 or moved?(spell4_id) or placed_apart?(areas) do
+        [rows]
+      else
+        for spot <- spots(areas, radius),
+            do: Enum.filter(rows, fn {_, _, _, where} -> where -- spot == [] end)
+      end
+    end)
+  end
+
+  defp moved?(spell4_id) do
+    last = spell4_id |> rows() |> Enum.map(&elem(&1, 0)) |> Enum.max()
+
+    Enum.any?(all_rows(spell4_id), fn {at, effect, _, _} ->
+      at < last and
+        (effect.effectType == @forced_move or
+           (effect.effectType == @cc_state_set and
+              (Map.get(effect, :dataBits00) || 0) in @moved_by))
+    end)
+  end
+
+  defp placed_apart?(areas) do
+    kinds =
+      for {_, telegraphs} <- areas,
+          t <- telegraphs,
+          uniq: true,
+          do: Bitwise.band(Map.get(t.telegraph_damage, :targetTypeFlags) || 0, @at_target)
+
+    length(kinds) > 1
+  end
+
+  # The sets of executions that reach a player at the same place.
+  defp spots(areas, radius) do
+    telegraphs = areas |> Map.values() |> List.flatten() |> Enum.uniq()
+
+    far =
+      for %{telegraph_damage: td, position: {x, _, z}} <- telegraphs do
+        # A box reaches as far as its corners.
+        Telegraph.reach(td) + (Map.get(td, :param00) || 0) + abs(x) + abs(z)
+      end
+
+    n = ceil((Enum.max(far) + radius) / @step)
+
+    hit =
+      for i <- -n..n, j <- -n..n, uniq: true do
+        # Half a step off the middle: no place lies on the edge of a shape with whole or quarter sizes.
+        at = {(i + 0.5) * @step, 0.0, (j + 0.5) * @step}
+        Enum.filter(telegraphs, &Telegraph.inside?(&1, at, 1.0))
+      end
+
+    for here <- hit, uniq: true do
+      for {where, telegraphs} <- areas, Enum.any?(telegraphs, &(&1 in here)), do: where
+    end
+  end
+
+  # What `fun` gives, worked out once in a test.
+  defp once(key, fun) do
+    case Process.get(key) do
+      nil -> tap(fun.(), &Process.put(key, &1))
+      value -> value
+    end
   end
 
   # When a cast's telegraphs appear, those of the spells its Proxy rows cast included.
@@ -216,18 +346,32 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   defp plain_roll(95, _high), do: 100
   defp plain_roll(_low, high), do: high
 
-  # `{the most that lands at one moment, the whole cast}` as shares of the victim's health.
-  defp shares(boss, victim, rows, roll \\ &worst_roll/2) do
+  # `{the most that lands at once, the whole cast}` as shares of the victim's health.
+  defp shares(boss, victim, rows, roll) do
     hits =
-      for {at, effect, ticks} <- rows do
+      for {at, effect, ticks, _where} <- rows do
         {:hit, hit} = DamageCalculator.calculate(boss, victim, effect, random: roll)
         {at, hit.adjusted_damage / victim.max_health, ticks}
       end
 
-    moments = Enum.group_by(hits, &elem(&1, 0), &elem(&1, 1))
+    blows =
+      for {from, _, _} <- hits,
+          do:
+            Enum.sum(for {at, share, _} <- hits, at in from..(from + @one_blow_ms - 1), do: share)
 
-    {moments |> Map.values() |> Enum.map(&Enum.sum/1) |> Enum.max(fn -> 0.0 end),
-     Enum.sum(for {_at, share, ticks} <- hits, do: share * ticks)}
+    {Enum.max(blows, fn -> 0.0 end), Enum.sum(for {_at, share, ticks} <- hits, do: share * ticks)}
+  end
+
+  # The same where the cast takes the most.
+  defp most(boss, victim, places, roll) do
+    {hits, wholes} = places |> Enum.map(&shares(boss, victim, &1, roll)) |> Enum.unzip()
+    {Enum.max(hits), Enum.max(wholes)}
+  end
+
+  # The same, the places worked out only for a cast that is `over?` a limit with all its hits together.
+  defp at_worst(boss, victim, spell, roll, over?) do
+    all = shares(boss, victim, once({:rows, spell}, fn -> rows(spell) end), roll)
+    if over?.(all), do: most(boss, victim, places(spell, boss.creature_id), roll), else: all
   end
 
   test "every ability on the lists is one the server casts: none is held back for want of a warning" do
@@ -243,7 +387,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   end
 
   test "no hit takes more than 40 % of the health of a player of the boss's level, no whole cast more than 80 %" do
-    rows = for {_id, spells} <- bosses(), spell <- spells, into: %{}, do: {spell, rows(spell)}
+    over? = fn {hit, whole} ->
+      hit > @most_per_hit + @rounding or whole > @most_per_cast + @rounding
+    end
 
     victims =
       for level <- Enum.uniq(Enum.flat_map(bosses(), fn {id, _} -> Enum.to_list(levels(id)) end)),
@@ -256,16 +402,20 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           boss = boss(id, level),
           spell <- spells,
           {class, victim} <- victims[level],
-          {hit, whole} = shares(boss, victim, rows[spell]),
-          hit > @most_per_hit + @rounding or whole > @most_per_cast + @rounding,
+          {hit, whole} = at_worst(boss, victim, spell, &worst_roll/2, over?),
+          over?.({hit, whole}),
           do: {id, spell, level, class, Float.round(hit, 3), Float.round(whole, 3)}
 
     assert too_much == []
     # Every ability deals damage: a list of spells that do nothing would pass the limits.
-    for {spell, rows} <- rows, do: assert(rows != [], "spell #{spell} has no damage row")
+    for {_id, spells} <- bosses(), spell <- spells, uniq: true do
+      assert rows(spell) != [], "spell #{spell} has no damage row"
+    end
   end
 
   test "a cast that takes more than 40 % leaves a player a second to get out of its telegraph" do
+    over? = fn {_hit, whole} -> whole > @most_unhurried + @rounding end
+
     hurried =
       for {id, {:derived, spells}} <- CreatureAbilities.index(),
           spell <- spells,
@@ -276,8 +426,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           level <- levels(id),
           boss = boss(id, level),
           class <- @classes,
-          {_hit, whole} = shares(boss, victim(class, level), rows, &plain_roll/2),
-          whole > @most_unhurried + @rounding,
+          over?.(at_worst(boss, victim(class, level), spell, &plain_roll/2, over?)),
           uniq: true,
           do: {id, spell, left}
 
@@ -338,14 +487,13 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
     apart =
       for {id, spell, kind, percent, level} <- said,
-          rows = rows(spell),
           # Every strike is rounded to a whole number, three times on its way.
-          strikes = Enum.sum(for {_at, _row, ticks} <- rows, do: ticks),
+          strikes = Enum.sum(for {_at, _row, ticks, _where} <- rows(spell), do: ticks),
           boss = boss(id, level),
           victims = for(class <- @classes, do: victim(class, level)),
           {hit, whole} =
             victims
-            |> Enum.map(&shares(boss, &1, rows, plain))
+            |> Enum.map(&most(boss, &1, places(spell, id), plain))
             |> Enum.unzip()
             |> then(fn {hits, wholes} -> {Enum.max(hits), Enum.max(wholes)} end),
           server = 100 * if(kind == "one hit", do: hit, else: whole),
@@ -357,7 +505,10 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
     # All three schools are among them.
     types =
-      for {_, spell, _, _, _} <- said, {_, row, _} <- rows(spell), uniq: true, do: Map.get(row, :damageType)
+      for {_, spell, _, _, _} <- said,
+          {_, row, _, _} <- rows(spell),
+          uniq: true,
+          do: Map.get(row, :damageType)
 
     assert Enum.all?([1, 2, 3], &(&1 in types))
   end
@@ -365,22 +516,57 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   test "a row that lasts its spell counts with every tick: Plasma Slam is held back" do
     # The Calcified Augmented Gronyx's Plasma Slam (70632) casts 70633: a tick every 0.5 s, no durationTime, flag 0x2,
     # in a spell of 5 s. The tenth part of it passes the limits, the whole takes more than a player has.
-    assert [{_at, _row, 10}] = rows(70_632)
+    assert [{_at, _row, 10, _where}] = rows(70_632)
 
     # Shock Ring: 11.5 s, a tick every 0.5 s. The bleed of Double Strike has a time of its own, 6 s, a tick every 2 s.
     # The ring stays on whoever it catches, so the Arid Vortex does not cast it (LEFT_OUT in the tool).
-    assert [{_, _, 23}] = rows(65_456)
+    assert [{_, _, 23, _}] = rows(65_456)
     refute 65_456 in CreatureAbilities.spell_ids(62_042)
-    assert [{_, _, 3}] = rows(43_759)
+    assert [{_, _, 3, _}] = rows(43_759)
 
     level = Enum.max(levels(62_113))
     boss = boss(62_113, level)
 
     worst =
-      @classes |> Enum.map(&elem(shares(boss, victim(&1, level), rows(70_632)), 1)) |> Enum.max()
+      @classes
+      |> Enum.map(&elem(shares(boss, victim(&1, level), rows(70_632), &worst_roll/2), 1))
+      |> Enum.max()
 
     assert worst > 1.0
     refute 70_632 in CreatureAbilities.spell_ids(62_113)
+  end
+
+  # Eldan protectors. Acrobatic Slam (46405): a circle of 2 m, a ring at 5 m, three arcs at 9 m and three at 13 m, then a
+  # hit on its target without a telegraph. A boss's hit radius makes its arcs thicker, so those of a big one meet.
+  test "phases that hit different places do not add up: Acrobatic Slam" do
+    assert length(rows(46_405)) == 5
+    strikes = fn boss -> 46_405 |> places(boss) |> Enum.map(&length/1) |> Enum.max() end
+
+    assert strikes.(62_070) == 2
+
+    for boss <- [57_165, 59_316, 61_973, 62_207, 62_249],
+        do: assert(strikes.(boss) == 3, "#{boss}")
+
+    for boss <- [57_165, 61_973, 62_070, 62_207, 62_249],
+        do: assert(46_405 in CreatureAbilities.spell_ids(boss), "#{boss}")
+
+    # SCS Prime is the strongest: three of the five are 88 %.
+    refute 46_405 in CreatureAbilities.spell_ids(59_316)
+
+    # Maelstrom (51993) is one circle all along: every hit of it lands on a player who stays in it.
+    assert 51_993 |> places(58_253) |> Enum.map(&length/1) |> Enum.max() ==
+             length(rows(51_993))
+  end
+
+  test "two lanes that strike 33 ms apart are one blow where they meet: Acrobatic Dash is held back" do
+    assert [{first, _, 1, _}, {second, _, 1, _}, {_, _, 1, _}] = Enum.sort(rows(39_430))
+    assert second - first < @one_blow_ms
+
+    for id <- [61_973, 62_070], level = Enum.max(levels(id)), boss = boss(id, level) do
+      {hit, _} = most(boss, victim(3, level), places(39_430, id), &plain_roll/2)
+      assert hit > 0.6
+      refute 39_430 in CreatureAbilities.spell_ids(id)
+    end
   end
 
   describe "in a real zone" do
@@ -458,16 +644,20 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
       assert player(ctx.zone, near).health > 0, "a player at full health died of one cast"
       assert player(ctx.zone, far).health == player(ctx.zone, far).max_health
+      for {^near, amount} <- hits, amount > 0, do: amount
     end
 
-    # A swordsman, a mammodin, a Triton guard (magic damage), a stemdragon, a spider's web, a pumera; and Hevika.
+    # A swordsman, two mammodins, two Triton guards (magic damage), a stemdragon, a spider's web, a pumera, a skeech queen;
+    # and Hevika.
     for {creature, name, spells} <- [
           {17_908, "Crimson Trabant", [49_792, 51_383]},
-          {58_278, "Ultraform Charger", [55_154]},
+          {58_278, "Ultraform Charger", [55_151, 55_154]},
           {58_258, "Ultraform Triton", [71_966]},
           {58_259, "Ultraform Lasher", [57_624]},
           {62_106, "Skittering Slayer", [52_756]},
           {61_503, "Whitepaw Predator", [33_810, 33_969]},
+          {61_635, "Slenderskin Crusher", [71_903]},
+          {62_027, "Tanglevine Banshee", [54_621]},
           {@hevika, "Darkwitch Hevika", [55_848]}
         ],
         spell <- spells do
@@ -476,6 +666,13 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
         assert unquote(spell) in CreatureAbilities.spell_ids(unquote(creature))
         stand_in(ctx, unquote(creature), unquote(spell))
       end
+    end
+
+    # The circle under the player and the last hit, which has no telegraph; not the ring and the arcs round them.
+    test "a player who stays where Acrobatic Slam lands is struck by two of its five phases",
+         ctx do
+      hits = stand_in(ctx, 57_165, 46_405)
+      assert length(hits) in 1..2, inspect(hits)
     end
 
     # Public event 532 (Hidden Protostar Warehouse) places six Darkspur Enforcers that attack at once: two each for a

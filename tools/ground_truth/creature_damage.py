@@ -1,8 +1,9 @@
-"""What a creature's spell takes from a player who stands in all of it, worked out from the client tables the way the
+"""What a creature's spell takes from a player who stays where it takes the most, worked out from the client tables the way the
 server does (tools/ground_truth/creature_abilities.py holds back a derived ability that takes too much).
 
 Ports, each named where it is used: BezgelorWorld.CreatureProperties, Spell.DamageCalculator (`base_value/3`,
-`mitigation/2`), Spell.CastMethod (`schedule/2`), ItemProperties and EncounterSim.Kit (the player's quest gear).
+`mitigation/2`), Spell.CastMethod (`schedule/2`), Spell.TelegraphRows (`hit_areas/2`), BezgelorCore.Telegraph (`inside?/3`),
+Spell.Unit (`hit_radius/1`), ItemProperties and EncounterSim.Kit (the player's quest gear).
 apps/bezgelor_world/test/combat/derived_abilities_test.exs works the same numbers out with the server's own modules.
 
 Not counted: variance (95 to 102 %), deflects, crits, glances and the player's shield; and what no creature that
@@ -16,9 +17,12 @@ import struct
 import sys
 
 # SpellEffectType
-TRANSFERENCE, CC_STATE_SET, DAMAGE, DISTANCE_DAMAGE, PROXY, DISTRIBUTED, NPC_DELAY = 0x05, 0x04, 0x08, 0x0C, 0x1A, 0x21, 0x23
+FORCED_MOVE, TRANSFERENCE, CC_STATE_SET, DAMAGE, DISTANCE_DAMAGE, PROXY, DISTRIBUTED, NPC_DELAY = 0x03, 0x05, 0x04, 0x08, 0x0C, 0x1A, 0x21, 0x23
 DAMAGES = (TRANSFERENCE, DAMAGE, DISTANCE_DAMAGE, DISTRIBUTED)
-HITS_OTHERS = 0x6           # targetFlags: the primary target and the units in a telegraph
+PRIMARY, IN_TELEGRAPH = 0x2, 0x4  # targetFlags: the primary target, the units in a telegraph
+HITS_OTHERS = PRIMARY | IN_TELEGRAPH
+HIDDEN = 0x40               # telegraphDamageFlags: never drawn, a hit area (Spell.TelegraphRows)
+AT_TARGET = 0x2             # targetTypeFlags: placed where the target stands
 ALL_PHASES = 0xFFFFFFFF
 UNTIL_REMOVED = 0x2         # Spell4Effects flags
 ENDLESS = 0xFFFFFFFF        # Spell4 spellDuration
@@ -35,6 +39,10 @@ STAT_PARAMETERS = (1, 2, 3, 4, 5, 11, 12, 13)
 SCHOOLS = {1: (26, 144), 2: (27, 145), 3: (28, 146)}
 # CCState: the ones that take the player's control away (Stun, Sleep, Polymorph, Fear, Hold, Knockdown, Disable, Subdue)
 HARD_CC = {0: 'stun', 1: 'sleep', 5: 'polymorph', 6: 'fear', 7: 'hold', 8: 'knockdown', 12: 'disable', 24: 'subdue'}
+MOVED_BY = (16, 17, 18, 19)  # CCState: Knockback, Pushback, Pull, PositionSwitch
+ONE_BLOW_MS = 100           # hits that land closer together than this are one to a player
+PLAYER_RADIUS = 0.5         # half a player's hit radius (Spell.Unit, BezgelorCore.Telegraph)
+STEP = 0.25                 # metres between the places tried
 
 SPELL_COLUMNS = {'id', 'description', 'base_spell_id', 'tier_index', 'cast_time', 'duration', 'channel_initial_delay',
                  'channel_max_time', 'channel_pulse_time'}
@@ -42,7 +50,7 @@ EFFECT_COLUMNS = {'ID', 'spellId', 'effectType', 'targetFlags', 'damageType', 'd
                   'flags', 'phaseFlags', 'dataBits00', 'dataBits01', 'dataBits02', 'dataBits03', 'dataBits04', 'dataBits08',
                   *('parameter%s0%d' % (k, i) for k in ('Type', 'Value') for i in range(4))}
 CREATURE_COLUMNS = {'ID', 'description', 'creature2ModelInfoId', 'unitRaceId', 'itemIdDisplayItemRight', 'minLevel',
-                    'maxLevel', 'creature2ArcheTypeId', 'creature2DifficultyId', 'creature2TierId'}
+                    'maxLevel', 'creature2ArcheTypeId', 'creature2DifficultyId', 'creature2TierId', 'modelScale'}
 ITEM_COLUMNS = {'id', 'required_level', 'quality_id', 'class_required', 'type_id', 'family_id', 'category_id',
                 'power_level', 'stat_id', 'budget_id'}
 
@@ -63,6 +71,49 @@ def power(x, y):
     if x == 0:
         return 1.0 if y == 0 else 0.0
     return 0.0 if x < 0 and y != int(y) else x ** y
+
+
+def inside(area, x, z, caster):
+    """Does a TelegraphDamage row of a caster at (0, 0) that faces +z hit a player at (x, z)? `caster`: half its hit radius,
+    which a cone starts nearer and reaches farther by (BezgelorCore.Telegraph `inside?/3`)."""
+    shape, a, b, c = area.get('damageShapeEnum') or 0, *(area.get('param0%d' % i) or 0.0 for i in range(3))
+    turn, r = math.radians(area.get('rotationDegrees') or 0.0), PLAYER_RADIUS
+    x, z = x - (area.get('xPositionOffset') or 0.0), z - (area.get('zPositionOffset') or 0.0)
+    x, z = x * math.cos(turn) - z * math.sin(turn), x * math.sin(turn) + z * math.cos(turn)
+    away = math.hypot(x, z)
+    if shape == 0:  # circle
+        return away <= a + r
+    if shape == 1:  # ring
+        return a - r <= away <= b + r
+    if shape in (2, 7):  # square, rectangle
+        return math.hypot(max(abs(x) - a, 0.0), max((0.0 if shape == 7 else -c) - z, z - c, 0.0)) <= r
+    if shape == 3:  # cross
+        return min(abs(x), abs(z)) <= a / 2 + r and max(abs(x), abs(z)) <= c / 2 + r
+    angle = abs(math.degrees(math.atan2(x, z)))
+    if shape in (4, 8):  # cones
+        return in_cone(away, angle, a - caster, b + caster, c + a / 2)
+    if shape == 5:  # pie
+        return away <= b + r and not in_cone(away, angle, 0.0, b, c)
+    return False
+
+
+def in_cone(away, angle, start, end, width):
+    """Between `start` and `end`, and inside the angle or within the player's radius of its edge."""
+    if not start - PLAYER_RADIUS <= away <= end + PLAYER_RADIUS or angle > width:
+        return False
+    beside = math.radians(angle - width / 2)
+    if beside <= 0:
+        return True
+    along = away * math.cos(beside)
+    nearest = min(max(along, 0.0), max(start, 0.0) + end)
+    return math.hypot(along - nearest, away * math.sin(beside)) <= PLAYER_RADIUS
+
+
+def reach(area, caster):
+    a, b, c = (area.get('param0%d' % i) or 0.0 for i in range(3))
+    far = {0: a, 1: b, 2: math.hypot(a, c), 3: a + c / 2, 4: b + caster, 5: b, 7: math.hypot(a, c), 8: b + caster}
+    offset = math.hypot(area.get('xPositionOffset') or 0.0, area.get('zPositionOffset') or 0.0)
+    return far.get(area.get('damageShapeEnum') or 0, 0.0) + offset + PLAYER_RADIUS
 
 
 def read(path, columns=None):
@@ -96,13 +147,14 @@ class Model:
         self.unit_properties = self.rows('UnitProperty2')
         self.formulas = self.rows('GameFormula')
         self.auto_attacks = self.rows('creature_auto_attacks')
+        self.models = self.rows('Creature2ModelInfo')
         self.items = read(find('items.json'), ITEM_COLUMNS)['items']
         self.item_types = self.rows('Item2Type')
         self.item_categories = self.rows('Item2Category')
         self.item_slots = self.rows('ItemSlot')
         self.item_budgets = self.rows('ItemBudget')
         self.item_stats = self.rows('ItemStat')
-        self._players = {}
+        self._players, self._places = {}, {}
 
     def list(self, name):
         return next(v for v in read(self.find(name + '.json')).values() if isinstance(v, list))
@@ -296,8 +348,27 @@ class Model:
         target = effect.get('dataBits00') or 0
         return self.by_base.get(target) if effect.get('dataBits08') == 1 else target if target in self.spells else None
 
-    def executions(self, sid, start=0, warned=None, seen=()):
-        """[(ms, row, ms since the first telegraph or None)] of a cast, the spells its Proxy rows cast included."""
+    def areas(self, sid, phase):
+        """The telegraphs an execution hits with (Spell.TelegraphRows `hit_areas/2`)."""
+        rows = [self.telegraph_damage[t.get('telegraphDamageId')] for t in self.telegraphs.get(sid, [])
+                if t.get('telegraphDamageId') in self.telegraph_damage]
+        rows = [t for t in rows if phase < 0 or (t.get('phaseFlags') or 0) >> phase & 1]
+        hidden = [t for t in rows if (t.get('telegraphDamageFlags') or 0) & HIDDEN]
+        own = [t for t in rows if t.get('phaseFlags') != ALL_PHASES] if phase >= 0 else []
+        return tuple(sorted(t['ID'] for t in hidden or own or rows))
+
+    def lands(self, sid, phase, effect):
+        """The TelegraphDamage ids a player has to stand in one of to be hit by a row, () when it lands wherever they are
+        (Spell.Caster `select_targets/5`): an execution without a telegraph hits the creature's target, and so does a row
+        for the target itself, unless every such row of the spell names the telegraph too."""
+        flags = [e.get('targetFlags') or 0 for e in self.effects.get(sid, [])]
+        follows = any(f & HITS_OTHERS == PRIMARY for f in flags)
+        return () if (effect.get('targetFlags') or 0) & PRIMARY and follows else self.areas(sid, phase)
+
+    def executions(self, sid, start=0, warned=None, seen=(), within=()):
+        """[(ms, row, ms since the first telegraph or None, where)] of a cast, the spells its Proxy rows cast included.
+        `where`: what `lands` gives, for the row and the Proxy rows before it. A proxied spell's own telegraphs are placed
+        when it is cast, wherever the creature is by then: they count as everywhere."""
         drawn = [start + self.telegraph_start(t) for t in self.telegraphs.get(sid, [])]
         warned = min([t for t in [warned, min(drawn, default=None)] if t is not None], default=None)
         out = []
@@ -306,16 +377,20 @@ class Model:
                 flags = e.get('phaseFlags') or 0
                 if phase >= 0 and flags != ALL_PHASES and not flags >> phase & 1:
                     continue
+                here = self.lands(sid, phase, e) if not seen else ()
+                where = (*within, here) if here else within
                 if e['effectType'] == PROXY:
+                    if not (e.get('targetFlags') or 0) & HITS_OTHERS:
+                        where = within
                     casts = [(at, self.proxied(e))]
                     if self.lasts(e):
                         # One that repeats casts dataBits00 at once and dataBits01 at every tick (Spell.AuraEffects).
                         casts += [(at + (k + 1) * e['tickTime'], e.get('dataBits01')) for k in range(self.ticks(e))]
                     for then, child in casts:
                         if child in self.spells and child not in (*seen, sid):
-                            out += self.executions(child, start + then, warned, (*seen, sid))
+                            out += self.executions(child, start + then, warned, (*seen, sid), where)
                 else:
-                    out.append((start + at, e, None if warned is None else start + at - warned))
+                    out.append((start + at, e, None if warned is None else start + at - warned, where))
         return out
 
     def telegraph_start(self, row):
@@ -323,11 +398,11 @@ class Model:
 
     def unwarned(self, sid):
         return any(since is not None and since <= MIN_WARNING_MS and (e.get('targetFlags') or 0) & HITS_OTHERS
-                   and e['effectType'] != NPC_DELAY for _, e, since in self.executions(sid))
+                   and e['effectType'] != NPC_DELAY for _, e, since, _ in self.executions(sid))
 
     def warning(self, sid):
         """The ms from a spell's first telegraph to its first damage, or None without a telegraph."""
-        return min((since for _, e, since in self.executions(sid) if since is not None and e['effectType'] in DAMAGES
+        return min((since for _, e, since, _ in self.executions(sid) if since is not None and e['effectType'] in DAMAGES
                     and (e.get('targetFlags') or 0) & HITS_OTHERS), default=None)
 
     def lasts(self, effect):
@@ -346,23 +421,58 @@ class Model:
         lasts = self.lasts(effect)
         return lasts // effect['tickTime'] if lasts else 1
 
+    def radius(self, cid):
+        """A creature's hit radius (Spell.Unit `hit_radius/1`)."""
+        row = self.creatures[cid]
+        model = self.models.get(row.get('creature2ModelInfoId'))
+        return (model.get('hitRadius') or 0.0) * (row.get('modelScale') or 1.0) if model else 1.0
+
+    def places(self, cid, sid):
+        """For every place that differs: [(ms, damage row)] of what lands on a player who stays there for the whole cast.
+        Phases that hit different places do not add up. All of them do in a cast that moves the player before its last
+        hit, or with telegraphs both at the creature and at its target: how far apart those are is not known."""
+        caster = self.radius(cid) / 2
+        if (sid, caster) not in self._places:
+            cast = [(at, e, where) for at, e, _, where in self.executions(sid) if (e.get('targetFlags') or 0) & HITS_OTHERS]
+            hits = [(at, e, where) for at, e, where in cast if e['effectType'] in DAMAGES]
+            wheres = {w for _, _, where in hits for w in where}
+            rows = {i: self.telegraph_damage[i] for w in wheres for i in w}
+            last = max((at for at, _, _ in hits), default=0)
+            moved = any(at < last and (e['effectType'] == FORCED_MOVE or e['effectType'] == CC_STATE_SET
+                                       and (e.get('dataBits00') or 0) in MOVED_BY) for at, e, _ in cast)
+            spots = {frozenset(wheres)}
+            if len(wheres) > 1 and not moved and len({(t.get('targetTypeFlags') or 0) & AT_TARGET for t in rows.values()}) == 1:
+                n = math.ceil(max(reach(t, caster) for t in rows.values()) / STEP)
+                # Half a step off the middle: no place lies on the edge of a shape with whole or quarter sizes.
+                steps = [(i + 0.5) * STEP for i in range(-n - 1, n + 1)]
+                spots = set()
+                for x in steps:
+                    for z in steps:
+                        hit = {i for i, t in rows.items() if inside(t, x, z, caster)}
+                        spots.add(frozenset(w for w in wheres if not hit.isdisjoint(w)))
+            self._places[sid, caster] = [[(at, e) for at, e, where in hits if spot.issuperset(where)] for spot in spots]
+        return self._places[sid, caster]
+
     def cast(self, cid, level, sid):
-        """What a whole cast does to a player who stands in all of it: `hit` the most that lands at one moment and `all`
-        the sum, as shares of their health (the class that loses the most), and `cc` the ms of the longest state that takes their control away."""
-        players = self.players(level)
-        moments, total, cc = [{} for _ in players], [0.0 for _ in players], 0
-        for at, e, _ in self.executions(sid):
-            if not (e.get('targetFlags') or 0) & HITS_OTHERS:
-                continue
-            if e['effectType'] in DAMAGES:
-                ticks = self.ticks(e)
-                for n, player in enumerate(players):
-                    share = self.hit(cid, level, e, player)
-                    moments[n][at] = moments[n].get(at, 0.0) + share
-                    total[n] += share * ticks
-            elif e['effectType'] == CC_STATE_SET and (e.get('dataBits00') or 0) in HARD_CC:
-                cc = max(cc, e.get('durationTime') or 0)
-        return {'hit': max((max(m.values(), default=0.0) for m in moments)), 'all': max(total), 'cc': cc}
+        """What a whole cast does to a player who stays where it takes the most: `hit` the most that lands at once (within
+        ONE_BLOW_MS) and `all` the sum, as shares of their health (the class that loses the most), and `cc` the ms of the longest state that
+        takes their control away."""
+        hit = total = 0.0
+        for player in self.players(level):
+            shares = {}
+            for place in self.places(cid, sid):
+                moments, here = {}, 0.0
+                for at, e in place:
+                    if id(e) not in shares:
+                        shares[id(e)] = self.hit(cid, level, e, player)
+                    moments[at] = moments.get(at, 0.0) + shares[id(e)]
+                    here += shares[id(e)] * self.ticks(e)
+                blows = (sum(v for t, v in moments.items() if at <= t < at + ONE_BLOW_MS) for at in moments)
+                hit, total = max([hit, *blows]), max(total, here)
+        cc = max((e.get('durationTime') or 0 for _, e, _, _ in self.executions(sid)
+                  if e['effectType'] == CC_STATE_SET and (e.get('targetFlags') or 0) & HITS_OTHERS
+                  and (e.get('dataBits00') or 0) in HARD_CC), default=0)
+        return {'hit': hit, 'all': total, 'cc': cc}
 
 
 def finder(*dirs):
