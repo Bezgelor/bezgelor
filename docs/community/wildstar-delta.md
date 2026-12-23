@@ -13,7 +13,7 @@ Of the **29,415** pieces of generated data on this page, **5,544** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,112 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,759 | 33.2% |
 
-Besides the data, 2,889 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 704 of them are guesses or still to be tuned.
+Besides the data, 2,890 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 704 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -122,7 +122,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 48 / 351 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 286 | 338 | 247 | 28.4% | 46 / 332 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 286 | 338 | 247 | 28.4% | 46 / 333 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 593 | 2,696 | 963 | 22.6% | 58 / 304 |
 | [Instances and bosses](#instances-and-bosses) | 1,895 | 10,503 | 6,815 | 35.5% | 47 / 267 |
@@ -132,7 +132,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 22 / 64 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 393 / 1,058 |
-| **All** | 5,544 | 14,112 | 9,759 | 33.2% | 704 / 2,889 |
+| **All** | 5,544 | 14,112 | 9,759 | 33.2% | 704 / 2,890 |
 
 ## Combat and classes
 
@@ -458,7 +458,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-332 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 216 designed with a stated basis, 12 deviations from NexusForever, 58 taken from the client.
+333 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 217 designed with a stated basis, 12 deviations from NexusForever, 58 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -467,7 +467,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 40 | 10 | 23 | 0 | 7 |
-| Quests | 214 | 29 | 144 | 4 | 37 |
+| Quests | 215 | 29 | 145 | 4 | 37 |
 
 The guesses and the values still to tune:
 
