@@ -69,9 +69,8 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   @dominion_uniform_spell 76_588
   @exile_bar 1_574
   @dominion_bar 1_575
-  # The bar's slot: ActionSetLib.CodeEnumShortcutSet 7, the FloatingSpellBar. The row's own word is 1, the
-  # engineer's pet bar, which the stock client draws for no other class (ActionBarShortcut.lua:11,
-  # ClassResources.lua:79), so this test's old 1 was a bar nobody but an engineer saw (#2937).
+  # The bar's slot: ActionSetLib.CodeEnumShortcutSet 7, the FloatingSpellBar, though the row's own word is 1: these
+  # two bars float so that the action bar stays (#2937, `BezgelorWorld.Spell.AuraEffects`).
   @bar_slot 7
 
   # The delivery clerk who gives and receives both quests (WorldLocation2 48356 Thayd, 48492 Illium).

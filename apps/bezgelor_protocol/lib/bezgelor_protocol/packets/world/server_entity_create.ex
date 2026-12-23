@@ -981,9 +981,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   display info and the default commands of a new entity.
 
   `mount` has `:guid, :creature_id, :vehicle_id, :owner_id, :display_info,
-  :position, :rotation, :passengers, :faction` and `:create_flags`
-  (UseDefaultBirthSequence 0x01 when it appears, Immediate 0x02 for later
-  viewers, as NexusForever's MountEntity.OnAddToMap).
+  :position, :rotation, :passengers, :faction`, `:visible_items` (its flair, as
+  item visuals) and `:create_flags` (UseDefaultBirthSequence 0x01 when it
+  appears, Immediate 0x02 for later viewers, as NexusForever's
+  MountEntity.OnAddToMap).
   """
   @spec mount(map()) :: t()
   def mount(mount) do
@@ -1005,6 +1006,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       faction1: Map.get(mount, :faction, 0),
       faction2: Map.get(mount, :faction, 0),
       display_info: Map.get(mount, :display_info, 0),
+      visible_items: Map.get(mount, :visible_items, []),
       position: mount.position,
       rotation: mount.rotation,
       initial_commands: :client_defaults
@@ -1373,6 +1375,16 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
       scale: spawn_def[:scale] || 1.0
     }
+  end
+
+  @doc """
+  The movement mode a creature has by itself, the one it is created in: its spawn's own `mode`, else
+  `creature_mode/2`'s, else 0 (Walk). For what sets a mode later on (a patrol's launch).
+  """
+  @spec movement_mode(map()) :: non_neg_integer()
+  def movement_mode(%{entity: entity} = creature_state) do
+    spawn_def = Map.get(creature_state, :spawn_def) || %{}
+    spawn_def[:mode] || creature_mode(creature_state, entity.creature_id) || 0
   end
 
   @mode_hover 2

@@ -1536,7 +1536,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Not for the cast methods whose presses belong to the cast
   # (`CastMethod.repress_belongs_to_cast?/1`: RapidTap's next tap, ChargeRelease's
   # held key), a press that threshold_step/4 turned into a threshold step, or
-  # casts the player didn't start (proxies, procs, activations).
+  # casts the player didn't start (proxies, procs, activations). A field left at its
+  # point (`CastMethod.press_held_ms/1`) goes on by itself: its cooldown says when the
+  # next may be placed.
   defp check_not_casting(caster, spell4, request, threshold, now) do
     base = Map.get(spell4, :base_spell_id)
 
@@ -1545,7 +1547,7 @@ defmodule BezgelorWorld.Spell.Caster do
         not CastMethod.repress_belongs_to_cast?(spell4) and
         Enum.any?(caster.pending, fn {_id, cast} ->
           Map.get(cast.spell4, :base_spell_id) == base and
-            Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now
+            Map.get(cast, :started_at, now) + CastMethod.press_held_ms(cast.spell4) > now
         end)
 
     if casting?, do: {:already_casting, spell4.id}, else: :ok
@@ -1720,6 +1722,11 @@ defmodule BezgelorWorld.Spell.Caster do
       index > 0 and tool_out_of_reach?(cast, unit, world) ->
         drop(caster, cast_id, cast, [finish_packet(cast_id)])
 
+      # A cast that lives on stacks its caster holds ends when they are spent: each phase of Blow Snow uses one Snow
+      # Storage (`stacks_spent?/2`).
+      index > 0 and stacks_spent?(spell4, unit) ->
+        drop(caster, cast_id, cast, [finish_packet(cast_id)])
+
       true ->
         execute_paid_step(
           caster,
@@ -1735,6 +1742,15 @@ defmodule BezgelorWorld.Spell.Caster do
           last?
         )
     end
+  end
+
+  # Whether the spell's own caster persistence row (Spell4 aura slot, prerequisiteIdCasterPersistence) asks for stacks of an
+  # aura (`Prerequisite.stacks_only?/1`) the caster no longer has. Only such a row ends a cast under way; the other
+  # persistence rows are the auras' (`Spell.AuraEffects`). Blow Snow (77846, prerequisite 36427: stacks of Snow Storage
+  # 77849) is the one spell of several executions with such a row.
+  defp stacks_spent?(spell4, unit) do
+    id = spell4.id |> Store.get_spell4_aura() |> Map.get(:prerequisiteIdCasterPersistence, 0)
+    is_integer(id) and id > 0 and Prerequisite.stacks_only?(id) and not Prerequisite.met?(id, unit)
   end
 
   defp node_broken?(cast, world) do

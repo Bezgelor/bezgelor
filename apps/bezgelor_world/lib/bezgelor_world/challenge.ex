@@ -958,6 +958,10 @@ defmodule BezgelorWorld.Challenge do
 
   defp at_start?(%{start_location: 0}, _ctx), do: true
 
+  # A housing plug's start location (the two Trench Battlefields': by their Start Control) is in the
+  # plug's cell of the shared plug map, not on the residence: its plot (`in_area?/2`) is the place to start.
+  defp at_start?(%{plug: plug}, _ctx) when is_integer(plug), do: true
+
   defp at_start?(%{start_location: loc}, ctx) do
     case {Map.get(ctx, :position), BezgelorData.get_world_location(loc)} do
       {{_, _, _} = p, {:ok, wl}} ->
@@ -1109,6 +1113,10 @@ defmodule BezgelorWorld.Challenge do
   defp takes_use?(%{type: @type_general} = info, groups), do: general_use?(info, groups)
   defp takes_use?(_info, _groups), do: false
 
+  # Trench Battlefield: an invader counts whoever kills it, a turret too, which the plug's script counts
+  # (Scripts.Housing.TrenchBattlefield).
+  defp counts?(%{id: id}, {:kill, _cid, _groups}) when id in [746, 978], do: false
+
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
 
   # Dump Diving: its reward pane (5538) holds the Slime Covered Treasures and the Stinky monsters, but
@@ -1178,14 +1186,14 @@ defmodule BezgelorWorld.Challenge do
   defp general_use?(%{target: t, reward_pane: tg} = info, groups),
     do: (t > 0 and t in groups) or (tg > 0 and tg in groups and pane_counts?(info))
 
-  defp legacy_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
+  defp legacy_auto_start(s, {:kill, _cid, _groups} = what, now, ctx) do
     candidates =
       for {id, %{unlocked: true}} <- s.records,
           info = info(id),
           info != nil,
           info.type == @type_combat,
           (info.flags &&& @flag_auto_start) != 0,
-          info.target in groups,
+          counts?(info, what),
           active_of_type(s, info.type) == nil,
           in_area?(info, ctx),
           do: id

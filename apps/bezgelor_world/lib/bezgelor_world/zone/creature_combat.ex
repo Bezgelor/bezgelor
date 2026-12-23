@@ -170,10 +170,14 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   Does this creature fight on its own? Objects spawned as creatures (props,
   effects, a "creature" that is an avalanche) have no attack and never enter
   combat or aggro. Nor does a unit that stays still, nor a player's pet or
-  companion, which fights through `pet_tick/5` (`still?/1`). A hit can still
-  take health from a unit that is no combatant.
+  companion, which fights through `pet_tick/5` (`still?/1`), nor one its script
+  flags `never_fights` (`{:set_flags, ...}`), nor the unit a ground cast placed
+  at its point (`Spell.FieldUnit`). A hit can still take health from a unit that
+  is no combatant.
   """
   @spec combatant?(map()) :: boolean()
+  def combatant?(%{script_flags: %{never_fights: true}}), do: false
+  def combatant?(%{spawn_def: %{field_unit: owner}}) when owner != nil, do: false
   def combatant?(creature_state), do: not (still?(creature_state) or profile(creature_state).object?)
 
   # A unit on the designed passive list (Zone.SceneProps.passive?/1) or a corpse a quest uses
@@ -1963,7 +1967,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     speed = (speed || base_run_speed(c, profile(c))) / 1
     path = [from | points]
     finish = List.last(points)
-    send_commands(c, CreatureMovement.path_commands(path, speed))
+
+    send_commands(
+      c,
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+    )
+
     duration = trunc(path_length(path) / speed * 1000)
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
 
@@ -2203,7 +2212,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         nil -> [from, to]
       end
 
-    send_commands(c, CreatureMovement.path_commands(path, speed))
+    send_commands(
+      c,
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+    )
+
     finish = List.last(path)
     duration = trunc(path_length(path) / speed * 1000)
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration}

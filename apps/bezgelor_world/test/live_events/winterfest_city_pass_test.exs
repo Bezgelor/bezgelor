@@ -619,7 +619,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
           Instance.client_side_interaction(key, player, cast_id, 1)
           :ok
       after
-        4_000 -> :silence
+        4_000 -> {:silence, instead(key, player)}
       end
 
     # Let the cast and its despawn/respawn run; the unit must stand again, not busy.
@@ -652,6 +652,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       ],
       &is_nil/1
     )
+  end
+
+  # What there was instead of an answer: the packets that came, what the zone was doing and how long it took
+  # to get to a call after the press, and the state of the player's casts.
+  defp instead(key, player) do
+    pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
+    {:messages, messages} = Process.info(self(), :messages)
+    {:message_queue_len, waiting} = Process.info(pid, :message_queue_len)
+    {:current_stacktrace, stack} = Process.info(pid, :current_stacktrace)
+    {took_us, state} = :timer.tc(fn -> :sys.get_state(pid, 60_000) end)
+    info = state.player_info[player] || %{}
+
+    %{
+      packets: Enum.frequencies(for {:sent, opcode, _, _} <- messages, do: opcode),
+      results: for({:sent, :server_spell_cast_result, data, _} <- messages, do: data),
+      zone_queue: waiting,
+      zone_ms: div(took_us, 1_000),
+      zone_at: for({module, name, arity, _} <- Enum.take(stack, 8), do: {module, name, arity}),
+      at: state.entities[player] && state.entities[player].position,
+      ghost: info[:ghost],
+      pending: info[:caster] && map_size(info.caster.pending)
+    }
   end
 
   defp persons_of(world) do

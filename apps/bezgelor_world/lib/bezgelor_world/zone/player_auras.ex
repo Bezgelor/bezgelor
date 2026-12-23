@@ -679,15 +679,16 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     end
   end
 
-  defp action_bar_event(_info, guid, {:added, %{action_bar: bar}}),
-    do: action_bar(guid, bar.shortcut_set, bar.set_id)
+  # A ride's bar (the rocket bike's, the blimp's) stays up in its slot while the ride lasts: it is how the pilot acts.
+  defp action_bar_event(info, guid, {:added, %{action_bar: %{shortcut_set: slot} = bar}}),
+    do: action_bar(guid, slot, BezgelorWorld.Zone.Mounts.ride_bar(info, slot) || bar.set_id)
 
-  # The slot goes back to a bar another source still shows there (another aura's, the bots',
+  # The slot goes back to a bar another source still shows there (the ride's, another aura's, the bots',
   # which names the bot), else it is hidden.
   defp action_bar_event(info, guid, {:removed, %{action_bar: %{shortcut_set: slot}}, _}) do
     alias BezgelorWorld.Zone.Pets
 
-    case {shown_bar(info, slot), Pets.bar_unit(info, slot)} do
+    case {BezgelorWorld.Zone.Mounts.ride_bar(info, slot) || shown_bar(info, slot), Pets.bar_unit(info, slot)} do
       {nil, bot} when bot != nil -> action_bar(bot, slot, Pets.shown_bar(info, slot))
       {set, _} -> action_bar(guid, slot, set || 0)
     end

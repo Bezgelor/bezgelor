@@ -247,5 +247,8 @@ extracts it from their own copy of the client.
 With thanks to [Jabbithole](http://www.jabbithole.com) and everyone who contributed to it: much of what the vendors
 sell, and most of the abilities creatures cast, come from the lists its contributors collected from the retail game.
 
+With thanks to [Datacube](https://datacube.nexus), where many places and abilities of creatures in dungeons and
+expeditions were looked up.
+
 WildStar is a trademark of NCSOFT. Bezgelor is an unofficial fan project and is not affiliated with or endorsed by
 NCSOFT or Carbine Studios.

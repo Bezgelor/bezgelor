@@ -365,9 +365,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_not_in_progress(_), do: :ok
 
-  # A quest given by a live event's unit only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`):
-  # its giver stands only then (`BezgelorWorld.Zone.LiveEventHooks`), so a player cannot talk to it
-  # outside the event; a share or a command must not take the quest either.
+  # A live event's quest is accepted only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`),
+  # whoever offers it. This does not rest on the giver being gone: one can stand while the event is off.
   defp check_live_event(info, ctx) do
     case LiveEventGivers.event_of(info.id) do
       nil -> :ok
@@ -620,6 +619,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       quest = Map.get(log.quests, quest_id)
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_live_event(info, ctx),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_prerequisites(log, info, ctx) do
         add(log, info)
@@ -1136,8 +1136,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
               |> Map.delete(:used_units)
 
             # A quest a communicator call delivers goes back to Mentioned, so
-            # it can be accepted again from the call (NexusForever QuestAbandon).
-            if Communicator.delivered?(quest_id) do
+            # it can be accepted again from the call (NexusForever QuestAbandon); not one of a live
+            # event that is over, whose call is over too.
+            if Communicator.delivered?(quest_id) and LiveEventGivers.offerable?(quest_id) do
               quest = %{quest | state: @mentioned, flags: 0}
               {:ok, put_quest(log, quest), reclaim ++ [state_change(quest), {:save, quest}]}
             else
@@ -1170,12 +1171,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
   A communicator call offered the quest (ClientCommunicatorAction Engaged):
   an unknown or abandoned quest becomes Mentioned (an inactive quest the
   client lists as a missed call). Quests the player has in any other state
-  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned.
+  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned, and one of a live event
+  only while the event is on (`:event_closed`).
   """
   @spec mention(t(), non_neg_integer()) :: result()
   def mention(log, quest_id) do
     with {:ok, info} <- info(quest_id),
-         :ok <- check_call_quest(quest_id) do
+         :ok <- check_call_quest(quest_id),
+         :ok <- check_live_event(info, %{}) do
       case Map.get(log.quests, quest_id) do
         nil ->
           quest = %{
@@ -1210,6 +1213,23 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  Take back the calls of live events that are off: a Mentioned quest of one leaves the log, and the
+  client is told it is Abandoned, so it leaves Recent Calls. The stored row stays: the call is there
+  again when the event is (`BezgelorWorld.Zone.PlayerQuests.load/1` reads the log through this too). A
+  quest in any other state is the player's own and is not touched.
+  """
+  @spec withdraw_closed_calls(t()) :: {:ok, t(), [event()]}
+  def withdraw_closed_calls(log) do
+    closed =
+      for {id, %{state: @mentioned} = quest} <- log.quests,
+          not LiveEventGivers.offerable?(id),
+          do: quest
+
+    {:ok, %{log | quests: Map.drop(log.quests, Enum.map(closed, & &1.id))},
+     Enum.map(closed, &state_change(%{&1 | state: @abandoned}))}
+  end
+
+  @doc """
   ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
   Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
   client's Abandoned: the quest log keeps an abandoned quest and offers Hide), Ignored. Unignore
@@ -1240,7 +1260,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
 
         {%{state: @ignored} = quest, false} ->
-          if call_quest?(quest_id) do
+          if call_quest?(quest_id) and LiveEventGivers.offerable?(quest_id) do
             quest = %{quest | state: @mentioned}
             {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
           else

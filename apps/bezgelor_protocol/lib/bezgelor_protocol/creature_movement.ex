@@ -10,7 +10,9 @@ defmodule BezgelorProtocol.CreatureMovement do
   has bit `0x100` (set by the client itself for Walk mode under SetStateDefault).
   With an explicit state lacking it, the unit is drawn at its raw position and
   floats wherever that is above the terrain (client movement tick 0x1405b5070).
-  So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault.
+  So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault. A creature in another
+  mode than Walk gets the state the client derives for that mode instead, without the bit
+  (`path_commands/3`, `resting_state/1`).
   """
 
   alias BezgelorCore.Spline
@@ -26,11 +28,17 @@ defmodule BezgelorProtocol.CreatureMovement do
   # ModeType.Walk
   @mode_walk 0
 
-  @doc "Commands for walking a linear path (wander, waypoint patrols)."
-  @spec path_commands([{float(), float(), float()}], float()) :: [map()]
-  def path_commands(path, speed) do
+  @doc """
+  Commands for moving along a linear path (wander, waypoint patrols, chases, a script's path).
+
+  `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
+  the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
+  they move. The mode itself is not sent: the unit has it from its creation.
+  """
+  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer()) :: [map()]
+  def path_commands(path, speed, mode \\ @mode_walk) do
     [
-      %{type: :set_state, state: @state_move_on_ground},
+      %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
       # Auto-face along the path
       %{type: :set_rotation_defaults, blend: false},
@@ -45,6 +53,13 @@ defmodule BezgelorProtocol.CreatureMovement do
       }
     ]
   end
+
+  @doc """
+  The state of a unit in `mode` that does not move by itself, as the client derives it: `moving_state/1`
+  without Move. For a unit whose state is set and not left to the client (`Zone.CorpseFall`).
+  """
+  @spec resting_state(non_neg_integer()) :: non_neg_integer()
+  def resting_state(mode), do: moving_state(mode) - @state_move
 
   @doc """
   The rotation a unit has at the end of `path_commands/2`'s path, walked from `from`: the client
@@ -73,12 +88,16 @@ defmodule BezgelorProtocol.CreatureMovement do
   Commands for following a client table spline from time parameter `t`
   (NexusForever SplineAI: SetMode(Walk) + LaunchSpline). The client animates the
   whole spline, including mode, pauses and Catmull-Rom curves, by itself.
+
+  `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`). It keeps it after the
+  patrol: a hovering creature put in Walk has no hover animations any more, its death among them. The
+  state goes with it (`moving_state/1`).
   """
-  @spec spline_commands(Spline.t(), float()) :: [map()]
-  def spline_commands(%Spline{} = spline, t) do
+  @spec spline_commands(Spline.t(), float(), non_neg_integer()) :: [map()]
+  def spline_commands(%Spline{} = spline, t, mode \\ @mode_walk) do
     [
-      %{type: :set_mode, mode: @mode_walk},
-      %{type: :set_state, state: @state_move_on_ground},
+      %{type: :set_mode, mode: mode},
+      %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation_defaults, blend: false},
       %{
@@ -94,6 +113,14 @@ defmodule BezgelorProtocol.CreatureMovement do
       }
     ]
   end
+
+  # The state the client itself derives for a moving unit in each mode (0x140783231). Only Walk has the
+  # ground bit 0x100: with it the client would lower a unit in hover mode to `groundOffsetHover` above the
+  # terrain, which is -1 on most models, so up to 1 m into the ground (0x1405b5553).
+  defp moving_state(1), do: 0x0282
+  defp moving_state(2), do: 0x0482
+  defp moving_state(3), do: 0x0082
+  defp moving_state(_walk), do: @state_move_on_ground
 
   @doc """
   Commands that put a platform on its client table spline `elapsed_ms` after it started: the client

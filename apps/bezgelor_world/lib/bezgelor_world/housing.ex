@@ -412,6 +412,14 @@ defmodule BezgelorWorld.Housing do
   end
 
   @doc """
+  ClientHousingRequestRandomCommunityList: the communities to visit, always none.
+  No public community listing is kept (community housing is not built beyond
+  entering one), so the visit window gets an empty list rather than no answer.
+  """
+  @spec random_community_list() :: list()
+  def random_community_list, do: [%P.ServerHousingRandomCommunityList{communities: []}]
+
+  @doc """
   ClientHousingVendorList: the plugs (FABkits and houses) the plug vendor
   offers: every HousingPlugItem not flagged internal (0x2), with its credit
   price (the Money rows of its HousingContributionInfo; `Housing.Plugs.cost/1`).

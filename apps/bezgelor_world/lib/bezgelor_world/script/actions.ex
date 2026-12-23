@@ -71,7 +71,9 @@ defmodule BezgelorWorld.Script.Actions do
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
       a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
-      the script applies the effect itself, the System Daemons' System Restore) and `keep_aura_open: true` (an
+      the script applies the effect itself, the System Daemons' System Restore; with `visual_target: true` its Go
+      names its target, without which the client draws no beam to it and no impact on it: Trench Battlefield's
+      turrets) and `keep_aura_open: true` (an
       Aura-method spell it casts or proxies stays open for its duration, its telegraphs drawn,
       even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its
@@ -116,6 +118,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
+      `never_fights` (`true`: a hit does not put it in combat either, so it goes on with what its script has it do: an
+      Osun of Tower Defender on its way), `no_loot` and `no_experience` (`true`: its death gives none),
       `stationary` (never chases), `aggro_range` (units), `attack_range` (units: the most its swings reach,
       whatever their spells' range), `armor_recharge`
       (`false`: interrupt armor that was taken does not come back),
@@ -182,6 +186,10 @@ defmodule BezgelorWorld.Script.Actions do
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
+    * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
+    * `{:mail, player, opts}` - a system mail to the player's character, with the options of
+      `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
+      `message_text_id:`, `credits:`, ...)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
@@ -322,7 +330,8 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state keep_stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
+            touch settle pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

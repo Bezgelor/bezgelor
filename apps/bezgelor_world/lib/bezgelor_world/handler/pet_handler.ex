@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Handler.PetHandler do
   `BezgelorWorld.HandlerRegistration`:
 
     * `Customisation` - ClientPetCustomisation (0x07ED): equip a flair
-      (`BezgelorWorld.Appearance.Pets.equip_flair/3`)
+      (`BezgelorWorld.Appearance.Pets.equip_flair/3`) and show it on the mount the
+      player is riding (`BezgelorWorld.Zone.Instance.mount_flair/3`)
     * `Rename` - ClientPathScientistSetScannerName (0x068C): name a pet
     * `Summon` - ClientSummonVanityPet (0x082F): summon the pet of a Spell4Base,
       or dismiss it when it is already out (`BezgelorWorld.Zone.AppearanceHooks.request/3`)
@@ -13,7 +14,7 @@ defmodule BezgelorWorld.Handler.PetHandler do
       (`BezgelorWorld.Zone.Pets.order/4`)
   """
 
-  alias BezgelorProtocol.Packets.World.ClientPet
+  alias BezgelorProtocol.Packets.World.{ClientPet, ServerPetCustomisation}
   alias BezgelorWorld.Appearance.{Pets, Session}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
@@ -26,9 +27,22 @@ defmodule BezgelorWorld.Handler.PetHandler do
     @impl true
     def handle(payload, state) do
       Session.run(:client_pet_customisation, ClientPet, payload, state, fn ctx, request ->
-        {Pets.equip_flair(ctx.character, request, ctx.session[:entity_guid] || 0), []}
+        packets = Pets.equip_flair(ctx.character, request, ctx.session[:entity_guid] || 0)
+        show_flair(ctx.session, packets)
+        {packets, []}
       end)
     end
+
+    defp show_flair(session, [%ServerPetCustomisation{pet: pet}]) do
+      with world_id when not is_nil(world_id) <- session[:world_id],
+           guid when not is_nil(guid) <- session[:entity_guid] do
+        ZoneInstance.mount_flair({world_id, session[:instance_id] || 1}, guid, pet)
+      end
+
+      :ok
+    end
+
+    defp show_flair(_session, _refused), do: :ok
   end
 
   defmodule Rename do

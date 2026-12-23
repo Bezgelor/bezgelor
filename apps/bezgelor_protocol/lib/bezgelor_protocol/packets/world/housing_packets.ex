@@ -269,6 +269,21 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     end)
   end
 
+  # 0x0526: communities to visit (HousingLib.RequestRandomCommunityList): identity,
+  # then the community's name, then its leader's name (Struct_14009cf80, which the
+  # residence list above shares; docs/community/protocol/structs.md). No public
+  # community listing is kept, so the server sends it empty
+  # (`BezgelorWorld.Housing.random_community_list/0`).
+  packet ServerHousingRandomCommunityList, :server_housing_random_community_list,
+    communities: [] do
+    Enum.reduce(p.communities, Housing.u32(w, length(p.communities)), fn c, w ->
+      w
+      |> Housing.identity(c.id)
+      |> PacketWriter.write_wide_string(c.name || "")
+      |> PacketWriter.write_wide_string(c.leader || "")
+    end)
+  end
+
   # 0x0508: the plug (FABkit) vendor list; ListType must be 0 or the client
   # ignores the contents (NexusForever).
   packet ServerHousingVendorList, :server_housing_vendor_list, plugs: [], list_type: 0 do

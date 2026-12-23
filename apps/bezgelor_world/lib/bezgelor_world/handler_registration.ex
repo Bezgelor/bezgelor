@@ -122,6 +122,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_housing_rename_property, BezgelorWorld.Handler.HousingHandler.Rename},
     {:client_housing_request_random_residence_list,
      BezgelorWorld.Handler.HousingHandler.RandomList},
+    {:client_housing_request_random_community_list,
+     BezgelorWorld.Handler.HousingHandler.RandomCommunityList},
     {:client_housing_take_me_home, BezgelorWorld.Handler.HousingHandler.TakeMeHome},
     {:client_housing_visit, BezgelorWorld.Handler.HousingHandler.Visit},
     {:client_housing_edit_mode, BezgelorWorld.Handler.HousingHandler.EditMode},
