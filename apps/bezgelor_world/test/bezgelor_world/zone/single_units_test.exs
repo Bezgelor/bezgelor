@@ -6,7 +6,10 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Zone.{Creatures, SingleUnits}
+  alias BezgelorData.{Paths, Store}
+  alias BezgelorWorld.Challenge
+  alias BezgelorWorld.Quest.{Foes, Info}
+  alias BezgelorWorld.Zone.{Creatures, InstanceSupervisor, SingleUnits}
 
   @crimson_badlands 2_997
   @northern_wastes 1_658
@@ -110,6 +113,40 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
       end
     end
 
+    # A rare moves and is away for minutes: no step may hang on it alone. A quest that wants one unit by
+    # name has it at the quest's marker (the test above).
+    test "what a quest or a challenge asks for is always to be found: a moving rare is never its only target" do
+      kills =
+        for row <- Store.list(:quests),
+            {:ok, info} <- [Info.get(Map.get(row, :id) || Map.get(row, :ID))],
+            %{type: type} = objective <- info.objectives,
+            type in Foes.kill_types(),
+            do: {info.id, objective.count, Foes.targets(objective)}
+
+      for {world_id, entries} <- BezgelorData.SingleUnits.all() do
+        {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
+        single = MapSet.new(entries, & &1.creature_id)
+
+        standing =
+          defs
+          |> Enum.reject(&MapSet.member?(single, &1.creature_id))
+          |> Enum.frequencies_by(& &1.creature_id)
+
+        others = fn targets -> targets |> Enum.map(&Map.get(standing, &1, 0)) |> Enum.sum() end
+
+        for %{near: nil, creature_id: id, name: name} <- entries do
+          for {quest, count, targets} <- kills, id in targets do
+            assert others.(targets) >= count, "#{name}, quest #{quest}"
+          end
+
+          for group <- Challenge.creature_groups(id) do
+            assert others.(Paths.target_group_creatures(group)) >= 10,
+                   "#{name}, challenge group #{group}"
+          end
+        end
+      end
+    end
+
     test "the Custodian of Bio-Dome 3 keeps both: one in each faction's matrix (7922, 7997)" do
       {:ok, defs, _designed} = Creatures.world_spawn_defs(@farside)
       assert Enum.count(defs, &(&1.creature_id == 38_116)) == 2
@@ -145,6 +182,21 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
       assert state != :dead
       assert third != second.entity.position
       assert script_errors(zone) == []
+    end
+
+    # Nothing about it is kept: a zone that starts again draws a place, as at its first start.
+    test "after a restart of the server one stands there, alive, though it lay dead before" do
+      {world_id, instance_id} = zone = open_zone(@crimson_badlands)
+      [bugwit] = units(zone, @bugwit)
+      kill(zone, bugwit)
+      assert [%{ai: %{state: :dead}}] = units(zone, @bugwit)
+
+      :ok = InstanceSupervisor.stop_instance(world_id, instance_id)
+      ^zone = start_zone(world_id: world_id, instance_id: instance_id)
+      assert [%{ai: %{state: state}} = again] = units(zone, @bugwit)
+      assert state != :dead
+      assert again.entity.health == again.entity.max_health
+      assert again.spawn_def.places == bugwit.spawn_def.places
     end
   end
 

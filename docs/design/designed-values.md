@@ -2946,6 +2946,8 @@ Within each area the most gameplay-relevant entries come first.
   moves between its two); the three targets of the Star-Comm Basin Hit List and SCS Prime keep 4-6 minutes, being for
   five or more with good drops; the Bio-Dome 3 Custodian stays twice, one in each faction's matrix. Four have no marker
   of use, and the point is ours: Rotter the Undying, Palehusk Dreglord, Rime Hide God, Keyuri's Kurg (the file's `basis`).
+  Nothing is kept over a restart of the server: every zone draws again and starts with the unit alive. A kill pays all
+  who hit the unit and their groups nearby, as any kill does. No quest or challenge hangs on a moving rare alone.
   Basis: 165 of the 175 units tagged as rare in the captured zones stand in exactly one place (derived); that it holds for
   these, the moving, the 15 m and the 60 s are ours. Where: `Zone.SingleUnits`, `Zone.Creatures` `respawn/3`,
   `BezgelorData.SingleUnits`. Status: guess, to tune.
