@@ -2914,7 +2914,9 @@ Within each area the most gameplay-relevant entries come first.
   all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
   Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
   of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
-  is armed does not go off; one that went off stays, and arms again. The Exile Mine (24251) has no trigger: one would also
+  is armed does not go off; one that went off stays, and arms again. A fuse more than 1 s past its end goes out
+  without a blast, as does one held by a player who has left (no zone ticks without players), and a blast spares who
+  is still loading. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
