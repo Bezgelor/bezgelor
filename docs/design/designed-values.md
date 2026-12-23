@@ -8115,11 +8115,26 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
     units on props of a building's own file are. No size is sent, though the terminals' panels are 1.5 to 2.3 times the
     model: 1,361 captured units of `modelScale` 1.0 stand on props of another size, which reads as the client drawing the
     prop at its own. One terminal's panel (51252) leans by 5 degrees; the unit is sent upright.
-  - Not placed: the Soulfrost Focus 71326 and the Iceblood Soulstone 72373, each on its prop. The client offers them to
-    everyone from level 48 and 47, and here nothing would follow: the public event of the Focus (817) is not built, and the
-    challenge of the Soulstone (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
+  - Not placed: the Soulfrost Focus 71326, on its prop. The client offers it to everyone from level 48, and here nothing
+    would follow: its public event (817) is not built. The HOLOCUBE 72286 has a marker and no prop.
   Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice to the hand-in, across a new login and
   with two players. Not yet looked at in a client. Status: derived.
+- **The daily Spirited Snowdrift Sprint has its givers, its stone and its goal** (10449 Exile, 10446 Dominion; 2026-12-23,
+  `designed_scenery.json`). Before, it could only be taken from the zone's list of tasks, and the race had nothing to see.
+  - Professor Papovich 72383 and Doctor Claremont 72380 at the quests' receiver locations (WorldLocation2 51146 in the
+    Icebox, 51143 in Ivory Hall), with their facing. Status: derived.
+  - The Iceblood Soulstone 72373 on the pylon at 51149, the marker of both steps. **Using it starts the race** Diabolic
+    Drift Dash (challenge 1134, `Scripts.IcebloodSoulstone`): both givers say so ("To trigger the test, activate the
+    Iceblood Soulstone"), and the client offers its use from level 47 while the race neither runs nor rests (prerequisite
+    39525). Walking up to it starts the race as well, as every challenge with a start place. Status: derived.
+  - The Holoring Goal 73032 at the challenge's indicator location 51157; the client shows it to a racer only
+    (prerequisite 39523). Status: derived.
+  - **No Holorings 72374 yet.** The texts speak of a trail of them from the stone to the goal, and no client table, marker or
+    recording gives their places. A walk leads there in the client's geometry: 1,077 m, where gold needs 162 s and bronze
+    five minutes.
+  - The same two people give Apparition Apprehension (10456, 10454) on the days the draw picks it (one of two a day), and
+    it is still refused (`Quest.UnservedDailies`). The way back to the Icebox or Ivory Hall that both offer is not built.
+  Tests: `quest/level_50_quest_units_test.exs`. Not yet looked at in a client.
 
 ## Wounded quest units
 
