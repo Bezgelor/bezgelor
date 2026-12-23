@@ -19,8 +19,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
 
   The objectives' bars are filled from here (`{:public_event, :set, ...}`, percents): the zone's own health bars count only what a player
   does to a unit. What the fight between creatures takes off a unit is set, not dealt (`{:set_health, ...}`): a blow with no player behind it
-  would put the unit in combat with nobody, and it would run home and be whole again. Every unit is spawned and taken away here too, as the
+  would put the unit in combat with nobody, and it would run home. Every unit is spawned and taken away here too, as the
   client alone knows the rows' visibility prerequisites (25967, 26054). The blows come from `Fight`, the places, waves and numbers from `Plan`.
+
+  A unit of the Strain or an Anti-Primal whose last opponent dies runs home as any creature does, and keeps its wounds (`keeps_wounds: true`):
+  one player alone would otherwise begin again with every death (designed).
 
   The battle counts who takes part in it (`Defenders`), and only them: a wave is as big as they are many, a round in which nobody has fought
   when its last wave comes is lost, and when the battle is won they are rewarded, wherever in the zone they are.
@@ -306,7 +309,13 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         {{tag, travel_ms([start | way], pace)},
          [
            {:spawn, creature, start,
-            %{tag: tag, level: Plan.level(), ground: true, script_data: %{kind: kind}}},
+            %{
+              tag: tag,
+              level: Plan.level(),
+              ground: true,
+              keeps_wounds: true,
+              script_data: %{kind: kind}
+            }},
            {:set_leash, {:spawned, tag}, @hunt_range},
            {:move_path, {:spawned, tag}, way, pace}
          ] ++
@@ -608,7 +617,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         tag = {:anti_primal, {quadrant, i}}
 
         [
-          {:spawn, Plan.anti_primal(), position, %{tag: tag, level: Plan.level()}},
+          {:spawn, Plan.anti_primal(), position,
+           %{tag: tag, level: Plan.level(), keeps_wounds: true}},
           {:set_flags, {:spawned, tag}, %{stationary: true}}
         ]
       end
@@ -622,6 +632,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
            tag: {:strain, {n, :guard}, quadrant, i},
            level: Plan.level(),
            ground: true,
+           keeps_wounds: true,
            script_data: %{kind: :striker}
          }}
       end

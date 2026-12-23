@@ -118,6 +118,25 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     end
   end
 
+  # A player takes half the health of these units and dies: the units as they were then, and once they are out of the fight.
+  defp wound_and_die(zone, player, [%{entity: %{position: position}} | _] = units) do
+    Instance.player_moved(zone, player, position, nil)
+    guids = Enum.map(units, & &1.entity.guid)
+    here = fn -> Enum.map(guids, &Instance.get_creature(zone, &1)) end
+
+    for unit <- units, do: damage(zone, unit.entity.guid, player, div(unit.entity.max_health, 2))
+    before = here.()
+    run(zone, [{:hurt, player, 50_000_000, nil}])
+
+    assert eventually(
+             fn -> Enum.all?(here.(), &(&1.ai.state not in [:combat, :evade])) end,
+             60_000
+           ),
+           "home again"
+
+    {before, here.()}
+  end
+
   # The turns a character has fought or healed in (`turns`, seeds among them, in code that does not count these by themselves).
   defp fights(zone, character) do
     defenders = script_state(zone, @battle).defenders
@@ -829,6 +848,51 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert event(zone).status == :success
       assert medic in counted(zone)
       assert event(zone).medals[7_840] >= 1
+      assert script_errors(zone) == []
+    end
+
+    test "a unit of the Strain whose last opponent dies keeps its wounds, and can be healed", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :defensive, 16)
+      done(zone, 2392)
+      hold_timers(zone, script(zone, @battle).id)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      [unit, other] = strain(zone)
+
+      {[before], [home]} = wound_and_die(zone, player, [unit])
+      assert before.ai.state == :combat
+      assert before.entity.health < unit.entity.max_health
+      assert home.entity.health == before.entity.health
+
+      # What heals it on purpose does, and the turns after leave it so; nobody touched the other one.
+      guid = unit.entity.guid
+      run(zone, [{:set_health, guid, {:pct, 100}}])
+      for _ <- 1..2, do: turn(zone)
+
+      for guid <- [guid, other.entity.guid],
+          do: assert(Instance.get_creature(zone, guid).entity.health == unit.entity.max_health)
+
+      assert script_errors(zone) == []
+    end
+
+    test "after a lost round the Anti-Primal and its striker keep their wounds too", %{
+      zone: zone,
+      player: player
+    } do
+      done(zone, 2392)
+      hold_timers(zone, script(zone, @battle).id)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+      assert phase(zone) == {:attack, 1}
+      [striker] = strain(zone)
+      [anti_primal] = living(zone, Plan.anti_primal())
+
+      {before, home} = wound_and_die(zone, player, [striker, anti_primal])
+      assert hd(before).ai.state == :combat
+      assert Enum.all?(before, &(&1.entity.health < &1.entity.max_health))
+      assert Enum.map(home, & &1.entity.health) == Enum.map(before, & &1.entity.health)
       assert script_errors(zone) == []
     end
 

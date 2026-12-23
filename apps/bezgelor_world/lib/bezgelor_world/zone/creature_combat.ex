@@ -1900,8 +1900,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   # Home: full health, out of combat, patrol resumes on the next idle tick.
   defp arrive(c, home) do
-    # (A unit there to be healed comes home wounded: Zone.WoundedUnits.)
-    health = Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
+    # (A unit there to be healed comes home wounded: Zone.WoundedUnits. One a script spawned with `keeps_wounds: true` comes home as it is.)
+    kept = if match?(%{spawn_def: %{keeps_wounds: true}}, c), do: c.entity.health
+    health = kept || Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
     send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})

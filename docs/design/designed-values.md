@@ -2518,7 +2518,8 @@ Within each area the most gameplay-relevant entries come first.
 - **An evading creature is immune** (every hit: CombatLogImmune, no damage,
   threat or aura; damage can't pull it back into combat), loses the fight's
   auras and gets its interrupt armor back when it starts to evade, and heals
-  to full at home. Retail: "It's based on distance from their starting point,
+  to full at home (not a unit a script spawned with `keeps_wounds: true`:
+  "Guardians of the Grove"). Retail: "It's based on distance from their starting point,
   you can't keep them on you with damage"; evade clears cooldowns and resets
   health (reference, docs/research/2026-10-11-combat-audit.md). Before, a
   player could re-hit an evading creature and drag it anywhere (its leash
@@ -21454,6 +21455,7 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 | What a wave is made of | the `@waves` table of `Plan`: strikers, shamblers, buzzers and jellies first, snipers and redeemers from round 2, hero-killers and defilers in round 3 | `guess` | The client has the ten creatures and no order. The jelly and the defiler have not been seen in a recording |
 | Grove-Breaker | one in waves 4 of round 1, 4 and 7 of round 2, 3 and 7 of round 3, against one quadrant | `guess` | The client has its warning lines for each quadrant |
 | When constructs come | a Grove Defender with every second wave, to each quadrant it attacks; where a Grove-Breaker comes a Grove Protector in its stead, in whichever wave | `guess` | None in the client: it has the two creatures and the line that they come (569310) |
+| A unit whose last opponent dies, or that was led too far away | it runs home and keeps its wounds (`keeps_wounds: true` on the spawn of the Strain and the Anti-Primals). Any other creature is at full health when it is home | `guess` | Designed, by the balance below: healed at home, a player alone would begin again with every death and win 58 % of the battles at 500 damage a second, not 89 |
 | Whom each kind goes for | strikers the primals, the others of faction 1267 the sproutlings, those of 1265 and 1268 the players | factions `derived`, strikers `guess` | The factions' own enmities; the "Primal-Striker" by its name |
 | A blow between creatures | three quarters of the attacker's AssaultRating, every 2 s, within 4.5 m | `guess`, rating `reference` | The creature AI fights players alone; the fight between creatures is worked out by the script. The share is set by the balance below |
 | How far they look | constructs 40 m; the Strain 60 m for a player, and it follows as far | `guess` | None in the client |
@@ -21501,9 +21503,10 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   | 1,500, dead a fifth of the time | 96 | 100 | 100 | 100 | 100 | 100 | 100 | 96 |
 
   So a group of any size wins nearly always from 700 damage a second on when nobody dies, and from 1,000 on when many do; a weak group of
-  18 or more that dies often may well lose. The model leaves out that a unit whose last opponent dies runs home and is at full health
-  there; in it a unit keeps its wounds. With that rule, and dead a fifth of the time, one player alone wins 58 % at 500 (not 89), 82 % at
-  700 (not 90) and 90 % at 1,000 (not 94), and two win 90 % at 500 (not 98); in the eight larger sizes tried it costs 8 points at most.
+  18 or more that dies often may well lose. In the model, as in the battle, a unit whose last opponent dies keeps its
+  wounds. If it were at full health at home, as other creatures are, one player alone, dead a fifth of the time, would win 58 % at 500
+  (not 89), 82 % at 700 (not 90) and 90 % at 1,000 (not 94), and two would win 90 % at 500 (not 98); in the eight larger sizes tried it
+  would cost 8 points at most.
   With ten Special Sproutlings, planted for the silver medal, it is harder (nine sizes tried):
   71 to 99 % at 500, 83 to 99 % at 700, 88 to 100 % at 1,000. With every player striking three targets at least 99 % are won. Silver is
   seldom reached (at most 5 of 40 battles in five sizes at 700 and 1,000), which needs a play test. A battle in which one player strikes a
