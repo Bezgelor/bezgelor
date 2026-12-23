@@ -96,6 +96,16 @@ defmodule BezgelorWorld.KillExperience do
     end
   end
 
+  @doc """
+  Does the creature grant experience to players of this level at all: its con is not grey and it has
+  an XpMultiplier? True at the level cap too, where the amount is 0.
+  """
+  @spec grants?(non_neg_integer() | nil, pos_integer(), pos_integer()) :: boolean()
+  def grants?(nil, _creature_level, _player_level), do: false
+
+  def grants?(creature_id, creature_level, player_level),
+    do: not grey?(creature_level - player_level) and xp_weight(creature_id, creature_level) > 0
+
   @doc false
   # +10% per level above (to the client's last band, +4), -20% per level below.
   def level_modifier(diff) when diff >= 0, do: 1.0 + 0.1 * min(diff, @max_diff)

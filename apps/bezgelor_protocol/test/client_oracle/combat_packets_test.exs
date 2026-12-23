@@ -109,6 +109,18 @@ defmodule BezgelorProtocol.ClientOracle.CombatPacketsTest do
     assert {:error, _} = ClientOracle.accepts?(:server_combat_log, binary_part(payload, 0, 12))
   end
 
+  test "ServerCombatLog kill streak entry: accepted whole, rejected when cut short" do
+    payload =
+      ClientOracle.encode(ServerCombatLog, %ServerCombatLog{
+        entry: {:kill_streak, %{unit_id: @caster, stat: 25, amount: 3}}
+      })
+
+    # Type (6 bits), unit (uint32), CombatMomentum (5 bits) and length (uint32) = 75 bits.
+    assert byte_size(payload) == 10
+    assert :ok = ClientOracle.accepts?(:server_combat_log, payload)
+    assert {:error, _} = ClientOracle.accepts?(:server_combat_log, binary_part(payload, 0, 9))
+  end
+
   test "ServerCombatLog damage on a vulnerable target (Moment of Opportunity)" do
     entry =
       {:damage,

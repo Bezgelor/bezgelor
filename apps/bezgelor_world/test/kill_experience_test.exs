@@ -82,6 +82,14 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.for_guild(nil, 50, 50) == 0
   end
 
+  test "a creature grants experience unless it is grey or has no XpMultiplier, at the cap too" do
+    assert KillExperience.grants?(@snowstalker, 5, 8)
+    refute KillExperience.grants?(@snowstalker, 5, 9)
+    assert KillExperience.grants?(@snowstalker, 50, 50)
+    refute KillExperience.grants?(nil, 5, 5)
+    refute KillExperience.grants?(999_999_999, 5, 5)
+  end
+
   test "higher creatures are worth more, lower ones less, grey ones nothing" do
     same = KillExperience.for_kill(@snowstalker, 5, 5)
     assert KillExperience.for_kill(@snowstalker, 7, 5) > same

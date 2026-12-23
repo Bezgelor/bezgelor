@@ -38,6 +38,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       5 Target_InterruptArmorReduced, 6 Target_InterruptArmorBlocked, 7 Stacking_DoesNotStack,
       9 DiminishingReturns_TriggerCap; the server sends 10 on a removal), the state's
       CCStateDiminishingReturns id (14 bits), cast data. Read by the client at 0x14009f170.
+    * `{:kill_streak, %{unit_id, stat, amount}}` - CombatLogKillStreak (type 20): the unit, the
+      CombatMomentum it is a streak of (5 bits; 25 KillChain, 23 Impulse) and its length. The client's
+      combat log says Double Kill for 2, Triple Kill for 3 and "Multi Kill" with the number above.
     * `{:falling_damage, %{caster_id, damage}}` - CombatLogFallingDamage (type 8):
       the unit that fell and the damage (uint32 each, NexusForever; the client's
       struct 0x14007a040, 64 bits).
@@ -63,6 +66,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   @type_transference 15
   @type_deflect 17
   @type_immune 18
+  @type_kill_streak 20
   @type_mount 25
   @type_delay_death 10
   @type_durability_loss 29
@@ -125,6 +129,15 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_bits(@type_falling_damage, 6)
      |> PacketWriter.write_uint32(d.caster_id)
      |> PacketWriter.write_uint32(d.damage)}
+  end
+
+  def write(%__MODULE__{entry: {:kill_streak, k}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_kill_streak, 6)
+     |> PacketWriter.write_uint32(k.unit_id)
+     |> PacketWriter.write_bits(k.stat, 5)
+     |> PacketWriter.write_uint32(k.amount)}
   end
 
   def write(%__MODULE__{entry: {:immune, d}}, writer) do

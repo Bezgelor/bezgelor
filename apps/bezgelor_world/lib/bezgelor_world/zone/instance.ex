@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
   alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Ability.Loadout
-  alias BezgelorWorld.Zone.{GroupRenown, Harvest, Loot, QuestCrystals}
+  alias BezgelorWorld.Zone.{GroupRenown, Harvest, KillChains, Loot, QuestCrystals}
   alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
@@ -6809,6 +6809,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # As they stood before the kill moved their quests or reached the next level.
     before = state
+
+    # Double Kill, Triple Kill and so on, for whoever struck the blow: the kills experience is given for.
+    state = if pays?, do: KillChains.killed(state, killer, creature, now(), &script_effect/2), else: state
 
     state =
       Enum.reduce(quest_credited, state, fn guid, state ->
