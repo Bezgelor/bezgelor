@@ -25586,6 +25586,14 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   review of reference videos, 2026-12-09: "the bomb fades away on death with no death animation and no lingering");
   guess (that removing the unit is what the client shows as the fade). Its Explosion is called off as it dies, as any
   creature's cast is. Where: the kit's `on_death` (`{"despawn": "self"}`). Status: designed, to check on a client.
+- **A veteran Bomb-O-Tron burns 3.3% of its own maximum health a second and explodes whenever it is destroyed, by the
+  group or by its fuse (31 s if nobody touches it); one that stands for 18 s loses Bomb-O-Tron Blitz (4933).** Before, it
+  exploded 0.2 s after it appeared. Basis: derived (Short Fuse 81663: "Unstable compound that explodes when destroyed.",
+  its damage row 214761 with 0.033 of the caster's maximum health every 1,000 ms; the veteran Explosion 81665 has no
+  cast time; the objective's text names `delayMs` of effect 216662, 18,000), guess (that the burn starts as it appears,
+  and that the blast has the bomb's own stats). Not built: its movement (effect 214759) and the property row 214760.
+  Where: `Scripts.ProtogamesAcademy.BombOTron`, the map script's signals `bomb_destroyed` and `bomb_too_old`. Status:
+  designed, to check on a client.
 - **Seek-N-Slaughter's Homing Missile: a unit casts the 5 m circle (76282) at one player, so the client draws it on them
   and it goes where they go; when it fills, its chain (76287, 76304) hurts whoever stands within 5 m of them.** Basis:
   derived (TelegraphDamage 14093 / 15325 has neither 0x1000 nor 0x4000: the client places it by its `targetTypeFlags`
@@ -26065,8 +26073,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   Basis: derived points (bosses 500 + 500 + 750 + 500 + 500 + 750 + 500, Immortal 3500, timer bonus 2500, the veteran-only
   challenges 500 each); the thresholds are guess (the launch rule of Skullcano). Where: `public_event_dungeons.json`. Status:
   designed (to tune with the medal window).
-- **The seven veteran-only challenges (4930-4936) are failed at the start on normal; on veteran the four whose mechanics are not
-  built (4930-4933) are, so that no points are given for them.** Basis: designed (the event holds a challenge unless a script
+- **The seven veteran-only challenges (4930-4936) are failed at the start on normal; on veteran the three whose mechanics are not
+  built (4930-4932) are, so that no points are given for them.** Basis: designed (the event holds a challenge unless a script
   fails it). Status: designed.
 - **Challenge failures: a death (4436, 5156); a completed Shield and Destroy (4437); a player hit by Flamethrower or Flame Wave
   (4438), Meteor Fire (4439), Magma Rock or Magma Shard (4487), a Bomb-O-Tron explosion (4517), the Frost Machine (4518), a
