@@ -3,6 +3,7 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   Quests of level 50 whose holders waited for a unit that stood nowhere, each played in its real zone:
 
     * Forging Ahead (10425, 10431; Arcterra): the Osun Thought Forge and the Caretaker who takes the quest,
+    * Clues in the Ice (10029, 10421; Arcterra), the quest after it: the Holo-Scroll Terminals of the Grotto,
     * Defense of the Lightspire (9792; The Defile): Drusera's Portal there and back, the six rifts, the way to Drusera,
     * Supply Drop (7443; Crimson Badlands): the step of the second Rations Flare,
     * Guarding the Front (7463, 7467; Crimson Badlands): the Stolen Munitions in the Dreg camps.
@@ -10,8 +11,8 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   Before every press the client's own gates are asked (`BezgelorWorld.ClientGate`), so the rifts are sealed only as a
   player can seal them: in the two minutes after their ward has been defended.
 
-  Each is taken from its giver too, and two are played across a new login. The quest after Forging Ahead is not offered:
-  its terminals stand nowhere (`Quest.UncountedSteps.unplaced/1`).
+  Each is taken from its giver too, and two are played across a new login. The quest after Clues in the Ice, A Scroll Too
+  Far, is not offered: nothing counts its disguise (`Quest.UncountedSteps`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -241,16 +242,16 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       end
     end
 
-    for {done, next, faction} <- [{10_425, 10_029, @exile}, {10_431, 10_421, @dominion}] do
+    for {done, next, faction} <- [{10_029, 10_031, @exile}, {10_421, 10_422, @dominion}] do
       test "after #{done} the Caretaker does not hand out #{next}, which has no end here", %{
         id: id
       } do
-        hold(id, unquote(done), [1, 1], @completed)
+        hold(id, unquote(done), [1, 4, 1], @completed)
         zone = zone(3335)
         guid = join(zone, id, beside({-158.9, -895.4, -311.7}), unquote(faction))
 
         refute {:new, unquote(next)} in ClientActivation.dialog(70_779, %{
-                 unquote(done) => {@completed, [1, 1]}
+                 unquote(done) => {@completed, [1, 4, 1]}
                })
 
         Instance.quest_accept(zone, guid, unquote(next))
@@ -325,6 +326,86 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     test "the Caretaker who takes it stands at its receiver location" do
       {caretaker, at} = @caretaker
       assert [_] = creatures_of(zone(3335), caretaker, at, 1.0)
+    end
+  end
+
+  describe "Clues in the Ice (10029, 10421)" do
+    @terminal 70_846
+    @last_terminal 73_020
+    # WorldLocation2 51249, the last terminal's
+    @last_at {-946.9, -848.4, 369.1}
+    # before it in the wreckage, 1.7 m away: as near as a walk from the way in leads
+    @last_from {-947.0, -848.4, 367.4}
+    # WorldZone "Tower-Engineer's Grotto", the part with the terminals (inside 4780)
+    @grotto 4913
+
+    defp terminals(zone), do: creatures_of(zone, @terminal, {-980.0, -846.0, 480.0}, 100.0)
+
+    for {quest, before, faction} <- [{10_029, 10_425, @exile}, {10_421, 10_431, @dominion}] do
+      test "#{quest}: taken from the Caretaker, any four terminals, then the last one", %{id: id} do
+        quest = unquote(quest)
+        before = unquote(before)
+        hold(id, before, [1, 1], @completed)
+        zone = zone(3335)
+        {caretaker, at} = @caretaker
+        guid = join(zone, id, beside(at), unquote(faction))
+
+        assert {:new, quest} in ClientActivation.dialog(caretaker, %{
+                 before => {@completed, [1, 1]}
+               })
+
+        Instance.quest_accept(zone, guid, quest)
+
+        assert eventually(fn -> quest(id, quest)[:state] == 1 end, 5_000),
+               inspect(quest(id, quest))
+
+        assert [first | _] = terminals = terminals(zone)
+        assert length(terminals) == 6
+        assert [last] = creatures_of(zone, @last_terminal, @last_at, 1.0)
+
+        # The way there comes first.
+        refute_offered(zone, guid, first)
+        Instance.player_moved(zone, guid, beside(first.entity.position), nil)
+        Instance.zone_entered(zone, guid, @grotto)
+        assert eventually(fn -> counted(id, quest, 0) == 1 end, 5_000), inspect(quest(id, quest))
+
+        for {terminal, n} <- terminals |> Enum.drop(2) |> Enum.with_index(1) do
+          assert MapSet.member?(Instance.hidden_units(zone, guid), last.entity.guid)
+          Instance.player_moved(zone, guid, beside(terminal.entity.position), nil)
+          press(zone, guid, terminal)
+
+          assert eventually(fn -> counted(id, quest, 1) == n end, 8_000),
+                 inspect(quest(id, quest))
+
+          # Each counts once.
+          refute_offered(zone, guid, terminal)
+        end
+
+        refute_offered(zone, guid, first)
+        assert eventually(fn -> offer(zone, guid, last) == :offered end, 5_000)
+        Instance.player_moved(zone, guid, @last_from, nil)
+        press(zone, guid, last)
+
+        assert eventually(fn -> quest(id, quest)[:state] == @achieved end, 8_000),
+               inspect(quest(id, quest))
+
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "who has no quest for them is offered none of Arcterra's quest objects", %{id: id} do
+      zone = zone(3335)
+      guid = join(zone, id, beside({-979.7, -844.2, 426.8}))
+
+      # Holo-Scroll Terminals, the scrolls of A Scroll Too Far, the Soulfrost Conduits, the Iceblood Barrow's urn and
+      # tomb, the collection controls of Apparition Apprehension
+      objects = [70_846, 73_020, 72_222, 72_226, 72_227, 72_228, 72_825, 72_817, 72_436, 72_765]
+      units = Enum.flat_map(objects, &creatures_of(zone, &1, {-500.0, -1000.0, -300.0}, 3000.0))
+
+      assert units |> Enum.map(& &1.entity.creature_id) |> Enum.uniq() |> Enum.sort() ==
+               Enum.sort(objects)
+
+      for unit <- units, do: refute_offered(zone, guid, unit)
     end
   end
 

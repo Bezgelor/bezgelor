@@ -169,9 +169,9 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     # [DAILY] What a Frosty Web We Weave (Dominion)
     10_453 => {:no_units, 21_142},
     # [DAILY] Apparition Apprehension (Dominion)
-    10_454 => {:no_units, 21_143},
+    10_454 => {:no_units, 21_144},
     # [DAILY] Apparition Apprehension (Exile)
-    10_456 => {:no_units, 21_146},
+    10_456 => {:no_units, 21_147},
     # Dungeon: Prime Coldblood Citadel (Exile)
     10_602 => {:no_units, 21_487},
     # Dungeon: Prime Coldblood Citadel (Dominion)

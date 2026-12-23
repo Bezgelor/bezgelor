@@ -6230,11 +6230,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of its public events are all that stands. A quest with its marker or its receiver there is withheld while a required step
   names units and none of them stands (for a checklist step: fewer than its count), or while nobody who takes the quest
   stands and it is not handed in by communicator. A step that something else does (a challenge) wants no unit. There is no
-  list: a quest comes back by itself once its units are placed. Withheld on 2026-12-22: Clues in the Ice, A Scroll Too
-  Far, The Flow of Power, Priming the Pillar (10029, 10031, 10412, 10413; 10421 to 10424), the chain from The Secret of
+  list: a quest comes back by itself once its units are placed. Withheld on 2026-12-23: A Scroll Too Far, The
+  Flow of Power, Priming the Pillar (10031, 10412, 10413; 10422 to 10424), the chain from The Secret of
   Shiverskull Tower to The Vault of the Archon (10433 to 10439, 10440 to 10445), Expedition: Arcterra (10470) and
-  OPERATION: White Storm (10471). Handed out: An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, and as
-  zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
+  OPERATION: White Storm (10471). Handed out: An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, Clues in
+  the Ice, and as zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
   the one challenge that needs no unit, Diabolic Drift Dash (1134). A quest already in the log stays and can be abandoned.
   Not asked for any other world: elsewhere scripts, spells and instances bring units too, and a missing one is a fault to
   repair. Where: `Quest.UncountedSteps.unplaced/1`; `uncounted_steps_test.exs` holds the answer for each of the 61
@@ -8085,14 +8085,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   client.
   - Forging Ahead (10425, 10431, Arcterra): the Osun Thought Forge 70834 on the map's own prop 6997731, which has the
     model of its display and stands on the step's marker (WorldLocation2 50194); the Caretaker 70779 at the quests' receiver
-    location 50196. Status: derived. He would hand out the next quest, "Clues in the Ice" (10029, 10421), which is a dead
-    end, so a new one is refused (`Quest.UncountedSteps.unplaced/1`, `:step_not_counted`; who holds one keeps it). The
-    client gives the places of its terminals: 70846 on the six Pell control panels in the Tower-Engineer's Grotto, whose
-    model it shares (WorldLocation2 51250 to 51255, four are to be read), and the last one 73020 (51249). Open is how the
-    unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422, refused
-    too), whose people, disguise and scroll are missing. `/c why` gives the reason, for the rotating dailies as well. The
-    client rings call 7632 for 10029 by itself in WorldZone 4762 (its row lacks the flag of a call the server starts), so
-    it still comes; who answers is refused and told why. Status: designed.
+    location 50196. Status: derived.
+  - Clues in the Ice (10029, 10421, Arcterra) and the other objects of that map: next entry.
   - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
     QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
     markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
@@ -8101,6 +8095,30 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   - Guarding the Front (7463, 7467, Crimson Badlands): 24 Stolen Munitions 36211 for a count of 20, twelve in each of the
     step's two areas (28484, 28485), each on the client's ground beside a sighted Dreg, back after 60 s. The client gives
     only the areas. Status: guess.
+- **The quest objects the client's own map of Arcterra shows stand there** (2026-12-23, `designed_scenery.json`). World 3335
+  has no capture, but its map has the things a quest asks for, and its markers name them. Eighteen units:
+  - Clues in the Ice (10029, 10421): the Holo-Scroll Terminal 70846 on each of the six Pell panels of the
+    Tower-Engineer's Grotto (props of the ice cave's own file; WorldLocation2 51250 to 51255; a player reads four), and
+    the last terminal 73020 at its marker 51249. The map has no prop for that one: its display is the client's quest
+    placement mark. The server hides it until its step (visibility prerequisite 40313). The quest can be finished, so it is
+    handed out again; the client's call 7632 delivers it too.
+  - For quests that stay withheld: the scrolls of A Scroll Too Far (72222, one for each side), the three Soulfrost Conduits of
+    The Flow of Power (72226 to 72228), the Ossuary Urn and the tomb of The Iceblood Barrow (72825, 72817), the collection
+    controls and intakes of Apparition Apprehension (72436, 72765, 72438, 72767). The client offers their use only at the
+    quest's own step.
+  - Which prop: the one on the unit's own marker, to the centimetre for the scrolls, the conduits and both controls; the
+    terminals' and the intakes' markers hang one to three metres above theirs; the urn and the tomb have no marker and are
+    the one prop of their model in the area the quest points to. The Exile's controls 72765 are drawn as another panel than
+    the one on their marker, as 1,529 of 4,254 captured units on props are.
+  - Place, yaw and size: the unit is sent at the prop's origin with the prop's yaw plus half a turn, as 515 of 546 captured
+    units on props of a building's own file are. No size is sent, though the terminals' panels are 1.5 to 2.3 times the
+    model: 1,361 captured units of `modelScale` 1.0 stand on props of another size, which reads as the client drawing the
+    prop at its own. One terminal's panel (51252) leans by 5 degrees; the unit is sent upright.
+  - Not placed: the Soulfrost Focus 71326 and the Iceblood Soulstone 72373, each on its prop. The client offers them to
+    everyone from level 48 and 47, and here nothing would follow: the public event of the Focus (817) is not built, and the
+    challenge of the Soulstone (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
+  Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice. Not yet looked at in a client. Status:
+  derived.
 
 ## Wounded quest units
 
