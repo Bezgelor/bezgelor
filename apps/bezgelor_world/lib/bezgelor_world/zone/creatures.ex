@@ -2555,7 +2555,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc false
   # Public for the tests.
   def may_emote?(c, now) do
-    not Map.has_key?(c, :script_flags) and Map.get(c, :busy) != true and
+    not Map.has_key?(c, :script_flags) and Map.get(c, :busy) != true and not Sparring.in_bout?(c) and
       not CreatureCombat.incapacitated?(c, now) and not CreatureCombat.scene_creature?(c)
   end
 

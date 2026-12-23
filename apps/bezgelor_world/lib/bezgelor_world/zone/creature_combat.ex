@@ -163,6 +163,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:leash_position, position)
     |> Map.put(:progress_mark, position)
     |> Map.put(:announced_target, nil)
+    # (a staged fighter's bout is over: leaving combat puts its weapons away)
+    |> BezgelorWorld.Zone.Sparring.end_bout()
     |> Map.put(:profile, with_abilities(profile(creature_state), creature_state))
   end
 
