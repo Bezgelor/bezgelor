@@ -18296,8 +18296,8 @@ stated.
   (2026-12-16, retest): without 0x80 the bike can be selected at any step, but it is used only while objective 0 is
   open: 0x14046c4d0 marks a unit whose quest step is closed (state word +0x1900 = 1, also without the quest) and
   0x140479560 then returns before it sets any activation (`if (unit[800] == 1) return`), so no gear and F does
-  nothing. After the first mount, or at `/c quest step 4670 1` or later, the bike cannot be taken again by a real
-  client; `ride_kept?/4` keeps it in view only. The retest failed because the character was at step 2 and
+  nothing. After the first mount, or at `/c quest step 4670 1` or later, the bike could not be taken again by a real
+  client (`ride_kept?/4` keeps it in view only) until the change in the next entry. The retest failed because the character was at step 2 and
   `/c quest step 4670 0` left "Get on the bike" done; the step now puts a quest past it back there
   (`Zone.QuestCommands`). The huts (script units 17333, objective 6540) are hit by the ground-aimed Rocket
   Barrage and are never picked or targeted, so they need the bike taken at step 0. Status: derived from the
