@@ -428,6 +428,7 @@ From NexusForever's house commands (`teleport`, `decor add`, `decor lookup`), wi
 | `/c house unplug <plotIndex>` | `housing.manage` | Remove a plug |
 | `/c house decay <plotIndex> [seconds]` | `housing.manage` | Make a plug's upkeep run out in that many seconds (now, if not said) |
 | `/c house here` | `housing.view` | Your position and the plot anchors |
+| `/c house wish` | `housing.manage` | Your character may make another wish at a Wishing Well today |
 | `/c house neighbour <name> [roommate]` | `housing.manage` | Make someone your neighbour (or roommate) at once |
 | `/c house reset [keep]` | `housing.manage` | Reset your residence; `keep` puts the decor in the crate instead of deleting it |
 

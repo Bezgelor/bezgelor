@@ -15,7 +15,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
       icon). An aura that expires while others of its cast stay is left to
       the client's own timer (the ServerSpellGo entry carried its
       TimeRemaining);
-    * a stack count: ServerSpellBuffsUpdate (0x1405a5980 sets the count).
+    * a stack count: ServerSpellBuffsUpdate (0x1405a5980 sets the count). A stacked Scale (effect
+      18) is set back to one stack before its cast is removed: the client draws it once, but takes
+      it off once for each stack the cast counts, so a ball that grew with each stack was drawn
+      smaller and smaller (a tester, the Protostar Snowfield's 77847, 2026-12-22).
 
   Applied buffs need no packet of their own: the cast's ServerSpellGo lists
   each effect on each target with its TimeRemaining, which is how the client
@@ -36,6 +39,9 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   }
 
   @type outbound :: [{atom(), binary()}]
+
+  # Spell4Effects effectType: the unit's size.
+  @effect_scale 0x12
 
   # CCStateApplyRulesResult, the result of a crowd control combat log entry. 0-9 are the client's
   # enum (registered from 0x140753940; NexusForever's CCStateApplyRulesResult agrees). 10, for a
@@ -67,6 +73,11 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   def for_events(guid, events, auras) do
     remaining = auras |> Map.values() |> MapSet.new(&Map.get(&1, :cast_key))
 
+    sized =
+      for {:removed, %{type: @effect_scale, stacks: n} = aura, _reason} when is_integer(n) and n > 1 <- events,
+          into: MapSet.new(),
+          do: Map.get(aura, :cast_key)
+
     {packets, _gone} =
       Enum.reduce(events, {[], MapSet.new()}, fn
         {:added, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
@@ -79,6 +90,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
           if MapSet.member?(remaining, key) or MapSet.member?(gone, key) do
             {acc, gone}
           else
+            acc = if MapSet.member?(sized, key), do: [stacks(guid, aura, 1) | acc], else: acc
             {[buff_remove(guid, aura, reason) | acc], MapSet.put(gone, key)}
           end
 

@@ -93,6 +93,11 @@ defmodule BezgelorWorld.Handler.NpcHandler do
     end
 
     cond do
+      # A unit the server keeps from this player (`{:hide_creature, _}`) is not on the screen of an
+      # honest client: no dialog and no shop.
+      MapSet.member?(session_data[:hidden_creatures] || MapSet.new(), packet.unit_id) ->
+        Logger.debug("[Interact] unit #{packet.unit_id} is hidden from the player: ignored")
+
       packet.type == ClientEntityInteract.talk_to() ->
         send(connection_pid, {:send_packet, %ServerDialogStart{dialog_unit_id: packet.unit_id}})
 

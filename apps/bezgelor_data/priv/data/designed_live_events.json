@@ -11,8 +11,11 @@
    "world_ids": [],
    "vendor_tags": [],
    "store_tags": [],
+   "quest_category_ids": [
+    69
+   ],
    "provenance": "derived",
-   "basis": "LiveEvent 14; PublicEvent 671 (liveEventIdLifetime 14). The SuperMall (World 3094 Map\\ProtostarWinterfest, public event 679) is owned by the supermall event, not by this one."
+   "basis": "LiveEvent 14; PublicEvent 671 (liveEventIdLifetime 14). The SuperMall (World 3094 Map\\ProtostarWinterfest, public event 679) is owned by the supermall event, not by this one. quest_category_ids: QuestCategory 69 \"Live Events - Holiday - Protostar Winterfest\"."
   },
   {
    "id": "supermall",
@@ -32,7 +35,39 @@
    ]
   },
   {
-   "id": "zprix",
+   "id": "shades_eve",
+   "name": "Shade's Eve",
+   "live_event_id": 8,
+   "public_event_ids": [
+    648
+   ],
+   "world_ids": [],
+   "vendor_tags": [],
+   "store_tags": [],
+   "quest_category_ids": [
+    68
+   ],
+   "provenance": "derived",
+   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". No dates: off unless LIVE_EVENTS or a GM's /c holiday shades_eve on names it. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here."
+  },
+  {
+   "id": "starfall",
+   "name": "Starfall",
+   "live_event_id": 78,
+   "public_event_ids": [
+    883
+   ],
+   "world_ids": [],
+   "vendor_tags": [],
+   "store_tags": [],
+   "quest_category_ids": [
+    71
+   ],
+   "provenance": "derived",
+   "basis": "LiveEvent 78; PublicEvent 883 \"Starfall\" (liveEventIdLifetime 78). quest_category_ids: QuestCategory 71 \"Live Events - Holiday - Starfall\". No dates: off unless LIVE_EVENTS or a GM's /c holiday starfall on names it. Only its quests follow the switch; it has no units, vendors or stages of its own here."
+  },
+  {
+   "id": "hoverboard_zprix",
    "name": "The Hoverboard zPrix Invitational",
    "live_event_id": 52,
    "public_event_ids": [
@@ -41,13 +76,27 @@
    "world_ids": [],
    "vendor_tags": [],
    "store_tags": [],
+   "quest_category_ids": [
+    78
+   ],
    "provenance": "derived",
-   "basis": "LiveEvent 52 and PublicEvent 822 (type 16, LiveEvent; it runs as long as this event is on, public_event_definitions.json). quest_ids are its three dailies, each behind Prerequisite 39049 (type 117, in public event 822): Celestial River Rush, Savannah Speedway and Whitevale Wipeout. No world of its own: the tracks are in Celestion, Deradune and Whitevale. Dates: designed_event_calendar.json.",
-   "quest_ids": [
-    10115,
-    10116,
-    10117
-   ]
+   "basis": "LiveEvent 52; PublicEvent 822 (type 16, LiveEvent; liveEventIdLifetime 52), which Prerequisite 39049 (type 117) of its three quests reads; it runs as long as this event is on (public_event_definitions.json). quest_category_ids: QuestCategory 78 \"Live Events - HA15 - Hoverboard Appreciation 2015\": Celestial River Rush, Savannah Speedway and Whitevale Wipeout. No world of its own: the tracks are in Celestion, Deradune and Whitevale. Dates: designed_event_calendar.json."
+  },
+  {
+   "id": "residence_renovation",
+   "name": "Residence Renovation",
+   "live_event_id": 100,
+   "public_event_ids": [
+    923
+   ],
+   "world_ids": [],
+   "vendor_tags": [],
+   "store_tags": [],
+   "quest_category_ids": [
+    80
+   ],
+   "provenance": "derived",
+   "basis": "LiveEvent 100, the first of three rows of the name (100 to 102); PublicEvent 923 (liveEventIdLifetime 100). quest_category_ids: QuestCategory 80 \"Live Events - HE17Q3 - Residence Renovation\". No dates: off unless LIVE_EVENTS or a GM's /c holiday residence_renovation on names it. Only its quests follow the switch; it has no units, vendors or stages of its own here."
   }
  ]
 }

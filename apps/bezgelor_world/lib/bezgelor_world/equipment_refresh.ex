@@ -173,8 +173,8 @@ defmodule BezgelorWorld.EquipmentRefresh do
   end
 
   @doc """
-  `visual_update/2` for the player as the zone has it: a rider's hoverboard is the pilot's item visual in
-  ItemSlot.Mount (`Zone.Mounts.pilot_visual/1`), part of the complete visual set while it rides, so a
+  `visual_update/2` for the player as the zone has it: a rider's hoverboard and its flair are the pilot's item
+  visuals (`Zone.Mounts.pilot_visuals/1`), part of the complete visual set while it rides, so a
   refresh (a gear change, a costume, a new look) does not take the board away.
   """
   @spec visual_update(map(), non_neg_integer(), map()) :: ServerEntityVisualUpdate.t()
@@ -183,10 +183,8 @@ defmodule BezgelorWorld.EquipmentRefresh do
     # (a DisguiseOutfit the player wears stays over the gear: Zone.OutfitAuras)
     update = %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, get_in(state, [:player_info, guid]))}
 
-    case BezgelorWorld.Zone.Mounts.pilot_visual(get_in(state, [:player_info, guid, :mount])) do
-      nil -> update
-      visual -> %{update | item_visuals: update.item_visuals ++ [visual]}
-    end
+    riding = BezgelorWorld.Zone.Mounts.pilot_visuals(get_in(state, [:player_info, guid, :mount]))
+    %{update | item_visuals: update.item_visuals ++ riding}
   end
 
   defp broadcast_visuals(state, guid, character) do

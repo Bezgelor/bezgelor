@@ -3,10 +3,10 @@ defmodule BezgelorWorld.LiveEvents do
   Live events (holidays): which exist, and which are on (docs/design/live-events.md).
 
   An event is defined by `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's
-  LiveEvent and PublicEvent rows, the worlds only it opens, and its vendor and store tags (none
-  read yet). Its open-world units are in `designed_live_event_spawns.json`, by event id, and the
-  decoration the client itself holds in `designed_live_event_plugs.json`
-  (`BezgelorWorld.LiveEvents.Plugs`).
+  LiveEvent and PublicEvent rows, the worlds only it opens, its quest categories
+  (`BezgelorWorld.Quest.LiveEventGivers`), and its vendor and store tags (none read yet). Its
+  open-world units are in `designed_live_event_spawns.json`, by event id, and the decoration the
+  client itself holds in `designed_live_event_plugs.json` (`BezgelorWorld.LiveEvents.Plugs`).
 
   "Is event X on now?" is `active?/1`; everything of an event asks it. The answer has two layers:
 
@@ -17,7 +17,9 @@ defmodule BezgelorWorld.LiveEvents do
       scheduled, until the server restarts.
 
   A change takes effect at once: the open worlds put up or take down the event's units
-  (`BezgelorWorld.Zone.LiveEventHooks`) and plugs (`BezgelorWorld.Zone.LiveEventPlugs`), players are told (ServerPublicEventTriggerUiUpdates, which
+  (`BezgelorWorld.Zone.LiveEventHooks`) and plugs (`BezgelorWorld.Zone.LiveEventPlugs`) and show or
+  hide the standing givers of its quests (`BezgelorWorld.Zone.VisibilityGates`), players are told
+  (ServerPublicEventTriggerUiUpdates, which
   is also sent at login), and the instances of a closed event's worlds send their players back to
   where they came from.
   """
@@ -46,7 +48,8 @@ defmodule BezgelorWorld.LiveEvents do
           world_ids: [non_neg_integer()],
           vendor_tags: [String.t()],
           store_tags: [String.t()],
-          quest_ids: [non_neg_integer()]
+          quest_ids: [non_neg_integer()],
+          quest_category_ids: [non_neg_integer()]
         }
   @type override :: :on | :off | :auto
 
@@ -275,7 +278,8 @@ defmodule BezgelorWorld.LiveEvents do
         world_ids: e["world_ids"] || [],
         vendor_tags: e["vendor_tags"] || [],
         store_tags: e["store_tags"] || [],
-        quest_ids: e["quest_ids"] || []
+        quest_ids: e["quest_ids"] || [],
+        quest_category_ids: e["quest_category_ids"] || []
       }
     end
   end

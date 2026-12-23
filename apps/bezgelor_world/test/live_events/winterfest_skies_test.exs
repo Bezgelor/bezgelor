@@ -17,6 +17,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSkiesTest do
 
   @thayd_spell 83_708
   @illium_spell 83_709
+  @shades_eve_thayd 75_744
+  @shades_eve_illium 75_799
   @thayd 122
   # A zone inside Thayd (WorldZone 2545 has parentZoneId 122): InSubZone counts it as Thayd.
   @inside_thayd 2545
@@ -76,8 +78,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSkiesTest do
     end
   end
 
-  test "the rule finds the two skies in the client's rows and nothing else" do
-    assert LiveEventAuras.spells() == [{@thayd_spell, 40_058}, {@illium_spell, 40_059}]
+  test "the rule finds the skies of Winterfest and Shade's Eve in the client's rows and nothing else" do
+    assert LiveEventAuras.spells() == [
+             {@shades_eve_thayd, 34_134},
+             {@shades_eve_illium, 34_166},
+             {@thayd_spell, 40_058},
+             {@illium_spell, 40_059}
+           ]
+  end
+
+  test "each event has its own sky: Shade's Eve's comes with Shade's Eve and not with Winterfest" do
+    set_event(:on)
+    zone = start_zone()
+    player = player_in(zone, @thayd, 9_410)
+    assert wait_for(zone, player, @thayd_spell), "Thayd's Winterfest skybox did not arrive"
+    settle(zone, player)
+    refute held?(zone, player, @shades_eve_thayd), "Shade's Eve's sky is on during Winterfest"
+
+    :ok = LiveEvents.override("winterfest", :off)
+    :ok = LiveEvents.override("shades_eve", :on)
+    assert wait_for(zone, player, @shades_eve_thayd), "Shade's Eve's sky did not come with the event"
+    assert wait_without(zone, player, @thayd_spell), "Winterfest's sky stayed"
+
+    :ok = LiveEvents.override("shades_eve", :off)
+    assert wait_without(zone, player, @shades_eve_thayd), "Shade's Eve's sky stayed after the event"
   end
 
   test "Thayd: the skybox is on a player who enters the city while Winterfest is on" do

@@ -981,9 +981,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   display info and the default commands of a new entity.
 
   `mount` has `:guid, :creature_id, :vehicle_id, :owner_id, :display_info,
-  :position, :rotation, :passengers, :faction` and `:create_flags`
-  (UseDefaultBirthSequence 0x01 when it appears, Immediate 0x02 for later
-  viewers, as NexusForever's MountEntity.OnAddToMap).
+  :position, :rotation, :passengers, :faction`, `:visible_items` (its flair, as
+  item visuals) and `:create_flags` (UseDefaultBirthSequence 0x01 when it
+  appears, Immediate 0x02 for later viewers, as NexusForever's
+  MountEntity.OnAddToMap).
   """
   @spec mount(map()) :: t()
   def mount(mount) do
@@ -1005,6 +1006,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       faction1: Map.get(mount, :faction, 0),
       faction2: Map.get(mount, :faction, 0),
       display_info: Map.get(mount, :display_info, 0),
+      visible_items: Map.get(mount, :visible_items, []),
       position: mount.position,
       rotation: mount.rotation,
       initial_commands: :client_defaults

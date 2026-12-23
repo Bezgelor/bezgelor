@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Group.QuestShareTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.{Manager, QuestShare}
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.QuestLog
 
   @a 9_200_001
@@ -118,6 +119,29 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     assert Map.get(state, :quest_shares, %{}) == %{}
 
     assert {_, []} = QuestShare.share(zone([{@a, [], %{}}, {@b, [], %{}}]), guid(@a), q, @now)
+  end
+
+  test "a live event's quest is shared only while the event is on" do
+    before = Application.fetch_env(:bezgelor_world, :live_event_overrides)
+
+    on_exit(fn ->
+      case before do
+        {:ok, overrides} -> Application.put_env(:bezgelor_world, :live_event_overrides, overrides)
+        :error -> Application.delete_env(:bezgelor_world, :live_event_overrides)
+      end
+    end)
+
+    # Plushie Panic (10414), a Winterfest daily with a questShareEnum.
+    held = zone([{@a, [{10_414, 1}], %{}}, {@b, [], %{}}])
+
+    LiveEvents.override("winterfest", :off)
+    {state, out} = QuestShare.share(held, guid(@a), 10_414, @now)
+    assert out == [{guid(@a), result(10_414, 25, 0)}]
+    assert Map.get(state, :quest_shares, %{}) == %{}
+
+    LiveEvents.override("winterfest", :on)
+    {_, out} = QuestShare.share(held, guid(@a), 10_414, @now)
+    assert {guid(@b), %ServerQuestShared{sharer_unit_id: guid(@a), quest_id: 10_414}} in out
   end
 
   describe "answers" do

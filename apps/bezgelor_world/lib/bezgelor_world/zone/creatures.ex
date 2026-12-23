@@ -1317,6 +1317,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       %{ai: %{state: :dead}} ->
         cs
 
+      # Its script says it never fights: a hit it deflected doesn't draw it off its way either.
+      %{script_flags: %{never_fights: true}} ->
+        cs
+
       creature_state ->
         # (A scripted unit fights as its script says, whatever its model.)
         if fights?(creature_state) or
@@ -1664,13 +1668,23 @@ defmodule BezgelorWorld.Zone.Creatures do
     c = Map.put(c, :auras, auras)
 
     c =
-      if Enum.any?(events, &match?({:added, %{cc_state: cc}} when is_integer(cc), &1)),
+      if Enum.any?(events, &match?({:added, %{cc_state: cc}} when is_integer(cc), &1)) and
+           not walks_on?(c, events),
         do: CreatureCombat.held(c, now),
         else: c
 
     c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?))
     %{put(cs, c) | aura_holders: MapSet.put(cs.aura_holders, guid)}
   end
+
+  # A creature that never fights (`script_flags`) has no chase to plan its way again after a Snare lands: it goes on
+  # along its script's path, whose script sets its pace (Scripts.Housing.Osun). Stopped by each pulse of a Frost Tower,
+  # it stood still until the script saw its pace change.
+  @cc_snare 21
+  defp walks_on?(%{script_flags: %{never_fights: true}}, events),
+    do: Enum.all?(events, &(not match?({:added, %{cc_state: cc}} when is_integer(cc) and cc != @cc_snare, &1)))
+
+  defp walks_on?(_c, _events), do: false
 
   defp match_threat({:added, %{threat_match: true, caster_guid: caster}}, c, now, eligible_threat?) do
     # Dead or departed players may still be listed until the next creature tick.
