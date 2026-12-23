@@ -53,7 +53,7 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
   # 1.0 (9206 already done, reports 31, 32 and 37) or who comes back later stood on the pad and nothing
   # happened. The surface pad is a standing teleporter into the vault now (eldan_teleporters.json,
   # wl19318-wl20473:in), for anyone the quests have led that far.
-  describe "the surface pad carries anyone into the Elder Vault" do
+  describe "the surface pad carries a player the quests have led to it into the Elder Vault" do
     test "a player whose teleporter step is already done", %{id: id, zone: zone} do
       MemoryStore.save_quest(id, quest(5868, 1, [1, 1, 0]))
       assert_pad_carries(zone, id)
