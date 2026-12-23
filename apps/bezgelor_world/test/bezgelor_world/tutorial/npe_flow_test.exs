@@ -476,7 +476,19 @@ defmodule BezgelorWorld.Tutorial.NpeFlowTest do
 
         Instance.dismount(zone, guid)
         assert eventually(fn -> not mounted?(zone, guid) end, 3_000)
-        collect_packets(200)
+
+        # The client offers the projector to a player who is not under the board's spell (prerequisite 41795), so
+        # the spell's end reaches it with the ride's.
+        packets = collect_packets(200)
+
+        boards =
+          for {:server_spell_start, p} <- packets, {cast, 85_562} <- [spell_start(p)], do: cast
+
+        assert boards != [], "ride #{ride} of quest #{quest}: the board's spell did not start"
+        finished = for {:server_spell_finish, <<cast::little-32, _::binary>>} <- packets, do: cast
+
+        assert boards -- finished == [],
+               "ride #{ride} of quest #{quest}: the board's spell did not end"
       end
 
       # The quest's later steps are still to do: it is the ride that is taken again, not the step.

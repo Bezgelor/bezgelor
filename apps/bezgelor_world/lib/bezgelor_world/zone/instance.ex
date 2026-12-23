@@ -16900,6 +16900,8 @@ defmodule BezgelorWorld.Zone.Instance do
         # A licence that ran out during the ride: the client keeps the mount until here (Zone.RentedMounts).
         RentedMounts.dismounted(state.player_info[guid], mount)
 
+        finish_ride_casts(state, guid, mount)
+
         # The riding spells' lasting modifiers (Spell.AuraEffects keeps them
         # as until-removed auras) end with the ride, as do the spells the ride's
         # summoning spell cast on the rider (Mounts.ride_spells/1: the tutorial
@@ -16978,6 +16980,23 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp mount_at(state, _guid, _at, _facing), do: state
+
+  # The casts whose lasting auras go with the ride end now, not at their next check up to 30 s later
+  # (Spell.Caster.finish_due/4). The client holds the summoning spell as the rider's until its ServerSpellFinish,
+  # and "not under the hoverboard's spell" is what lets it offer the Hoverboard Projector again (#2416).
+  # Handled after this ride's end, when the auras are gone.
+  defp finish_ride_casts(state, guid, mount) do
+    ride = Mounts.ride_spells(mount)
+    auras = Map.get(state.player_info[guid], :auras) || %{}
+
+    casts =
+      for {_key, %{spell4_id: spell, cast_key: {^guid, cast_id}}} <- auras,
+          spell in ride,
+          uniq: true,
+          do: cast_id
+
+    Enum.each(casts, &send(self(), {:spell_finish, guid, &1}))
+  end
 
   # A player's facing lock on a unit (SetRotationFaceUnit), until its next SetRotation.
   defp set_face_unit(state, guid, unit) do
