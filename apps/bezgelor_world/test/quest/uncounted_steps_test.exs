@@ -330,7 +330,10 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       # Professor Rhoda Wellspring, Chancellor Juro Takigurian (Illium)
       for {quest, giver} <- [{10_433, 61_412}, {10_440, 61_415}] do
         assert giver in Relations.givers(quest)
-        # (a call's quest: the client offers it once it is Mentioned, state 5)
+
+        # Quest2 flag 0x400: the client offers it once it is Mentioned (state 5), after call 7945 or 7946, which the
+        # client rings in Arcterra (WorldZone 4762)
+        assert Info.needs_mention?(info(quest))
         refute {:new, quest} in ClientActivation.dialog(giver, %{quest => {5, []}})
 
         snap = BezgelorWorld.WhyFixtures.snap(%{level: 50})
