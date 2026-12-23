@@ -132,6 +132,7 @@ def key(unit):
 
 
 def changed(now, before):
-    """The units of `now` that `before` does not have at the same place and bound to the same map prop."""
-    known = {(key(u), u['prop']) for u in before}
-    return [u for u in now if (key(u), u['prop']) not in known]
+    """The units of `now` that `before` does not have at the same place, bound to the same map prop and with a height of
+    the same standing (seen in retail or not)."""
+    known = {(key(u), u['prop'], u.get('retail')) for u in before}
+    return [u for u in now if (key(u), u['prop'], u.get('retail')) not in known]

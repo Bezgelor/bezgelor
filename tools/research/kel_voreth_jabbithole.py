@@ -565,10 +565,12 @@ def tester_objects(doc):
 
 # The archive cuts x and z toward zero as well (the six forges show it: each stands on its frame, a map prop whose exact
 # place is known, and each sighting is that place cut), so a sighting means a cell of one metre. These units stood on the
-# cell's corner and there inside a prop or under the ground (tools/placement_check, the client's own collision meshes).
+# cell's corner, and there inside a prop, under the ground (tools/placement_check, the client's own collision meshes) or
+# on a prop without being sent at their own height.
 # They stand at the middle of their cell, on the floor there:
 # id -> (the sighting's x and z, the place, sent at its own height, why there).
-# A unit on a prop is sent at its own height: the client sets any other on the terrain, which lies under the prop.
+# A unit on a prop is sent at its own height: the client lowers any other by up to 2 m toward the terrain, which lies
+# under the prop, and so into it (docs/research/2026-10-09-client-error-logs.md).
 SETTLED = {
     'kv-journal-exanite': ((-21, 1029), [-21.5, -737.02, 1029.5], True,
                            'on top of the walkway; the terrain lies 9.1 m under it'),
@@ -583,6 +585,18 @@ SETTLED = {
                            'on the terrain, 2.1 m over the sighting, which lies under the ground with no floor near it'),
     'kv-obj-supplies-23': ((140, 968), [140.5, -772.12, 968.5], False,
                            'on the terrain, 2.4 m over the sighting, which lies under the ground with no floor near it'),
+    'kv-obj-supplies-19': ((-35, 910), [-35.5, -738.5, 910.5], True,
+                           'on top of the prop there; the terrain lies 3.0 m under it'),
+    'kv-obj-data-7': ((713, 777), [713.5, -859.58, 777.5], True,
+                      'on top of the Eldan tower; the terrain lies 6.8 m under it'),
+    'kv-obj-data-8': ((713, 782), [713.5, -859.58, 782.5], True,
+                      'on top of the Eldan tower; the terrain lies 19.1 m under it'),
+    'kv-datacube-games': ((128, 152), [128.5, -880.95, 152.5], True,
+                          'on top of the prop there; the terrain lies 17.2 m under it'),
+    'kv-datacube-knowledge': ((615, 976), [615.5, -881.03, 976.5], True,
+                              'on top of the prop there; the terrain lies 1.8 m under it'),
+    'kv-datacube-advancement': ((-33, 1009), [-33.5, -732.91, 1009.5], True,
+                                'on top of the prop there; the terrain lies 4.2 m under it'),
 }
 
 # The map prop a unit is set into (its frame or its mount), for tools/placement_check; the server does not read it.
@@ -608,9 +622,11 @@ def settled_places(doc):
                                 "client's collision meshes in it: %s." % why}
     for sid, prop in IN_PROP.items():
         by_id[sid]['in_prop'] = prop
-    for e in doc['entrances']:
-        if e['kind'] == 'exit_portal':  # (the map script sends it at this height)
-            e['keep_height'] = True
+    for s in doc['spawns']:
+        if s.get('name') == 'Eldan Phase Monitor':
+            s['height'] = {'was': round(s['position'][1] - MONITOR_UP, 2), 'provenance': 'derived',
+                           'basis': "The height of the tester's /loc, taken on the platform's floor, and %.0f m more, as "
+                                    'the tester saw in game how much higher the monitor stands.' % MONITOR_UP}
     return doc
 
 

@@ -144,6 +144,7 @@ class BoundUnits(unittest.TestCase):
     def test_only_a_floating_unit_is_excused_by_a_height_seen_in_retail(self):
         self.assertEqual(self.check(None, (-4.0, 3.0, -4.0)), 'floating')
         self.assertEqual(self.check(None, (-4.0, 3.0, -4.0), retail=True), 'fine')
+        self.assertEqual(self.check(None, (-4.0, 5.0, -4.0), retail=True), 'floating', 'too high to be a hover of retail')
         self.assertEqual(self.check(None, retail=True), 'inside a prop')
         self.assertEqual(self.check(None, (-4.0, -1.0, -4.0), retail=True), 'sunk')
 
@@ -214,7 +215,7 @@ class Units(unittest.TestCase):
     def test_a_unit_bound_to_another_prop_is_checked_again(self):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0], 'prop': 7}
         self.assertEqual(units.changed([a], [dict(a)]), [])
-        for now in (dict(a, prop=8), dict(a, prop=None), dict(a, pos=[1.0, 2.5, 3.0])):
+        for now in (dict(a, prop=8), dict(a, prop=None), dict(a, pos=[1.0, 2.5, 3.0]), dict(a, retail=True)):
             self.assertEqual(units.changed([now], [a]), [now])
 
 

@@ -24,7 +24,7 @@ and gives the nearest spot where a player can stand. Run it after every change t
 Exit 0 means no new finding. Exit 1 means at least one unit is wrong, or could not be read, and is not listed in
 `baseline.json`. Exit 2 means a control point failed. A command-line error also ends the run before it starts.
 
-`--changed-since REF` checks only the units that were added, moved or bound to another prop since commit `REF`. One world takes about
+`--changed-since REF` checks only the units that were added, moved, bound to another prop or given another standing of their height since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
 
 The check needs the client files, so it cannot run on CircleCI. Keep the client files and the reports out of
@@ -82,7 +82,7 @@ written except the report.
 | Verdict | Meaning |
 |---|---|
 | fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or it is bound to a map prop (`active_prop_id`) or set into one (`in_prop`) and stands within 0.1 m of that prop's own origin: the client itself puts the model there. |
-| floating | The unit is more than 1.0 m above that surface. A unit whose height comes from retail counts as fine: its place is `reference`, it is sent at its own height (`keep_height`), and it has no `height` entry, which marks a height the project worked out. |
+| floating | The unit is more than 1.0 m above that surface. A unit whose height comes from retail counts as fine up to 3.5 m: its place is `reference`, it is sent at its own height (`keep_height`), and it has no `height` entry, which marks a height the project worked out. |
 | sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
 | inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. So is the prop an instance's unit is set into (`in_prop`), such as a forge in its frame. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |

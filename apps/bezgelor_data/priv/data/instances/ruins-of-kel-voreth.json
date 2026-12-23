@@ -100,8 +100,7 @@
    "yaw": -44.3,
    "basis": "Creature2 40771 \"e161 - Leave the Ruins of Kel Voreth - Portal\" (InstancePortal 42, portal type 3 = exit; derived). Spawned by the map script (Scripts.RuinsOfKelVoreth) when Trogun is down, not before (a community tester, retail), entity type 14 with the display of the entrance portal 33528 (guess); place: the tester's in-game /loc in retail after free-to-play (x, y, z, yaw), kept at that height.",
    "provenance": "reference",
-   "spawned_by": "script",
-   "keep_height": true
+   "spawned_by": "script"
   }
  ],
  "objectives": [
@@ -2322,9 +2321,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    -35.0,
+    -35.5,
     -738.5,
-    910.0
+    910.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2332,7 +2331,13 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -738.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 3.0 m under it."
+   }
   },
   {
    "id": "kv-obj-supplies-20",
@@ -2546,9 +2551,9 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    713.0,
-    -859.5,
-    777.0
+    713.5,
+    -859.58,
+    777.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2556,7 +2561,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 6.8 m under it."
+   }
   },
   {
    "id": "kv-obj-data-8",
@@ -2565,9 +2576,9 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    713.0,
-    -859.5,
-    782.0
+    713.5,
+    -859.58,
+    782.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2575,7 +2586,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 19.1 m under it."
+   }
   },
   {
    "id": "kv-obj-data-9",
@@ -2692,7 +2709,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "height": {
+    "was": -856.21,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-2",
@@ -2713,7 +2735,12 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "in_prop": 1338598
+   "in_prop": 1338598,
+   "height": {
+    "was": -859.45,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-3",
@@ -2733,7 +2760,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "height": {
+    "was": -855.02,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-4",
@@ -2753,7 +2785,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "height": {
+    "was": -845.83,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-5",
@@ -2773,7 +2810,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "height": {
+    "was": -858.36,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-station-1",
@@ -3050,48 +3092,66 @@
    "creature_id": 58270,
    "name": "DATACUBE: Ruthless Games",
    "position": [
-    128.0,
-    -880.5,
-    152.0
+    128.5,
+    -880.95,
+    152.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58270 \"DCUBE - Kel Voreth - 1 - DATACUBE: Ruthless Games\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3627",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -880.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 17.2 m under it."
+   }
   },
   {
    "id": "kv-datacube-knowledge",
    "creature_id": 58271,
    "name": "DATACUBE: Concealed Knowledge",
    "position": [
-    615.0,
-    -881.5,
-    976.0
+    615.5,
+    -881.03,
+    976.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58271 \"DCUBE - Kel Voreth - 2 - DATACUBE: Concealed Knowledge\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2643",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -881.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 1.8 m under it."
+   }
   },
   {
    "id": "kv-datacube-advancement",
    "creature_id": 58272,
    "name": "DATACUBE: Dangerous Advancement",
    "position": [
-    -33.0,
-    -732.5,
-    1009.0
+    -33.5,
+    -732.91,
+    1009.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58272 \"DCUBE - Kel Voreth - 3 - DATACUBE: Dangerous Advancement\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2681",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "height": {
+    "was": -732.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 4.2 m under it."
+   }
   },
   {
    "faction1": 691,

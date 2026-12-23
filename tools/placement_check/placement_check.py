@@ -37,6 +37,9 @@ SLAB = 0.6
 NEAR_SPOT = 0.35
 # A unit bound to a map prop and this close to the prop's own origin stands where the client itself puts the model.
 ON_PROP = 0.1
+# A unit at a height seen in retail may hang this far over the floor (the highest rightful one hangs 3.19 m up, in Outpost
+# M-13). Anything higher is more likely a slip of the pen.
+RETAIL_UP = 3.5
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
@@ -117,7 +120,7 @@ def check_world(geo, world, todo, names):
                 found = spots(patch, u['pos'])
                 spot = found[0] if found else None
             v, why = verdict(u, seen, spot)
-            if v == 'floating' and u.get('retail'):
+            if v == 'floating' and u.get('retail') and u['pos'][1] - seen['floor'] <= RETAIL_UP:
                 v, why = 'fine', '%s, at the height it had in retail' % why
             if bad and v in ('floating', 'sunk', 'no surface'):
                 # a building piece of this box could not be read: the floor under the unit may be the missing one

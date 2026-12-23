@@ -242,10 +242,11 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute Map.has_key?(BezgelorWorld.Zone.InstanceHooks.spawn_def(%{forge | scale: nil}, 25), :scale)
     end
 
-    # A sighting of the Jabbithole archive is a cell of one metre (x and z cut toward zero). Six units stood on their
+    # A sighting of the Jabbithole archive is a cell of one metre (x and z cut toward zero). These units stood on their
     # cell's corner, there inside the walkway, wall, crate or tower they belong on, or under the ground
-    # (tools/placement_check); the client sets a unit without `keep_height` on the terrain, under such a prop.
-    test "the journals, the announcer, the data storage and two war supplies stand on the floor of their sighting" do
+    # (tools/placement_check), or on such a prop without `keep_height`: the client lowers a unit without it by up to 2 m
+    # toward the terrain, and so into the prop.
+    test "the journals, the datacubes, the announcer, three data storages and three war supplies stand on the floor of their sighting" do
       spawns = Map.new(Instances.spawns(doc(), :normal), &{&1.id, &1})
 
       for {id, {x, y, z}, own_height} <- [
@@ -253,6 +254,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
             {"kv-journal-explorer", {508.5, -871.14, 829.5}, true},
             {"kv-blood-pit-announcer", {298.5, -881.12, 225.5}, true},
             {"kv-obj-data-4", {721.5, -859.58, 667.0}, true},
+            {"kv-obj-data-7", {713.5, -859.58, 777.5}, true},
+            {"kv-obj-data-8", {713.5, -859.58, 782.5}, true},
+            {"kv-obj-supplies-19", {-35.5, -738.5, 910.5}, true},
+            {"kv-datacube-games", {128.5, -880.95, 152.5}, true},
+            {"kv-datacube-knowledge", {615.5, -881.03, 976.5}, true},
+            {"kv-datacube-advancement", {-33.5, -732.91, 1009.5}, true},
             {"kv-obj-supplies-18", {112.5, -757.38, 868.5}, false},
             {"kv-obj-supplies-23", {140.5, -772.12, 968.5}, false}
           ] do
