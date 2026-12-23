@@ -2565,7 +2565,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp do_objective(s, %{id: 7023} = quest, _objective, _index, _plan), do: dig_for_the_totem(s, quest)
 
   defp do_objective(s, quest, objective, index, {:kill, ids}),
-    do: kill_for(s, quest, objective, index, ids)
+    do: s |> call_target(ids) |> kill_for(quest, objective, index, ids)
 
   # Units that count only in the order the objective's text gives (ObjectiveRules.activation_order/1,
   # Bug Zapper 6891): `ids` is that order (Knowledge.plan/1); each is used once, in turn.
@@ -3263,6 +3263,28 @@ defmodule BezgelorWorld.DayOne.Bot do
             s = s |> vacuum() |> equip_upgrades() |> manage_bags() |> maybe_repair()
             kill_loop(s, quest, objective, index, ids, needed, budget, kills + 1)
         end
+    end
+  end
+
+  # A creature that stands nowhere until its caller is used (the Ravager's drum, `Scripts.RavagerDrum`):
+  # go there and use it, unless the creature is there already.
+  defp call_target(s, ids) do
+    callers = for id <- ids, caller = BezgelorWorld.Scripts.RavagerDrum.caller(id), do: caller
+
+    case Knowledge.spawns_of(s.world, callers) do
+      [{caller, spawn} | _] ->
+        s = travel(s, s.world, spawn.position)
+        unit = nearest_live(s, [caller], 20.0)
+
+        if unit != nil and nearest_live(s, ids, 60.0) == nil do
+          {s, _} = s |> use_unit(unit, :activate) |> pump(1_000)
+          s
+        else
+          s
+        end
+
+      _ ->
+        s
     end
   end
 

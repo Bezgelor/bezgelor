@@ -267,6 +267,15 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     assert first_step(result).counts =~ "gives up the fight"
   end
 
+  test "a creature another unit calls is said to come when that is used (4732, #1376)" do
+    {:ok, result} = Objective.explain(4732, 0, snap(%{log: in_progress(4732), world_id: 51}))
+    text = inspect(first_step(result), printable_limit: :infinity)
+
+    assert result.answer == :nothing_wrong
+    assert text =~ "It comes when you use the Vishal Thun Ritual Drum during this step."
+    refute text =~ "cannot be done"
+  end
+
   describe "a step in progress" do
     test "Calling the Arkship: the talk with Nanci counts when her scene ends" do
       {:ok, result} = Objective.explain(4926, 0, snap(%{log: in_progress(4926), world_id: 51}))

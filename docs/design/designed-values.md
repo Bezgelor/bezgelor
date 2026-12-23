@@ -12812,6 +12812,16 @@ first; everything after them is ours and gives way to any recording of the event
   "Q5323 Holdout Flag Unit" (35363) 15 m from the idol. The units, their number and the ranges are ours (guess).
   Where: `scripts/strange_idol.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
   `test/bezgelor_world/script/strange_idol_test.exs`. Status: guess, not checked in a client.
+- **The Vishal Thun Ritual Drum calls the Ravager** (2026-12-22, player reports 415 and 2278, GitHub #1376). "Beat the Vishal
+  Thun Ritual Drum to summon and kill the Ravager near Whimflower Grove" (Defeating the Ravager 4732, Galeras, objective
+  6537, a kill of 17355). The drum (17341, captured) has only its minigame (63703); no client row brings the Ravager, and
+  a designed spawn stood it beside the drum all the time. Now it stands nowhere, and a player on the step whose beat succeeds
+  brings it to the step's marker (WorldLocation2 12811, 3 m from the drum), attacking that player. Ours (guess): one Ravager
+  at a time, the next as soon as it is dead (no wait, so nobody on the step finds the drum silent); a beat while one stands
+  idle sets it on the player; it goes when it is out of combat and nobody on the step is alive within 60 m (looked at every
+  5 s), so a lost fight can be begun again. Basis: the quest's texts. Where: `scripts/ravager_drum.ex`,
+  `tools/designed_spawns/generate.py` CALLED_UNITS. Test: `test/bezgelor_world/scripts/ravager_drum_test.exs`. Status:
+  designed, not checked in a client.
 - **Check on him, then kill him: one fight does both steps** (2026-12-23, GitHub #3150). "Check on Trilius Pates" and
   "Destroy Trilius Pates" (Light at the End 7674, 14423 and 14424), its Exile twin (8130, Moris Dustland) and "Check on
   Furlo Gre" and "Defeat Corrupted Furlo Gre" (Viral Antibodies 9006): an ActivateEntity of count 1 over the very unit that

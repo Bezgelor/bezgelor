@@ -532,9 +532,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert 32_560 in DesignedSpawns.creature_ids(22)
   end
 
-  test "the Galeras quests of level 16-20 get their creatures (4929, 4907, 4508, 4732, 7348)" do
+  test "the Galeras quests of level 16-20 get their creatures (4929, 4907, 4508, 7348)" do
     ids = DesignedSpawns.creature_ids(51)
-    for id <- [19_123, 18_489, 16_595, 17_355, 19_134], do: assert(id in ids, "creature #{id}")
+    for id <- [19_123, 18_489, 16_595, 19_134], do: assert(id in ids, "creature #{id}")
+  end
+
+  test "the Ravager of 4732 is not placed: its drum calls it (Scripts.RavagerDrum, #1376)" do
+    assert BezgelorWorld.Scripts.RavagerDrum.caller(17_355) == 17_341
+    refute 17_355 in DesignedSpawns.creature_ids(51)
+
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(51)
+    assert Enum.any?(captured, &(&1.creature_id == 17_341))
   end
 
   test "a giver stands in the zone its quest's accept prerequisite names (Levian Bay 10088-10090: Trinix 71137 at WorldLocation2 50341)" do
