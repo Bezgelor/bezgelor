@@ -498,7 +498,7 @@ defmodule BezgelorWorld.Why.Objective do
   """
   @spec where(non_neg_integer(), non_neg_integer() | nil, map()) :: {:ok, map()} | :none
   def where(quest_id, index, snap) do
-    me = %{world_id: snap.world_id, position: snap.position}
+    me = %{world_id: snap.world_id, instance_id: snap[:instance_id], position: snap.position}
     quest = Map.get(snap.log.quests, quest_id)
 
     step =

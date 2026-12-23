@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureIndex,
     CreatureRest,
     Hazards,
+    SingleUnits,
     SpawnOverlap,
     Sparring
   }
@@ -298,7 +299,8 @@ defmodule BezgelorWorld.Zone.Creatures do
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
         scenery = checklist_scenery(defs, world_id)
-        {:ok, defs ++ scenery, designed ++ occupants ++ scenery}
+        # A rare or a quest boss the data holds in several places is one unit (Zone.SingleUnits).
+        {:ok, SingleUnits.one_each(defs ++ scenery, world_id), designed ++ occupants ++ scenery}
 
       :error ->
         :error
@@ -693,6 +695,14 @@ defmodule BezgelorWorld.Zone.Creatures do
       Enum.reduce(creatures, %{}, fn {guid, c}, index ->
         file_unit(index, guid, creature_id(c))
       end)
+
+  @doc "Where the units of creature `creature_id` are now, each with its yaw (a dead one: where it fell)."
+  @spec units_of(t(), non_neg_integer()) :: [{{number(), number(), number()}, number()}]
+  def units_of(%__MODULE__{} = cs, creature_id) do
+    for {guid, true} <- cs |> units_by_creature() |> Map.get(creature_id, %{}),
+        %{entity: %{position: position, rotation: {yaw, _, _}}} <- [Map.get(cs.creatures, guid)],
+        do: {position, yaw}
+  end
 
   @doc """
   Live creatures within range of a position, where they are now. With
@@ -1370,12 +1380,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc """
   The respawn timer of a dead creature fired: back to life at its spawn point,
   for anyone who saw it die (NexusForever DeathState = null).
+
+  A unit with several places (`Zone.SingleUnits`) comes back at another of them; `players` gives the
+  positions of the zone's players, since it keeps away from them.
   """
-  @spec respawn(t(), non_neg_integer()) :: t()
-  def respawn(%__MODULE__{} = cs, guid) do
+  @spec respawn(t(), non_neg_integer(), (-> [{number(), number(), number()}])) :: t()
+  def respawn(%__MODULE__{} = cs, guid, players \\ fn -> [] end) do
     case Map.get(cs.creatures, guid) do
       nil ->
         cs
+
+      %{spawn_def: %{places: [_ | _]} = spawn_def} ->
+        respawn_elsewhere(cs, guid, SingleUnits.next(spawn_def, players.()))
 
       creature_state ->
         new_entity = %{
@@ -1429,6 +1445,13 @@ defmodule BezgelorWorld.Zone.Creatures do
           |> CreatureRest.disturbed()
         )
     end
+  end
+
+  # Under its old unit id, as a zone spawns it. (Its corpse has gone by now; a client that still has it
+  # is told so first, or it would draw the corpse sliding over.)
+  defp respawn_elsewhere(cs, guid, place) do
+    {:ok, creature_state} = spawn_creature_from_def(Map.put(place, :guid, guid), cs.world_id)
+    cs |> despawn_corpse(guid) |> put(creature_state)
   end
 
   @doc """
@@ -2729,7 +2752,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
       |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
       |> Enum.reduce({0, cs, %{}}, fn spawn_def, {count, cs, templates} ->
-        case spawn_creature_from_def(spawn_def, cs.world_id, templates) do
+        case spawn_creature_from_def(SingleUnits.start(spawn_def), cs.world_id, templates) do
           {:ok, creature_state, templates} ->
             {count + 1, put(cs, creature_state), templates}
 

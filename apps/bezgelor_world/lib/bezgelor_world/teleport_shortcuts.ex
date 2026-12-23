@@ -57,6 +57,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Hidden
+  alias BezgelorWorld.Zone.{Instance, SingleUnits}
 
   @key :tp_offered
   @list_max 8
@@ -520,7 +521,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp next_from(snap, session, only, opts) do
-    me = %{world_id: snap.world_id, position: snap.position}
+    me = %{
+      world_id: snap.world_id,
+      instance_id: session[:instance_id],
+      position: snap.position
+    }
 
     {tracked, rest} =
       snap.log
@@ -700,7 +705,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
     case marker_place(markers, me) do
       {:ok, location} ->
         {radius, location} = Map.pop(location, :radius)
-        location = settle_marker(location, radius, objective, opts)
+        location = settle_marker(location, radius, objective, me, opts)
         {:ok, location, place(location.world_id, location[:zone_id])}
 
       :none ->
@@ -757,13 +762,14 @@ defmodule BezgelorWorld.TeleportShortcuts do
          %{position: {x, y, z}, world_id: world_id} = location,
          radius,
          objective,
+         me,
          opts
        ) do
     ground = Keyword.get(opts, :ground, &BezgelorData.Terrain.height_at/3)
 
     case ground.(world_id, x, z) do
       h when is_number(h) and (h - y > @max_raise or y - h > @far_above) ->
-        case unit_in_area(objective, location, radius) do
+        case unit_in_area(objective, location, radius, me) do
           nil when h - y <= @buried and h > y -> %{location | position: {x, h * 1.0, z}}
           nil -> location
           spawn -> in_front(spawn, opts)
@@ -775,7 +781,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
-  defp unit_in_area(objective, %{world_id: world_id, position: {x, y, z}}, radius) do
+  defp unit_in_area(objective, %{world_id: world_id, position: {x, y, z}}, radius, me) do
     ids = objective_creatures(objective)
 
     if ids == [] or not is_number(radius) do
@@ -784,6 +790,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
       ids
       |> MapSet.new()
       |> spawns_of()
+      |> standing(me)
       |> Enum.filter(fn %{position: {sx, sy, sz}} = s ->
         s.world_id == world_id and abs(sy - y) <= @area_height and
           :math.sqrt(:math.pow(sx - x, 2) + :math.pow(sz - z, 2)) <= radius
@@ -963,7 +970,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   Where a quest's giver or one of its objectives is, for a map pin (the Field Kit's *Take me
   there*): `{:ok, %{world_id, zone_id, position, label}}` or `:none`. `kind` is `:giver`
   (the nearest spawn of a creature that gives it) or `{:objective, index}` (its map marker, else
-  the nearest spawn of its target). Nothing moves; `me` is `%{world_id, position}`.
+  the nearest spawn of its target). Nothing moves; `me` is `%{world_id, instance_id, position}`.
   """
   @spec place_of(non_neg_integer(), :giver | {:objective, non_neg_integer()}, map()) ::
           {:ok, map()} | :none
@@ -1029,7 +1036,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # of its own, from the static spawns; read from the persistent term, which copies nothing. A
   # world's whole spawn term was copied to every reader instead, and the first reader built an
   # index from all of them: past a connection's heap limit for `/c why` in Southern Wilderrun
-  # (#2490).
+  # (#2490). A creature of which one stands at a time (`Zone.SingleUnits`) has only the places it can stand
+  # at, marked `moves` when there are several.
   defp spawn_index do
     built_once(:spawns, %{}, &build_spawn_index/0)
   end
@@ -1039,9 +1047,16 @@ defmodule BezgelorWorld.TeleportShortcuts do
     |> Enum.with_index()
     |> Enum.reduce(%{}, fn {zone, world}, acc ->
       zone.creature_spawns
+      |> SingleUnits.one_each(zone.world_id)
+      |> Enum.flat_map(fn s ->
+        case s do
+          %{places: places} -> Enum.map(places, &{&1, true})
+          _ -> [{s, false}]
+        end
+      end)
       |> Enum.with_index()
-      |> Enum.reduce(acc, fn {s, n}, acc ->
-        entry = {world, n, spawn(zone.world_id, s)}
+      |> Enum.reduce(acc, fn {{s, moves}, n}, acc ->
+        entry = {world, n, %{spawn(zone.world_id, s) | moves: moves}}
         Map.update(acc, s.creature_id, [entry], &[entry | &1])
       end)
     end)
@@ -1061,13 +1076,37 @@ defmodule BezgelorWorld.TeleportShortcuts do
       yaw: yaw,
       area_id: Map.get(s, :area_id) || 0,
       # The quest a designed spawn was placed for (`own_spawns/2`); nil for a captured one.
-      for_quest: nil
+      for_quest: nil,
+      # Is it one of several places of a single unit (`standing/2`)?
+      moves: false
     }
   end
 
   # The spawn nearest to the player in the player's world, else the first of the other worlds.
   # {spawn, distance or nil (another world, or the player's place is not known)}.
-  defp nearest(spawns, me) do
+  defp nearest(spawns, me), do: spawns |> standing(me) |> nearest_of(me)
+
+  # `spawns` with the places of a unit that moves about (`Zone.SingleUnits`) replaced by where the zone has
+  # it now: the player's own instance, or the open world's one. A zone that has none leaves its places.
+  defp standing(spawns, me) do
+    spawns
+    |> Enum.filter(& &1.moves)
+    |> Enum.uniq_by(&{&1.world_id, &1.creature_id})
+    |> Enum.reduce(spawns, fn %{world_id: world_id, creature_id: id} = place, spawns ->
+      instance_id = if world_id == me[:world_id], do: me[:instance_id]
+
+      case Instance.units_of({world_id, instance_id || 1}, id) do
+        [] ->
+          spawns
+
+        units ->
+          Enum.reject(spawns, &(&1.world_id == world_id and &1.creature_id == id)) ++
+            for({position, yaw} <- units, do: %{place | position: position, yaw: yaw})
+      end
+    end)
+  end
+
+  defp nearest_of(spawns, me) do
     here = Enum.filter(spawns, &(&1.world_id == me[:world_id]))
 
     case {here, me[:position]} do
@@ -1115,7 +1154,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
         _ -> nil
       end
 
-    %{world_id: session[:world_id], position: position}
+    %{world_id: session[:world_id], instance_id: session[:instance_id], position: position}
   end
 
   defp offer(session, kind, entries, opts),
