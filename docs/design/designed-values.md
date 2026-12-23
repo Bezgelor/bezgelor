@@ -21428,3 +21428,53 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
 - **Known limit.** A player who is dead when the event starts and wakes in place sees the sky at the next zone change
   or login.
 - Code: `BezgelorWorld.Zone.LiveEventAuras`. Tests: `test/live_events/winterfest_skies_test.exs`.
+
+## Guardians of the Grove (2026-12-23)
+
+Public event 523 at the Tree of Life in Blighthaven's Grove of Hope (world 1061), with the daily quest 9200. Its objectives,
+their timers, the sixteen seeds, the three rounds, the sproutlings' auras, the units' health and AssaultRating and every
+line spoken are the client's (`reference`). No capture of the battle exists. What follows is not in the client.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The event's area | 200 m round the tree's centre (WorldLocation2 43383) | `guess` | The four quadrants' centres (45436 to 45439) lie 151 m from it |
+| Who gets the quest's objective (17625) | everyone in the event when it is won | `guess` | The client's row is a script step. Retail asked for an active participant (patch 2014-08-07) and gives no measure of it |
+| The grove's rest | 10 min after a battle won, 2 min after one lost | `guess` | The client has a line for it (LocalizedText 525520) and a countdown (525521), no length |
+| Places of the seeds and the primals | four of each per quadrant, 14 m and 6 m from its centre, on the flat floor | places `guess`, number of seeds `reference` | Objective 2582 counts 16. The number of primals is ours |
+| A seed nobody planted | one of the three forms, each as likely; in a rest the form it was | odds `guess`, rule `reference` | The rule is Drusera's line for the build phases |
+| End of the first build phase | 10 s after the last seed is planted, or at 600 s | 10 s `guess`, 600 s `reference` | Objective 2392 |
+| The Strain's way | along the outer ring round the tree (151 to 157 m), from 36 degrees (95 m) off its quadrant, half from each side | `guess` | "The Strain will emerge from grimworms outside the grove" (569309). The grimworms' places are not in the client, and none are shown |
+| The constructs' way | from the tree down the north or south stairs to the quadrant | `guess` | "Eldan constructs will appear at the tree and make their way through the grove" (569310) |
+| Pace of both | 7 m/s times the creature's own move speed property | `guess`, property `reference` | A run's speed |
+| Waves | seven per round, the first after 10 s, then one a minute | `guess` | Fits the round's 480 s, which is the client's |
+| What a wave is made of | the `@waves` table of `Plan`: strikers, shamblers, buzzers and jellies first, snipers and redeemers from round 2, hero-killers and defilers in round 3 | `guess` | The client has the ten creatures and no order. The jelly and the defiler have not been seen in a recording |
+| Grove-Breaker | one in waves 4 of round 1, 4 and 7 of round 2, 3 and 7 of round 3, against one quadrant | `guess` | The client has its warning lines for each quadrant |
+| Whom each kind goes for | strikers the primals, the others of faction 1267 the sproutlings, those of 1265 and 1268 the players | factions `derived`, strikers `guess` | The factions' own enmities; the "Primal-Striker" by its name |
+| A blow between creatures | the attacker's AssaultRating, every 2 s, within 4.5 m | `guess`, rating `reference` | The creature AI fights players alone; the fight between creatures is worked out by the script |
+| How far they look | constructs 40 m; the Strain 60 m for a player, and it follows as far | `guess` | None in the client |
+| Sproutlings' auras | 5 % of maximum health every 2 s (Offensive), half speed (Defensive), 20 m; a unit takes the nearest one's alone | `reference`, nearest `guess` | Spell4 61244 and 61265; stack group 366 holds one. Which one holds is ours |
+| A round won early | when its last wave is destroyed | `guess` | The client's text ends it with the timer |
+| Rests | primals and standing sproutlings are healed, the Strain and the constructs leave | `guess` | |
+| Anti-Primals after a lost round | one to four per quadrant (a player in five), each with a striker beside it, and one Grove Protector per quadrant | `guess` | "You must take it back from outside the grove with help from Eldan constructs, but no sproutlings" (569313) |
+| Medal | bronze for a win, silver with 9 Special Sproutlings standing, gold with 13 | silver a player's account, gold `guess` | "The more that survive until the end, the greater the medal" (569312) |
+
+**Scale by the players in the event.** `guess`; the client's text asks for 20 or more.
+
+| Players | Quadrants a wave attacks | Units for each | Grove-Breaker's health | Anti-Primals per quadrant |
+|---|---|---|---|---|
+| 1 | 1 | 2 | 15 % | 1 |
+| 5 | 1 | 6 | 25 % | 1 |
+| 10 | 2 | 6 | 50 % | 2 |
+| 20 | 4 | 6 | 100 % (the client's) | 4 |
+| 40 | 4 | 8 | 100 % | 4 |
+
+- **The Strain's own abilities.** The client has no spell for any of the ten kinds in this event, the Grove-Breaker and the
+  Hero-Killer included. They fight with the attacks every creature has, and nothing was made up for them.
+- **The final attack phase** (objectives 2408 and 2597) never opens: retail took it out ([patch of
+  29 September 2015](https://wildstar.gamepedia.com/Patch_09/29/2015)).
+- **Sources.** The client's tables and texts; ["The Strain MegaDrop"](https://mmohuts.com/news/wildstar-e3-the-strain-megadrop)
+  for how the event was announced; a player's account for the nine Special Sproutlings of a silver medal
+  ([Blighthaven: Guardians of the Grove](http://tmv.boards.net/thread/27/blighthaven-guardians-grove), read as a search result's extract only).
+- **Status.** Not checked in a client. The sproutlings' auras work but their visuals are not shown.
+- Code: `BezgelorWorld.Scripts.GuardiansOfTheGrove` (`Battle`, `Plan`, `Fight`, `Grow`), `PublicEvent.Definitions`
+  (`script_counts`). Tests: `test/bezgelor_world/scripts/guardians_of_the_grove_event_test.exs`.

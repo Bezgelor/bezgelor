@@ -784,6 +784,7 @@ defmodule BezgelorWorld.PublicEvent do
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not script_counts?(e, id),
           not entry_done?(o, entry),
           n = credit_amount_for(e, o.def, what, guid),
           n > 0,
@@ -825,9 +826,18 @@ defmodule BezgelorWorld.PublicEvent do
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
-      for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+      for(
+        {id, o} <- e.objectives,
+        o.status == :active,
+        not script_counts?(e, id),
+        credit_amount(e, o.def, what) > 0,
+        do: id
+      )
 
   def crediting(_e, _what), do: []
+
+  # An objective of the definition's `script_counts`: a member's use of its unit adds nothing, its script counts.
+  defp script_counts?(e, id), do: id in Map.get(e.definition || %{}, :script_counts, [])
 
   defp credit_amount(e, d, {:activate, creature_id, groups}) do
     cond do

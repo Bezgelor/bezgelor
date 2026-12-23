@@ -318,6 +318,21 @@
       }
     },
     {
+      "id": 523,
+      "name": "Guardians of the Grove (Blighthaven, Grove of Hope)",
+      "provenance": "guess",
+      "basis": "derived: the event's objectives with their timers and texts, the tree's centre (WorldLocation2 43383) as its anchor, and that the Tree of Life by it (Creature2 56145, Spell4 62587 'PE523 - Begin Event - Y/N CSI') starts it; designed: the battle itself, which the scripts run (Scripts.GuardiansOfTheGrove): the 200 m area (the four quadrants 45436 to 45439 lie 151 m from the tree), that a lost round fails no more than itself, that the seeds are counted by the form chosen for them and not by their use, that the challenge of the Special Sproutlings opens with the first round, and the medal by how many of them stand at the end (docs/design/designed-values.md, Guardians of the Grove)",
+      "start": {"kind": "script"},
+      "anchor": [3604.0, -927.2, -5649.5],
+      "radius": 200,
+      "script_activates": [2598],
+      "script_counts": [2582, 2592, 2595],
+      "may_fail": [2401, 2402, 2404, 2405, 2407, 2444, 2538, 2539, 2590, 2591, 2593, 2594, 2596, 2639, 2640, 2641, 2642, 2643, 2644, 2645, 2646, 2647, 2648, 2649, 2650],
+      "medal": "points",
+      "points": {"2415": 10},
+      "thresholds": [10, 20, 30]
+    },
+    {
       "id": 733,
       "name": "Snowtron Smash (Illium)",
       "provenance": "guess",

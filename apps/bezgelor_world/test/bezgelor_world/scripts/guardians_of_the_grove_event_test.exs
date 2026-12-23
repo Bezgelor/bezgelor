@@ -1,0 +1,637 @@
+defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
+  @moduledoc """
+  Guardians of the Grove (public event 523, Blighthaven): the battle for the Tree of Life and the daily quest 9200 that asks for it. Before the
+  event was built the quest could be taken and never finished: nothing started the event, and its one objective (17625) is a script's.
+
+  The rounds take eight minutes each in play; the tests end a phase by its own timer's objective, as `/c event advance` does.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.PublicEvents, as: EventData
+  alias BezgelorWorld.PublicEvent
+  alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.GuardiansOfTheGrove
+  alias BezgelorWorld.Scripts.GuardiansOfTheGrove.{Battle, Fight, Grow, Plan}
+
+  @moduletag timeout: 400_000
+
+  @event 523
+  @quest 9200
+  @battle "GuardiansOfTheGrove.Battle"
+  @tree_starter 56_145
+  @starter_at {3603.77, -931.35, -5649.13}
+  @drusera 56_107
+  @drusera_at {3309.25, -974.59, -5769.03}
+  @seed_group 8405
+  # The seed's bars (ActionBarSet slot 7): Offensive, Defensive and Special Sproutling from the first button on.
+  @bar_slot 7
+
+  # Carries out what a test hands it, as any script of the zone would.
+  defmodule Driver do
+    use BezgelorWorld.Script, map: 0, name: "GroveDriver"
+
+    @impl true
+    def on_signal(:run, actions, _ctx), do: actions
+  end
+
+  defp scripts do
+    [
+      {:map, :all, GuardiansOfTheGrove, nil},
+      {:map, :all, Driver, nil},
+      {:public_event, [@event], Battle, nil},
+      {:spell, Grow.__script__().ids, Grow, nil}
+    ]
+  end
+
+  # The event alone, on an empty map, with one player of level 50 by the tree.
+  defp battle(_context) do
+    zone = start_zone(scripts: scripts(), public_events: [Definitions.get(@event)])
+
+    player =
+      enter(zone, connection(),
+        position: Plan.centre(),
+        character: [level: 50],
+        health: 5_000_000
+      )
+
+    assert activity(zone, {:start, @event, :gm}) == :ok
+    assert eventually(fn -> event(zone).members == 1 end, 5_000), "in the event"
+    %{zone: zone, player: player}
+  end
+
+  # The event's summary: the running one's, or that of the last one that ended.
+  defp event(zone), do: public_events(zone)[@event]
+  defp objective(zone, id), do: Enum.find(event(zone).objective_states, &(&1.id == id))
+  defp status(zone, id), do: objective(zone, id).status
+  defp phase(zone), do: script_state(zone, @battle).phase
+
+  defp living(zone, creature_id) do
+    zone
+    |> creatures_of(creature_id, Plan.centre(), 400.0)
+    |> Enum.filter(&(&1.ai.state != :dead and (&1.entity.health || 0) > 0))
+  end
+
+  defp seeds(zone), do: creatures_of(zone, Plan.seed(), Plan.centre(), 400.0)
+
+  defp sproutlings(zone),
+    do: Enum.flat_map([:offensive, :defensive, :special], &living(zone, Plan.sproutling(&1)))
+
+  defp strain(zone), do: Enum.flat_map(Plan.strain_kinds(), &living(zone, Plan.strain(&1)))
+
+  # A phase ends when its timer's objective is done.
+  defp done(zone, objective), do: assert(activity(zone, {:advance, @event, objective, 1}) == :ok)
+  defp turn(zone), do: trigger(zone, @battle, :on_timer, [:tick, nil])
+  defp run(zone, actions), do: trigger(zone, "GroveDriver", :on_signal, [:run, actions])
+  defp kill(zone, units), do: run(zone, for(u <- units, do: {:kill, u.entity.guid}))
+
+  defp plant(zone, player, form, count) do
+    for seed <- zone |> seeds() |> Enum.take(count),
+        do:
+          trigger(zone, @battle, :on_signal, [
+            :grow,
+            %{player: player, form: form, targets: [seed.entity.guid]}
+          ])
+  end
+
+  # -- the plan ---------------------------------------------------------------------------------------
+
+  describe "the plan" do
+    test "places four seeds and four primals in each quadrant, none on another" do
+      for places <- [Plan.seeds(), Plan.primals()] do
+        assert length(places) == 16
+
+        assert places
+               |> Enum.frequencies_by(fn {{quadrant, _}, _} -> quadrant end)
+               |> Map.values() == [4, 4, 4, 4]
+      end
+
+      points = for {_, at} <- Plan.seeds() ++ Plan.primals(), do: at
+      for a <- points, b <- points, a != b, do: assert(Fight.dist(a, b) > 3.0)
+    end
+
+    test "brings the Strain from outside the quadrants, from both sides, and stops it beside its quadrant" do
+      for quadrant <- Plan.quadrants() do
+        centre = Plan.quadrant_centre(quadrant)
+        [left | _] = Plan.approach(quadrant, 0)
+        [right | _] = Plan.approach(quadrant, 1)
+        assert Fight.dist(left, centre) > 85.0 and Fight.dist(right, centre) > 85.0
+        assert Fight.dist(left, right) > 170.0
+
+        for i <- 0..8,
+            do: assert(quadrant |> Plan.approach(i) |> List.last() |> Fight.dist(centre) < 20.0)
+
+        assert quadrant |> Plan.construct_path() |> List.last() |> Fight.dist(centre) < 12.0
+      end
+    end
+
+    test "scales with the players" do
+      all = Plan.quadrants()
+
+      count = fn members ->
+        Plan.wave(1, 2, members, all) |> Enum.map(fn {_, kinds} -> length(kinds) end)
+      end
+
+      assert count.(1) == [2]
+      assert count.(5) == [6]
+      assert count.(10) == [6, 6]
+      assert count.(20) == [6, 6, 6, 6]
+      assert count.(40) == [8, 8, 8, 8]
+
+      full = BezgelorWorld.CreatureProperties.max_health(Plan.strain(:breaker), 50)
+      assert Plan.breaker_health(20) == full
+      assert Plan.breaker_health(40) == full
+      assert Plan.breaker_health(10) == round(full / 2)
+      assert Plan.breaker_health(1) == round(full * 0.15)
+      assert Enum.map([1, 5, 6, 20, 40], &Plan.anti_primals/1) == [1, 1, 2, 4, 4]
+    end
+
+    test "sends a wave only against a quadrant that still has a primal, and one Grove-Breaker at most" do
+      for n <- 1..3, k <- 1..Plan.waves_per_round(), members <- [1, 10, 20, 40] do
+        wave = Plan.wave(n, k, members, [:red, :blue])
+        assert wave != [] and Enum.all?(wave, fn {quadrant, _} -> quadrant in [:red, :blue] end)
+        assert wave |> Enum.flat_map(&elem(&1, 1)) |> Enum.count(&(&1 == :breaker)) <= 1
+      end
+    end
+
+    test "names the client's own objectives" do
+      ids = EventData.template(@event).objectives |> MapSet.new(& &1.id)
+
+      for n <- 1..Plan.last_round() do
+        for {key, id} <- Plan.objectives(n),
+            key not in [:call, :build],
+            do: assert(id in ids, "#{key} #{id}")
+
+        for quadrant <- Plan.quadrants(), do: assert(Plan.health_bar(n, quadrant) in ids)
+      end
+
+      assert Enum.map(Plan.quadrants(), &Plan.health_bar(3, &1)) == [2647, 2648, 2649, 2650]
+      # The final attack phase was taken out of the game (patch 2015-09-29).
+      refute Map.has_key?(Plan.objectives(3), :attack)
+    end
+
+    test "gives the medal by the Special Sproutlings that stand" do
+      medal = fn specials ->
+        PublicEvent.tier(%PublicEvent{thresholds: Plan.thresholds(specials)}, Plan.points())
+      end
+
+      assert Enum.map([0, 8, 9, 12, 13, 16], medal) == [1, 1, 2, 2, 3, 3]
+    end
+  end
+
+  # -- a turn of the fight ------------------------------------------------------------------------------
+
+  describe "a turn of the fight" do
+    defp unit(guid, x, more),
+      do: Map.merge(%{guid: guid, position: {x / 1, 0.0, 0.0}, quadrant: :green}, Map.new(more))
+
+    defp foe(guid, x, kind, more \\ []) do
+      unit(
+        guid,
+        x,
+        [
+          kind: kind,
+          creature_id: Plan.strain(kind),
+          max_health: 1_000,
+          busy?: false,
+          walking?: false
+        ] ++ more
+      )
+    end
+
+    defp field(more),
+      do:
+        Map.merge(
+          %{strain: [], sproutlings: [], primals: [], constructs: [], anti_primals: []},
+          Map.new(more)
+        )
+
+    test "a striker goes for the primals, a shambler for the sproutlings" do
+      field =
+        field(
+          strain: [foe(1, 0, :striker), foe(2, 0, :shambler)],
+          primals: [unit(10, 40, [])],
+          sproutlings: [unit(20, -40, form: :special)]
+        )
+
+      turn = Fight.turn(field)
+      assert turn.hits == %{}
+      assert [{1, {37.5, _, _}, striker_pace}, {2, {-37.5, _, _}, _}] = turn.moves
+      assert_in_delta striker_pace, 7.0 * 0.95, 0.01
+
+      # Under way they are not sent again; one that stands where it stood is.
+      moved = %{field | strain: [foe(1, 10, :striker), foe(2, 0, :shambler)]}
+      assert [{2, _, _}] = Fight.turn(moved, turn.orders).moves
+    end
+
+    test "in reach it strikes with its AssaultRating" do
+      field = field(strain: [foe(1, 0, :striker)], primals: [unit(10, 3, [])])
+      assert Fight.turn(field).hits == %{10 => Plan.blow(Plan.strain(:striker))}
+      assert Plan.blow(Plan.strain(:striker)) > 1_000
+    end
+
+    test "one that fights a player or is still walking in leaves the grove alone" do
+      field =
+        field(
+          strain: [foe(1, 0, :striker, busy?: true), foe(2, 0, :striker, walking?: true)],
+          primals: [unit(10, 3, [])]
+        )
+
+      assert %{hits: hits, moves: [], hunts: []} = Fight.turn(field)
+      assert hits == %{}
+    end
+
+    test "a hunter looks for a player, and so does one that has nothing left in its quadrant" do
+      field =
+        field(
+          strain: [foe(1, 0, :sniper), foe(2, 0, :striker)],
+          primals: [Map.put(unit(10, 3, []), :quadrant, :red)]
+        )
+
+      assert Fight.turn(field).hunts == [1, 2]
+    end
+
+    test "the nearest sproutling's aura works on a unit, and only that one's" do
+      offensive = unit(20, 5, form: :offensive)
+      defensive = unit(21, 15, form: :defensive)
+      primals = [unit(10, 100, [])]
+
+      # 5 % of the maximum health, a unit that fights a player too
+      field =
+        field(
+          strain: [foe(1, 0, :striker, busy?: true)],
+          sproutlings: [offensive, defensive],
+          primals: primals
+        )
+
+      assert Fight.turn(field).hits == %{1 => 50}
+
+      # half the speed
+      field =
+        field(
+          strain: [foe(1, 12, :striker)],
+          sproutlings: [unit(20, 40, form: :offensive), defensive],
+          primals: primals
+        )
+
+      assert %{hits: hits, moves: [{1, _, pace}]} = Fight.turn(field)
+      assert hits == %{}
+      assert_in_delta pace, 7.0 * 0.95 / 2, 0.01
+
+      # neither out of 20 m, and nothing from a Special Sproutling
+      field =
+        field(
+          strain: [foe(1, 0, :striker)],
+          sproutlings: [unit(20, 21, form: :offensive), unit(22, 2, form: :special)],
+          primals: primals
+        )
+
+      assert Fight.turn(field).hits == %{}
+    end
+
+    test "a construct goes to the nearest of the Strain or of its Anti-Primals and strikes it" do
+      defender =
+        Map.merge(unit(30, 0, []), %{creature_id: Plan.construct(:defender), walking?: false})
+
+      assert [{30, _, _}] =
+               Fight.turn(field(constructs: [defender], strain: [foe(1, 30, :sniper)])).moves
+
+      assert Fight.turn(field(constructs: [defender], anti_primals: [unit(40, 3, [])])).hits == %{
+               40 => Plan.blow(Plan.construct(:defender))
+             }
+
+      assert Fight.turn(
+               field(constructs: [%{defender | walking?: true}], anti_primals: [unit(40, 3, [])])
+             ).hits == %{}
+    end
+  end
+
+  # -- the definition -----------------------------------------------------------------------------------------
+
+  describe "script_counts" do
+    test "the use of a seed counts nothing; without the key it would" do
+      template = EventData.template(@event)
+      used = {:activate, Plan.seed(), [@seed_group]}
+
+      {event, _} = PublicEvent.new(template, Definitions.get(@event), 0)
+      assert event.objectives[2582].status == :active
+      assert PublicEvent.crediting(event, used) == []
+      {event, _} = PublicEvent.credit(event, 1, used, 0)
+      assert event.objectives[2582].count == 0
+      {event, _} = PublicEvent.advance(event, 2582, 1, 0)
+      assert event.objectives[2582].count == 1
+
+      {event, _} =
+        PublicEvent.new(template, Map.delete(Definitions.get(@event), :script_counts), 0)
+
+      assert 2582 in PublicEvent.crediting(event, used)
+    end
+  end
+
+  # -- the battle -----------------------------------------------------------------------------------------------
+
+  describe "the battle" do
+    setup :battle
+
+    test "begins with sixteen seeds and sixteen primals, and the client's rules", %{zone: zone} do
+      assert length(seeds(zone)) == 16
+      assert length(living(zone, Plan.primal())) == 16
+      assert phase(zone) == :build
+      for id <- [2392, 2582, 2440, 2415], do: assert(status(zone, id) == :active)
+      assert status(zone, 2598) == :inactive
+      assert_action(zone, {:packet, _, %{text_id: 529_721}})
+      assert_action(zone, {:talking_head, _, {:text, 530_665, _}})
+      assert script_errors(zone) == []
+    end
+
+    test "a seed used shows the forms, and the form chosen grows in its place", %{
+      zone: zone,
+      player: player
+    } do
+      [seed | _] = seeds(zone)
+      {x, y, z} = seed.entity.position
+      Instance.player_moved(zone, player, {x + 1.0, y, z}, nil)
+      Instance.activate_unit(zone, player, seed.entity.guid, :cast, 1)
+
+      press = fn index ->
+        Instance.bar_button(zone, player, %{
+          set: @bar_slot,
+          index: index,
+          target: seed.entity.guid,
+          position: nil,
+          client_cast_id: System.unique_integer([:positive])
+        })
+      end
+
+      # The use alone plants nothing. The second button is the Defensive Sproutling's (ActionBarShortcutSet 502).
+      assert eventually(fn -> press.(1) == :cast end, 5_000), "the seed's bar is shown"
+
+      # (pressed again while the seed's own use still holds the global cooldown)
+      assert eventually(
+               fn -> press.(1) && length(living(zone, Plan.sproutling(:defensive))) == 1 end,
+               10_000
+             ),
+             "grown"
+
+      [grown] = living(zone, Plan.sproutling(:defensive))
+      assert Fight.dist(grown.entity.position, seed.entity.position) < 0.5
+      assert length(seeds(zone)) == 15
+      assert objective(zone, 2582).count == 1
+      assert objective(zone, 2440).count == 0
+      assert script_errors(zone) == []
+    end
+
+    test "a Special Sproutling counts for its challenge, and the last seed ends the phase", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :special, 3)
+      assert objective(zone, 2582).count == 3
+      assert objective(zone, 2440).count == 3
+      plant(zone, player, :offensive, 13)
+      assert status(zone, 2582) == :succeeded
+      assert seeds(zone) == []
+
+      trigger(zone, @battle, :on_timer, [:planted, nil])
+      assert status(zone, 2392) == :succeeded
+      assert phase(zone) == {:defend, 1}
+      assert status(zone, 2598) == :active
+      assert status(zone, 2440) == :inactive
+
+      for id <- [2401, 2590, 2444, 2639, 2640, 2641, 2642],
+          do: assert(status(zone, id) == :active)
+
+      assert objective(zone, 2444).count == 100
+      assert script_errors(zone) == []
+    end
+
+    test "time up in the build phase grows every seed that is left", %{zone: zone} do
+      done(zone, 2392)
+      assert seeds(zone) == []
+      assert length(sproutlings(zone)) == 16
+      assert phase(zone) == {:defend, 1}
+      assert script_errors(zone) == []
+    end
+
+    test "the Strain walks in, the grove fights back, and its primals fall", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :offensive, 16)
+      done(zone, 2392)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+
+      # One player: one quadrant, two strikers.
+      assert [a, b] = living(zone, Plan.strain(:striker))
+      full = a.entity.max_health
+      assert full == b.entity.max_health and full > 100_000
+
+      assert eventually(
+               fn ->
+                 Enum.any?(living(zone, Plan.strain(:striker)), &(&1.entity.health < full))
+               end,
+               60_000
+             ),
+             "the offensive sproutlings wound them"
+
+      assert eventually(fn -> objective(zone, 2444).count < 100 end, 60_000),
+             "they strike the primals"
+
+      assert Enum.any?(2639..2642, &(objective(zone, &1).count < 100))
+      assert_action(zone, {:packet, _, %{text_id: 527_429}})
+      assert script_errors(zone) == []
+    end
+
+    test "a round is won when its last wave is destroyed", %{zone: zone} do
+      done(zone, 2392)
+
+      for _ <- 1..Plan.waves_per_round() do
+        trigger(zone, @battle, :on_timer, [:wave, nil])
+        kill(zone, strain(zone))
+      end
+
+      assert_action(zone, {:packet, _, %{text_id: 530_266}})
+      turn(zone)
+      assert eventually(fn -> phase(zone) == {:rest, 2} end, 5_000)
+
+      for id <- [2401, 2590, 2444, 2639, 2640, 2641, 2642],
+          do: assert(status(zone, id) == :succeeded, "#{id}")
+
+      assert status(zone, 2403) == :active
+      assert script_errors(zone) == []
+    end
+
+    test "in a rest a fallen sproutling has its seed again, a Special one has not", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :special, 4)
+      plant(zone, player, :defensive, 12)
+      done(zone, 2392)
+
+      kill(zone, zone |> living(Plan.sproutling(:special)) |> Enum.take(1))
+      kill(zone, zone |> living(Plan.sproutling(:defensive)) |> Enum.take(2))
+      turn(zone)
+      assert objective(zone, 2598).count == 75
+      done(zone, 2401)
+
+      assert phase(zone) == {:rest, 2}
+      assert length(seeds(zone)) == 2
+      assert %{status: :active, required: 2, count: 0} = objective(zone, 2592)
+
+      # No Special Sproutling grows in a rest; another form does, and the seed nobody used grows what it was.
+      plant(zone, player, :special, 1)
+      assert length(seeds(zone)) == 2
+      plant(zone, player, :offensive, 1)
+      assert objective(zone, 2592).count == 1
+      done(zone, 2403)
+
+      assert phase(zone) == {:defend, 2}
+      assert seeds(zone) == []
+
+      assert Enum.map(
+               [:special, :defensive, :offensive],
+               &length(living(zone, Plan.sproutling(&1)))
+             ) == [3, 11, 1]
+
+      assert script_errors(zone) == []
+    end
+
+    test "a lost round can be made good: the Anti-Primals fall and the tree is taken back", %{
+      zone: zone
+    } do
+      done(zone, 2392)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+
+      assert phase(zone) == {:attack, 1}
+
+      for id <- [2401, 2444, 2590, 2639, 2640, 2641, 2642],
+          do: assert(status(zone, id) == :failed, "#{id}")
+
+      assert status(zone, 2402) == :active
+      # One player: one Anti-Primal in each quadrant, and no sproutling to help.
+      assert length(living(zone, Plan.anti_primal())) == 4
+      assert sproutlings(zone) == []
+      assert_action(zone, {:packet, _, %{text_id: 529_727}})
+
+      kill(zone, zone |> living(Plan.anti_primal()) |> Enum.take(2))
+      turn(zone)
+      assert objective(zone, 2591).count in 50..51
+      kill(zone, living(zone, Plan.anti_primal()))
+      turn(zone)
+
+      assert phase(zone) == {:rest, 2}
+      assert status(zone, 2402) == :succeeded and status(zone, 2591) == :succeeded
+      assert length(living(zone, Plan.primal())) == 16
+      assert length(sproutlings(zone)) == 16
+      assert script_errors(zone) == []
+    end
+
+    test "an attack that runs out of time loses the event", %{zone: zone} do
+      done(zone, 2392)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+      run(zone, [{:public_event, :fail, @event, 2402}])
+      assert_action(zone, {:packet, _, %{text_id: 570_751}})
+      trigger(zone, @battle, :on_timer, [:ejected, nil])
+
+      assert event(zone).status == :failure
+      assert script(zone, @battle) == nil
+      assert living(zone, Plan.anti_primal()) == [] and strain(zone) == []
+      assert script_errors(zone) == []
+    end
+
+    test "the third round has no second chance", %{zone: zone} do
+      for id <- [2392, 2401, 2403, 2404, 2406], do: done(zone, id)
+      assert phase(zone) == {:defend, 3}
+      for id <- 2647..2650, do: assert(status(zone, id) == :active)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+
+      assert event(zone).status == :failure
+      assert sproutlings(zone) == [] and seeds(zone) == []
+      # The grove rests, and a yes at the tree says so.
+      trigger(zone, "GuardiansOfTheGrove", :on_interaction_answer, [
+        player_guid(),
+        62_587,
+        :succeeded
+      ])
+
+      assert event(zone).status == :failure
+      assert_action(zone, {:packet, _, %{text_id: 525_520}})
+      assert script_errors(zone) == []
+    end
+
+    test "won with nine Special Sproutlings standing it is a silver medal", %{
+      zone: zone,
+      player: player
+    } do
+      plant(zone, player, :special, 9)
+      plant(zone, player, :defensive, 7)
+      for id <- [2392, 2401, 2403, 2404, 2406, 2407], do: done(zone, id)
+
+      assert event(zone).status == :success
+      assert event(zone).medals |> Map.values() == [2]
+      assert_action(zone, {:public_event, :thresholds, 523, [5, 10, 20]})
+      assert_action(zone, {:public_event, :succeed, 523, 2598})
+      assert sproutlings(zone) == [] and living(zone, Plan.primal()) == []
+      assert script_errors(zone) == []
+    end
+  end
+
+  # -- the quest --------------------------------------------------------------------------------------------------
+
+  test "quest 9200 is finished: taken from Drusera, the event begun at the Tree of Life and won, handed in" do
+    zone =
+      start_zone(
+        world_id: Plan.world(),
+        instance_id: 1,
+        scripts: scripts(),
+        load_timeout: 200_000
+      )
+
+    id = 523_500_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    quest = fn -> get_in(MemoryStore.dump(id), [:quests, @quest]) || %{} end
+
+    {x, y, z} = @drusera_at
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 2.0, y, z},
+        character: [level: 50],
+        health: 5_000_000
+      )
+
+    [%{entity: %{guid: drusera}}] = creatures_of(zone, @drusera, @drusera_at, 4.0)
+    Instance.entity_interact(zone, player, drusera)
+    Instance.quest_accept(zone, player, @quest)
+    assert eventually(fn -> quest.()[:state] == 1 end, 5_000), "accepted"
+
+    # The Tree of Life asks, and a yes begins the event.
+    {tx, _, tz} = @starter_at
+    Instance.player_moved(zone, player, {tx + 3.0, -935.6, tz + 3.0}, nil)
+    [%{entity: %{guid: tree}}] = creatures_of(zone, @tree_starter, @starter_at, 2.0)
+    Instance.activate_unit(zone, player, tree, :cast, 1)
+    <<cast_id::little-32, _::binary>> = await_spell_start([62_587], 5_000)
+    Instance.client_side_interaction(zone, player, cast_id, 3)
+    Instance.client_side_interaction(zone, player, cast_id, 1)
+    assert eventually(fn -> event(zone)[:status] == :active end, 5_000), "the event runs"
+    assert eventually(fn -> event(zone).members == 1 end, 5_000), "in the event"
+
+    for id <- [2392, 2401, 2403, 2404, 2406], do: done(zone, id)
+    assert quest.()[:objectives] == [0, 0, 0, 0, 0, 0], "not before the battle is won"
+    done(zone, 2407)
+
+    assert event(zone).status == :success
+    assert eventually(fn -> quest.()[:state] == 2 end, 5_000), "achieved: #{inspect(quest.())}"
+
+    Instance.player_moved(zone, player, {x + 2.0, y, z}, nil)
+    Instance.quest_complete(zone, player, @quest, 0, false)
+    assert eventually(fn -> quest.()[:state] == 3 end, 8_000), "handed in"
+    assert script_errors(zone) == []
+  end
+end
