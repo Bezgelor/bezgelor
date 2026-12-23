@@ -110,6 +110,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc "When (`now/1`'s clock) player `guid` last began a cast of their own, not one a proc, a proxy or a script made; nil for none."
+  def own_cast_at(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{caster: %{pressed_at: at}} -> at
+      _ -> nil
+    end
+  end
+
   @doc "Is the window of the castMethod 5 spell `spell4_id` open for player `guid`, waiting for the answer?"
   def interaction_open?(%__MODULE__{z: z}, guid, spell4_id) do
     case z.player_info[guid] do

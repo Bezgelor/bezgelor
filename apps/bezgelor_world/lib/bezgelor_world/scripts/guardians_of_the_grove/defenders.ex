@@ -7,47 +7,66 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Defenders do
   A player takes part by
 
     * growing a Seed of Hope: `planted/3`;
-    * fighting the Strain or its Anti-Primals, or healing somebody who does: `fought/3`. Both put threat on the enemy's list, so a player
-      fights in a turn in which theirs has grown on any of the units. The threat a unit gives whoever it goes for by itself is none of
-      their doing.
+    * fighting the Strain or its Anti-Primals, or healing somebody who does: `fought/4`. Both put threat on the enemy's list, so a player
+      fights in a turn in which theirs has grown on any of the units and they have cast something themselves a moment ago. The threat a unit
+      gives whoever it goes for by itself, and what an effect on the player does to an attacker, are none of their doing.
 
-  To be in the event, or to be attacked, is not taking part. Players are named by their character id, so one who leaves the grove, dies or
-  logs in again is the same player.
+  A reward asks for some fighting or healing, whatever was planted. To be in the event, or to be attacked, is not taking part. Players are
+  named by their character id, so one who leaves the grove, dies or logs in again is the same player.
   """
 
   # What a seed is worth in turns (two seconds) of fighting, and how many make a player one of the battle's: half a minute's fight.
   @seed 5
   @enough 15
+  # The turns of fighting or healing among them that nobody is rewarded without: ten seconds.
+  @fights 5
+  # For how long a cast of the player's own carries their fight: what it leaves on others (12 s of ticks) runs out in that time.
+  @cast_ms 15_000
   # For how long a player counts for the size of the next wave after the last thing they did: the rest between two rounds and a minute.
   @recent_ms 180_000
 
   @type character :: non_neg_integer()
   @type t :: %{
           turns: %{character() => pos_integer()},
+          fights: %{character() => pos_integer()},
           last: %{character() => integer()},
           threat: map()
         }
 
   @spec new() :: t()
-  def new, do: %{turns: %{}, last: %{}, threat: %{}}
+  def new, do: %{turns: %{}, fights: %{}, last: %{}, threat: %{}}
 
   @doc "`character` has grown a seed."
   @spec planted(t(), character(), integer()) :: t()
   def planted(defenders, character, now), do: act(defenders, character, @seed, now)
 
   @doc """
-  A turn of the fight: `threat` is what stands on the enemy's lists now, `%{{unit, character} => threat}`. Returns the characters who fought in
-  the turn too.
+  A turn of the fight: `threat` is what stands on the enemy's lists now, `%{{unit, character} => threat}`, and `casts` when each character last
+  cast something themselves (nil or absent: never). Returns the characters who fought in the turn too.
   """
-  @spec fought(t(), %{{term(), character()} => number()}, integer()) :: {t(), [character()]}
-  def fought(defenders, threat, now) do
+  @spec fought(
+          t(),
+          %{{term(), character()} => number()},
+          %{character() => integer() | nil},
+          integer()
+        ) ::
+          {t(), [character()]}
+  def fought(defenders, threat, casts, now) do
     fighters =
       for {{_unit, character} = key, n} <- threat,
           n > max(Map.get(defenders.threat, key, 0), BezgelorCore.AI.opening_threat()),
+          at = casts[character],
+          now - at <= @cast_ms,
           uniq: true,
           do: character
 
-    {Enum.reduce(fighters, %{defenders | threat: threat}, &act(&2, &1, 1, now)), fighters}
+    defenders = %{
+      defenders
+      | threat: threat,
+        fights: Enum.reduce(fighters, defenders.fights, &Map.update(&2, &1, 1, fn n -> n + 1 end))
+    }
+
+    {Enum.reduce(fighters, defenders, &act(&2, &1, 1, now)), fighters}
   end
 
   defp act(defenders, character, turns, now) do
@@ -72,5 +91,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Defenders do
 
   @doc "Has `character` done enough to be rewarded when the battle is won?"
   @spec took_part?(t(), character()) :: boolean()
-  def took_part?(defenders, character), do: Map.get(defenders.turns, character, 0) >= @enough
+  def took_part?(defenders, character),
+    do:
+      Map.get(defenders.turns, character, 0) >= @enough and
+        Map.get(defenders.fights, character, 0) >= @fights
 end

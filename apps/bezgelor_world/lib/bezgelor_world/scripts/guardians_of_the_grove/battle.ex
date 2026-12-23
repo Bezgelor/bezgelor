@@ -411,7 +411,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   defp fight(field, s, ctx) do
     turn = Fight.turn(field, s.orders)
     foes = field.strain ++ field.anti_primals
-    {defenders, fighters} = Defenders.fought(s.defenders, threat(foes, ctx), now(ctx))
+    {defenders, fighters} = Defenders.fought(s.defenders, threat(foes, ctx), casts(ctx), now(ctx))
 
     hunts =
       for guid <- turn.hunts, unit = Enum.find(field.strain, &(&1.guid == guid)) do
@@ -443,6 +443,13 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         into: %{},
         do: {{unit.guid, character}, n}
   end
+
+  # When each player in the zone last cast something themselves.
+  defp casts(ctx),
+    do:
+      Map.new(Context.players(ctx), fn player ->
+        {character(player), Context.own_cast_at(ctx, player.guid)}
+      end)
 
   # The sproutlings that stood and stand no more: their quadrant's line, and their place (an Offensive or Defensive one is a seed again at the
   # next rest, a Special one's stays empty).

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Fight do
     * a **sproutling** works on every one of the Strain within 20 m, those that fight a player too, as its own aura does (Spell4 61244: 5 % of
       the target's maximum health every 2 s; 61265: half its speed). Both auras are of one stack group that holds one (Spell4StackGroup 366),
       so a unit takes the nearest sproutling's alone;
-    * what stands for the grove wounds the Strain and does not kill it: at a quarter of its health a unit is left to the players (`left/3`);
+    * what stands for the grove wounds the Strain and does not kill it: at 15 % of its health a unit is left to the players (`left/3`);
     * a **construct** that has walked its way strikes the nearest of the Strain (or of its Anti-Primals) and goes to it.
 
   A unit is `%{guid, position}` with, for the Strain, `kind`, `quadrant`, `creature_id`, `max_health`, `busy?` (it fights a player) and
@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Fight do
   # How near a unit goes to what it strikes, and how far its blow reaches (designed).
   @stand_off 2.5
   @reach 4.5
-  # What the grove's own leave of a unit of the Strain or an Anti-Primal: the last quarter is the players' (designed).
-  @left_to_players 0.25
+  # What the grove's own leave of a unit of the Strain or an Anti-Primal: the last 15 % are the players' (designed).
+  @left_to_players 0.15
   # How far a construct looks for something to strike.
   @construct_sight 40.0
 
@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Fight do
 
   @doc """
   The health a unit has left after the turn's `amount`. One that stands for the grove (`:grove`) can fall. One of the Strain (`:strain`) is
-  never brought under a quarter of its health by sproutlings and constructs: the rest is the players'.
+  never brought under 15 % of its health by sproutlings and constructs: the rest is the players'.
   """
   @spec left(%{health: number(), max_health: number()}, number(), :grove | :strain) ::
           non_neg_integer()

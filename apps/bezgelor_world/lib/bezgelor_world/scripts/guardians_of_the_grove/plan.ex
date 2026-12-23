@@ -65,9 +65,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
   def speed(creature_id),
     do: @run_speed * (CreatureProperties.own_value(creature_id, @move_speed) || 1.0)
 
-  @doc "What a creature's blows take off another creature in one turn of the battle: its AssaultRating (designed)."
+  @blow_share 0.75
+
+  @doc "What a creature's blows take off another creature in one turn of the battle: three quarters of its AssaultRating (designed)."
   def blow(creature_id),
-    do: round(CreatureProperties.property(creature_id, @level, @assault_rating))
+    do: round(CreatureProperties.property(creature_id, @level, @assault_rating) * @blow_share)
 
   # -- places ------------------------------------------------------------------------------------
 
@@ -318,9 +320,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
 
   @most_units 8
 
-  @doc "How many units of a wave come to each of the `quadrants` it attacks: one more than there are players for it, eight at most."
+  @doc "How many units of a wave come to each of the `quadrants` it attacks: one, and one for every two players there are for it, eight at most."
   def units_per_quadrant(members, quadrants),
-    do: min(1 + ceil(max(members, 1) / quadrants), @most_units)
+    do: min(1 + ceil(max(members, 1) / quadrants / 2), @most_units)
 
   @doc "A Grove-Breaker's health: its Creature2 row's (a creature for 20 players), by the share of them that is there, 15 % at least."
   def breaker_health(members) do
