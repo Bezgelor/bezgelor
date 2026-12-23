@@ -13913,8 +13913,9 @@ defmodule BezgelorWorld.Zone.Instance do
     do: Loot.virtual_dropped(state, guid, unit, ids, source)
 
   # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a Discovery Stash for the player
-  # to open, and path XP for an Explorer; once per indicator per player. `state.discovery_stashes`
-  # keeps each stash's owner and tier until it is opened or its time is up.
+  # to open, and path XP for an Explorer; once per spot per player: another indicator standing at the
+  # same point is spent with it (`discovery_spot/3`). `state.discovery_stashes` keeps each stash's
+  # owner and tier until it is opened or its time is up.
   defp discovery_uncovered(state, guid, unit_id) do
     with %{} = info <- state.player_info[guid],
          %{entity: %Entity{position: position} = indicator} = creature <-
@@ -13925,7 +13926,8 @@ defmodule BezgelorWorld.Zone.Instance do
       character = Map.get(info, :character) || %{}
       {yaw, _, _} = indicator.rotation || {0.0, 0.0, 0.0}
       # (What is no longer spent goes from the record, every player's: `Discoveries.prune/2`.)
-      record = Discoveries.uncover(uncovered(state, guid), unit_id, now())
+      spot = discovery_spot(state, unit_id, position)
+      record = Discoveries.uncover(uncovered(state, guid), spot, now())
       by_player = Discoveries.prune(Map.get(state, :uncovered_discoveries), now())
       by_player = Map.put(by_player, guid, record)
       state = Map.put(state, :uncovered_discoveries, by_player)
@@ -13959,10 +13961,26 @@ defmodule BezgelorWorld.Zone.Instance do
           else: state
 
       # Spent for the player: out of their view as the stash appears (`unit_done?/4`).
-      hide_spent_unit(state, guid, unit_id)
+      Enum.reduce(spot, state, &hide_spent_unit(&2, guid, &1))
     else
       _ -> state
     end
+  end
+
+  # The indicators at `position`, `unit_id` first: 14 of the captured points hold two, of different
+  # tiers (`Discoveries.same_spot?/2`). One that is away until its respawn is among them.
+  defp discovery_spot(state, unit_id, position) do
+    units = Creatures.units_by_creature(state.zone_creatures)
+
+    others =
+      for creature_id <- Discoveries.indicators(),
+          {other, _} <- Map.get(units, creature_id, %{}),
+          other != unit_id,
+          %{entity: %Entity{position: at}} <- [Creatures.get(state.zone_creatures, other, now())],
+          Discoveries.same_spot?(at, position),
+          do: other
+
+    [unit_id | others]
   end
 
   # The indicators each character uncovered (Zone.Discoveries), `%{unit_id => expires_at}` by player
