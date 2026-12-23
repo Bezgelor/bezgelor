@@ -35,6 +35,8 @@ FLOAT = 1.0
 SUNK = 0.4
 SLAB = 0.6
 NEAR_SPOT = 0.35
+# A unit bound to a map prop and this close to the prop's own origin stands where the client itself puts the model.
+ON_PROP = 0.1
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
@@ -95,9 +97,16 @@ def check_world(geo, world, todo, names):
             if scene is None:
                 out.append(dict(r, verdict='unknown', why='no geometry read: %s' % (bad[:1] or 'empty')))
                 continue
+            origin = geo.origins.get(u.get('prop'))
+            if origin and math.dist(origin, u['pos']) <= ON_PROP:
+                out.append(dict(r, verdict='fine', why="in the place of the map's own %s"
+                                                       % sources[u['prop']].split('/')[-1]))
+                continue
             x, _, z = u['pos']
             near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
                     & (scene.low[:, 2] <= z + R) & (scene.high[:, 2] >= z - R))
+            if u.get('prop'):  # the client draws the unit in place of this prop, so it is not inside it
+                near &= scene.ids != u['prop']
             if not near.any():
                 out.append(dict(r, verdict='unknown', why='no geometry within %.0f m' % R))
                 continue

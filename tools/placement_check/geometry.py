@@ -16,7 +16,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'traversal'))
 
 import ground  # noqa: E402
-from placements import nearby  # noqa: E402
+from placements import nearby, placed  # noqa: E402
 from walk import Scene  # noqa: E402
 from world_geometry import WorldGeometry, _BAD_DATA, _nearby_mesh  # noqa: E402
 
@@ -37,7 +37,9 @@ class Geometry(WorldGeometry):
 
     def scene(self, world_id, lower, upper):
         """The triangles of the box `lower`..`upper` of world `world_id`, and the names of their sources.
-        Doors (several collision states, open and shut) are left out; any other model uses its first state."""
+        Doors (several collision states, open and shut) are left out; any other model uses its first state.
+        `origins` then holds where the map places each of those props (doors too): {id: (x, y, z)}."""
+        self.origins = {}
         lower = np.asarray(lower, float)
         upper = np.asarray(upper, float)
         meshes, ids, names, bad = [], [], {}, []
@@ -61,6 +63,10 @@ class Geometry(WorldGeometry):
 
         def model(uid, name, transforms):
             names[uid] = name
+            try:
+                self.origins[uid] = tuple(float(v) for v in placed(np.zeros(3), transforms))
+            except _BAD_DATA:
+                pass  # a rotation nobody can read: this prop has no known origin, its mesh is judged below
             try:
                 states = self._asset(name)
             except _BAD_DATA as e:
