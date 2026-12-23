@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     __MODULE__,
     BezgelorWorld.Zone.Creatures,
     BezgelorWorld.Zone.SpawnOverlap,
+    BezgelorWorld.Zone.SingleUnits,
     BezgelorWorld.Zone.VisibilityGates,
     BezgelorWorld.Zone.Platforms,
     BezgelorWorld.Zone.Lifts,

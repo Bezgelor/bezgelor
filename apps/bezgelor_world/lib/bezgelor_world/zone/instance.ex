@@ -4150,7 +4150,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
-    state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+    players = fn -> state |> player_positions() |> Map.values() end
+    state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid, players)}
     state = QuestFoes.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them

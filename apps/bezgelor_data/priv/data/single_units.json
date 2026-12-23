@@ -1,0 +1,544 @@
+{
+ "_comment": "Rares and quest bosses of which one stands at a time (docs/design/designed-values.md, 'One rare at a time'; BezgelorWorld.Zone.SingleUnits). Each entry is one unit. Without `near` it uses all places the spawn data has for its creature in that world; with `near`, for each point the place closest to it. A unit with several places comes back at another one after a kill; `respawn_time_ms` replaces its rank's time. Hand-written.",
+ "units": [
+  {
+   "world_id": 1421,
+   "creature_id": 62104,
+   "name": "Cerebros",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62071,
+   "name": "Cz-5 Exobreaker",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62029,
+   "name": "Greva the Bone Collector",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62053,
+   "name": "Magthar the Meteorborn",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62005,
+   "name": "Maw the Junglestalker",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62063,
+   "name": "Pharos the Immolator",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62035,
+   "name": "Viceclaw the Skinlasher",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 62018,
+   "name": "Vitala the Overgrown",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 70195,
+   "name": "Tidebreaker Sorlek",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50630,
+   "name": "Blisterbane",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50624,
+   "name": "Cromlech the Kilnborn",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50456,
+   "name": "Doctor Rotthrall",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50636,
+   "name": "Flame-Binder Sorvel",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50633,
+   "name": "Flamesurge",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50623,
+   "name": "Kalifa",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50578,
+   "name": "Kryne the Tidebreaker",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50629,
+   "name": "Meldrid the Decrepit",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50489,
+   "name": "Rumble",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50625,
+   "name": "Soul of the Silva",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50632,
+   "name": "Squall",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 56464,
+   "name": "KE-27 Sentinel",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 56465,
+   "name": "KE-28 Energizer",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 56466,
+   "name": "Subject Tau",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 63446,
+   "name": "Lazy Lenny",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [RARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 63444,
+   "name": "SCS Adjutant",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [RARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 63445,
+   "name": "Tharge the Waterseeker",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [RARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56901,
+   "name": "Bugwit",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56900,
+   "name": "Grinder",
+   "kind": "rare",
+   "provenance": "guess",
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38676,
+   "name": "Acolyte Ember-Walker",
+   "kind": "quest",
+   "near": [
+    [
+     4873.4,
+     -983.1,
+     -1525.7
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 30771 of the quest."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38719,
+   "name": "Banespore",
+   "kind": "quest",
+   "near": [
+    [
+     2106.0,
+     -929.3,
+     -1777.3
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 30800 of the quest."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38118,
+   "name": "Big Graw",
+   "kind": "quest",
+   "near": [
+    [
+     868.3,
+     -964.8,
+     -1804.1
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 30992 of the quest."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28483,
+   "name": "Darkspur Destroyerbot",
+   "kind": "quest",
+   "near": [
+    [
+     4113.3,
+     -738.3,
+     -6101.4
+    ],
+    [
+     4175.0,
+     -734.3,
+     -6157.6
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 36075, 36076, search areas of quest 6472 (Dominion) alone. The two factions' quests mark areas 200 m apart, so each has its own."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28483,
+   "name": "Darkspur Destroyerbot",
+   "kind": "quest",
+   "near": [
+    [
+     4211.9,
+     -735.3,
+     -5954.0
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 36078, search areas of quest 6182 (Exile) alone. The two factions' quests mark areas 200 m apart, so each has its own."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28832,
+   "name": "Darktide Champion",
+   "kind": "quest",
+   "near": [
+    [
+     3255.0,
+     -523.2,
+     -6847.9
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 21792 of the quest. The marker is an area of 60 m radius over most of the places."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28743,
+   "name": "Deathclaw",
+   "kind": "quest",
+   "near": [
+    [
+     4771.7,
+     -583.8,
+     -7111.9
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 22890 of the quest."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45662,
+   "name": "Keyuri's Kurg",
+   "kind": "quest",
+   "near": [
+    [
+     3851.0,
+     -1305.0,
+     -1338.0
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "The step has no marker. The point is the Dirt Mound (45667) of the step before it."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 34210,
+   "name": "Colossal Terror",
+   "kind": "quest",
+   "near": [
+    [
+     -28749.4,
+     -649.5,
+     -29244.3
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 26501 of the quest."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 34089,
+   "name": "Rime Hide God",
+   "kind": "quest",
+   "near": [
+    [
+     -27719.0,
+     -714.0,
+     -29325.0
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "The objective's marker is the way into the cavern. The point is the Rime Hide Fire Pit (34085) that the step tells players to light."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 34314,
+   "name": "Rime Hide Matron",
+   "kind": "quest",
+   "near": [
+    [
+     -28025.5,
+     -730.1,
+     -29238.3
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 26716 of the quest."
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 34148,
+   "name": "Wawalo the Firesworn",
+   "kind": "quest",
+   "near": [
+    [
+     -28404.7,
+     -746.3,
+     -29156.9
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 26537 of the quest."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 59646,
+   "name": "First Mate Jork",
+   "kind": "quest",
+   "near": [
+    [
+     -48.4,
+     -1080.8,
+     -337.6
+    ]
+   ],
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 45339 of the quest. Back after its rank's 4 to 6 minutes, not 60 s: a target for five or more players with good drops, and one kill counts for the whole group."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 59316,
+   "name": "SCS Prime",
+   "kind": "quest",
+   "near": [
+    [
+     -60.0,
+     -1078.8,
+     -18.8
+    ]
+   ],
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 44610 of the quest. The marker is an area of 80 m radius over all places. Back after its rank's 4 to 6 minutes, not 60 s: a target for five or more players with good drops, and one kill counts for the whole group."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 59648,
+   "name": "Strain Overlord",
+   "kind": "quest",
+   "near": [
+    [
+     173.5,
+     -1075.8,
+     -11.7
+    ]
+   ],
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 45337 of the quest. Back after its rank's 4 to 6 minutes, not 60 s: a target for five or more players with good drops, and one kill counts for the whole group."
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 59647,
+   "name": "Vanguard Zerish",
+   "kind": "quest",
+   "near": [
+    [
+     -168.8,
+     -1078.4,
+     283.6
+    ]
+   ],
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 45338 of the quest. Back after its rank's 4 to 6 minutes, not 60 s: a target for five or more players with good drops, and one kill counts for the whole group."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36155,
+   "name": "Palehusk Dreglord",
+   "kind": "quest",
+   "near": [
+    [
+     -21799.0,
+     -1048.5,
+     -28092.0
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "No marker inside Exo-Lab 22: the point is the middle of the places."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 37025,
+   "name": "Rotter the Undying",
+   "kind": "quest",
+   "near": [
+    [
+     -22041.8,
+     -1053.6,
+     -27897.7
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 29272 of the quest. The objective's marker is the way in, 350 m off; this is the place the quest's text links for Drybore Hollow."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 35974,
+   "name": "Toxic Empress",
+   "kind": "quest",
+   "near": [
+    [
+     -22196.3,
+     -983.4,
+     -27603.7
+    ],
+    [
+     -22133.0,
+     -994.1,
+     -27525.5
+    ],
+    [
+     -22106.8,
+     -991.0,
+     -27672.9
+    ]
+   ],
+   "respawn_time_ms": 60000,
+   "provenance": "guess",
+   "basis": "Marker: WorldLocation2 43656, 43657, 43658 of the quest. The objective marks three spots for one kill: she is at one of them at a time."
+  }
+ ]
+}

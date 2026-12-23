@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "single_units.json": {
+   "area": "Open world and spawns: Creature spawns",
+   "sections": [
+    "units"
+   ]
+  },
   "creature_pre_fight_look.json": {
    "area": "Combat and classes: Creature visual effects",
    "sections": [
