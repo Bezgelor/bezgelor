@@ -73,11 +73,14 @@ defmodule BezgelorProtocol.CreatureMovement do
   Commands for following a client table spline from time parameter `t`
   (NexusForever SplineAI: SetMode(Walk) + LaunchSpline). The client animates the
   whole spline, including mode, pauses and Catmull-Rom curves, by itself.
+
+  `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`). It keeps it after the
+  patrol: a hovering creature put in Walk has no hover animations any more, its death among them.
   """
-  @spec spline_commands(Spline.t(), float()) :: [map()]
-  def spline_commands(%Spline{} = spline, t) do
+  @spec spline_commands(Spline.t(), float(), non_neg_integer()) :: [map()]
+  def spline_commands(%Spline{} = spline, t, mode \\ @mode_walk) do
     [
-      %{type: :set_mode, mode: @mode_walk},
+      %{type: :set_mode, mode: mode},
       %{type: :set_state, state: @state_move_on_ground},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation_defaults, blend: false},

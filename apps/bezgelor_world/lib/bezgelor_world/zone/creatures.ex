@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
   alias BezgelorWorld.Zone.{
@@ -2636,10 +2637,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_spline_patrol, new_ai, position} ->
         # One command; the client follows the whole spline from here on.
         {_elapsed, t} = AI.spline_progress(new_ai, now)
+        mode = ServerEntityCreate.movement_mode(creature_state)
 
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.spline_commands(new_ai.patrol_spline, t)
+          CreatureMovement.spline_commands(new_ai.patrol_spline, t, mode)
         )
 
         {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}

@@ -20829,6 +20829,12 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
   ground correction (up to 2 m): watch for 0x1000 units that now hang slightly above the ground.
+- **A hovering creature keeps that mode when it sets out on a client spline** (2026-12-23; `CreatureMovement.spline_commands/3`,
+  `ServerEntityCreate.movement_mode/1`). The launch follows NexusForever's SplineAI, SetMode Walk then the spline, and
+  did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 819
+  of the creatures on such a spline hover; 286 of them have a model with a hover death and no ground death
+  (`buzzbing.m3`, `steamglider.m3`: read from the models' sequence tables), so they stayed standing when killed.
+  Derived from the rule above; not captured. The state bit 0x100 stays, so their height is as it was.
 
 ## Empty zones (2026-12-07)
 
