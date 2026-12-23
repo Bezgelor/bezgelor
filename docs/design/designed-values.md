@@ -21453,6 +21453,7 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 | Waves | seven per round, the first after 10 s, then one a minute | `guess` | Fits the round's 480 s, which is the client's |
 | What a wave is made of | the `@waves` table of `Plan`: strikers, shamblers, buzzers and jellies first, snipers and redeemers from round 2, hero-killers and defilers in round 3 | `guess` | The client has the ten creatures and no order. The jelly and the defiler have not been seen in a recording |
 | Grove-Breaker | one in waves 4 of round 1, 4 and 7 of round 2, 3 and 7 of round 3, against one quadrant | `guess` | The client has its warning lines for each quadrant |
+| When constructs come | a Grove Defender with every second wave, to each quadrant it attacks; where a Grove-Breaker comes a Grove Protector in its stead, in whichever wave | `guess` | None in the client: it has the two creatures and the line that they come (569310) |
 | Whom each kind goes for | strikers the primals, the others of faction 1267 the sproutlings, those of 1265 and 1268 the players | factions `derived`, strikers `guess` | The factions' own enmities; the "Primal-Striker" by its name |
 | A blow between creatures | three quarters of the attacker's AssaultRating, every 2 s, within 4.5 m | `guess`, rating `reference` | The creature AI fights players alone; the fight between creatures is worked out by the script. The share is set by the balance below |
 | How far they look | constructs 40 m; the Strain 60 m for a player, and it follows as far | `guess` | None in the client |
@@ -21474,7 +21475,7 @@ line spoken are the client's (`reference`). No capture of the battle exists. Wha
 
 Quadrants: one more for every four players, all four from 13. Units in all: one, and nine for every twenty players, two at least, shared
 evenly over the quadrants, eight for each at most. One more player is one more unit at most: with larger steps, many units on few
-quadrants, groups of 14 to 19 lost far more often than smaller and larger ones.
+quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
 
 - **The Strain's own abilities.** The client has no spell for any of the ten kinds in this event, the Grove-Breaker and the
   Hero-Killer included. They fight with the attacks every creature has, and nothing was made up for them.
@@ -21500,7 +21501,10 @@ quadrants, groups of 14 to 19 lost far more often than smaller and larger ones.
   | 1,500, dead a fifth of the time | 96 | 100 | 100 | 100 | 100 | 100 | 100 | 96 |
 
   So a group of any size wins nearly always from 700 damage a second on when nobody dies, and from 1,000 on when many do; a weak group of
-  18 or more that dies often may well lose. With ten Special Sproutlings, planted for the silver medal, it is harder (nine sizes tried):
+  18 or more that dies often may well lose. The model leaves out that a unit whose last opponent dies runs home and is at full health
+  there; in it a unit keeps its wounds. With that rule, and dead a fifth of the time, one player alone wins 58 % at 500 (not 89), 82 % at
+  700 (not 90) and 90 % at 1,000 (not 94), and two win 90 % at 500 (not 98); in the eight larger sizes tried it costs 8 points at most.
+  With ten Special Sproutlings, planted for the silver medal, it is harder (nine sizes tried):
   71 to 99 % at 500, 83 to 99 % at 700, 88 to 100 % at 1,000. With every player striking three targets at least 99 % are won. Silver is
   seldom reached (at most 5 of 40 battles in five sizes at 700 and 1,000), which needs a play test. A battle in which one player strikes a
   single blow in each round and nobody does more is lost, 200 of 200. The model takes the share of deaths as given: it does not say how

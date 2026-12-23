@@ -118,9 +118,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     end
   end
 
-  # The turns a character has fought or healed in.
-  defp fights(zone, character),
-    do: Map.get(script_state(zone, @battle).defenders.fights, character, 0)
+  # The turns a character has fought or healed in (`turns`, seeds among them, in code that does not count these by themselves).
+  defp fights(zone, character) do
+    defenders = script_state(zone, @battle).defenders
+    defenders |> Map.get(:fights, defenders.turns) |> Map.get(character, 0)
+  end
 
   # One more player in the grove, by the tree.
   defp join(zone, id, position \\ Plan.centre()) do
@@ -735,17 +737,18 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       hurt(zone, struck, b.entity.guid, 20)
       threat = Instance.get_creature(zone, b.entity.guid).ai.threat_table
       assert threat[struck] > 10_000
-      assert fights(zone, 7_832) == 0
-      refute script_state(zone, @battle).fought?
+      without_a_cast = {fights(zone, 7_832), script_state(zone, @battle).fought?}
 
       strike(zone, player, a, 15)
-      assert fights(zone, 7_701) >= 15
-      assert fights(zone, 7_832) == 0
+      with_casts = {fights(zone, 7_701), fights(zone, 7_832)}
 
       for id <- [2401, 2403, 2404, 2406, 2407], do: done(zone, id)
       assert event(zone).status == :success
       assert counted(zone) == [player]
       assert %{7_701 => 1, 7_831 => 0, 7_832 => 0} = event(zone).medals
+      assert without_a_cast == {0, false}
+      assert {own, 0} = with_casts
+      assert own >= 15
       assert script_errors(zone) == []
     end
 
