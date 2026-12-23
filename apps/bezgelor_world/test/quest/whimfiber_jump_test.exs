@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Quest.WhimfiberJumpTest do
   GitHub #1231 (report 1634), "Out on a Whim" (5183, Galeras): the Flying Whimfibers a player jumps through gave no
   jump boost, and most of them fly 5 to 15 m above the ground.
 
-  The quest's own boost is Spell4 28651 "Q5183 - Jump boost" (JumpHeight x3, MoveSpeedMultiplier x1.7,
+  The quest's own boost is Spell4 28651 "Q5183 - Jump boost" (JumpHeight x3, MoveSpeedMultiplier x1.4,
   SlowFallMultiplier x2 for 15 s). Each fiber (Creature2 20791, 20870, 20875; TargetGroup 7618 of QuestObjective
   7517) is an on-foot speed pad of it, with the column it is collected in as its trigger
   (docs/design/designed-values.md, "Speed pads").

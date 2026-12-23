@@ -29860,7 +29860,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 - **The Flying Whimfibers of Out on a Whim give a player on foot the quest's jump boost** (5183, Galeras; 2026-12-22,
   #1231). Creature2 20791, 20870 and 20875 "Q5183 - ... Flying Whimfiber - Galeras - Object" (186 captured, most of
   them 5 to 15 m above the ground, no activate spell) -> Spell4 28651 "Q5183 - Jump boost" (the shared tag: derived):
-  JumpHeight x3, MoveSpeedMultiplier x1.7 and SlowFallMultiplier x2 for 15 s, one stack. Nothing in the client tables
+  JumpHeight x3, MoveSpeedMultiplier x1.4 and SlowFallMultiplier x2 for 15 s, one stack. Nothing in the client tables
   names the unit that casts it. The trigger is the column a fiber is collected in (`Zone.PassThrough`: 3.0 m round it,
   8 m above and below), so that a fiber that counts for the step always gives the boost to go on to the next. Any
   player gets it, on the quest or not, as with the Loftite Crystals. Where: `speed_pads.json` (`trigger.height`),

@@ -608,7 +608,7 @@
       "kind": "jump_boost",
       "on_foot": true,
       "provenance": "derived",
-      "basis": "Creature2 20791, 'Q5183 - Flying Whimfiber - Galeras - Object' (no activate spell), and Spell4 28651, 'Q5183 - Jump boost': the same quest tag in their internal names. Out on a Whim (5183) asks to 'jump through flying Whimfibers' (TargetGroup 7618 = 20791, 20870, 20875); most of the captured ones fly 5 to 15 m above the ground. The spell's own text is 'Increases jump height and Movement Speed.': JumpHeight x3, MoveSpeedMultiplier x1.7 and SlowFallMultiplier x2 for 15 s on its primary target. No other unit or spell of the client tables casts it.",
+      "basis": "Creature2 20791, 'Q5183 - Flying Whimfiber - Galeras - Object' (no activate spell), and Spell4 28651, 'Q5183 - Jump boost': the same quest tag in their internal names. Out on a Whim (5183) asks to 'jump through flying Whimfibers' (TargetGroup 7618 = 20791, 20870, 20875); most of the captured ones fly 5 to 15 m above the ground. The spell's own text is 'Increases jump height and Movement Speed.': JumpHeight x3, MoveSpeedMultiplier x1.4 and SlowFallMultiplier x2 for 15 s on its primary target. No other unit or spell of the client tables casts it.",
       "trigger": {
         "radius": 3.0,
         "center_height": 0.0,
