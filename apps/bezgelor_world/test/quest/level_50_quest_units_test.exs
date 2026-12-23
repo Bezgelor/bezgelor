@@ -11,8 +11,8 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   Before every press the client's own gates are asked (`BezgelorWorld.ClientGate`), so the rifts are sealed only as a
   player can seal them: in the two minutes after their ward has been defended.
 
-  Each is taken from its giver too, and two are played across a new login. The quest after Clues in the Ice, A Scroll Too
-  Far, is not offered: nothing counts its disguise (`Quest.UncountedSteps`).
+  Each is taken from its giver too, and three are played across a new login. The quest after Clues in the Ice, A Scroll
+  Too Far, is not offered: nothing counts its disguise (`Quest.UncountedSteps`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Quest.{ClientActivation, MemoryStore}
+  alias BezgelorWorld.Quest.{ClientActivation, MemoryStore, ObjectiveRules}
 
   @moduletag timeout: 180_000
 
@@ -341,6 +341,14 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
 
     defp terminals(zone), do: creatures_of(zone, @terminal, {-980.0, -846.0, 480.0}, 100.0)
 
+    defp read_terminals(zone, id, guid, quest, terminals, already) do
+      for {terminal, n} <- Enum.with_index(terminals, already + 1) do
+        Instance.player_moved(zone, guid, beside(terminal.entity.position), nil)
+        press(zone, guid, terminal)
+        assert eventually(fn -> counted(id, quest, 1) == n end, 8_000), inspect(quest(id, quest))
+      end
+    end
+
     for {quest, before, faction} <- [{10_029, 10_425, @exile}, {10_421, 10_431, @dominion}] do
       test "#{quest}: taken from the Caretaker, any four terminals, then the last one", %{id: id} do
         quest = unquote(quest)
@@ -389,8 +397,65 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
         assert eventually(fn -> quest(id, quest)[:state] == @achieved end, 8_000),
                inspect(quest(id, quest))
 
+        Instance.player_moved(zone, guid, beside(at), nil)
+        Instance.quest_complete(zone, guid, quest, 0, false)
+
+        assert eventually(fn -> quest(id, quest)[:state] == @completed end, 5_000),
+               inspect(quest(id, quest))
+
         assert script_errors(zone) == []
       end
+
+      test "#{quest}: the terminals read before a new login stay counted", %{id: id} do
+        {quest, faction} = {unquote(quest), unquote(faction)}
+        hold(id, quest, [1, 0, 0])
+        zone = zone(3335)
+        [one, two, three, four | _] = terminals(zone)
+        guid = join(zone, id, beside(one.entity.position), faction)
+        read_terminals(zone, id, guid, quest, [one, two], 0)
+
+        guid = relog(zone, id, guid, beside(three.entity.position), faction)
+        assert counted(id, quest, 1) == 2
+        for terminal <- [one, two], do: refute_offered(zone, guid, terminal)
+
+        read_terminals(zone, id, guid, quest, [three, four], 2)
+        [last] = creatures_of(zone, @last_terminal, @last_at, 1.0)
+        assert eventually(fn -> offer(zone, guid, last) == :offered end, 5_000)
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "two players of the two sides read the same terminals, each for themselves", %{id: id} do
+      other = id + 500_000
+      MemoryStore.reset(other)
+      on_exit(fn -> MemoryStore.reset(other) end)
+      hold(id, 10_029, [1, 0, 0])
+      hold(other, 10_421, [1, 0, 0])
+      zone = zone(3335)
+      [one, two, three, four | _] = terminals(zone)
+      exile = join(zone, id, beside(one.entity.position), @exile)
+      dominion = join(zone, other, beside(one.entity.position), @dominion)
+
+      read_terminals(zone, id, exile, 10_029, [one, two, three, four], 0)
+      assert counted(other, 10_421, 1) == 0
+
+      [last] = creatures_of(zone, @last_terminal, @last_at, 1.0)
+      assert eventually(fn -> offer(zone, exile, last) == :offered end, 5_000)
+      assert MapSet.member?(Instance.hidden_units(zone, dominion), last.entity.guid)
+
+      # The first player has used all four; they are there for the second at once.
+      read_terminals(zone, other, dominion, 10_421, [one, two, three, four], 0)
+
+      for {who, guid, quest} <- [{id, exile, 10_029}, {other, dominion, 10_421}] do
+        Instance.player_moved(zone, guid, @last_from, nil)
+        assert eventually(fn -> offer(zone, guid, last) == :offered end, 5_000)
+        press(zone, guid, last)
+
+        assert eventually(fn -> quest(who, quest)[:state] == @achieved end, 8_000),
+               inspect(quest(who, quest))
+      end
+
+      assert script_errors(zone) == []
     end
 
     test "who has no quest for them is offered none of Arcterra's quest objects", %{id: id} do
@@ -406,6 +471,25 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
                Enum.sort(objects)
 
       for unit <- units, do: refute_offered(zone, guid, unit)
+    end
+
+    test "the intakes of Apparition Apprehension do nothing for who has no quest", %{id: id} do
+      # Nothing in their client rows closes them, and nothing in them can be used: no spell, no prompt.
+      zone = zone(3335)
+      guid = join(zone, id, beside({-57.9, -999.9, -1360.2}))
+
+      for intake <- [72_438, 72_767] do
+        assert [unit] = creatures_of(zone, intake, {-500.0, -1000.0, -300.0}, 3000.0)
+        assert ObjectiveRules.inert_scenery?(intake)
+        Instance.player_moved(zone, guid, beside(unit.entity.position), nil)
+        collect_packets_for(100)
+        # ClientActivateUnit, the plain key: with no spell there is no cast to ask for
+        Instance.activate_unit(zone, guid, unit.entity.guid, :plain)
+        refute_receive {:sent, :server_spell_start, _, _}, 500
+      end
+
+      assert MemoryStore.dump(id)[:quests] in [nil, %{}]
+      assert script_errors(zone) == []
     end
   end
 

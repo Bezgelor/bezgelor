@@ -8102,11 +8102,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
     Tower-Engineer's Grotto (props of the ice cave's own file; WorldLocation2 51250 to 51255; a player reads four), and
     the last terminal 73020 at its marker 51249. The map has no prop for that one: its display is the client's quest
     placement mark. The server hides it until its step (visibility prerequisite 40313). The quest can be finished, so it is
-    handed out again; the client's call 7632 delivers it too.
+    handed out again. The Exile's comes by the client's call 7632 too; the Dominion's 10421 has no call.
   - For quests that stay withheld: the scrolls of A Scroll Too Far (72222, one for each side), the three Soulfrost Conduits of
     The Flow of Power (72226 to 72228), the Ossuary Urn and the tomb of The Iceblood Barrow (72825, 72817), the collection
     controls and intakes of Apparition Apprehension (72436, 72765, 72438, 72767). The client offers their use only at the
-    quest's own step.
+    quest's own step; the two intakes have nothing to use (no spell, no prompt).
   - Which prop: the one on the unit's own marker, to the centimetre for the scrolls, the conduits and both controls; the
     terminals' and the intakes' markers hang one to three metres above theirs; the urn and the tomb have no marker and are
     the one prop of their model in the area the quest points to. The Exile's controls 72765 are drawn as another panel than
@@ -8118,8 +8118,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   - Not placed: the Soulfrost Focus 71326 and the Iceblood Soulstone 72373, each on its prop. The client offers them to
     everyone from level 48 and 47, and here nothing would follow: the public event of the Focus (817) is not built, and the
     challenge of the Soulstone (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
-  Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice. Not yet looked at in a client. Status:
-  derived.
+  Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice to the hand-in, across a new login and
+  with two players. Not yet looked at in a client. Status: derived.
 
 ## Wounded quest units
 
