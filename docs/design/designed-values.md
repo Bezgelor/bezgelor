@@ -23016,6 +23016,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   No name is read, so the language of the server's text table does not change
   a yield; mushroom nodes (Growthshroom, Harvestshroom, Renewshroom) give
   nothing. Where: `Harvest.Yields`. Status: designed; to tune.
+- **A gathered plant gives one of its own seeds 1 time in 10, an overgrown one 1 time in 2.** Basis: the client
+  says "Farmers gather plants and their seeds to cultivate gardens" (text 235999) and holds one seed item for each
+  of the twenty herbs, whose spell sows that herb (derived, 20 of 20); two retail recordings show or say that an
+  overgrown plant gives seeds more often, not always (GitHub #1790). How often and how many is our choice. A plant
+  grown in a garden gives them by the same rule. Where: `Harvest.Yields.seeds/1`. Status: designed (the chances,
+  the count), derived (which seeds); to tune.
 - **An ore or relic node's chunk count follows its health.** Retail spawned each
   such node with a whole number of health steps (ore 2, 3 or 4; relic 2 to 5;
   NexusForever's captured spawns, e.g. Iron Node 1,540 / 2,310 / 3,080; the step
