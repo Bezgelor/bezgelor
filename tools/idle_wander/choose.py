@@ -43,7 +43,7 @@ HELD = re.compile(r'\b(corpse|dead|deceased|slain|dying|captives?|captured|priso
                   r'chained|shackled|tied|leashed|tethered|trapped|tamed?|companion|pets?|mounts?|broken|disabled|'
                   r'deactivated|inactive|dormant|offline|frozen|petrified|sleeping|asleep|unconscious|stunned|resting|wounded|'
                   r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cowering|crying|begging|dancing|statue|'
-                  r'invisible|trigger|dummy)\b', re.I)
+                  r'corralled|stolen|trained|vignette|combat flavor|invisible|trigger|dummy)\b', re.I)
 TALK, TALK_GROUP, INTERACT = 3, 18, {12, 28}     # QuestObjective types: talk to it; free it, hold it, tame it
 
 
@@ -65,7 +65,9 @@ class Rules:
         self.table, self.units = table, units
         self.named = collections.Counter(u['name'] for u in units)
         self.squaring = {id(units[i]) for i in around.staged(units)}
-        self.factions = around.Factions()
+        self.ringed = {id(units[i]) for i in around.ringed(units)}
+        self.company = {id(units[i]) for i in around.beside(units, self.gives)}
+        self.factions, self.races = around.Factions(), None
         with open(KINDS) as f:
             self.kinds = json.load(f)
         self.walk = {m['ID']: m for m in captured.rows(
@@ -113,6 +115,22 @@ class Rules:
         k = self.kinds['races'].get(str(unit['race']))
         return ('race %d' % unit['race'], k) if k else None
 
+    def mixed(self, race):
+        """Did at least as many units of the race stand as moved, each by the figures of its own name?"""
+        if self.races is None:
+            self.races = collections.defaultdict(lambda: [0, 0])
+            for name, race_of in sorted({(u['name'].lower(), u['race']) for u in self.units}):
+                k = self.kinds['names'].get(name) or self.kinds['few'].get(name)
+                if k:
+                    self.races[race_of][k['home'] < MOVED] += k['units']
+        stood, moved = self.races[race]
+        return stood >= moved
+
+    def gives(self, unit):
+        """Does it give or take a quest?"""
+        row = self.table.get(unit['creature']) or {}
+        return any(row.get(c) for c in GIVEN)
+
     def evidence(self, unit):
         """'name' when the figures are of its own kind, 'race' when only of its race."""
         return 'race' if self.kind(unit)[0].startswith('race ') else 'name'
@@ -158,15 +176,21 @@ class Rules:
             return 'no evidence of its kind'
         if k[1]['home'] >= MOVED:
             return 'its kind stood'
+        if k[0].startswith('race ') and self.mixed(unit['race']):
+            return 'as many of its race stood as moved'
         if k[0].startswith('race ') and self.stood(unit):
             return 'its name stood, whatever its race did'
         if id(unit) in self.squaring:
             return 'a staged fight'
+        if id(unit) in self.ringed:
+            return 'one of a ring round an enemy'
+        if id(unit) in self.company:
+            return 'beside someone who gives or takes a quest'
         if unit['route']:
             return 'a captured route'
         if k[0].startswith('race ') and self.named[unit['name']] == 1:
             return 'one of a kind (no figures of its own)'
-        if any(row[c] for c in GIVEN):
+        if self.gives(unit):
             return 'gives or takes a quest'
         if self.sells(unit):
             return 'a vendor'

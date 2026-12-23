@@ -42,7 +42,8 @@ class Posted(unittest.TestCase):
 class Held(unittest.TestCase):
     def test_who_is_held_kept_or_hurt(self):
         for name in ('Loyal Companion', 'Captured Rockside Digger', 'Neutral_Broken Probe', 'Tamed Roan', 'Caged Girrok',
-                     'Chained Pumera', 'Sleeping Ravenok', 'Wounded Moodie', 'Kneeling Cultist', 'Praying Falkrin'):
+                     'Chained Pumera', 'Sleeping Ravenok', 'Wounded Moodie', 'Kneeling Cultist', 'Praying Falkrin',
+                     'Corralled Redfeather', 'Stolen Galehorn Roan', 'Trained Ravenok', 'Site 14 Analyzer - vignette fodder'):
             self.assertTrue(choose.HELD.search(name.replace('_', ' ')), name)
         for name in ('Domesticated Roan', 'Brokenhorn Jabbit', 'Petal Skeech', 'Deadly Deadrock Inmate'):
             self.assertIsNone(choose.HELD.search(name), name)
@@ -64,6 +65,38 @@ class Staged(unittest.TestCase):
         for other in ({**self.OTHER, 'faction': 1}, {**self.OTHER, 'position': [0, 0, 7]}, {**self.OTHER, 'yaw': math.pi},
                       {**self.OTHER, 'route': True}, {**self.OTHER, 'type': 10}):
             self.assertEqual(around.staged([self.ONE, other]), set())
+
+
+class Scenes(unittest.TestCase):
+    # Three round a unit of another faction at (0, 0), 3 m from it and facing it: from the south, the north and the east.
+    ENEMY = {**unit(9, 0, 0, 2), 'name': 'guard'}
+    RING = [{**u, 'name': 'inmate'} for u in (unit(1, 0, -3, 1, math.pi), unit(1, 0, 3, 1, 0.0), unit(2, 3, 0, 1, math.pi / 2))]
+
+    def test_a_ring_round_an_enemy(self):
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING]), {1, 2, 3})
+
+    def test_no_ring_of_two_nor_round_a_friend_nor_looking_away(self):
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING[:2]]), set())
+        self.assertEqual(around.ringed([{**self.ENEMY, 'faction': 1}, *self.RING]), set())
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING[:2], {**self.RING[2], 'yaw': 0.0}]), set())
+
+    def test_beside_someone_who_gives_a_quest(self):
+        units = [unit(1, 0, 0), unit(2, 4.9, 0), unit(3, 0, 5.1)]
+        self.assertEqual(around.beside(units, lambda u: u['creature'] == 1), {1})
+
+
+class Mixed(unittest.TestCase):
+    def test_a_race_counts_only_when_more_of_it_moved_than_stood(self):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.races, rules.units = None, [{'name': n, 'race': r} for n, r in (('A', 1), ('B', 1), ('B', 1), ('C', 2), ('D', 2))]
+        rules.kinds = {'names': {'a': {'units': 9, 'home': 0.8}, 'c': {'units': 6, 'home': 0.9}},
+                       'few': {'b': {'units': 5, 'home': 0.0}, 'd': {'units': 1, 'home': 0.1}}}
+        self.assertTrue(rules.mixed(1))
+        rules.races, rules.kinds['few']['b']['units'] = None, 10
+        self.assertFalse(rules.mixed(1))
+        self.assertTrue(rules.mixed(2))
+        # A race none of whose names has figures says nothing.
+        self.assertTrue(rules.mixed(3))
 
 
 class Round(unittest.TestCase):

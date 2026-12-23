@@ -2,7 +2,7 @@
 """Where idle creatures may walk (issue 1291): checked against the client's own floors, walls, props and water.
 
 usage: python -I tools/idle_wander/generate.py --index ClientData.index [--world N ...] [--part FILE] [--merge FILE ...]
-           [--check]
+           [--prune] [--check]
 
 choose.py says which captured units wander and how far. For each this tool looks at the client's collision geometry
 (tools/placement_check/geometry.py) round the unit's captured spot, its home, and writes `idle_wander.json`:
@@ -19,7 +19,9 @@ on top of a prop, lies in water, or has no place to go to; `stands.json` beside 
 The server walks only these legs; nothing is looked up while it runs.
 
 Heavy: about 1 GB and more than an hour for all worlds. `--part` writes the units of the given worlds to a file of its own,
-`--merge` puts such files together. `--check` needs no geometry: every unit choose.py picks now is in one of the two files, with
+`--merge` puts such files together. `--prune` needs no geometry: after a change that makes fewer units walk (a stricter rule, a
+unit that a script now names or that is gone) it takes those out of both files, and the walks that lead through them where they
+now stand. `--check` needs no geometry: every unit choose.py picks now is in one of the two files, with
 the kind and circle it has now, and no other; else it exits 1.
 """
 
@@ -275,6 +277,27 @@ def look_at(args, worlds):
     return {str(w): r for w, r in out.items()}, {str(w): r for w, r in stands.items()}
 
 
+def prune():
+    """(walks, stands) of the two files without the units that choose.py no longer picks, or that are gone."""
+    rules, units, _ = choose.chosen()
+    now = {around.key(u) for u in units}
+    with open(OUT) as f:
+        worlds = json.load(f)['worlds']
+    with open(STANDS) as f:
+        stands = json.load(f)['worlds']
+    for w, rows in worlds.items():
+        captured_there = captured.units(rules.table, {int(w)})
+        there = {around.key(u) for u in captured_there}
+        others = around.Around(int(w), captured_there, {(int(w), *r[:4]) for r in rows}, rules.body, rules.serves)
+        left = [r for r in rows if (int(w), *r[:4]) in now]
+        gone = [r for r in rows if (int(w), *r[:4]) not in now and (int(w), *r[:4]) in there]
+        kept, blocked = settle(left, gone, others, lambda r: rules.body({'creature': r[0]}))
+        stands[w] = [r for r in stands[w] if (int(w), *r[:4]) in now] + blocked[len(gone):]
+        worlds[w] = kept
+        print('world %s: %d walked, %d walk, %d stand' % (w, len(rows), len(kept), len(stands[w])), file=sys.stderr)
+    return worlds, stands
+
+
 def write(path, worlds, kinds):
     used = {row[4] for rows in worlds.values() for row in rows}
     figures = {**{k: v for k, v in kinds['names'].items()}, **{'race ' + k: v for k, v in kinds['races'].items()}}
@@ -331,13 +354,16 @@ def main():
     ap.add_argument('--world', type=int, action='append')
     ap.add_argument('--part')
     ap.add_argument('--merge', nargs='+')
+    ap.add_argument('--prune', action='store_true')
     ap.add_argument('--check', action='store_true')
     args = ap.parse_args()
     if args.check:
         return check()
     with open(choose.KINDS) as f:
         kinds = json.load(f)
-    if args.merge:
+    if args.prune:
+        worlds, stands = prune()
+    elif args.merge:
         worlds, stands = {}, {}
         for path in args.merge:
             with open(path) as f:

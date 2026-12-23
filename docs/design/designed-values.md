@@ -2664,7 +2664,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind (#1291):** 6,888 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind (#1291):** 6,440 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -2672,11 +2672,16 @@ Within each area the most gameplay-relevant entries come first.
     under **0.35** (ours: between the kinds near 0 and those over 0.8). It stands when it has a captured route, gives or takes
     a quest, sells, is used, talked to or freed in a quest step, belongs to a quest scene, is named in a script, rests, is
     escorted, is an object or a turret, swims, has no walking speed, or is by name a guard, soldier, miner, citizen or the
-    like, or held, kept or hurt (captured, companion, broken, caged, sleeping, wounded, praying and such words in its name or
-    description). So does one that squares off with an enemy, as the staged fights below pair them and a little wider (6.5 m,
-    40 degrees), whether or not staged fights are on. Kinds without enough evidence stand, and so does a creature known only
-    by its race when its own few sightings (1 to 5 units) were at home. Each entry says whether its share is its own name's or
-    only its race's (4,962 of them); four races are near the limit (115, 149, 153 and 183, at 0.33 and 0.34). Basis:
+    like, or held, kept or hurt (captured, companion, broken, caged, corralled, stolen, sleeping, wounded, praying and such
+    words in its name or description). So do the parts of a scene, all ours: one that squares off with an enemy, as the staged
+    fights below pair them and a little wider (6.5 m, 40 degrees), whether or not staged fights are on; one of three or more
+    of a name within 5 m of a creature of another faction that all face it (30 degrees); and one captured within 5 m of
+    someone who gives or takes a quest. Kinds without enough evidence stand. A race's share counts only when more of its
+    units moved than stood, each by its own name's figures: races 153, 183 and 150 stand for that. Nearest to the limit
+    among those that walk are race 115 (0.34; 22 units moved, 15 stood), race 149 (0.33; 90 and 67) and race 35, the skugs
+    and creepers (0.33; 17 and 14). A creature known only by its race stands when its own few sightings (1 to 5 units) were
+    at home. **For 3,931 of the 6,440 no page shows where a creature of that name was seen: they walk because others of their
+    race did.** Another 609 have a few sightings of their own and go by their race too; each entry says which it is. Basis:
     derived (the shares), ours (the limit and the exclusions).
   - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
     pages' positions are where players met it, fights included, so only the kinds' proportion is used), and straight legs between
@@ -2687,7 +2692,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is on or in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    2,455 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    2,330 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again; a creature nobody has
     been near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
     another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
@@ -2699,7 +2704,7 @@ Within each area the most gameplay-relevant entries come first.
     for 10 s (ours) when a player targets it, uses it or casts at it. Spawn and respawn points do not change; one that comes
     back to life faces as captured.
   - *Without the file.* A missing or broken `idle_wander.json` is an error in the log when the server starts, and every
-    creature stands.
+    creature stands. The file is read at the start only: a changed one counts after a restart.
   Where: `zone/creature_wander.ex`. Status: derived (which and where), designed (the pace and the limits); not tried in a
   client.
 - **Auto-spline guess:** a spawn with `auto_spline: true` takes the nearest

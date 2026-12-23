@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   defp ids, do: units() |> Enum.map(fn {_world, {id, _, _, _}, _entry} -> id end) |> Enum.uniq()
 
   test "thousands of creatures walk, in the open world only" do
-    assert length(units()) > 6_500
+    assert length(units()) > 6_000
     for world <- Map.keys(IdleWander.all()), do: refute(Rules.instanced?(world), "world #{world}")
   end
 
@@ -63,7 +63,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "none is held, kept or hurt" do
     held =
-      ~r/\b(captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying)\b/i
+      ~r/\b(captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignette)\b/i
 
     for id <- ids(), {:ok, row} <- [Store.get_creature_full(id)] do
       text = "#{Names.text(row[:localizedTextIdName])} #{row[:description]}"
@@ -93,6 +93,71 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       end
 
     assert Enum.sum(staged) > 50
+  end
+
+  test "nobody of a ring round an enemy walks, and nobody captured beside a quest giver" do
+    for {world, units} <- IdleWander.all() do
+      creatures =
+        for spawn <- captured(world),
+            (spawn[:entity_type] || 0) == 0,
+            {_, x, y, z} = key = key(spawn),
+            do: {key, {x, y, z}, spawn}
+
+      grid = Enum.group_by(creatures, fn {_key, at, _spawn} -> cell(at, 5) end)
+
+      for {{id, _, _, _} = key, at, spawn} <- creatures do
+        near =
+          for {other, there, unit} <- around(grid, at, 5),
+              other != key,
+              distance(at, there) <= 5.0,
+              do: {other, there, unit}
+
+        if quest?(id) do
+          for {other, _, _} <- near,
+              do:
+                refute(
+                  Map.has_key?(units, other),
+                  "world #{world}: #{inspect(other)} beside #{id}"
+                )
+        end
+
+        # Four or more of one creature that face it, an enemy (the Rioting Deadrock Inmates round a Prison Guard).
+        near
+        |> Enum.filter(fn {_, there, unit} ->
+          spawn[:display_info] != @invisible and unit[:faction1] != spawn[:faction1] and
+            faces?(unit, there, at)
+        end)
+        |> Enum.group_by(fn {{other, _, _, _}, _, _} -> other end)
+        |> Enum.each(fn {other, ring} ->
+          if length(ring) >= 4 do
+            for {one, _, _} <- ring,
+                do:
+                  refute(
+                    Map.has_key?(units, one),
+                    "world #{world}: #{inspect(one)} of a ring of #{other}"
+                  )
+          end
+        end)
+      end
+    end
+
+    # The Scarhide Farstrikers at the four spits of quest 5609 (Roasting Chua).
+    refute Enum.any?(units(), fn {_, {id, x, _, z}, _} ->
+             id == 24_216 and :math.sqrt((x + 7341.6) ** 2 + (z + 892.1) ** 2) < 5.0
+           end)
+  end
+
+  defp quest?(id) do
+    case Store.get_creature_full(id) do
+      {:ok, row} -> (row[:questIdGiven00] || 0) != 0 or (row[:questIdReceive00] || 0) != 0
+      _ -> false
+    end
+  end
+
+  # A unit faces atan2(dx, dz) = yaw + 180 degrees: is that within 30 degrees of `at`?
+  defp faces?(%{rotation: [yaw | _]}, {x, _, z}, {ax, _, az}) do
+    off = :math.atan2(ax - x, az - z) - yaw - :math.pi()
+    :math.cos(off) >= :math.cos(:math.pi() / 6)
   end
 
   test "who starts fights keeps 15 m from the people players come to, or as far as it was captured" do

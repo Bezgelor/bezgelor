@@ -2,6 +2,9 @@
 
   * `staged`: units that square off with an enemy. The rule is the server's (`BezgelorWorld.Zone.Sparring`, "Who"), and
     wider: any two units of different factions within PAIR metres that face each other.
+  * `ringed`: units that surround an enemy who can face only one of them: RING of one name or more within BESIDE metres of a
+    creature of another faction, each facing it within RING_FACING.
+  * `beside`: units captured within BESIDE metres of someone who gives or takes a quest: part of that scene.
   * `Around.free`: is a walk clear of every unit that stands? Two units have a common place when they are nearer than
     their two bodies are wide.
   * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
@@ -17,6 +20,7 @@ import re
 import captured
 
 PAIR, FACING = 6.5, math.radians(40)       # (the server: 6 m and 35 degrees)
+BESIDE, RING, RING_FACING = 5.0, 3, math.radians(30)
 # Our value (docs/design/designed-values.md): a creature notices a player at 12 m, and people stand a step round a vendor.
 SERVICE = 15.0
 LEAST = 0.6             # units nearer to each other than this share a place, however small they are
@@ -56,23 +60,39 @@ def near(grid, p, reach):
             yield from grid.get((a, b), ())
 
 
-def staged(units):
-    """The ids (index in `units`) of the creatures that square off with another."""
-    grid, out = collections.defaultdict(list), set()
+def neighbours(units, reach):
+    """(i, j) of every two creatures of a world without a route that stand within `reach` (at most CELL) of each other."""
+    grid = collections.defaultdict(list)
     for i, u in enumerate(units):
         if u['type'] == 0 and not u['route']:
             grid[(u['world'], *cell(u['position']))].append(i)
     for (world, cx, cz), own in list(grid.items()):
         others = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for j in grid.get((world, cx + a, cz + b), ())]
         for i in own:
-            a = units[i]
             for j in others:
-                b = units[j]
-                if i != j and a['faction'] != b['faction'] and math.dist(a['position'], b['position']) <= PAIR and \
-                        turn(a, b) <= FACING and turn(b, a) <= FACING:
-                    out.add(i)
-                    break
-    return out
+                if i != j and math.dist(units[i]['position'], units[j]['position']) <= reach:
+                    yield i, j
+
+
+def staged(units):
+    """The ids (index in `units`) of the creatures that square off with another."""
+    return {i for i, j in neighbours(units, PAIR) if units[i]['faction'] != units[j]['faction'] and
+            turn(units[i], units[j]) <= FACING and turn(units[j], units[i]) <= FACING}
+
+
+def ringed(units):
+    """The ids of the creatures of a ring round an enemy."""
+    rings = collections.defaultdict(set)
+    for i, j in neighbours(units, BESIDE):
+        a, b = units[i], units[j]
+        if a['faction'] != b['faction'] and b['display'] != INVISIBLE and turn(a, b) <= RING_FACING:
+            rings[(j, a['name'])].add(i)
+    return {i for ring in rings.values() if len(ring) >= RING for i in ring}
+
+
+def beside(units, gives):
+    """The ids of the creatures beside someone who gives or takes a quest (`gives(unit)`)."""
+    return {i for i, j in neighbours(units, BESIDE) if gives(units[j])}
 
 
 class Factions:
