@@ -2192,7 +2192,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           {:walk, path, c, starts} ->
             broadcast_entity_commands(
               guid,
-              CreatureMovement.path_commands(path, c.ai.wander_speed)
+              CreatureMovement.path_commands(path, c.ai.wander_speed, mode(c))
             )
 
             {put(cs, %{c | entity: path_end(c.entity, path)}), starts}
