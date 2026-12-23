@@ -4,8 +4,8 @@ defmodule BezgelorData.SingleUnits do
   (`BezgelorWorld.Zone.SingleUnits` applies them). Read once.
 
   An entry is one unit: its world, its creature, `near` (nil: every place the spawn data has for the
-  creature in that world; else points, each standing for the place closest to it) and
-  `respawn_time_ms` (nil: its rank's time).
+  creature in that world; else points, each standing for the place closest to it), `out_of_reach`
+  (the places no player can get to) and `respawn_time_ms` (nil: its rank's time).
   """
 
   @file_name "single_units.json"
@@ -16,6 +16,7 @@ defmodule BezgelorData.SingleUnits do
           creature_id: pos_integer(),
           name: String.t(),
           near: [point()] | nil,
+          out_of_reach: [point()],
           respawn_time_ms: pos_integer() | nil
         }
 
@@ -53,8 +54,11 @@ defmodule BezgelorData.SingleUnits do
       world_id: u["world_id"],
       creature_id: u["creature_id"],
       name: u["name"],
-      near: u["near"] && for([x, y, z] <- u["near"], do: {x / 1, y / 1, z / 1}),
+      near: u["near"] && points(u["near"]),
+      out_of_reach: points(u["out_of_reach"] || []),
       respawn_time_ms: u["respawn_time_ms"]
     }
   end
+
+  defp points(list), do: for([x, y, z] <- list, do: {x / 1, y / 1, z / 1})
 end

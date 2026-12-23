@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Zone.SingleUnits do
   The spawn data of the zones the captures don't cover comes from an archive that keeps the places
   where a creature was seen, without a time: a rare that moved about became a row of copies, up to 22
   of Bugwit. `BezgelorData.SingleUnits` lists the creatures of which one is meant. `one_each/3` makes one
-  spawn of all their places when a world's spawns are built; the spawn carries them (`:places`).
+  spawn of all their places when a world's spawns are built; the spawn carries them (`:places`). A place
+  no player can get to (a treetop, a rock pillar) is left out: the one unit would be lost there.
 
     * Each zone instance picks a place at random when it loads (`start/1`).
     * When the unit comes back after a kill it stands at another of its places (`next/3`,
@@ -17,6 +18,9 @@ defmodule BezgelorWorld.Zone.SingleUnits do
 
   # A creature notices a player at 15 m at most: nobody is attacked by a rare that appears beside them.
   @clear 15.0
+
+  # A place of the file and the spawn data's differ by rounding only.
+  @same_place 1.0
 
   @type spawn_def :: map()
   @type position :: {number(), number(), number()}
@@ -47,7 +51,15 @@ defmodule BezgelorWorld.Zone.SingleUnits do
     end
   end
 
-  defp places(%{near: nil}, copies), do: copies
+  # (One place is always left.)
+  defp places(%{near: nil} = entry, copies) do
+    lost? = fn copy -> Enum.any?(entry.out_of_reach, &(distance(at(copy), &1) < @same_place)) end
+
+    case Enum.reject(copies, lost?) do
+      [] -> Enum.take(copies, 1)
+      places -> places
+    end
+  end
 
   defp places(%{near: points}, copies) do
     points

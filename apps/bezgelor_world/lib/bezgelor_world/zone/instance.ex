@@ -787,6 +787,15 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, _ -> false
   end
 
+  @doc "Where the units of creature `creature_id` are now (`Zone.Creatures.units_of/2`); [] when the zone is gone."
+  @spec units_of({non_neg_integer(), instance_id()}, non_neg_integer()) ::
+          [{{float(), float(), float()}, float()}]
+  def units_of({zone_id, instance_id}, creature_id) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:units_of, creature_id}, @call_timeout)
+  catch
+    :exit, _ -> []
+  end
+
   # Quests (NexusForever QuestManager, see BezgelorWorld.Zone.PlayerQuests).
   # Non-blocking; results go to the player as quest packets.
 
@@ -3641,6 +3650,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_call({:creature_near?, creature_id, position, range}, _from, state),
     do: {:reply, creature_near_fun(state).(creature_id, position, range), state}
+
+  def handle_call({:units_of, creature_id}, _from, state),
+    do: {:reply, Creatures.units_of(state.zone_creatures, creature_id), state}
 
   def handle_call({:quest_command, guid, request}, _from, state) do
     with {:ok, snap} <- CommandHooks.snapshot(state, guid, quest_ctx: &quest_ctx/3),

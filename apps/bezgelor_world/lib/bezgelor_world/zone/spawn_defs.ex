@@ -62,6 +62,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     BezgelorData,
     BezgelorData.Names,
     BezgelorData.Paths,
+    BezgelorData.SingleUnits,
     BezgelorData.Tradeskills,
     BezgelorData.Store
   ]

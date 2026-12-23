@@ -1,5 +1,5 @@
 {
- "_comment": "Rares and quest bosses of which one stands at a time (docs/design/designed-values.md, 'One rare at a time'; BezgelorWorld.Zone.SingleUnits). Each entry is one unit. Without `near` it uses all places the spawn data has for its creature in that world; with `near`, for each point the place closest to it. A unit with several places comes back at another one after a kill; `respawn_time_ms` replaces its rank's time. Hand-written.",
+ "_comment": "Rares and quest bosses of which one stands at a time (docs/design/designed-values.md, 'One rare at a time'; BezgelorWorld.Zone.SingleUnits). Each entry is one unit. Without `near` it uses all places the spawn data has for its creature in that world; with `near`, for each point the place closest to it. `out_of_reach` lists places that are never used: no floor within 3 m under them, or no way to them on foot (checked against the client's ground and props). A unit with several places comes back at another one after a kill; `respawn_time_ms` replaces its rank's time. Hand-written.",
  "units": [
   {
    "world_id": 1421,
@@ -38,8 +38,20 @@
    "creature_id": 62005,
    "name": "Maw the Junglestalker",
    "kind": "rare",
+   "out_of_reach": [
+    [
+     1871.0,
+     -874.5,
+     -1493.0
+    ],
+    [
+     1887.0,
+     -870.5,
+     -1472.0
+    ]
+   ],
    "provenance": "guess",
-   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+   "basis": "Its Creature2 row is tagged [SUPERRARE]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place. Left out: two treetops, 41 and 46 m over the ground."
   },
   {
    "world_id": 1421,
@@ -86,8 +98,15 @@
    "creature_id": 50624,
    "name": "Cromlech the Kilnborn",
    "kind": "rare",
+   "out_of_reach": [
+    [
+     1725.0,
+     -902.5,
+     -1830.0
+    ]
+   ],
    "provenance": "guess",
-   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place. Left out: the top of a rock, 21 m over the ground."
   },
   {
    "world_id": 1421,
@@ -102,8 +121,15 @@
    "creature_id": 50636,
    "name": "Flame-Binder Sorvel",
    "kind": "rare",
+   "out_of_reach": [
+    [
+     4743.0,
+     -941.5,
+     -1724.0
+    ]
+   ],
    "provenance": "guess",
-   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place. Left out: the top of a rock pillar, 26 m over the ground."
   },
   {
    "world_id": 1421,
@@ -118,8 +144,15 @@
    "creature_id": 50623,
    "name": "Kalifa",
    "kind": "rare",
+   "out_of_reach": [
+    [
+     1896.0,
+     -932.5,
+     -1251.0
+    ]
+   ],
    "provenance": "guess",
-   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place. Left out: 3.5 m up in the air."
   },
   {
    "world_id": 1421,
@@ -214,8 +247,15 @@
    "creature_id": 56901,
    "name": "Bugwit",
    "kind": "rare",
+   "out_of_reach": [
+    [
+     -21959.0,
+     -976.5,
+     -28204.0
+    ]
+   ],
    "provenance": "guess",
-   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
+   "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place. Left out: 19 m up in the air."
   },
   {
    "world_id": 2997,
@@ -381,14 +421,14 @@
    "kind": "quest",
    "near": [
     [
-     -27719.0,
-     -714.0,
-     -29325.0
+     -27719.8,
+     -713.2,
+     -29325.1
     ]
    ],
    "respawn_time_ms": 60000,
    "provenance": "guess",
-   "basis": "The objective's marker is the way into the cavern. The point is the Rime Hide Fire Pit (34085) that the step tells players to light."
+   "basis": "Marker: WorldLocation2 26489, where the quest's arrow points in the cavern (QuestDirection 178): the Rime Hide Fire Pit (34085) that the step tells players to light. The objective's own marker is the way in."
   },
   {
    "world_id": 1658,
@@ -489,14 +529,14 @@
    "kind": "quest",
    "near": [
     [
-     -21799.0,
-     -1048.5,
-     -28092.0
+     -21796.9,
+     -1048.2,
+     -28117.6
     ]
    ],
    "respawn_time_ms": 60000,
    "provenance": "guess",
-   "basis": "No marker inside Exo-Lab 22: the point is the middle of the places."
+   "basis": "Marker: WorldLocation2 28427, where the quest's arrow points inside Exo-Lab 22 (QuestDirection 313, 314). The objective has no marker of its own."
   },
   {
    "world_id": 2997,
@@ -505,14 +545,14 @@
    "kind": "quest",
    "near": [
     [
-     -22041.8,
-     -1053.6,
-     -27897.7
+     -22012.3,
+     -1053.9,
+     -27947.1
     ]
    ],
    "respawn_time_ms": 60000,
    "provenance": "guess",
-   "basis": "Marker: WorldLocation2 29272 of the quest. The objective's marker is the way in, 350 m off; this is the place the quest's text links for Drybore Hollow."
+   "basis": "Marker: WorldLocation2 43850, where the quest's arrow points in Drybore Hollow (QuestDirection 2011). The objective's own marker is the way in, 380 m off."
   },
   {
    "world_id": 2997,

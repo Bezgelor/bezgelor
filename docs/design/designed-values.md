@@ -2944,10 +2944,16 @@ Within each area the most gameplay-relevant entries come first.
   the quest's marker and comes back there after 60 s. Exceptions: Toxic Empress moves between the three spots her quest
   marks; Darkspur Destroyerbot is two units, because the two factions' quests mark areas 200 m apart (the Dominion's
   moves between its two); the three targets of the Star-Comm Basin Hit List and SCS Prime keep 4-6 minutes, being for
-  five or more with good drops; the Bio-Dome 3 Custodian stays twice, one in each faction's matrix. Four have no marker
-  of use, and the point is ours: Rotter the Undying, Palehusk Dreglord, Rime Hide God, Keyuri's Kurg (the file's `basis`).
-  Nothing is kept over a restart of the server: every zone draws again and starts with the unit alive. A kill pays all
-  who hit the unit and their groups nearby, as any kill does. No quest or challenge hangs on a moving rare alone.
+  five or more with good drops; the Bio-Dome 3 Custodian stays twice, one in each faction's matrix. Rotter the Undying,
+  Palehusk Dreglord and the Rime Hide God stand where the quest's arrow points (QuestDirection), their map marker being
+  the way in. Keyuri's Kurg has neither, and the point is ours: the mound of the step before. Six places of five rares
+  are never used (`out_of_reach`): no floor within 3 m under them, or a rock or treetop without a way up on foot, by the
+  client's own ground and props (derived); a single unit would be lost there. `/c tp npc` and the quest travel ask the
+  zone where a moving unit is.
+  Nothing is kept over a restart of the server: every zone draws again and starts with the unit alive. A kill credits all
+  who hit the unit and their groups nearby, as any kill does. Loot follows the tagging rule: for the 13 meant for groups
+  (Creature2Difficulty above 6) only the first tagger's party loots, for the other 34 every party that helped. No quest
+  or challenge hangs on a moving rare alone.
   Basis: 165 of the 175 units tagged as rare in the captured zones stand in exactly one place (derived); that it holds for
   these, the moving, the 15 m and the 60 s are ours. Where: `Zone.SingleUnits`, `Zone.Creatures` `respawn/3`,
   `BezgelorData.SingleUnits`. Status: guess, to tune.

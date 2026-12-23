@@ -688,6 +688,14 @@ defmodule BezgelorWorld.Zone.Creatures do
         file_unit(index, guid, creature_id(c))
       end)
 
+  @doc "Where the units of creature `creature_id` are now, each with its yaw (a dead one: where it fell)."
+  @spec units_of(t(), non_neg_integer()) :: [{{number(), number(), number()}, number()}]
+  def units_of(%__MODULE__{} = cs, creature_id) do
+    for {guid, true} <- cs |> units_by_creature() |> Map.get(creature_id, %{}),
+        %{entity: %{position: position, rotation: {yaw, _, _}}} <- [Map.get(cs.creatures, guid)],
+        do: {position, yaw}
+  end
+
   @doc """
   Live creatures within range of a position, where they are now. With
   `include_dead`, corpses too: a dead creature stays visible until it respawns

@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   alias BezgelorData.{Paths, Store}
   alias BezgelorWorld.Challenge
   alias BezgelorWorld.Quest.{Foes, Info}
+  alias BezgelorWorld.{DesignedSpawns, TeleportShortcuts}
   alias BezgelorWorld.Zone.{Creatures, InstanceSupervisor, SingleUnits}
 
   @crimson_badlands 2_997
@@ -16,6 +17,14 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   @farside 1_421
   @bugwit 56_901
   @matron 34_314
+  @destroyerbot 28_483
+  @empress 35_974
+  @dreglord 36_155
+  @kurg 45_662
+  # "Buried Shinies" (8778): the mound its step before the kill has players dig up.
+  @dirt_mound 45_667
+  # QuestObjective type KillCreature.
+  @kill_creature 2
   # "Welcome Gifts" (7098): the marker of the Rime Hide Matron, WorldLocation2 26716.
   @marker {-28_025.5, -730.1, -29_238.3}
 
@@ -28,9 +37,45 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   defp entry(more \\ %{}),
     do:
       Map.merge(
-        %{world_id: 1, creature_id: 7, name: "A", near: nil, respawn_time_ms: nil},
+        %{
+          world_id: 1,
+          creature_id: 7,
+          name: "A",
+          near: nil,
+          out_of_reach: [],
+          respawn_time_ms: nil
+        },
         more
       )
+
+  # Every place the spawn data has for a creature.
+  defp raw_places(creature_id), do: Enum.map(Store.get_spawns_for_creature(creature_id), &at/1)
+
+  # Every place a unit of the creature can stand at, by the world's spawn list.
+  defp unit_places(world_id, creature_id) do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
+
+    for %{creature_id: ^creature_id} = found <- defs,
+        place <- Map.get(found, :places, [found]),
+        do: at(place)
+  end
+
+  defp entries, do: BezgelorData.SingleUnits.all() |> Map.values() |> List.flatten()
+
+  # The kill steps of all quests: `{quest id, objective, creature ids}`.
+  defp kill_steps do
+    for row <- Store.list(:quests),
+        {:ok, info} <- [Info.get(Map.get(row, :id) || Map.get(row, :ID))],
+        %{type: type} = objective <- info.objectives,
+        type in Foes.kill_types(),
+        do: {info.id, objective, Foes.targets(objective)}
+  end
+
+  # A map marker of the client: its point and how far around it the client draws it.
+  defp marker(id) do
+    {:ok, row} = Store.get_world_location(id)
+    {{row.position0, row.position1, row.position2}, row.radius}
+  end
 
   # All of one creature in the zone, wherever they stand.
   defp units(zone, creature_id), do: creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
@@ -73,6 +118,18 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
       assert moving.places == [spawn_at(0.0), spawn_at(100.0)]
     end
 
+    test "a place no player can get to is left out, but never the last one" do
+      defs = for x <- [0.0, 50.0, 100.0], do: spawn_at(x)
+      treetop = entry(%{out_of_reach: [{50.2, 0.0, 0.0}]})
+      assert [%{places: places}] = SingleUnits.one_each(defs, 1, [treetop])
+      assert places == [spawn_at(0.0), spawn_at(100.0)]
+
+      two = entry(%{out_of_reach: [{0.0, 0.0, 0.0}, {50.0, 0.0, 0.0}]})
+      assert SingleUnits.one_each(defs, 1, [two]) == [spawn_at(100.0)]
+      all = entry(%{out_of_reach: [{0.0, 0.0, 0.0}, {50.0, 0.0, 0.0}, {100.0, 0.0, 0.0}]})
+      assert SingleUnits.one_each(defs, 1, [all]) == [spawn_at(0.0)]
+    end
+
     test "it moves on, and not to a player's side while another place is free" do
       places = for x <- [0.0, 50.0, 100.0], do: spawn_at(x)
       unit = Map.put(hd(places), :places, places)
@@ -92,36 +149,78 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   end
 
   describe "the list" do
-    test "each entry is one spawn of its world, a quest's boss at the quest's place" do
+    test "each entry is one spawn of its world" do
       units = BezgelorData.SingleUnits.all()
       assert units |> Map.values() |> List.flatten() |> length() == 47
 
       for {world_id, entries} <- units do
         {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
-        spawns = Enum.group_by(defs, & &1.creature_id)
+        spawns = Enum.frequencies_by(defs, & &1.creature_id)
 
-        for {creature_id, same} <- Enum.group_by(entries, & &1.creature_id) do
-          found = Map.get(spawns, creature_id, [])
-          assert length(found) == length(same), "#{hd(same).name}: #{length(found)}"
-
-          for %{near: [_ | _] = points} = entry <- same, point <- points do
-            places = Enum.flat_map(found, &Map.get(&1, :places, [&1]))
-            # (a marker is a spot of a few metres or the centre of an area of up to 80 m)
-            assert Enum.any?(places, &(distance(at(&1), point) < 40.0)), entry.name
-          end
-        end
+        for {creature_id, same} <- Enum.group_by(entries, & &1.creature_id),
+            do: assert(Map.get(spawns, creature_id) == length(same), hd(same).name)
       end
     end
 
-    # A rare moves and is away for minutes: no step may hang on it alone. A quest that wants one unit by
-    # name has it at the quest's marker (the test above).
-    test "what a quest or a challenge asks for is always to be found: a moving rare is never its only target" do
-      kills =
-        for row <- Store.list(:quests),
-            {:ok, info} <- [Info.get(Map.get(row, :id) || Map.get(row, :ID))],
-            %{type: type} = objective <- info.objectives,
-            type in Foes.kill_types(),
-            do: {info.id, objective.count, Foes.targets(objective)}
+    # The places left out were checked against the client's own ground and props.
+    test "no unit stands at a place out of reach, and each such place is one of the spawn data" do
+      left_out = for entry <- entries(), point <- entry.out_of_reach, do: {entry, point}
+      assert left_out != []
+
+      for {%{creature_id: id, name: name} = entry, point} <- left_out do
+        assert Enum.any?(raw_places(id), &(distance(&1, point) < 1.0)), name
+        refute Enum.any?(unit_places(entry.world_id, id), &(distance(&1, point) < 1.0)), name
+      end
+    end
+
+    # The quest's own markers, from the client's tables (the file's points are not read here): those of the
+    # objective on the map, and where its arrow points (QuestDirection). A marker is a spot or the centre of
+    # an area, and no other place of the spawn data is closer to it.
+    test "a quest's boss stands at a marker of each quest that wants it by name" do
+      steps = kill_steps()
+
+      for {id, [%{name: name, world_id: world_id} | _]} <-
+            entries() |> Enum.filter(& &1.near) |> Enum.group_by(& &1.creature_id),
+          # (the one without a marker: the next test)
+          id != @kurg do
+        named =
+          for {quest, %{type: @kill_creature, data: ^id, count: 1} = step, _} <- steps,
+              do: {quest, step.locations ++ step.direction}
+
+        assert named != [], name
+        places = unit_places(world_id, id)
+
+        marked =
+          for {quest, locations} <- named, {spot, radius} <- Enum.map(locations, &marker/1) do
+            closest = Enum.min_by(raw_places(id), &distance(&1, spot))
+
+            if closest in places and distance(closest, spot) <= max(radius, 15.0),
+              do: {quest, closest}
+          end
+
+        for {quest, _} <- named,
+            do: assert(List.keymember?(marked, quest, 0), "#{name}, #{quest}")
+
+        # And it stands nowhere else.
+        for place <- places, do: assert(List.keymember?(marked, place, 1), name)
+      end
+    end
+
+    test "Keyuri's Kurg, whose quest marks nothing, stands at the mound players dig up before" do
+      [mound | _] =
+        for {@farside, defs} <- DesignedSpawns.all(),
+            %{creature_id: @dirt_mound} = d <- defs,
+            do: at(d)
+
+      closest = Enum.min_by(raw_places(@kurg), &distance(&1, mound))
+      assert unit_places(@farside, @kurg) == [closest]
+    end
+
+    # A rare moves and is away for minutes: no step may hang on it alone. The two quest bosses that move (the
+    # Destroyerbot of the Dominion's quest, the Toxic Empress) are the only target of theirs: they are back
+    # within a minute, at a spot the quest marks (the test above).
+    test "what a quest or a challenge asks for is always to be found: a moving unit is its only target only when it is back at a marker in 60 s" do
+      steps = kill_steps()
 
       for {world_id, entries} <- BezgelorData.SingleUnits.all() do
         {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
@@ -134,9 +233,14 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
 
         others = fn targets -> targets |> Enum.map(&Map.get(standing, &1, 0)) |> Enum.sum() end
 
-        for %{near: nil, creature_id: id, name: name} <- entries do
-          for {quest, count, targets} <- kills, id in targets do
-            assert others.(targets) >= count, "#{name}, quest #{quest}"
+        for %{creature_id: id, places: [_, _ | _]} = unit <- defs do
+          name = Enum.find(entries, &(&1.creature_id == id)).name
+          boss? = id in [@destroyerbot, @empress]
+          if boss?, do: assert(Enum.all?(unit.places, &(&1.respawn_time_ms == 60_000)), name)
+
+          for {quest, objective, targets} <- steps, id in targets do
+            assert others.(targets) >= objective.count or (boss? and objective.count == 1),
+                   "#{name}, quest #{quest}"
           end
 
           for group <- Challenge.creature_groups(id) do
@@ -212,6 +316,62 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
       assert [%{ai: %{state: state}, entity: %{position: position}}] = units(zone, @matron)
       assert state != :dead
       assert position == matron.entity.position
+    end
+  end
+
+  describe "a tester's travel (`/c tp npc`, `/c tp next`)" do
+    defp session({world_id, instance_id}, position),
+      do: %{world_id: world_id, instance_id: instance_id, entity: %{position: position}}
+
+    # Two metres in front of it, by the terrain's height or a little above.
+    defp beside?(location, position), do: distance(location.position, position) < 5.0
+
+    test "leads to the one Bugwit that stands, not to the nearest place he was seen at" do
+      zone = open_zone(@crimson_badlands)
+      [bugwit] = units(zone, @bugwit)
+
+      for place <- raw_places(@bugwit) do
+        assert {:go, location, "To Bugwit" <> _, _} =
+                 TeleportShortcuts.to_npc(@bugwit, session(zone, place))
+
+        assert beside?(location, bugwit.entity.position)
+      end
+
+      kill(zone, bugwit)
+      come_back(zone, bugwit.entity.guid)
+      [again] = units(zone, @bugwit)
+
+      assert {:go, location, _, _} =
+               TeleportShortcuts.to_npc(@bugwit, session(zone, bugwit.entity.position))
+
+      assert beside?(location, again.entity.position)
+    end
+
+    test "leads to a boss's fixed place from every place it was seen at" do
+      for {world_id, id} <- [{@crimson_badlands, @dreglord}, {@farside, @kurg}] do
+        [fixed] = unit_places(world_id, id)
+
+        for place <- raw_places(id) do
+          assert {:go, location, _, _} =
+                   TeleportShortcuts.to_npc(id, session({world_id, 1}, place))
+
+          assert beside?(location, fixed)
+        end
+      end
+    end
+
+    # "Buried Shinies" (8778) marks no place for the kill, "Infiltrator's Demise" (7438) only by its arrow.
+    test "leads to the fixed place for a step without a map marker" do
+      for {quest, world_id, id} <- [{8778, @farside, @kurg}, {7438, @crimson_badlands, @dreglord}] do
+        {:ok, info} = Info.get(quest)
+        index = Enum.find_index(info.objectives, &(id in Foes.targets(&1)))
+        [fixed] = unit_places(world_id, id)
+        far = Enum.max_by(raw_places(id), &distance(&1, fixed))
+        me = %{world_id: world_id, instance_id: 1, position: far}
+
+        assert {:ok, place} = TeleportShortcuts.place_of(quest, {:objective, index}, me)
+        assert beside?(place, fixed)
+      end
     end
   end
 end
