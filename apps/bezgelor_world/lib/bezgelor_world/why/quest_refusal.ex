@@ -69,6 +69,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :daily_not_served, _quest_id, _snap),
     do: "This daily quest cannot be completed on this server yet. Please choose another one."
 
+  def text(:accept, :quest_not_served, _quest_id, _snap),
+    do: "This quest cannot be completed on this server yet, so it is not offered."
+
   def text(:accept, :prerequisites, quest_id, snap), do: prerequisites_text(quest_id, snap)
 
   def text(:accept, :event_closed, _quest_id, _snap),
@@ -119,6 +122,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :not_reset,
              :daily_not_served,
              :step_not_counted,
+             :quest_not_served,
              :invalid_item,
              :no_quest_giver,
              :no_call,

@@ -881,6 +881,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            14_588 => [{[:activate], 39_208}]
                          })
 
+  # "Supply Drop" (7443 Exile, 7442 Dominion, Crimson Badlands): the readable step asks for a Rations Flare at one of two
+  # drop points, reward-pane TargetGroup 8286 (36412 and 36985, "Rations Flare 2"). Hidden steps count each flare on its
+  # own. The Dominion's row for the second one (13817) is optional, the Exile's (13814) is not, and players of retail
+  # saw 36412 at both points and 36985 at neither, so the Exile's quest could not be finished. One drop is what the text
+  # asks for: a use of 36412 counts for the second flare's step too (docs/design/designed-values.md, Quests).
+  @designed_credit_units Map.put(@designed_credit_units, 13_814, [{[:activate], 36_412}])
+
   # "Gain a jump boost by moving through an Eldan Power Converter" (If It Ain't Broke, Break It 4908, 7140): an
   # ActivateEntity with no TargetGroup whose `data` 2190 is no creature and, as a TargetGroup, the Windyburrow
   # wildlife of a Galeras scavenger hunt. Its markers (WorldLocation2 14261 to 14263) stand within 1.5 m of the

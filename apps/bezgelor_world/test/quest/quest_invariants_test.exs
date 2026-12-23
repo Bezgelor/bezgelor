@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               info.prerequisite_quests == [],
               # a rotating daily that cannot be finished here is not handed out (`:daily_not_served`)
               not BezgelorWorld.Quest.UnservedDailies.unserved?(q.id),
+              # so is a story quest that is a dead end (`:quest_not_served`)
+              not BezgelorWorld.Quest.UnservedDailies.unserved_story?(q.id),
               Relations.givers(q.id) != [],
               Relations.receivers(q.id) != [],
               # work orders whose item we do not know are refused (Tradeskills.WorkOrders)

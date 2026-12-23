@@ -3684,6 +3684,15 @@
      ],
      "issue": "#242",
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/weaver_ward.ex",
+     "match": "@returned 4533",
+     "ids": [
+      4533
+     ],
+     "issue": "#374",
+     "reason": "The Ward of the Weaver (event 702): the script counts a Coherence Fragment brought to the rift 68283 for objective 4533 ('Return Coherence Fragments to the Dimensional Rift'). The fragment is a buff on the player (Spell4 77359) and the rift has no use then; nothing in the data ties the two to the objective."
     }
    ],
    "next_experiment": "",
