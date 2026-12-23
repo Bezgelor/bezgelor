@@ -10503,6 +10503,15 @@ stated.
   window shows it as the first extra cost of the slot, a currency entry in credits (WildStar64 `0x14047aba0`).
   A test (`schematic_prices_test.exs`) covers these prices. Status: reference for the eighteen, designed for
   the seven; not seen in a real client.
+- **Four dye crates cost what the archived vendor pages show, at each vendor its own price.** GitHub #3137, #2989.
+  The client's rows of the Duffel Bag of Distinguished Dyes (37097), the Case of Coordinated Colors (37106), the Trunk
+  of Tarnished Tints (37107) and the Pouch of Pristine Pigments (37108) name no currency. The pages of the Renown
+  vendors (Agent Tetch, Sergeant Syrrus) show 15,000, 2,000, 500 and 250,000 Renown; those of the four Elder Gem
+  vendors (Merchant Gigax, Merchant Viktosak, Supplier Bohdana, Supplier Prophex) show 30 Elder Gems for the Duffel
+  Bag and 450 for the Pouch. The price belongs to the vendor, not to the item. The window shows it as the first extra
+  cost of the slot, and a purchase takes it for each crate. The later copies (73717 to 73722) keep the client's own
+  price. Where: `vendor_stock.json`, `retail_costs` (`PAGE_PRICED` in `tools/vendor_inventory_generator.py`),
+  `BezgelorWorld.Vendor.stock/1`. Status: reference; not seen in a real client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
@@ -14197,7 +14206,10 @@ Nexus Survival Kit, had been salvaged into materials).
   holds average dyes, the Case of Coordinated Colors also good ones, the Duffel
   Bag also excellent ones and the Pouch also superb ones. The texts of the dye
   bags of quality 3 agree ("Contains a rather common dye.", "Contains a random
-  Common Dye!"). How often each quality comes stays the weighting below. Where:
+  Common Dye!"). How often each quality comes stays the weighting below (the
+  owner's call of 2026-12-09, kept): in the Duffel Bag about 65, 27 and 8 in a
+  hundred for average, good and excellent dyes. The dyes recorded from the
+  Expedition Supplies of the same quality came at 41, 30 and 29. Where:
   `Account.Unlocks.crate_dyes/1`. Status: derived; no source records the dye
   crates' own contents.
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
@@ -14212,7 +14224,7 @@ Nexus Survival Kit, had been salvaged into materials).
   as often as a cheap one: the client has no rarity column, the price multiplier
   is the closest data and the weights are designed. No creature-loot helper
   fits (it rolls item profiles by quality bands), so `LootBags.roll_dye/2` does
-  the weighted pick. A crate that names its dyes teaches the dye at once: a roll
+  the weighted pick. A crate that names its dyes (kept as it is) teaches the dye at once: a roll
   that lands on a dye the account already knows uses the box up and tells the
   player which dye it was; a box is never refused only
   because the account knows every dye. Where: `Crafting.LootBags.dye_bag/1` and

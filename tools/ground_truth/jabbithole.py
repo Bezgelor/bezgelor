@@ -55,6 +55,33 @@ def _price(cell):
     return total if seen else None
 
 
+# The currencies a vendor page names, by CurrencyType id
+CURRENCIES = {'Renown': 2, 'Elder Gem': 3, 'Crafting Vouchers': 4, 'Prestige': 5, 'Glory': 7}
+
+
+def _costs(cell):
+    """A price in another currency or in items: 'Renown x 5,000' -> [{'currency': 2, 'amount': 5000}], an item link
+    'x 1 + Glory x 625' -> [{'item': 39749, 'amount': 1}, {'currency': 7, 'amount': 625}]. None for a price in
+    credits, and for one with a part we can't read (a page shows '19s 90c +' with nothing after the plus)."""
+    if _price(re.sub(r'<a .*?</a>', '', cell, flags=re.S)) is not None:
+        return None
+    out = []
+    for part in re.split(r'\s\+\s', cell):
+        text = re.sub(r'\s+', ' ', _text(part)).strip()
+        m = re.fullmatch(r'(.*?)\s*x ([\d,]+)', text)
+        if not m:
+            return None
+        amount = int(m.group(2).replace(',', ''))
+        link = re.search(r'<a class="q\d" href="/items/([^"]+)">', part)
+        if link:
+            out.append({'item': _id_from_href(link.group(1)), 'amount': amount})
+        elif m.group(1) in CURRENCIES:
+            out.append({'currency': CURRENCIES[m.group(1)], 'amount': amount})
+        else:
+            return None
+    return out or None
+
+
 def tab_labels(t):
     out = {}
     for tid, label in re.findall(r'<li><a href="#(tab-[a-z-]+)">(.*?)</a></li>', t, re.S):
@@ -126,7 +153,8 @@ def parse_npc(t):
         cells = re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)
         sells.append({'item_id': _id_from_href(im.group(1)), 'name': _text(im.group(2)),
                       'level': _num(_text(cells[4])) if len(cells) > 4 else None,
-                      'price_copper': _price(cells[-1]) if cells else None})
+                      'price_copper': _price(cells[-1]) if cells else None,
+                      'costs': _costs(cells[-1]) if cells else None})
     out['sells'] = sells
     # abilities (Spell4 ids)
     abis = []
