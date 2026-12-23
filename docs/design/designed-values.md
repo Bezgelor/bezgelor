@@ -2963,7 +2963,9 @@ Within each area the most gameplay-relevant entries come first.
   all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
   Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
   of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
-  is armed does not go off; one that went off stays, and arms again.
+  is armed does not go off; one that went off stays, and arms again. A fuse more than 1 s past its end goes out
+  without a blast, as does one held by a player who has left (no zone ticks without players), and a blast spares who
+  is still loading.
   The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
   and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
   22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.

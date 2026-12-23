@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   player comes in reach and its blast when the fuse has run out, whoever is near by then. While a player is using
   it (its activate spell is being cast: disarming it) the fuse stands still; it goes on if that is broken off, and
   one that is disarmed (SetBusy, its use) does not go off. A hazard someone is using does not arm either.
+  A fuse nobody saw run out goes out: the zone does not tick without players, and whoever came in next would be
+  hit with no warning (`@fuse_late_ms`; so does one held by a player who is gone).
 
   A hazard with a `:foe` is meant for the players of that faction only: the others neither set it off nor are hurt
   by it. Whom a blast with a `:respite_ms` caught is spared by the blasts of its like for that long (`blast/3`):
@@ -42,6 +44,8 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   @height_band 3.0
   @pull_band 1.0
+  # A fuse this long past its end goes out instead of off.
+  @fuse_late_ms 1_000
 
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
@@ -145,23 +149,28 @@ defmodule BezgelorWorld.Zone.Hazards do
       else: {Map.delete(creature_state, :hazard_fuse), []}
   end
 
-  # Armed: the blast comes when the fuse has run out (`{:held, ms}`: what was left of it when a player began to
-  # disarm the unit).
+  # Armed: the blast comes when the fuse has run out (`{:held, ms, player}`: what was left of it when that player
+  # began to disarm the unit). Too late, or with that player gone, the fuse goes out and the hazard arms anew.
   defp cast(hazard, %{hazard_fuse: fuse} = creature_state, players, now) do
-    case {in_use?(creature_state, players), fuse} do
-      {true, {:held, _left}} ->
+    case {user(creature_state, players), fuse} do
+      {nil, {:held, left, player}} ->
+        if here?(players[player]),
+          do: {%{creature_state | hazard_fuse: now + left}, []},
+          else: {Map.delete(creature_state, :hazard_fuse), []}
+
+      {_player, {:held, _left, _}} ->
         {creature_state, []}
 
-      {true, blast_at} ->
-        {%{creature_state | hazard_fuse: {:held, max(blast_at - now, 0)}}, []}
+      {_, blast_at} when now > blast_at + @fuse_late_ms ->
+        {Map.delete(creature_state, :hazard_fuse), []}
 
-      {false, {:held, left}} ->
-        {%{creature_state | hazard_fuse: now + left}, []}
+      {player, blast_at} when player != nil ->
+        {%{creature_state | hazard_fuse: {:held, max(blast_at - now, 0), player}}, []}
 
-      {false, blast_at} when now < blast_at ->
+      {nil, blast_at} when now < blast_at ->
         {creature_state, []}
 
-      {false, _blast_at} ->
+      {nil, _blast_at} ->
         {guid, request} = at_itself(creature_state, hazard.spell)
 
         {creature_state
@@ -201,7 +210,7 @@ defmodule BezgelorWorld.Zone.Hazards do
         {creature_state, []}
 
       {_, %{arm: arm, fuse_ms: ms}} ->
-        if in_use?(creature_state, players),
+        if user(creature_state, players),
           do: {creature_state, []},
           else:
             {Map.put(creature_state, :hazard_fuse, now + ms), [at_itself(creature_state, arm)]}
@@ -235,14 +244,15 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   @doc """
   Whom the blast of hazard `creature_state` spares and whom it catches: `{spared, caught}`, both player guids, the
-  second with the time until which other blasts then spare them (the players' `blast_respite_until`).
+  second with the time until which other blasts then spare them (the players' `blast_respite_until`). Who is still
+  loading is spared: they have not seen the warning.
   """
   @spec blast(map(), map(), integer()) ::
           {[non_neg_integer()], [{non_neg_integer(), integer()}]}
   def blast(%{entity: %{creature_id: id}} = creature_state, players, now) do
     hazard = Map.fetch!(@hazards, id)
     {x, _, z} = CreatureCombat.current_position(creature_state, now)
-    foes = foes(players, hazard)
+    foes = players |> foes(hazard) |> Map.filter(fn {_, p} -> here?(p) end)
 
     {in_respite, open} =
       Enum.split_with(foes, fn {_, p} -> (Map.get(p, :blast_respite_until) || now) > now end)
@@ -273,9 +283,13 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   defp foes(players, _hazard), do: players
 
-  # Is a player casting the unit's activate spell (`activating`: the unit)?
-  defp in_use?(%{entity: %{guid: guid}}, players),
-    do: Enum.any?(players, fn {_, p} -> Map.get(p, :activating) == guid end)
+  # The player casting the unit's activate spell (`activating`: the unit), or nil.
+  defp user(%{entity: %{guid: guid}}, players),
+    do: Enum.find_value(players, fn {id, p} -> if Map.get(p, :activating) == guid, do: id end)
+
+  # In the zone, and done loading.
+  defp here?(nil), do: false
+  defp here?(player), do: not Map.get(player, :arriving?, false)
 
   defp at_itself(%{entity: %{guid: guid}}, spell),
     do: {guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
@@ -296,7 +310,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   defp nearest(players, {x, _, z} = position, hazard) do
     players
     |> Enum.filter(fn {_, p} ->
-      p.alive? and not Map.get(p, :arriving?, false) and in_reach?(p, position, hazard)
+      p.alive? and here?(p) and in_reach?(p, position, hazard)
     end)
     |> Enum.min_by(
       fn {_, %{position: {px, _, pz}}} -> (px - x) ** 2 + (pz - z) ** 2 end,

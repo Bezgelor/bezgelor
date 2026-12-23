@@ -475,6 +475,38 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert {_, [{^guid, %{spell4_id: 29_856, blast: true}}]} = Hazards.cast(going, near, 11_500)
   end
 
+  # The zone does not tick without players: the last one logged out while the mine was armed.
+  test "a fuse nobody saw run out goes out, and the mine warns again" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    assert {_, [{^guid, %{blast: true}}]} = Hazards.cast(armed, near, 3_000)
+
+    loading = put_in(near[@player][:arriving?], true)
+    assert {out, []} = Hazards.cast(armed, loading, 60_000)
+    assert {^out, []} = Hazards.cast(out, loading, 60_250)
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 62_000)
+  end
+
+  test "a fuse held by a player who is gone goes out too" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    {held, []} = Hazards.cast(armed, put_in(near[@player][:activating], guid), 500)
+
+    # (they come back, or somebody else comes)
+    for players <- [put_in(near[@player][:arriving?], true), %{(@player + 1) => near[@player]}] do
+      assert {out, []} = Hazards.cast(held, players, 60_000)
+      assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 60_250)
+    end
+  end
+
+  test "a blast spares who is still loading" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    assert Hazards.blast(mine, put_in(near[@player][:arriving?], true), 0) == {[@player], []}
+    assert {[], [_]} = Hazards.blast(mine, near, 0)
+  end
+
   test "a mine is for its foes only, and spares for 3 s whom another has caught" do
     {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
     exile = put_in(near[@player][:faction], 167)
