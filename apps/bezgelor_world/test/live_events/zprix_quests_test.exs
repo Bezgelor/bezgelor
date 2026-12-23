@@ -127,8 +127,14 @@ defmodule BezgelorWorld.LiveEvents.ZprixQuestsTest do
 
   defp steps(run), do: quest(run)[:objectives]
 
-  # Ride `vehicle` (nil: walk) to a place: the mount a summoning would have put under the player.
-  defp ride(%{zone: {world, instance} = zone, player: player}, position, vehicle \\ @hoverboard) do
+  # Ride `vehicle` (nil: walk) to a place.
+  defp ride(%{zone: zone, player: player} = run, position, vehicle \\ @hoverboard) do
+    mount(run, position, vehicle)
+    move(zone, player, position)
+  end
+
+  # The mount a summoning would have put under the player, who does not move.
+  defp mount(%{zone: {world, instance}, player: player}, position, vehicle) do
     mount =
       vehicle &&
         %{
@@ -149,14 +155,32 @@ defmodule BezgelorWorld.LiveEvents.ZprixQuestsTest do
       &put_in(&1.player_info[player].mount, mount),
       30_000
     )
-
-    move(zone, player, position)
   end
 
-  # Under a marker's unit, whose ring hangs over the way.
+  # The height of the ground, or of what a rider stands on, under each checkpoint and finish line, read from the
+  # client's terrain and props.
+  @ground %{
+    50_705 => -969.3,
+    50_709 => -960.1,
+    50_710 => -959.1,
+    50_713 => -831.0,
+    50_704 => -959.2,
+    50_760 => -989.9,
+    50_761 => -944.8,
+    50_762 => -862.8,
+    50_763 => -960.0,
+    50_765 => -925.9,
+    50_751 => -940.2,
+    50_753 => -968.1,
+    50_754 => -968.2,
+    50_755 => -943.5
+  }
+
+  # On the ground, 10 m to the side of a marker's unit, which hangs over the way (Celestion's fourth by 12.4 m,
+  # Deradune's first by 21.1 m).
   defp under(marker) do
-    {x, y, z} = wl(marker)
-    {x, y - 6.0, z}
+    {x, _y, z} = wl(marker)
+    {x + 10.0, @ground[marker], z}
   end
 
   defp await_steps(run, steps, timeout \\ 10_000) do
@@ -252,21 +276,33 @@ defmodule BezgelorWorld.LiveEvents.ZprixQuestsTest do
 
     start(run)
 
-    # The third checkpoint before the first: nothing; the first one then counts alone.
+    # The third checkpoint before the first: nothing.
     ride(run, under(cp3))
     collect_packets(1_500)
-    ride(run, under(cp1))
+    assert steps(run) == [1, 0, 0, 0, 0, 0]
+
+    # The first one on foot: nothing, until the player mounts where they stand.
+    ride(run, under(cp1), nil)
+    collect_packets(1_500)
+    assert steps(run) == [1, 0, 0, 0, 0, 0]
+    mount(run, under(cp1), @hoverboard)
     await_steps(run, [1, 1, 0, 0, 0, 0])
 
     for {marker, steps} <- [
           {cp2, [1, 1, 1, 0, 0, 0]},
           {cp3, [1, 1, 1, 1, 0, 0]},
-          {cp4, [1, 1, 1, 1, 1, 0]},
-          {finish, [1, 1, 1, 1, 1, 1]}
+          {cp4, [1, 1, 1, 1, 1, 0]}
         ] do
       ride(run, under(marker))
       await_steps(run, steps)
     end
+
+    # The finish line the same.
+    ride(run, under(finish), nil)
+    collect_packets(1_500)
+    assert steps(run) == [1, 1, 1, 1, 1, 0]
+    mount(run, under(finish), @hoverboard)
+    await_steps(run, [1, 1, 1, 1, 1, 1])
 
     hand_in(run)
   end

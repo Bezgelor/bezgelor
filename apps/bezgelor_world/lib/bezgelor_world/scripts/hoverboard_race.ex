@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Scripts.HoverboardRace do
       is still at the line. A rider who left starts the count again on coming back.
     * `HoverboardRace.Checkpoint`: the next step is done by riding through its ring, in order. A ring whose turn it
       is not does nothing. Two rings of a step (Deradune's second and fourth, a high and a low one) count alike.
+      A player who stands in the ring and mounts there has it at the next look, as at the starting line.
     * `HoverboardRace.Finish`: the last step.
     * `HoverboardRace.Jump`: the jumps that carry a rider to a place (`Knock to Target`).
 
@@ -81,16 +82,44 @@ defmodule BezgelorWorld.Scripts.HoverboardRace do
     end
   end
 
-  @doc "The unit's step, done for player `guid` if it is their next one, with the effect `spell4_id` on them."
+  # The look round for a player in a ring who has not had its step yet: one who mounts there, or takes the quest.
+  @look {:timer, :look, 1_000}
+
+  @doc """
+  Player `guid` is in the unit's ring: its step, done if it is their next one, with the effect `spell4_id` on them.
+  Else the ring looks again (`look/4`) for as long as anybody is in it.
+  """
   def pass(ctx, guid, spell4_id) do
     case step(ctx, guid) do
-      %{objective: objective} ->
-        [{:advance_objective, guid, objective, 1}, {:apply_aura, guid, spell4_id}]
+      nil -> [@look]
+      step -> passed(guid, step, spell4_id)
+    end
+  end
+
+  @doc "The look round of a ring, `range` m about the point `height` m above its unit."
+  def look(ctx, range, height, spell4_id) do
+    case Context.owner(ctx) do
+      %{position: {x, y, z}} ->
+        case Context.players_in_range(ctx, {x, y + height, z}, range) do
+          [] ->
+            :ok
+
+          players ->
+            done =
+              for %{guid: guid} <- players, %{} = step <- [step(ctx, guid)] do
+                passed(guid, step, spell4_id)
+              end
+
+            [@look | List.flatten(done)]
+        end
 
       nil ->
         :ok
     end
   end
+
+  defp passed(guid, step, spell4_id),
+    do: [{:advance_objective, guid, step.objective, 1}, {:apply_aura, guid, spell4_id}]
 
   @doc "A line of the countdown in the middle of the player's screen."
   def panel(guid, text_id),
@@ -182,12 +211,15 @@ end
 defmodule BezgelorWorld.Scripts.HoverboardRace.Checkpoint do
   @moduledoc "The checkpoints of the zTracks (`BezgelorWorld.Scripts.HoverboardRace`)."
 
-  # Chosen: the rings hang 4 to 12 m over the ground they are ridden on, their centres being the units' places.
-  @range 15.0
+  # Chosen: the units hang 4 to 21 m over the ground, so the sphere is centred below them. A rider on the ground has
+  # each of them within 13 m to the side (Deradune's first, the highest) or more.
+  @range 20.0
+  @height -6.0
 
   use BezgelorWorld.Script,
     creature: BezgelorWorld.Scripts.HoverboardRace.units(:checkpoint),
     range: @range,
+    range_height: @height,
     sweep: true,
     name: "HoverboardRaceCheckpoint"
 
@@ -198,6 +230,9 @@ defmodule BezgelorWorld.Scripts.HoverboardRace.Checkpoint do
 
   @impl true
   def on_enter_range(player, ctx), do: Race.pass(ctx, player.guid, @passed)
+
+  @impl true
+  def on_timer(:look, _data, ctx), do: Race.look(ctx, @range, @height, @passed)
 end
 
 defmodule BezgelorWorld.Scripts.HoverboardRace.Finish do
@@ -219,6 +254,9 @@ defmodule BezgelorWorld.Scripts.HoverboardRace.Finish do
 
   @impl true
   def on_enter_range(player, ctx), do: Race.pass(ctx, player.guid, @finished)
+
+  @impl true
+  def on_timer(:look, _data, ctx), do: Race.look(ctx, @range, 0.0, @finished)
 end
 
 defmodule BezgelorWorld.Scripts.HoverboardRace.Jump do

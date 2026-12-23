@@ -21443,10 +21443,11 @@ LiveEvent 52 with the dailies 10115 (Celestion), 10116 (Deradune) and 10117 (Whi
 | A hoverboard is needed | any mount the client counts as one (UnitVehicle type 4); other mounts and walkers get nothing | `derived` | Every step's text says "on a hoverboard" |
 | The countdown | 3, 2, 1 and GO!, a second apart; the first step is done at GO, for a rider within 20 m | `guess` | The words are the client's (StoryPanel 2508 to 2510, text 705365); the pace and what happens to a rider who leaves are ours |
 | Starting line's reach | 10 m | `derived` | The radius of its marker, WorldLocation2 50703 |
-| A checkpoint's reach | 15 m round the unit | `guess` | The units hang 4 to 12 m over the ground; the ring's own size was not read from its effect |
+| A checkpoint's reach | 20 m round the point 6 m below the unit | `guess` | The units hang 4 to 21 m over the ground (Deradune's first the highest); so a rider on the ground passes each of them within 13 to 20 m to the side. The ring's own size was not read from its effect |
+| Mounting inside a ring | counts within a second, at the checkpoints and the finish as at the start | `guess` | None in the client |
 | Finish line's reach | 21 m | `derived` | The radius of its marker, WorldLocation2 50704 |
 | No time limit, no best time | none | `derived` | The quests have no time and no table holds one |
-| Holorings (71985 and its kin) | a rider within 12.8 m of the middle gets the next tier: x1.25, 1.56, 1.95, 2.44, 3.06 for 8.8 s | tiers `derived`, reach `guess` | Spell4 83136 and its five tiers; the reach is the hole of the drawn ring (12.7 m). Deradune's rings stand all year and so boost all year |
+| Holorings (71985 and its kin) | a rider within 12.8 m of the middle gets the next tier: x1.25, 1.56, 1.95, 2.44, 3.06 for 8.8 s | tiers `derived`, reach `guess` | Spell4 83136 and its five tiers; the reach is the hole of the drawn ring (12.7 m). Deradune's rings stand all year and so boost all year, and its jump pad (71910, up Falkren Dam) throws a rider all year |
 | Rings of Celestion and Whitevale | one about every 90 m along the ride between two markers, 0.5 m over the ground | `guess` | Deradune's captured track has one per 88 m, most of them within a metre of the ground. The way is the shortest rideable one over the client's terrain and props |
 | Boost platforms (72039) | every third place on even ground, turned the way of the ride | `guess` | Deradune's captured track has 17 to its 46 rings |
 | Checkpoint arrows (72050) | in each ring, at its facing | `guess` | As captured in Deradune |
