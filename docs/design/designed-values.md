@@ -2921,8 +2921,10 @@ Within each area the most gameplay-relevant entries come first.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
-  | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
-  | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
+  | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 0.25 s |
+  | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
+  | Wilderrun Trap (49808) | 47818 | 1 m | 20 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
@@ -2931,9 +2933,26 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
+  | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 0.5 m | 10 s |
+  | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 72840, then 38258, both at itself | 0.5 m | 10 s |
+
+  The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
+  its base spell on for as long as anyone has it in view, so its circle is seen
+  before it hits. The circle, the 250 ms and the damage are the client's (35997
+  "Eldan Security Beam - Base" casts 35998, 15 % of maximum health, at whoever is in
+  the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
+  beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
+  ability is 35998. Before, 35998 went off at most once a second. Who comes into
+  view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
+  where the caster was at its last one (`Caster.held_view/1`).
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
-  every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
+  every period, are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
+  modelScale 0.5; 1.5 m before, so with the player's hit radius it caught players 2.5 m from its middle) and puts the
+  player it catches onto it, whose spell then holds them for 5 s (GitHub #1527, a player report). No client row moves
+  the player, so both are ours, and so is that it takes only a player within 1 m of its own height (3 m for the other
+  hazards), so that nobody is pulled down from something above it. The zone looks every 250 ms: a runner whose path
+  crosses the edge of the trap can get past, and so can a fast rider. Who rides a taxi or a vehicle is not moved. The Strainpod (2026-12-13, GitHub #1955; Clearing the
   Air 7790, the Podsweeper challenge 683, "Destroy Strainpods while avoiding
   blasts") is the one entry whose spell is not its recorded ability: Strainpod
   Proximity (42183, base 26375 named "Strainpod Proximity": 1.25 s cast, 5 m
@@ -2951,8 +2970,42 @@ Within each area the most gameplay-relevant entries come first.
   entry whose spell is not its recorded ability: Strain Mine - C658 (41567, base 25763 named "Strain Mine": 2 s
   cast, 15 m telegraph, 34% damage to the players in it, 200% of the mine's own health to the mine) is linked to
   it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
-  to leave the circle. The Exile Mine (24251) has no trigger: one would also
-  catch the player disarming it. Where: `Zone.Hazards`; checked by
+  to leave the circle. The Wilderrun Trap (2026-12-23, GitHub #1912) casts the client's one spell of its name (47818,
+  base 31741 "Wilderrun Trap"), linked to it by that name and by a player's comment on its archived page (it catches
+  you and hurts a lot). The hold of 10 s (CCState 12, Disable) is the client's. The damage is ours: the client's row
+  161791 takes 11% of the maximum health every second for 10 s, past the armor, which nobody survives who cannot
+  break out, and the server has no way out of such a hold; it takes 3.3% a second, a third of the health in all
+  (`spell_effect_overrides.json`). Its reach (1 m and the player's hit radius of 1 m: 2 m; the report was made 1.9 m
+  from the trap) and its period, which lets go for 10 s before it springs again, are ours as well, and so is that it
+  leaves the player it caught alone until they have been out of its reach: who is away from the keyboard would be
+  caught every 20 s and die in it. The Sunderstone Proximity Mine (2026-12-23, GitHub #1139; Demolitions Disposal 5450 and 5451,
+  the challenge Defusing the Situation 236, "Safely defuse mines without taking any damage from the blast"): the
+  blast is the client's (29856, base 16304 named "Sunderstone Mine Explosion": 5 m telegraph, 30% of the player's
+  maximum health before armor, about a fifth of it after, and a knock), linked to the mine by that name only. Ours
+  are the distance (0.5 m and the player's hit radius of 1 m: 1.5 m, half of the 3 m it is disarmed from, so
+  whoever stops there stays safe), the fuse of 2 s and the period. The fuse stands still while a player is disarming
+  the mine, which takes 2 s too (Creature2 `activateSpellCastTime`), and goes on if that is broken off: the blast
+  would always come first otherwise, and the challenge could not be won by who walks right up to it. Ours too: whom a
+  blast has caught no other mine hurts for 3 s (up to five of them reach one point, more than a player's health in
+  all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
+  Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
+  of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
+  is armed does not go off; one that went off stays, and arms again. A fuse more than 1 s past its end goes out
+  without a blast, as does one held by a player who has left (no zone ticks without players), and a blast spares who
+  is still loading.
+  The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
+  and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
+  22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.
+  It despawns its primary target a second after it goes off, so the mine casts it at itself
+  and is gone; it is back after 45 to 75 s, as any creature of its rank (`Zone.Respawn`), so that the field does not run
+  empty. That a mine goes off when a player comes near, and the 0.5 m, are ours: with the player's hit radius of 1 m it
+  goes off at 1.5 m, half of the 3 m from which one is disarmed (38424), so a player who stops there is safe. Ours too, as for the
+  Sunderstone mine: it arms for 2 s first (72840), its fuse stands still while it is disarmed (2 s against the
+  blast's cast of 1 s, so whoever walked right up to it was always hit), and only the faction whose quest it is sets
+  it off and is hurt: the Dominion by the Exile Mine, the Exiles by the Dominion Mine. The quests say who laid them
+  ("The Exiles have scattered land mines", "the Dominion has distributed demolitions") and whom they are a danger
+  to ("Now we can walk freely", an Exile's words). The Exile Mine of quest 5593 (24251) has no trigger: one
+  would also catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the

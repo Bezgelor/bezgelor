@@ -1837,6 +1837,48 @@ defmodule BezgelorWorld.Spell.Caster do
   defp go_packet(%{quiet_repeats: true, went: true}, [], _go), do: []
   defp go_packet(_cast, _hit, go), do: [{:to_all, :server_spell_go, go}]
 
+  @doc """
+  What a viewer who comes later is sent of the casts this caster holds on (`repeat_ms`), `[{opcode, packet}]`: each
+  one's ServerSpellStart, and its first ServerSpellGo without the units it struck, both placed where the caster was at
+  its last execution (a beam moves on). The client draws a held cast's telegraph from those two, once; whoever came
+  into view after them saw nothing until it hit.
+  """
+  @spec held_view(t()) :: [{atom(), struct()}]
+  def held_view(%{pending: pending}),
+    do: for({_id, %{shown: shown}} when is_list(shown) <- pending, packet <- shown, do: packet)
+
+  # A held cast went off: what `held_view/1` shows of it, from where its caster is now. (`shown` as the cast's start
+  # left it: a field, which repeats only from its first execution on, has none.)
+  defp went(%{pending: pending} = caster, cast_id, %{shown: [{_, start} | went]} = cast, go, unit)
+       when is_map_key(pending, cast_id) do
+    phase = for({:server_spell_go, first} <- went, do: first.phase) |> List.first(go.phase)
+    go = %{go | target_infos: [], phase: phase}
+
+    start = %{
+      start
+      | field_position: Map.get(cast, :ground_position) || unit.position,
+        yaw: yaw(unit),
+        initial_positions: placed(start.initial_positions, go.initial_positions, :unit_id),
+        telegraph_positions: placed(start.telegraph_positions, go.telegraph_positions, :telegraph_id)
+    }
+
+    put_in(caster.pending[cast_id][:shown], [{:server_spell_start, start}, {:server_spell_go, go}])
+  end
+
+  defp went(caster, _cast_id, _cast, _go, _unit), do: caster
+
+  # The positions of a start, each where the Go has the same unit or telegraph.
+  defp placed(positions, now, key) do
+    now = Map.new(now, &{&1[key], &1})
+
+    Enum.map(positions, fn p ->
+      case now[p[key]] do
+        %{position: position, yaw: yaw} -> %{p | position: position, yaw: yaw}
+        nil -> p
+      end
+    end)
+  end
+
   # The caster turned to look at the cast's target where it stands now (a tracking cast, `track: true`); as it is
   # when the target is itself, gone, or not to be looked up.
   defp toward_target(unit, cast, world) do
@@ -2253,15 +2295,17 @@ defmodule BezgelorWorld.Spell.Caster do
             visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
 
-        go =
-          encode(%ServerSpellGo{
-            server_unique_id: cast_id,
-            primary_destination: Map.get(cast, :ground_position) || unit.position,
-            target_infos: infos,
-            initial_positions: go_initial_positions(unit, Map.get(cast, :aimed_at), aim),
-            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
-            phase: step.phase
-          })
+        go = %ServerSpellGo{
+          server_unique_id: cast_id,
+          primary_destination: Map.get(cast, :ground_position) || unit.position,
+          target_infos: infos,
+          initial_positions: go_initial_positions(unit, Map.get(cast, :aimed_at), aim),
+          telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
+          phase: step.phase
+        }
+
+        caster = if repeats?(cast), do: went(caster, cast_id, cast, go, unit), else: caster
+        go = encode(go)
 
         # (A ground cast's field unit is its point, not a unit it hit: Spell.FieldUnit.)
         hit =
@@ -3888,8 +3932,8 @@ defmodule BezgelorWorld.Spell.Caster do
         pending: Map.put(caster.pending, cast_id, cast)
     }
 
-    start_packet =
-      encode(%ServerSpellStart{
+    start =
+      %ServerSpellStart{
         server_unique_id: cast_id,
         spell4_id: spell4.id,
         root_spell4_id: Map.get(request, :root_spell4_id, 0),
@@ -3909,7 +3953,15 @@ defmodule BezgelorWorld.Spell.Caster do
           ),
         user_initiated_spell_cast: user_initiated?(request),
         use_creature_overrides: activation?(request)
-      })
+      }
+
+    start_packet = encode(start)
+
+    # (a held cast's, for who comes into view later: `held_view/1`)
+    caster =
+      if repeats?(cast),
+        do: put_in(caster.pending[cast_id][:shown], [{:server_spell_start, start}]),
+        else: caster
 
     # The armed Stalker default attack preserves stealth on its launcher.
     # For a Lethal opener, let the selected attack's stealth rule run when
