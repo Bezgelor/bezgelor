@@ -376,6 +376,12 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "Has the player completed path mission `mission_id` (`BezgelorWorld.Zone.PlayerPaths`)?"
+  @spec path_mission_completed?(t(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def path_mission_completed?(%__MODULE__{z: z}, guid, mission_id) do
+    match?(%{path: %{missions: %{^mission_id => %{completed: true}}}}, z.player_info[guid])
+  end
+
   @doc "A player's objective progress for `quest_id` (a list, by objective index), or nil."
   def quest_objectives(%__MODULE__{z: z}, guid, quest_id) do
     case get_in(z.player_info, [guid, :quests]) do
