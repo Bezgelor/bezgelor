@@ -6,9 +6,10 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.{Paths, Store}
-  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.{DesignedSpawns, Why, WhyFixtures}
 
   alias BezgelorWorld.Quest.{
+    Communicator,
     ContentSteps,
     Info,
     ObjectiveRules,
@@ -17,7 +18,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     UnservedDailies
   }
 
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests}
 
   # "Adventure: Veteran War of the Wilds" (Exile), and "Dungeon: Prime Stormtalon's Lair", which can be finished.
   @unserved 9865
@@ -51,6 +52,82 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     assert %{state: 1, objectives: [0]} = log.quests[@unserved]
     assert {:error, :already_in_progress} = QuestLog.accept(log, @unserved, ctx(@unserved))
     assert %{active: [%{quest_id: @unserved}]} = QuestLog.init_packet(log)
+  end
+
+  test "a story quest that is a dead end is refused, and stays with who has it" do
+    for {id, {_reason, step}} <- UnservedDailies.stories() do
+      {:ok, info} = Info.get(id)
+      assert Enum.any?(info.objectives, &(&1.id == step)), "quest #{id}"
+      refute UnservedDailies.unserved?(id)
+
+      done = for p <- info.prerequisite_quests, do: held(p, 3)
+      assert {:error, :quest_not_served} = QuestLog.accept(QuestLog.new(done), id, ctx(id))
+
+      log = QuestLog.new([held(id, 1) | done])
+      assert {:error, :already_in_progress} = QuestLog.accept(log, id, ctx(id))
+      assert QuestLog.quest_state(log, id) == QuestLog.state(:accepted)
+    end
+  end
+
+  defp held(id, state), do: %{id: id, state: state, flags: 2, objectives: [], reset: nil}
+
+  test "/c why gives the reason for each of them, as the accept does" do
+    for {id, _} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()) do
+      {:ok, info} = Info.get(id)
+      done = for p <- info.prerequisite_quests, do: held(p, 3)
+      snap = WhyFixtures.snap(%{level: 50, log: QuestLog.new(done)})
+
+      assert {:ok, reasons} = Why.Quest.blockers(id, snap)
+      assert Why.Quest.blocked?(reasons), "quest #{id}"
+
+      assert Enum.any?(reasons, &(&1.text =~ "it cannot be completed on this server")),
+             "quest #{id}"
+
+      {lines, _meta} = Why.explain_quest(id, snap)
+      refute Enum.any?(lines, &(&1 =~ "Nothing stops you")), "quest #{id}"
+    end
+
+    # Who has one is not told that it is in the way.
+    log = QuestLog.new([held(@unserved, 1)])
+
+    assert {:ok, [%{tag: :state}]} =
+             Why.Quest.blockers(@unserved, WhyFixtures.snap(%{level: 50, log: log}))
+  end
+
+  describe "the calls that deliver one" do
+    test "none is the server's to ring: the client starts them by itself" do
+      for {id, _} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()),
+          call <- Communicator.delivering(id),
+          do: assert(Communicator.call_zone(call) == nil, "call #{call.id} for quest #{id}")
+    end
+
+    # Refused by `Quest.UncountedSteps`: too few of its Holo-Scroll Terminals stand in Arcterra.
+    test "7632 for Clues in the Ice: the answer is refused, and the player is told in chat and by /c why" do
+      {quest, before} = {10_029, 10_425}
+      assert [%{id: 7632} = call] = Communicator.delivering(quest)
+      assert Communicator.call_zone(call) == nil
+
+      info = %{
+        # (far above any database character's id: the call saves the quest's state under it)
+        character: %{id: 7_000_029, level: 50, race: 1, class: 1, faction_id: 167},
+        quests: QuestLog.new([held(before, 3)])
+      }
+
+      # The client shows the call and says so: the quest is Mentioned, a missed call in its log.
+      {info, _} = PlayerQuests.communicator_action(info, quest, true)
+
+      {info, out} =
+        PlayerQuests.accept(info, quest, PlayerQuests.no_item(), %{visible_creatures: []})
+
+      refute QuestLog.quest_state(info.quests, quest) in [1, 2]
+      assert [{:player, :server_chat, _}] = out
+
+      snap = WhyFixtures.snap(%{level: 50, log: info.quests})
+      assert {:ok, [%{text: "it is not offered yet" <> _}]} = Why.Quest.blockers(quest, snap)
+
+      assert Why.QuestRefusal.text(:accept, :step_not_counted, quest, snap) ==
+               "This quest is not offered yet: one of its steps cannot be done on this server."
+    end
   end
 
   test "each is a quest of a rotating group, with a step of its own" do
@@ -106,7 +183,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       standing = standing_creatures()
       assert MapSet.size(standing) > 1000
 
-      for {id, {:no_units, step}} <- UnservedDailies.all() do
+      for {id, {:no_units, step}} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()) do
         {:ok, info} = Info.get(id)
         units = info.objectives |> Enum.find(&(&1.id == step)) |> units()
         assert Enum.filter(units, &(&1 in standing)) == [], served(id)

@@ -19,6 +19,10 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     * `:no_units`: the units of the step stand nowhere, most in Arcterra and the Halon Ring;
     * `:no_receiver`: nobody stands to hand it in to, and it has no hand-in by communicator.
 
+  A second list (`stories/0`, refused with `:quest_not_served`) is for story quests that are a dead end no rule sees. It is
+  empty: Arcterra's (10029, 10031, 10421, 10422 and the ones after them) are refused by `Quest.UncountedSteps`, which asks
+  what stands there.
+
   `unserved_dailies_test.exs` fails for a quest whose reason no longer holds: take it out of the list then.
   """
 
@@ -27,10 +31,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   @quests %{
     # Graylight's Golden Rule
     6252 => {:uncounted, 9543},
-    # Dungeon: Prime Sanctuary of the Swordmaiden (Exile)
-    9849 => {:uncounted, 18_829},
-    # Dungeon: Prime Sanctuary of the Swordmaiden (Dominion)
-    9850 => {:uncounted, 18_841},
     # PvP: Battle for Daggerstone Pass (Exile)
     9855 => {:uncounted, 18_852},
     # PvP: Battle for Daggerstone Pass (Dominion)
@@ -189,6 +189,8 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     9689 => {:no_receiver, nil}
   }
 
+  @stories %{}
+
   @doc "Whether `quest_id` is a rotating daily that cannot be finished here."
   @spec unserved?(non_neg_integer()) :: boolean()
   def unserved?(quest_id), do: is_map_key(@quests, quest_id)
@@ -196,4 +198,12 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   @doc "The list: the reason and the objective that cannot be done (nil: the hand-in), by quest."
   @spec all() :: %{non_neg_integer() => {reason(), non_neg_integer() | nil}}
   def all, do: @quests
+
+  @doc "Whether `quest_id` is a story quest that cannot be finished here (`stories/0`)."
+  @spec unserved_story?(non_neg_integer()) :: boolean()
+  def unserved_story?(quest_id), do: is_map_key(@stories, quest_id)
+
+  @doc "The story quests that are not handed out, as `all/0`."
+  @spec stories() :: %{non_neg_integer() => {reason(), non_neg_integer() | nil}}
+  def stories, do: @stories
 end

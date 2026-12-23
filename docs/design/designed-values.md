@@ -4183,9 +4183,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (ServerQuestPeriodicReset is not sent): the session keeps the number its client got, and `seed/2` gives it to what
   has to know the player's offers. Where: `quest/quest_log.ex` `daily_seed/1`, `seed/2`. Status: designed.
 
-- **81 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
-  see them through: 25 had a step it did not count (a battleground, a veteran adventure, two Prime expeditions,
-  Prime Sanctuary of the Swordmaiden; the ten veteran adventures are counted since 2026-12-22 and stay on the list
+- **79 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
+  see them through: 23 had a step it did not count (a battleground, a veteran adventure, two Prime expeditions;
+  the ten veteran adventures are counted since 2026-12-22 and stay on the list
   until it is decided to offer them again), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
   have nobody to hand them in to. The player is told so; a quest already in the log stays. Where:
   `quest/unserved_dailies.ex`. A test fails for a quest
@@ -4976,6 +4976,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   prompt or gossip, friendly to the player. They are the fifth and sixth entries of the list: coming up to one (4 m
   past the hit radius) does the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **One Rations Flare is enough for the Exile's Supply Drop** (2026-12-22, 7443, Crimson Badlands). Hidden steps count the two
+  flares of TargetGroup 8286 (36412, 36985) one by one. The Dominion's row for the second (7442, 13817) is optional, the
+  Exile's (13814) is not, and players of retail saw 36412 at both drop points and 36985 at neither. The text asks for one
+  drop, so a use of 36412 counts for 13814 too. Where: `Quest.ObjectiveRules` (`@designed_credit_units`). Status: designed.
 - **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
   spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
   spell. Designed: each is its step's quest ability (`@designed` in `quest/zone_abilities.ex`); a cast is for the
@@ -7218,6 +7222,51 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (9745, 9746, 9748, 9749, 9957, 9150, 9151) have a marker or a direction at their Sim Core and stay places. The ten
   dailies are still not handed out (`Quest.UnservedDailies`); who holds one can finish it. Where:
   `Quest.ContentSteps.veteran_adventure_steps/0`. Status: designed (client-derived reading).
+- **A quest with a required step that nothing counts is not handed out** (2026-12-22; giver, call, task, share). It would
+  stay in the quest log without an end. A step is one of these when its row names nothing (an ActivateEntity with no
+  unit, group, place or reputation; one with flag 0x400, which counts something else than its unit; in a content quest,
+  type 7, whatever unit it names, since all of them name one of two bosses; an EnterArea with no place) and no rule
+  that counts a step without a place does it. There is no list: the answer comes from the rules, so the quest is offered
+  again as soon as a rule, a script or a designed place counts the step. A quest already in the log stays and can be
+  abandoned. The client still shows it at its giver or in its zone's list, from its own tables; taking it is answered
+  with the reason. Of the quests a player can reach, these are withheld beside the ones of `Quest.UnservedDailies`:
+  Order of Snowflakes (8607), the Weekly PVP Gladiator's Mark Bonus (10512) and World Story: OMNICore-1 and Vault of the
+  Archon (10576 to 10579). The rule holds for more that nobody gets to today for another reason: Rebooting OMNICore-1
+  (10574, 10575), Code of the Convoy (7809), two quests of the Eldan gauntlets (9299, 9442), and Combat Training (9879)
+  and nine gift tasks (9793, 9820 to 9827), which belong to a zone without a name, map or location (WorldZone 12).
+  Whether a step's units stand is asked for Arcterra only (next entry). Where: `Quest.UncountedSteps`,
+  `ObjectiveRules.names_nothing?/1`; `uncounted_steps_test.exs` holds the list and fails for a new one. Status:
+  designed.
+- **A quest that takes the player to Arcterra is handed out only when what it needs stands there** (2026-12-22). In world
+  3335 nothing is captured, so the placed spawns (`DesignedSpawns`) and the units of its public events are what stands.
+  (Not asked for: the world boss script's Tower-Engineer Renhakul 70445, a target of Tundra Tyrants, another target of
+  which, Darkwitch Kulgha, an event brings.) A quest with its marker or its receiver there is withheld while a required step
+  names units and none of them stands (for a checklist step: fewer than its count), or while nobody who takes the quest
+  stands and it is not handed in by communicator. A step that something else does (a challenge) wants no unit. There is no
+  list: a quest comes back by itself once its units are placed. Withheld on 2026-12-22: Clues in the Ice, A Scroll Too
+  Far, The Flow of Power, Priming the Pillar (10029, 10031, 10412, 10413; 10421 to 10424), the chain from The Secret of
+  Shiverskull Tower to The Vault of the Archon (10433 to 10439, 10440 to 10445), Expedition: Arcterra (10470) and
+  OPERATION: White Storm (10471). Handed out: An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, and as
+  zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
+  the one challenge that needs no unit, Diabolic Drift Dash (1134). A quest already in the log stays and can be abandoned.
+  Not asked for any other world: elsewhere scripts, spells and instances bring units too, and a missing one is a fault to
+  repair. Where: `Quest.UncountedSteps.unplaced/1`; `uncounted_steps_test.exs` holds the answer for each of the 61
+  quests. Status: designed.
+- **"Help Spiritmother Selene's Echo cleanse the Sanctuary of the Swordmaiden" is done by the Spiritual Revival**
+  (2026-12-22), for every player in the dungeon when its last wave is down: "[Dungeon] Scour the Sanctuary" (9742,
+  9743; steps 18653, 18655) and the daily "Dungeon: Prime Sanctuary of the Swordmaiden" (9849, 9850; 18829, 18841).
+  The rows name no unit, group, marker or direction, and the next step, "Defeat Spiritmother Selene the Corrupted",
+  waits for them. Basis for 9742 and 9743: their own words ("You helped Spiritmother Selene's Echo to cleanse the
+  Sanctuary of the Swordmaiden and, in the process, returned her to her original physical form. Sadly, the Strain
+  corruption overtook Selene and you were forced to destroy her") tell the ritual, public event 202, whose own steps
+  are "Speak to Spiritmother Selene's Echo to begin her reincarnation" and "Defend Spiritmother Selene as she attempts
+  to re-manifest in the physical world"; it is the last thing before Selene. The text of 9849 and 9850 does not tell of
+  the ritual: for them the reading rests on their step having the same words. Once the ritual is done, a player who
+  comes into the dungeon or takes one of the quests there gets the step too, since the ritual is not done twice in a
+  run and Selene still has to be defeated. The dailies' first step counts on normal difficulty as well; their second
+  names the veteran Selene. No retail script survives. The two dailies are handed out again. Where:
+  `Scripts.SanctuaryOfTheSwordmaiden` (`objectives:`), `Quest.UnservedDailies`. Status: designed (client-derived
+  reading).
 - **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
   Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
   10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
@@ -9208,6 +9257,27 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   draws the objective. Status: derived (the place of the marker, the rule's reach is ours, `MARKER_RANGE`); the test
   is `apps/bezgelor_world/test/bezgelor_world/everpool_escapade_test.exs`; client check pending: at the marker the
   camera casts on the unit and credits 9771, 9768 and 9770.
+- **Level 50 quest units written by hand** (2026-12-22, `designed_scenery.json`). Quests whose holders waited for a unit no
+  capture has and whose zones the generator does not place. Test: `quest/level_50_quest_units_test.exs`. Not yet tried in a
+  client.
+  - Forging Ahead (10425, 10431, Arcterra): the Osun Thought Forge 70834 on the map's own prop 6997731, which has the
+    model of its display and stands on the step's marker (WorldLocation2 50194); the Caretaker 70779 at the quests' receiver
+    location 50196. Status: derived. He would hand out the next quest, "Clues in the Ice" (10029, 10421), which is a dead
+    end, so a new one is refused (`Quest.UncountedSteps.unplaced/1`, `:step_not_counted`; who holds one keeps it). The
+    client gives the places of its terminals: 70846 on the six Pell control panels in the Tower-Engineer's Grotto, whose
+    model it shares (WorldLocation2 51250 to 51255, four are to be read), and the last one 73020 (51249). Open is how the
+    unit sits on a panel of the room's own file, half again to twice its size, and the quest after it (10031, 10422, refused
+    too), whose people, disguise and scroll are missing. `/c why` gives the reason, for the rotating dailies as well. The
+    client rings call 7632 for 10029 by itself in WorldZone 4762 (its row lacks the flag of a call the server starts), so
+    it still comes; who answers is refused and told why. Status: designed.
+  - Defense of the Lightspire (9792, The Defile): Drusera's Portal 68210 at the first place of every rift step's
+    QuestDirection, once for each faction (48939, 48940); the rifts of the Maker 68260 and the Progenitor 68294 on their
+    markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
+    places of its completion direction (48943, 48942); the rift of the Weaver 68283 on its marker (48953). Status:
+    derived. The portal back 68241 3 m from where the way in lands: Status: guess (the client gives no place for it).
+  - Guarding the Front (7463, 7467, Crimson Badlands): 24 Stolen Munitions 36211 for a count of 20, twelve in each of the
+    step's two areas (28484, 28485), each on the client's ground beside a sighted Dreg, back after 60 s. The client gives
+    only the areas. Status: guess.
 
 ## Wounded quest units
 
@@ -13703,6 +13773,42 @@ it is designed.
 - `The kill of a veteran creature counts for the TargetGroups of its normal row, the pairs being the instance documents' `{"normal", "veteran"}` creature ids` — a kill objective's TargetGroup sometimes lists only the normal rows: Fragment Zero's "Eliminate Skeech" (4416, and the veteran-only 4584-4586 for 50, 100 and 200) names TargetGroup 12254, Creature2 67516 / 67518 / 67519 / 67520, and no TargetGroup lists their veteran twins 69629-69632 ("Veteran Fragment Zero - Space Skeech ..."), which are the hordes of a veteran run, so the objective could not move on veteran. Other groups of the same event list both rows (12255 Project "Matron" 69088 / 69664, 12269 Prototype Alpha 67526 / 69672), and the definitions already credited the veteran ambush rows by hand (4425: 69681, 69682), so counting the twin is read as the designers' intent; whether retail spawned the veteran rows or the normal ones at veteran level is not recorded — `BezgelorData.Instances.normal_rows/1`, `Zone.PublicEvents.creature_killed/4` — designed
 
 - `Placed mall units stand outside the client's collision geometry: no unit stands inside a prop or the terrain, and a unit the geometry leaves without a floor stands on the nearest standable surface beside it; checked with the geometry scripts (they read the client's files of world 3094 and are not in the repository). Moved on 21 Dec 2026: u1358 (Main Event Barrier (Round)) from (297.171, -861.264, 272.466) to (297.171, -860.718, 272.466), on the top of the island's water terrain (its provenance is now derived; the contributed value is kept in its basis) (prp_skymapisland_water_terrain_000, which it had sunk into); u1428 (Bargain Basement bobblehead) from (344.122, -907.3, 226.641) to (343.621, -906.62, 229.14), on the Bargain Basement floor (the client has no floor under its first spot). Four units the check flagged stay where they are, because the check's inside verdict was a parity artefact and a box test finds nothing solid around them: u1405 and u1413 (the plushies) float in the store's air, the platform the check named lies 36 m higher; u251 stands on the red rug, its floor piano lies 22 m higher; u144 stands on the memorycore floor slab, its teleporter lies 19 m higher` — the units' positions; `instances/protostar-supermall.json`, `test/live_events/mall_run_data_test.exs` — designed
+- **The six wards of the Lightspire and the rifts of quest 9792** (2026-12-22, Defense of the Lightspire). The rifts of the
+  Archon 68422 and the Watcher 68429 have as visibility prerequisites (36238, 36268) that the ward's last countdown, "The
+  ward has been defended" (4511, 4512, 120 s), is active; the events 700 and 699 spawn them with that objective, 3 m from
+  their own rift. The sixth ward, the Evoker (event 703), was the only one the server did not run, and its rift 68318 can be
+  used only while its countdown 4560 is active (prerequisite 36222). Its entry is hand-written: three Umbral Leeches 68395
+  attack, one kill counts (the table's count), the countdown follows. Two of its steps are named in the client and not
+  built: "Catch Ephemeral Flares at the Ward of the Evoker" (4538, twenty of them), whose text names the flare 68320, and
+  "Seal the Dimensional Rift at the Ward of the Evoker" (4536), whose rift is evidently 68318, shown until 4538 is
+  done (prerequisite 36259). The flare 68452, the "Umbral Strike" 68455, the "Umbral Despoiler" 68457 and the ward itself
+  (68313, shown with the countdown) belong to them. Missing is what a catch is: the flare has no activate spell, and no
+  table gives a group, a spell or places. Start, radius, cooldown and the number and place of the units are its sisters'
+  or ours. Where: `QUEST_UNITS` of
+  `tools/research/open_world_events.py`, `public_event_definitions.json`. Status: derived (which rift, when) / guess (event
+  703, the 3 m).
+- **Every rift of quest 9792 is sealed in the 120 s after its ward has been defended** (2026-12-22). Those of the Maker
+  68260, the Weaver 68283 and the Progenitor 68294 stand there all the time, but their activation prerequisites (36240 and
+  its likes) ask for the countdown of their event (4516, 4534, 4546) as well: the client offers no use of them before. So
+  a ward whose event cannot be finished holds up the quest, and two could not be. Basis: Creature2
+  `prerequisiteIdAnimState`. Status: derived.
+- **The Ward of the Maker (event 701) has four Entropic Wombs** (2026-12-22), one on the marker of each of its four
+  objectives (4514, 4521, 4522, 4523; WorldLocation2 48949 to 48952). A KillEventObjectiveUnit counts only the unit spawned
+  for it; the generator had given the four one womb to share, so three could never be done. Where: `supply` in
+  `tools/research/open_world_events.py`; no other event shared units that way. Status: derived.
+- **The Ward of the Weaver (event 702): Coherence Fragments are carried to the rift** (2026-12-22,
+  `Scripts.WeaverWard`). A fragment 68282 is offered while "Return Coherence Fragments to the Dimensional Rift" (4533, six)
+  runs and its user carries none (prerequisite 36101); its use removes it and puts "Logic Buff" 77359 on the player, two
+  minutes, whose text says "Touch the weaver rift to stabilize it". The first use counts for "Collect Coherence Fragments"
+  (4532, one), and both objectives are open from the start. Before, the event brought the Archon's rift 68231, which the
+  client offers only at the Ward of the Archon (prerequisite 36574). Status: derived. Ours: the touch is coming within 5 m
+  of the rift 68283 with the buff on (the client offers no use of it then), which takes the buff and counts one; twelve
+  fragments for the six needed, 14 m round the rift, since one that is lost does not come back before the event starts
+  again. Status: guess.
+- **"Logic Buff" lasts in the Promenade of Light** (2026-12-22, prerequisite 36548). Its target persistence asks for phase 2
+  (type 24) and WorldZone 4427. The server runs no world phases, so the phase counts as held for this one prerequisite, and
+  the zone is asked; unread, the buff was gone on the next tick. Where: `Spell.Prerequisite` `@checked_in_phase`. Status:
+  designed.
 
 ### The Bargain Basement station
 

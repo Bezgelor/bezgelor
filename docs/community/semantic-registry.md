@@ -1188,24 +1188,24 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:317` | event objective id in a content script `@trogun_objective 449` | 449 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:430` | event objective id in a content script `@challenges [845, 847, 975, 976, 977]` | 845, 847, 975, 976, 977 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:2200` | event objective id in a content script `def on_objective_status(459, 5, _ctx), do: [{:signal, :map, :defenses_down, nil}]` | 459 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:45` | event objective id in a content script `@timer_bonus 3204` | 3204 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:47` | event objective id in a content script `@selene_objective 492` | 492 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:49` | event objective id in a content script `@deathless 1506` | 1506 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:50` | event objective id in a content script `@no_falling 2211` | 2211 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:51` | event objective id in a content script `@full_health 2212` | 2212 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:52` | event objective id in a content script `@resonance 2383` | 2383 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:53` | event objective id in a content script `@molten 2384` | 2384 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:54` | event objective id in a content script `@splatter 2385` | 2385 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:55` | event objective id in a content script `@heartseeker 2386` | 2386 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:56` | event objective id in a content script `@blink 2387` | 2387 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:57` | event objective id in a content script `@prisoner_objective 1504` | 1504 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:58` | event objective id in a content script `@spores_objective 497` | 497 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:60` | event objective id in a content script `@kill_enemies 5346` | 5346 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:61` | event objective id in a content script `@no_burn 1503` | 1503 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:62` | event objective id in a content script `@challenges [1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]` | 1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385 ... | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:231` | event objective id in a content script `{[{:public_event, :activate, @ritual, 677}, {:timer, {:wave, 1}, 500}], %{state \| ritual: :running}}` | 677 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:309` | event objective id in a content script `{[{:public_event, :advance, @ritual, 677, 1}] ++ hurt ++ lost ++ next ++ done, state}` | 677 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:420` | event objective id in a content script `{:public_event, :advance, @event, 655, 1},` | 655 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:61` | event objective id in a content script `@timer_bonus 3204` | 3204 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:63` | event objective id in a content script `@selene_objective 492` | 492 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:65` | event objective id in a content script `@deathless 1506` | 1506 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:66` | event objective id in a content script `@no_falling 2211` | 2211 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:67` | event objective id in a content script `@full_health 2212` | 2212 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:68` | event objective id in a content script `@resonance 2383` | 2383 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:69` | event objective id in a content script `@molten 2384` | 2384 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:70` | event objective id in a content script `@splatter 2385` | 2385 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:71` | event objective id in a content script `@heartseeker 2386` | 2386 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:72` | event objective id in a content script `@blink 2387` | 2387 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:73` | event objective id in a content script `@prisoner_objective 1504` | 1504 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:74` | event objective id in a content script `@spores_objective 497` | 497 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:76` | event objective id in a content script `@kill_enemies 5346` | 5346 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:77` | event objective id in a content script `@no_burn 1503` | 1503 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:78` | event objective id in a content script `@challenges [1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]` | 1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385 ... | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:247` | event objective id in a content script `{[{:public_event, :activate, @ritual, 677}, {:timer, {:wave, 1}, 500}], %{state \| ritual: :running}}` | 677 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:325` | event objective id in a content script `{[{:public_event, :advance, @ritual, 677, 1}] ++ hurt ++ lost ++ next ++ done, state}` | 677 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:438` | event objective id in a content script `{:public_event, :advance, @event, 655, 1},` | 655 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden_bosses.ex:21` | event objective id in a content script `def on_objective_status(482, 3, _ctx), do: [{:signal, :map, "", nil}]` | 482 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden_bosses.ex:30` | event objective id in a content script `def on_objective_status(678, 1, _ctx), do: [{:signal, :map, "", nil}]` | 678 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:44` | event objective id in a content script `@timer_bonus 3203` | 3203 | #242 |

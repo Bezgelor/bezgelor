@@ -217,6 +217,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   def script_op(state, :start, id, _arg, effect), do: elem(start(state, id, :script, effect), 0)
 
+  # (with the player whose doing it was, who is credited with it as for any other step)
+  def script_op(state, :advance, id, {objective_id, amount, guid}, effect),
+    do: with_event(state, id, effect, &PublicEvent.advance(&1, objective_id, amount, &2, guid))
+
   def script_op(state, :advance, id, {objective_id, amount}, effect),
     do: with_event(state, id, effect, &PublicEvent.advance(&1, objective_id, amount, &2))
 
