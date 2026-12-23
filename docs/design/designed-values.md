@@ -2793,8 +2793,12 @@ Within each area the most gameplay-relevant entries come first.
   hit radius and the player's, for a player one to three levels above it; never four levels or more above it, so a
   player of level 50 is left alone; not a stealthed or dead player, nor one on a taxi), or when a player of any level
   hits it; at most
-  three crawlers of a spawner at a time (each of the three rows has a caster prerequisite of type 47, which no table
-  names; read as "this row's crawler is not there"); 18 s from one cast to the next, the cooldown of the
+  one crawler of a spawner at a time (`most/0`), where the spell has three rows (each has a caster prerequisite of
+  type 47, which no table names; read as "this row's crawler is not there"). One, so that a player alone can finish
+  the quests' eight spawners: a level 46 player in quest gear does an estimated 600 to 900 damage per second, so
+  45 to 65 s for a spawner (40,078 health) and 21 to 32 s for a crawler (about 19,000), while each crawler takes
+  about 3% of that player's 26,000 health per second from one who does nothing about it; three take a tenth, and
+  replace themselves faster than one player kills them. An estimate, to be measured on the test world; 18 s from one cast to the next, the cooldown of the
   spell; that only the missing ones come; that they attack the player who set the spawner off, or a nearer
   member of that player's group who fights already, and nobody else; that of two spawners within 15 m of each other
   (two pairs stand 11 m apart) one at a time has crawlers out; that a crawler comes out
