@@ -89,6 +89,8 @@ defmodule BezgelorWorld.PublicEvent do
             members: %{},
             participants: %{},
             run_paid: false,
+            # who is rewarded, %{character_id => unit id}, when a script names them (`reward_only/2`)
+            rewarded: nil,
             units: %{},
             ability_units: %{},
             virtual_items: %{},
@@ -874,6 +876,7 @@ defmodule BezgelorWorld.PublicEvent do
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not script_counts?(e, id),
           not entry_done?(o, entry),
           n = credit_amount_for(e, o.def, what, guid),
           n > 0,
@@ -915,9 +918,18 @@ defmodule BezgelorWorld.PublicEvent do
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
-      for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+      for(
+        {id, o} <- e.objectives,
+        o.status == :active,
+        not script_counts?(e, id),
+        credit_amount(e, o.def, what) > 0,
+        do: id
+      )
 
   def crediting(_e, _what), do: []
+
+  # An objective of the definition's `script_counts`: a member's use of its unit adds nothing, its script counts.
+  defp script_counts?(e, id), do: id in Map.get(e.definition || %{}, :script_counts, [])
 
   defp credit_amount(e, d, {:activate, creature_id, groups}) do
     cond do
@@ -1508,6 +1520,31 @@ defmodule BezgelorWorld.PublicEvent do
     |> Enum.sum()
   end
 
+  @doc """
+  A script names who is rewarded when the event is won, `%{character_id => unit id}`: members it leaves out get no
+  medal and nothing else, and one it names is rewarded wherever they are in the zone, a member still or not. Without
+  it every member is rewarded.
+  """
+  @spec reward_only(t(), %{non_neg_integer() => non_neg_integer()}) :: {t(), out()}
+  def reward_only(%__MODULE__{} = e, %{} = characters), do: {%{e | rewarded: characters}, []}
+
+  defp rewarded?(%{rewarded: nil}, _character_id), do: true
+
+  defp rewarded?(%{rewarded: characters}, character_id),
+    do: Map.has_key?(characters, character_id)
+
+  # Those a script named who are not members any more (`reward_only/2`): no end window, the same reward.
+  defp rewarded_outside(%{rewarded: nil}), do: []
+
+  defp rewarded_outside(e) do
+    members = Map.values(e.members)
+
+    for {cid, guid} <- Enum.sort(e.rewarded), cid not in members do
+      contribution = contribution(e, cid)
+      {:reward, guid, cid, medal_tier(e, contribution), contribution}
+    end
+  end
+
   defp bonus_tier(e) do
     bonus =
       Enum.filter(
@@ -2075,8 +2112,8 @@ defmodule BezgelorWorld.PublicEvent do
         p = e.participants[cid]
         contribution = trunc(Map.get(p.stats, :contributions, 0))
         # (who did nothing for a `takes_part: :by_deed` event sees no medal either)
-        tier =
-          if result == :success and took_part?(e, guid), do: medal_tier(e, contribution), else: 0
+        rewarded? = result == :success and took_part?(e, guid) and rewarded?(e, cid)
+        tier = if rewarded?, do: medal_tier(e, contribution), else: 0
 
         end_packet = %World.ServerPublicEventEnd{
           event_id: e.id,
@@ -2092,11 +2129,10 @@ defmodule BezgelorWorld.PublicEvent do
         }
 
         [{:send, guid, end_packet}] ++
-          if(result == :success and took_part?(e, guid),
-            do: [{:reward, guid, cid, tier, contribution}],
-            else: []
-          )
+          if(rewarded?, do: [{:reward, guid, cid, tier, contribution}], else: [])
       end
+
+    outside = if result == :success, do: rewarded_outside(e), else: []
 
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
 
@@ -2105,7 +2141,9 @@ defmodule BezgelorWorld.PublicEvent do
     # spawn (the festival's Snowtron) is left standing. A player's virtual items belong to the
     # event: they go when it ends.
     {%{e | virtual_items: %{}},
-     out ++ List.flatten(ends) ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
+     out ++
+       List.flatten(ends) ++
+       outside ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
   end
 
   defp finish_out({e, out}, _result, _now), do: {e, out}
@@ -2482,7 +2520,8 @@ defmodule BezgelorWorld.PublicEvent do
           do:
             Map.new(e.participants, fn {cid, p} ->
               points = trunc(Map.get(p.stats, :contributions, 0))
-              {cid, if(did_something?(e, p), do: medal_tier(e, points), else: 0)}
+              paid? = did_something?(e, p) and rewarded?(e, cid)
+              {cid, if(paid?, do: medal_tier(e, points), else: 0)}
             end),
           else: %{}
         ),

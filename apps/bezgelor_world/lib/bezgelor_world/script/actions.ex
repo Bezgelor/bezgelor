@@ -57,7 +57,8 @@ defmodule BezgelorWorld.Script.Actions do
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
-      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`), `keeps_wounds: true` (it runs home from a fight
+      without being healed there). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
@@ -258,6 +259,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
+      `{:public_event, :rewarded, event_id, %{character_id => unit_id}}` (who is rewarded when it is won,
+      instead of every member: `BezgelorWorld.PublicEvent`),
       `{:public_event, :complete, event_id, :success | :failure}` - the zone's
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at

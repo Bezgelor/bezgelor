@@ -2534,7 +2534,8 @@ Within each area the most gameplay-relevant entries come first.
 - **An evading creature is immune** (every hit: CombatLogImmune, no damage,
   threat or aura; damage can't pull it back into combat), loses the fight's
   auras and gets its interrupt armor back when it starts to evade, and heals
-  to full at home. Retail: "It's based on distance from their starting point,
+  to full at home (not a unit a script spawned with `keeps_wounds: true`:
+  "Guardians of the Grove"). Retail: "It's based on distance from their starting point,
   you can't keep them on you with damage"; evade clears cooldowns and resets
   health (reference, docs/research/2026-10-11-combat-audit.md). Before, a
   player could re-hit an evading creature and drag it anywhere (its leash
@@ -23597,3 +23598,89 @@ LiveEvent 52 with the dailies 10115 (Celestion), 10116 (Deradune) and 10117 (Whi
   capture.
 - Code: `BezgelorWorld.Scripts.HoverboardRace`, `PublicEvent.Definitions` (start kind `live_event`),
   `Zone.ScriptHooks.units_changed/4`. Tests: `test/live_events/zprix_test.exs`, `zprix_quests_test.exs`.
+
+## Guardians of the Grove (2026-12-23)
+
+Public event 523 at the Tree of Life in Blighthaven's Grove of Hope (world 1061), with the daily quest 9200. Its objectives,
+their timers, the sixteen seeds, the three rounds, the sproutlings' auras, the units' health and AssaultRating and every
+line spoken are the client's (`reference`). No capture of the battle exists. What follows is not in the client.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The event's area | 200 m round the tree's centre (WorldLocation2 43383) | `guess` | The four quadrants' centres (45436 to 45439) lie 151 m from it |
+| Who takes part | a seed grown counts 5, a turn (2 s) of fighting the Strain or healing somebody who does counts 1; 15 are enough, 5 of them turns: half a minute's fight, or two seeds and ten seconds of it | `guess` | Retail asked for an active participant (patch 2014-08-07) and gives no measure of it. A turn counts when the player's threat on one of the units has grown, or they have struck one down, and they have cast something themselves in the last 15 s (the longest of a class's lasting heals and damage tried here runs 12 s) |
+| Who gets the quest's objective (17625) and the medal | those who took part, wherever they are in the zone when the battle is won | `guess` | The client's row is a script step |
+| How many a wave comes for | the players in the event who grew a seed or fought in the last 3 minutes, one at least | `guess` | A rest of 2 minutes and one more |
+| A round without a fight | it is lost when its last wave comes, if no player has fought in it | `guess` | None in the client |
+| What sproutlings and constructs leave of a unit | 15 % of its health: the rest is the players' | `guess` | The auras alone (5 % every 2 s) would kill every unit in 40 s; the share is set by the balance below |
+| The grove's rest | 10 min after a battle won, 2 min after one lost | `guess` | The client has a line for it (LocalizedText 525520) and a countdown (525521), no length |
+| Places of the seeds and the primals | four of each per quadrant, 14 m and 6 m from its centre, on the flat floor | places `guess`, number of seeds `reference` | Objective 2582 counts 16. The number of primals is ours |
+| A seed nobody planted | one of the three forms, each as likely; in a rest the form it was | odds `guess`, rule `reference` | The rule is Drusera's line for the build phases |
+| End of the first build phase | 10 s after the last seed is planted, or at 600 s | 10 s `guess`, 600 s `reference` | Objective 2392 |
+| The Strain's way | along the outer ring round the tree (151 to 157 m), from 36 degrees (95 m) off its quadrant, half from each side | `guess` | "The Strain will emerge from grimworms outside the grove" (569309). The grimworms' places are not in the client, and none are shown |
+| The constructs' way | from the tree down the north or south stairs to the quadrant | `guess` | "Eldan constructs will appear at the tree and make their way through the grove" (569310) |
+| Pace of both | 7 m/s times the creature's own move speed property | `guess`, property `reference` | A run's speed |
+| Waves | seven per round, the first after 10 s, then one a minute | `guess` | Fits the round's 480 s, which is the client's |
+| What a wave is made of | the `@waves` table of `Plan`: strikers, shamblers, buzzers and jellies first, snipers and redeemers from round 2, hero-killers and defilers in round 3 | `guess` | The client has the ten creatures and no order. The jelly and the defiler have not been seen in a recording |
+| Grove-Breaker | one in waves 4 of round 1, 4 and 7 of round 2, 3 and 7 of round 3, against one quadrant | `guess` | The client has its warning lines for each quadrant |
+| When constructs come | a Grove Defender with every second wave, to each quadrant it attacks; where a Grove-Breaker comes a Grove Protector in its stead, in whichever wave | `guess` | None in the client: it has the two creatures and the line that they come (569310) |
+| A unit whose last opponent dies, or that was led too far away | it runs home and keeps its wounds (`keeps_wounds: true` on the spawn of the Strain and the Anti-Primals). Any other creature is at full health when it is home | `guess` | Designed, by the balance below: healed at home, a player alone would begin again with every death and win 58 % of the battles at 500 damage a second, not 89 |
+| Whom each kind goes for | strikers the primals, the others of faction 1267 the sproutlings, those of 1265 and 1268 the players | factions `derived`, strikers `guess` | The factions' own enmities; the "Primal-Striker" by its name |
+| A blow between creatures | three quarters of the attacker's AssaultRating, every 2 s, within 4.5 m | `guess`, rating `reference` | The creature AI fights players alone; the fight between creatures is worked out by the script. The share is set by the balance below |
+| How far they look | constructs 40 m; the Strain 60 m for a player, and it follows as far | `guess` | None in the client |
+| Sproutlings' auras | 5 % of maximum health every 2 s (Offensive), half speed (Defensive), 20 m; a unit takes the nearest one's alone | `reference`, nearest `guess` | Spell4 61244 and 61265; stack group 366 holds one. Which one holds is ours |
+| A round won early | when its last wave is destroyed | `guess` | The client's text ends it with the timer |
+| Rests | primals and standing sproutlings are healed, the Strain and the constructs leave | `guess` | |
+| Anti-Primals after a lost round | four for every five players in all (one to sixteen), shared over the quadrants, each with a striker beside it, and one Grove Protector per quadrant | `guess` | "You must take it back from outside the grove with help from Eldan constructs, but no sproutlings" (569313) |
+| Medal | bronze for a win, silver with 9 Special Sproutlings standing, gold with 13 | silver a player's account, gold `guess` | "The more that survive until the end, the greater the medal" (569312) |
+
+**Scale by the players who take part.** `guess`; the client's text asks for 20 or more.
+
+| Players | Quadrants a wave attacks | Units for each | Grove-Breaker's health | Anti-Primals in all |
+|---|---|---|---|---|
+| 1 | 1 | 2 | 15 % | 1 |
+| 5 | 2 | 2, 1 | 25 % | 4 |
+| 10 | 3 | 2, 2, 1 | 50 % | 8 |
+| 20 | 4 | 3, 3, 2, 2 | 100 % (the client's) | 16 |
+| 40 | 4 | 5, 5, 5, 4 | 100 % | 16 |
+
+Quadrants: one more for every four players, all four from 13. Units in all: one, and nine for every twenty players, two at least, shared
+evenly over the quadrants, eight for each at most. One more player is one more unit at most: with larger steps, many units on few
+quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
+
+- **The Strain's own abilities.** The client has no spell for any of the ten kinds in this event, the Grove-Breaker and the
+  Hero-Killer included. They fight with the attacks every creature has, and nothing was made up for them.
+- **The final attack phase** (objectives 2408 and 2597) never opens: retail took it out ([patch of
+  29 September 2015](https://wildstar.gamepedia.com/Patch_09/29/2015)).
+- **Sources.** The client's tables and texts; ["The Strain MegaDrop"](https://mmohuts.com/news/wildstar-e3-the-strain-megadrop)
+  for how the event was announced; a player's account for the nine Special Sproutlings of a silver medal
+  ([Blighthaven: Guardians of the Grove](http://tmv.boards.net/thread/27/blighthaven-guardians-grove), read as a search result's extract only).
+- **Balance.** Simulated, not played: a model with the rules and numbers of `Plan` and `Fight`, 200 battles for every group size from 1 to 40,
+  sproutlings of random forms, every player striking one target all the time. For the lines with deaths a player is dead for a fifth of
+  the time spent fighting, 30 s at a time. The simulated damage dealers in purple dungeon gear did 895 a second and up to Kraggar
+  ([report](../community/test-reports/kraggar-sim-2026-10-12.md)); 500 stands for a weaker group, or for one with tanks and healers.
+
+  | Battles won, in percent, by players | 1 | 5 | 10 | 15 | 20 | 30 | 40 | Lowest of all 40 sizes |
+  |---|---|---|---|---|---|---|---|---|
+  | 500 damage a second for each player | 92 | 99 | 99 | 100 | 97 | 96 | 91 | 89 |
+  | 700 | 98 | 99 | 100 | 100 | 100 | 98 | 96 | 96 |
+  | 1,000 | 98 | 100 | 100 | 100 | 100 | 100 | 98 | 98 |
+  | 1,500 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 98 |
+  | 500, dead a fifth of the time | 89 | 96 | 94 | 98 | 56 | 66 | 49 | 49 |
+  | 700, dead a fifth of the time | 90 | 95 | 99 | 100 | 90 | 88 | 80 | 79 |
+  | 1,000, dead a fifth of the time | 94 | 100 | 100 | 100 | 100 | 98 | 96 | 94 |
+  | 1,500, dead a fifth of the time | 96 | 100 | 100 | 100 | 100 | 100 | 100 | 96 |
+
+  So a group of any size wins nearly always from 700 damage a second on when nobody dies, and from 1,000 on when many do; a weak group of
+  18 or more that dies often may well lose. In the model, as in the battle, a unit whose last opponent dies keeps its
+  wounds. If it were at full health at home, as other creatures are, one player alone, dead a fifth of the time, would win 58 % at 500
+  (not 89), 82 % at 700 (not 90) and 90 % at 1,000 (not 94), and two would win 90 % at 500 (not 98); in the eight larger sizes tried it
+  would cost 8 points at most.
+  With ten Special Sproutlings, planted for the silver medal, it is harder (nine sizes tried):
+  71 to 99 % at 500, 83 to 99 % at 700, 88 to 100 % at 1,000. With every player striking three targets at least 99 % are won. Silver is
+  seldom reached (at most 5 of 40 battles in five sizes at 700 and 1,000), which needs a play test. A battle in which one player strikes a
+  single blow in each round and nobody does more is lost, 200 of 200. The model takes the share of deaths as given: it does not say how
+  often the Strain kills a player, nor what a player alone survives.
+- **Status.** Not checked in a client. The sproutlings' auras work but their visuals are not shown.
+- Code: `BezgelorWorld.Scripts.GuardiansOfTheGrove` (`Battle`, `Plan`, `Fight`, `Defenders`, `Grow`), `PublicEvent.Definitions`
+  (`script_counts`), `PublicEvent.reward_only/2`. Tests: `test/bezgelor_world/scripts/guardians_of_the_grove_event_test.exs`.
