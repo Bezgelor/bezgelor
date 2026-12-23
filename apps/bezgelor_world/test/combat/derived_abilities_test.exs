@@ -16,7 +16,16 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.EncounterSim.Kit
-  alias BezgelorWorld.Spell.{Auras, CastMethod, Caster, DamageCalculator, PlayerProperties}
+
+  alias BezgelorWorld.Spell.{
+    Auras,
+    CastMethod,
+    Caster,
+    DamageCalculator,
+    InterruptArmor,
+    PlayerProperties
+  }
+
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat, Instance}
 
@@ -297,6 +306,16 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
         assert against.(other, %{offset => 0.1, resist => 1_000.0}) == 0.0
       end
     end
+  end
+
+  test "the states the tool counts as lost control are the server's" do
+    [table] = Regex.run(~r/^HARD_CC = \{(.+)\}$/m, File.read!(@tool), capture: :all_but_first)
+    hard = for [_, state] <- Regex.scan(~r/(\d+): '/, table), do: String.to_integer(state)
+
+    # These interrupt a cast too, and the player keeps moving or is only moved: Silence, Disorient, Blind,
+    # Knockback, Pushback, Pull, PositionSwitch, Interrupt.
+    others = [4, 11, 15, 16, 17, 18, 19, 22]
+    assert Enum.filter(0..63, &InterruptArmor.interrupt?/1) -- others == Enum.sort(hard)
   end
 
   test "what the tool says a held back spell takes is what the server deals" do

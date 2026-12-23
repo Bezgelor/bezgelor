@@ -2881,7 +2881,8 @@ Within each area the most gameplay-relevant entries come first.
   creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a whole
   cast, all of it stood in, more than **80 %**; when a whole cast takes more than **40 %** and its first hit comes less
   than **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
-  swing does); when it gives no warning (the entry above); and, longest first, while a
+  swing does; 24 casts of 17 bosses take 40 to 80 % and stay, because a mark that leaves a second to step out is what
+  such a cast is for); when it gives no warning (the entry above); and, longest first, while a
   boss's abilities together take a player's control away for more than **3 s**, as its abilities come up every 10 s
   (Stun Spore, 4.5 s with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the
   player (Plasma Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable
@@ -2903,7 +2904,7 @@ Within each area the most gameplay-relevant entries come first.
 - **Darkwitch Hevika casts Firestorm.** No source lists her (Creature2 22355, an Osun female with a staff, caster role),
   and no recorded creature has her body. The one of her race, weapon and role, Ulgar Slavebreaker (38012), casts
   Firestorm (55848) of the client's fire staff kit. The client has that kit for six elements and nothing found says which
-  was hers. A whole cast takes about 15 % of the health of a level 22 player. Where: `creature_abilities.json`, source
+  was hers. A whole cast takes about 39 % of the health of a level 22 player. Where: `creature_abilities.json`, source
   `designed`. Status: guess.
 
 ## Hazards

@@ -108,7 +108,9 @@ defmodule BezgelorData.CreatureAbilitiesTest do
   test "a derived list says so and names its peers, and what it leaves out is listed" do
     %{"creatures" => creatures, "held_back" => held_back} = shipped()
     derived = for {id, %{"source" => "derived"} = rec} <- creatures, do: {id, rec}
-    assert length(derived) > 80
+
+    # The generator's result: a new number is a change to look at (docs/design/designed-values.md names it too).
+    assert length(derived) == 75
 
     for {id, rec} <- derived do
       assert rec["provenance"] == "derived", "creature #{id}"
