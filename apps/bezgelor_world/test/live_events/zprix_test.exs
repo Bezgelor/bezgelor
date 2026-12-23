@@ -156,11 +156,9 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
 
     LiveEvents.override("zprix", :on)
 
+    # (the summary has the number of members, and the player is the only one here)
     assert eventually(
-             fn ->
-               player in ((public_events(zone)[@event] || %{members: []}).members
-                          |> Enum.to_list())
-             end,
+             fn -> match?(%{status: :active, members: 1}, public_events(zone)[@event]) end,
              10_000
            ),
            "not a member of 822: #{inspect(public_events(zone)[@event])}"
@@ -170,7 +168,10 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     assert eventually(fn -> state.() == 1 end, 5_000), "not accepted while the event is on"
 
     LiveEvents.override("zprix", :off)
-    assert eventually(fn -> public_events(zone)[@event] == nil end, 10_000), "822 still runs"
+
+    assert eventually(fn -> public_events(zone)[@event].status != :active end, 10_000),
+           "822 still runs"
+
     assert state.() == 1, "a quest already taken stays in the log"
 
     # Savannah Speedway is the captured track and stays.

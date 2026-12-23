@@ -104,15 +104,14 @@ defmodule BezgelorWorld.LiveEvents.ZprixQuestsTest do
         character: [level: 12] ++ track.side
       )
 
-    assert eventually(fn -> member?(zone, player) end, 10_000), "not a member of event 822"
-    %{zone: zone, player: player, id: id, track: track}
-  end
+    # (the summary has the number of members, and the rider is the only one here)
+    assert eventually(
+             fn -> match?(%{status: :active, members: 1}, public_events(zone)[@event]) end,
+             10_000
+           ),
+           "not a member of event 822"
 
-  defp member?(zone, player) do
-    case public_events(zone)[@event] do
-      nil -> false
-      event -> player in Enum.to_list(event.members)
-    end
+    %{zone: zone, player: player, id: id, track: track}
   end
 
   defp accept(%{zone: zone, player: player, track: track} = run) do
