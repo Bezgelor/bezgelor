@@ -147,7 +147,8 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       assert_receive {:"$gen_cast", {:send_packet, :server_entity_death_state, dead}}
 
       # The path goes from where it died straight down to the terrain (the
-      # payload as CorpseFall.commands/4 encodes it, with the packet's time).
+      # payload as CorpseFall.commands/5 encodes it, with the packet's time). It hovers
+      # (mode 2), so its state has no ground bit.
       terrain = BezgelorData.Terrain.height_at(@galeras, c.x, c.z)
       assert_in_delta terrain, ground, 0.2
       assert {:fall, landing, ms} = CorpseFall.fall_to(terrain, {c.x, c.y, c.z})
@@ -160,7 +161,7 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
             guid: guid,
             time: time,
             server_controlled: true,
-            commands: CorpseFall.commands({c.x, c.y, c.z}, landing, ms, rotation)
+            commands: CorpseFall.commands({c.x, c.y, c.z}, landing, ms, rotation, 2)
           },
           PacketWriter.new()
         )

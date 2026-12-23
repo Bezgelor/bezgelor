@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
   alias BezgelorWorld.Zone.{
@@ -1590,7 +1591,13 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     broadcast_entity_commands(
       entity.guid,
-      CorpseFall.commands(died_at, landing, fall_ms, CreatureCombat.death_rotation(creature_state, died_at))
+      CorpseFall.commands(
+        died_at,
+        landing,
+        fall_ms,
+        CreatureCombat.death_rotation(creature_state, died_at),
+        mode(creature_state)
+      )
     )
 
     Logger.debug(
@@ -2490,6 +2497,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
+  defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
+
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
     with %{} = c <- Map.get(cs.creatures, guid),
@@ -2497,7 +2507,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       c =
         case action do
           {:walk, path} ->
-            broadcast_entity_commands(guid, CreatureMovement.path_commands(path, c.ai.wander_speed))
+            broadcast_entity_commands(
+              guid,
+              CreatureMovement.path_commands(path, c.ai.wander_speed, mode(c))
+            )
+
             %{c | entity: path_end(c.entity, path)}
 
           _ ->
@@ -2627,7 +2641,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_wander, new_ai} ->
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.path_commands(new_ai.movement_path, new_ai.wander_speed)
+          CreatureMovement.path_commands(
+            new_ai.movement_path,
+            new_ai.wander_speed,
+            mode(creature_state)
+          )
         )
 
         # The client animates the path; the entity's position is where it ends.
@@ -2639,7 +2657,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_patrol, new_ai} ->
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.path_commands(new_ai.movement_path, new_ai.patrol_speed)
+          CreatureMovement.path_commands(
+            new_ai.movement_path,
+            new_ai.patrol_speed,
+            mode(creature_state)
+          )
         )
 
         {:updated, %{creature_state | ai: new_ai, entity: path_end(entity, new_ai.movement_path)}}

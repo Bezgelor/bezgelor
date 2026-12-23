@@ -41,7 +41,9 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   When the corpse is more than 2 m above the terrain (less is the
   client's own correction), it is sent along a straight path to the terrain
   below at free-fall pace (time sqrt(2h/g), g 9.8 m/s²), its state with the
-  ground bit 0x100 so that the client puts it on its own terrain at the end,
+  ground bit 0x100 so that the client puts it on its own terrain at the end
+  (not in hover mode, where the client would lower it to 1 m under the ground on
+  most models: there it lies where the path ends, on the terrain),
   turning to its spawn facing (as a creature does after a fight,
   `CreatureCombat.facing_commands/2`; a corpse would otherwise keep turning to
   its last target, and a vertical path gives no direction to face along). The entity's
@@ -52,6 +54,7 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   import Bitwise
 
   alias BezgelorData.{Store, Terrain}
+  alias BezgelorProtocol.CreatureMovement
 
   # Creature2.flags
   @flag_flying 0x20
@@ -64,8 +67,6 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   @min_drop 2.0
   @gravity 9.8
   @min_fall_ms 250
-  # NexusForever StateFlags.Unknown100: the client's ground bit
-  @state_on_ground 0x100
 
   @doc "Do the Creature2 row's flags and archetype make it a flyer (see the moduledoc)?"
   @spec flyer_row?(map()) :: boolean()
@@ -131,18 +132,20 @@ defmodule BezgelorWorld.Zone.CorpseFall do
 
   @doc """
   The ServerEntityCommand payload of the fall: face `rotation` (`{yaw, pitch,
-  roll}`), ground state, and a straight path down that takes `fall_ms`.
+  roll}`), the state of a unit at rest in its movement `mode` (the ground bit in
+  Walk), and a straight path down that takes `fall_ms`.
   """
   @spec commands(
           {number(), number(), number()},
           {number(), number(), number()},
           pos_integer(),
-          {number(), number(), number()}
+          {number(), number(), number()},
+          non_neg_integer()
         ) ::
           [map()]
-  def commands({_, fy, _} = from, {_, ty, _} = to, fall_ms, rotation) do
+  def commands({_, fy, _} = from, {_, ty, _} = to, fall_ms, rotation, mode \\ 0) do
     [
-      %{type: :set_state, state: @state_on_ground},
+      %{type: :set_state, state: CreatureMovement.resting_state(mode)},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation, rotation: rotation, blend: true},
       %{
