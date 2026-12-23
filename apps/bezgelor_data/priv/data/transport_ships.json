@@ -89,6 +89,22 @@
    "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 74836) names WorldLocation2 44999. That the later ship kept it is an assumption. Another older spell (Spell4 74834, WorldLocation2 27994) names a different arrival; retail may have chosen by quest progress. Chosen among the candidate markers in a client test on 2026-12-03."
   },
   {
+   "creature": 70079,
+   "to": {
+    "world_location": 44957
+   },
+   "provenance": "derived",
+   "basis": "the ship to Grimvault a player sees once \"Endemic Eradication\" (7662) is achieved or completed, in place of 67493. The client's older spell for the trip to the first hub (Spell4 74835, \"First Hub\") names WorldLocation2 44957 (Vigilant Incursion), where that quest is handed in; 67493 lands there too. That the ship after the quest is the one to the first hub is our reading: the client has two older spells for the trip (start and first hub) and two ships, and no table links them. Not checked in a client."
+  },
+  {
+   "creature": 70078,
+   "to": {
+    "world_location": 44999
+   },
+   "provenance": "derived",
+   "basis": "the ship to Grimvault a player sees once \"Endemic Eradication\" (8052) is achieved or completed, in place of 67488. The client's older spell for the trip to the first hub (Spell4 74836, \"First Hub\") names WorldLocation2 44999 (The Final Stand), where that quest is handed in; 67488 lands there too. That the ship after the quest is the one to the first hub is our reading: the client has two older spells for the trip (start and first hub) and two ships, and no table links them. Not checked in a client."
+  },
+  {
    "creature": 70382,
    "to": {
     "world_location": 49902

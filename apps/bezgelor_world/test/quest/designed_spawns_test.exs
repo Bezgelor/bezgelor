@@ -223,7 +223,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "designed units keep a metre from other units except for intended scenery pairs" do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
     # deliberately inside their captured cage props, which remain separate cure targets;
-    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages, the Exile Prisoners of Snowshadow in theirs.
+    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages, the Exile Prisoners of Snowshadow in theirs; a
+    # capital's two ships to Grimvault share one place, and a player sees one of them.
     offenders =
       for zone <- Store.get_all_spawn_zones(),
           world = zone.world_id,
@@ -234,7 +235,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not exo_lab_cage_pair?(world, a, b),
           not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
-          not blackheart_hut_pair?(world, a, b) do
+          not blackheart_hut_pair?(world, a, b),
+          not grimvault_ship_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -302,6 +304,15 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   # place once the quest is achieved. Their gates exclude each other.
   defp blackheart_hut_pair?(22, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [28_280, 28_337]
   defp blackheart_hut_pair?(_world, _a, _b), do: false
+
+  # The Ship to Grimvault of Thayd and of Illium: the captured one, and its copy from the end of Endemic Eradication
+  # (8052, 7662) on, at the same place. Their gates exclude each other (zone/grimvault_ship_after_quest_test.exs).
+  @grimvault_ships %{51 => MapSet.new([67_488, 70_078]), 22 => MapSet.new([67_493, 70_079])}
+
+  defp grimvault_ship_pair?(world, %{creature_id: a, position: p}, %{creature_id: b, position: p}),
+       do: MapSet.new([a, b]) == @grimvault_ships[world]
+
+  defp grimvault_ship_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs

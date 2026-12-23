@@ -18191,6 +18191,56 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 70078,
+   "entity_type": 14,
+   "position": [
+    4085.641,
+    -803.212,
+    -2313.927
+   ],
+   "rotation": [
+    3.054738e-07,
+    0.0,
+    0.0
+   ],
+   "area_id": 2548,
+   "display_info": 24632,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Thayd's Ship to Grimvault after \"Endemic Eradication\" (8052): the later copy of the captured ship 67488. The client shows 67488 until the quest is achieved (visibility prerequisite 33397) and this unit from then on (33396), so a player sees one of the two. It has no capture and no table places it; it stands where 67488 stands, with its rotation and display (the same display group).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 70079,
+   "entity_type": 14,
+   "position": [
+    -3618.704,
+    -878.0894,
+    -631.0012
+   ],
+   "rotation": [
+    -0.7716452,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 24632,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Illium's Ship to Grimvault after \"Endemic Eradication\" (7662): the later copy of the captured ship 67493. The client shows 67493 until the quest is achieved (visibility prerequisite 33399) and this unit from then on (33398), so a player sees one of the two. It has no capture and no table places it; it stands where 67493 stands, with its rotation and display (the same display group).",
+   "provenance": "derived"
   }
  ]
 }
