@@ -8122,11 +8122,14 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 - **The daily Spirited Snowdrift Sprint has its givers, its stone and its goal** (10449 Exile, 10446 Dominion; 2026-12-23,
   `designed_scenery.json`). Before, it could only be taken from the zone's list of tasks, and the race had nothing to see.
   - Professor Papovich 72383 and Doctor Claremont 72380 at the quests' receiver locations (WorldLocation2 51146 in the
-    Icebox, 51143 in Ivory Hall), with their facing. Status: derived.
+    Icebox, 51143 in Ivory Hall), with their facing. Each is hostile to the other side, which comes to this Tower too, so
+    they come back after a death: 300000, the captures' value (`Zone.Respawn` makes it 45 to 75 s). Status: derived.
   - The Iceblood Soulstone 72373 on the pylon at 51149, the marker of both steps. **Using it starts the race** Diabolic
-    Drift Dash (challenge 1134, `Scripts.IcebloodSoulstone`): both givers say so ("To trigger the test, activate the
-    Iceblood Soulstone"), and the client offers its use from level 47 while the race neither runs nor rests (prerequisite
-    39525). Walking up to it starts the race as well, as every challenge with a start place. Status: derived.
+    Drift Dash (challenge 1134, `Scripts.IcebloodSoulstone`): both givers say so (Papovich: "To trigger the test, activate
+    the Iceblood Soulstone"; Claremont: "Activate the Iceblood Soulstone to begin the test"), and the client offers its
+    use from level 47 while the race neither runs nor rests (prerequisite 39525), or while the quest's step is open
+    (39524). Walking up to it starts the race as well, as every challenge with a start place; the stone then counts its
+    step and leaves the race's clock alone. While the race rests the stone counts its step only. Status: derived.
   - The Holoring Goal 73032 at the challenge's indicator location 51157; the client shows it to a racer only
     (prerequisite 39523). Status: derived.
   - **No Holorings 72374 yet.** The texts speak of a trail of them from the stone to the goal, and no client table, marker or
