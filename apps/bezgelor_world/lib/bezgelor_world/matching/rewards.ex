@@ -11,7 +11,9 @@ defmodule BezgelorWorld.Matching.Rewards do
   `...LevelScale` columns, their credits and experience times level / cap and
   rounded down (a level 20 is shown 25,000 experience and 5 gold for a dungeon,
   of 62,500 and 12.5). A row without `...LevelScale` values gives nothing below
-  the cap. Designed: the bonus is paid on every completed random run (the real
+  the cap, and a run the Content Finder shows no bonus for pays none
+  (`Matching.Data.random_reward/2`). The level is the one the character queued at:
+  the window shows the bonus on the entry they queue with. Designed: the bonus is paid on every completed random run (the real
   game limited it to a daily first; the reward rotations that did so are not
   built).
 

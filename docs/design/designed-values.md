@@ -16172,7 +16172,12 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   are derived: the client's MatchingGame `GetReward` (0x14073b390) shows the plain
   columns at the level cap (GameFormula 145, 50) and below it only the
   `...LevelScale` columns, credits and experience times level / cap, rounded
-  down; a row without them (adventures) shows nothing below the cap. Paying it on
+  down; a row without them (adventures) shows nothing below the cap. The row is the
+  one of exactly the match type and the run's difficulty (the client's mask 0xE106:
+  types 1, 2, 8, 13, 14 and 15; any other type is looked up at difficulty 0), so a
+  normal adventure and the prime types 10 and 11 show and pay nothing. The level is
+  the one the character queued at, as the window shows the bonus on the entry they
+  queue with. Paying it on
   every run is designed: the real game paid a daily first, which needs the
   reward rotations. Where: `Matching.Rewards`. Status: derived (amounts), to tune
   (how often).

@@ -110,9 +110,9 @@ defmodule BezgelorWorld.Matching.RandomBonusZoneTest do
     end
   end
 
-  test "a level 20 character gets the 25,000 experience shown for a random dungeon" do
+  test "a character who queued at level 20 gets the 25,000 experience shown then, a level higher by the end" do
     zone = dungeon_zone(ProtogamesAcademy, 667)
-    enter(zone, connection(), id: @cid, health: 100_000_000, character: %{level: 20})
+    enter(zone, connection(), id: @cid, health: 100_000_000, character: %{level: 21})
     random_match(zone, 70, 20)
 
     assert :ok = activity(zone, {:stop, 667, :success})

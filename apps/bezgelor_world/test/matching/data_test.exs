@@ -36,7 +36,14 @@ defmodule BezgelorWorld.Matching.DataTest do
 
     test "random rewards by match type and difficulty" do
       assert %{xpEarned: 75_000, currencyValue: 150_000} = Data.random_reward(8, 0)
-      assert Data.random_reward(10, 1).xpEarned == 250_000
+
+      # The scaled prime types are looked up by difficulty; the client asks for 10 and 11 at 0, where they have no row.
+      assert Data.random_reward(14, 1).xpEarned == 250_000
+      assert Data.random_reward(10, 1) == nil
+      assert Data.random_reward(11, 1) == nil
+      # Adventures have a row for veteran runs only.
+      assert Data.random_reward(2, 0) == nil
+      assert Data.random_reward(2, 1).xpEarned == 100_000
     end
 
     test "world difficulty follows the veteran flag of the game type" do
@@ -113,12 +120,18 @@ defmodule BezgelorWorld.Matching.DataTest do
       dungeon = %{match_type: 1, difficulty: 0}
       assert [{:xp, 25_000, _}, {:currency, 1, 50_000}] = Rewards.random_bonus(dungeon, true, 20)
 
-      # An adventure's row has no level-scale values: the client shows no reward below the cap.
-      adventure = %{match_type: 2, difficulty: 0}
+      # The client shows a bonus for a veteran adventure, and none for a normal one or below the cap.
+      adventure = %{match_type: 2, difficulty: 1}
+      assert Rewards.random_bonus(%{adventure | difficulty: 0}, true, 50) == []
+      assert Rewards.random_bonus(%{adventure | difficulty: 0}, true, 30) == []
       assert Rewards.random_bonus(adventure, true, 30) == []
 
       assert {:xp, 100_000, _} =
                adventure |> Rewards.random_bonus(true, 50) |> Enum.find(&match?({:xp, _, _}, &1))
+
+      # Nor for the prime types 10 and 11.
+      assert Rewards.random_bonus(%{match_type: 10, difficulty: 1}, true, 50) == []
+      assert Rewards.random_bonus(%{match_type: 11, difficulty: 1}, true, 50) == []
     end
   end
 end
