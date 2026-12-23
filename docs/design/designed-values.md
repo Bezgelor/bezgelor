@@ -32952,3 +32952,17 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## The Redmoon Recon holograms (2026-12-22, GitHub #2601)
+
+- **What.** Mordechai Redmoon (75206) and Laveka (75207), "Hologram - GLA - Q10591/Q10566", stand on the two hologram
+  tables (map props 7221206 and 7221207) beside the Log Compiler (75365) in Wigwalli Village, Whitevale. They are the
+  recording that "Redmoon Recon" (Exile 10591, Dominion 10566) makes of the comm logs. No capture has them.
+- **The client's.** Their size (a quarter and a half: they fit a table), and who sees them: visibility prerequisite 43745,
+  the comm logs of either quest collected, which stays true after the quest. The tables are the only two of their kind in
+  Whitevale and stand on both sides of the compiler. Status: derived.
+- **Ours.** Mordechai has the northern table and Laveka the southern one, both turned to the compiler; the height of
+  `1.33 m` over the tables' origin is the top of their model. Status: guess for the sides and the facing.
+- **Not covered.** The rows have no hologram effect, so they may look solid. Their talk needs nothing here: it is
+  communicator calls (8086 to 8092, 8093 to 8099) the client plays by itself when the quest is achieved.
+- Code: `designed_scenery.json`. Test: `test/quest/redmoon_recon_holograms_test.exs`.

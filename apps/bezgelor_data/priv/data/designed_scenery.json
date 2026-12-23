@@ -18191,6 +18191,59 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75206,
+   "entity_type": 0,
+   "position": [
+    3733.28,
+    -928.31,
+    -563.584
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 227,
+   "display_info": 25255,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "'Mordechai Hologram - GLA - Q10591/Q10566' (Redmoon Recon, Exile and Dominion): the recording the comm logs give ('a recording of Laveka and Mordechai Redmoon', the quests' summaries). No capture has it. On the plate (1.33 m) of the northern of the two hologram tables (map props 7221206 and 7221207, PRP_medprojector_base_000) beside the Log Compiler 75365 in Wigwalli Village, the only two in Whitevale; the row draws it at a quarter of its size and shows it once the comm logs are collected (visibility prerequisite 43745). Which of the two tables is whose, and that they face the compiler, is a guess (docs/design/designed-values.md, 'The Redmoon Recon holograms').",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75207,
+   "entity_type": 0,
+   "position": [
+    3733.233,
+    -928.33,
+    -566.974
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 227,
+   "display_info": 25254,
+   "outfit_info": 9084,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "'Laveka Hologram - GLA - Q10591/Q10566' (Redmoon Recon, Exile and Dominion): the recording the comm logs give ('a recording of Laveka and Mordechai Redmoon', the quests' summaries). No capture has it. On the plate (1.33 m) of the southern of the two hologram tables (map props 7221206 and 7221207, PRP_medprojector_base_000) beside the Log Compiler 75365 in Wigwalli Village, the only two in Whitevale; the row draws it at half of its size and shows it once the comm logs are collected (visibility prerequisite 43745). Which of the two tables is whose, and that they face the compiler, is a guess (docs/design/designed-values.md, 'The Redmoon Recon holograms').",
+   "provenance": "derived"
   }
  ]
 }
