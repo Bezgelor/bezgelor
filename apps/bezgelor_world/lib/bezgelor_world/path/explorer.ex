@@ -161,9 +161,10 @@ defmodule BezgelorWorld.Path.Explorer do
   end
 
   # ActivateCreature clues whose row names neither a creature nor a target group, and the unit made for them that stands
-  # at their place: `clue => Creature2`. Read from the unit's name or description, its place and the clue's own text.
+  # at their place: `clue => Creature2`. Read from the unit's name or description, its place and the clue's own text; for
+  # 713, 796 and 880 an archived page of Jabbithole names the hunt as what the unit is for (designed-values.md).
   # The first five are usable for nothing else: the client only offers them while the server has sent them as a clue
-  # (their AnimState prerequisite 14638 is type 171). Only 21180, 28194 and 58706 have an activate spell; the client
+  # (their AnimState prerequisite 14638 is type 171). Only 21180, 22310, 28194 and 58706 have an activate spell; the client
   # offers any unit sent as a clue all the same (WildStar64.exe `0x140571850`, interaction 0x23) and reports a press
   # without one as a plain ClientActivateUnit (`0x14039d4a0`).
   @clue_units %{
@@ -182,7 +183,9 @@ defmodule BezgelorWorld.Path.Explorer do
     # 831: Excavator's Lockbox, "Scavenger Hunt Creature"
     51 => 21_930,
     # 2311 "they use drum near big fire forge": Ancient War Drum, "m2311 - Scavenger Hunt"
-    342 => 39_637
+    342 => 39_637,
+    # 713: Slush Crate, "Explorer Mission 713"
+    15 => 22_310
   }
 
   @doc "The clues whose unit the client's row leaves out, `%{clue => Creature2}`."

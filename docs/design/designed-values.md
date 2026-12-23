@@ -8639,6 +8639,17 @@ messages; everything below is ours.
   without an activate spell can be used as well: for an Explorer the client offers every unit of an open clue
   (WildStar64.exe `0x140571850`, interaction 0x23, which its test of uiFlags 0x80 lets through) and sends the plain
   ClientActivateUnit (`0x14039d4a0`). Status: derived; the click has not been seen in a client.
+  For 796 and 880 the unit is **reference**: Jabbithole's page of the Security Crate and of the Dominion Lockbox names the
+  hunt as what the unit is for (https://web.archive.org/web/20170916185110/http://www.jabbithole.com/npcs/security-crate-2,
+  https://web.archive.org/web/20170916184643/http://www.jabbithole.com/npcs/dominion-lockbox-2).
+- **The Slush Crates of "Hunt for Gallow's Lost Relic" (713)** (2026-12-23). Its clue 15 names no unit and no capture has
+  one. Jabbithole's page of the Slush Crate names this hunt and shows 13 places in Algoroc
+  (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17). Six are the captured crates
+  of the same name (37507, "Crowe Crate - Raw Scan"), each within 1 m. Six of the other seven lie inside the clue's circle
+  (WorldLocation2 16225, 116 m): Slush Crate 22310 stands there, one spawn per place, back after 60 s
+  (`SIGHTED_UNITS` in `tools/designed_spawns/generate.py`). Status: **reference** for x and z (whole metres) and for the
+  name; **derived** that these are 22310 (its description names mission 713, the page goes by the name) and the heights
+  (the nearest captured unit's, 2 to 7 m away: the page has none); the 60 s are ours.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear

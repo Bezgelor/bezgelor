@@ -279,7 +279,7 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
                 3165,
                 3169,
                 3234
-              ] ++ [787, 815, 880, 1483, 2082, 2311] ++ [1583, 2274, 2310, 2356, 2959]
+              ] ++ [713, 787, 815, 880, 1483, 2082, 2311] ++ [1583, 2274, 2310, 2356, 2959]
 
   @tag timeout: 900_000
   test "every hunt with its units in the world can be played to the end", %{id: id} do

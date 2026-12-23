@@ -13064,6 +13064,156 @@
   },
   {
    "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4055.0,
+    -987.107,
+    -4578.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4063.0,
+    -978.881,
+    -4634.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4065.0,
+    -988.968,
+    -4556.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4082.0,
+    -999.049,
+    -4503.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4083.0,
+    -968.587,
+    -4688.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4165.0,
+    -983.899,
+    -4607.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
    "creature_id": 23104,
    "entity_type": 10,
    "position": [
