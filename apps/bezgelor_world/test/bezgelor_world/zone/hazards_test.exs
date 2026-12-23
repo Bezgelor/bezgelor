@@ -397,7 +397,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       ai: AI.new(position, wander_enabled: false)
     }
 
-    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5, faction: 166}}
+    foe = Map.get(Hazards.all()[creature_id], :foe, 166)
+    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5, faction: foe}}
     {state, players}
   end
 
@@ -523,10 +524,31 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert Hazards.blast(mine, away, 0) == {[], []}
   end
 
-  test "a mine's warning is as long as its fuse and its circle as wide as the blast" do
+  test "a mine's warning is as long as its fuse and its circle as wide as the blast, or the blast shows its own" do
     for {_, %{arm: arm, spell: blast, fuse_ms: ms}} <- Hazards.all() do
       assert {:ok, %{cast_time: ^ms}} = BezgelorData.Store.get(:spells, arm)
-      assert radii(arm) == radii(blast)
+      assert {:ok, %{cast_time: shown}} = BezgelorData.Store.get(:spells, blast)
+      assert radii(arm) == radii(blast) or shown >= 1_000
+    end
+  end
+
+  # The mines of quests 7079 and 7080 (#2696): each is disarmed by the faction that did not lay it.
+  test "a mine of the Northern Wastes warns its foes, waits while they disarm it, and leaves its own side alone" do
+    for {id, foe, own} <- [{34_017, 166, 167}, {34_018, 167, 166}] do
+      {mine, near} = in_reach(id, {1000.5, 10.0, 1000.0})
+      guid = mine.entity.guid
+      side = &put_in(near[@player][:faction], &1)
+
+      assert {^mine, []} = Hazards.cast(mine, side.(own), 0)
+      assert Hazards.blast(mine, side.(own), 0) == {[@player], []}
+      assert Hazards.blast(mine, side.(foe), 0) == {[], []}
+
+      {armed, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, side.(foe), 0)
+      {held, []} = Hazards.cast(armed, put_in(side.(foe)[@player][:activating], guid), 1_900)
+      {going, []} = Hazards.cast(held, side.(foe), 4_000)
+
+      assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
+               Hazards.cast(going, side.(foe), 4_100)
     end
   end
 

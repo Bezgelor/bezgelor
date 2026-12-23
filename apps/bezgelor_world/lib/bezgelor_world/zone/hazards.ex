@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it, and how close retail let a player come is not known. The mines of quests 7079 and 7080 are on
-  the list, since those say that a mine explodes; they go off well inside the distance from which they are disarmed.
+  the list, since those say that a mine explodes; they go off well inside the distance from which they are disarmed,
+  and not while they are being disarmed.
 
   A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one when a
   player comes in reach and its blast when the fuse has run out, whoever is near by then. While a player is using
@@ -50,7 +51,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
   # player in reach, or at the unit itself when its spell has a telegraph the client draws on
-  # the primary target (`at_self?/1`) or the entry says so (`at_self`). With `once` it leaves a player it has caught alone until they
+  # the primary target (`at_self?/1`). With `once` it leaves a player it has caught alone until they
   # have been out of its reach. With `pulls: true` the zone puts that player onto the unit as it casts
   # (the request's `pull_to`). With `arm` it casts that spell first and the blast `fuse_ms` later, both
   # at itself; `foe` and `respite_ms`: whom the blast hurts, and how often. With `hold_ms` the unit
@@ -113,9 +114,26 @@ defmodule BezgelorWorld.Zone.Hazards do
     # before they explode"; GitHub #2696): stepping onto one sets off Mine Detonation (38258: 1 s cast, 8 m telegraph,
     # a knock and 25% of the maximum health; it despawns its primary target a second later, so the mine casts it at
     # itself). Not a recorded ability: the spell's base is named for it, no table links them. With the player's own
-    # hit radius it goes off at 1.5 m; it is disarmed (38424) from up to 3 m, so whoever stops there stays safe.
-    34_017 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true},
-    34_018 => %{spell: 38_258, reach: 0.5, every_ms: 10_000, at_self: true}
+    # hit radius it goes off at 1.5 m; it is disarmed (38424, 2 s) from up to 3 m, so whoever stops there stays safe.
+    # It arms first, as the Sunderstone mine does: whoever walks right up to it has time to disarm it. Each faction
+    # laid its own and the other has the quest ("Now we can walk freely without fear of fatalities", 7080), so a mine
+    # is for the faction that disarms it. They lie 25 m and more apart: no respite.
+    34_017 => %{
+      spell: 38_258,
+      reach: 0.5,
+      every_ms: 10_000,
+      arm: 72_840,
+      fuse_ms: 2_000,
+      foe: 166
+    },
+    34_018 => %{
+      spell: 38_258,
+      reach: 0.5,
+      every_ms: 10_000,
+      arm: 72_840,
+      fuse_ms: 2_000,
+      foe: 167
+    }
   }
 
   @doc "The designed hazard list."
@@ -264,6 +282,7 @@ defmodule BezgelorWorld.Zone.Hazards do
       for {guid, %{position: {px, _, pz}} = p} <- open,
           p.alive?,
           :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= radius + p.hit_radius / 2,
+          is_map_key(hazard, :respite_ms),
           do: {guid, now + hazard.respite_ms}
 
     spared = for {guid, _} <- players, not Map.has_key?(foes, guid), do: guid
@@ -337,7 +356,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   end
 
   defp request(hazard, self, guid, player, _position) do
-    if Map.get(hazard, :at_self, false) or at_self?(hazard.spell),
+    if at_self?(hazard.spell),
       do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
       else: %{
         spell4_id: hazard.spell,
