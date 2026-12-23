@@ -92,6 +92,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       # who takes part, and whether anybody has fought in this round
       defenders: Defenders.new(),
       fought?: false,
+      # the characters who have struck down a unit since the last turn
+      killers: [],
       # how many Anti-Primals an attack phase began with
       anti_primals: 0
     }
@@ -122,6 +124,15 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     else
       _ -> :ok
     end
+  end
+
+  # A unit's list of threat goes with its life, so whoever strikes one down between two turns is noted here for the next.
+  def on_signal(:killed, %{killer: killer}, ctx) do
+    s = state(ctx)
+
+    if character = character(killer, ctx),
+      do: {[], %{s | killers: [character | s.killers]}},
+      else: :ok
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -232,6 +243,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
         orders: %{},
         attacked?: false,
         fought?: false,
+        killers: [],
         specials?: s.specials? or specials?
     }
 
@@ -411,7 +423,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   defp fight(field, s, ctx) do
     turn = Fight.turn(field, s.orders)
     foes = field.strain ++ field.anti_primals
-    {defenders, fighters} = Defenders.fought(s.defenders, threat(foes, ctx), casts(ctx), now(ctx))
+
+    {defenders, fighters} =
+      Defenders.fought(s.defenders, threat(foes, ctx), s.killers, casts(ctx), now(ctx))
 
     hunts =
       for guid <- turn.hunts, unit = Enum.find(field.strain, &(&1.guid == guid)) do
@@ -423,7 +437,13 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
        hunts ++
        wounds(turn.hits, foes, :strain) ++
        wounds(turn.hits, field.sproutlings ++ field.primals ++ field.constructs, :grove),
-     %{s | orders: turn.orders, defenders: defenders, fought?: s.fought? or fighters != []}}
+     %{
+       s
+       | orders: turn.orders,
+         defenders: defenders,
+         killers: [],
+         fought?: s.fought? or fighters != []
+     }}
   end
 
   # (one that runs home from a fight cannot be wounded, by anybody: `Creatures.refusal/1`)
@@ -581,11 +601,10 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   # "If the Strain takes the tree, you must take it back from outside the grove with help from Eldan constructs, but no sproutlings" (569313).
   defp attack(n, s, ctx) do
     objectives = Plan.objectives(n)
-    size = size(s, ctx)
-    each = Plan.anti_primals(size)
+    standing = Plan.anti_primals(size(s, ctx))
 
     anti_primals =
-      for {{quadrant, i}, position} <- Plan.primals(), i <= each do
+      for {{quadrant, i}, position} <- Plan.primals(), i <= standing[quadrant] do
         tag = {:anti_primal, {quadrant, i}}
 
         [
@@ -595,8 +614,8 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       end
 
     guards =
-      for quadrant <- Plan.quadrants(), i <- 1..each do
-        position = Plan.around(Plan.quadrant_centre(quadrant), 9.0, 45 + 360 * i / each)
+      for {quadrant, count} <- standing, i <- 1..count//1 do
+        position = Plan.around(Plan.quadrant_centre(quadrant), 9.0, 45 + 360 * i / count)
 
         {:spawn, Plan.strain(:striker), position,
          %{
@@ -611,7 +630,15 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
       for quadrant <- Plan.quadrants(), do: construct(:protector, {n, :attack}, quadrant)
 
     arrivals = Map.new(constructs, fn {{tag, ms}, _} -> {tag, now(ctx) + ms} end)
-    s = %{s | phase: {:attack, n}, arrivals: arrivals, orders: %{}, anti_primals: 4 * each}
+
+    s = %{
+      s
+      | phase: {:attack, n},
+        arrivals: arrivals,
+        orders: %{},
+        killers: [],
+        anti_primals: length(anti_primals)
+    }
 
     {off(ctx, [:strain, :construct, :sproutling, :primal]) ++
        [{:cancel_timer, :wave}] ++

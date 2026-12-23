@@ -175,11 +175,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       end
 
       assert count.(1) == [2]
-      assert count.(3) == [3]
-      assert count.(5) == [4]
-      assert count.(10) == [4, 4]
-      assert count.(20) == [4, 4, 4, 4]
-      assert count.(40) == [6, 6, 6, 6]
+      assert count.(4) == [2]
+      assert count.(5) == [2, 1]
+      assert count.(10) == [2, 2, 1]
+      assert count.(20) == [3, 3, 2, 2]
+      assert count.(40) == [5, 5, 5, 4]
       assert count.(100) == [8, 8, 8, 8]
 
       full = BezgelorWorld.CreatureProperties.max_health(Plan.strain(:breaker), 50)
@@ -187,7 +187,35 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert Plan.breaker_health(40) == full
       assert Plan.breaker_health(10) == round(full / 2)
       assert Plan.breaker_health(1) == round(full * 0.15)
-      assert Enum.map([1, 5, 6, 20, 40], &Plan.anti_primals/1) == [1, 1, 2, 4, 4]
+
+      anti_primals = fn members -> members |> Plan.anti_primals() |> Keyword.values() end
+      assert anti_primals.(1) == [1, 0, 0, 0]
+      assert anti_primals.(2) == [1, 1, 0, 0]
+      assert anti_primals.(5) == [1, 1, 1, 1]
+      assert anti_primals.(6) == [2, 1, 1, 1]
+      assert anti_primals.(20) == [4, 4, 4, 4]
+      assert anti_primals.(40) == [4, 4, 4, 4]
+    end
+
+    # One more player never makes a leap of it: a leap was a group that lost where one smaller and one larger won.
+    test "one player more is one unit more at most, spread evenly over the quadrants" do
+      waves =
+        for members <- 1..40 do
+          for {_, kinds} <- Plan.wave(1, 2, members, Plan.quadrants()), do: length(kinds)
+        end
+
+      for units <- waves, do: assert(Enum.max(units) - Enum.min(units) <= 1, inspect(units))
+
+      for {fewer, more} <- Enum.zip(waves, tl(waves)) do
+        assert (Enum.sum(more) - Enum.sum(fewer)) in 0..1, inspect({fewer, more})
+        assert (length(more) - length(fewer)) in 0..1, inspect({fewer, more})
+        assert Enum.max(more) - Enum.max(fewer) <= 1, inspect({fewer, more})
+      end
+
+      for {fewer, more} <- Enum.zip(1..39, 2..40) do
+        total = fn members -> members |> Plan.anti_primals() |> Keyword.values() |> Enum.sum() end
+        assert (total.(more) - total.(fewer)) in 0..1
+      end
     end
 
     test "sends a wave only against a quadrant that still has a primal, and one Grove-Breaker at most" do
@@ -367,7 +395,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     # `threat` on the list of unit 1 after each turn, two seconds apart, of a player who casts in each of them.
     defp fought(defenders, turns) do
       Enum.reduce(Enum.with_index(turns), defenders, fn {threat, i}, defenders ->
-        {defenders, _} = Defenders.fought(defenders, threat, %{7 => i * 2_000}, i * 2_000)
+        {defenders, _} = Defenders.fought(defenders, threat, [], %{7 => i * 2_000}, i * 2_000)
         defenders
       end)
     end
@@ -376,13 +404,24 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       opening = BezgelorCore.AI.opening_threat()
       new = Defenders.new()
       casts = %{7 => 0}
-      assert {_, []} = Defenders.fought(new, %{{1, 7} => opening}, casts, 0)
-      assert {one, [7]} = Defenders.fought(new, %{{1, 7} => opening + 1}, casts, 0)
-      assert {_, []} = Defenders.fought(one, %{{1, 7} => opening + 1}, casts, 2_000)
-      assert {_, [7]} = Defenders.fought(one, %{{1, 7} => opening + 2}, casts, 2_000)
+      assert {_, []} = Defenders.fought(new, %{{1, 7} => opening}, [], casts, 0)
+      assert {one, [7]} = Defenders.fought(new, %{{1, 7} => opening + 1}, [], casts, 0)
+      assert {_, []} = Defenders.fought(one, %{{1, 7} => opening + 1}, [], casts, 2_000)
+      assert {_, [7]} = Defenders.fought(one, %{{1, 7} => opening + 2}, [], casts, 2_000)
       # on two units in one turn it is one turn
-      assert {two, [7]} = Defenders.fought(new, %{{1, 7} => 500, {2, 7} => 500}, casts, 0)
+      assert {two, [7]} = Defenders.fought(new, %{{1, 7} => 500, {2, 7} => 500}, [], casts, 0)
       assert two.turns == %{7 => 1} and two.fights == %{7 => 1}
+    end
+
+    test "whoever strikes a unit down has fought in the turn, with a cast of their own" do
+      new = Defenders.new()
+      assert {one, [7]} = Defenders.fought(new, %{}, [7], %{7 => 0}, 0)
+      assert one.turns == %{7 => 1} and one.fights == %{7 => 1}
+      # two units, and blows on a third: one turn
+      assert {two, [7]} = Defenders.fought(new, %{{3, 7} => 500}, [7, 7], %{7 => 0}, 0)
+      assert two.fights == %{7 => 1}
+      assert {_, []} = Defenders.fought(new, %{}, [7], %{}, 0)
+      assert {_, []} = Defenders.fought(new, %{}, [7], %{7 => 0}, 15_001)
     end
 
     test "a turn's fight follows a cast of the player's own, fifteen seconds at most" do
@@ -390,10 +429,10 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       at = -50_000
       grown = %{{1, 7} => 500}
       new = Defenders.new()
-      assert {_, [7]} = Defenders.fought(new, grown, %{7 => at}, at + 15_000)
-      assert {late, []} = Defenders.fought(new, grown, %{7 => at}, at + 15_001)
-      assert {never, []} = Defenders.fought(new, grown, %{7 => nil}, at)
-      assert {_, []} = Defenders.fought(new, grown, %{}, at)
+      assert {_, [7]} = Defenders.fought(new, grown, [], %{7 => at}, at + 15_000)
+      assert {late, []} = Defenders.fought(new, grown, [], %{7 => at}, at + 15_001)
+      assert {never, []} = Defenders.fought(new, grown, [], %{7 => nil}, at)
+      assert {_, []} = Defenders.fought(new, grown, [], %{}, at)
       for defenders <- [late, never], do: assert(Defenders.count(defenders, [7, 8], at) == 1)
       assert late.turns == %{} and never.last == %{}
     end
@@ -609,7 +648,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
           do: assert(status(zone, id) == :failed, "#{id}")
 
       assert living(zone, Plan.primal()) == []
-      assert length(living(zone, Plan.anti_primal())) == 4
+      assert length(living(zone, Plan.anti_primal())) == 1
       assert script_errors(zone) == []
     end
 
@@ -617,11 +656,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       others = for i <- 1..11, do: join(zone, 7_800 + i)
       assert eventually(fn -> event(zone).members == 12 end, 10_000)
 
-      # Ten of the twelve grow a seed each: two quadrants are attacked, by four each.
+      # Ten of the twelve grow a seed each: five units come, to three quadrants.
       for guid <- [player | Enum.take(others, 9)], do: plant(zone, guid, :defensive, 1)
       done(zone, 2392)
       trigger(zone, @battle, :on_timer, [:wave, nil])
-      assert length(living(zone, Plan.strain(:striker))) == 8
+      assert length(living(zone, Plan.strain(:striker))) == 5
       assert script_errors(zone) == []
     end
 
@@ -707,6 +746,40 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert event(zone).status == :success
       assert counted(zone) == [player]
       assert %{7_701 => 1, 7_831 => 0, 7_832 => 0} = event(zone).medals
+      assert script_errors(zone) == []
+    end
+
+    test "a unit struck down between two turns is a turn's fight for its killer", %{
+      zone: zone,
+      player: player
+    } do
+      other = join(zone, 7_850)
+      assert eventually(fn -> event(zone).members == 2 end, 10_000)
+      done(zone, 2392)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      [a, b] = strain(zone)
+
+      # Without a cast of the player's own it is none, as with every blow.
+      damage(zone, b.entity.guid, other, 2 * b.entity.max_health)
+      turn(zone)
+      assert living(zone, Plan.strain(:striker)) |> Enum.map(& &1.entity.guid) == [a.entity.guid]
+      assert fights(zone, 7_850) == 0
+      refute script_state(zone, @battle).fought?
+
+      # The kick is the cast; the blow that kills comes before its own damage, and leaves nothing on a list for the next turn to see.
+      Instance.player_moved(zone, player, a.entity.position, nil)
+
+      Instance.cast_spell(zone, player, %{
+        spell4_base_id: @kick,
+        target_id: a.entity.guid,
+        client_cast_id: System.unique_integer([:positive])
+      })
+
+      damage(zone, a.entity.guid, player, 2 * a.entity.max_health)
+      turn(zone)
+      assert strain(zone) == []
+      assert fights(zone, 7_701) >= 1
+      assert script_state(zone, @battle).fought?
       assert script_errors(zone) == []
     end
 
@@ -850,8 +923,12 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     end
 
     test "a lost round can be made good: the Anti-Primals fall and the tree is taken back", %{
-      zone: zone
+      zone: zone,
+      player: player
     } do
+      other = join(zone, 7_860)
+      assert eventually(fn -> event(zone).members == 2 end, 10_000)
+      for guid <- [player, other], do: plant(zone, guid, :offensive, 1)
       done(zone, 2392)
       kill(zone, living(zone, Plan.primal()))
       turn(zone)
@@ -862,12 +939,14 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
           do: assert(status(zone, id) == :failed, "#{id}")
 
       assert status(zone, 2402) == :active
-      # One player: one Anti-Primal in each quadrant, and no sproutling to help.
-      assert length(living(zone, Plan.anti_primal())) == 4
+
+      # Two players: two Anti-Primals in two quadrants, each with its striker, and no sproutling to help.
+      assert length(living(zone, Plan.anti_primal())) == 2
+      assert length(living(zone, Plan.strain(:striker))) == 2
       assert sproutlings(zone) == []
       assert_action(zone, {:packet, _, %{text_id: 529_727}})
 
-      kill(zone, zone |> living(Plan.anti_primal()) |> Enum.take(2))
+      kill(zone, zone |> living(Plan.anti_primal()) |> Enum.take(1))
       turn(zone)
       assert objective(zone, 2591).count in 50..51
       kill(zone, living(zone, Plan.anti_primal()))

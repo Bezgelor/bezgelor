@@ -7,9 +7,10 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Defenders do
   A player takes part by
 
     * growing a Seed of Hope: `planted/3`;
-    * fighting the Strain or its Anti-Primals, or healing somebody who does: `fought/4`. Both put threat on the enemy's list, so a player
-      fights in a turn in which theirs has grown on any of the units and they have cast something themselves a moment ago. The threat a unit
-      gives whoever it goes for by itself, and what an effect on the player does to an attacker, are none of their doing.
+    * fighting the Strain or its Anti-Primals, or healing somebody who does: `fought/5`. Both put threat on the enemy's list, so a player
+      fights in a turn in which theirs has grown on any of the units, or in which they have struck one down, and they have cast something
+      themselves a moment ago. The threat a unit gives whoever it goes for by itself, and what an effect on the player does to an attacker, are
+      none of their doing.
 
   A reward asks for some fighting or healing, whatever was planted. To be in the event, or to be attacked, is not taking part. Players are
   named by their character id, so one who leaves the grove, dies or logs in again is the same player.
@@ -41,20 +42,26 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Defenders do
   def planted(defenders, character, now), do: act(defenders, character, @seed, now)
 
   @doc """
-  A turn of the fight: `threat` is what stands on the enemy's lists now, `%{{unit, character} => threat}`, and `casts` when each character last
-  cast something themselves (nil or absent: never). Returns the characters who fought in the turn too.
+  A turn of the fight: `threat` is what stands on the enemy's lists now, `%{{unit, character} => threat}`, `killers` who has struck down a unit
+  since the last turn (its list is gone), and `casts` when each character last cast something themselves (nil or absent: never). Returns the
+  characters who fought in the turn too.
   """
   @spec fought(
           t(),
           %{{term(), character()} => number()},
+          [character()],
           %{character() => integer() | nil},
           integer()
         ) ::
           {t(), [character()]}
-  def fought(defenders, threat, casts, now) do
-    fighters =
+  def fought(defenders, threat, killers, casts, now) do
+    grown =
       for {{_unit, character} = key, n} <- threat,
           n > max(Map.get(defenders.threat, key, 0), BezgelorCore.AI.opening_threat()),
+          do: character
+
+    fighters =
+      for character <- grown ++ killers,
           at = casts[character],
           now - at <= @cast_ms,
           uniq: true,

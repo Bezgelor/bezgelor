@@ -70,6 +70,17 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove do
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
+  # A battle that runs hears who struck down one of the Strain: an event's own script is told of no creature's death.
+  @impl true
+  def on_unit_death(%{type: :creature, creature_id: id}, killer, _ctx) when is_integer(killer),
+    do:
+      for(
+        ^id <- Plan.foes(),
+        do: {:signal, {:public_event, @event}, :killed, %{killer: killer}}
+      )
+
+  def on_unit_death(_unit, _killer, _ctx), do: :ok
+
   defp resting?(ctx) do
     ready_at = state(ctx).ready_at
     is_integer(ready_at) and now(ctx) < ready_at

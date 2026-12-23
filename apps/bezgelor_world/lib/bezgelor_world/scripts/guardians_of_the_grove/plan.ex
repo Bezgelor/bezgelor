@@ -53,6 +53,11 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
   def prey(kind), do: Map.fetch!(@strain, kind).prey
   def strain_kinds, do: Map.keys(@strain)
 
+  @foes [@anti_primal | Enum.map(@strain, fn {_kind, %{id: id}} -> id end)]
+
+  @doc "The creatures the players fight: the Strain's ten kinds and the Anti-Primal."
+  def foes, do: @foes
+
   @level 50
   @run_speed 7.0
   @assault_rating 35
@@ -259,6 +264,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
   @first_wave_ms 10_000
   @wave_ms 60_000
 
+  # The most of a wave's units that come to one quadrant, a Grove-Breaker not counted.
+  @most_units 8
+
   def waves_per_round, do: @waves_per_round
   def first_wave_ms, do: @first_wave_ms
   def wave_ms, do: @wave_ms
@@ -303,26 +311,30 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
     kinds = @waves |> Map.fetch!(n) |> Enum.at(k - 1)
     common = kinds -- [:breaker]
     attacked = Enum.take(standing, quadrants_attacked(members))
-    size = units_per_quadrant(members, max(length(attacked), 1))
+    sizes = members |> units_in_wave() |> share_out(length(attacked))
 
-    for {quadrant, i} <- Enum.with_index(attacked) do
-      units = common |> Stream.cycle() |> Enum.take(size)
+    for {{quadrant, size}, i} <- attacked |> Enum.zip(sizes) |> Enum.with_index() do
+      units = common |> Stream.cycle() |> Enum.take(min(size, @most_units))
       {quadrant, if(i == 0 and :breaker in kinds, do: units ++ [:breaker], else: units)}
     end
   end
 
   # -- the scale ----------------------------------------------------------------------------------
 
-  @doc "How many quadrants a wave comes against: one for a small group, two from 10 players, all four from 20 (the event's own size)."
-  def quadrants_attacked(members) when members >= 20, do: 4
-  def quadrants_attacked(members) when members >= 10, do: 2
-  def quadrants_attacked(_members), do: 1
+  # Small steps, and the units spread over the quadrants early: many on one quadrant kill its sproutlings before the players can turn to them
+  # all, so a step that sends more to the same place makes the battle much harder for one more player.
 
-  @most_units 8
+  @doc "How many quadrants a wave comes against: one more for every four players, all four from 13."
+  def quadrants_attacked(members), do: (members / 4) |> ceil() |> max(1) |> min(4)
 
-  @doc "How many units of a wave come to each of the `quadrants` it attacks: one, and one for every two players there are for it, eight at most."
-  def units_per_quadrant(members, quadrants),
-    do: min(1 + ceil(max(members, 1) / quadrants / 2), @most_units)
+  @doc "How many units a wave has in all, without its Grove-Breaker: one, and nine for every twenty players; two at least."
+  def units_in_wave(members), do: max(1 + div(9 * members, 20), 2)
+
+  # `total` over so many places, as evenly as it goes: the first ones get one more.
+  defp share_out(_total, 0), do: []
+
+  defp share_out(total, places),
+    do: for(i <- 1..places, do: div(total, places) + if(i <= rem(total, places), do: 1, else: 0))
 
   @doc "A Grove-Breaker's health: its Creature2 row's (a creature for 20 players), by the share of them that is there, 15 % at least."
   def breaker_health(members) do
@@ -330,8 +342,12 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Plan do
     round(CreatureProperties.max_health(strain(:breaker), @level) * share)
   end
 
-  @doc "How many Anti-Primals stand in each quadrant after a lost round: one for every five players, one to four."
-  def anti_primals(members), do: (members / 5) |> ceil() |> max(1) |> min(4)
+  @doc "How many Anti-Primals stand in each quadrant after a lost round: four for every five players in all, one to sixteen."
+  @spec anti_primals(non_neg_integer()) :: [{atom(), 0..4}]
+  def anti_primals(members) do
+    total = (4 * members / 5) |> ceil() |> max(1) |> min(16)
+    Enum.zip(@quadrants, share_out(total, length(@quadrants)))
+  end
 
   # -- the medal ----------------------------------------------------------------------------------
 
