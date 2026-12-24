@@ -3287,7 +3287,7 @@ Within each area the most gameplay-relevant entries come first.
   | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
   | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 1 s |
   | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
-  | Wilderrun Trap (49808) | 47818 | 1 m | 20 s |
+  | Wilderrun Trap (49808) | 47818 | 1.4 m | 25 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
@@ -3338,13 +3338,17 @@ Within each area the most gameplay-relevant entries come first.
   it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
   to leave the circle. The Wilderrun Trap (2026-12-23, GitHub #1912) casts the client's one spell of its name (47818,
   base 31741 "Wilderrun Trap"), linked to it by that name and by a player's comment on its archived page (it catches
-  you and hurts a lot). The hold of 10 s (CCState 12, Disable) is the client's. The damage is ours: the client's row
-  161791 takes 11% of the maximum health every second for 10 s, past the armor, which nobody survives who cannot
-  break out, and the server has no way out of such a hold; it takes 3.3% a second, a third of the health in all
-  (`spell_effect_overrides.json`). Its reach (1 m and the player's hit radius of 1 m: 2 m; the report was made 1.9 m
-  from the trap) and its period, which lets go for 10 s before it springs again, are ours as well, and so is that it
-  leaves the player it caught alone until they have been out of its reach: who is away from the keyboard would be
-  caught every 20 s and die in it. The Sunderstone Proximity Mine (2026-12-23, GitHub #1139; Demolitions Disposal 5450 and 5451,
+  you and hurts a lot). Its Disable row (112429, CCState 12), its ReputationModify row (112430), its damage row
+  (161791) and its state row 161989 each hold for 10 s in the client rows, and the damage row takes 11% of the
+  maximum health every second, past the armor. The client lets a player break out early by tapping a key quickly;
+  the server has no such way out, so ours is a temporary hold of 3.5 s, the hold of the Ruins of Kel Voreth's Bone
+  Cages (Spell4 40784), with the client's own 11% a second left in place: about a third of the health in all
+  (`spell_effect_overrides.json`).
+  Its reach is its model's size (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4: 1.4 m, and the player's hit
+  radius of 1 m on top, as for every hazard; the report was made 1.9 m from the trap), and its period is ours too:
+  it is ready again 25 s after it sprang, and it leaves the player it caught alone until they have been out of its
+  reach, so that who is away from the keyboard is not caught every 25 s and killed in it. The unit is a plant drawn
+  as an attached effect, an invisible box with no pose of its own: it never sends a StandState. The Sunderstone Proximity Mine (2026-12-23, GitHub #1139; Demolitions Disposal 5450 and 5451,
   the challenge Defusing the Situation 236, "Safely defuse mines without taking any damage from the blast"): the
   blast is the client's (29856, base 16304 named "Sunderstone Mine Explosion": 5 m telegraph, 30% of the player's
   maximum health before armor, about a fifth of it after, and a knock), linked to the mine by that name only. Ours

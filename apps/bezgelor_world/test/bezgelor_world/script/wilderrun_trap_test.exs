@@ -95,6 +95,8 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     assert lowest in div(walker_full.max_health * 60, 100)..div(walker_full.max_health * 72, 100),
            observed
 
+    IO.puts("Wilderrun Trap: #{observed}")
+
     # (ours: the client's rows hold 10 s; the hold is Kel Voreth's 3.5 s, `spell_effect_overrides.json`)
     for id <- @hold_effects do
       row = Enum.find(BezgelorData.Store.get_spell4_effects(@spell), &(&1.id == id))

@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.CreatureCombat
+  alias BezgelorWorld.Zone.SpringTrap
 
   @height_band 3.0
   @pull_band 1.0
@@ -67,11 +68,15 @@ defmodule BezgelorWorld.Zone.Hazards do
     # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
     31_507 => %{spell: 46_537, reach: 0.5, every_ms: 10_000, pulls: true},
     # Wilderrun Trap (Giant's Wall; GitHub #1912): the client's one spell of that name (47818) holds the
-    # player (Disable) and hurts for 10 s, about a third of the maximum health in all (ours: the client's row
-    # would take more than all of it, spell_effect_overrides.json). Not a recorded ability: the spell's base
-    # is named for the trap, no table links them. It springs again 10 s after it has let go, but not on the player
-    # it caught before they have left it (`once`): who is away from the keyboard would die in it.
-    49_808 => %{spell: 47_818, reach: 1.0, every_ms: 20_000, once: true},
+    # player (Disable) and hurts every second, both for as long as the trap holds the player; ours is 3.5 s,
+    # as the Ruins of Kel Voreth's Bone Cages hold (spell_effect_overrides.json), where the client's rows hold
+    # 10 s and let a player break out by tapping a key quickly. It reaches as far as its model is large
+    # (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4), and the player's own hit radius is added, as for
+    # every hazard. Not a recorded ability: the spell's base is named for the trap, no table links them. It is
+    # ready again 25 s after it sprang, but not for the player it caught before they have left it (`once`): who
+    # is away from the keyboard would die in it. It is a plant drawn as an attached effect: the unit itself is an
+    # invisible box, so it has no pose and `springs` would give it one it does not own.
+    49_808 => %{spell: 47_818, reach: 1.4, every_ms: SpringTrap.rest_ms(), once: true},
     # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
     # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658
     # (41567: 2 s cast, 15 m telegraph, damage to the players in it, and 200% of its own health to the
@@ -201,7 +206,12 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   # Held on from the moment someone has the unit in view (`:held_casts`: it is). Its repeats that strike nobody send
   # nothing (`quiet_repeats`), and it does not stop to face anywhere (`track`): a beam moves on.
-  defp cast(%{hold_ms: ms, spell: spell}, %{entity: %{guid: guid}} = creature_state, _players, _now) do
+  defp cast(
+         %{hold_ms: ms, spell: spell},
+         %{entity: %{guid: guid}} = creature_state,
+         _players,
+         _now
+       ) do
     if Map.has_key?(creature_state, :held_casts) or not seen?(guid),
       do: {creature_state, []},
       else:
@@ -235,7 +245,9 @@ defmodule BezgelorWorld.Zone.Hazards do
             {Map.put(creature_state, :hazard_fuse, now + ms), [at_itself(creature_state, arm)]}
 
       {{guid, player}, _} ->
-        {creature_state |> Map.put(:hazard_ready_at, now + hazard.every_ms) |> caught(hazard, guid),
+        {creature_state
+         |> Map.put(:hazard_ready_at, now + hazard.every_ms)
+         |> caught(hazard, guid),
          [
            {creature_state.entity.guid,
             request(hazard, creature_state.entity.guid, guid, player, position)}
