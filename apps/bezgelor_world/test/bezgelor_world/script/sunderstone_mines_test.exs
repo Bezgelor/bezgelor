@@ -64,7 +64,19 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
         luck: false
       )
 
-    {:ok, id: id, zone: zone, conn: conn, guid: guid}
+    {:ok, id: id, zone: zone, conn: conn, guid: guid, full: full_bar(zone, guid)}
+  end
+
+  # The bar the zone gave the player on entry: `Instance.enter` recalculates its maximum from its properties and fills it
+  # (zone/instance.ex). `@health` is only what the entry asks for. Each check below compares against this number.
+  defp full_bar(zone, guid) do
+    {:ok, entity} = Instance.get_entity(zone, guid)
+
+    assert entity.health == entity.max_health,
+           "entered at #{entity.health} of #{entity.max_health}"
+
+    assert entity.max_health > 0, "entered with no maximum health"
+    entity.max_health
   end
 
   defp beside({x, y, z}, distance), do: {x + distance, y, z}
@@ -96,37 +108,41 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
 
   defp cast?(mine, spell, ms), do: eventually(fn -> spell in casts(mine, 100) end, ms)
 
+  # A second player, and the full bar of its own that the zone set as it entered.
   defp another_player(ctx, faction, position) do
-    enter(ctx.zone, connection(),
-      id: ctx.id + 1_000_000,
-      position: position,
-      character: [faction_id: faction, level: 23],
-      health: @health,
-      luck: false
-    )
+    guid =
+      enter(ctx.zone, connection(),
+        id: ctx.id + 1_000_000,
+        position: position,
+        character: [faction_id: faction, level: 23],
+        health: @health,
+        luck: false
+      )
+
+    {guid, full_bar(ctx.zone, guid)}
   end
 
   test "a mine arms when a player comes within 1.5 m, and its blast takes about a third, not from who stands farther off",
        ctx do
     at = hd(@mines)
     mine = mine_at(ctx.zone, ctx.conn, at)
-    far = another_player(ctx, 166, beside(at, 9.0))
+    {far, far_full} = another_player(ctx, 166, beside(at, 9.0))
     assert far == EntityId.player(ctx.id + 1_000_000)
     walk_to(ctx.zone, ctx.guid, at, 2.0)
     assert casts(mine, 1_500) == [], "it is set off from where it is disarmed"
 
     walk_to(ctx.zone, ctx.guid, at, 1.2)
     assert cast?(mine, @arming, 2_000)
-    assert health(ctx.zone, ctx.guid) == @health, "the warning hurts"
+    assert health(ctx.zone, ctx.guid) == ctx.full, "the warning hurts"
     assert cast?(mine, @blast, 4_000)
 
-    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000),
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 2_000),
            "the blast hurt nobody"
 
     # (30% of the maximum before armor)
     left = health(ctx.zone, ctx.guid)
-    assert left in div(@health * 65, 100)..div(@health * 95, 100), "#{@health} -> #{left}"
-    assert health(ctx.zone, far) == @health
+    assert left in div(ctx.full * 65, 100)..div(ctx.full * 95, 100), "#{ctx.full} -> #{left}"
+    assert health(ctx.zone, far) == far_full
     assert script_errors(ctx.zone) == []
   end
 
@@ -138,7 +154,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     walk_to(ctx.zone, ctx.guid, at, 9.0)
     assert cast?(mine, @blast, 4_000)
     _ = collect_packets_for(1_000)
-    assert health(ctx.zone, ctx.guid) == @health
+    assert health(ctx.zone, ctx.guid) == ctx.full
   end
 
   test "a mine that is being disarmed does not go off, though disarming takes as long as its fuse",
@@ -151,7 +167,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
 
     assert @blast not in casts(mine, 5_000)
     assert counted(ctx.id) == 1, "not disarmed"
-    assert health(ctx.zone, ctx.guid) == @health
+    assert health(ctx.zone, ctx.guid) == ctx.full
   end
 
   test "the fuse goes on when the disarming is broken off", ctx do
@@ -165,7 +181,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     # (a step in the cast's first second does not end it, `Spell.Caster.moved/3`)
     walk_to(ctx.zone, ctx.guid, at, 4.0)
     assert cast?(mine, @blast, 4_000), "the fuse stands still for good"
-    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000)
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 2_000)
     assert counted(ctx.id) == 0
   end
 
@@ -182,12 +198,12 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
         assert eventually(fn -> counted(ctx.id) == n end, 6_000),
                "mine #{n}: #{counted(ctx.id)}/8"
 
-        assert health(ctx.zone, ctx.guid) == @health, "hurt at mine #{n}"
+        assert health(ctx.zone, ctx.guid) == ctx.full, "hurt at mine #{n}"
       end
 
       # (the last fuse would have run out by now)
       _ = collect_packets_for(2_500)
-      assert health(ctx.zone, ctx.guid) == @health
+      assert health(ctx.zone, ctx.guid) == ctx.full
       assert script_errors(ctx.zone) == []
     end
   end
@@ -203,7 +219,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     Instance.player_moved(ctx.zone, ctx.guid, @between, {0.0, 0.0, 0.0})
 
     assert cast?(first, @blast, 3_000)
-    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 1_000)
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 1_000)
     left = health(ctx.zone, ctx.guid)
 
     # (back from where the knock threw them)
@@ -216,13 +232,13 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
   test "an Exile neither sets a mine off nor is hurt by it", ctx do
     at = hd(@mines)
     mine = mine_at(ctx.zone, ctx.conn, at)
-    exile = another_player(ctx, 167, beside(at, 1.0))
+    {exile, exile_full} = another_player(ctx, 167, beside(at, 1.0))
     assert casts(mine, 3_000) == []
 
     walk_to(ctx.zone, ctx.guid, at, 1.2)
     assert cast?(mine, @blast, 5_000)
-    assert eventually(fn -> health(ctx.zone, ctx.guid) < @health end, 2_000)
-    assert health(ctx.zone, exile) == @health
+    assert eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 2_000)
+    assert health(ctx.zone, exile) == exile_full
   end
 
   # ServerSpellStart: {spell4 id, caster}.
