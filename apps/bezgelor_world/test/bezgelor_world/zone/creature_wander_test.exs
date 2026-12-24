@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
   @step_ms 250
   @player 7_701
   @sight 200.0
+  # How near a player a creature must be for a walk of it to start (designed-values.md, #1291).
+  @walk_range 100.0
 
   setup_all do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@wilds))
@@ -45,6 +47,36 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
   defp wanderers(cs), do: cs |> Creatures.list() |> Enum.filter(&Map.has_key?(&1, :wander))
 
   defp flat({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+  # A walker of the busiest place (or round it) with a leg of 5 m or more from home: one whose walk shows.
+  defp due_walker(cs) do
+    home = busiest(cs)
+
+    walker =
+      cs
+      |> wanderers()
+      |> Enum.filter(&(flat(&1.spawn_position, home) <= 150.0))
+      |> Enum.find(fn %{spawn_position: spawn, wander: walks} ->
+        Enum.any?(walks.legs, fn
+          {0, to, _bends} -> flat(CreatureWander.place(walks, spawn, to), spawn) >= 5.0
+          _leg -> false
+        end)
+      end)
+
+    assert walker, "no walker with a 5 m leg from its home near the busiest place"
+    walker
+  end
+
+  # Its next walk is due at `now`.
+  defp due_at(cs, guid, now), do: Creatures.update(cs, guid, &Map.put(&1, :wander_at, now))
+
+  # A spot `metres` along x from `home`, on the side that keeps the creature's cell of the index in reach of the
+  # tick's cell prefilter (100 m plus the widest circle): what the test is about is the distance itself.
+  defp off({x, y, z}, metres) do
+    if x - floor(x / 100.0) * 100.0 >= 50.0, do: {x - metres, y, z}, else: {x + metres, y, z}
+  end
+
+  defp east({x, y, z}, metres), do: {x + metres, y, z}
 
   # The home with the most wanderers in sight.
   defp busiest(cs) do
@@ -136,7 +168,12 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
          wilds: cs
        } do
     home = busiest(cs)
-    near = for c <- wanderers(cs), flat(c.spawn_position, home) <= 150.0, do: c.entity.guid
+
+    near =
+      for c <- wanderers(cs),
+          flat(c.spawn_position, home) <= @walk_range,
+          do: c.entity.guid
+
     assert length(near) > 20
 
     # Per creature: how often it stood elsewhere, and how often at home again after that.
@@ -185,6 +222,81 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     for after_ticks <- [far, empty], c <- wanderers(cs) do
       assert after_ticks.creatures[c.entity.guid] == c
     end
+  end
+
+  test "through the tick: a walker's turn with its only player 120 m off is no walk; at 90 m it walks",
+       %{
+         wilds: cs
+       } do
+    assert CreatureWander.walk_range() == @walk_range
+    %{entity: %{guid: guid}, spawn_position: home} = due_walker(cs)
+    now = 1_000_000
+    assert Enum.count(wanderers(cs), &(flat(&1.spawn_position, home) <= 200.0)) > 20
+
+    # Its only player 120 m off: 30 s of ticks and it never sets out (it goes on waiting).
+    far = %{@player => player(off(home, 120.0))}
+
+    {_cs, _now, walked} =
+      run(due_at(cs, guid, now), far, now, 30, 0, &count_walks(&1, guid, &2, &3))
+
+    assert walked == 0
+
+    assert {:idle, true} =
+             {cs.creatures[guid].ai.state, cs.creatures[guid].entity.position == home}
+
+    # The same walker with a player 90 m off takes its walks.
+    near = %{@player => player(off(home, 90.0))}
+
+    {_cs, _now, walked} =
+      run(due_at(cs, guid, now), near, now, 120, 0, &count_walks(&1, guid, &2, &3))
+
+    assert walked > 0
+  end
+
+  # How many walks of `guid` began by `now`, on top of `count`.
+  defp count_walks(cs, guid, now, count) do
+    case cs.creatures[guid] do
+      %{ai: %{state: :wandering, movement_start_time: start}} when start == now -> count + 1
+      _ -> count
+    end
+  end
+
+  test "step/7 waits for a walker whose only player is beyond the walk range", %{wilds: cs} do
+    %{entity: %{guid: guid}, spawn_position: home} = due_walker(cs)
+    now = 1_000_000
+    c = due_at(cs, guid, now).creatures[guid]
+    player = player(off(home, 120.0))
+
+    assert {:wait, %{wander_at: at, entity: %{position: ^home}, ai: %{state: :idle}}} =
+             CreatureWander.step(c, true, [player.position], @walk_range, [], now)
+
+    assert at > now
+
+    # A player within the range, and it sets out.
+    near = player(off(home, 90.0))
+
+    assert {:walk, [^home | _], %{ai: %{state: :wandering}}, [_start]} =
+             CreatureWander.step(c, true, [near.position], @walk_range, [], now)
+  end
+
+  test "a walk under way when the player leaves the 100 m finishes its leg, then stands", %{
+    wilds: cs
+  } do
+    {cs, _players, now, guid} = walking(cs)
+    %{ai: ai0, spawn_position: home} = cs.creatures[guid]
+    leg_end = List.last(ai0.movement_path)
+
+    # The player goes 150 m off while it walks: it finishes this leg, goes no further.
+    far = %{@player => player(off(home, 150.0))}
+    {cs, now} = until(cs, far, now, guid, 30, &(&1.ai.state == :idle))
+    assert flat(cs.creatures[guid].entity.position, leg_end) < 0.5
+
+    {_cs, _now, _} =
+      run(cs, far, now, 60, nil, fn cs, _now, _ ->
+        refute cs.creatures[guid].ai.state == :wandering, "it set out with no player within 100 m"
+      end)
+
+    assert flat(cs.creatures[guid].entity.position, leg_end) < 0.5
   end
 
   test "a soldier, a quest giver and everything else without walks stand where they were captured",
@@ -459,11 +571,12 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert Creatures.index_consistent?(gone)
   end
 
-  test "in Alizar's busiest place a player gets at most 6 walks a second, and neighbours never start together" do
+  test "in Alizar's busiest place a player gets at most 6 walks a second within 100 m, and neighbours never start together" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@alizar))
     home = busiest(cs)
-    in_sight = Enum.filter(wanderers(cs), &(flat(&1.spawn_position, home) <= @sight + 12.0))
-    guids = MapSet.new(in_sight, & &1.entity.guid)
+    walk_range = @walk_range
+    near = Enum.count(wanderers(cs), &(flat(&1.spawn_position, home) <= walk_range))
+    guids = MapSet.new(wanderers(cs), & &1.entity.guid)
     seconds = 300
 
     {_cs, _now, starts} =
@@ -474,7 +587,11 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
                 [cs.creatures[guid]],
               do: from
 
-        assert Enum.count(begun, &(flat(&1, home) <= @sight)) <= CreatureWander.starts_in_sight()
+        # No walk begins further from the player than the walk range; within it, at most 6 in the second.
+        assert Enum.all?(begun, &(flat(&1, home) <= walk_range))
+
+        assert Enum.count(begun, &(flat(&1, home) <= walk_range)) <=
+                 CreatureWander.starts_in_sight()
 
         for a <- begun, b <- begun, a != b, do: assert(flat(a, b) > CreatureWander.apart())
         [length(begun) | starts]
@@ -484,10 +601,11 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     rate = Enum.sum(starts) / seconds
 
     IO.puts(
-      "\n  Alizar's busiest place: #{MapSet.size(guids)} walkers in sight, #{Float.round(rate, 2)} walks a second"
+      "\n  Alizar's busiest place: #{MapSet.size(guids)} walkers, #{near} within 100 m, " <>
+        "#{Float.round(rate, 2)} walks a second"
     )
 
-    assert rate > 0.5
+    assert rate > 0.2
     assert rate <= 6.0
   end
 
