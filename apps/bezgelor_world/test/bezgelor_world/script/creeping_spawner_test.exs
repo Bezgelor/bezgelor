@@ -29,7 +29,6 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
   # outside the 15 m that makes a pair.
   @pair [{1971.713, -1052.201, -1058.203}, {1976.546, -1048.972, -1067.517}]
   @beyond_pair {2013.48, -1049.39, -1059.29}
-  @spawners [38_054, 58_674]
 
   # Its spell could call three. One, so that a player of the quest's level can destroy it alone.
   test "one crawler of a spawner at a time" do
