@@ -192,8 +192,8 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
 
       for floor <- [c.y - 1.0, c.y - 5.0] do
         {guid, cs} = loaded(Map.put(c.spawn, :floor, floor))
-        # It hovers (mode 2): the client lowers it by no more than 0.1 m itself,
-        # so even the last metre is the server's fall.
+        # It hovers (mode 2): the client makes no ground correction there, and
+        # the server's chosen minimum drop is 0.1 m, so even the last metre falls.
         assert ServerEntityCreate.movement_mode(creature(cs, guid)) == 2
 
         assert {{:ok, :killed, _}, cs} =
