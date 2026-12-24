@@ -93,13 +93,18 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       walk_to(zone, player, 8.0)
       await_spell_start(@spell, 3_000)
 
+      # (the cast's own damage row is one the server cannot read: it takes no health before the crawler is out)
+      assert health(zone, player) == bar, "the player was hurt before a crawler was out"
+
       assert eventually(fn -> length(crawlers(zone)) == CreepingSpawner.most() end, 5_000),
              "#{length(crawlers(zone))} crawlers"
 
       assert eventually(fn -> health(zone, player) < bar end, 20_000),
              "nobody hurt the player"
 
-      for c <- crawlers(zone), do: assert(c.ai.target_guid == player)
+      aimed = crawlers(zone)
+      assert length(aimed) == CreepingSpawner.most(), "#{length(aimed)} live crawlers to look at"
+      assert Enum.all?(aimed, &(&1.ai.target_guid == player)), "a crawler is not on the player"
 
       _ = collect_packets_for(1_000)
       assert health(zone, player) > 0
@@ -139,7 +144,10 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       assert eventually(fn -> length(crawlers(zone)) == CreepingSpawner.most() end, 5_000)
 
       assert eventually(
-               fn -> Enum.all?(crawlers(zone), &(&1.ai.target_guid == player)) end,
+               fn ->
+                 aimed = crawlers(zone)
+                 aimed != [] and Enum.all?(aimed, &(&1.ai.target_guid == player))
+               end,
                3_000
              )
 
