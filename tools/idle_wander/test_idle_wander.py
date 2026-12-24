@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Tests for the idle creatures' walks (kinds.py, choose.py, around.py, generate.py). Run:
+
+    python3 -I tools/idle_wander/test_idle_wander.py
+
+No client files are needed; the test of the written data file is skipped while there is none.
+"""
+import json
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import around  # noqa: E402
+import choose  # noqa: E402
+import generate as gen  # noqa: E402
+
+
+class Bends(unittest.TestCase):
+    def test_a_level_or_even_way_has_none(self):
+        self.assertEqual(gen.bends([(i, 0, 0) for i in range(9)]), [])
+        self.assertEqual(gen.bends([(i, i * 0.5, 0) for i in range(9)]), [])
+
+    def test_a_bump_is_kept_and_every_height_is_met(self):
+        path = [(i, h, 0) for i, h in enumerate((0, 0, 0, 1, 1.05, 1, 0, 0))]
+        line = [path[0], *gen.bends(path), path[-1]]
+        self.assertIn(path[3], line)
+        for x, h, _ in path:
+            a, b = next((a, b) for a, b in zip(line, line[1:]) if a[0] <= x <= b[0])
+            self.assertLessEqual(abs(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) - h), gen.BEND + 1e-9)
+
+
+class Posted(unittest.TestCase):
+    def test_who_keeps_a_post(self):
+        for name in ('Exile Guard', 'Dominion Soldier', 'Rockhide Miner', 'Thayd Citizen'):
+            self.assertTrue(choose.POSTED.search(name), name)
+        for name in ('Crystal Guardian', 'Bloodstone Oxian', 'Softsnow Jabbit'):
+            self.assertIsNone(choose.POSTED.search(name), name)
+
+
+class Held(unittest.TestCase):
+    def test_who_is_held_kept_or_hurt(self):
+        for name in ('Loyal Companion', 'Captured Rockside Digger', 'Neutral_Broken Probe', 'Tamed Roan', 'Caged Girrok',
+                     'Chained Pumera', 'Sleeping Ravenok', 'Wounded Moodie', 'Kneeling Cultist', 'Praying Falkrin',
+                     'Corralled Redfeather', 'Stolen Galehorn Roan', 'Trained Ravenok', 'Site 14 Analyzer - vignette fodder'):
+            self.assertTrue(choose.HELD.search(name.replace('_', ' ')), name)
+        for name in ('Domesticated Roan', 'Brokenhorn Jabbit', 'Petal Skeech', 'Deadly Deadrock Inmate'):
+            self.assertIsNone(choose.HELD.search(name), name)
+
+
+def unit(creature, x, z, faction=1, yaw=0.0, kind=0, y=0.0):
+    return {'world': 1, 'creature': creature, 'position': [x, y, z], 'type': kind, 'yaw': yaw, 'faction': faction,
+            'display': 0, 'route': False}
+
+
+class Staged(unittest.TestCase):
+    # A unit faces atan2(dx, dz) = yaw + 180 degrees: the first looks along +z, the second back at it.
+    ONE, OTHER = unit(1, 0, 0, 1, math.pi), unit(2, 0, 5, 2, 0.0)
+
+    def test_two_enemies_that_face_each_other(self):
+        self.assertEqual(around.staged([self.ONE, self.OTHER]), {0, 1})
+
+    def test_not_of_one_faction_nor_far_apart_nor_looking_away(self):
+        for other in ({**self.OTHER, 'faction': 1}, {**self.OTHER, 'position': [0, 0, 7]}, {**self.OTHER, 'yaw': math.pi},
+                      {**self.OTHER, 'route': True}, {**self.OTHER, 'type': 10}):
+            self.assertEqual(around.staged([self.ONE, other]), set())
+
+
+class Scenes(unittest.TestCase):
+    # Three round a unit of another faction at (0, 0), 3 m from it and facing it: from the south, the north and the east.
+    ENEMY = {**unit(9, 0, 0, 2), 'name': 'guard'}
+    RING = [{**u, 'name': 'inmate'} for u in (unit(1, 0, -3, 1, math.pi), unit(1, 0, 3, 1, 0.0), unit(2, 3, 0, 1, math.pi / 2))]
+
+    def test_a_ring_round_an_enemy(self):
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING]), {1, 2, 3})
+
+    def test_no_ring_of_two_nor_round_a_friend_nor_looking_away(self):
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING[:2]]), set())
+        self.assertEqual(around.ringed([{**self.ENEMY, 'faction': 1}, *self.RING]), set())
+        self.assertEqual(around.ringed([self.ENEMY, *self.RING[:2], {**self.RING[2], 'yaw': 0.0}]), set())
+
+    def test_beside_someone_who_gives_a_quest(self):
+        units = [unit(1, 0, 0), unit(2, 4.9, 0), unit(3, 0, 5.1)]
+        self.assertEqual(around.beside(units, lambda u: u['creature'] == 1), {1})
+
+
+class Attending(unittest.TestCase):
+    # It looks along +z.
+    EATER = unit(1, 0, 0, yaw=math.pi)
+
+    def test_who_faces_a_corpse_or_the_like_from_near(self):
+        self.assertEqual(around.attending([self.EATER], [self.EATER, unit(2, 0.5, 2.9, kind=10)]), {around.key(self.EATER)})
+
+    def test_not_from_further_nor_looking_away_nor_at_what_nobody_sees(self):
+        for other in (unit(2, 0, 3.1), unit(2, 0, -2), unit(2, 2, 2), {**unit(2, 0, 2), 'display': around.INVISIBLE}):
+            self.assertEqual(around.attending([self.EATER], [other]), set())
+
+    def test_what_it_stays_at(self):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.table = {2: {'description': 'Oxian Corpse - Scavenger Food'}, 3: {'spell4IdActivate00': 5}, 4: {'questIdGiven01': 6}}
+        rules.asked = {5}
+        self.assertEqual([i for i in range(1, 8) if rules.scene({'creature': i, 'name': 'Webbed Captive' if i == 6 else 'Oxian'})],
+                         [2, 3, 4, 5, 6])
+
+
+class Mixed(unittest.TestCase):
+    def test_a_race_counts_only_when_more_of_it_moved_than_stood(self):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.races, rules.units = None, [{'name': n, 'race': r} for n, r in (('A', 1), ('B', 1), ('B', 1), ('C', 2), ('D', 2))]
+        rules.kinds = {'names': {'a': {'units': 9, 'home': 0.8}, 'c': {'units': 6, 'home': 0.9}},
+                       'few': {'b': {'units': 5, 'home': 0.0}, 'd': {'units': 1, 'home': 0.1}}}
+        self.assertTrue(rules.mixed(1))
+        rules.races, rules.kinds['few']['b']['units'] = None, 10
+        self.assertFalse(rules.mixed(1))
+        self.assertTrue(rules.mixed(2))
+        # A race none of whose names has figures says nothing.
+        self.assertTrue(rules.mixed(3))
+
+
+class Round(unittest.TestCase):
+    WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
+
+    def around(self, *units, walkers=(), people=()):
+        return around.Around(1, list(units), {around.key(u) for u in walkers}, lambda _u: 0.4, lambda u: u['creature'] in people)
+
+    @staticmethod
+    def line(x, z, n=20):
+        return [(x * i / n, 0, z * i / n) for i in range(n + 1)]
+
+    def test_no_walk_leads_through_a_unit_that_stands(self):
+        others = self.around(self.WALKER, self.STANDS, walkers=[self.WALKER])
+        self.assertFalse(others.free((0, 0, 0), self.line(8, 0), 0.4))
+        self.assertFalse(others.free((0, 0, 0), self.line(8, 1), 0.4))
+        self.assertTrue(others.free((0, 0, 0), self.line(8, 3), 0.4))
+        self.assertTrue(others.free((0, 0, 0), self.line(3, 0), 0.4))
+        # On the floor above it, it is in nobody's way.
+        above = self.around(self.WALKER, unit(2, 4, 0, y=5.0), walkers=[self.WALKER])
+        self.assertTrue(above.free((0, 0, 0), self.line(8, 0), 0.4))
+
+    def test_one_captured_beside_another_may_leave_it_but_come_no_nearer(self):
+        others = self.around(self.WALKER, unit(2, 0.5, 0), walkers=[self.WALKER])
+        self.assertTrue(others.free((0, 0, 0), self.line(-4, 0), 0.4))
+        self.assertFalse(others.free((0, 0, 0), self.line(4, 0), 0.4))
+
+    def test_a_place_is_one_walkers(self):
+        other = unit(2, 6, 0)
+        others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
+        self.assertFalse(others.own(self.WALKER, (6, 0, 0.3), 0.4))
+        self.assertTrue(others.own(self.WALKER, (3, 0, 0), 0.4))
+        others.take(self.WALKER, (3, 0, 0), 0.4)
+        self.assertFalse(others.own(other, (3, 0, 0.2), 0.4))
+        self.assertTrue(others.own(self.WALKER, (3, 0, 0.2), 0.4))
+
+    def test_of_two_captured_on_one_spot_the_first_walks(self):
+        other = unit(2, 0.2, 0)
+        others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
+        self.assertEqual([others.second(u) for u in (self.WALKER, other)], [False, True])
+
+    def test_who_starts_fights_keeps_away_from_the_people_players_come_to(self):
+        others = self.around(self.WALKER, self.FAR, walkers=[self.WALKER], people=[3])
+        self.assertTrue(others.quiet((0, 0, 0), self.line(0, 4.9)))
+        self.assertFalse(others.quiet((0, 0, 0), self.line(0, 6)))
+        # Captured nearer than that: it does not come nearer still.
+        near = self.around(self.WALKER, unit(3, 0, 10), walkers=[self.WALKER], people=[3])
+        self.assertTrue(near.quiet((0, 0, 0), self.line(0, -6)))
+        self.assertFalse(near.quiet((0, 0, 0), self.line(0, 2)))
+
+    def test_a_walker_that_turned_out_to_stand_is_in_the_way_of_the_others(self):
+        other = unit(2, 4, 0)
+        others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
+        # Two places, 8 m east past the other one and 4 m north, and a leg between them.
+        row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []], [1, 2, []]]]
+        rows, stands = gen.settle([row], [[2, 4.0, 0.0, 0.0, 'no way to go']], others, lambda _r: 0.4)
+        self.assertEqual(rows, [row[:7] + [[0, 0, 400], [[0, 1, []]]]])
+        self.assertEqual(len(stands), 1)
+        rows, stands = gen.settle([row[:7] + [[800, 0, 0], [[0, 1, []]]]], [[2, 4.0, 0.0, 0.0, 'x']], others, lambda _r: 0.4)
+        self.assertEqual((rows, len(stands)), ([], 2))
+
+    def test_every_walk_is_looked_at_also_when_nobody_turned_out_to_stand(self):
+        # A designed unit placed on the way after the walks were made.
+        others = self.around(self.WALKER, self.STANDS, walkers=[self.WALKER])
+        row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
+        rows, stands = gen.settle([row], [], others, lambda _r: 0.4)
+        self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
+
+
+class Kinds(unittest.TestCase):
+    def setUp(self):
+        with open(choose.KINDS) as f:
+            self.kinds = json.load(f)
+
+    def test_the_reported_animal_walks_and_the_figures_are_shares(self):
+        self.assertLess(self.kinds['names']['bloodstone oxian']['home'], choose.MOVED)
+        for figures in (*self.kinds['names'].values(), *self.kinds['races'].values()):
+            self.assertLessEqual(figures['home'], 1)
+
+
+@unittest.skipUnless(os.path.exists(gen.OUT), 'idle_wander.json is not there')
+class Written(unittest.TestCase):
+    def setUp(self):
+        with open(gen.OUT) as f:
+            self.data = json.load(f)
+        with open(gen.STANDS) as f:
+            self.stands = json.load(f)['worlds']
+
+    def test_every_place_has_a_way_home(self):
+        for rows in self.data['worlds'].values():
+            for creature, _x, _y, _z, kind, evidence, radius, places, legs in rows:
+                self.assertIn(kind, self.data['kinds'])
+                self.assertEqual(evidence, 'race' if kind.startswith('race ') else 'name')
+                self.assertEqual(len(places) % 3, 0)
+                self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
+                self.assertLessEqual(radius, choose.RADII[1])
+
+    def test_no_two_walkers_share_a_place(self):
+        for world, rows in self.data['worlds'].items():
+            seen = {}
+            for row in rows:
+                x, y, z, p = *row[1:4], [0, 0, 0] + row[7]
+                for i in range(0, len(p), 3):
+                    at = (x + p[i] / 100, y + p[i + 1] / 100, z + p[i + 2] / 100)
+                    cx, cz = math.floor(at[0]), math.floor(at[2])
+                    for a in (-1, 0, 1):
+                        for b in (-1, 0, 1):
+                            for who, other in seen.get((cx + a, cz + b), ()):
+                                self.assertTrue(who == row[:4] or math.dist(at, other) > around.LEAST - 0.02, (world, row[:4], who))
+                    seen.setdefault((cx, cz), []).append((row[:4], at))
+
+    def test_who_stands_has_a_reason_and_no_walk(self):
+        for world, rows in self.stands.items():
+            walk = {tuple(r[:4]) for r in self.data['worlds'][world]}
+            for row in rows:
+                self.assertTrue(row[4])
+                self.assertNotIn(tuple(row[:4]), walk)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.{ClientOracle, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerEntityCommand
+  alias BezgelorProtocol.Packets.World.{ServerEntityCommand, ServerEntityCreate}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.{CorpseFall, Creatures}
 
@@ -72,6 +72,9 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
     {guid, cs}
   end
 
+  # The creature as stored (not moved to its current position, which is the AI's).
+  defp creature(cs, guid), do: Map.fetch!(cs.creatures, guid)
+
   describe "who falls" do
     test "birds and insects (0x20), hovering units (0x1000); not swimmers, objects or ground creatures" do
       assert CorpseFall.flyer_row?(%{flags: 0x1024, creature2ArcheTypeId: 14})
@@ -120,6 +123,15 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       assert CorpseFall.fall_to(nil, {1.0, -835.0, 3.0}) == :stay
     end
 
+    test "in hover mode the client lowers nothing: the last 2 m are a fall too" do
+      assert {:fall, {1.0, -855.0, 3.0}, 553} =
+               CorpseFall.fall_to(-855.0, {1.0, -853.5, 3.0}, 2)
+
+      assert {:fall, _, 250} = CorpseFall.fall_to(-855.0, {1.0, -854.8, 3.0}, 2)
+      assert CorpseFall.fall_to(-855.0, {1.0, -854.95, 3.0}, 2) == :stay
+      assert CorpseFall.fall_to(-855.0, {1.0, -860.0, 3.0}, 2) == :stay
+    end
+
     test "landing/4 only for flyers" do
       ground = fn _x, _z -> -855.0 end
       assert {:fall, _, _} = CorpseFall.landing(@galeras, @striker, {1.0, -835.0, 3.0}, ground)
@@ -147,7 +159,8 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       assert_receive {:"$gen_cast", {:send_packet, :server_entity_death_state, dead}}
 
       # The path goes from where it died straight down to the terrain (the
-      # payload as CorpseFall.commands/4 encodes it, with the packet's time).
+      # payload as CorpseFall.commands/5 encodes it, with the packet's time). It hovers
+      # (mode 2), so its state has no ground bit.
       terrain = BezgelorData.Terrain.height_at(@galeras, c.x, c.z)
       assert_in_delta terrain, ground, 0.2
       assert {:fall, landing, ms} = CorpseFall.fall_to(terrain, {c.x, c.y, c.z})
@@ -160,7 +173,7 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
             guid: guid,
             time: time,
             server_controlled: true,
-            commands: CorpseFall.commands({c.x, c.y, c.z}, landing, ms, rotation)
+            commands: CorpseFall.commands({c.x, c.y, c.z}, landing, ms, rotation, 2)
           },
           PacketWriter.new()
         )
@@ -173,17 +186,21 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       assert is_binary(dead)
     end
 
-    test "stays on the floor of a building its spawn names, the terrain far below", c do
+    test "in hover mode it comes down to the floor of a building its spawn names, the terrain far below",
+         c do
       flat_terrain(c.x, c.z, c.y - 15.0)
 
-      for {floor, rest} <- [{c.y - 1.0, c.y}, {c.y - 5.0, c.y - 5.0}] do
+      for floor <- [c.y - 1.0, c.y - 5.0] do
         {guid, cs} = loaded(Map.put(c.spawn, :floor, floor))
+        # It hovers (mode 2): the client makes no ground correction there, and
+        # the server's chosen minimum drop is 0.1 m, so even the last metre falls.
+        assert ServerEntityCreate.movement_mode(creature(cs, guid)) == 2
 
         assert {{:ok, :killed, _}, cs} =
                  Creatures.damage(cs, guid, 0x2000_0001, 10_000_000, now())
 
         {_, y, _} = Creatures.get(cs, guid, now()).entity.position
-        assert_in_delta y, rest, 0.2
+        assert_in_delta y, floor, 0.2
       end
     end
 
@@ -214,9 +231,43 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
                )
     end
 
-    test "dying 1 m above the terrain sends no fall (the client's own correction)", c do
+    test "1 m above the terrain it falls that metre", c do
       flat_terrain(c.x, c.z, c.y - 1.0)
       {guid, cs} = loaded(c.spawn)
+      CreatureViewers.add(guid, self())
+      assert {{:ok, :killed, _}, cs} = Creatures.damage(cs, guid, 0x2000_0001, 10_000_000, now())
+      assert_receive {:"$gen_cast", {:send_packet, :server_entity_command, _}}
+      {_, y, _} = Creatures.get(cs, guid, now()).entity.position
+      assert_in_delta y, c.y - 1.0, 0.2
+    end
+  end
+
+  describe "a Bladetalon Gribbon, a flyer in Walk" do
+    test "on the floor of a building its spawn names it falls that floor's drop, the terrain far below" do
+      spawn = spawn_def(16_700)
+      [x, y, z] = spawn.position
+      c = %{x: x, y: y, z: z}
+      flat_terrain(c.x, c.z, c.y - 15.0)
+
+      for {floor, rest} <- [{c.y - 1.0, c.y}, {c.y - 5.0, c.y - 5.0}] do
+        {guid, cs} = loaded(Map.put(spawn, :floor, floor))
+        # In Walk (mode 0) the client lowers it up to 2 m itself: 1 m is no fall.
+        assert ServerEntityCreate.movement_mode(creature(cs, guid)) == 0
+
+        assert {{:ok, :killed, _}, cs} =
+                 Creatures.damage(cs, guid, 0x2000_0001, 10_000_000, now())
+
+        {_, y, _} = Creatures.get(cs, guid, now()).entity.position
+        assert_in_delta y, rest, 0.2
+      end
+    end
+
+    test "dying 1 m above the terrain sends no fall (the client's own correction)" do
+      spawn = spawn_def(16_700)
+      [x, y, z] = spawn.position
+      c = %{x: x, y: y, z: z}
+      flat_terrain(c.x, c.z, c.y - 1.0)
+      {guid, cs} = loaded(spawn)
       CreatureViewers.add(guid, self())
 
       assert {{:ok, :killed, _}, cs} = Creatures.damage(cs, guid, 0x2000_0001, 10_000_000, now())
