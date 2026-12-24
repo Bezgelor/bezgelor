@@ -17909,8 +17909,17 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 - **A game master unlocks a perk free, ignoring cost and prerequisites
   (`!guild perk`, portal).** Where: `Guild.Core.admin_unlock_perk/5`. Status:
   designed.
-- **Taxes are only the flag** (the UI sets and shows it); no tax is taken.
-  Where: `Guild.Types.flag(:taxes)`. Status: designed gap.
+- **Guild tax: with the switch on, 5% of the money a member loots goes to the
+  guild's bank.** The client: "Guild Tax: 5% of looted money is sent to the guild
+  bank. This does not include item sales, auctions, public event rewards, or
+  quest rewards." (text 620531). Ours: only money picked up from a drop
+  (`Zone.Loot`) is looted money; in a group each member's share is taxed by its
+  own guild; the tax is rounded down (none under 20 copper); the loot line shows
+  what the player got; the bank gets it every 10 seconds, with no line in its log
+  (200 lines are kept, and taxes would push the deposits and withdrawals out); a
+  clean stop pays, a crash loses those seconds. Only guilds (type 1). Where:
+  `Zone.Loot` `give_credits/5`, `Guild.Manager.loot_tax/2`,
+  `Guild.Types.tax_percent/0`. Status: designed (client text).
 - **Elections: `NominateOrVote` by a rank with Vote starts a 24-hour vote
   for a member; one at a time; a new one only 7 days after the last ended;
   it passes when more than half of the members with the Vote permission have

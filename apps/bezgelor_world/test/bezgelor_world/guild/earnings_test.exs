@@ -1,14 +1,16 @@
 defmodule BezgelorWorld.Guild.EarningsTest do
   @moduledoc """
   What members earn for their guild by playing, through a real zone instance, group and database:
-  a kill in a guild group becomes influence (GitHub #2929, #1454).
+  a kill in a guild group becomes influence (GitHub #2929, #1454), and with guild taxes on 5% of
+  looted money goes to the guild bank.
   """
   use ExUnit.Case, async: false
 
   import BezgelorWorld.MailFixtures, only: [player: 2]
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.Guilds
+  alias BezgelorDb.{Guilds, WriteBehind}
+  alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Group.Manager, as: Groups
@@ -27,6 +29,9 @@ defmodule BezgelorWorld.Guild.EarningsTest do
   # (`@tag world: id`: in an instance of that world)
   setup context do
     BezgelorDb.DataCase.checkout_sandbox(%{async: false})
+    # experience and rewards saved to the database, as on a server
+    store = Application.fetch_env!(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
     Manager.reload()
 
     unique = 970_000 + System.unique_integer([:positive])
@@ -35,6 +40,7 @@ defmodule BezgelorWorld.Guild.EarningsTest do
 
     on_exit(fn ->
       InstanceSupervisor.stop_instance(world_id, elem(zone, 1))
+      Application.put_env(:bezgelor_world, :quest_store, store)
       Manager.reload()
     end)
 
@@ -203,6 +209,28 @@ defmodule BezgelorWorld.Guild.EarningsTest do
     saved = Guilds.get(gid).data.influence
     assert Manager.state().guilds[gid].influence == saved
     saved
+  end
+
+  defp credits(p) do
+    :ok = WriteBehind.flush(p.cid)
+    DbInventory.get_currency(p.cid, :gold)
+  end
+
+  # The guild's bank once what was counted is paid: the database and the manager agree.
+  defp bank(gid) do
+    Manager.pay_earned()
+    saved = Guilds.get(gid).data.money
+    assert Manager.state().guilds[gid].money == saved
+    saved
+  end
+
+  # `p` walks over a cash pinata of `copper` (what a kill drops, `/c loot pinata`).
+  defp loot(ctx, p, copper) do
+    before = MapSet.new(Instance.loot_list(ctx.pid).drops, & &1.id)
+    BezgelorWorld.Loot.Commands.run(["pinata", "#{copper}"], ctx.zone, p.guid, nil)
+    [drop] = Enum.reject(Instance.loot_list(ctx.pid).drops, &(&1.id in before))
+    Instance.loot(ctx.zone, p.guid, {:loot_item, drop.id})
+    assert Instance.loot_list(ctx.pid).drops |> Enum.all?(&(&1.id != drop.id))
   end
 
   # The SQL writes to guild tables while `fun` runs, by any process.
@@ -532,6 +560,138 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       BezgelorDb.Repo.query!("ALTER TABLE guild_data DROP CONSTRAINT test_refuse")
 
       assert influence(gid) == 10
+    end
+  end
+
+  # -- taxes --------------------------------------------------------------------
+
+  describe "guild tax" do
+    @taxes Types.flag(:taxes)
+
+    test "with the switch on, 5% of looted money goes to the guild bank and the player gets the rest", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes)
+      purse = credits(a)
+
+      loot(ctx, a, 1_000)
+      assert credits(a) == purse + 950
+      assert bank(gid) == 50
+
+      # one loot line, which shows what was received (ServerChannelUpdateLoot: currency 4 bits, amount 64)
+      assert_receive {:sent, "Ann", :server_channel_update_loot, data}
+      {:ok, 1, r} = PacketReader.read_bits(PacketReader.new(data), 4)
+      assert {:ok, 950, _} = PacketReader.read_bits(r, 64)
+      refute_received {:sent, "Ann", :server_channel_update_loot, _}
+    end
+
+    test "with the switch off, nothing is taken; the leader turns it on and off", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a])
+      purse = credits(a)
+
+      loot(ctx, a, 1_000)
+      assert {credits(a), bank(gid)} == {purse + 1_000, 0}
+
+      # the client's Guild:SetFlags({bTax = true}), then false
+      switch = fn flags ->
+        Manager.operation(a.cid, %{operation: :tax_update, guild: {1, gid}, rank: 0, data: flags, text: "", operation_number: 29})
+        Manager.sync()
+      end
+
+      switch.(@taxes)
+      loot(ctx, a, 1_000)
+      assert {credits(a), bank(gid)} == {purse + 1_950, 50}
+
+      switch.(0)
+      loot(ctx, a, 1_000)
+      assert {credits(a), bank(gid)} == {purse + 2_950, 50}
+    end
+
+    test "only looted money is taxed: not quest or event pay, sales, auctions or mail", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes)
+      purse = credits(a)
+
+      # how a quest and a public event pay (Zone.PlayerQuests.reward/2)
+      Instance.grant_reward(ctx.zone, a.cid, [{:currency, 1, 1_000}])
+      gained(ctx)
+      assert credits(a) == purse + 1_000
+
+      # how a vendor pays for an item, and how the auction house's mail pays out
+      {:ok, _} = DbInventory.modify_currency(a.cid, :gold, 1_000)
+      {:ok, _} = BezgelorDb.Mail.adjust_credits(a.cid, 1_000)
+      assert credits(a) == purse + 3_000
+      assert bank(gid) == 0
+    end
+
+    test "money a group shares is taxed for each member by its own guild", ctx do
+      [a, b, c] = for n <- ~w(Ann Bob Cat), do: join(ctx, n)
+      taxed = guild([a], flags: @taxes)
+      free = guild([b])
+      group([a, b, c])
+      before = for p <- [a, b, c], do: credits(p)
+
+      kill(ctx, a)
+      [cash] = Enum.filter(Instance.loot_list(ctx.pid).drops, &(&1.drop.kind == :cash))
+      share = div(cash.drop.count, 3)
+      assert share >= 20, "a share under 20 copper pays no tax: #{cash.drop.count}"
+      Instance.loot(ctx.zone, c.guid, {:loot_item, cash.id})
+      gained(ctx)
+
+      tax = div(share, 20)
+      gains = for {p, was} <- Enum.zip([a, b, c], before), do: credits(p) - was
+      assert gains == [share - tax, share, cash.drop.count - 2 * share]
+      assert {bank(taxed), bank(free)} == {tax, 0}
+    end
+
+    test "rounded down, so under 20 copper pays none; a circle's switch takes nothing", ctx do
+      [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n)
+      gid = guild([a], flags: @taxes)
+      circle = guild([b], type: 2, flags: @taxes)
+      {purse_a, purse_b} = {credits(a), credits(b)}
+
+      loot(ctx, a, 19)
+      loot(ctx, a, 39)
+      loot(ctx, b, 1_000)
+      assert {credits(a), credits(b)} == {purse_a + 57, purse_b + 1_000}
+      assert {bank(gid), bank(circle)} == {1, 0}
+    end
+
+    test "loot writes nothing for the guild; one payment covers it, and adds to what the bank holds", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes, data: %{money: 7})
+
+      assert guild_writes(fn ->
+               for _ <- 1..20, do: loot(ctx, a, 1_000)
+               Manager.sync()
+             end) == []
+
+      # a member's deposit in between is kept: the bank is changed by the amount, not set
+      {:ok, 107} = Guilds.adjust_money(gid, 100)
+      assert [_one] = guild_writes(fn -> Manager.pay_earned() end)
+      assert bank(gid) == 1_107
+    end
+
+    test "what the database refuses stays owed to the bank", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes)
+      loot(ctx, a, 1_000)
+
+      BezgelorDb.Repo.query!("ALTER TABLE guild_data ADD CONSTRAINT test_refuse CHECK (money < 5) NOT VALID")
+      ExUnit.CaptureLog.capture_log(fn -> Manager.pay_earned() end)
+      BezgelorDb.Repo.query!("ALTER TABLE guild_data DROP CONSTRAINT test_refuse")
+      assert bank(gid) == 50
+    end
+
+    test "a guild whose taxes are on their way to the bank is not empty: its leader can't disband it", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes)
+      loot(ctx, a, 1_000)
+
+      Manager.operation(a.cid, %{operation: :disband, guild: {1, gid}, rank: 0, data: 0, text: "", operation_number: 0})
+      Manager.sync()
+      assert Manager.guild(gid) != nil
+      assert Guilds.get(gid).data.money == 50
     end
   end
 end
