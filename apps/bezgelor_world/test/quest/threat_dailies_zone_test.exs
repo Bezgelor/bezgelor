@@ -1,25 +1,54 @@
+defmodule BezgelorWorld.Quest.ThreatDailiesPlacementTest do
+  @moduledoc """
+  "[DAILY] If It's Not One Threat, It's Another [GROUP 2+]" (10057 Exile, 10058 Dominion) in the world it names:
+  Arcterra places the one Rimetusk (70455) its step counts, a KillTargetGroups of group 13026 that counts three.
+  This is the placement alone, from the world data: it needs no database, so it runs whatever the
+  `:database` tests are excluded by.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.{DesignedSpawns, Faction}
+
+  @arcterra 3335
+  @rimetusk 70_455
+
+  test "the one Rimetusk stands in Arcterra, level 50, hostile to both sides" do
+    [spawn] = Enum.filter(DesignedSpawns.for_world(@arcterra), &(&1.creature_id == @rimetusk))
+    assert spawn.respawn_time_ms == 50_000
+    refute spawn.stand_in
+    assert %{value: 50.0} = Enum.find(spawn.stat_overrides, &(&1.stat_id == 10))
+
+    for player <- [167, 166],
+        do: assert(Faction.disposition(spawn.faction1, player) == :hostile)
+  end
+end
+
 defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
   @moduledoc """
   "[DAILY] If It's Not One Threat, It's Another [GROUP 2+]" (10057 Exile, 10058 Dominion) in the world it names:
-  Arcterra places one Rimetusk (70455), step 19159/19160 a KillTargetGroups of group 13026 that counts three,
-  and both quests are handed in by communicator. A character of each side takes its own quest with no giver in
-  view, enters Arcterra with it, and kills that one unit through two respawns: the three kills are the three
-  its step counts, and the communicator hands the quest in (`Zone.Instance.quest_complete/5` with its
-  communicator bit).
+  step 19159/19160 is a KillTargetGroups of group 13026 that counts three, and both quests are handed in by
+  communicator. A character of each side takes its own quest with no giver in view, enters Arcterra with it, and
+  kills that one Rimetusk (70455) through two respawns: the three kills are the three its step counts, and the
+  communicator hands the quest in (`Zone.Instance.quest_complete/5` with its communicator bit).
   """
-  use BezgelorWorld.ScriptCase, async: false
+  use BezgelorDb.DataCase, async: false
 
-  import BezgelorDb.DataCase, only: [account_with_character: 1]
+  import BezgelorWorld.ScriptCase,
+    only: [
+      connection: 0,
+      creatures_of: 4,
+      damage: 4,
+      enter: 3,
+      eventually: 2,
+      script_errors: 1
+    ]
 
   alias BezgelorCore.EntityId
   alias BezgelorDb.WriteBehind
-  alias BezgelorWorld.{DesignedSpawns, Faction}
+  alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{DbStore, QuestLog, Relations}
-  alias BezgelorWorld.Zone.{Instance, PlayerQuests}
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
-  # A character's quests are rows of the database (`Quest.DbStore`), so the log it enters with is the one its
-  # accept persisted, read back through the server's own conversion.
-  @moduletag :database
   @moduletag timeout: 180_000
 
   @arcterra 3335
@@ -33,29 +62,20 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
   @achieved 2
   @completed 3
 
-  # {Exile quest, Dominion quest, race, faction}
+  # {quest, race, faction}: the Exile and the Dominion Threat daily, with the race and faction whose character
+  # takes it. A character's quests are rows of the database (`Quest.DbStore`), so the log it enters with is the
+  # one its accept persisted, read back through the server's own conversion.
   @threats [{10_057, 1, 167}, {10_058, 5, 166}]
 
   setup do
     # The store a server writes with: no progress is put in by hand, and every read goes through `DbStore.load/1`.
+    # The sandbox owner `BezgelorDb.DataCase` gives the test is shared with every process it starts (the zone
+    # instance included) and is stopped with the test, after the zone it covers has been stopped.
     previous_store = Application.fetch_env!(:bezgelor_world, :quest_store)
     Application.put_env(:bezgelor_world, :quest_store, DbStore)
     on_exit(fn -> Application.put_env(:bezgelor_world, :quest_store, previous_store) end)
 
-    :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)
-    Ecto.Adapters.SQL.Sandbox.mode(BezgelorDb.Repo, {:shared, self()})
-
     :ok
-  end
-
-  test "the one Rimetusk stands in Arcterra, level 50, hostile to both sides" do
-    [spawn] = Enum.filter(DesignedSpawns.for_world(@arcterra), &(&1.creature_id == @rimetusk))
-    assert spawn.respawn_time_ms == 50_000
-    refute spawn.stand_in
-    assert %{value: 50.0} = Enum.find(spawn.stat_overrides, &(&1.stat_id == 10))
-
-    for player <- [167, 166],
-        do: assert(Faction.disposition(spawn.faction1, player) == :hostile)
   end
 
   # One character of the quest's own side and race, its own log and its own zone instance: the accept is that
@@ -82,11 +102,7 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
 
       assert persisted(character.id) == [held(quest, @accepted, [0])]
 
-      zone =
-        start_zone(
-          world_id: @arcterra,
-          instance_id: 940_000 + System.unique_integer([:positive])
-        )
+      zone = start_zone()
 
       [spawn] = Enum.filter(DesignedSpawns.for_world(@arcterra), &(&1.creature_id == @rimetusk))
       [x, y, z] = spawn.position
@@ -164,26 +180,49 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
       assert DateTime.compare(reset, DateTime.utc_now()) == :gt
       assert zone_quests(zone, guid) == []
 
-      # A daily: not before the reset, and on offer again after it.
+      # A daily: the moment before the reset it names is refused, the moment after it is taken again. The
+      # times are read from the reset the hand-in persisted, so the check does not depend on the run's date.
       assert {:error, :not_reset} =
                QuestLog.accept(
                  QuestLog.new(DbStore.load(character.id)),
                  quest,
-                 accept_ctx(character)
+                 accept_ctx(character, DateTime.add(reset, -1, :second))
                )
-
-      tomorrow = DateTime.add(reset, 60, :second)
 
       assert {:ok, again, _events} =
                QuestLog.accept(
                  QuestLog.new(DbStore.load(character.id)),
                  quest,
-                 %{accept_ctx(character) | now: tomorrow}
+                 accept_ctx(character, DateTime.add(reset, 1, :second))
                )
 
       assert QuestLog.quest_state(again, quest) == @accepted
       assert script_errors(zone) == []
     end
+  end
+
+  # The zone is started here rather than through `ScriptCase.start_zone/1`: that checks a database connection out
+  # of its own, which in a shared sandbox hands the test and the zone a transaction apart from the one the
+  # character's accept was written in, and `Quest.DbStore.load/1` then reads nothing. Started directly, the zone
+  # runs in the sandbox owner `BezgelorDb.DataCase` shares with every process of the test, and is stopped with it.
+  defp start_zone do
+    instance_id = 940_000 + System.unique_integer([:positive])
+
+    {:ok, _pid} =
+      InstanceSupervisor.start_instance(@arcterra, instance_id, %{id: @arcterra, name: "Arcterra"})
+
+    on_exit(fn -> InstanceSupervisor.stop_instance(@arcterra, instance_id) end)
+    loaded({@arcterra, instance_id}, 3)
+  end
+
+  # A capital's spawns take longer to load than one call waits; Arcterra is asked again if the machine is slow.
+  defp loaded(zone, 1), do: zone |> Instance.info() |> then(fn _ -> zone end)
+
+  defp loaded(zone, attempts) do
+    Instance.info(zone)
+    zone
+  catch
+    :exit, _reason -> loaded(zone, attempts - 1)
   end
 
   # A character's accept of its quest, with nobody in view, as the server runs it.
@@ -213,7 +252,9 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
     }
   end
 
-  defp accept_ctx(character) do
+  # The context an accept is checked in, with nobody in view, at the time `now` given (the checks around the reset
+  # read the reset the hand-in persisted, not the run's own date).
+  defp accept_ctx(character, now) do
     %{
       visible_creatures: MapSet.new(),
       level: character.level,
@@ -222,7 +263,7 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
       faction: character.faction_id,
       meets_prerequisite: fn _ -> true end,
       item: nil,
-      now: ~U[2026-12-23 12:00:00Z]
+      now: now
     }
   end
 
