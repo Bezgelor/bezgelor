@@ -84,21 +84,35 @@ defmodule BezgelorWorld.Zone.CitizenConcernsTest do
       bystander = enter_at(zone, connection(), 3.0, 73_000 + System.unique_integer([:positive]))
       {far_id, far} = enter_with_quest(zone, connection(), 1, 80.0)
 
+      # A player's bar is the zone's own (zone/instance.ex:3210-3217): full health from the
+      # character's properties, which supersedes the health `enter/3` was given. Each of them
+      # starts full, and that is the bar the delivery must leave untouched.
+      bars =
+        for guid <- [carrier, bystander, far], into: %{} do
+          {health, max_health} = bar(zone, guid)
+          assert health > 0, "#{inspect(guid)} entered with #{health} health"
+          assert health == max_health, "#{inspect(guid)} entered at #{health}/#{max_health}"
+          {guid, {health, max_health}}
+        end
+
       _ = collect_packets_for(1_500)
       refute down?(zone, carrier), "knocked down before the delivery"
       assert %{state: 1} = stored_quest(id)
+      assert_bars(zone, bars)
 
       Instance.player_moved(zone, carrier, beside(2.0), {0.0, 0.0, 0.0})
       assert eventually(fn -> down?(zone, carrier) end, 5_000), "not knocked down"
       since = System.monotonic_time(:millisecond)
       assert %{state: 2} = stored_quest(id)
+      # Unhurt while it is down as well, so a hit taken and healed before the end would show.
+      assert_bars(zone, bars)
 
       for other <- [bystander, far], do: refute(down?(zone, other))
 
       assert eventually(fn -> not down?(zone, carrier) end, 10_000), "still down after 10 s"
       assert_in_delta System.monotonic_time(:millisecond) - since, 6_000, 1_500
 
-      for guid <- [carrier, bystander, far], do: assert(health(zone, guid) == @health)
+      assert_bars(zone, bars)
       assert %{state: 1} = stored_quest(far_id)
 
       # Once: walking out and in again does nothing.
@@ -155,7 +169,17 @@ defmodule BezgelorWorld.Zone.CitizenConcernsTest do
     {x + distance, y, z}
   end
 
-  defp health(zone, guid), do: zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health)
+  defp bar(zone, guid) do
+    {:ok, entity} = Instance.get_entity(zone, guid)
+    {entity.health, entity.max_health}
+  end
+
+  defp assert_bars(zone, bars) do
+    for {guid, expected} <- bars do
+      assert bar(zone, guid) == expected,
+             "#{inspect(guid)} was hurt: #{inspect(bar(zone, guid))}, was #{inspect(expected)}"
+    end
+  end
 
   defp down?({world, instance}, guid) do
     auras =
