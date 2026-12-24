@@ -267,20 +267,18 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # The beams go off once a second (designed), where their spells say every 250 ms.
-  for {creature_id, name} <- [{36_198, "Exo-Lab 71"}, {33_874, "Celestion"}] do
-    test "the security beam of #{name} hits once a second", %{zone: zone, world_id: w} do
-      enter(zone, 167, self())
-      full = health(zone)
-      guid = hazard(w, unquote(creature_id), {1000.5, 10.0, 1000.0})
-      CreatureViewers.add(guid, self())
+  # Celestion's beam takes 15 % of the maximum health a hit, once a second (designed), where its spell says every 250 ms.
+  test "the security beam of Celestion hits once a second", %{zone: zone, world_id: w} do
+    enter(zone, 167, self())
+    full = health(zone)
+    guid = hazard(w, 33_874, {1000.5, 10.0, 1000.0})
+    CreatureViewers.add(guid, self())
 
-      # (a hit can be deflected)
-      assert hurt_within?(zone, full, 20_000), "no damage"
-      left = health(zone)
-      Process.sleep(500)
-      assert health(zone) >= left, "hit again within half a second"
-    end
+    # (a hit can be deflected)
+    assert hurt_within?(zone, full, 20_000), "no damage"
+    left = health(zone)
+    Process.sleep(500)
+    assert health(zone) >= left, "hit again within half a second"
   end
 
   # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later

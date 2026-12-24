@@ -2931,7 +2931,7 @@ Within each area the most gameplay-relevant entries come first.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
-  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 1 s |
+  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
   | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 1 s |
   | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
   | Wilderrun Trap (49808) | 47818 | 1 m | 20 s |
@@ -2948,15 +2948,14 @@ Within each area the most gameplay-relevant entries come first.
 
   The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
   its base spell on for as long as anyone has it in view, so its circle is seen
-  before it hits. The circle and the damage of a hit are the client's (35997
+  before it hits. The circle, the 250 ms and the damage are the client's (35997
   "Eldan Security Beam - Base" casts 35998, 15 % of maximum health, at whoever is in
   the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
   beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
-  ability is 35998. Both go off once a second and not every 250 ms, as their spells say:
-  in Celestion (33874) 15 % four times a second would kill in under two seconds, and
-  before, 35998 went off at most once a second at both. Ours (designed), until the damage
-  of creatures is tuned as a whole. In Exo-Lab 71 a second in the beam costs 3.5 %, where it
-  was 15 %. Someone who crosses the circle between two hits is not hit. Who comes into
+  ability is 35998. Celestion's beam (33874) goes off once a second and not every
+  250 ms: 15 % four times a second would kill in under two seconds, and before, 35998
+  went off at most once a second. Ours (designed), until the damage of creatures is
+  tuned as a whole. Someone who crosses the circle between two hits is not hit. Who comes into
   view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
   where the caster was at its last one (`Caster.held_view/1`).
 
