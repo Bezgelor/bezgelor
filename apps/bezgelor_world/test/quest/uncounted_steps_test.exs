@@ -15,7 +15,6 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     Communicator,
     Info,
     LiveEventGivers,
-    ObjectiveRules,
     QuestLog,
     Relations,
     UncountedSteps
@@ -215,7 +214,7 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
           {:ok, info} <- [Info.get(quest.id)],
           o <- UncountedSteps.uncounted(info),
           o.data == 0 do
-        assert Semantics.route(o, ctx) in [nil, false], "quest #{quest.id}, step #{o.id}"
+        assert is_nil(Semantics.route(o, ctx)), "quest #{quest.id}, step #{o.id}"
       end
     end
   end
@@ -346,13 +345,35 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     end
 
     test "who holds one keeps it and can give it up" do
-      for quest <- @arcterra.step_not_counted do
+      # A call delivers these four, so abandoning one puts it back to Mentioned (state 5, `QuestLog.abandon/2`); the
+      # others leave the log altogether.
+      by_call = [10_413, 10_424, 10_433, 10_440]
+
+      held = @arcterra.step_not_counted
+      assert length(held) == 21
+      assert length(Enum.uniq(held)) == 21
+      assert by_call -- held == []
+
+      assert Enum.sort(for q <- held, Communicator.delivered?(q), do: q) == Enum.sort(by_call)
+
+      for quest <- held do
         steps = info(quest).objectives
         log = held(quest, List.duplicate(0, length(steps)))
         assert %{active: [%{quest_id: ^quest}]} = QuestLog.init_packet(log)
         assert {:error, :already_in_progress} = QuestLog.accept(log, quest, ctx(quest))
         assert {:ok, log, _} = QuestLog.abandon(log, quest)
-        assert QuestLog.quest_state(log, quest) == nil
+        packet = QuestLog.init_packet(log)
+        assert packet.active == []
+
+        if quest in by_call do
+          assert QuestLog.quest_state(log, quest) == 5
+
+          assert [%{quest_id: ^quest, state: 5}] =
+                   for(i <- packet.inactive, i.quest_id == quest, do: i)
+        else
+          assert QuestLog.quest_state(log, quest) == nil
+          refute Enum.any?(packet.inactive, &(&1.quest_id == quest))
+        end
       end
     end
 
