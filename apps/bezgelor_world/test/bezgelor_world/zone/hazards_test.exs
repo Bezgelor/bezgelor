@@ -281,10 +281,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert health(zone) >= left, "hit again within half a second"
   end
 
-  # The Exo-Lab 71 beam goes off as its own spell says: Spell4 83281's periodic row (83282, 3.5 % of the maximum
-  # health) every 250 ms while a player is in its circle, four small hits a second, where Celestion's is the designed
-  # exception at one. Told apart here, at the times just before and between the hits.
-  test "the security beam of Exo-Lab 71 goes off every 250 ms, and not again sooner" do
+  # The Exo-Lab 71 beam asks for a hold every 250 ms, the interval of its own spell's periodic row (Spell4 83281 ->
+  # 83282, 3.5 % of the maximum health): `Hazards.cast/3` hands the zone that interval, and the hazard starts no cast of
+  # its own at the times before and between the hits, so nothing of it falls sooner. The held cast's four executions a
+  # second are the caster's, not this hazard's (`test/spell/repeat_cast_test.exs` checks that scheduling). Celestion's
+  # once-a-second hold is the designed exception, told apart here.
+  test "the security beam of Exo-Lab 71 asks for a 250 ms hold and starts nothing of its own between the hits" do
     assert [%{tickTime: 250, dataBits01: 83_282}] =
              for(
                row <- BezgelorData.Store.get_spell4_effects(83_281),
@@ -294,25 +296,36 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     {beam, near} = in_reach(36_198, {1000.5, 10.0, 1000.0})
     guid = beam.entity.guid
-    CreatureViewers.add(guid, self())
 
-    assert {holding, [{^guid, request}]} = Hazards.cast(beam, near, 0)
+    # (the viewer table outlives the test process, so the row added here is removed whatever the assertions below do)
+    viewer = self()
+    CreatureViewers.add(guid, viewer)
+    on_exit(fn -> CreatureViewers.remove(guid, viewer) end)
 
-    assert %{spell4_id: 83_281, target_id: ^guid, repeat_ms: 250, quiet_repeats: true} = request,
-           "the beam is held on at #{inspect(request[:repeat_ms])} ms"
+    try do
+      assert {holding, [{^guid, request}]} = Hazards.cast(beam, near, 0)
 
-    assert div(1_000, request.repeat_ms) == 4, "#{request.repeat_ms} ms is not four hits a second"
+      assert %{spell4_id: 83_281, target_id: ^guid, repeat_ms: 250, quiet_repeats: true} = request,
+             "the beam is held on at #{inspect(request[:repeat_ms])} ms"
 
-    # (what the zone keeps of a held cast: `Caster.held_view/1`, `Instance.put_creature_caster/3`)
-    holding = Map.put(holding, :held_casts, [{:server_spell_start, :held}])
+      assert div(1_000, request.repeat_ms) == 4,
+             "#{request.repeat_ms} ms is not four hits a second"
 
-    # The hazard starts nothing of its own between the held cast's hits, so the next one falls 250 ms after it and no
-    # sooner: at 1 ms and 249 ms as at the hit's own time, there is no second cast.
-    for now <- [1, 249, 250, 749, 999] do
-      assert {^holding, []} = Hazards.cast(holding, near, now)
+      # (what the zone keeps of a held cast: `Caster.held_view/1`, `Instance.put_creature_caster/3`)
+      holding = Map.put(holding, :held_casts, [{:server_spell_start, :held}])
+
+      # The hazard starts nothing of its own between the held cast's hits, so the next one falls 250 ms after it and no
+      # sooner: at 1 ms and 249 ms as at the hit's own time, there is no second cast.
+      for now <- [1, 249, 250, 749, 999] do
+        assert {^holding, []} = Hazards.cast(holding, near, now)
+      end
+
+      assert Hazards.all()[33_874].hold_ms == 1_000,
+             "Celestion's beam is not the once-a-second one"
+    after
+      CreatureViewers.remove(guid, viewer)
+      refute viewer in CreatureViewers.viewers(guid), "the beam's viewer row outlives the test"
     end
-
-    assert Hazards.all()[33_874].hold_ms == 1_000, "Celestion's beam is not the once-a-second one"
   end
 
   # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
