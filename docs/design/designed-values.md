@@ -710,6 +710,37 @@ Within each area the most gameplay-relevant entries come first.
   variance step before rounding. The client helper does not establish timing
   or rounding. Where: `spell/damage_calculator.ex`. Status: client (rating),
   reference (linear scale), designed (pipeline placement).
+- **A hit is worth 5 % less for each level the target stands above the attacker, 5 % more for each below, 25 % at most.**
+  Factor `1 + 0.05 x (attacker's level - target's)`, the difference held within 5 levels, on the base damage: before
+  the spread, armor, crits and the shield. Only between a player's side (a player, its pets, the vehicle it fights in)
+  and a creature. Basis: reference for a player's side hitting a creature. Recordings of the live game show the Flank
+  Tank of level 46 with Desolate Leachers of 47 at 0.950 of those of 46 (Ring of Fire;
+  [2017](https://www.youtube.com/watch?v=KAH4XsSM9j0&t=560), [2018](https://www.youtube.com/watch?v=nKEc9a2ni2E&t=775))
+  and Deadly Desolate Peeps of 45 at 1.053 of those of 46 (Propane Blast), and a level 49 Spellslinger's Quick Draw
+  on creatures of 47 at 0.953 of those of 46 ([42:32](https://www.youtube.com/watch?v=nKEc9a2ni2E&t=2552), 31 hits, 95 %
+  interval 0.928 to 0.978). So the readings lie between one level above and three below; none compares one level below
+  with two, and nothing further is read. Five volleys of the same Spellslinger on different kinds of creature gave
+  0.931, a little more than 5 %; their armor may differ.
+  Designed:
+  - the limit of 25 % (a chosen value);
+  - a difference added up rather than multiplied (the recordings fit both);
+  - the same 5 % for a creature's hit on a player. The patch notes of Winter Beta 4 (March 2014, a
+    [copy](https://gist.github.com/vayan/aaa9d246f191a2054100)) say "Players now take more damage from monsters which are
+    higher level than them", without a size; nothing is known of lower creatures;
+  - none between players, or between creatures;
+  - none for a creature's share of its target's health, alone or with a share of its shield (parameter types 7, 19 and
+    21, with 15, 17 and 22). The tank's spells are such rows and follow the levels, but a creature's are mostly an
+    encounter's own mechanics, and one that kills would spare a player a few levels above;
+  - a player scaled by rally, mentoring or a boost counts at the level it plays at, and its class pets with it
+    (a quest's companion counts at its own level);
+  - the hits a world boss's script deals from his own power (`BossKit.hurt_list/4`) count it too.
+
+  Not modelled: the deflect and critical deflect chance a higher target gained (patch notes of 2013-04-16, PvE only),
+  whose size is not known. Heals, absorbs, gathering tools' pulses, falls and a hazard's meter have no such rule. A
+  hazard unit's cast ("Idle hazard units cast ...") is a creature's hit like any other. Where:
+  `spell/damage_calculator.ex` `level_factor/2` (`@per_level_apart`, `@most_levels_apart`), `zone/pets.ex`
+  `with_owner_side/2`, `scripts/boss_kit.ex`. Status: reference (5 % a level, a player's side against creatures one level
+  above to three below), designed (the rest).
 - **Deflect critical hit (1236) takes from the attacker's crit chance;
   critical mitigation (1242, as the client maps it) shrinks the crit bonus
   as `bonus x (1 - mitigation)`.** The multiplicative reading is ours (the
@@ -6167,10 +6198,10 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   ignored under `MIX_ENV=test`). It scales the base damage of a creature's hit on a player or on a
   player's pet (`spell/damage_calculator.ex` `creature_scaled/3`), so armour, crits, glances and the
   shield's share work on the scaled hit; damage over time is scaled the same way. A pet's own hits,
-  creature-on-creature hits and scripted fixed-damage effects are not scaled. Not retail: there was no
-  such knob before, a creature's damage came from its spells and its level, archetype, difficulty and
-  tier multipliers only. Status: designed (basis: a tunable for realm operators; the default changes
-  nothing).
+  creature-on-creature hits and scripted fixed-damage effects are not scaled. Not retail: the multiplier is
+  a realm's own choice. Without it a creature's damage comes from its spells, its level, archetype, difficulty and
+  tier multipliers and the difference of level ("A hit is worth 5 % less ..."). Status: designed
+  (basis: a tunable for realm operators; the default changes nothing).
 
 - **Opening threat: at least 100, and the pull's own threat is kept.** The
   unit a creature enters combat with has at least 100 threat (an aggro with no
@@ -10439,8 +10470,9 @@ first; everything after them is ours and gives way to any recording of the event
     recordings, where our client left the tank by itself to cast it.
   - *Ring of Fire (reference).* Its two damage rows are for different targets (prerequisites 20339 and 20340): 80% of the
     target's health, and 20% of the Monolith Mauler's. Recordings show 3,746 on a level 46 Leacher, ours 3,747 before the
-    roll. Two differences are left: the recordings' numbers fall by 5% for a target one level above the tank and rise by
-    as much for one below, a rule no fight here has; and Propane Blast hits 1.27 times as hard there, for no reason found.
+    roll. The recordings' numbers also fall by 5% for a target one level above the tank and rise by as much for one
+    below, which the server counts ("A hit is worth 5 % less for each level ..."). One difference is left: Propane Blast
+    hits 1.27 times as hard there, for no reason found.
   - *The points (reference).* QuestDirections 352 and 406 list six places a side, of which three are needed; in two
     recordings the third one secured is not one of the three markers. Each has the Flank Point and its arrow (54696), which
     share a QuestChecklistIdx, the bit their visibility prerequisites (14858, 15998, 24746) read, so both go once the
@@ -25950,8 +25982,8 @@ are not listed.
   warning banner; the **4th** fails every run on the plot. A Snare slows an Osun, and nothing else a player does holds
   it: it does not fight and is not put in combat. The Osun are spawned at level 50 and hostile (Faction2 218; their
   rows' 1185 is at peace with players, and the powers hit only what their caster can fight), and give no experience and
-  no loot. The powers' damage is the client's share of an Osun's health for its kind, though a recording of 2014 shows
-  less from some towers. If a second player starts later, the waves come round again for them. Basis: two retail
+  no loot. The powers' damage is the client's share of an Osun's health for its kind, lowered by the difference of
+  level for a player below 50. A recording of 2014 shows less from some towers. If a second player starts later, the waves come round again for them. Basis: two retail
   recordings (the clock of the count, the completion at 0:00, three warnings in a completed run, the first Acolytes
   about 7 s and the east's about 31 s into the run, the first Hammerlords with about 2:48 left, about 42 s from a
   portal to the top; a Warhound 1.6 times and a Hammerlord 1.1 times as fast as an Acolyte over the same ground; the
@@ -34925,7 +34957,7 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   (basis: the 7-unit range of the test spell 26259 "Avalanche - Knockdown and Damage", whose proxy is the knockdown).
   No player is spared: neither the unit's rows nor the knockdown's prerequisites end the slides after a quest. The
   camera shake 26265 is not cast. The damage is the spell's own: in the zone test a level 3 player (600 health) loses
-  about 325 health to one knockdown, so two in a row can kill a new character; the 2.5 s cooldown and one lane per
+  about 315 health to one knockdown, so two in a row can kill a new character; the 2.5 s cooldown and one lane per
   avalanche make that rare, not impossible.
   Where: `Scripts.NorthernWildsAvalanche`, on `Script.TimedHazard`. Status: designed (the slide, timings, watch range,
   collision), derived (the unit, lanes, spells, cooldown, achievement), reference (the speed).

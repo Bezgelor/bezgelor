@@ -841,6 +841,9 @@ defmodule BezgelorWorld.Zone.Pets do
   (`Faction.units_hostile?/2` never makes two player sides enemies). Designed
   (docs/design/designed-values.md, "A pet counts as its owner between players"). `player_info` is the
   zone's; any other unit, and a pet whose owner has left, is unchanged.
+
+  A class pet also gets `:owner_level`, the level its owner plays at (`LevelScaling`), for the difference of level
+  in a hit (`Spell.DamageCalculator.level_factor/2`): its own is the owner's real level. A quest's companion has its own.
   """
   @spec with_owner_side(map(), map()) :: map()
   def with_owner_side(%{owner_guid: owner} = unit, player_info) when is_map_key(player_info, owner) do
@@ -849,9 +852,21 @@ defmodule BezgelorWorld.Zone.Pets do
     unit
     |> Map.put(:duel_opponent, info[:duel_opponent])
     |> Map.merge(PvpHooks.unit_fields_of(info))
+    |> with_owner_level(info)
   end
 
   def with_owner_side(unit, _player_info), do: unit
+
+  defp with_owner_level(unit, info) do
+    level =
+      BezgelorWorld.LevelScaling.effective_level(info) || info |> Map.get(:character, %{}) |> Map.get(:level)
+
+    case get_in(info, [:pets, Map.get(unit, :guid)]) do
+      %{companion: _} -> unit
+      _ when is_integer(level) -> Map.put(unit, :owner_level, level)
+      _ -> unit
+    end
+  end
 
   @doc "Dismiss the pets `owner` summoned with `spell4_id` (the scanbot: 0)."
   @spec dismiss_spell(map(), non_neg_integer(), non_neg_integer()) :: map()
