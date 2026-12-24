@@ -23,20 +23,35 @@ defmodule BezgelorWorld.Script.SnapTrapTest do
       )
 
     conn = connection()
-    walker = enter_at(zone, conn, 6.0, 9_401)
+    {walker, walker_full} = enter_at(zone, conn, 6.0, 9_401)
     [%{entity: %{guid: trap}}] = creatures_of(zone, @trap, @trap_at, 2.0)
     BezgelorWorld.CreatureViewers.add(trap, conn)
-    {:ok, zone: zone, walker: walker}
+    {:ok, zone: zone, walker: walker, walker_full: walker_full}
   end
 
+  # The player that enters, and the full bar of its own that the zone set on entry (`Instance.enter` recalculates the
+  # maximum from its properties and fills it; `@health` is only what the entry asks for).
   defp enter_at(zone, conn, distance, id) do
-    enter(zone, conn,
-      id: id,
-      position: beside(distance),
-      character: [faction_id: 167, level: 10],
-      health: @health,
-      luck: false
-    )
+    guid =
+      enter(zone, conn,
+        id: id,
+        position: beside(distance),
+        character: [faction_id: 167, level: 10],
+        health: @health,
+        luck: false
+      )
+
+    {guid, full_bar(zone, guid)}
+  end
+
+  defp full_bar(zone, guid) do
+    entity = entity(zone, guid)
+
+    assert entity.health == entity.max_health,
+           "entered at #{entity.health} of #{entity.max_health}"
+
+    assert entity.max_health > 0, "entered with no maximum health"
+    entity.max_health
   end
 
   defp beside(distance) do
@@ -63,8 +78,9 @@ defmodule BezgelorWorld.Script.SnapTrapTest do
   end
 
   test "the trap springs under a player's feet, puts them onto it and holds them there; nobody else is touched",
-       %{zone: zone, walker: walker} do
-    other = enter_at(zone, connection(), 4.0, 9_402)
+       %{zone: zone, walker: walker, walker_full: walker_full} do
+    # (both bars are read as each player enters, before either of them moves)
+    {other, other_full} = enter_at(zone, connection(), 4.0, 9_402)
 
     # Where it used to spring.
     walk_to(zone, walker, 2.2)
@@ -92,13 +108,15 @@ defmodule BezgelorWorld.Script.SnapTrapTest do
 
     # (the lowest the health gets while it is held: it comes back by itself afterwards)
     lowest =
-      lowest_while_held(zone, walker, @health, System.monotonic_time(:millisecond) + 10_000)
+      lowest_while_held(zone, walker, walker_full, System.monotonic_time(:millisecond) + 10_000)
 
     refute held?(zone, walker), "still held after 10 s"
-    assert lowest in div(@health * 60, 100)..div(@health * 95, 100), "#{@health} -> #{lowest}"
+
+    assert lowest in div(walker_full * 60, 100)..div(walker_full * 95, 100),
+           "#{walker_full} -> #{lowest}"
 
     refute held?(zone, other)
-    assert entity(zone, other).health == @health
+    assert entity(zone, other).health == other_full
     assert_in_delta from_trap(zone, other), 4.0, 0.01
     assert script_errors(zone) == []
   end
