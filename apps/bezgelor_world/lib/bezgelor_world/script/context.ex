@@ -213,9 +213,6 @@ unit the player already used (a taken flag) checks this before acting on the pla
 
   def noticed(_ctx), do: nil
 
-  @doc "Is player `guid` in combat?"
-  def in_combat?(%__MODULE__{z: z}, guid), do: MapSet.member?(z.players_in_combat, guid)
-
   # A player's view's `alive?`: some health and no ghost.
   defp player_alive?(%Entity{} = e, info),
     do: (e.health || 0) > 0 and Map.get(info, :ghost) == nil
