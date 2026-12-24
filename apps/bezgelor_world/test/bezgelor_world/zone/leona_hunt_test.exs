@@ -126,7 +126,7 @@ defmodule BezgelorWorld.Zone.LeonaHuntTest do
     Instance.activate_unit(zone, guid, leona)
 
     clue_messages =
-      collect_packets(5_000)
+      collect_packets_for(5_000)
       |> Enum.filter(fn {op, _} ->
         op in [
           :server_path_explorer_scavenger_hunt_clue_add_unit_list,

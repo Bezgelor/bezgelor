@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Script.Context do
     * `challenge/3` - a player's running challenge (`%{count, tier, ends_at}`), nil if it does not run
     * `spawn_data/1` - the `script_data` the owner was spawned with
     * `spawned/2` - unit ids this script spawned with a tag
-    * `threat/1` - the owner's threat list, highest first
+    * `threat/1` - the owner's threat list, highest first (`threat/2`: any creature's)
     * `zone/1` - `{world_id, instance_id}`
     * `instance/1` - for an instanced map (F4, `BezgelorWorld.Instances`): its
       `kind`, `owner` (`{:group, id}` or `{:solo, character_id}`),
@@ -33,6 +33,9 @@ defmodule BezgelorWorld.Script.Context do
 
   alias BezgelorCore.Entity
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+
+  # InventoryLocation 1
+  @bags 1
 
   defstruct [:zone, :world_id, :key, :owner, :state, :args, :now, :z, spawned: %{}]
 
@@ -116,6 +119,38 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc """
+  How many of Item2 `item_id` player `guid` has in the bags; `:unknown` when they cannot be read. (An atom is greater than
+  any number: compare with `== 0` or `!= 0`.)
+  """
+  @spec item_count(t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | :unknown
+  def item_count(%__MODULE__{z: z}, guid, item_id) do
+    with_bags(z, guid, :unknown, &BezgelorWorld.Inventory.item_count(&1, item_id))
+  end
+
+  @doc "Has player `guid` a free slot in the bags?"
+  def bag_space?(%__MODULE__{z: z}, guid),
+    do: with_bags(z, guid, false, &(BezgelorWorld.Inventory.first_free(&1, @bags) != nil))
+
+  defp with_bags(z, guid, unread, fun) do
+    case get_in(z.player_info, [guid, :character]) do
+      %{id: id} when is_integer(id) -> id |> BezgelorWorld.Inventory.load() |> fun.()
+      _ -> unread
+    end
+  rescue
+    _ -> unread
+  catch
+    :exit, _ -> unread
+  end
+
+  @doc "When (`now/1`'s clock) player `guid` last began a cast of their own, not one a proc, a proxy or a script made; nil for none."
+  def own_cast_at(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{caster: %{pressed_at: at}} -> at
+      _ -> nil
+    end
+  end
+
   @doc "Is the window of the castMethod 5 spell `spell4_id` open for player `guid`, waiting for the answer?"
   def interaction_open?(%__MODULE__{z: z}, guid, spell4_id) do
     case z.player_info[guid] do
@@ -159,6 +194,10 @@ unit the player already used (a taken flag) checks this before acting on the pla
       _ -> nil
     end
   end
+
+  @doc "Does player `guid` ride a hoverboard (any other mount, or none: false)?"
+  def on_hoverboard?(%__MODULE__{z: z}, guid),
+    do: BezgelorWorld.Zone.Mounts.trail?(get_in(z.player_info, [guid, :mount]))
 
   @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
   def mounted(%__MODULE__{z: z}, guid) do
@@ -370,14 +409,16 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def spawned(%__MODULE__{spawned: spawned}, tag), do: Map.get(spawned, tag, [])
 
   @doc "The owner creature's threat list as `[{guid, threat}]`, highest first."
-  def threat(%__MODULE__{z: z, owner: guid}) when is_integer(guid) do
+  def threat(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: threat(ctx, guid)
+  def threat(_ctx), do: []
+
+  @doc "The threat list of creature `guid`, as `threat/1` gives the owner's."
+  def threat(%__MODULE__{z: z}, guid) do
     case z.zone_creatures.creatures[guid] do
       %{ai: %{threat_table: threat}} -> threat |> Enum.sort_by(fn {_, t} -> -t end)
       _ -> []
     end
   end
-
-  def threat(_ctx), do: []
 
   # -- views -----------------------------------------------------------------------
 

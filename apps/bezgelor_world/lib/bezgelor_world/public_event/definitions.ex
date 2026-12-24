@@ -10,13 +10,18 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   Fields (all optional except `id`):
 
-    * `start` - `%{kind: :proximity | :timer | :zone | :script, ...}`:
+    * `start` - `%{kind: :proximity | :timer | :zone | :live_event | :script, ...}`:
       * `:proximity` - starts when a player comes within `radius` of the anchor
         and the event's static units are alive (a boss standing in its camp);
       * `:timer` - starts every `interval_ms` (+ up to `jitter_ms`), first after
         `initial_delay_ms`, while players are in the world;
       * `:zone` - starts when a player enters `zone_id` (or a sub-zone);
+      * `:live_event` - runs for as long as the event's `live_event` is on, whoever is there, and ends quietly
+        when that goes off: the client's event of a holiday itself (PublicEvent type 16, LiveEvent), whose
+        members are what the holiday's prerequisites ask for (type 117, "in public event 822");
       * `:script` (default) - only scripts, GM commands and the portal start it.
+    * `worlds` - the worlds the event runs in when its client row names none (`worldId` 0: a holiday's
+      event); an event whose row names a world runs in that one.
     * `anchor` - `{x, y, z}`; default the event's WorldLocation2, else its
       first objective's.
     * `radius` - the event area: players inside are members (default the
@@ -55,6 +60,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
       An objective the client flags initial that is listed here does not open with the event either.
+    * `script_counts` - objectives only a script counts (`{:public_event, :advance, ...}`): what a member does with
+      the units of their target group adds nothing by itself. For a unit whose use only opens a choice, and the
+      choice is what counts (Guardians of the Grove's Seeds of Hope, 2582: a seed is planted when its form is chosen).
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
@@ -150,6 +158,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
       empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
+    * `takes_part` - `"by_deed"`: being in the event's area makes a player a member (they see its tracker), but not
+      one who takes part. Only who began it, or fought or used what an objective asks for, counts as present for
+      `idle_reset_ms`, and only a deed is paid at the end (`PublicEvent.took_part?/2`).
   """
 
   require Logger
@@ -185,7 +196,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   @spec get(non_neg_integer()) :: map()
   def get(id), do: Map.get(all(), id, %{id: id})
 
-  @doc "Definitions of a world's events (by the client table's worldId)."
+  @doc "Definitions of a world's events (by the client table's worldId, else the definition's `worlds`)."
   @spec for_world(non_neg_integer()) :: [map()]
   def for_world(world_id) do
     all()
@@ -193,6 +204,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     |> Enum.filter(fn d ->
       case BezgelorData.PublicEvents.template(d.id) do
         %{world_id: ^world_id} -> true
+        %{world_id: 0} -> world_id in Map.get(d, :worlds, [])
         _ -> false
       end
     end)
@@ -234,6 +246,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       id: e["id"],
       name: e["name"],
       label: e["basis"],
+      worlds: e["worlds"] || [],
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
@@ -269,6 +282,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],
       script_activates: e["script_activates"] || [],
+      script_counts: e["script_counts"] || [],
       scope: Map.get(%{"instance" => :instance, "zone" => :zone}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
@@ -290,6 +304,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
+      takes_part: Map.get(%{"by_deed" => :by_deed}, e["takes_part"]),
       advance_with:
         int_map(e["advance_with"], fn counts ->
           Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end)
@@ -334,7 +349,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     %{
       kind:
         Map.get(
-          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
+          %{
+            "proximity" => :proximity,
+            "timer" => :timer,
+            "zone" => :zone,
+            "live_event" => :live_event
+          },
           s["kind"],
           :script
         ),

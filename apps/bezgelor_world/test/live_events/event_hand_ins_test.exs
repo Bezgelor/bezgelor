@@ -2,7 +2,8 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   @moduledoc """
   A quest of a live event finished in time is handed in after the event's end
   (`BezgelorWorld.Zone.LiveEventHooks`, docs/design/live-events.md, "After the end"): the units that take in a
-  quest stay, for the player who has such a quest finished and for nobody else.
+  quest stay, for the player who has such a quest finished and for nobody else. (Doc, of the Hoverboard zPrix:
+  `zprix_test.exs`.)
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -62,6 +63,10 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   }
   @faction %{@thayd => @exile, @illium => @dominion}
 
+  # Doc Zemmet takes in the Hoverboard zPrix's three quests at his five places in Thayd's world.
+  @zemmet 71_683
+  @zemmets %{@thayd => List.duplicate(@zemmet, 5), @illium => []}
+
   # Characters that give and take in two quests, one for each faction.
   @twins %{
     67_507 => [10_459, 10_460],
@@ -101,7 +106,9 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
     test "with every event off: the ones that take in a quest, each at its own place" do
       for {world, quests} <- @receivers do
         state = synced(world)
-        assert Enum.sort(creatures(state)) == quests |> Map.values() |> Enum.sort()
+
+        assert Enum.sort(creatures(state)) ==
+                 Enum.sort(Map.values(quests) ++ @zemmets[world])
 
         # All of them are kept for the quests they take in, and the quests are these.
         assert MapSet.new(Map.keys(state.event_hand_ins)) ==
@@ -139,7 +146,7 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
 
         for {_guid, %{spawn_def: spawn_def}} <- state.zone_creatures.creatures do
           expected =
-            if spawn_def.creature_id in receivers(world),
+            if spawn_def.creature_id in [@zemmet | receivers(world)],
               do: 30_000,
               else: own[spawn_def.live_event].respawn_time_ms
 
@@ -154,8 +161,8 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
       end
     end
 
-    test "with Winterfest on: its units as they are placed, and none is kept from anyone" do
-      LiveEvents.override("winterfest", :on)
+    test "with every event on: their units as they are placed, and none is kept from anyone" do
+      every_event(:on)
 
       for world <- [@illium, @thayd] do
         state = synced(world)
@@ -168,17 +175,17 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
     end
 
     test "the same units stand through the end and the return, one of each" do
-      LiveEvents.override("winterfest", :on)
+      every_event(:on)
       on = synced(@thayd)
       all = Map.keys(on.zone_creatures.creatures)
 
-      LiveEvents.override("winterfest", :off)
+      every_event(:off)
       {off, []} = LiveEventHooks.sync(on)
       kept = Map.keys(off.zone_creatures.creatures)
-      assert length(kept) == map_size(@receivers[@thayd])
+      assert length(kept) == map_size(@receivers[@thayd]) + length(@zemmets[@thayd])
       assert kept -- all == []
 
-      LiveEvents.override("winterfest", :on)
+      every_event(:on)
       {again, added} = LiveEventHooks.sync(off)
       assert Enum.sort(creatures(again)) == Enum.sort(creatures(on))
       assert length(added) == length(all) - length(kept)
@@ -533,6 +540,9 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
 
     true
   end
+
+  defp every_event(mode),
+    do: for(%{id: id} <- LiveEvents.definitions(), do: LiveEvents.override(id, mode))
 
   # -- a world without its zone ------------------------------------------------------------------
 

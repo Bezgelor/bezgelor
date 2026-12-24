@@ -84,8 +84,8 @@ defmodule BezgelorWorld.Challenge do
   @flags_current_count 0x140
 
   # The XpMultiplier that is one of a Combat challenge's count where no recording shows it
-  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the fifteen
-  # measured ones, 0.525.
+  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the
+  # eighteen measured ones, 0.5225.
   @weight_per_count 0.52
   @kill_scales_file "designed_challenge_kill_scales.json"
 

@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog, Relations, UnservedDailies}
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.SanctuaryTest.Spawner
   alias BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden, as: Dungeon
@@ -38,6 +39,8 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   @selene 28_735
   @selene_vet 28_736
   @sturdy 100_000_000
+  # The character who holds a quest about the dungeon.
+  @holder 7_704
 
   defp doc, do: Instances.for_world(1271)
   defp script_of(e), do: get_in(e, ["script", "encounter"])
@@ -945,8 +948,174 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
     end
   end
 
+  # "[Dungeon] Scour the Sanctuary" (9742 Exile, 9743 Dominion) and the daily "Dungeon: Prime Sanctuary of the
+  # Swordmaiden" (9849, 9850): "Help Spiritmother Selene's Echo cleanse the Sanctuary", then "Defeat Spiritmother
+  # Selene the Corrupted". The first step names no unit, group or place, so nothing did it (GitHub #1663).
+  describe "the quests about the Sanctuary" do
+    setup do
+      MemoryStore.reset(@holder)
+      on_exit(fn -> MemoryStore.reset(@holder) end)
+      :ok
+    end
+
+    for {quest, faction, difficulty, name} <- [
+          {9742, 167, 0, "Scour the Sanctuary (Exile)"},
+          {9743, 166, 0, "Scour the Sanctuary (Dominion)"},
+          {9849, 167, 1, "Prime Sanctuary (Exile)"},
+          {9850, 166, 1, "Prime Sanctuary (Dominion)"}
+        ] do
+      test "#{name}: the Spiritual Revival does the Echo's step, Selene's defeat the last one" do
+        hold(unquote(quest))
+        zone = dungeon_zone(unquote(difficulty))
+        player = join_holder(zone, unquote(faction))
+
+        begin_revival(zone)
+        for n <- 1..3, do: clear_wave(zone, player, n)
+        assert steps(unquote(quest)) == [0, 0], "nothing is done before the ritual's end"
+
+        clear_wave(zone, player, 4)
+
+        assert eventually(fn -> steps(unquote(quest)) == [1, 0] end, 5_000),
+               "the ritual's end: #{inspect(steps(unquote(quest)))}"
+
+        defeat_selene(zone, player, if(unquote(difficulty) == 1, do: @selene_vet, else: @selene))
+
+        assert eventually(
+                 fn -> match?(%{objectives: [1, 1], state: 2}, held(unquote(quest))) end,
+                 5_000
+               ),
+               "Selene down: #{inspect(held(unquote(quest)))}"
+
+        assert script_errors(zone) == []
+      end
+    end
+
+    # A replacement, a player whose connection dropped as the ritual ended, one who takes the call after it: the
+    # ritual is not done twice in a run, and Selene's step waits for the Echo's.
+    test "who comes in after the ritual gets the Echo's step, and Selene still has to be defeated" do
+      zone = dungeon_zone()
+      group = join(zone, position: {4241.0, -793.9, -3330.0}, character: [level: 50])
+      begin_revival(zone)
+      for n <- 1..4, do: clear_wave(zone, group, n)
+      hold(9742)
+
+      late = join_holder(zone)
+
+      assert eventually(fn -> steps(9742) == [1, 0] end, 5_000),
+             "on entry: #{inspect(steps(9742))}"
+
+      defeat_selene(zone, late)
+
+      assert eventually(fn -> match?(%{objectives: [1, 1], state: 2}, held(9742)) end, 5_000),
+             "Selene down: #{inspect(held(9742))}"
+
+      assert script_errors(zone) == []
+    end
+
+    test "who comes in before the ritual ends does not get the step on entry" do
+      zone = dungeon_zone()
+      group = join(zone, position: {4241.0, -793.9, -3330.0}, character: [level: 50])
+      begin_revival(zone)
+      for n <- 1..3, do: clear_wave(zone, group, n)
+      hold(9742)
+
+      join_holder(zone)
+      clear_wave(zone, group, 4, fn -> assert steps(9742) == [0, 0] end)
+      assert eventually(fn -> steps(9742) == [1, 0] end, 5_000)
+    end
+
+    test "who takes the quest after the ritual gets the Echo's step with it" do
+      zone = dungeon_zone()
+      holder = join_holder(zone)
+      begin_revival(zone)
+      for n <- 1..4, do: clear_wave(zone, holder, n)
+      assert held(9742) == nil
+
+      Instance.quest_accept(zone, holder, 9742)
+
+      assert eventually(fn -> steps(9742) == [1, 0] end, 5_000),
+             "on accept: #{inspect(held(9742))}"
+
+      assert %{state: 1} = held(9742)
+      assert script_errors(zone) == []
+    end
+
+    test "the two dailies are handed out" do
+      for {quest, faction, race} <- [{9849, 167, 1}, {9850, 166, 1}] do
+        refute UnservedDailies.unserved?(quest)
+
+        ctx = %{
+          visible_creatures: MapSet.new(Relations.givers(quest)),
+          level: 50,
+          race: race,
+          class: 1,
+          faction: faction,
+          meets_prerequisite: fn _ -> true end,
+          item: nil,
+          now: ~U[2026-12-22 12:00:00Z]
+        }
+
+        assert {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, ctx)
+        assert QuestLog.quest_state(log, quest) == QuestLog.state(:accepted)
+      end
+    end
+  end
+
+  defp held(quest), do: get_in(MemoryStore.dump(@holder), [:quests, quest])
+  defp steps(quest), do: held(quest)[:objectives]
+
+  defp hold(quest),
+    do:
+      MemoryStore.save_quest(@holder, %{
+        id: quest,
+        state: 1,
+        flags: 0,
+        objectives: [0, 0],
+        reset: nil
+      })
+
+  defp join_holder(zone, faction \\ 167) do
+    join(zone,
+      id: @holder,
+      position: {4241.0, -793.9, -3330.0},
+      character: [level: 50, faction_id: faction]
+    )
+  end
+
+  defp defeat_selene(zone, player, creature_id \\ @selene) do
+    boss =
+      eventually(
+        fn -> List.first(creatures_of(zone, creature_id, {4241.0, -793.9, -3316.5}, 30.0)) end,
+        5_000
+      )
+
+    assert boss, "Selene arrives"
+    damage(zone, boss.entity.guid, player, 1_000_000_000)
+  end
+
+  defp begin_revival(zone) do
+    Instance.scripts(zone, {:signal_maps, "relics_placed", nil})
+    assert eventually(fn -> public_events(zone)[202] end, 3_000), "the ritual event started"
+    Instance.scripts(zone, {:signal_maps, "echo_spoken", nil})
+  end
+
+  # Wave `n` comes, is killed, and its totem charges (the 50 s are not waited for).
+  defp clear_wave(zone, player, n, before_the_charge \\ fn -> :ok end) do
+    assert eventually(fn -> length(wave_creatures(zone)) >= @wave_sizes[n] end, 5_000),
+           "wave #{n}"
+
+    for c <- wave_creatures(zone), do: damage(zone, c.entity.guid, player, 1_000_000_000)
+    assert eventually(fn -> wave_creatures(zone) == [] end, 5_000), "wave #{n} is down"
+    before_the_charge.()
+    trigger(zone, "SanctuaryOfTheSwordmaiden", :on_timer, [{:charge, n}, nil])
+  end
+
   defp wave_creatures(zone) do
-    ids = [72_983, 72_987, 72_992, 72_984, 72_990, 72_985, 72_988, 72_989]
+    ids =
+      for {_, kinds} <- Dungeon.waves(),
+          {normal, veteran, _} <- kinds,
+          id <- [normal, veteran],
+          do: id
 
     zone
     |> Instance.creatures_in_range({4252.0, -786.0, -3465.0}, 100.0, true)

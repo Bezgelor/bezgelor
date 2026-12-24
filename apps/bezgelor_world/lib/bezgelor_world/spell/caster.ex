@@ -368,7 +368,8 @@ defmodule BezgelorWorld.Spell.Caster do
             charges: %{},
             finishing: %{},
             activated: [],
-            cooldown_links: %{}
+            cooldown_links: %{},
+            pressed_at: nil
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -381,7 +382,9 @@ defmodule BezgelorWorld.Spell.Caster do
           charges: %{non_neg_integer() => map()},
           finishing: %{pos_integer() => finishing()},
           activated: [{pos_integer(), non_neg_integer()}],
-          cooldown_links: %{non_neg_integer() => non_neg_integer()}
+          cooldown_links: %{non_neg_integer() => non_neg_integer()},
+          # when the last cast began that the player started (not a proc's, a proxy's or a script's)
+          pressed_at: integer() | nil
         }
 
   @typedoc """
@@ -4115,6 +4118,7 @@ defmodule BezgelorWorld.Spell.Caster do
     caster = %{
       caster
       | global_cooldowns: global_cooldowns,
+        pressed_at: if(user_initiated?(request), do: now, else: caster.pressed_at),
         pending: Map.put(caster.pending, cast_id, cast)
     }
 

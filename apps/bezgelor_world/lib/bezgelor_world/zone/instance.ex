@@ -826,6 +826,15 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, _ -> false
   end
 
+  @doc "Where the units of creature `creature_id` are now (`Zone.Creatures.units_of/2`); [] when the zone is gone."
+  @spec units_of({non_neg_integer(), instance_id()}, non_neg_integer()) ::
+          [{{float(), float(), float()}, float()}]
+  def units_of({zone_id, instance_id}, creature_id) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:units_of, creature_id}, @call_timeout)
+  catch
+    :exit, _ -> []
+  end
+
   # Quests (NexusForever QuestManager, see BezgelorWorld.Zone.PlayerQuests).
   # Non-blocking; results go to the player as quest packets.
 
@@ -1818,8 +1827,6 @@ defmodule BezgelorWorld.Zone.Instance do
     # with visibility prerequisite 18 or 19.
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
-    state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
-
     state = %{
       state
       | portal_pads: PortalPads.index(zone_creatures),
@@ -1835,6 +1842,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The units of the live events that are on (Zone.LiveEventHooks).
     {state, _added} = LiveEventHooks.sync(state)
+    # (after them: an event's units can be pads, the hoverboard tracks')
+    state = SpeedPads.install(state, SpeedPads.index(state.zone_creatures))
     state = ActivityHooks.zone_loaded(state)
     # A residence's instance loads its residence (BezgelorWorld.Zone.HousingHooks).
     state = BezgelorWorld.Zone.HousingHooks.zone_loaded(state)
@@ -1862,6 +1871,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_cast(:live_events_changed, state) do
+    before = state.zone_creatures.creatures
     # A home's caroling microphone.
     {state, microphone} = HousingMicrophone.sync(state)
     Enum.each(microphone, &introduce_creature(state, &1))
@@ -1869,6 +1879,12 @@ defmodule BezgelorWorld.Zone.Instance do
     # The units it leaves for a hand-in go from the view of everyone else, before any is sent.
     state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
     Enum.each(added, &introduce_creature(state, &1))
+
+    removed =
+      for {guid, _} <- before, not Map.has_key?(state.zone_creatures.creatures, guid), do: guid
+
+    state = SpeedPads.install(state, SpeedPads.index(state.zone_creatures))
+    state = ScriptHooks.units_changed(state, added, removed, &script_effect/2)
     state = LiveEventPlugs.sync(state)
 
     # Everyone here: the calls that come and go with an event, the givers of its quests that stand all
@@ -2032,6 +2048,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
+    state = hold_wander(state, Map.get(request, :target_id), now)
     # A cast can move its caster (a leap): no fall costs anything for a while.
     state = BezgelorWorld.Zone.FallDamage.exempt(state, guid, now)
 
@@ -2230,6 +2247,7 @@ defmodule BezgelorWorld.Zone.Instance do
         with %{} = creature <- Map.get(state.zone_creatures.creatures, target),
              do: BezgelorWorld.Zone.CreatureCombat.show_threat_list(creature, info.connection)
 
+        state = hold_wander(state, target, now())
         {:noreply, put_in(state.player_info[guid], %{info | target: target})}
     end
   end
@@ -2886,6 +2904,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:use_unit, guid, unit_id, :plain, _client_cast_id}, state) do
+    state = hold_wander(state, unit_id, now())
     log_reach(state, guid, unit_id, :activate)
     log_press(state, guid, unit_id, :plain)
 
@@ -2919,6 +2938,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # cancelled by a re-press credits nothing. A ClientSideInteraction spell additionally waits
   # for the client's answer (ServerSpellStart opens its window, Zone.ClientSideInteractions).
   def handle_cast({:use_unit, guid, unit_id, :cast, client_cast_id}, state) do
+    state = hold_wander(state, unit_id, now())
     log_reach(state, guid, unit_id, :activate)
     log_press(state, guid, unit_id, :cast)
 
@@ -3754,6 +3774,9 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:creature_near?, creature_id, position, range}, _from, state),
     do: {:reply, creature_near_fun(state).(creature_id, position, range), state}
 
+  def handle_call({:units_of, creature_id}, _from, state),
+    do: {:reply, Creatures.units_of(state.zone_creatures, creature_id), state}
+
   def handle_call({:quest_command, guid, request}, _from, state) do
     with {:ok, snap} <- CommandHooks.snapshot(state, guid, quest_ctx: &quest_ctx/3),
          %{} = info <- state.player_info[guid] do
@@ -4367,7 +4390,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
-    state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+    players = fn -> state |> player_positions() |> Map.values() end
+    state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid, players)}
 
     # Its next life starts with no caster: the last life's cooldowns, charges and casts go with it, and the
     # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
@@ -6603,6 +6627,14 @@ defmodule BezgelorWorld.Zone.Instance do
      Enum.reduce(caught, state, fn {player, until}, state ->
        update_player_info(state, player, &Map.put(&1, :blast_respite_until, until))
      end)}
+  end
+
+  # An idle creature on a walk stops when a player turns to it (`Creatures.hold_wander/3`).
+  defp hold_wander(state, unit_id, now) do
+    case Creatures.hold_wander(state.zone_creatures, unit_id, now) do
+      same when same === state.zone_creatures -> state
+      zone_creatures -> %{state | zone_creatures: zone_creatures}
+    end
   end
 
   # The zone's players as creature combat sees them.

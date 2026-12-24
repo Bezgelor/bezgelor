@@ -196,6 +196,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     put(state, Scripts.enable_all(scripts(state)))
   end
 
+  @doc """
+  A live event went on or off while the zone runs (`BezgelorWorld.Zone.LiveEventHooks.sync/1`): the scripts
+  of the units it put up (`added`) load, and those of the units it took down (`removed`) unload.
+  """
+  @spec units_changed(map(), [non_neg_integer()], [non_neg_integer()], function()) :: map()
+  def units_changed(state, added, removed, effect) do
+    state =
+      for guid <- removed, key <- Scripts.creature_keys(scripts(state), guid), reduce: state do
+        state -> unload(state, key, effect)
+      end
+
+    creature_ids = Scripts.bound_ids(scripts(state), :creature)
+
+    for guid <- added,
+        %{entity: %{creature_id: id}} <- [state.zone_creatures.creatures[guid]],
+        MapSet.member?(creature_ids, id),
+        reduce: state do
+      state -> attach_creature(state, guid, id, effect)
+    end
+  end
+
   # -- players -----------------------------------------------------------------------
 
   @doc "A player entered the zone (`login?`: not a teleport): map on_add_to_map, player on_login."
@@ -880,6 +901,23 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         end
       end
     )
+  end
+
+  @doc """
+  Does player `guid` hand something in with this use (`:activate` or `:interact`) of the depot `creature_id`, for the
+  running public event `event_id`? Its script says so where it knows who carries what (`hands_in?/4`: guid, creature id,
+  kind, ctx). For an event whose script has no such function each use counts.
+  """
+  def hands_in?(state, event_id, guid, kind, creature_id) do
+    s = scripts(state)
+
+    s
+    |> Scripts.keys(:public_event)
+    |> Enum.filter(fn {_, id, module} ->
+      id == event_id and Code.ensure_loaded?(module) and
+        function_exported?(module, :hands_in?, 4)
+    end)
+    |> Enum.all?(&Scripts.ask(s, &1, :hands_in?, [guid, creature_id, kind], state, false))
   end
 
   @doc """
@@ -2140,6 +2178,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &effect.(&2, {:give_item, &1, item_id, count})
       )
 
+  defp apply_action(state, key, {:take_item, player, item_id, count}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(&2, {:reward, &1, [{:take_item, item_id, count}]})
+      )
+
   # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
   # tells the client the new balance; the Wishing Well's riches: `BezgelorWorld.Scripts.Housing.WishingWell`).
   defp apply_action(state, key, {:give_credits, player, amount}, effect)
@@ -2879,6 +2925,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               :experience,
               :yields_at,
               :training_dummy,
+              :keeps_wounds,
               :credit
             ])
           )

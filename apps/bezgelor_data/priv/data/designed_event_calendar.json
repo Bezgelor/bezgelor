@@ -9,6 +9,15 @@
    "utc_offset_hours": -8,
    "provenance": "guess",
    "basis": "A chosen date. The 2015 announcement ran Winterfest from 16 December to 1 January and ended it at 11:59pm PST (https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1); the 2016 one began on 18 December. Repeating it every year, and starting at midnight Pacific, is ours."
+  },
+  {
+   "event": "hoverboard_zprix",
+   "yearly": true,
+   "start": "10-21",
+   "end": "10-25",
+   "utc_offset_hours": -7,
+   "provenance": "guess",
+   "basis": "A chosen date. Retail's first run began on 21 October 2015, Back to the Future Day, and lasted five days (https://www.mmobomb.com/news/wildstar-celebrates-back-future-day-hoverboard-races, https://mmohuts.com/news/wildstar-hosts-the-hoverboard-zprix-invitational); the 2016 one ran from 7 to 11 October (https://mein-mmo.de/en/wildstar-hoverboard-rennen,119566). Repeating the first one every year, and starting at midnight Pacific (daylight time in October), is ours."
   }
  ]
 }

@@ -2486,6 +2486,16 @@
     "reason": "quests whose accept is refused because they cannot be finished here; no objective rule"
    },
    {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/unserved_dailies.ex",
+    "match": "@stories",
+    "reason": "story quests whose accept is refused because they cannot be finished here; no objective rule"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/uncounted_steps.ex",
+    "match": "@placed_worlds",
+    "reason": "World ids (Arcterra 3335), not objective ids: the worlds that hold only what we placed, where a quest whose units do not stand is not handed out"
+   },
+   {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "@quest_player_factions",
     "reason": "Quest2 questPlayerFactionEnum to the player factions Faction2 166 (Dominion) and 167 (Exile): client constants, not content ids"

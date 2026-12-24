@@ -129,6 +129,58 @@
       }
     },
     {
+      "creature_id": 71985,
+      "spell4_id": 83136,
+      "kind": "holoring",
+      "provenance": "derived",
+      "basis": "Creature2 71985 'HA15 - Holoring - AOE 128 - Horizonal (Walk Through) - Hoverboard Race - MLB13' and Spell4 83136 'HA15 - Holoring Speed Boost Tier Proxy - Via Holorings - MLB13': the same tag in their internal names, the zTracks of the Hoverboard zPrix. The spell casts the tiers 82414 x1.25, 83132 x1.56, 83133 x1.95, 83134 x2.44 and 83135 x3.06 (MountSpeedMultiplier 191, 8800 ms each), each gated on the tier before it (prerequisites 39067 to 39071 on Spell4 group 671).",
+      "trigger": {
+        "radius": 12.8,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The hole of the ring the player sees: display group 33311 is the puzzle ring of holoring 73416 at scale 5.0, and modelScale 2.0 doubles it, so the hole is 1.271 x 5 x 2 = 12.7 m in radius (the horizontal model's own bounds were not read; its upright sister's were). A sphere, not the ring's plane."
+      }
+    },
+    {
+      "creature_id": 71986,
+      "spell4_id": 83136,
+      "kind": "holoring",
+      "provenance": "derived",
+      "basis": "Creature2 71986 'HA15 - Holoring - AOE 128 - Vertical (Jump/Fall Through) - Hoverboard Race - MLB13' and Spell4 83136 'HA15 - Holoring Speed Boost Tier Proxy - Via Holorings - MLB13': the same tag in their internal names, the zTracks of the Hoverboard zPrix. The spell casts the tiers 82414 x1.25, 83132 x1.56, 83133 x1.95, 83134 x2.44 and 83135 x3.06 (MountSpeedMultiplier 191, 8800 ms each), each gated on the tier before it (prerequisites 39067 to 39071 on Spell4 group 671).",
+      "trigger": {
+        "radius": 12.8,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The hole of the ring the player sees: display group 33310 is the puzzle ring of holoring 73416 at scale 5.0, and modelScale 2.0 doubles it, so the hole is 1.271 x 5 x 2 = 12.7 m in radius. A sphere, not the ring's plane."
+      }
+    },
+    {
+      "creature_id": 71689,
+      "spell4_id": 83136,
+      "kind": "holoring",
+      "provenance": "derived",
+      "basis": "Creature2 71689 'HA15 - Holoring - AOE 512 - Horizonal (Walk Through) - Hoverboard Race - MLB13' and Spell4 83136 'HA15 - Holoring Speed Boost Tier Proxy - Via Holorings - MLB13': the same tag in their internal names, the zTracks of the Hoverboard zPrix. The spell casts the tiers 82414 x1.25, 83132 x1.56, 83133 x1.95, 83134 x2.44 and 83135 x3.06 (MountSpeedMultiplier 191, 8800 ms each), each gated on the tier before it (prerequisites 39067 to 39071 on Spell4 group 671).",
+      "trigger": {
+        "radius": 12.8,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The hole of the ring the player sees: display group 33311 is the puzzle ring of holoring 73416 at scale 5.0, and modelScale 2.0 doubles it, so the hole is 1.271 x 5 x 2 = 12.7 m in radius (the horizontal model's own bounds were not read; its upright sister's were). A sphere, not the ring's plane."
+      }
+    },
+    {
+      "creature_id": 71690,
+      "spell4_id": 83136,
+      "kind": "holoring",
+      "provenance": "derived",
+      "basis": "Creature2 71690 'HA15 - Holoring - AOE 512 - Vertical (Jump/Fall Through) - Hoverboard Race - MLB13' and Spell4 83136 'HA15 - Holoring Speed Boost Tier Proxy - Via Holorings - MLB13': the same tag in their internal names, the zTracks of the Hoverboard zPrix. The spell casts the tiers 82414 x1.25, 83132 x1.56, 83133 x1.95, 83134 x2.44 and 83135 x3.06 (MountSpeedMultiplier 191, 8800 ms each), each gated on the tier before it (prerequisites 39067 to 39071 on Spell4 group 671).",
+      "trigger": {
+        "radius": 12.8,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The hole of the ring the player sees: display group 33310 is the puzzle ring of holoring 73416 at scale 5.0, and modelScale 2.0 doubles it, so the hole is 1.271 x 5 x 2 = 12.7 m in radius. A sphere, not the ring's plane."
+      }
+    },
+    {
       "creature_id": 13120,
       "spell4_id": 29931,
       "kind": "jump_boost",
