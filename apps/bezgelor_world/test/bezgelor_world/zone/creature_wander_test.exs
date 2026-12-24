@@ -76,12 +76,10 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     if x - floor(x / 100.0) * 100.0 >= 50.0, do: {x - metres, y, z}, else: {x + metres, y, z}
   end
 
-  defp east({x, y, z}, metres), do: {x + metres, y, z}
-
-  # The home with the most wanderers in sight.
-  defp busiest(cs) do
+  # The home with the most wanderers within `sight`.
+  defp busiest(cs, sight \\ @sight) do
     homes = Enum.map(wanderers(cs), & &1.spawn_position)
-    Enum.max_by(homes, fn home -> Enum.count(homes, &(flat(&1, home) <= @sight)) end)
+    Enum.max_by(homes, fn home -> Enum.count(homes, &(flat(&1, home) <= sight)) end)
   end
 
   # `seconds` of ticks from `now`; `fun` sees the creatures after every tick: `fun.(cs, now, acc)`. `tick`: the zone's,
@@ -228,29 +226,32 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
        %{
          wilds: cs
        } do
-    assert CreatureWander.walk_range() == @walk_range
     %{entity: %{guid: guid}, spawn_position: home} = due_walker(cs)
     now = 1_000_000
     assert Enum.count(wanderers(cs), &(flat(&1.spawn_position, home) <= 200.0)) > 20
+    due = due_at(cs, guid, now)
 
     # Its only player 120 m off: 30 s of ticks and it never sets out (it goes on waiting).
     far = %{@player => player(off(home, 120.0))}
 
-    {_cs, _now, walked} =
-      run(due_at(cs, guid, now), far, now, 30, 0, &count_walks(&1, guid, &2, &3))
+    {after_far, _now, walked} = run(due, far, now, 30, 0, &count_walks(&1, guid, &2, &3))
 
     assert walked == 0
 
     assert {:idle, true} =
-             {cs.creatures[guid].ai.state, cs.creatures[guid].entity.position == home}
+             {after_far.creatures[guid].ai.state,
+              after_far.creatures[guid].entity.position == home}
 
-    # The same walker with a player 90 m off takes its walks.
+    # The same walker with a player 90 m off, from the same starting place, takes its walks.
     near = %{@player => player(off(home, 90.0))}
 
-    {_cs, _now, walked} =
-      run(due_at(cs, guid, now), near, now, 120, 0, &count_walks(&1, guid, &2, &3))
+    {after_near, _now, walked} = run(due, near, now, 120, 0, &count_walks(&1, guid, &2, &3))
 
     assert walked > 0
+    assert after_near.creatures[guid].ai.state in [:idle, :wandering]
+
+    # The accessor after the ticks: a change to the range shows in what a walker does before it shows here.
+    assert CreatureWander.walk_range() == @walk_range
   end
 
   # How many walks of `guid` began by `now`, on top of `count`.
@@ -291,12 +292,13 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     {cs, now} = until(cs, far, now, guid, 30, &(&1.ai.state == :idle))
     assert flat(cs.creatures[guid].entity.position, leg_end) < 0.5
 
-    {_cs, _now, _} =
+    {final, _now, _} =
       run(cs, far, now, 60, nil, fn cs, _now, _ ->
         refute cs.creatures[guid].ai.state == :wandering, "it set out with no player within 100 m"
       end)
 
-    assert flat(cs.creatures[guid].entity.position, leg_end) < 0.5
+    assert final.creatures[guid].ai.state == :idle
+    assert flat(final.creatures[guid].entity.position, leg_end) < 0.5
   end
 
   test "a soldier, a quest giver and everything else without walks stand where they were captured",
@@ -573,7 +575,10 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
 
   test "in Alizar's busiest place a player gets at most 6 walks a second within 100 m, and neighbours never start together" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@alizar))
-    home = busiest(cs)
+
+    # Only a walker with a player within 100 m starts, so the busiest place for walks is the home with the most
+    # walkers within 100 m; the sight radius stays 200 m everywhere else.
+    home = busiest(cs, @walk_range)
     walk_range = @walk_range
     near = Enum.count(wanderers(cs), &(flat(&1.spawn_position, home) <= walk_range))
     guids = MapSet.new(wanderers(cs), & &1.entity.guid)
@@ -605,7 +610,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
         "#{Float.round(rate, 2)} walks a second"
     )
 
-    assert rate > 0.2
+    assert rate > 0.5
     assert rate <= 6.0
   end
 
