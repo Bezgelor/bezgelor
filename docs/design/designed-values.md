@@ -3073,16 +3073,20 @@ Within each area the most gameplay-relevant entries come first.
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
     another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
     stops that are at home.
-  - *Limits (ours).* Only with a player within the activity range (200 units). At most 6 walks start in a second in sight of
-    one player (a walk is one ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting
-    goes first.
+  - *Limits (ours).* Only with a player within the activity range (200 units), and a walk starts only while a player is
+    within **100 m** of the creature (ours). A walk of a few metres 150 m away is hardly seen, and each one costs a path and
+    a packet to everyone who has the creature in view: with 40 players spread over a continent the walks made the zone's
+    tick 21 % slower at the median and 36 % at the 95th percentile, and a start near a player leaves about a quarter of the
+    walkers. The packet of a walk still goes to all who have the creature in view, and a walk under way finishes its leg
+    wherever the players go. At most 6 walks start in a second within 100 m of one player (a walk is one
+    ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting goes first.
   - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
     for 10 s (ours) when a player targets it, uses it or casts at it. Spawn and respawn points do not change; one that comes
     back to life faces as captured.
   - *Without the file.* A missing or broken `idle_wander.json` is an error in the log when the server starts, and every
     creature stands. The file is read at the start only: a changed one counts after a restart.
-  Where: `zone/creature_wander.ex`. Status: derived (which and where), designed (the pace and the limits); not tried in a
-  client.
+  Where: `zone/creature_wander.ex`. Status: derived (which and where), designed (the pace, the 100 m and the limits); not
+  tried in a client.
 - **Auto-spline guess:** a spawn with `auto_spline: true` takes the nearest
   spline within 15 units. Where: `zone/creatures.ex` `find_auto_spline`.
   Status: designed, opt-in.

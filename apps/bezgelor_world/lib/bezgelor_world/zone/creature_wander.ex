@@ -11,8 +11,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   The pace is ours (docs/design/designed-values.md): it stands 8 to 25 s, walks one leg at its model's walk speed
   and stands again. How often a walk leads home is drawn so that it stands there for the share of its stops that
-  the archive shows its kind at home. At most 6 walks start in a second within sight of any one player, and no
-  two within 30 m of each other in one tick; one that has to wait goes the next second, the longest waiting first.
+  the archive shows its kind at home. A walk starts only while a player is within 100 m of the creature: a walk of a
+  few metres 150 m off is hardly seen, and each one costs a path and a packet to everyone who has the creature in
+  view. At most 6 walks start in a second within 100 m of any one player, and no two within 30 m of each other in
+  one tick; one that has to wait goes the next second, the longest waiting first.
 
   It walks only while it is idle and nobody has a use for it: not in a fight or evading, under crowd control,
   scripted, busy, casting, sparring, dead, playing an emote or tapped. One that was moved off its walks (a
@@ -28,8 +30,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @pause_max 25_000
   # How long it stands after a player turned to it.
   @hold_ms 10_000
-  # The most walks that start in one idle tick (a second) in sight of one player.
+  # The most walks that start in one idle tick (a second) within 100 m of one player.
   @starts_in_sight 6
+  # How near a player a creature must be for a walk of it to start (a walk still goes to everyone who sees it).
+  @walk_range 100.0
   # No two walks start in one tick nearer to each other than this.
   @apart 30.0
   # The least chance that a walk from another place leads home: every creature comes back.
@@ -43,8 +47,17 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @type cell :: {integer(), integer()}
   @type index :: %{cell() => %{non_neg_integer() => integer() | nil}}
 
-  @doc "The most walks that start in a second in sight of one player."
+  @doc """
+  The most walks that start in a second within `walk_range/0` of one player (the limit was counted in sight before
+  the walks became near ones, and its name is kept).
+  """
   def starts_in_sight, do: @starts_in_sight
+
+  @doc """
+  How near a player a creature must be for a walk of it to start, in metres. A walk that has begun finishes its leg
+  wherever the players go; the packets of a walk still go to all who have the creature in view.
+  """
+  def walk_range, do: @walk_range
 
   @doc "How long a creature stands between two walks, `{least, most}` in ms."
   def pause_ms, do: {@pause_min, @pause_max}
@@ -106,14 +119,14 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   @doc """
   The creatures whose time has come, `{time, guid}`, the longest waiting first: of those whose home is within
-  sight of a player (by cell).
+  `range` of a player (by cell). `range` is `walk_range/0` at the most (`Zone.Creatures.wander/3`).
   """
   @spec due(index(), [{number(), number(), number()}], number(), integer()) ::
           [{integer() | nil, non_neg_integer()}]
-  def due(index, _players, _sight, _now) when map_size(index) == 0, do: []
+  def due(index, _players, _range, _now) when map_size(index) == 0, do: []
 
-  def due(index, players, sight, now) do
-    reach = sight + @widest
+  def due(index, players, range, now) do
+    reach = range + @widest
 
     cells =
       for {x, _y, z} <- players,
@@ -143,7 +156,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
         %{wander: walks, wander_at: at} = c,
         may?,
         players,
-        sight,
+        walk_range,
         starts,
         now,
         rand \\ &:rand.uniform/0
@@ -159,12 +172,12 @@ defmodule BezgelorWorld.Zone.CreatureWander do
         :stay
 
       true ->
-        case Enum.filter(players, &within?(&1, position, sight)) do
+        case Enum.filter(players, &within?(&1, position, walk_range)) do
           [] ->
             {:wait, pause(c, now, rand)}
 
-          seers ->
-            if room?(seers, position, sight, starts),
+          nearby ->
+            if room?(nearby, position, walk_range, starts),
               do: walk(c, walks, starts, now, rand),
               else: :stay
         end
@@ -194,10 +207,12 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     end
   end
 
-  defp room?(seers, position, sight, starts) do
+  # A walk starts only with no walk of this tick within 30 m of it, and no player of those within the walk range
+  # already at 6 walks of this tick.
+  defp room?(nearby, position, walk_range, starts) do
     not Enum.any?(starts, &within?(&1, position, @apart)) and
-      Enum.all?(seers, fn seer ->
-        Enum.count(starts, &within?(&1, seer, sight)) < @starts_in_sight
+      Enum.all?(nearby, fn player ->
+        Enum.count(starts, &within?(&1, player, walk_range)) < @starts_in_sight
       end)
   end
 

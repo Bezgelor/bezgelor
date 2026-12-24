@@ -2394,19 +2394,21 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # The idle creatures round the players that walk about (Zone.CreatureWander), once a second. The tick does not
   # find them by looking at creatures: their index holds the time of each one's next walk, and only those whose time
-  # has come are fetched. With no player nothing is read.
+  # has come are fetched. With no player nothing is read. A walk starts only with a player within 100 m
+  # (`CreatureWander.walk_range/0`), which is narrower than the activity range a zone keeps creatures awake in.
   defp wander(%{wanderers: index} = cs, %{idle?: true, players?: true} = ctx, now)
        when map_size(index) > 0 do
     players = for {_guid, %{position: position}} <- ctx.players, do: position
+    range = min(ctx.range, CreatureWander.walk_range())
 
     {cs, _starts} =
       index
-      |> CreatureWander.due(players, ctx.range, now)
+      |> CreatureWander.due(players, range, now)
       |> Enum.reduce({cs, []}, fn {_at, guid}, {cs, starts} ->
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
 
-        case CreatureWander.step(c, may_emote?(c, now), players, ctx.range, starts, now) do
+        case CreatureWander.step(c, may_emote?(c, now), players, range, starts, now) do
           {:walk, path, c, starts} ->
             broadcast_entity_commands(
               guid,
