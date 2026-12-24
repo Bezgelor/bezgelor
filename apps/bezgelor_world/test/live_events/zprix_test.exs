@@ -140,14 +140,23 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    # Doc in Illium, at the quests' own receiver marker.
-    {x, y, z} = at = wl(50_684)
+    # Doc in Illium stands at the capture's own spawn 1274 of World 22, 5.694 m from the quests' receiver marker.
+    {:ok, captured} = BezgelorData.Store.get_creature_spawns(22)
+
+    assert [%{id: 1274, creature_id: @doc_unit, position: [px, py, pz]}] =
+             Enum.filter(
+               captured.creature_spawns,
+               &(&1.id == 1274 and &1.creature_id == @doc_unit)
+             )
+
+    at = {px / 1, py / 1, pz / 1}
+    assert_in_delta distance(at, wl(50_684)), 5.694, 0.01
     assert [%{entity: %{guid: giver}}] = creatures_of(zone, @doc_unit, at, 4.0)
 
     player =
       enter_sturdy(zone, connection(),
         id: id,
-        position: {x + 2.0, y, z},
+        position: {px + 2.0, py, pz},
         character: [level: 12, faction_id: 166, race: 35]
       )
 
@@ -316,4 +325,6 @@ defmodule BezgelorWorld.LiveEvents.ZprixTest do
     |> creatures_of(@doc_unit, wl(marker), 4.0)
     |> Enum.any?(&(not MapSet.member?(hidden, &1.entity.guid)))
   end
+
+  defp distance({x, y, z}, {a, b, c}), do: :math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)
 end
