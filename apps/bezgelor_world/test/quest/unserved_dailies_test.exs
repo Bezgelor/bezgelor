@@ -213,18 +213,19 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
 
       for {quest, _step, _contact, race, faction} <- @threats do
         {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, ctx_for(quest, race, faction))
-        {log, _} = PlayerQuests.creature_killed(held(log), 2)
-        assert [%{objectives: [0], state: 1}] = QuestLog.active(log), "quest #{quest}"
 
-        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
-        assert [%{objectives: [1], state: 1}] = QuestLog.active(log), "quest #{quest}: kill 1"
+        assert [%{objectives: [0], state: 1}] = log |> kill(2) |> QuestLog.active(),
+               "quest #{quest}"
 
-        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
-        assert [%{objectives: [2], state: 1}] = QuestLog.active(log), "quest #{quest}: kill 2"
+        one = kill(log, @rimetusk)
+        assert [%{objectives: [1], state: 1}] = QuestLog.active(one), "quest #{quest}: kill 1"
+
+        two = kill(one, @rimetusk)
+        assert [%{objectives: [2], state: 1}] = QuestLog.active(two), "quest #{quest}: kill 2"
 
         # The third kill achieves it; nothing hands it in behind the player's back.
-        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
-        assert [%{objectives: [3], state: 2}] = QuestLog.active(log), "quest #{quest}: kill 3"
+        three = kill(two, @rimetusk)
+        assert [%{objectives: [3], state: 2}] = QuestLog.active(three), "quest #{quest}: kill 3"
       end
     end
 
@@ -240,11 +241,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
 
         {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, accept_ctx)
 
-        log =
-          Enum.reduce(1..3, log, fn _, log ->
-            {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
-            log
-          end)
+        log = Enum.reduce(1..3, log, fn _, log -> kill(log, @rimetusk) end)
 
         assert QuestLog.quest_state(log, quest) == QuestLog.state(:achieved), "quest #{quest}"
 
@@ -288,7 +285,16 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
 
   defp unseen(ctx), do: %{ctx | visible_creatures: MapSet.new()}
 
-  defp held(log), do: %{character: %{id: nil, level: 50}, quests: log, guid: 1}
+  # A kill of `creature_id` as `Zone.PlayerQuests` does it, as the log it leaves.
+  defp kill(log, creature_id) do
+    {info, _out} =
+      PlayerQuests.creature_killed(
+        %{character: %{id: nil, level: 50}, quests: log, guid: 1},
+        creature_id
+      )
+
+    info.quests
+  end
 
   test "each is a quest of a rotating group, with a step of its own" do
     assert map_size(UnservedDailies.all()) > 0
