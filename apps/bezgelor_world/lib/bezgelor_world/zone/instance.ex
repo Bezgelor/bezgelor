@@ -6641,8 +6641,13 @@ defmodule BezgelorWorld.Zone.Instance do
       if info[:boost] == true do
         {info, []}
       else
-        xp = KillExperience.for_kill(creature.creature_id, creature.level || 1, entity.level || 1)
-        PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
+        level = entity.level || 1
+        {id, creature_level} = {creature.creature_id, creature.level || 1}
+
+        # At the level cap a kill gives the player nothing, and counts for the guild only.
+        if KillExperience.capped?(level),
+          do: PlayerQuests.guild_experience(info, KillExperience.for_guild(id, creature_level, level), @xp_reason_kill_creature),
+          else: PlayerQuests.grant_xp(info, KillExperience.for_kill(id, creature_level, level), @xp_reason_kill_creature)
       end
     end)
   end
