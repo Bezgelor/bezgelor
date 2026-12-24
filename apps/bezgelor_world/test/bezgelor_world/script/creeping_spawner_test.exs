@@ -82,10 +82,13 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
     test "a player who comes near is attacked by its crawler, one who stays away is not",
          ctx do
       %{zone: zone, player: player} = ctx
+      bar = full_bar(zone, player)
       far = enter_at(zone, connection(), 55.0, 9_202)
+      far_bar = full_bar(zone, far)
 
       _ = collect_packets_for(2_000)
       assert crawlers(zone) == [], "it is set off from 20 m"
+      assert health(zone, player) == bar, "the player was hurt before it came near"
 
       walk_to(zone, player, 8.0)
       await_spell_start(@spell, 3_000)
@@ -93,14 +96,14 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       assert eventually(fn -> length(crawlers(zone)) == CreepingSpawner.most() end, 5_000),
              "#{length(crawlers(zone))} crawlers"
 
-      assert eventually(fn -> health(zone, player) < @health end, 20_000),
+      assert eventually(fn -> health(zone, player) < bar end, 20_000),
              "nobody hurt the player"
 
       for c <- crawlers(zone), do: assert(c.ai.target_guid == player)
 
       _ = collect_packets_for(1_000)
       assert health(zone, player) > 0
-      assert health(zone, far) == @health
+      assert health(zone, far) == far_bar
       assert script_errors(zone) == []
     end
 
@@ -115,6 +118,7 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       ahead = {x - 15.0 * :math.sin(yaw), y, z - 15.0 * :math.cos(yaw)}
       aside = {x + 15.0 * :math.cos(yaw), y, z - 15.0 * :math.sin(yaw)}
       struck = enter_place(zone, connection(), ahead, 9_203)
+      struck_bar = full_bar(zone, struck)
       missed = enter_place(zone, connection(), aside, 9_204)
 
       walk_to(zone, player, 8.0)
@@ -128,7 +132,7 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       assert System.monotonic_time(:millisecond) - begun >= 1_500,
              "struck too soon to leave the area"
 
-      assert health(zone, struck) == @health
+      assert health(zone, struck) == struck_bar, "the cast took health"
       refute down?(zone, missed)
       refute down?(zone, player)
 
@@ -452,14 +456,21 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
   defp enter_at(zone, conn, distance, id, health \\ @health, level \\ 46),
     do: enter_place(zone, conn, beside(distance), id, health, level)
 
+  # `Instance.enter` recomputes a full bar from the character's properties (BaseHealth: 9 200 at level 46),
+  # so a player enters at that bar whatever `health:` the fixture asks for. It is the bar every health
+  # assertion here has to be about, not the fixture's input.
   defp enter_place(zone, conn, position, id, health \\ @health, level \\ 46) do
-    enter(zone, conn,
-      id: id,
-      position: position,
-      character: [faction_id: 166, level: level],
-      health: health,
-      luck: false
-    )
+    guid =
+      enter(zone, conn,
+        id: id,
+        position: position,
+        character: [faction_id: 166, level: level],
+        health: health,
+        luck: false
+      )
+
+    _ = full_bar(zone, guid)
+    guid
   end
 
   defp beside(distance) do
@@ -472,6 +483,19 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
 
   defp health(zone, guid) do
     {:ok, entity} = Instance.get_entity(zone, guid)
+    entity.health
+  end
+
+  # The bar a player enters with, asserted to be a full one, so that a later comparison has a bar of the
+  # player's own to be about.
+  defp full_bar(zone, guid) do
+    {:ok, entity} = Instance.get_entity(zone, guid)
+
+    assert entity.health > 0, "the player entered with an empty bar"
+
+    assert entity.health == entity.max_health,
+           "the player entered at #{entity.health} of #{entity.max_health}"
+
     entity.health
   end
 
