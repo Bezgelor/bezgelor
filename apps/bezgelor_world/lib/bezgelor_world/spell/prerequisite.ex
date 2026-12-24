@@ -406,8 +406,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 26687, 26688 and 30005, the three kinds of Osun of the housing challenge Tower Defender: the damage rows of
   #     Orbital Strike 45405 and of the tower spells 45452, 45459 and 45460, one share of the target's health for
   #     each kind. Unchecked, every Osun took all three. No other spell's rows name them.
+  #   * 43916 (75487), 43918 (75489), 43919 (75498) and 43920 (75496), the Drunkards and Pugilists of "So, Ye Wanna Be a
+  #     Pirate": the Disguise rows of their windows' spells 87572 and 87571, one for each side. Unchecked, no look landed
+  #     and the robbed Drunkard kept his coat; the recording shows him without it (#2962). No other row names them.
+  #     (43919 names the Exile Pugilist's look 75498, not him, 75497: he keeps his gloves, as the recording shows.)
   @type_is_creature 38
-  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005]
+  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  @checked_is_creature [
+    36_882,
+    26_653,
+    16_168,
+    26_327,
+    26_687,
+    26_688,
+    30_005,
+    22_204,
+    38_919,
+    43_916,
+    43_918,
+    43_919,
+    43_920
+  ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
@@ -417,8 +436,36 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
   # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
   # Neutralize at that tier (Spell4 59530, rank 5).
+  # The class tier gates of Spell.SpellModification's rows, each "the ability on the bar" (221) and its
+  # rank against the ability's own Spell4 of that tier: 28977 Bio Shell tier 5 (55335, also between 30
+  # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
+  # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504), 44288 Electro-Drill tier 5 (87986, its
+  # Empower reaching Quick Burst and Bio Shell).
+  # 36072 is Target Acquisition's tier 9 (54788: "hits up to N foes", the marker's Proxy row 201945 to 69513)
+  # and 37033 Atomic Spear's tier 5 (50162: "Each Glance increases damage dealt by the next Atomic Spear", the
+  # Proxy row 228532 to its counter 58556), each the ability on the bar and its rank.
   @type_spell_rank 233
-  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
+  @checked_spell_rank [
+    36_465,
+    37_363,
+    31_689,
+    37_389,
+    38_941,
+    28_977,
+    29_841,
+    36_657,
+    35_940,
+    44_288,
+    36_072,
+    37_033
+  ]
+
+  # Spell191 (191, "Spell requirement not met"): the Spell4 the unit is casting right now (a cast time or a
+  # channel; 0 when it casts nothing) equals / differs from `value`. Read from the data: Bosun Octog's Ink
+  # Bomb (36613) persists while "191 = 41872", his own "Ink Shield - Dance 2"; Payback (AMP 494) acts on an
+  # interrupted cast while "191 = 0" (17704), which holds right after the interrupt. The unit's field is
+  # `:casting_spell4_id` (`Spell.Caster.casting_spell4_id/1`); a unit without it casts nothing.
+  @type_casting_spell 191
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -458,6 +505,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_action_set_spell_base,
                    @type_faction,
                    @type_base_faction,
+                   @type_casting_spell,
                    @type_spell_stack,
                    @type_spell_stack_by_other,
                    @type_positional,
@@ -815,6 +863,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :instance_difficulty,
         :creature_id,
         :faction,
+        :base_faction,
         :health,
         :max_health,
         :items,
@@ -864,6 +913,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       :error ->
         false
     end
+  end
+
+  # Health (1) and ShieldCapacity (3) are the unit's own fields, not resource vitals (`Vital.current_and_max/2`):
+  # Fortify's Defenses last "While Shields are active" (7216, Shield above 0); read from the vitals they were
+  # always 0. Six conditions name them (7216, 26442, 26446 and 37434 Shield: Fortify, Bolt Caster Tier 9;
+  # 3467 Health, deprecated).
+  defp condition_met?({@type_vital, comparison, vital, value}, unit) when vital in [1, 3] do
+    {current, _max} = Vital.current_and_max(unit, vital)
+    compare_value(comparison, current, value)
   end
 
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
@@ -1101,12 +1159,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_unknown64, comparison, slot, value}, unit),
     do: compare_value(comparison, Vital.value(unit, 5 + slot), value)
 
-  # Faction243 / BaseFaction250 (NexusForever names): the unit's faction
-  # (Dominion 166, Exile 167) compared with the value. The Engineer's bots pick
-  # their faction's model this way (30100 Dominion, 30101 Exile).
-  defp condition_met?({type, comparison, _object_id, value}, unit)
-       when type in [@type_faction, @type_base_faction],
-       do: compare_value(comparison, Map.get(unit, :faction), value)
+  # BaseFaction (250) reads the original faction at unit +0x110. A match or a
+  # FactionSet aura changes the current faction (type 4) but leaves this one alone.
+  defp condition_met?({@type_base_faction, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(unit, :base_faction) || Map.get(unit, :faction), value)
+
+  # The client's type 243 handler (0x140001ba0) returns zero. Its only two
+  # rows, 30100 (Exile) and 30101 (Dominion), OR it with BaseFaction to choose
+  # the Engineer's bot. Checking the temporary faction here can select both models.
+  defp condition_met?({@type_faction, _comparison, _object_id, _value}, _unit), do: false
+
+  defp condition_met?({@type_casting_spell, comparison, _object_id, value}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :casting_spell4_id) || 0, value)
 
   # Stealth (116): the unit is (not) stealthed.
   defp condition_met?({@type_stealth, comparison, _object_id, _value}, unit) do
@@ -1825,8 +1890,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # The checks achievements read (the unit is `BezgelorWorld.Progress.Engine`'s):
-
-  # (BaseFaction 250 is handled with Faction 243 above.)
 
   # NexusForever PrerequisiteCheckPath: the active path (`value`) equals the
   # unit's; NotEqual (14 rows) as the client reads it (FUN_14049fd50).

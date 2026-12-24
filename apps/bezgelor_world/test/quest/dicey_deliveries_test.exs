@@ -36,14 +36,18 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   activate spell, whose four rows are ActionBarSet 23, Activate 7, DisguiseOutfit 112 and
   UnitPropertyModifier 11): the outfit is Creature2OutfitInfo 10465 (head 7921 in slot 3, chest 7922
   in slot 4), worn over the player's gear with ServerEntityVisualUpdate; the delivery bar is
-  ActionBarShortcutSet 1574 (Exile) / 1575 (Dominion), shown by its ActionBarSet in the floating bar
-  (shortcut set 7; #2937); and the spell's own ServerSpellGo goes out. All three are checked below.
+  ActionBarShortcutSet 1574 (Exile) / 1575 (Dominion), shown by its ActionBarSet in the action bar's
+  place (shortcut set 0, the VehicleBar), as every suit's is; and the spell's own ServerSpellGo goes out. All three are checked below.
   The client has no sound or animation row for these spells: the uniform's look is the outfit, and its
   cast is instant.
 
   The deliveries are made with the bar's buttons, as a player makes them: the recipients have no
   activate spell, so the client offers nothing to press on them. Each gift has the one recipient its
   SetBusy effect names (Spell4Effects prerequisiteIdTargetApply, IsCreature).
+
+  The bar covers the player's own, so each way the uniform goes off has a test that the slot is given back
+  (ServerShowActionBar with set 0): the bar's last button, the quest handed in or dropped, leaving the zone
+  and logging out. Death leaves the uniform on, and its bar with it.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -52,8 +56,10 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   alias BezgelorProtocol.Packets.World.ServerEntityVisualUpdate
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.{HolidayDailies, MemoryStore, QuestLog}
+  alias BezgelorWorld.Death
   alias BezgelorWorld.Script.Registry
-  alias BezgelorWorld.Zone.Pets
+  alias BezgelorWorld.Scripts.DiceyDeliveriesUniformOff
+  alias BezgelorWorld.Zone.{Pets, PlayerAuras}
 
   @exile_quest 9758
   @dominion_quest 9759
@@ -69,9 +75,9 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   @dominion_uniform_spell 76_588
   @exile_bar 1_574
   @dominion_bar 1_575
-  # The bar's slot: ActionSetLib.CodeEnumShortcutSet 7, the FloatingSpellBar, though the row's own word is 1: these
-  # two bars float so that the action bar stays (#2937, `BezgelorWorld.Spell.AuraEffects`).
-  @bar_slot 7
+  # The bar's slot: ActionSetLib.CodeEnumShortcutSet 0, the VehicleBar, in the action bar's place, as the row's
+  # own word (1) says (`BezgelorWorld.Spell.AuraEffects`).
+  @bar_slot 0
 
   # The delivery clerk who gives and receives both quests (WorldLocation2 48356 Thayd, 48492 Illium).
   @clerk 67_511
@@ -230,6 +236,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     Instance.player_moved(zone, guid, {x + 2.0, y, z}, nil)
     Instance.quest_complete(zone, guid, @exile_quest, 0, false)
     assert eventually(fn -> quest_state(id, @exile_quest) == 3 end, 8_000), "handed in"
+    assert_uniform_off(zone, guid, @exile_uniform_spell)
     assert eventually(fn -> cold_cash(id) == 10 end, 5_000), "10 ColdCash"
 
     assert script_errors(zone) == []
@@ -285,6 +292,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     Instance.player_moved(zone, guid, {x + 2.0, y, z}, nil)
     Instance.quest_complete(zone, guid, @dominion_quest, 0, false)
     assert eventually(fn -> quest_state(id, @dominion_quest) == 3 end, 8_000), "handed in"
+    assert_uniform_off(zone, guid, @dominion_uniform_spell)
     assert eventually(fn -> cold_cash(id) == 10 end, 5_000), "10 ColdCash"
 
     assert script_errors(zone) == []
@@ -360,7 +368,10 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       # A player who leaves with the uniform on comes back without it (an aura is not carried from a
       # zone), with the deliveries kept; the uniform puts the bar back without taking the quest again.
       {:ok, _} = Instance.leave(zone, guid)
-      collect_packets(300)
+
+      assert bar_payload(0, guid) in bars(collect_packets(300)),
+             "the bar is not hidden on leaving"
+
       ^guid = enter(zone, connection(), player)
       assert bars(collect_packets(1_000)) == []
       assert press(zone, guid, 0, 0) == :none
@@ -461,7 +472,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       [human] = recipients(zone, [67_677])
       [chua, other_chua] = recipients(zone, [67_869])
       cast(zone, guid, @dominion_uniform_spell)
-      assert {7, @dominion_bar, guid} in shown(collect_packets(1_000))
+      assert {@bar_slot, @dominion_bar, guid} in shown(collect_packets(1_000))
 
       # The Chua's gift at the Human: cast, and nothing counts though two Chua stand in its splash.
       assert press(zone, guid, @gift_button[67_869], human.entity.guid) == :cast
@@ -486,11 +497,11 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       assert Enum.any?(shown(collect_packets(500)), &match?({1, 299, _}, &1))
 
       cast(zone, guid, @exile_uniform_spell)
-      assert shown(collect_packets(1_000)) == [{7, @exile_bar, guid}]
+      assert shown(collect_packets(1_000)) == [{@bar_slot, @exile_bar, guid}]
       assert Pets.shown_bar(info(zone, guid), 1) == 299
 
       assert press(zone, guid, @remove_button, 0) == :cast
-      assert shown(collect_packets(1_000)) == [{7, 0, 0}]
+      assert shown(collect_packets(1_000)) == [{@bar_slot, 0, 0}]
       assert Pets.shown_bar(info(zone, guid), 1) == 299
 
       # The bot bar's fourth button (Go To, 41693) is still read from it.
@@ -498,21 +509,30 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       assert script_errors(zone) == []
     end
 
-    # Equivar (a mount) and the Mark IX Rocket Bike (a vehicle with a bar of its own, in slot 0).
-    for {ride, spell} <- [{"a mount", 2_823}, {"a vehicle with its own bar", 39_310}] do
-      test "#{ride} leaves the delivery bar where it is", %{id: id, zone: zone} do
+    # Equivar (a mount without a bar) and the Mark IX Rocket Bike, whose own bar (set 320) shows in the same slot
+    # while it is ridden.
+    for {ride, spell, bars} <- [
+          {"a mount leaves the delivery bar where it is", 2_823, {nil, nil}},
+          {"a vehicle with its own bar covers the delivery bar and gives it back", 39_310,
+           {320, @exile_bar}}
+        ] do
+      test "#{ride}", %{id: id, zone: zone} do
         guid = enter(zone, connection(), id: id, character: [level: 20])
         cast(zone, guid, @exile_uniform_spell)
-        assert {7, @exile_bar, guid} in shown(collect_packets(1_000))
+        assert {@bar_slot, @exile_bar, guid} in shown(collect_packets(1_000))
 
         cast(zone, guid, unquote(spell))
         assert eventually(fn -> info(zone, guid)[:mount] != nil end, 6_000), "aboard"
+        aboard = for {@bar_slot, set, _} <- shown(collect_packets(500)), do: set
         Instance.dismount(zone, guid)
         assert eventually(fn -> info(zone, guid)[:mount] == nil end, 6_000), "off again"
+        off = for {@bar_slot, set, _} <- shown(collect_packets(500)), do: set
 
-        refute Enum.any?(shown(collect_packets(500)), &match?({7, _, _}, &1))
+        # (nil: nothing is sent for the slot)
+        assert {List.last(aboard), List.last(off)} == unquote(bars)
+
         assert press(zone, guid, @remove_button, 0) == :cast
-        assert {7, 0, 0} in shown(collect_packets(1_000))
+        assert {@bar_slot, 0, 0} in shown(collect_packets(1_000))
       end
     end
 
@@ -522,10 +542,10 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     } do
       guid = enter(zone, connection(), id: id, character: [level: 20])
       cast(zone, guid, @exile_uniform_spell)
-      assert {7, @exile_bar, guid} in shown(collect_packets(1_000))
+      assert {@bar_slot, @exile_bar, guid} in shown(collect_packets(1_000))
 
       assert {:ok, _, _} = Instance.transfer_out(zone, guid)
-      collect_packets(300)
+      assert {@bar_slot, 0, 0} in shown(collect_packets(300)), "the own bar is not back"
       other = start_zone(scripts: scripts())
       ^guid = enter(other, connection(), id: id, character: [level: 20])
       packets = collect_packets(1_000)
@@ -534,6 +554,85 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       refute worn?(packets, guid)
       refute wearing?(other, guid, @exile_uniform_spell)
       assert press(other, guid, 0, 0) == :none
+    end
+
+    test "a player who logs out with the uniform on has the slot given back", %{
+      id: id,
+      zone: zone
+    } do
+      guid = enter(zone, connection(), id: id, character: [level: 20])
+      cast(zone, guid, @exile_uniform_spell)
+      assert {@bar_slot, @exile_bar, guid} in shown(collect_packets(1_000))
+
+      assert {:ok, _, _} = Instance.leave_status(zone, guid)
+      assert shown(collect_packets(500)) == [{@bar_slot, 0, 0}]
+    end
+
+    for {side, quest, spell, bar, faction, race} <- [
+          {"Exile", @exile_quest, @exile_uniform_spell, @exile_bar, @exile, 1},
+          {"Dominion", @dominion_quest, @dominion_uniform_spell, @dominion_bar, @dominion, 35}
+        ] do
+      test "#{side}: the uniform comes off when the quest is dropped", %{id: id, zone: zone} do
+        MemoryStore.save_quest(id, %{
+          id: unquote(quest),
+          state: 1,
+          flags: 2,
+          objectives: [1, 3, 1],
+          reset: nil
+        })
+
+        character = [level: 20, faction_id: unquote(faction), race: unquote(race)]
+        guid = enter(zone, connection(), id: id, character: character)
+        cast(zone, guid, unquote(spell))
+        assert {@bar_slot, unquote(bar), guid} in shown(collect_packets(1_000))
+
+        Instance.quest_abandon(zone, guid, unquote(quest))
+        assert_uniform_off(zone, guid, unquote(spell))
+        assert press(zone, guid, @remove_button, 0) == :none
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "a player who dies keeps the uniform and its bar, and can still take it off", %{id: id} do
+      # Wake Here without its countdown and cost.
+      for {key, value} <- [
+            death_penalty: :gentle,
+            death_overrides: %{countdown_ms: 0, cost: 0},
+            ability_store: :memory
+          ] do
+        before = Application.fetch_env(:bezgelor_world, key)
+        Application.put_env(:bezgelor_world, key, value)
+
+        on_exit(fn ->
+          case before do
+            {:ok, v} -> Application.put_env(:bezgelor_world, key, v)
+            :error -> Application.delete_env(:bezgelor_world, key)
+          end
+        end)
+      end
+
+      # (Northern Wilds: a world of the client's, which a death needs)
+      instance_id = 800_000 + System.unique_integer([:positive])
+      zone = start_zone(world_id: 426, instance_id: instance_id, scripts: scripts())
+      guid = enter(zone, connection(), id: id, character: [level: 20])
+      cast(zone, guid, @exile_uniform_spell)
+      assert {@bar_slot, @exile_bar, guid} in shown(collect_packets_for(1_500))
+
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      collect_packets_for(500)
+      Instance.resurrect(zone, guid, Death.flag(:wake_here))
+
+      alive? = fn ->
+        match?({:ok, %{health: health}} when health > 0, Instance.get_entity(zone, guid))
+      end
+
+      assert eventually(alive?, 3_000), "awake"
+
+      assert wearing?(zone, guid, @exile_uniform_spell)
+      assert PlayerAuras.shown_bar(info(zone, guid), @bar_slot) == @exile_bar
+      wait_out_cooldown()
+      assert press(zone, guid, @remove_button, 0) == :cast
+      assert_uniform_off(zone, guid, @exile_uniform_spell)
     end
 
     for {side, spell, bar} <- [
@@ -547,12 +646,12 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
         guid = enter(zone, connection(), id: id, character: [level: 20])
         cast(zone, guid, unquote(spell))
         packets = collect_packets(2_000)
-        assert {7, unquote(bar), guid} in shown(packets)
+        assert {@bar_slot, unquote(bar), guid} in shown(packets)
         assert worn?(packets, guid)
 
         assert press(zone, guid, @remove_button, 0) == :cast
         packets = collect_packets(2_000)
-        assert shown(packets) == [{7, 0, 0}]
+        assert shown(packets) == [{@bar_slot, 0, 0}]
         refute wearing?(zone, guid, unquote(spell))
 
         # The player's look is sent again, without the outfit's head and chest.
@@ -561,6 +660,41 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
         assert script_errors(zone) == []
       end
     end
+  end
+
+  test "the uniform comes off when the quest is no longer held, and not before" do
+    off =
+      for uniform <- [@exile_uniform_spell, @dominion_uniform_spell],
+          do: {:remove_aura, 7, uniform}
+
+    # QuestState: accepted 1, achieved 2, completed 3; nil for a quest that is not in the log.
+    for {new, old, effects} <- [
+          {3, 2, off},
+          {nil, 1, off},
+          {nil, 2, off},
+          {1, nil, :ok},
+          {2, 1, :ok},
+          {1, 2, :ok},
+          {nil, 3, :ok}
+        ] do
+      assert DiceyDeliveriesUniformOff.on_quest_state_change(
+               %{guid: 7},
+               @exile_quest,
+               new,
+               old,
+               nil
+             ) == effects,
+             "from #{inspect(old)} to #{inspect(new)}"
+    end
+  end
+
+  # The uniform is off, and the last the client hears of its slot is that no bar is in it: the stock
+  # ActionBarFrame then shows the player's own.
+  defp assert_uniform_off(zone, guid, spell) do
+    assert eventually(fn -> not wearing?(zone, guid, spell) end, 5_000), "the uniform is still on"
+    sets = for {@bar_slot, set, _} <- shown(collect_packets_for(1_000)), do: set
+    assert List.last(sets) == 0, "the slot is not given back: #{inspect(sets)}"
+    assert PlayerAuras.shown_bar(info(zone, guid), @bar_slot) == nil
   end
 
   # A uniform's spell is a ClientSideInteraction: the client answers its window yes.
@@ -616,11 +750,15 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     end
   end
 
-  # The scripts the game binds to the bar's spells, as a running world has them.
+  # The scripts the game binds to the bar's spells and to the two quests, as a running world has them.
   defp scripts do
-    for spell <- @bar_spells, {module, args} <- Registry.lookup(:spell, spell) do
-      {:spell, [spell], module, args}
-    end
+    keys =
+      for(spell <- @bar_spells, do: {:spell, spell}) ++
+        [quest: @exile_quest, quest: @dominion_quest]
+
+    for {type, id} <- keys,
+        {module, args} <- Registry.lookup(type, id),
+        do: {type, [id], module, args}
   end
 
   defp bars(packets), do: for({:server_show_action_bar, data} <- packets, do: data)
@@ -677,7 +815,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
 
   # The uniform's presentation, as the client's own tables give it: the Delivery Worker's outfit
   # over the player's gear (ServerEntityVisualUpdate with the outfit's head and chest visuals), the
-  # delivery bar in the floating slot, and the spell's RavelSignal in its ServerSpellGo.
+  # delivery bar in the action bar's place, and the spell's RavelSignal in its ServerSpellGo.
   defp assert_worn_as_delivery_worker(packets, guid, spell, bar) do
     visuals =
       for {:server_entity_visual_update, data} <- packets,

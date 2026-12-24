@@ -63,6 +63,24 @@
       },
       "provenance": "guess",
       "basis": "The Wilderrun Trap's damage row takes 11% of the target's maximum health every second for 10 s, past the armor: more than all of it, from a player who is held for the same 10 s and has no way to break out here. 3.3% a second is about a third of the health in all, our choice; no recording shows what retail took. See docs/design/designed-values.md, 'Hazards'."
+    },
+    {
+      "effect_id": 112176,
+      "spell4_id": 47734,
+      "fields": {
+        "durationTime": 5000
+      },
+      "provenance": "guess",
+      "basis": "The Hycrest Insurrection's rocket pack (Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\": GravityMultiplier 0.1 and FallingDamageMultiplier 0), which the server casts on a player jumping out of the intro's drop ship 100 m above the barn, lasts 3000 ms in the client row; a client test found it ending about 2 s before the landing. 5000 ms carries the player to the ground (the Farside adventure's copy, Spell4 73007, lasts 4000 ms). See docs/design/designed-values.md, 'The Hycrest Insurrection'."
+    },
+    {
+      "effect_id": 112177,
+      "spell4_id": 47734,
+      "fields": {
+        "durationTime": 5000
+      },
+      "provenance": "guess",
+      "basis": "The Hycrest Insurrection's rocket pack (Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\": GravityMultiplier 0.1 and FallingDamageMultiplier 0), which the server casts on a player jumping out of the intro's drop ship 100 m above the barn, lasts 3000 ms in the client row; a client test found it ending about 2 s before the landing. 5000 ms carries the player to the ground (the Farside adventure's copy, Spell4 73007, lasts 4000 ms). See docs/design/designed-values.md, 'The Hycrest Insurrection'."
     }
   ]
 }

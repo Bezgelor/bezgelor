@@ -702,7 +702,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     assert units["provenance"] == "reference"
 
-    for e <- designed_entries(), e["provenance"] == "reference", e["quest_id"] == 0 do
+    # (The units of a path mission are sighted too: `BezgelorWorld.Path.MissionUnitsTest`.)
+    for e <- designed_entries(),
+        e["provenance"] == "reference",
+        e["quest_id"] == 0,
+        not (e["basis"] =~ "this unit path mission") do
       assert Enum.any?(
                units["units"],
                &(&1["creature_id"] == e["creature_id"] and &1["world_id"] == e["world_id"] and

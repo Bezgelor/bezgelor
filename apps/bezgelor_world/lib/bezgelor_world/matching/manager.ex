@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Matching.Manager do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorWorld.Group
   alias BezgelorWorld.Instances
+  alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Matching.{Board, Core, Match, Rewards, Rules}
 
   require Logger
@@ -473,8 +474,10 @@ defmodule BezgelorWorld.Matching.Manager do
       kind: kind,
       difficulty: match.difficulty,
       prime_level: match.prime_level,
-      # Normal dungeons and adventures from the Group Finder are rallied (retail).
-      rally: BezgelorWorld.LevelScaling.group_finder_rally?(kind, match.difficulty),
+      # Normal dungeons, adventures and expeditions from the Group Finder are rallied (retail).
+      rally:
+        LevelScaling.group_finder_rally?(kind, match.difficulty) or
+          LevelScaling.expedition_rally?(kind, match.difficulty, match.world_id),
       max_players: if(pvp?, do: 2 * match.team_size, else: max(Instances.Rules.max_players(match.world_id), match.team_size)),
       owner: if(pvp?, do: {:match, match.id}),
       lockout: Instances.Rules.lockout_period(match.world_id),

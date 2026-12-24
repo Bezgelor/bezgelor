@@ -2,8 +2,12 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
   @moduledoc """
   Every option the stylist offers, for every race and sex of both factions, saved one after
   another on one character each (`BezgelorWorld.Appearance.Stylist.change/2`): each save is
-  accepted, costs its CharacterCustomizationSelection price, stores the look and its visuals,
-  and loses no body visual the starting look has; at the end the credits spent add up. Then
+  accepted, costs its CharacterCustomizationSelection price (0 for the one value the creation
+  screen offers with none, the Dominion Chua man's body type 100, as the client's stylist
+  screen shows it), and stores the look and the
+  visuals the client table gives it (`BezgelorProtocol.CustomizationReference`, which reads the
+  JSON on its own; a body part the table has no row for is left out, as the client leaves it
+  out); at the end the credits spent add up. Then
   every race change of every class, in service tokens: the races the class can be are taken,
   the others refused.
   """
@@ -12,6 +16,7 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
   alias BezgelorData.Store
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorProtocol.Customization
+  alias BezgelorProtocol.CustomizationReference, as: Ref
   alias BezgelorProtocol.Packets.World.ClientCharacterAppearanceChange
   alias BezgelorWorld.Appearance.Stylist
 
@@ -33,14 +38,10 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
     end)
   end
 
-  # The options of a race and sex for a faction: labels of the faction (or of none), values
-  # the stylist offers that have a price row.
-  defp options(faction, race, sex) do
-    Stylist.offered_values(race, sex)
-    |> Enum.filter(fn {label, _} -> Store.customization_label_faction(label) in [0, faction] end)
-    |> Enum.map(fn {label, values} ->
-      {label, Enum.filter(values, &match?({:ok, _}, Store.customization_selection(label, &1)))}
-    end)
+  # The options of a race and sex for a faction: the values the stylist offers (the creation
+  # screen's list), from the client tables.
+  defp options(ref, body) do
+    Ref.offered(ref, body)
     |> Enum.reject(fn {_, values} -> values == [] end)
     |> Enum.sort()
   end
@@ -64,7 +65,7 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
         labels: labels,
         values: values,
         bones: [],
-        visuals: Customization.visuals(race, sex, labels, values)
+        visuals: Customization.visuals(race, sex, faction, labels, values)
       })
       |> BezgelorDb.Repo.update()
 
@@ -79,18 +80,17 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
       at_stylist?: true
     }
 
-  defp slots(visuals), do: MapSet.new(visuals, &(&1[:slot] || &1["slot"]))
+  test "every option of every race and sex saves, costs its price and stores its look" do
+    ref = Ref.load()
 
-  test "every option of every race and sex saves, costs its price and keeps the body whole" do
     results =
-      for {faction, race, sex} = body <- bodies() do
-        opts = options(faction, race, sex)
+      for {_faction, race, sex} = body <- bodies() do
+        opts = options(ref, body)
         base = Enum.map(opts, fn {label, [first | _]} -> {label, first} end)
         {account, character} = character(body, base)
         {:ok, _} = Inventory.modify_currency(character.id, :gold, 500_000_000)
         start_gold = Inventory.get_currency(character.id, :gold)
         labels = Enum.map(base, &elem(&1, 0))
-        base_slots = slots(Customization.visuals(race, sex, labels, Enum.map(base, &elem(&1, 1))))
 
         {saves, spent, _look, failures} =
           Enum.reduce(opts, {0, 0, Map.new(base), []}, fn {label, values}, acc ->
@@ -111,19 +111,20 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
                   use_service_tokens: false
                 }
 
-                {:ok, %{cost: price}} = Store.customization_selection(label, value)
+                # the client's price list; a value it does not list costs 0 on its screen
+                price = Ref.price(ref, label, value) || 0
 
                 case Stylist.change(ctx(account, current), request) do
                   {_packets, [{:appearance_changed, stored}]} ->
-                    lost = MapSet.difference(base_slots, slots(stored.appearance.visuals))
+                    table = Ref.look(Ref.index(ref, body), Enum.zip(labels, new_values))
 
                     failures =
                       cond do
                         stored.appearance.values != new_values ->
                           [{body, label, value, :not_stored} | failures]
 
-                        MapSet.size(lost) > 0 ->
-                          [{body, label, value, {:lost_slots, MapSet.to_list(lost)}} | failures]
+                        Ref.as_map(stored.appearance.visuals) != table ->
+                          [{body, label, value, :visuals_not_drawn} | failures]
 
                         true ->
                           failures
@@ -132,12 +133,8 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
                     {saves + 1, spent + price, new_look, failures}
 
                   {[], []} ->
-                    # Refused: only a look the table gives no body part for may be.
-                    worn = slots(Customization.visuals(race, sex, labels, new_values))
-
-                    if Enum.all?([24, 25, 26, 28, 70], &MapSet.member?(worn, &1)),
-                      do: {saves, spent, look, [{body, label, value, :refused} | failures]},
-                      else: {saves, spent, look, failures}
+                    # Refused: the client's window offers every option, and the server takes it.
+                    {saves, spent, look, [{body, label, value, :refused} | failures]}
                 end
               end
             end)
@@ -159,12 +156,14 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
     assert failures == [],
            "#{length(failures)} of the saves failed: #{inspect(Enum.take(failures, 20), limit: :infinity)}"
 
-    # 15 races and sexes, about a thousand options between them
-    assert length(bodies()) == 15
-    assert saves > 900
+    # every body; every option of the client's index (as the round-trip test's stylist pass;
+    # 901 over 15 bodies with client build 16042's tables), those with no price row included
+    assert Enum.sort(bodies()) == Ref.bodies(ref)
+    assert saves == Ref.option_count(ref) - length(Ref.bodies(ref))
   end
 
   test "every race change of every class, in service tokens: allowed races taken, the others refused" do
+    ref = Ref.load()
     previous = Application.get_env(:bezgelor_world, :storefront_mode)
     Application.put_env(:bezgelor_world, :storefront_mode, :free)
 
@@ -194,12 +193,11 @@ defmodule BezgelorWorld.Appearance.StylistSweepTest do
           from != nil,
           reduce: [] do
         failures ->
-          {_, from_race, from_sex} = from
-          base = Enum.map(options(faction, from_race, from_sex), fn {l, [v | _]} -> {l, v} end)
+          base = Enum.map(options(ref, from), fn {l, [v | _]} -> {l, v} end)
           {account, character} = character(from, base)
           # the class under test (the stylist reads it from the character it is given)
           character = %{character | class: class}
-          target = Enum.map(options(faction, race, sex), fn {l, [v | _]} -> {l, v} end)
+          target = Enum.map(options(ref, {faction, race, sex}), fn {l, [v | _]} -> {l, v} end)
           {labels, values} = Enum.unzip(target)
 
           request = %ClientCharacterAppearanceChange{

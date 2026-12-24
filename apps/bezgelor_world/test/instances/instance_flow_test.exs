@@ -141,6 +141,36 @@ defmodule BezgelorWorld.Instances.FlowTest do
     wait_until(fn -> WorldSupervisor.whereis(@efte) == nil end)
   end
 
+  test "a player above a normal expedition's level is rallied down to it on entry, a veteran run's is not; leaving ends it",
+       %{character: character, state: state} do
+    guid = EntityId.player(character.id)
+
+    effective = fn {world, id} ->
+      BezgelorWorld.LevelScaling.effective_level(:sys.get_state(Instance.via_tuple(world, id)).player_info[guid])
+    end
+
+    {_, state} = log_in(state, character)
+
+    # Fragment Zero is level 6, the character 25.
+    {_packets, state} = Commands.run(["enter", "3180"], state)
+    state = enter_world(state)
+    assert [%{kind: :expedition, rally: true, difficulty: 0}] = Instances.list()
+    # The client is told (WorldForcesLevelScaling).
+    assert %{flags: flags} = state.session_data.instance_settings
+    assert flags == Instances.Rules.settings(%{difficulty: 0, rally: true}).flags
+    assert flags != 0
+    assert effective.(state.session_data.zone_key) == 6
+
+    {_packets, state} = Commands.run(["leave"], state)
+    state = enter_world(state)
+    assert effective.(state.session_data.zone_key) == nil
+
+    {_packets, state} = Commands.run(["enter", "3180", "veteran"], state)
+    state = enter_world(state)
+    assert %{rally: false} = Enum.find(Instances.list(), &(&1.key == state.session_data.zone_key))
+    assert effective.(state.session_data.zone_key) == nil
+  end
+
   test "/c leave takes a player out of Fragment Zero at once; /c stuck at its start does too (reports 600, 606)",
        %{character: character, state: state} do
     {_, state} = log_in(state, character)

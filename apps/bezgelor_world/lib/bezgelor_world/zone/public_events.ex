@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
 
   @tick_ms 1_000
@@ -73,6 +74,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         nil -> Definitions.for_world(state.zone_id)
         list -> list
       end
+      |> Enum.map(&drop_unknown_music/1)
 
     now = now()
 
@@ -90,6 +92,24 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     put(state, %__MODULE__{definitions: Map.new(defs, &{&1.id, &1}), next_timer: next})
   end
+
+  # A cast of a spell nobody knows does nothing and says nothing: a wrong `music` is told once, as the zone loads, and
+  # the event runs without it.
+  defp drop_unknown_music(%{music: music} = d) when music != nil do
+    case BezgelorData.get_spell(music) do
+      {:ok, _} ->
+        d
+
+      :error ->
+        Logger.warning(
+          "[PublicEvent] #{name(d.id)} (#{d.id}): its music, Spell4 #{inspect(music)}, is no spell"
+        )
+
+        %{d | music: nil}
+    end
+  end
+
+  defp drop_unknown_music(d), do: d
 
   defp jitter(0), do: 0
   defp jitter(ms), do: :rand.uniform(ms)
@@ -292,6 +312,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # A running ResourcePool grows by `amount`, what is left of it alike (`PublicEvent.raise_pool/4`).
+  def script_op(state, :raise, id, {objective_id, amount}, effect),
+    do: with_event(state, id, effect, &PublicEvent.raise_pool(&1, objective_id, amount, &2))
+
   def script_op(state, op, id, arg, _effect) do
     Logger.warning(
       "[PublicEvent] Unknown script operation #{inspect(op)} on #{id} (#{inspect(arg)})"
@@ -346,10 +370,59 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
       state
+      |> end_with_live_event(id, effect)
+      |> keep_music(id, effect)
       |> tag_static_units(id, effect)
       |> update_members(id, effect)
       |> tick_event(id, now, effect)
     end)
+  end
+
+  # A running event ends with the live event it names (a holiday switched off, or its last day over): quietly, with
+  # no result and no pay, as `stop/4`'s `:reset`; its members' buttons go, and its scripts hear the end. An event of a
+  # whole instance (`scope: :instance`, the SuperMall) is left alone: a mall that shuts sends its players home itself.
+  defp end_with_live_event(state, id, effect) do
+    case get(state).events[id] do
+      %PublicEvent{status: :active, definition: %{live_event: live_event} = d}
+      when is_binary(live_event) ->
+        if Map.get(d, :scope) == :instance or live_event_on?(d) do
+          state
+        else
+          Logger.info("[PublicEvent] #{name(id)} (#{id}) reset: #{live_event} is over",
+            zone_id: state.zone_id,
+            public_event_id: id
+          )
+
+          elem(stop(state, id, :reset, effect), 0)
+        end
+
+      _ ->
+        state
+    end
+  end
+
+  # The event's music again for each member who is awake and has it no more: death ends it with the player's other timed
+  # auras, and a player who joined dead never got it.
+  defp keep_music(state, id, effect) do
+    case get(state).events[id] do
+      %PublicEvent{status: :active, definition: %{music: music}, members: members}
+      when music != nil ->
+        silent = for {guid, _} <- members, awake_without?(state, guid, music), do: guid
+        apply_out(state, id, Enum.map(silent, &{:music, &1, music, true}), effect)
+
+      _ ->
+        state
+    end
+  end
+
+  defp awake_without?(state, guid, spell4_id) do
+    case {state.player_info[guid], state.entities[guid]} do
+      {%{ghost: nil} = info, %Entity{health: health}} when health > 0 ->
+        spell4_id not in Auras.spell_ids(Map.get(info, :auras, %{}))
+
+      _ ->
+        false
+    end
   end
 
   defp maybe_start(state, %{id: id} = d, now, effect) do
@@ -1062,6 +1135,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     if match?(%{no_reward: true}, get(state).events[id] && get(state).events[id].definition),
       do: {state, ts},
       else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
+  end
+
+  # The event's music for a member, on or off, the way a script's `{:apply_aura, ...}` and `{:remove_aura, ...}` do it.
+  defp apply_item(state, _id, {:music, guid, spell4_id, on?}, ts, effect) do
+    change =
+      if on?,
+        do: {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}},
+        else: {:remove_aura, guid, spell4_id}
+
+    {if(Map.has_key?(state.player_info, guid), do: effect.(state, change), else: state), ts}
   end
 
   # A run was completed (`PublicEvent.run_completed/1`): what it pays each member, the pay of the run's medal

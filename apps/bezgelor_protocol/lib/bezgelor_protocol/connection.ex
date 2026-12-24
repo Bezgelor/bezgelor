@@ -1417,6 +1417,7 @@ defmodule BezgelorProtocol.Connection do
         :last_view_sync,
         :taxi_flight,
         :taxi_vendor,
+        :let_off,
         :place_on_leave,
         :position_saved_at,
         :logout
@@ -1498,7 +1499,12 @@ defmodule BezgelorProtocol.Connection do
          # zone holds the new one's (Zone.Instance.leave_status/3).
          {:ok, entity, place} <-
            BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
-      state = put_in(state.session_data[:place_on_leave], place)
+      # Let off in the air by a ride and not down yet: the place is the ground below, not where they last stood.
+      now = System.monotonic_time(:millisecond)
+      falling = entity != nil and BezgelorProtocol.PositionSave.falling?(state.session_data, entity.position, now)
+      entity = if falling, do: BezgelorProtocol.PositionSave.place(state.session_data, entity, now), else: entity
+
+      state = put_in(state.session_data[:place_on_leave], if(falling, do: :here, else: place))
       put_in(state.session_data[:entity], entity)
     else
       _ -> state

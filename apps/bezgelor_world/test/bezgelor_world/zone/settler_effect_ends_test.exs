@@ -206,8 +206,15 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
     end
 
     test "a station's buff with a duration of its own keeps it, also after the player leaves" do
-      for improvement <- [@timed_one, @timed_two] do
-        {zone, guid} = standing(improvement)
+      # The first reaches who is near; the second is its station's to give (`SettlerStructures.cast_by_use?/2`).
+      for {improvement, until} <- [{@timed_one, :effect}, {@timed_two, :built}] do
+        {zone, guid} = standing(improvement, until)
+
+        if until == :built do
+          for unit <- structure(zone, elem(improvement, 0)), do: Instance.activate_unit(zone, guid, unit)
+          assert eventually(fn -> remaining(zone, guid, improvement) end, 5_000)
+        end
+
         assert_in_delta remaining(zone, guid, improvement), 180_000, 5_000
         Instance.player_moved(zone, guid, @far, nil)
         Process.sleep(1_000)

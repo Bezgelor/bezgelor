@@ -33,8 +33,9 @@ defmodule BezgelorWorld.Zone.CorpseFall do
 
   A ground creature never falls, so a creature killed on a bridge or an upper
   floor doesn't drop through it (the terrain heights have no buildings). A
-  hovering unit killed over a structure does (open question for the client
-  test).
+  flyer killed over a structure does, unless its spawn names the height of the
+  floor there (`floor`, a script's `:spawn` option: the attackers of a holdout
+  that come in on one): it comes down to that.
 
   ## How
 
@@ -45,8 +46,9 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   turning to its spawn facing (as a creature does after a fight,
   `CreatureCombat.facing_commands/2`; a corpse would otherwise keep turning to
   its last target, and a vertical path gives no direction to face along). The entity's
-  position is the landing point at once: the loot, a player who comes into
-  view later and the corpse's despawn all use it.
+  position is the landing point at once: a player who comes into view later and
+  the corpse's despawn use it, and so does the loot, unless it would lie out of
+  the party's reach there (`BezgelorWorld.Zone.Loot`).
   """
 
   import Bitwise

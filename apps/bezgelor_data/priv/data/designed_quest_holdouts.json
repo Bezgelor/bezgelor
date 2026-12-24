@@ -182,12 +182,14 @@
     "34623": [-584.88, -952.87, -3443.01]
    },
    "waves": [
-    [[51527, 3, "34623"]]
+    [[51527, 2, "34623"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-576.34, -952.87, -3454.95], [-567.11, -952.47, -3459.77], [-572.09, -952.83, -3468.85]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-567.11, -952.47, -3459.77], [-576.34, -952.87, -3454.95], [-572.09, -952.83, -3468.85]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -195,10 +197,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395681); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34627, 34628, 34629), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Canimids only. They come from WorldLocation2 34623, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395681); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34627, 34628, 34629), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Canimids only. They come from WorldLocation2 34623, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 15273,
@@ -214,12 +216,14 @@
     "34663": [-626.78, -952.83, -3576.44]
    },
    "waves": [
-    [[51529, 3, "34663"]]
+    [[51529, 2, "34663"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-639.56, -952.83, -3585.67], [-644.82, -952.43, -3594.8], [-654.41, -952.8, -3589.99]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-644.82, -952.43, -3594.8], [-639.56, -952.83, -3585.67], [-654.41, -952.8, -3589.99]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -227,10 +231,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395707); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34660, 34661, 34662), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 34663, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395707); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34660, 34661, 34662), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 34663, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 15307,
@@ -247,13 +251,15 @@
     "34696": [-793.63, -952.39, -3521.3]
    },
    "waves": [
-    [[51527, 3, "34695"]],
-    [[51528, 1, "34696"], [51529, 2, "34696"]]
+    [[51527, 2, "34695"]],
+    [[51528, 1, "34696"], [51529, 1, "34696"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-770.73, -952.8, -3522.76], [-779.81, -952.39, -3517.6], [-775.0, -952.76, -3508.36]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-779.81, -952.39, -3517.6], [-770.73, -952.8, -3522.76], [-775.0, -952.76, -3508.36]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -261,10 +267,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395711); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34689, 34690, 34691), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 34695 and 34696, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 395711); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34689, 34690, 34691), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 34695 and 34696, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 15308,
@@ -277,28 +283,29 @@
    "ring": 16585,
    "clear_pause_ms": 9000,
    "points": {
-    "34699": [-705.98, -952.51, -3367.54],
-    "34700": [-677.04, -952.87, -3390.01]
+    "35154": [-683.86, -952.87, -3370.93]
    },
    "waves": [
-    [[51527, 3, "34700"]],
-    [[51528, 2, "34699"]]
+    [[51528, 2, "35154"]],
+    [[51527, 2, "35154"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-707.77, -952.91, -3391.69], [-702.43, -952.51, -3382.18], [-692.68, -952.87, -3387.52]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-702.43, -952.51, -3382.18], [-707.77, -952.91, -3391.69], [-692.68, -952.87, -3387.52]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "reference",
-    "waves": "guess",
+    "waves": "reference",
     "points": "derived",
     "clear_pause_ms": "reference",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "A recording of the released game, read at 1 to 4 frames a second: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38). Using the Heat Compensators Repair Point starts it: the window (190 s) and three Eldan Repair Constructs, who mend the point with beams; three Wired Canimids 7 s later (the client's initialSpawnTime); two more attackers 9.0 s after the last canimid died; the victory as they die, and the constructs gone in that frame. The second wave's two are Wired Buzzards by Jabbithole's sightings at this point, not read on the recording. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34692, 34693, 34694), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They come from WorldLocation2 34700, east of the point, the side the canimids come in from as read from the recording's minimap (red dots east of the player; its north taken to be up, as in our client), and 34699, of the five rows 16 to 28 m round the point that no table names; the second wave's row is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "A recording of the released game, read at 1 to 4 frames a second: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38). Using the Heat Compensators Repair Point starts it: the window (190 s) and three Eldan Repair Constructs, who mend the point with beams; two Wired Buzzards 7 s later (the client's initialSpawnTime); two Wired Canimids 9.0 s after the last buzzard died; the victory as they die, and the constructs gone in that frame. Both kinds by their plates: 20.8k health at level 48 and the dead one's name \"Wired Buzzard\" (14:15.7 to 14:20.5), \"Wired Canimid\" with 20.6k and 21.2k at levels 47 and 48 (14:30.8 to 14:33.8); never more than two in a wave. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34692, 34693, 34694), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They go for the constructs: on the health rings, read at 4 frames a second, a hit costs one 2 to 4% of its health, the worst is at 83% after the first wave, and all three are whole again 1.75 s after it is dead; that an attacker hits every 2 s is our choice. Both of each wave go for the same one, the south one (sure for the first wave, fairly sure for the second), whose ring is the window's first and the only one to fall far; the second ring is the west one's, the third the north one's, matched by the health plates. They come from WorldLocation2 35154, of the five rows 16 to 28 m round the point that no table names: the one on the side, south-east of the point, where the recording first shows both waves (near -694, -3376 at 14:04.1 and -691, -3374 at 14:24.2, worked out from the places of the constructs and the point in the picture). The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 16176,
@@ -314,12 +321,14 @@
     "41013": [-665.46, -952.8, -4603.73]
    },
    "waves": [
-    [[51528, 3, "41013"]]
+    [[51528, 2, "41013"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-654.71, -952.8, -4602.91], [-645.75, -952.39, -4597.74], [-640.28, -952.76, -4606.46]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-645.75, -952.39, -4597.74], [-654.71, -952.8, -4602.91], [-640.28, -952.76, -4606.46]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -327,10 +336,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563439); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41001, 41002, 41003), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Buzzards only. They come from WorldLocation2 41013, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563439); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41001, 41002, 41003), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Buzzards only. They come from WorldLocation2 41013, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 16177,
@@ -346,12 +355,14 @@
     "41018": [-574.55, -952.91, -4713.96]
    },
    "waves": [
-    [[51529, 3, "41018"]]
+    [[51529, 2, "41018"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-572.63, -952.91, -4723.23], [-567.75, -952.51, -4732.17], [-576.55, -952.87, -4737.56]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-567.75, -952.51, -4732.17], [-572.63, -952.91, -4723.23], [-576.55, -952.87, -4737.56]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -359,10 +370,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563441); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41004, 41005, 41006), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 41018, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563441); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41004, 41005, 41006), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 41018, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 16178,
@@ -379,13 +390,15 @@
     "41024": [-687.43, -952.87, -4818.04]
    },
    "waves": [
-    [[51527, 3, "41023"]],
-    [[51528, 1, "41024"], [51529, 2, "41024"]]
+    [[51527, 2, "41023"]],
+    [[51528, 1, "41024"], [51529, 1, "41024"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-692.94, -952.87, -4805.08], [-701.96, -952.47, -4810.36], [-707.49, -952.84, -4801.46]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-701.96, -952.47, -4810.36], [-692.94, -952.87, -4805.08], [-707.49, -952.84, -4801.46]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -393,10 +406,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563444); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41007, 41008, 41009), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 41023 and 41024, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563444); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41007, 41008, 41009), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 41023 and 41024, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 16179,
@@ -413,13 +426,15 @@
     "41029": [-789.55, -952.84, -4692.31]
    },
    "waves": [
-    [[51527, 3, "41028"]],
-    [[51528, 2, "41029"]]
+    [[51528, 2, "41028"]],
+    [[51527, 2, "41029"]]
    ],
    "defenders": {
     "creature_id": 42936,
-    "at": [[-774.91, -952.84, -4684.83], [-780.08, -952.43, -4675.7], [-771.21, -952.8, -4670.13]],
-    "cast": {"spell": 52758, "after_ms": 0}
+    "at": [[-780.08, -952.43, -4675.7], [-774.91, -952.84, -4684.83], [-771.21, -952.8, -4670.13]],
+    "cast": {"spell": 52758, "after_ms": 0},
+    "attacked": {"share": 0.027, "every_ms": 2000, "target": 1},
+    "mends_ms": 1750
    },
    "field_provenance": {
     "start": "derived",
@@ -427,10 +442,10 @@
     "points": "derived",
     "clear_pause_ms": "derived",
     "ring": "derived",
-    "defenders": "derived"
+    "defenders": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563446); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41010, 41011, 41012), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They come from WorldLocation2 41028 and 41029, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and the same words cast on use, text 563446); its number of waves is its event's. The number of attackers in a wave, two, is the one of the point recorded (derived). The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41010, 41011, 41012), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They come from WorldLocation2 41028 and 41029, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 6751,
@@ -1356,6 +1371,11 @@
     "southwest": [912.7, 3940.0],
     "southeast": [988.0, 3946.7]
    },
+   "defenders": {
+    "starter": true,
+    "attacked": {"share": 0.01, "every_ms": 2000, "shares": {"57036": 0.05, "57038": 0.05}},
+    "mends_ms": 2000
+   },
    "waves": [
     [[57036, 1, "south"], [57035, 1, "south"]],
     [[57035, 3, "east"]],
@@ -1373,10 +1393,11 @@
     "points": "derived",
     "clear_pause_ms": "reference",
     "lines": "reference",
-    "ring": "derived"
+    "ring": "derived",
+    "defenders": "guess"
    },
-   "provenance": "derived",
-   "basis": "A recording of the released game, read at 1 to 5 frames a second: Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1 (2015), https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369 (39:29 to 40:47). The holdout starts as the Assistant Jr. Field Marketing Agent (34967) is talked to on top of the rock; he says two lines, 0.4 s and 6.4 s later. Five waves, by the name plates and their health (Runt 11.8k, Yearling 15.8k, Burrower 24.3k: the rows described \"Q7166 - Witherdust ...\"): a Yearling and a Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts. The next wave came 4.7 to 5.0 s after a wave was dead, four times. Each wave comes as a pack from one side, and no two from the same: the five directions, read against the cacti and the ridge of the rock and compared with the same view in the client, are those of WorldLocation2 27404 (south), 27403 (east), 27405 (west), 27407 (south-west) and 27406 (south-east), five rows in a row, 26 to 48 m from the rock, that no other step names. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "provenance": "guess",
+   "basis": "A recording of the released game, read at 1 to 5 frames a second: Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1 (2015), https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369 (39:29 to 40:47). The holdout starts as the Assistant Jr. Field Marketing Agent (34967) is talked to on top of the rock; he says two lines, 0.4 s and 6.4 s later. Five waves, by the name plates and their health (Runt 11.8k, Yearling 15.8k, Burrower 24.3k: the rows described \"Q7166 - Witherdust ...\"): a Yearling and a Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts. The next wave came 4.7 to 5.0 s after a wave was dead, four times. Each wave comes as a pack from one side, and no two from the same: the five directions, read against the cacti and the ridge of the rock and compared with the same view in the client, are those of WorldLocation2 27404 (south), 27403 (east), 27405 (west), 27407 (south-west) and 27406 (south-east), five rows in a row, 26 to 48 m from the rock, that no other step names. The canimid go for the assistant: his target frame reads 22.8k, then 21.6k, 21.4k and 20.4k (of 22.8k) in the first wave, a Yearling and a Runt, and 22.8k again within 5 s after it is dead. That the drops of 1.0 to 1.2k (5%) are the Yearling's and the one of 0.2k (1%) the Runt's, that a Burrower hits as a Yearling, one hit every 2 s, and that he is whole again at once 2 s after a wave are our reading. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 12928,
@@ -1488,7 +1509,8 @@
     "creature_id": 35857
    },
    "look": [0, 10, 8000],
-   "clear_pause_ms": 3250,
+   "vigor": true,
+   "clear_pause_ms": 3000,
    "points": {
     "east": [-2158.11, -733.70, -3228.80],
     "north_east": [-2148.30, -733.20, -3239.30],
@@ -1503,37 +1525,44 @@
     [[31930, 1, "north_east"]]
    ],
    "defenders": {
-    "creatures": [35859, 35860, 35861, 35862],
+    "creatures": [35862, 35859, 35861, 35860],
     "at": [
+     [-2189.31, -734.35, -3236.24],
      [-2196.57, -735.41, -3231.93],
-     [-2184.85, -734.22, -3228.2],
      [-2190.63, -735.37, -3224.06],
-     [-2189.31, -734.35, -3236.24]
+     [-2184.85, -734.22, -3228.2]
     ],
     "arrive": {
      "from": [
+      [-2149.76, -737.73, -3273.59],
       [-2161.86, -736.85, -3266.73],
-      [-2155.27, -737.45, -3270.74],
       [-2154.11, -738.64, -3277.64],
-      [-2149.76, -737.73, -3273.59]
+      [-2155.27, -737.45, -3270.74]
      ],
      "speed": 7.5,
      "look": [
+      [-2186.01, -734.35, -3239.99],
       [-2200.02, -735.41, -3228.33],
-      [-2180.15, -734.22, -3226.55],
       [-2185.73, -735.37, -3225.01],
-      [-2186.01, -734.35, -3239.99]
+      [-2180.15, -734.22, -3226.55]
      ],
      "pose": 38185
     },
+    "health": [0.71, 0.76, 0.77, 0.71],
     "attacked": {
      "share": 0.03,
      "every_ms": 2000,
+     "spells": [
+      {"creature_id": 31690, "spell": 34564, "shares": [0, 0, 0, 0], "waves": [2], "of_wave": 1},
+      {"creature_id": 31690, "spell": 34564, "shares": [0, 0.03, 0.03, 0.067], "waves": [4]},
+      {"creature_id": 31691, "spell": 34564, "shares": [0, 0.03, 0.03, 0.067], "waves": [4]},
+      {"creature_id": 31930, "spell": 34565, "shares": [0, 0.285]}
+     ],
      "text_ids": [
+      [492022, 492023, 492024, 492025, 492026],
       [491983, 491985, 491986, 491987, 491988],
-      [491997, 491998, 491999, 492000, 492001],
       [492012, 492013, 492014, 492015, 492016],
-      [492022, 492023, 492024, 492025, 492026]
+      [491997, 491998, 491999, 492000, 492001]
      ]
     },
     "leave": {
@@ -1552,6 +1581,7 @@
     }
    ],
    "field_provenance": {
+    "vigor": "reference",
     "start": "reference",
     "look": "derived",
     "waves": "reference",
@@ -1561,7 +1591,7 @@
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "Recording of the released game, Ghost Ravenstorm, \"Ellevar - Lori Nalius\", captured 2018-11-27, https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728 (4:38:48 to 4:40:03): the flare starts it as its cast bar ends, it burns with pink smoke for 8 s (its StandState 10, seen in the client), four Injured Radiant Defenders in the window run in from the north-east, are there 7 to 9 s later (the chua last) and kneel round the flare, none turned to it; five waves (two Darkfang Prowlers 31690, two Prowlers, a Prowler and a Darkfang Hunter 31691, a Hunter and a Prowler, the Darkfang Packleader 31930: the rows described \"Holdout - Dagun - Ellevar Tract 3 Episode 2\"), each next one 3.2 to 3.3 s after the last kill; the attackers go for the defenders and turn on the player who hits them; the defenders cry out as they are attacked; after the victory one speaks, in a bubble and not in the chat, and they run off to the west about 0.9 s after it. No ring is seen on the ground. The defenders are Creature2 35859 to 35862 (\"Injured Radiant Defender - Holdout Def - ... - Q6648\"), their places WorldLocation2 28112 to 28115, in the same order: the recording has the chua (35861) at the third and the mechari (35862) at the fourth. Where they start (28120 to 28123) and where they go (28268) are WorldLocation2 rows no table names, which fit the recording; the order of the start points fits the chua's longer way. The attackers' points are WorldLocation2 23544, 23545, 23546 and 24592, matched to each attacker by the camera's position, worked out from the defenders' places; the Prowler of the third wave is the least sure. Guesses: the pose (Kneel Pose 38185), what a swing costs a defender (3%: in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%), that it swings every 2 s, which defender has which of the four sets of the same lines, and who speaks after the victory."
+   "basis": "Recording of the released game, Ghost Ravenstorm, \"Ellevar - Lori Nalius\", captured 2018-11-27, https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728 (4:38:48 to 4:40:03): the flare starts it as its cast bar ends, it burns with pink smoke for 8 s (its StandState 10, seen in the client), four Injured Radiant Defenders in the window run in from the north-east, are there 7 to 9 s later (the chua last) and kneel round the flare, none turned to it; five waves (two Darkfang Prowlers 31690, two Prowlers, a Prowler and a Darkfang Hunter 31691, a Hunter and a Prowler, the Darkfang Packleader 31930: the rows described \"Holdout - Dagun - Ellevar Tract 3 Episode 2\"), each next one 3.0 to 3.3 s after the last kill (the record has the shortest of them, 3.0 s); the attackers go for the defenders and turn on the player who hits them; the defenders cry out as they are attacked; after the victory one speaks, in a bubble and not in the chat, and they run off to the west about 0.9 s after it. No ring is seen on the ground. The defenders are Creature2 35859 to 35862 (\"Injured Radiant Defender - Holdout Def - ... - Q6648\"), their places WorldLocation2 28112 to 28115, 35859 at the first and so on: the recording has the chua (35861) at the third and the mechari (35862) at the fourth. The record lists them as the window's rings stand on the recording: the north one, the west one, the south one and the east one. Where they start (28120 to 28123) and where they go (28268) are WorldLocation2 rows no table names, which fit the recording; the order of the start points fits the chua's longer way. The attackers' points are WorldLocation2 23544, 23545, 23546 and 24592, matched to each attacker by the camera's position, worked out from the defenders' places; the Prowler of the third wave is the least sure. The defenders come in hurt: their health rings, read at 4 frames a second, stand at 71, 76, 77 and 71% from the start. The first is the north one (it alone falls as the first wave bites that one), the second the west one (it alone falls as the fourth wave first bites that one, and as the cone on it lands), the fourth the east one (the Packleader's strip), so the third is the south one. A hit of a Prowler or a Hunter takes 3%. The two of the fourth wave open with a red cone on their defender (4:39:41.5 to 4:39:44), which costs it 3, 3 and 7% within that time: Spell4 34564 \"Dagun (Packleader) - Gnashing Teeth\", a cone of 5 m whose hits come 0.3, 0.9 and 2.7 s after it begins, their damage as 0.8 to 0.8 to 1.8. One of the second wave opens with the same cone (4:39:17.6 to 4:39:20), on the ground beside its defender, whom it does not hurt. The defenders cry out three times in all, as a cone or the strip lands, and at no bite. The attackers are at their defenders 3 to 4 s after they are announced. The Packleader opens from afar with a red strip on its defender (4:39:50.5 to 4:39:52.3), which costs it 28%. Guesses: that this spell is 34565 \"Dagun (Shared) - Dagun Dash\", the dagun spell of a strip in parts whose hit comes 2.1 s after it begins; the pose (Kneel Pose 38185), that an attacker swings every 2 s, which defender has which of the four sets of the same lines, and who speaks after the victory. The player's buffs show the holdout's Vigor (Spell4 33794, its icon) through it."
   },
   {
    "objective_id": 10289,
@@ -2224,7 +2254,7 @@
     "followers": "derived"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 8] - Caves, Bugs and Flowers (2014), https://www.youtube.com/watch?v=DN29rhKwvSU&t=400 (6:40 to 7:14), read at 1 to 2 frames a second, the end of the first wave and the start of the second at 10: two Rowsdowers follow the player to the Hitching Post and using it (6:46) starts it; the ring round the post; the window's count of waves (text 146178) with three bars, the Rowsdowers to defend, which stand 5 to 10 m from the post; four Tanglemore Munchkins (33069) a second or two after the post is used, then, 7.8 s after the last is dead (6:55.1 to the announcement, text 146142, at 7:02.9), a Tanglemore Chomper (33070) and two Munchkins; the victory's texts 135355 and 135358, with 2 waves, when they are dead; the player's \"Rowsdower Rounded Up\" (Spell4 46151, three stacks) goes at the victory. The Rowsdowers are the quest's own 33385 \"Rowsdower\", friendly to players (Faction2 368 \"Rowsdower Friendly\"): the recording shows a wild Rowsdower's nameplate neutral before the round-up (32882, Faction2 367 \"Rowsdower Neutral\", the same name and display) and friendly once it is rounded up, and those at the post friendly. The points are rows of WorldLocation2 near the step's marker 25408 that no other table names: 25701, 25702 and 25703, 10 to 12.5 m from the post on its west side, for the Rowsdowers, and 25356 to 25359, 33 to 38 m west of it, where the attackers come in. Which point each attacker takes is our choice. The ring is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", as at the other quest holdouts. The rounded-up Rowsdowers follow the player to the post (5:18 to 6:46), so the followers are the quest's 33385 in the wild one's place, under 46151, which the round-up's Proxy casts at its target (targetFlags 2) and the recording's target frame shows on a rounded-up Rowsdower (5:31). Chief Chugach's call on the Datachron, text 300876 (which no table names), comes with his portrait as the first wave falls (6:55)."
+   "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 8] - Caves, Bugs and Flowers (2014), https://www.youtube.com/watch?v=DN29rhKwvSU&t=400 (6:40 to 7:14), read at 1 to 2 frames a second, the end of the first wave and the start of the second at 10: two Rowsdowers follow the player to the Hitching Post and using it (6:46) starts it; the ring round the post; the window's count of waves (text 146178) with three bars, the Rowsdowers to defend, which stand 5 to 10 m from the post and are not hurt (their bars, read at 10 frames a second from 6:50.7 to 7:02.8 and from 7:05 to 7:10, stay full to within 3 of 255 pixels), so the attackers go for the players here; four Tanglemore Munchkins (33069) a second or two after the post is used, then, 7.8 s after the last is dead (6:55.1 to the announcement, text 146142, at 7:02.9), a Tanglemore Chomper (33070) and two Munchkins; the victory's texts 135355 and 135358, with 2 waves, when they are dead; the player's \"Rowsdower Rounded Up\" (Spell4 46151, three stacks) goes at the victory. The Rowsdowers are the quest's own 33385 \"Rowsdower\", friendly to players (Faction2 368 \"Rowsdower Friendly\"): the recording shows a wild Rowsdower's nameplate neutral before the round-up (32882, Faction2 367 \"Rowsdower Neutral\", the same name and display) and friendly once it is rounded up, and those at the post friendly. The points are rows of WorldLocation2 near the step's marker 25408 that no other table names: 25701, 25702 and 25703, 10 to 12.5 m from the post on its west side, for the Rowsdowers, and 25356 to 25359, 33 to 38 m west of it, where the attackers come in. Which point each attacker takes is our choice. The ring is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", as at the other quest holdouts. The rounded-up Rowsdowers follow the player to the post (5:18 to 6:46), so the followers are the quest's 33385 in the wild one's place, under 46151, which the round-up's Proxy casts at its target (targetFlags 2) and the recording's target frame shows on a rounded-up Rowsdower (5:31). Chief Chugach's call on the Datachron, text 300876 (which no table names), comes with his portrait as the first wave falls (6:55)."
   },
   {
    "objective_id": 13274,
@@ -2341,16 +2371,20 @@
     "creature_id": 56101
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
+   "points": {"near": [4085.3, -4849.6], "middle": [4088.6, -4855.8], "far": [4087.8, -4862.5]},
    "defenders": {
-    "creatures": [57218, 57220, 57213],
+    "creatures": [57220, 57218, 57213],
     "at": [[4070.46, -995.48, -4849.97], [4075.17, -995.59, -4852.11], [4072.26, -995.32, -4848.05]],
-    "leave": {"after_ms": 3500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [1500, 3000, 2500], "speed": 7, "to": [4044.0, -992.9, -4803.0]},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
-    {"delay_ms": 1250, "spawns": [[56382, 1], [62742, 1]]},
-    {"delay_ms": 750, "spawns": [[62742, 1], [62741, 2]]},
-    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 2]]}
+    {"delay_ms": 750, "spawns": [[62742, 1, "near"], [62742, 1, "middle"]]},
+    {"delay_ms": 250, "spawns": [[62742, 1, "near"], [62741, 1, "far"]]},
+    {"delay_ms": 500, "spawns": [[56382, 1, "middle"], [62741, 1, "far"]]}
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57218, "text_id": 596925, "at_ms": 4250},
@@ -2359,23 +2393,26 @@
     {"on": "wave", "wave": 2, "creature_id": 57218, "text_id": 596923, "at_ms": 3500},
     {"on": "wave", "wave": 2, "creature_id": 57220, "text_id": 596925, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57213, "text_id": 596925, "at_ms": 4500},
-    {"on": "wave", "wave": 3, "creature_id": 57218, "text_id": 596927, "at_ms": 2500},
-    {"on": "wave", "wave": 3, "creature_id": 57220, "text_id": 596923, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57213, "text_id": 596927, "at_ms": 800},
+    {"on": "wave", "wave": 3, "creature_id": 57218, "text_id": 596927, "at_ms": 2800},
+    {"on": "wave", "wave": 3, "creature_id": 57220, "text_id": 596923, "at_ms": 3200},
     {"on": "won", "message": 7189, "at_ms": 0},
-    {"on": "won", "creature_id": 57213, "text_id": 596936, "at_ms": 1500},
-    {"on": "won", "creature_id": 57218, "text_id": 596934, "at_ms": 2500},
-    {"on": "won", "creature_id": 57220, "text_id": 596935, "at_ms": 3000}
+    {"on": "won", "creature_id": 57220, "text_id": 596936, "at_ms": 1500},
+    {"on": "won", "creature_id": 57213, "text_id": 596934, "at_ms": 2500},
+    {"on": "won", "creature_id": 57218, "text_id": 596935, "at_ms": 3000}
    ],
    "field_provenance": {
+    "vigor": "reference",
+    "points": "derived",
     "start": "reference",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "clear_pause_ms": "reference",
     "ring": "derived",
     "lines": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31), read at 2 to 4 frames a second: using the Portable Generator at the pillar's foot (1.5 s cast) starts it; the three Epsilon Squad scientists beam in round it and are the window's health rings; three waves, each announced 5 s after the start or 8.75 to 9.0 s after the last of the wave before died; the orange ring on the ground; the scientists' lines and their times, from the chat read at 1 frame a second and the bubbles at 2 to 4 (waves 1 and 2 by the chat, 8:46 to 8:48 and 9:01 to 9:02; wave 3 by the bubbles, 9:24.0 and 9:25.0, 2.5 and 3.5 s after it is announced at 9:21.5; to 0.5 s; which of the three says which is not shown, our choice); the victory with the last death of the third wave; Professor Stephanus' Datachron call 2 s after it (CommunicatorMessages 7189, whose own delay is 2000 ms). The scientists are the members of TargetGroup 8717 (the step's reward pane), at WorldLocation2 44168, 44169 and 44170, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26975). The attackers are the members of TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742). They beam in among the scientists round the generator: the recording shows their white figures there 1.25, 0.75 and 0.5 s after the first, second and third wave are announced, and a large one standing at the scientists half a second later. The rows 13 to 19 m east of the marker that no table names (WorldLocation2 44165 to 44167), where Jabbithole's users saw Repair Constructs, are not where they appear: the constructs are targets of other quests of The Defile too. Of the attackers the recording settles only two large Eldan constructs in the first wave and two Repair Constructs (plates, 18.7k health) with one large one in the second and the third; which large construct (Ballistic or Executioner) is our choice. The scientists run off 3.5 s after the victory, 25 m, our choice (the recording shows them going after their last line). The ring is Creature2 16585, as in the other holdouts."
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31), read at 2 to 4 frames a second: using the Portable Generator at the pillar's foot (1.5 s cast) starts it; the three Epsilon Squad scientists beam in round it and are the window's health rings; three waves, each announced 5 s after the start or 8.75 to 9.0 s after the last of the wave before died; the orange ring on the ground; the scientists' lines and their times, from the chat read at 1 frame a second and the bubbles at 2 to 4 (waves 1 and 2 by the chat, 8:46 to 8:48 and 9:01 to 9:02; wave 3 by the chat read at 3, 9:22.3, 9:24.3 and 9:24.7, 0.8, 2.8 and 3.2 s after it is announced at 9:21.5; to 0.5 s; which of the three says which is not shown, our choice); the victory with the last death of the third wave; Professor Stephanus' Datachron call 2 s after it (CommunicatorMessages 7189, whose own delay is 2000 ms). The scientists are the members of TargetGroup 8717 (the step's reward pane), at WorldLocation2 44168, 44169 and 44170, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26975). The attackers are the members of TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742). They come in at WorldLocation2 44165, 44166 and 44167, 13 to 19 m east of the marker, rows that no table names, where Jabbithole's users saw Repair Constructs: the recording shows their white figures come up on that side and walk in to the scientists, 0.8, 0.75 and 0.5 s after the first, second and third wave are announced (in our client the second wave's showed 0.7 s later than that with a delay of 0.75 s, so it has 0.25 s); which wave comes from which row is our choice. The recording shows two attackers a wave (each wave ends with a double kill, and never more than two are in the picture): two Executioner Constructs in the first (both plates, and both cry out as they come), an Executioner (its plate as it dies) and a Repair Construct in the second, which stays out there and shoots, and a large one and a Repair Construct in the third, where the large one's plate is never in the picture: the Ballistic Construct there is our choice. They go for the scientists: on the health rings, read at 4 frames a second, a hit costs one 4 to 7% of its health, the worst is at 86% at the end, and nothing comes back between the waves; that an attacker hits every 2 s is our choice. The scientists run off at 7 m/s, our choice. The ring is Creature2 16585, as in the other holdouts. Seen again on 2026-12-23 against a run of ours: the scientists kneel and work with empty hands from the beam-in on, and one that is hit stands up with its weapon and kneels again within 1 to 2 s; the Mechari is at the end away from the thick cable and the human at the cable's; they kneel at work again from the victory until they run off, one after another as they speak (the Mechari, the Chua, the human, 1.5, 2.5 and 3 s after the victory), all past the pillar's edge to the pale crystal blocks 45 to 60 m south-west of the generator, up them, and are gone there: the place is read from the player who runs with them, by the shift of the minimap (to about 5 m). Guesses: that their work is Emotes row 42 (Emote_UseKneeling_Loop), and its times. The player's buffs show the holdout's Vigor (Spell4 33794, its icon) from the start to the victory."
   },
   {
    "objective_id": 17860,
@@ -2386,6 +2423,7 @@
     "creature_id": 56102
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "points": {
     "west": [4176.05, -4771.56],
@@ -2393,35 +2431,36 @@
     "northwest": [4179.26, -4780.35]
    },
    "defenders": {
-    "creatures": [57216, 57219, 57221],
+    "creatures": [57221, 57216, 57219],
     "at": [[4196.02, -995.48, -4761.01], [4190.12, -996.0, -4764.51], [4194.61, -995.48, -4764.53]],
-    "leave": {"after_ms": 4500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [4500, 3000, 3500], "speed": 7, "to": [4170.7, -1005.2, -4827.7]},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
     [[63755, 1, "west"], [63756, 1, "north"]],
-    [[63755, 1, "northwest"], [63759, 1, "west"]],
+    [[63755, 1, "northwest"], [63754, 1, "west"]],
     [[63754, 1, "north"], [63759, 1, "northwest"]]
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57216, "text_id": 596932, "at_ms": 3500},
     {"on": "wave", "wave": 1, "creature_id": 57219, "text_id": 596930, "at_ms": 4500},
     {"on": "wave", "wave": 1, "creature_id": 57221, "text_id": 596930, "at_ms": 6500},
-    {"on": "wave", "wave": 2, "creature_id": 57216, "text_id": 596930, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57219, "text_id": 596931, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57221, "text_id": 596930, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57216, "text_id": 596932, "at_ms": 5000},
-    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 1000},
-    {"on": "wave", "wave": 3, "creature_id": 57221, "text_id": 596932, "at_ms": 1500},
-    {"on": "wave", "wave": 3, "creature_id": 57216, "text_id": 596931, "at_ms": 3000},
-    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 5000},
+    {"on": "wave", "wave": 3, "creature_id": 57216, "text_id": 596931, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57221, "text_id": 596930, "at_ms": 4000},
+    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 4700},
     {"on": "won", "message": 7188, "at_ms": 0},
     {"on": "won", "creature_id": 57216, "text_id": 596942, "at_ms": 3000},
     {"on": "won", "creature_id": 57219, "text_id": 596941, "at_ms": 3500},
     {"on": "won", "creature_id": 57221, "text_id": 596940, "at_ms": 4000}
    ],
    "field_provenance": {
+    "vigor": "derived",
     "start": "reference",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "reference",
     "points": "derived",
     "clear_pause_ms": "reference",
@@ -2429,7 +2468,7 @@
     "lines": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49), read at 2 to 4 frames a second: the same as at the fourth pillar, with the Gamma Squad scientists; the first wave 4 s after the start, the next 8.75 to 9.0 s after the last of the wave before died; two Black Hoods Agents (10:00.5), an Agent and an Assassin (10:23 to 10:25), two Assassins (10:35.5 to 10:39), their plates Agent 18.7k and Assassin 23.3k health, running in from off the pillar's square; the scientists' lines read from the chat at 1 frame a second (to 1 s), each in the wave it falls in (wave 1 at 10:03 to 10:06, wave 2 at 10:16 to 10:20, wave 3 at 10:36 to 10:40, the victory's at 10:45 and 10:46; one text 596930 near 10:11, in the pause after wave 1, is left out), and Stephanus' Datachron call 2 to 2.5 s after the victory (CommunicatorMessages 7188, delay 2000 ms) (who says which is our choice). The scientists are the members of TargetGroup 8718, at WorldLocation2 44171, 44172 and 44173, where Jabbithole's users saw them (Datacube creature 26987); the attackers, of TargetGroup 12383 (Black Hoods Agent 63755 and 63756, Black Hoods Assassin 63754 and 63759), come from WorldLocation2 44174, 44175 and 44176, 17 to 22 m west and north of the marker, where Jabbithole's users saw Black Hoods (Datacube creatures 26532, 26533), as their wave is announced: the recording shows the first of wave 1 running in, half way, 1 s after it is announced (10:00.5), and one of wave 3 coming in 0.5 s after (10:35.5). Which Agent and Assassin row (two of each in the group) is our choice. The scientists run off 4.5 s after the victory, after their last line (the recording shows one going 5 to 7 s after it), 25 m, our choice."
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49), read at 2 to 4 frames a second: the same as at the fourth pillar, with the Gamma Squad scientists; the first wave 4 s after the start, the next 8.75 to 9.0 s after the last of the wave before died; two Black Hoods Agents (10:00.5), an Agent and an Assassin with a rifle, who stands off and shoots (10:20 to 10:25), two Assassins (10:35.5 to 10:39), their plates Agent 18.7k and Assassin 23.3k health, running in from off the pillar's square; the scientists' lines read from the chat at 1 frame a second (to 1 s), each in the wave it falls in (wave 1 at 10:03 to 10:06, wave 2 at 10:16 to 10:20, wave 3 at 10:38 to 10:40, the victory's at 10:45 and 10:46; one text 596930 near 10:11, in the pause after wave 1, is left out), and Stephanus' Datachron call 2 to 2.5 s after the victory (CommunicatorMessages 7188, delay 2000 ms) (who says which is our choice). The scientists are the members of TargetGroup 8718, at WorldLocation2 44171, 44172 and 44173, where Jabbithole's users saw them (Datacube creature 26987); the attackers, of TargetGroup 12383 (Black Hoods Agent 63755 and 63756, Black Hoods Assassin 63754 and 63759), come from WorldLocation2 44174, 44175 and 44176, 17 to 22 m west and north of the marker, where Jabbithole's users saw Black Hoods (Datacube creatures 26532, 26533), as their wave is announced: the recording shows the first of wave 1 running in, half way, 1 s after it is announced (10:00.5), and one of wave 3 coming in 0.5 s after (10:35.5). Of the group's two Assassins the one with the rifle (63754) is the second wave's, and both come in the third. The scientists run off at 7 m/s, our choice. Seen again on 2026-12-23: the Chua is at the cable's end, the human in front, the Mechari at the other end (the Chua the least sure); they kneel and work as the Epsilon Squad does, and run off one after another, 3, 3.5 and 4.5 s after the victory, all one way, over the grass, where WorldLocation2 46345 lies, which no table names; the Mechari is the last. Which of the other two goes first is a guess. Vigor as at the fourth pillar, whose recording shows its icon."
   },
   {
    "objective_id": 16615,
@@ -2440,16 +2479,19 @@
     "creature_id": 56099
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "defenders": {
     "creatures": [57191, 57192, 57194],
     "at": [[4133.64, -995.48, -4938.3], [4139.07, -995.48, -4935.24], [4136.12, -995.71, -4935.25]],
-    "leave": {"after_ms": 3500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [2500, 3000, 1500], "speed": 7, "distance": 25},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
-    {"delay_ms": 1250, "spawns": [[56382, 1], [62742, 1]]},
-    {"delay_ms": 750, "spawns": [[62742, 1], [62741, 2]]},
-    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 2]]}
+    {"delay_ms": 750, "spawns": [[62742, 2]]},
+    {"delay_ms": 250, "spawns": [[62742, 1], [62741, 1]]},
+    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 1]]}
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57191, "text_id": 586734, "at_ms": 4250},
@@ -2458,23 +2500,25 @@
     {"on": "wave", "wave": 2, "creature_id": 57191, "text_id": 586739, "at_ms": 3500},
     {"on": "wave", "wave": 2, "creature_id": 57192, "text_id": 586737, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57194, "text_id": 586734, "at_ms": 4500},
-    {"on": "wave", "wave": 3, "creature_id": 57191, "text_id": 586744, "at_ms": 2500},
-    {"on": "wave", "wave": 3, "creature_id": 57192, "text_id": 586739, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57194, "text_id": 586744, "at_ms": 800},
+    {"on": "wave", "wave": 3, "creature_id": 57191, "text_id": 586744, "at_ms": 2800},
+    {"on": "wave", "wave": 3, "creature_id": 57192, "text_id": 586739, "at_ms": 3200},
     {"on": "won", "message": 7177, "at_ms": 0},
     {"on": "won", "creature_id": 57194, "text_id": 595716, "at_ms": 1500},
     {"on": "won", "creature_id": 57191, "text_id": 595712, "at_ms": 2500},
     {"on": "won", "creature_id": 57192, "text_id": 595713, "at_ms": 3000}
    ],
    "field_provenance": {
+    "vigor": "guess",
     "start": "derived",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "clear_pause_ms": "guess",
     "ring": "derived",
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 9183's fourth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fourth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31): the same kind of generator (56099, the same activate spell 73089), the same Defend event kind (574) and the same attackers. The Alpha Team members are TargetGroup 8715 (the step's reward pane, 12381, less the generator), at WorldLocation2 43350, 43351 and 43352, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26693). The attackers are TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742), in the waves of the fourth pillar, beaming in among the squad round the generator as there (our guess for this one). The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the run-off and which member says which, partly our choice there, are mirrored: guess. The lines are the client's Alpha Team texts (586734 to 586744, 595712 to 595716) and Specialist Trinette's Datachron call (CommunicatorMessages 7177, its own delay 2000 ms), which says what 7189 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
+   "basis": "The Exile version of 9183's fourth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fourth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31): the same kind of generator (56099, the same activate spell 73089), the same Defend event kind (574) and the same attackers. The Alpha Team members are TargetGroup 8715 (the step's reward pane, 12381, less the generator), at WorldLocation2 43350, 43351 and 43352, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26693). The attackers are TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742), in the waves of the fourth pillar (our guess for this one); they beam in round the generator, among the squad, which is our choice: the fourth pillar's come in 13 to 19 m east of its marker, and nothing ties a row here to them. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the squad's work, the times of the run-off and which member says which, partly our choice there, are mirrored, and the squad runs 25 m straight out: guess. The lines are the client's Alpha Team texts (586734 to 586744, 595712 to 595716) and Specialist Trinette's Datachron call (CommunicatorMessages 7177, its own delay 2000 ms), which says what 7189 says to the Dominion. The ring is Creature2 16585, as in the other holdouts. Vigor is mirrored from 9183."
   },
   {
    "objective_id": 16616,
@@ -2485,6 +2529,7 @@
     "creature_id": 56100
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "points": {
     "west": [4234.65, -4852.55],
@@ -2494,33 +2539,34 @@
    "defenders": {
     "creatures": [57190, 57193, 57196],
     "at": [[4254.55, -995.48, -4851.14], [4252.41, -995.36, -4849.57], [4252.66, -995.87, -4846.78]],
-    "leave": {"after_ms": 4500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [3000, 3500, 4500], "speed": 7, "distance": 25},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
     [[62744, 1, "west"], [62743, 1, "northwest"]],
-    [[62743, 1, "southwest"], [65130, 1, "west"]],
+    [[62743, 1, "southwest"], [63724, 1, "west"]],
     [[63724, 1, "northwest"], [65130, 1, "southwest"]]
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57190, "text_id": 586768, "at_ms": 3500},
     {"on": "wave", "wave": 1, "creature_id": 57193, "text_id": 586748, "at_ms": 4500},
     {"on": "wave", "wave": 1, "creature_id": 57196, "text_id": 586749, "at_ms": 6500},
-    {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586769, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57193, "text_id": 586747, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57196, "text_id": 586750, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586770, "at_ms": 5000},
-    {"on": "wave", "wave": 3, "creature_id": 57193, "text_id": 586751, "at_ms": 1000},
-    {"on": "wave", "wave": 3, "creature_id": 57196, "text_id": 586748, "at_ms": 1500},
-    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586771, "at_ms": 3000},
-    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586772, "at_ms": 5000},
+    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586771, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57196, "text_id": 586748, "at_ms": 4000},
+    {"on": "wave", "wave": 3, "creature_id": 57193, "text_id": 586751, "at_ms": 4700},
     {"on": "won", "message": 7175, "at_ms": 0},
     {"on": "won", "creature_id": 57190, "text_id": 595743, "at_ms": 3000},
     {"on": "won", "creature_id": 57193, "text_id": 595745, "at_ms": 3500},
     {"on": "won", "creature_id": 57196, "text_id": 595746, "at_ms": 4000}
    ],
    "field_provenance": {
+    "vigor": "guess",
     "start": "derived",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "points": "derived",
     "clear_pause_ms": "guess",
@@ -2528,7 +2574,7 @@
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 9183's fifth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fifth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49): the same kind of generator (56100), the same Defend event kind (575). The Beta Team members are TargetGroup 8716 (the step's reward pane, 12382, less the generator), at WorldLocation2 43378, 43379 and 43380, rows no other table names, 3 m from the marker. The attackers are TargetGroup 12386, the ICI Field Agents (62744, 62743) and ICI Assassins (65130, 63724), in the waves of the fifth pillar mirrored (two Field Agents, a Field Agent and an Assassin, two Assassins: our guess for this one); they come from WorldLocation2 43359, 43360 and 43361, 15 to 21 m off the marker on its west side, three rows that no table names, as their wave is announced. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the run-off and which member says which, partly our choice there, are mirrored: guess. The lines are the client's Beta Team texts: a leader's (586768 to 586772), the others' cries (586747 to 586751) and their thanks (595743 to 595746), and Specialist Trinette's Datachron call (CommunicatorMessages 7175, its own delay 2000 ms), which says what 7188 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
+   "basis": "The Exile version of 9183's fifth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fifth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49): the same kind of generator (56100), the same Defend event kind (575). The Beta Team members are TargetGroup 8716 (the step's reward pane, 12382, less the generator), at WorldLocation2 43378, 43379 and 43380, rows no other table names, 3 m from the marker. The attackers are TargetGroup 12386, the ICI Field Agents (62744, 62743) and ICI Assassins (65130, 63724), in the waves of the fifth pillar mirrored (two Field Agents, a Field Agent and an Assassin, two Assassins: our guess for this one); they come from WorldLocation2 43359, 43360 and 43361, 15 to 21 m off the marker on its west side, three rows that no table names, as their wave is announced. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the squad's work, the times of the run-off and which member says which, partly our choice there, are mirrored, and the squad runs 25 m straight out: guess. The lines are the client's Beta Team texts: a leader's (586768 to 586771), the others' cries (586747 to 586751) and their thanks (595743 to 595746), and Specialist Trinette's Datachron call (CommunicatorMessages 7175, its own delay 2000 ms), which says what 7188 says to the Dominion. The ring is Creature2 16585, as in the other holdouts. Vigor is mirrored from 9183."
   },
   {
    "objective_id": 14700,

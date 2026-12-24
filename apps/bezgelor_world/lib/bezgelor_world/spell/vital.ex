@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Spell.Vital do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SupportEffects}
+  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SpellModification, SupportEffects}
 
   @health 1
   @shield 3
@@ -196,7 +196,11 @@ defmodule BezgelorWorld.Spell.Vital do
   """
   @spec costs(map() | non_neg_integer(), map()) :: [map()]
   def costs(spell4, unit) do
-    costs = spell4 |> costs() |> RunicHealing.focus_costs(spell4, unit) |> scale_costs(unit, true)
+    costs =
+      spell4
+      |> modified_costs(unit)
+      |> RunicHealing.focus_costs(spell4, unit)
+      |> scale_costs(unit, true)
 
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
@@ -212,6 +216,23 @@ defmodule BezgelorWorld.Spell.Vital do
         costs
     end
   end
+
+  # The innate costs after the unit's ModifySpell auras (Spell.SpellModification), each by its slot.
+  defp modified_costs(spell4, %{spell_mods: [_ | _]} = unit) do
+    id = spell4_id(spell4)
+    row = Store.get_spell4_casting(id)
+
+    for i <- 0..1,
+        vital = Map.get(row, :"innateCostType#{i}", 0),
+        vital > 0,
+        do: %{
+          vital: vital,
+          amount: max(SpellModification.cost(id, i, Map.get(row, :"innateCost#{i}", 0), unit), 0),
+          emm: Map.get(row, :"innateCostEMMId#{i}", 0)
+        }
+  end
+
+  defp modified_costs(spell4, _unit), do: costs(spell4)
 
   # Emission at its fourth tier (GitHub #2588): "No Focus cost while below 2 Actuators" (build 16042
   # tooltip 514929, the LAS tier text of Spell4 60115). The client's data does it with the Medic's On
@@ -443,9 +464,11 @@ defmodule BezgelorWorld.Spell.Vital do
   # Endurance's base rate (the seed's 0.0225 of ResourceRegenMultiplier_0, 16)
   # is the share of the maximum regained every 100 ms, not every second:
   # retail refilled the sprint meter from empty in about 4.4 s (old retail
-  # recordings, timed in PR 447's discussion; the server took 44 s). The zone
-  # regenerates once a second, so the base counts ten times per second (112.5
-  # Endurance a second, full in five ticks) before aura modifiers apply. See
+  # recordings, timed in PR 447's discussion; the server took 44 s). Rates are
+  # per second, so the base counts ten times per second (112.5 Endurance a
+  # second) before aura modifiers apply. The zone adds it every 100 ms (11.25
+  # of 500 a step, `regen_endurance/4`), since the client's sprint meter shows
+  # the values it is sent and does not regenerate between them. See
   # regen_base/1 and docs/research/2026-10-13-sprint-and-dash.md.
   @endurance_regen 16
   @endurance_base_per_second 10
@@ -526,19 +549,36 @@ defmodule BezgelorWorld.Spell.Vital do
   @spec regen(map(), map(), boolean(), non_neg_integer(), [non_neg_integer()], non_neg_integer() | nil) ::
           [{non_neg_integer(), float()}]
   def regen(vitals, properties, in_combat?, ms, blocked \\ [], class_id \\ nil) do
-    regenerating =
-      for {vital, {in_combat, out_of_combat}} <- @regenerating,
-          vital not in blocked,
-          {:ok, _v, _stat, max_property} = resource(vital),
-          max = Map.get(properties, max_property, 0.0),
-          max > 0,
-          current = Map.get(vitals, vital, 0.0),
-          current < max,
-          rate = Map.get(properties, if(in_combat?, do: in_combat, else: out_of_combat), 0.0),
-          rate > 0,
-          do: {vital, rate * max * ms / Map.get(@regen_period_ms, vital, 1000)}
+    regenerating(@regenerating, vitals, properties, in_combat?, ms, blocked) ++
+      actuators(vitals, properties, in_combat?, ms, blocked, class_id)
+  end
 
-    regenerating ++ actuators(vitals, properties, in_combat?, ms, blocked, class_id)
+  @doc """
+  Endurance's part of `regen/6` alone, over `ms` milliseconds: `[{vital,
+  delta}]`, or `[]` when Endurance is full, `blocked` or has no rate. The zone
+  calls it every 100 ms for the players whose sprint meter is refilling, and
+  keeps Endurance out of its 500 ms `regen/6` (in `blocked`).
+  """
+  @spec regen_endurance(map(), map(), non_neg_integer(), [non_neg_integer()]) :: [
+          {non_neg_integer(), float()}
+        ]
+  def regen_endurance(vitals, properties, ms, blocked \\ []) do
+    @regenerating
+    |> Enum.filter(&(elem(&1, 0) == @endurance))
+    |> regenerating(vitals, properties, false, ms, blocked)
+  end
+
+  defp regenerating(resources, vitals, properties, in_combat?, ms, blocked) do
+    for {vital, {in_combat, out_of_combat}} <- resources,
+        vital not in blocked,
+        {:ok, _v, _stat, max_property} = resource(vital),
+        max = Map.get(properties, max_property, 0.0),
+        max > 0,
+        current = Map.get(vitals, vital, 0.0),
+        current < max,
+        rate = Map.get(properties, if(in_combat?, do: in_combat, else: out_of_combat), 0.0),
+        rate > 0,
+        do: {vital, rate * max * ms / Map.get(@regen_period_ms, vital, 1000)}
   end
 
   # A Medic's Actuators come back one per @actuator_regen_ms out of combat.

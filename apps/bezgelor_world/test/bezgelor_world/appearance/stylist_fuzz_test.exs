@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Appearance.StylistFuzzTest do
     labels_pool = [1, 2, 3, 4, 5, 7, 10, 13, 14, 16, 17, 20, 21, 22, 23, 24, 25, 26, 27]
 
     base = [{2, 1}, {3, 1}, {4, 1}, {7, 1}, {22, 1}, {24, 1}, {25, 1}]
-    offered = BezgelorWorld.Appearance.Stylist.offered_values(1, 0)
+    offered = BezgelorProtocol.Customization.pickable(1, 0, 167)
 
     # Half the cases: random labels; half: the character's own look with a few values changed,
     # to an offered value or to any small number.

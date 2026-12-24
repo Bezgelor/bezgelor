@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
   archived Jabbithole page of the quest lists the five units the client marked for it ("NPCs
   involved", each with the target frame's active-quest icon): Ridgepaw Sniffer 56489, Spineridge
   Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all
-  spawned in the Corrupted Installation (WorldZone 2127). A kill of any of them gives a sample.
+  spawned in the Corrupted Installation (WorldZone 2127). A kill of any of them can leave samples.
   """
   use ExUnit.Case, async: true
 
@@ -48,7 +48,15 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
       guid: 1
     }
 
+    # What the kill leaves for a collecting step is a draw and can be nothing: asked for a fixed number of times.
+    bags = Enum.find_value(1..200, [], fn _ -> with [] <- PlayerQuests.kill_drops(player, creature_id, nil), do: nil end)
     {player, _out} = PlayerQuests.creature_killed(player, creature_id)
+
+    player =
+      Enum.reduce(bags, player, fn {item, pieces}, player ->
+        player |> PlayerQuests.virtual_looted(item, pieces, :kill) |> elem(0)
+      end)
+
     %{objectives: progress} = Enum.find(QuestLog.active(player.quests), &(&1.id == quest_id))
     progress
   end
@@ -64,7 +72,9 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
   end
 
   test "a kill of a Spineridge Agent progresses Xenophobia" do
-    assert [1] = kill(8040, @spineridge_agent)
-    assert [1] = kill(7896, @spineridge_agent)
+    assert [n] = kill(8040, @spineridge_agent)
+    assert n > 0
+    assert [n] = kill(7896, @spineridge_agent)
+    assert n > 0
   end
 end

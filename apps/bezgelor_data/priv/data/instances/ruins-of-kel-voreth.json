@@ -5592,13 +5592,17 @@
        "name": "Thrash",
        "spell4_id": 37315,
        "first_ms": 12000,
-       "every_ms": 26000,
+       "every_ms": {
+        "normal": 30000,
+        "veteran": 26000
+       },
        "jitter_ms": 2000,
        "target": "target",
        "phases": [
-        1
+        1,
+        2
        ],
-       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1). He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase). A veteran guide video describes Thrash as a 360 degree sweep in thin stripes that pushes back (https://www.youtube.com/watch?v=VCM6cmoxlXg at 5:17).",
+       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1). He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase). A veteran guide video describes Thrash as a 360 degree sweep in thin stripes that pushes back (https://www.youtube.com/watch?v=VCM6cmoxlXg at 5:17). Normal: Thrash (Raclée) starts 5:36.2, 6:03.2, 6:38.5, 7:05.6, 7:36.3, 8:06.7, 8:37.4, 9:06.7, 9:37.6, 10:06.9, 10:38.1, about 30 s apart and on below 40% too (the pull about 5:20), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess",
        "hold_facing": true,
        "stand_ms": 8000,
@@ -5626,46 +5630,58 @@
       {
        "name": "Bellow",
        "spell4_id": 37585,
-       "first_ms": 17000,
-       "every_ms": 52000,
+       "first_ms": {
+        "normal": 64000,
+        "veteran": 17000
+       },
+       "every_ms": {
+        "normal": 30000,
+        "veteran": 52000
+       },
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
         1
        ],
-       "difficulty": "veteran",
-       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas); Spell4 37585; https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ has the veteran knockback and disarm before the fleas",
+       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas); Spell4 37585; https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ has the veteran knockback and disarm before the fleas. Normal too: Bellow (Cri) starts 6:24.7, 6:52.5, 7:18.7, 7:50.1, 8:19.7, 8:50.5, 9:23.2, about 30 s apart from about 64 s after the pull, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "derived"
       },
       {
        "name": "Bellow",
        "spell4_id": 37585,
-       "first_ms": 5000,
-       "every_ms": 20000,
+       "first_ms": 22000,
+       "every_ms": 30000,
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
         2
        ],
-       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on, every 20 s) / guess (first cast); Spell4 37585",
+       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on, every 20 s) / guess (first cast); Spell4 37585. Normal: below 40% (the first Mutilate at 9:32.7) Bellow keeps its 30 s rotation: 9:50.6, 10:24.9, 10:52.2, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut); the first is about 22 s into the phase.",
        "provenance": "guess"
       },
       {
        "name": "Scratch Itch",
        "spell4_id": 58769,
-       "first_ms": 24000,
-       "every_ms": 56000,
+       "first_ms": {
+        "normal": 68000,
+        "veteran": 24000
+       },
+       "every_ms": {
+        "normal": 30000,
+        "veteran": 56000
+       },
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
-        1
+        1,
+        2
        ],
        "actions": [
         {
          "yell": 302425
         }
        ],
-       "basis": "derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch)",
+       "basis": "derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch). Normal: Scratch Itch (Griffure de démangeaison) starts 6:28.5, 6:56.5, 7:22.7, 7:54.1, 8:23.8, 8:54.5, 9:27.5, 9:54.6, 10:29.0, 10:56.2, about 30 s apart, always 4 s after Bellow and on below 40% too, the first about 68 s after the pull, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess",
        "hold_facing": true,
        "after_cast": {
@@ -5726,14 +5742,14 @@
        "name": "Mutilate",
        "spell4_id": 37223,
        "first_ms": 4000,
-       "every_ms": 14000,
+       "every_ms": 25000,
        "jitter_ms": 1500,
        "target": "random_player",
        "phases": [
         2
        ],
        "difficulty": "normal",
-       "basis": "derived (spell: 10 m circle, then 45 and 90 degree cones, 4.25 s cast, knockdown) / reference (random player, below 40%) / guess (cadence); Spell4 37223 via 63209 \"Find Random Target\"; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth",
+       "basis": "derived (spell: 10 m circle, then 45 and 90 degree cones, 4.25 s cast, knockdown) / reference (random player, below 40%) / guess (cadence); Spell4 37223 via 63209 \"Find Random Target\"; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Normal: Mutilate (Mutilation, 4.3 s) starts 9:32.7, 9:59.8, 10:19.9, 10:47.1, 20-27 s apart, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess"
       },
       {
@@ -6848,7 +6864,7 @@
         2
        ],
        "difficulty": "normal",
-       "basis": "derived (spell: 60 m circle, 4 s cast, Blind 5 s) / reference (interrupt or face away) / guess (cadence); Spell4 44315 + proxy 51974; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth A community tester's retail videos (2026-12-18, two kills; timestamps in their report): Blinding Dark 74 and 56 s after the pull (60 s taken; the repeat is a guess).",
+       "basis": "derived (spell: 60 m circle, 4 s cast, Blind 5 s) / reference (interrupt or face away) / guess (cadence); Spell4 44315 + proxy 51974; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth A community tester's retail videos (2026-12-18, two kills; timestamps in their report): Blinding Dark 74 and 56 s after the pull (60 s taken; the repeat is a guess). A normal run agrees: Blinding Dark (Obscurité aveuglante) starts 18:50.7, about 55 s after the pull, with Deadly Defilement at 18:00.7, 18:28.7, 18:44.7 and Afflicted Soil at 18:12.7, 18:27.1, 18:43.4, 18:54.4 between, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess"
       },
       {
@@ -9813,7 +9829,7 @@
        "phases": [
         2
        ],
-       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first Volcanic Strike 13 and 9 s after the opening ends (12 s taken), then every 14 to 21 s (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`).",
+       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first Volcanic Strike 13 and 9 s after the opening ends (12 s taken), then every 14 to 21 s (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: Volcanic Strike (Frappe volcanique) starts 40:51.8, 41:05.6, 41:24.6, 41:38.1 (13.5-19 s apart, 15.4 s on average; 17 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess",
        "actions": [
         {
@@ -9841,7 +9857,7 @@
        "phases": [
         4
        ],
-       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first 10 s after he leaves the forge again (both), then every 15 s or so (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`).",
+       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first 10 s after he leaves the forge again (both), then every 15 s or so (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: the first one starts 42:16.0, 8.7 s after the Exanite Weapon ends (10 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess",
        "actions": [
         {
@@ -9872,7 +9888,7 @@
          "name": "trogun_call"
         }
        ],
-       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 21 and 23 s after the opening ends (22 s taken), then every 32 to 34 s (33 s taken).",
+       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 21 and 23 s after the opening ends (22 s taken), then every 32 to 34 s (33 s taken). A normal run agrees: Forgemaster's Call (Appel de maître-forgeron, 7 s) starts 40:42.7 and 41:15.5, 32.8 s apart, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess"
       },
       {
@@ -9897,7 +9913,7 @@
          "name": "trogun_call"
         }
        ],
-       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 23 and 24 s after he leaves the forge again, then every 32 s.",
+       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 23 and 24 s after he leaves the forge again, then every 32 s. A normal run agrees: the Exanite Weapon (Arme en exanite, 17.6 s) ends 42:07.3 and Forgemaster's Call starts 42:30.3, 23 s after, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess"
       }
      ],

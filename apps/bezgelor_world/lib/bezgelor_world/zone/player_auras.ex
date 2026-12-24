@@ -679,6 +679,11 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     end
   end
 
+  @doc "The ShortcutSet slots the player's ActionBarSet auras show a bar in."
+  @spec bar_slots(map()) :: [non_neg_integer()]
+  def bar_slots(info),
+    do: for({_id, %{action_bar: %{shortcut_set: slot}}} <- auras(info), uniq: true, do: slot)
+
   # A ride's bar (the rocket bike's, the blimp's) stays up in its slot while the ride lasts: it is how the pilot acts.
   defp action_bar_event(info, guid, {:added, %{action_bar: %{shortcut_set: slot} = bar}}),
     do: action_bar(guid, slot, BezgelorWorld.Zone.Mounts.ride_bar(info, slot) || bar.set_id)

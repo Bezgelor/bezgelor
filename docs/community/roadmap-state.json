@@ -43,7 +43,7 @@
       "how_tested": "Automated levelling runs: a scripted character for each class and faction runs from level 3 to 15, takes quests, fights, loots and equips upgrades, and every quest it cannot finish is recorded. Full playthroughs of each class and faction within an eight-hour budget. Headless group tests of the dungeons and expeditions in range. Races are covered in levels 1 to 15 by the race lanes. Manual play in the real client checks what automation cannot.",
       "challenges": [
         "Some quests cannot be finished by the automated player. The bug budget is on the coverage matrix.",
-        "The Steam Deck and macOS clients have not been run."
+        "The Steam Deck client has not been run, and the macOS client has been tested on one Mac only."
       ],
       "progress": {
         "untested": 2,

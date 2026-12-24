@@ -22,6 +22,8 @@ defmodule BezgelorWorld.Spell.AurasTest do
   @phantasmal_armor 32823
   @surge_buff 47439
   @test_dot 42145
+  # Fatal Wounds' periodic proxy (Stalker AMP 798, group 707: cap 1, type 1, delayTime 0).
+  @fatal_wounds 40935
 
   defp aura(spell4_id, opts) do
     Map.merge(
@@ -117,6 +119,22 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert map_size(auras) == 2
     end
 
+    # Fatal Wounds (Stalker AMP 798): its proxy 40935 is in group 707 (cap 1, type 1). A WildStar Logs
+    # raid report with four Stalkers shows their copies ticking on the boss in the same second.
+    test "Fatal Wounds is kept per caster: another Stalker's copy does not replace the first" do
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 7, caster: @other, duration: 8_000))
+      assert map_size(auras) == 2
+      assert [{:added, _}] = events
+    end
+
+    test "Fatal Wounds from the same Stalker still refreshes (cap 1)" do
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000), 1_500)
+      assert Map.keys(auras) == [2]
+      assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
     test "effects of one cast are one application" do
       {auras, _} = add(%{}, aura(@power_charge, id: 1, cast: 1))
       {auras, events} = add(auras, aura(@power_charge, id: 2, cast: 1))
@@ -149,6 +167,26 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, [_]} = Auras.advance_ticks(auras, 2_000)
       {auras, [_]} = Auras.advance_ticks(auras, 4_000)
       assert {_, []} = Auras.advance_ticks(auras, 6_000)
+    end
+
+    # A solo WildStar Logs report: every Fatal Wounds application dealt a tick at once, then one a second.
+    test "Fatal Wounds' proxy ticks as it lands, then every second" do
+      periodic = %{kind: :proxy, tick_ms: 1_000}
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+      assert auras[1].next_tick_at == 500
+      {auras, [_]} = Auras.advance_ticks(auras, 500)
+      assert auras[1].next_tick_at == 1_500
+
+      # A refresh ticks at once as well.
+      refresh = aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000, extra: %{periodic: periodic})
+      {auras, _} = add(auras, refresh, 1_200)
+      assert auras[2].next_tick_at == 1_200
+    end
+
+    test "other periodic auras still tick one tickTime after they land" do
+      periodic = %{kind: :proxy, tick_ms: 1_000}
+      {auras, _} = add(%{}, aura(@test_dot, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+      assert auras[1].next_tick_at == 1_500
     end
 
     for {kind, spell_id, tick_row, faction} <- [
@@ -286,6 +324,32 @@ defmodule BezgelorWorld.Spell.AurasTest do
       # CCStateBreak's mask: bit 8 (Knockdown).
       assert {%{1 => _, 2 => _}, _} = Auras.remove(auras, {:cc_mask, Bitwise.bsl(1, 8)}, :removed)
       assert {^auras, []} = Auras.remove(auras, {:cc_mask, 1}, :removed)
+    end
+
+    # A SpellForceRemove of the casting spell's own base (`Spell.AuraEffects`): the cast it came with
+    # keeps its auras, an older cast loses them.
+    test "keep leaves that cast's auras and removes the others" do
+      {auras, _} = add(%{}, aura(@surge_buff, id: 1, cast: 1, duration: 0))
+
+      assert {^auras, []} = Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [1])
+
+      assert {left, [{:removed, %{effect_unique_id: 1}, :removed}]} =
+               Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [2])
+
+      assert left == %{}
+    end
+
+    # The Settler Experience Booster (25859, stack group 399 with a cap): a second use of its station
+    # takes over the first use's stack, and its own-base SpellForceRemove (row 85313) starts it anew.
+    test "keep puts the kept cast back at one stack" do
+      {auras, _} = add(%{}, aura(25_859, id: 1, cast: 1, duration: 0))
+      {auras, _} = add(auras, aura(25_859, id: 2, cast: 2, duration: 0))
+      assert %{2 => %{stacks: 2}} = auras
+
+      assert {%{2 => %{stacks: 1}} = left, [{:stacks, %{effect_unique_id: 2}, 1}]} =
+               Auras.remove(auras, {:spell4, 25_859}, :removed, keep: [2])
+
+      assert map_size(left) == 1
     end
 
     # A hit wakes a sleeper (`Caster` `cc_breaks/2`): only the Sleep effect (CCState 1) goes, not the

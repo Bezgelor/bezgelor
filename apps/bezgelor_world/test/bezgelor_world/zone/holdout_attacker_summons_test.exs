@@ -46,6 +46,9 @@ defmodule BezgelorWorld.Zone.HoldoutAttackerSummonsTest do
     enter(zone, connection(), position: @far)
     assert_action(zone, {:cast, _, @summon, _}, 5_000)
     there = fn -> length(creatures_of(zone, @minion, @at, 40.0)) end
+    # (they come at the end of the spell's own cast bar, 4 s)
+    {:ok, %{cast_time: bar}} = BezgelorData.get_spell(@summon)
+    Process.sleep(bar)
     eventually(fn -> there.() == 5 end, 3_000)
     assert script_errors(zone) == []
     there.()

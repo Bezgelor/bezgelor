@@ -103,11 +103,13 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
   # Build 16042 per-stack tooltip amounts, not values derived from the tested rows.
   @flat [
     {91_462, 102, 0.01},
+    {96_025, 122, 0.04},
     {138_554, 143, 0.01},
     {138_560, 143, 0.02},
     {138_561, 143, 0.03},
     {145_187, 12, 2.0},
     {147_783, 122, 0.025},
+    {148_125, 100, 0.075},
     {148_057, 141, 0.02},
     {148_058, 142, 0.02},
     {148_059, 143, 0.02},

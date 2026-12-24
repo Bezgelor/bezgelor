@@ -226,16 +226,19 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       total_xp: total_xp
     }
 
-    # A value the race and sex cannot wear would leave its body slots out
+    # Only the labels of the race, sex and faction's index are stored (the client sends no
+    # other), and a value the race and sex cannot wear would leave its body slots out
     # (BezgelorProtocol.Customization): keep a value they can.
-    packet = keep_wearable_values(packet, race, sex, account_id)
+    index = Customization.index(race, sex, faction_id)
+    packet = keep_index_labels(packet, index, account_id)
+    packet = keep_wearable_values(packet, index, account_id)
 
     # Convert customization data
     customization_attrs = ClientCharacterCreate.customization_to_map(packet)
 
     # Compute appearance visuals from labels/values using CharacterCustomization table
     # This converts the customization options to actual body slot/displayId pairs
-    visuals = Customization.visuals(race, sex, packet.labels, packet.values)
+    visuals = Customization.visuals(index, packet.labels, packet.values)
     customization_attrs = Map.put(customization_attrs, :visuals, visuals)
 
     result = Characters.create_character(account_id, character_attrs, customization_attrs, max_characters: slots)
@@ -289,8 +292,26 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     PacketWriter.to_binary(writer)
   end
 
-  defp keep_wearable_values(packet, race, sex, account_id) do
-    case Customization.normalize(race, sex, packet.labels, packet.values) do
+  defp keep_index_labels(%{labels: labels, values: values} = packet, index, account_id)
+       when length(labels) == length(values) do
+    case Customization.index_labels(index, labels, values) do
+      {_labels, _values, []} ->
+        packet
+
+      {kept_labels, kept_values, left_out} ->
+        Logger.info(
+          "[CharacterCreate] Account #{account_id}: labels outside the index left out: " <>
+            inspect(left_out)
+        )
+
+        %{packet | labels: kept_labels, values: kept_values}
+    end
+  end
+
+  defp keep_index_labels(packet, _index, _account_id), do: packet
+
+  defp keep_wearable_values(packet, index, account_id) do
+    case Customization.normalize(index, packet.labels, packet.values) do
       {_values, []} ->
         packet
 

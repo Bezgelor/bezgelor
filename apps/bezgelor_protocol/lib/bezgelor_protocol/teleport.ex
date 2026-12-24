@@ -633,7 +633,9 @@ defmodule BezgelorProtocol.Teleport do
   defp flight(opts, from, to) do
     case Keyword.get(opts, :flight) do
       %{ms: ms, height: height} = flight when is_number(ms) and ms > 0 and is_number(height) ->
-        if is_tuple(from) and BezgelorCore.MovementBudget.distance(from, to) > 1.0,
+        # (`hold: true`: flown however short the way, to keep the unit in the server's hands for `ms`: a player held
+        # in the air until its client has loaded the ship it is to stand on)
+        if is_tuple(from) and (flight[:hold] == true or BezgelorCore.MovementBudget.distance(from, to) > 1.0),
           do: flight,
           else: nil
 

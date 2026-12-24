@@ -51,15 +51,20 @@ defmodule BezgelorWorld.Script.Actions do
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
-      onto terrain), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
+      onto terrain), `floor:` (the height of the floor it is spawned
+      on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
       no quest, challenge, path or achievement), `training_dummy: true` (it is only hit: it never fights back, turns or gives
-      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
+      `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
+      end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
+      creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
+    * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
@@ -176,7 +181,10 @@ defmodule BezgelorWorld.Script.Actions do
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not
       remembered: a player who comes into view later sees the unit as created
-    * `{:keep_stand_state, who, state}` - the same, and a creature is created in it from now on for who comes
+    * `{:show_fight, who, true | false}` - what those who see a creature see as it enters a fight or leaves one: the
+      client's own cry of it (Creature2ActionText), its stance and its weapon in hand or away. Its AI is not told (a unit a
+      script has fight another creature: `BezgelorWorld.Scripts.PathHoldout`)
+    * `{:keep_stand_state, who, state}` - the same as `stand_state`, and a creature is created in it from now on for who comes
       into view later (the screen of an Exo-Lab console, `BezgelorWorld.Scripts.QuestHoldouts`)
     * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
       whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
@@ -221,6 +229,9 @@ defmodule BezgelorWorld.Script.Actions do
       player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away, it
       falls, or the player dies or leaves the zone
       (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
+    * `{:mount, player, creature_id}`, `{:dismount, player}` - the player rides a mount of that
+      vehicle Creature2, out of any world vehicle it sits in (nothing for one who is dead or
+      mounted already); the player gets off its mount or world vehicle
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -251,6 +262,8 @@ defmodule BezgelorWorld.Script.Actions do
       a battleground's victory points), `{:public_event, :drain, event_id,
       {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
       with an optional attacker credited for them: `{objective_id, amount, attacker}`),
+      `{:public_event, :raise, event_id, {objective_id, amount}}` (a running
+      ResourcePool grows, what is left of it by the same amount),
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
@@ -330,6 +343,10 @@ defmodule BezgelorWorld.Script.Actions do
       `flight: %{ms: ms, height: metres}` flies the player there along an arc first
       (a launcher's throw), for everybody to see; its landing does no fall damage
       unless the flight says `fall_damage: true`
+    * `{:launch_platform, who}` - send a parked platform (`"platform": {"parked": true, "spline": id}` in the
+      instance's spawns, `Zone.Platforms`) off along its spline; `who` may be `{:creature_id, id}`
+    * `{:teleport, who, {:on_platform, platform, world_location_id}}` - a WorldLocation2 on a parked platform's deck,
+      wherever that platform has since flown (`Zone.Platforms.carried/3`)
 
   ## Flavour
 
@@ -346,12 +363,12 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
-            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
+            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
-            award touch settle pose face turn)a
+            award touch settle pose face turn mount dismount halt_platform launch_platform)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

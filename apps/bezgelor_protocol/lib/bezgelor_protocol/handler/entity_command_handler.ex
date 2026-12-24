@@ -192,10 +192,11 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
     end
   end
 
-  # A relative position is a few metres at most; a larger one is the world's (a teleport the client
-  # did not reset its platform for), and ends the ride as far as the server is concerned.
+  # A relative position is a few metres at most, or some 30 m on top of a large hull (Hycrest's Chua Warblimp, 29 m
+  # above its origin); a larger one is the world's (a teleport the client did not reset its platform for), and
+  # ends the ride as far as the server is concerned.
   defp relative_to_world(packet, unit, state) do
-    with {x, y, z} = relative when abs(x) < 30 and abs(y) < 30 and abs(z) < 30 <-
+    with {x, y, z} = relative when abs(x) < 30 and abs(y) < 40 and abs(z) < 30 <-
            ClientEntityCommand.position(packet),
          zone when zone != nil <- zone_of(state),
          {:ok, world} <- ZoneInstance.platform_to_world(zone, unit, relative) do

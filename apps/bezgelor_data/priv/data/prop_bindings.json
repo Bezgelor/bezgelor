@@ -797,6 +797,46 @@
    "world_id": 1421,
    "creature_id": 28868,
    "position": [
+    3298.0,
+    -739.6,
+    -5700.0
+   ],
+   "active_prop_id": 1250292,
+   "prop": 1250292,
+   "prop_model": "PRP_Cage_SunFishTrap_Brown_002.m3",
+   "move_to": [
+    3298.96,
+    -739.872,
+    -5700.67
+   ],
+   "yaw": -1.9593,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.20 m from the map prop 1250292 (PRP_Cage_SunFishTrap_Brown_002.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28868,
+   "position": [
+    3343.0,
+    -739.3,
+    -5709.0
+   ],
+   "active_prop_id": 1250301,
+   "prop": 1250301,
+   "prop_model": "PRP_Cage_SunFishTrap_Brown_002.m3",
+   "move_to": [
+    3343.083,
+    -739.713,
+    -5709.758
+   ],
+   "yaw": -0.6051,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 0.87 m from the map prop 1250301 (PRP_Cage_SunFishTrap_Brown_002.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28868,
+   "position": [
     3300.0,
     -738.5,
     -5690.0
@@ -852,6 +892,26 @@
    "yaw": 1.5239,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.29 m from the map prop 1250307 (PRP_Cage_SunFishTrap_Brown_002.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28868,
+   "position": [
+    3305.0,
+    -739.1,
+    -5762.0
+   ],
+   "active_prop_id": 1250312,
+   "prop": 1250312,
+   "prop_model": "PRP_Cage_SunFishTrap_Brown_002.m3",
+   "move_to": [
+    3305.786,
+    -739.11,
+    -5762.692
+   ],
+   "yaw": -3.1416,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.05 m from the map prop 1250312 (PRP_Cage_SunFishTrap_Brown_002.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
    "world_id": 1421,

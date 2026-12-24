@@ -115,18 +115,19 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
       "objective 445"
     )
 
-    # -- Grond, phase 1: Buck (9 s), Thrash (12 s), Headbutt (21 s), Scratch Itch (24 s: three Corpse Fleas come
-    # when its 10.1 s cast is done and go for a player). Bellow (17 s) is the veteran mode's only and is not cast here.
+    # -- Grond, phase 1: Buck (9 s), Thrash (12 s), Headbutt (21 s), then the rotation of a recorded normal run:
+    # Bellow (64 s) and Scratch Itch 4 s after it (68 s: three Corpse Fleas come when its 10.1 s cast is done and go
+    # for a player).
     [grond] = wait_alive(zone, [@grond])
     g = grond.entity.guid
     # (he walks in from behind his gate, passive, for 10 s once 445 is done: the group meets him where he settles;
     # pulled on the way, he walked on and left the group behind)
     until(fn -> get_in(Instance.get_creature(zone, g), [Access.key(:script_flags, %{}), :passive]) != true end, "Grond in the arena", 200)
     grond = Instance.get_creature(zone, g)
-    kit = [40_118, 37_315, 40_117, 58_769]
+    kit = [40_118, 37_315, 40_117, 37_585, 58_769]
 
     {clients, seen} =
-      BossWire.pull_and_watch(clients, g, grond.entity.position, 45_000, distance: 5.0, for: kit)
+      BossWire.pull_and_watch(clients, g, grond.entity.position, 90_000, distance: 5.0, for: kit)
 
     BossWire.assert_cast(seen, g, kit, "Grond phase 1")
     # (the watch ends when Scratch Itch begins: the fleas come when its 10.1 s cast is done)
@@ -136,7 +137,6 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_created(seen, [@flea], "Scratch Itch's fleas")
     BossWire.assert_hurt(seen, g, group, "Grond phase 1", BossWire.autos(@grond))
-    refute 37_585 in BossWire.cast_ids(hd(seen), g), "Bellow is the veteran mode's"
 
     # Below 40%: the frenzy cry and Mutilate (4 s).
     [leader | members] = clients

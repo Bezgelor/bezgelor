@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Spell.FlakCannonChannelTest do
   row is a Proxy of its channel, 41090 (Spell4Base 25293, Channeled: 2500 ms, a pulse every
   500 ms). The press has a 1250 ms global cooldown, half the channel. A held key's repeat waited
   only for the held spell's own cast bar (`Caster.held_repeat_waits?/3`, `check_not_casting/5`),
-  and the press's bar is over at once; and a repeat does not end a channel (`end_channels/4`). So
+  and the press's bar is over at once; and a repeat does not end a channel (`end_channels/5`). So
   a held Flak Cannon key started a second channel every 1250 ms beside the one still pulsing.
   """
   use ExUnit.Case, async: true

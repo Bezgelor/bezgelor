@@ -160,6 +160,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
+  def mounted(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{mount: %{creature_id: creature_id}} -> creature_id
+      _ -> nil
+    end
+  end
+
   @doc "Live players within `range` of `position`."
   # Tested alive, then in range, on the entity and its info before each player's view is built (the
   # view's `alive?` and position are these): the same players, in the same order, as `players/1`
@@ -268,8 +276,41 @@ unit the player already used (a taken flag) checks this before acting on the pla
     info[:world_zone_id] || Map.get(info[:character] || %{}, :world_zone_id)
   end
 
+  @doc "The holdout beacon visible to this participant, or zero if there is none."
+  def holdout_beacon(%__MODULE__{z: z}, player, beacon, ids) when is_integer(beacon) and beacon > 0 do
+    limited = Map.get(z, :faction_limited, %{})
+    faction = get_in(Map.get(z, :player_info, %{}), [player, :character, :faction_id])
+
+    if is_integer(faction) and Map.get(limited, beacon, faction) != faction do
+      index = Creatures.units_by_creature(z.zone_creatures)
+
+      Enum.find_value(ids, 0, fn id ->
+        Enum.find(Map.keys(Map.get(index, id, %{})), &(limited[&1] == faction))
+      end)
+    else
+      beacon
+    end
+  end
+
+  def holdout_beacon(_ctx, _player, _beacon, _ids), do: 0
+
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
+
+  @doc """
+  Has the player's use of creature unit `unit_guid` counted for path mission `mission_id`, in the unit's present life
+  (`BezgelorWorld.Zone.PlayerPaths.unit_counted?/3`)? An `on_activate` hook of kind `:activate` or `:plain` runs after
+  the mission's count, so it sees its own use.
+  """
+  def path_unit_counted?(%__MODULE__{z: z, now: now}, guid, mission_id, unit_guid) do
+    with %{} = info <- z.player_info[guid],
+         %{entity: %{creature_id: creature_id}} = creature <- Creatures.get(z.zone_creatures, unit_guid, now),
+         {_key, _period} = ref <- Creatures.unit_ref(creature, creature_id) do
+      BezgelorWorld.Zone.PlayerPaths.unit_counted?(info, mission_id, ref)
+    else
+      _ -> false
+    end
+  end
 
   # -- creatures -------------------------------------------------------------------
 
@@ -293,6 +334,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
           CreatureCombat.rooted?(c, now) -> :rooted
           true -> nil
         end
+    end
+  end
+
+  @doc "Does a creature stand for a cast of its own now (not over, nor stopped by an interrupt)?"
+  def casting?(%__MODULE__{z: z, now: now}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      %{casting_until: until} when is_integer(until) -> until > now
+      _ -> false
     end
   end
 
@@ -373,6 +422,7 @@ unit the player already used (a taken flag) checks this before acting on the pla
       type: :creature,
       creature_id: e.creature_id,
       name: e.name,
+      display_info: Map.get(e, :display_info),
       position: e.position,
       rotation: e.rotation,
       level: e.level,

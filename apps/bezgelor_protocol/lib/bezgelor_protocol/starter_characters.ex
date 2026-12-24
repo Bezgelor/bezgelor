@@ -188,7 +188,7 @@ defmodule BezgelorProtocol.StarterCharacters do
 
   defp create_one(account_id, slot, create, attempts) do
     row = pick_row(slot)
-    {labels, values, bones} = appearance(row.raceId, row.sex)
+    {labels, values, bones} = appearance(row.raceId, row.sex, row.factionId)
 
     packet = %ClientCharacterCreate{
       character_creation_id: row.id,
@@ -233,20 +233,21 @@ defmodule BezgelorProtocol.StarterCharacters do
   end
 
   @doc false
-  # The look a starter of a race and sex gets: its pairs, no more than the character list can carry,
-  # and its bone sliders. Public for the test over every row.
-  def appearance(race, sex) do
-    {labels, values} = look(race, sex)
-    {labels, values} = fit(race, sex, Enum.zip(labels, values)) |> Enum.unzip()
+  # The look a starter of a race, sex and faction gets: its pairs, no more than the character list
+  # can carry, and its bone sliders. Public for the test over every row.
+  def appearance(race, sex, faction) do
+    index = BezgelorProtocol.Customization.index(race, sex, faction)
+    {labels, values} = look(index)
+    {labels, values} = fit(index, Enum.zip(labels, values)) |> Enum.unzip()
     {labels, values, List.duplicate(0.0, Map.get(@bone_counts, {race, sex}, @default_bones))}
   end
 
   # Too many pairs: leave out, from the highest label down, those no body slot needs.
-  defp fit(race, sex, pairs) do
+  defp fit(index, pairs) do
     if length(pairs) <= ServerCharacterList.max_look_pairs() do
       pairs
     else
-      slots = &filled_slots(race, sex, Enum.map(&1, fn p -> elem(p, 0) end), Enum.map(&1, fn p -> elem(p, 1) end))
+      slots = &filled_slots(index, Enum.map(&1, fn p -> elem(p, 0) end), Enum.map(&1, fn p -> elem(p, 1) end))
       all = slots.(pairs)
 
       spare =
@@ -254,30 +255,30 @@ defmodule BezgelorProtocol.StarterCharacters do
         |> Enum.reverse()
         |> Enum.find(List.last(pairs), &MapSet.equal?(slots.(List.delete(pairs, &1)), all))
 
-      fit(race, sex, List.delete(pairs, spare))
+      fit(index, List.delete(pairs, spare))
     end
   end
 
-  # A value for every label of the race and sex, each from the values CharacterCustomization
-  # names for it. Some body slots need a particular pair of values, so a draw that leaves out a
-  # slot the first values fill is drawn again; the first values are the last resort.
-  defp look(race, sex) do
-    allowed = race |> Store.customization_values(sex) |> Enum.sort()
+  # A value for every label of the race, sex and faction, each from the values it can pick
+  # (BezgelorProtocol.Customization.pickable/1, of the index built once per look). Some body slots need a particular
+  # pair of values, so a draw that leaves out a slot the first values fill is drawn again; the first values are the
+  # last resort.
+  defp look(index) do
+    allowed = BezgelorProtocol.Customization.pickable(index) |> Enum.sort()
     labels = Enum.map(allowed, &elem(&1, 0))
     first = Enum.map(allowed, fn {_label, [value | _]} -> value end)
-    needed = filled_slots(race, sex, labels, first)
+    needed = filled_slots(index, labels, first)
 
     values =
       Stream.repeatedly(fn -> Enum.map(allowed, fn {_label, list} -> Enum.random(list) end) end)
       |> Stream.take(@look_attempts)
-      |> Enum.find(first, &MapSet.subset?(needed, filled_slots(race, sex, labels, &1)))
+      |> Enum.find(first, &MapSet.subset?(needed, filled_slots(index, labels, &1)))
 
     {labels, values}
   end
 
-  defp filled_slots(race, sex, labels, values),
-    do:
-      race |> BezgelorProtocol.Customization.visuals(sex, labels, values) |> MapSet.new(& &1.slot)
+  defp filled_slots(index, labels, values),
+    do: BezgelorProtocol.Customization.visuals(index, labels, values) |> MapSet.new(& &1.slot)
 
   defp name, do: part() <> " " <> part()
 

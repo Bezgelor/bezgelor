@@ -652,6 +652,60 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   # time) is left out of them and named in a comment.
 
   describe "Invulnotron" do
+    # His fight with the data's own `auto_attack` (the `spec/2` helper's default is no swings, so no other test saw
+    # him swing) and with an attack for his model. His Creature2 rows name no model info, so `true` lets him swing with
+    # the attack of the model his appearance draws (`creature_display_attacks.json`, an extracted table). Where the
+    # table is absent or gives his model none, the test gives it one (BattleBot's, 4535), so that it does not pass
+    # for want of a spell to swing with. `first_ms`: when his first cast begins. Returns his swings so far as a fun.
+    defp invulnotron_swings(first_ms) do
+      {:ok, row} = BezgelorData.Store.get(:creatures, @invulnotron)
+      display = BezgelorData.Store.display_info_for_group(row.display_group_id)
+      table = :bezgelor_data_creature_display_attacks
+
+      unless (BezgelorData.Store.get_display_auto_attack(display) || 0) > 0 do
+        before = :ets.lookup(table, display)
+        :ets.insert(table, {display, %{ID: display, family: "BattleBot", spell4Id: 4_535}})
+        on_exit(fn -> if before == [], do: :ets.delete(table, display), else: :ets.insert(table, before) end)
+      end
+
+      spec = spec(@invulnotron, abilities: [], auto_attack: spec_for(@invulnotron).auto_attack) |> quick()
+      spec = update_in(spec.extra["cycle"], &Map.merge(&1, %{"first_ms" => first_ms, "repeat_ms" => 300}))
+      {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, player, guid, fn -> Map.get(Instance.get_creature(zone, guid), :swing, 0) end}
+    end
+
+    test "normal: his data turns his swings off; veteran keeps the client's own veteran swings" do
+      assert spec_for(@invulnotron).auto_attack == false, "normal Invulnotron auto-attacks: #{inspect(spec_for(@invulnotron).auto_attack)}"
+      assert spec_for(@invulnotron_vet).auto_attack == [80_564, 80_565]
+      # (no ability of his is cast at his target, so turning the swings off gives him no `engage_range`)
+      assert BezgelorWorld.Script.EncounterSpec.engage_range(spec_for(@invulnotron)) == nil
+    end
+
+    test "he never swings while his shield is up: not in his first cast, nor in a later one once its tether has landed" do
+      {zone, player, guid, swings} = invulnotron_swings(150)
+      assert eventually(fn -> untouchable?(zone, guid) end, 4_000), "no shield"
+      # (counted from the shield: on a build where he swings, one swing may come in the 150 ms before the cast)
+      shielded = swings.()
+      refute eventually(fn -> swings.() > shielded end, 3_000), "he swung at the player 4 m from him during his first cast"
+
+      # The next cast throws the player back and tethers them; they walk back to him.
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[state_of(zone, guid).cycle.spell]])
+      refute untouchable?(zone, guid)
+      assert eventually(fn -> untouchable?(zone, guid) and tethered_to(zone, player) != nil end, 6_000), "no second cast with its tether"
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {4.0, 0.0, 0.0}})
+      tethered = swings.()
+      refute eventually(fn -> swings.() > tethered end, 4_000), "he swung at the player 4 m from him while shielded, his tether landed"
+      assert swings.() == 0, "he swung between his casts"
+      refute Map.has_key?(Instance.get_creature(zone, guid).script_flags, :engage_range)
+      assert script_errors(zone) == []
+    end
+
+    test "he does not swing before his first cast" do
+      {zone, _player, guid, swings} = invulnotron_swings(60_000)
+      refute eventually(fn -> swings.() > 0 end, 4_000), "he swung at the player 4 m from him before his first cast"
+      refute untouchable?(zone, guid)
+    end
+
     test "he never turns to his target: no face-unit command when pulled or while casting (fixed_facing)" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
