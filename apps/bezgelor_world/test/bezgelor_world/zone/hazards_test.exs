@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn}
+  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn, SpringTrap}
 
   @player EntityId.player(92)
   @at {1000.0, 10.0, 1000.0}
@@ -241,14 +241,17 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
   # The beam of each place, and the spell that draws its circle and hits whoever is in it.
   for {creature_id, name, base} <- [{36_198, "Exo-Lab 71", 83_281}, {33_874, "Celestion", 35_997}] do
-    test "the security beam of #{name} shows its circle before it hits, once, to who sees it and who comes later", %{
-      zone: zone,
-      world_id: w
-    } do
+    test "the security beam of #{name} shows its circle before it hits, once, to who sees it and who comes later",
+         %{
+           zone: zone,
+           world_id: w
+         } do
       enter(zone, 167, self())
       full = health(zone)
       guid = hazard(w, unquote(creature_id), {1010.0, 10.0, 1000.0})
-      refute eventually?(fn -> :server_spell_start in seen_as(zone, guid) end, 1_000), "nobody has it in view"
+
+      refute eventually?(fn -> :server_spell_start in seen_as(zone, guid) end, 1_000),
+             "nobody has it in view"
 
       CreatureViewers.add(guid, self())
       assert unquote(base) in starts_of(guid, 1_500)
@@ -284,10 +287,11 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
   # gets the places of now, as good as the last hit.
   for {creature_id, name} <- [{36_198, "Exo-Lab 71"}, {33_874, "Celestion"}] do
-    test "the circle of #{name}'s moving beam is sent to who comes later where the beam has got to", %{
-      zone: zone,
-      world_id: w
-    } do
+    test "the circle of #{name}'s moving beam is sent to who comes later where the beam has got to",
+         %{
+           zone: zone,
+           world_id: w
+         } do
       enter(zone, 167, self())
       from = {1010.0, 10.0, 1000.0}
       guid = hazard(w, unquote(creature_id), from)
@@ -312,7 +316,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
             SpellPacketDecode.start(start),
             SpellPacketDecode.go(go)
           ] do
-        assert abs(x - x_of(zone, guid)) < off, "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
+        assert abs(x - x_of(zone, guid)) < off,
+               "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
       end
     end
   end
@@ -423,7 +428,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     {state, players}
   end
 
-  # The Wilderrun Trap (#1912) holds for 10 s and springs every 20 s.
+  # The Wilderrun Trap (#1912) holds for 3.5 s and is ready again 25 s after it sprang (`Zone.SpringTrap.rest_ms/0`).
   test "a trap leaves the player it caught alone until they have left it, and catches others meanwhile" do
     {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
     away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
@@ -436,11 +441,33 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     both = Map.put(near, other, near[@player])
     assert {_, [{_, %{target_id: ^other}}]} = Hazards.cast(caught, both, 900_000)
 
-    # Left while it could not spring yet, and back.
+    # Steps off while it could not spring yet, and back at once: it is not caught again before the 25 s are up.
+    for ms <- [19_000, 20_000, 24_999] do
+      {caught, [_]} = Hazards.cast(trap, near, 0)
+      {free, []} = Hazards.cast(caught, away, 12_000)
+      assert {_, []} = Hazards.cast(free, near, ms), "caught again #{ms} ms after it sprang"
+    end
+
     {caught, [_]} = Hazards.cast(trap, near, 0)
     {free, []} = Hazards.cast(caught, away, 12_000)
-    assert {_, []} = Hazards.cast(free, near, 19_000)
-    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 20_000)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 25_000)
+  end
+
+  # The trap is a plant drawn as an attached effect: the unit is an invisible box with no pose of its own, so it never
+  # sends one (`springs` would give it one, `Zone.Hazards`). Its size is its model's 1 m hit radius at modelScale 1.4.
+  test "the Wilderrun Trap is a plant with no pose, and reaches 1.4 m plus the player's own radius" do
+    hazard = Hazards.all()[49_808]
+    assert hazard.reach == 1.4
+    assert hazard.every_ms == 25_000
+    assert hazard.every_ms == SpringTrap.rest_ms()
+    refute Map.has_key?(hazard, :springs)
+
+    {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
+    at = fn distance -> put_in(near[@player][:position], {1000.5 + distance, 10.0, 1000.0}) end
+
+    # (the walker's own 0.5 m hit radius counts too: caught at 1.89 m, left alone at 1.91 m)
+    assert {^trap, []} = Hazards.cast(trap, at.(1.91), 0)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(trap, at.(1.89), 0)
   end
 
   test "a trap that pulls leaves alone who stands more than 1 m above or below it" do
@@ -558,14 +585,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     for {id, foe, own} <- [{34_017, 166, 167}, {34_018, 167, 166}] do
       {mine, near} = in_reach(id, {1000.5, 10.0, 1000.0})
       guid = mine.entity.guid
-      side = &put_in(near[@player][:faction], &1)
+      side = fn faction -> put_in(near[@player][:faction], faction) end
 
       assert {^mine, []} = Hazards.cast(mine, side.(own), 0)
       assert Hazards.blast(mine, side.(own), 0) == {[@player], []}
       assert Hazards.blast(mine, side.(foe), 0) == {[], []}
 
       {armed, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, side.(foe), 0)
-      {held, []} = Hazards.cast(armed, put_in(side.(foe)[@player][:activating], guid), 1_900)
+      {held, []} = Hazards.cast(armed, put_in(side.(foe), [@player, :activating], guid), 1_900)
       {going, []} = Hazards.cast(held, side.(foe), 4_000)
 
       assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
