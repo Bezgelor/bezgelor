@@ -145,6 +145,8 @@ defmodule BezgelorWorld.Guild.CoreTest do
 
       {_, e} = Core.invite(full, 1, 7, target(45), false, now())
       assert refused?(e, 1, :cannot_invite_guild_full)
+      # "Can't invite $1n. The $2n has too many members.": the first is the packet's name
+      assert [%P.Result{target_name: "Char45"}] = sent(e, 1)
     end
 
     # The other faction is refused only with the switch off (GuildCrossFactionOffTest).
@@ -256,6 +258,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
       s = put_in(s.guilds[7].members[46], %{rank: 9, note: "", plot: -1, recruitment: 0, joined_at: now(), withdraw: nil})
       {_, e} = Core.respond_invite(s, 45, true, now())
       assert refused?(e, 45, :cannot_invite_guild_full)
+      assert [%P.Result{target_name: "Char45"}] = sent(e, 45)
     end
 
     test "a guild of 41 is not full: a 42nd member is invited and joins" do

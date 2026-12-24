@@ -322,7 +322,7 @@ defmodule BezgelorWorld.Guild.Core do
          {:ok, target} <- online_target(target),
          :ok <- same_faction(state, guild, actor, target),
          :ok <- not_member(guild, target),
-         :ok <- guild_has_room(guild),
+         :ok <- guild_has_room(guild, target.name),
          :ok <- target_can_join(state, guild, target),
          :ok <- no_invite_pending(state, target) do
       if ignored? do
@@ -387,7 +387,7 @@ defmodule BezgelorWorld.Guild.Core do
 
     with %{} = guild <- state.guilds[gid],
          :ok <- not_member(guild, %{character_id: cid}),
-         :ok <- guild_has_room(guild),
+         :ok <- guild_has_room(guild, name_of(state, cid)),
          :ok <- target_can_join(state, guild, %{character_id: cid}) do
       {state, effects} = add_member(state, guild, cid, @lowest_rank, now)
 
@@ -1696,8 +1696,10 @@ defmodule BezgelorWorld.Guild.Core do
   defp not_member(guild, target),
     do: if(Map.has_key?(guild.members, target.character_id), do: {:error, :already_a_member, Map.get(target, :name, "")}, else: :ok)
 
-  defp guild_has_room(guild),
-    do: if(map_size(guild.members) >= Types.max_members(guild.type), do: {:error, :cannot_invite_guild_full, ""}, else: :ok)
+  # The client's sentence names who can't be invited: "Can't invite $1n. The $2n has too many
+  # members." (text 470457).
+  defp guild_has_room(guild, name),
+    do: if(map_size(guild.members) >= Types.max_members(guild.type), do: {:error, :cannot_invite_guild_full, name}, else: :ok)
 
   defp same_faction(state, guild, actor, target) do
     cond do
