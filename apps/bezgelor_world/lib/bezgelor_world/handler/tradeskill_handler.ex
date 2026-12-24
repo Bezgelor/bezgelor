@@ -159,9 +159,9 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);
-  # decor from any other bag stays in the bags. `Housing.add_item_to_crate/2` makes the character's residence
-  # when there is none (as it does for any decor item). It refuses with the crate full (the owned-decor limit)
-  # or an unknown decor: the item then stays in the bags and the player can add it later.
+  # decor from any other bag stays in the bags. `Housing.add_item_to_crate/2` refuses it for a character with
+  # no residence yet (below the housing level), with the crate full (the owned-decor limit) or for an unknown
+  # decor: the item then stays in the bags and the player can add it later.
   defp crate_decor(ctx, yield) do
     for {item_id, _} <- yield,
         LootBags.pack_decor?(item_id),

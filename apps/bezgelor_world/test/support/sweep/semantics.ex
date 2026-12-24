@@ -133,6 +133,10 @@ defmodule BezgelorWorld.Sweep.Semantics do
              ObjectiveRules.paired_event?(o)) ->
         :public_event
 
+      # A virtual item its unit throws out as loot: picking it up is the step (Zone.Loot.virtual_dropped/4).
+      ObjectiveRules.looted?(o) and Enum.any?(ObjectiveRules.anim_stand_ins(), fn {_, ids} -> o.id in ids end) ->
+        :loot
+
       ObjectiveRules.location_objective?(o) and
           Enum.any?(o.locations, &exists?(:world_locations, &1)) ->
         :location
@@ -193,7 +197,9 @@ defmodule BezgelorWorld.Sweep.Semantics do
          ObjectiveRules.virtual_collect_text_units(o) ++
          (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
          faction_members ++
-         ObjectiveRules.event_use_units(o) ++ ObjectiveRules.designed_use_units(o.id))
+         ObjectiveRules.event_use_units(o) ++
+         ObjectiveRules.designed_use_units(o.id) ++
+         List.wrap(ObjectiveRules.ride_steps()[o.id]))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
 

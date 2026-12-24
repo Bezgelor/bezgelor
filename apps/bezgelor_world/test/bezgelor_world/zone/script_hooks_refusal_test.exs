@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
   @shop BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop
@@ -71,6 +72,11 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
                @trap
              )
     end
+  end
+
+  test "a map-wide script started with a key of its own (a quest holdout's run) refuses nothing" do
+    scripts = Scripts.add(Scripts.new([]), {:quest_holdout, 6751}, :map, PathHoldout, nil, nil)
+    refute ScriptHooks.use_refused?(%{scripts: scripts}, 1, 18_341, 501)
   end
 
   test "a zone with no public event refuses nothing" do

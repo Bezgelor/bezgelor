@@ -10,8 +10,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
   boots' Featherfall reduce a fall. An aura on it with no value (Safefall, the
   PvP and quest immunities) exempts.
 
-  Exempt, for the fall under way and `@grace_ms` after: a taxi or vehicle; a
-  platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
+  Exempt, for the fall under way and `@grace_ms` after: a taxi or vehicle;
+  a platform (lifts; a platform whose spawn names `fall_grace_ms` forgives a fall for
+  that long after a player steps off it, and one naming `leave_spell` gives that spell
+  (`leave_spell/3`): the Hycrest Insurrection's drop ship, which the group jumps out of,
+  100 m above the barn, with a rocket pack); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). A player whom a spell's
@@ -53,10 +56,15 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc "No fall costs player `guid` anything for a while from `now`."
   @spec exempt(map(), non_neg_integer(), integer()) :: map()
-  def exempt(state, guid, now \\ System.monotonic_time(:millisecond)) do
+  def exempt(state, guid, now \\ System.monotonic_time(:millisecond)),
+    do: exempt_for(state, guid, @grace_ms, now)
+
+  @doc "No fall costs player `guid` anything for `ms` from `now`."
+  @spec exempt_for(map(), non_neg_integer(), non_neg_integer(), integer()) :: map()
+  def exempt_for(state, guid, ms, now) do
     case state.player_info do
       %{^guid => info} ->
-        info = info |> Map.put(:fall_exempt_until, now + @grace_ms) |> Map.delete(:fall)
+        info = info |> Map.put(:fall_exempt_until, now + ms) |> Map.delete(:fall)
         put_in(state.player_info[guid], info)
 
       _ ->
@@ -337,15 +345,19 @@ defmodule BezgelorWorld.Zone.FallDamage do
     case state.player_info do
       %{^guid => info} ->
         on? = unit_id != 0
-        on = Map.merge(info, %{fall_platform: on?, platform_unit: unit_id})
-        state = put_in(state.player_info[guid], on)
+        # (stepping off, the grace is the one of the platform the player stood on)
+        grace = if on?, do: @grace_ms, else: platform_grace(state, Map.get(info, :fall_platform_unit))
+        # (`platform_unit` is what it stands on now, 0 on none; `fall_platform_unit` stays the last platform once it is off)
+        after_ = Map.merge(info, %{fall_platform: on?, platform_unit: unit_id})
+        after_ = if on?, do: Map.put(after_, :fall_platform_unit, unit_id), else: after_
+        state = put_in(state.player_info[guid], after_)
 
         if on? != Map.get(info, :fall_platform, false) do
           Logger.info(
-            "[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{@grace_ms} ms"
+            "[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{grace} ms"
           )
 
-          exempt(state, guid, now)
+          exempt_for(state, guid, grace, now)
         else
           state
         end
@@ -431,6 +443,38 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
     state
   end
+
+  @doc """
+  The spell a player who steps off a platform gets, before `platform/4` notes the step: the
+  `leave_spell` of the platform's spawn and the delay to cast it after (`leave_spell_delay_ms`, 0 by
+  default) (the Hycrest Insurrection's drop ship gives its rocket pack, a slow fall, a second into
+  the fall), or nil (still on it, never on one, or a platform without one).
+  """
+  @spec leave_spell(map(), non_neg_integer(), non_neg_integer()) ::
+          {pos_integer(), non_neg_integer()} | nil
+  def leave_spell(state, guid, 0) do
+    with %{fall_platform: true, fall_platform_unit: unit} <- get_in(state, [:player_info, guid]),
+         %BezgelorWorld.Zone.Creatures{} = creatures <- Map.get(state, :zone_creatures),
+         %{spawn_def: %{leave_spell: spell} = spawn_def} when is_integer(spell) <-
+           BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
+      {spell, Map.get(spawn_def, :leave_spell_delay_ms, 0)}
+    else
+      _ -> nil
+    end
+  end
+
+  def leave_spell(_state, _guid, _unit_id), do: nil
+
+  # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
+  defp platform_grace(%{zone_creatures: %BezgelorWorld.Zone.Creatures{} = creatures}, unit)
+       when is_integer(unit) and unit > 0 do
+    case BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
+      %{spawn_def: %{fall_grace_ms: ms}} when is_integer(ms) and ms > 0 -> max(ms, @grace_ms)
+      _ -> @grace_ms
+    end
+  end
+
+  defp platform_grace(_state, _unit), do: @grace_ms
 
   defp exempt_now?(info) do
     Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or

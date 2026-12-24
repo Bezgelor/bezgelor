@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   `[:bezgelor, :teleporter, :use]` with the pad's `id`, `rule` and `provenance`.
   """
 
-  alias BezgelorWorld.Scripts.OpeningDoors
+  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames}
   alias BezgelorWorld.Teleporters
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
@@ -90,7 +90,15 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  def escape_checkpoint(_state, _guid), do: nil
+  # The Ultimate Protogames' rooms are islands of the map that only its transfers reach (GitHub #2640):
+  # during a run (the dungeon's map script runs in the zone), the room under way's start, not the lobby
+  # the group cannot come back from.
+  def escape_checkpoint(state, _guid) do
+    case Scripts.get(ScriptHooks.scripts(state), {:map, UltimateProtogames, nil}) do
+      %{state: %{} = run} -> UltimateProtogames.checkpoint(run)
+      _ -> nil
+    end
+  end
 
   defp lab_run(state, guid) do
     case Scripts.get(ScriptHooks.scripts(state), {:map, OpeningDoors, nil}) do

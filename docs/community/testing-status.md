@@ -148,7 +148,7 @@ Known issues are listed by kind. The counts for each kind are on the [where we s
 * **Objectives and spell effects the server does not run yet.** See [where we stand](status.md) and the
   [semantic registry](semantic-registry.md).
 * **Behaviour of the real client.** Anything only the client shows is not yet covered by automation. See above.
-* **Platforms not yet tested.** Steam Deck and Mac, as listed below.
+* **Platforms not yet tested.** Steam Deck, as listed below. The Mac has been tested on one Apple silicon machine only.
 
 ## Platform status
 
@@ -157,7 +157,7 @@ Known issues are listed by kind. The counts for each kind are on the [where we s
 | Windows | Supported | [Download page](/download#platform-windows) | 24 October 2026 |
 | Linux | In testing: tested on Arch Linux with Intel graphics | [Linux client guide](linux-client.md) | 24 October 2026 |
 | Steam Deck | Untested | [Steam Deck guide](steam-deck.md) | Not yet run |
-| macOS | Untested | [macOS guide](macos.md) | Not yet run |
+| macOS | In testing: tested on an Apple M2 Pro with macOS 27.2 | [macOS guide](macos.md) | 20 December 2026 |
 
 **Supported** means fully tested. **In testing** means the platform works on the configurations listed, and more reports
 are wanted. **Untested** means the platform has not yet been run.

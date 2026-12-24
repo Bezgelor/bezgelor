@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Instances do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Instances.{Manager, Rules}
-  alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.{LevelScaling, LiveEvents}
   alias BezgelorWorld.LiveEvents.SafeSpots
 
   alias BezgelorProtocol.Packets.World.{
@@ -176,6 +176,7 @@ defmodule BezgelorWorld.Instances do
     cid = session[:character_id]
     world_id = location.world_id
     difficulty = Rules.difficulty(Map.get(opts, :difficulty, 0))
+    kind = Rules.kind(world_id)
     # A tutorial, and any instance of one player (a Wurm Tunnel), is the player's own, grouped or not.
     group_id = if Rules.solo?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
 
@@ -183,10 +184,10 @@ defmodule BezgelorWorld.Instances do
       character_id: cid,
       group_id: group_id,
       world_id: world_id,
-      kind: Rules.kind(world_id),
+      kind: kind,
       difficulty: difficulty,
       prime_level: Map.get(opts, :prime_level, 0),
-      rally: Map.get(opts, :rally, false),
+      rally: Map.get(opts, :rally, false) or LevelScaling.expedition_rally?(kind, difficulty, world_id),
       max_players: Rules.max_players(world_id),
       lockout: Rules.lockout_period(world_id),
       instance_id: Map.get(opts, :instance_id),
@@ -233,6 +234,19 @@ defmodule BezgelorWorld.Instances do
 
         case start do
           %{position: position, yaw: yaw} = start ->
+            # (a start on a platform that has since flown: the same place on it, so a late player arrives aboard)
+            {position, yaw} =
+              case start[:on_platform] do
+                cid when is_integer(cid) ->
+                  case BezgelorWorld.Zone.Instance.carried_point({instance.world_id, instance.instance_id}, cid, position) do
+                    {:ok, carried, turned} -> {carried, yaw + turned}
+                    :error -> {position, yaw}
+                  end
+
+                _ ->
+                  {position, yaw}
+              end
+
             %{location | position: position}
             |> Map.put(:rotation, {yaw, 0.0, 0.0})
             |> put_start_zone(start)
@@ -598,14 +612,31 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # Does a map script of the instance keep the player for now (a departure cinematic, `on_exit_portal`)?
+  # Without an answer from the zone the portal takes them out.
+  defp held_by_script?(session, creature_id) do
+    with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
+         guid when is_integer(guid) <- session[:entity_guid] do
+      BezgelorWorld.Zone.Instance.scripts(key, {:exit_portal, guid, creature_id}) == :held
+    else
+      _ -> false
+    end
+  catch
+    :exit, _ -> false
+  end
+
   defp use_portal(state, _unit_id, %{direction: :exit_unit, to: to}) do
     send(self(), {:teleport_to, Map.put(to, :source, :objective)})
     {[], state}
   end
 
-  defp use_portal(state, _unit_id, %{direction: :exit}) do
-    {_result, packets, state} = exit_instance(state, :exit_portal)
-    {packets, state}
+  defp use_portal(state, _unit_id, %{direction: :exit} = portal) do
+    if held_by_script?(state.session_data, portal.creature_id) do
+      {[], state}
+    else
+      {_result, packets, state} = exit_instance(state, :exit_portal)
+      {packets, state}
+    end
   end
 
   # A transport ship: to its place in the open world.

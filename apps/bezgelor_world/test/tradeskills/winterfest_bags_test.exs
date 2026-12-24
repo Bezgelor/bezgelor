@@ -170,10 +170,10 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
     end
 
     test "decor from the pack is sent to the crate by the handler's answer; the bag item is used up" do
-      %{c: c, cid: cid} = character(1, 10)
+      %{c: c, cid: cid} = character(1, 14)
       give(cid, @pack, 1)
 
-      # The crate makes the residence when there is none (as for any decor item): a side effect of the opening
+      # From the housing level on the crate makes the residence when there is none (as for any decor item)
       assert Housing.residence_of(cid) == nil
 
       {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([0.8]))
@@ -192,9 +192,26 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       assert %{crated: 1} = BezgelorDb.Housing.decor_counts(residence.id)
     end
 
+    test "below the housing level the decor stays in the bags and makes no residence (#1687)" do
+      %{c: c, cid: cid} = character(1, 13)
+      give(cid, @pack, 1)
+      {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([0.8]))
+      assert [{@emblem, 1}] = yield
+
+      assert {:ok, ^packets} =
+               TradeskillHandler.loot_bag_result(
+                 {:ok, packets, yield},
+                 %{session: %{}, character: c},
+                 %{}
+               )
+
+      assert count(cid, @emblem) == 1
+      assert Housing.residence_of(cid) == nil
+    end
+
     test "both decor items arrive in the crate as the decor their item row names (Emblem 1880, Sno-Blo-Matic 1873)" do
       for {roll, item_id, decor_id} <- [{0.8, @emblem, 1880}, {0.95, @sno_blo, 1873}] do
-        %{c: c, cid: cid} = character(1, 10)
+        %{c: c, cid: cid} = character(1, 14)
         give(cid, @pack, 1)
         {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([roll]))
         assert [{^item_id, 1}] = yield
@@ -220,7 +237,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
     end
 
     test "a crate that refuses (full) leaves the decor in the bags, nothing lost" do
-      %{c: c, cid: cid} = character(1, 10)
+      %{c: c, cid: cid} = character(1, 14)
       give(cid, @pack, 1)
       limit = Application.get_env(:bezgelor_world, :housing_owned_decor_limit)
       Application.put_env(:bezgelor_world, :housing_owned_decor_limit, 0)

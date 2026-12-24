@@ -47,6 +47,10 @@ except Exception:  # no research cache: keep the factions already in the file
 SCW = 'https://wildstaronline-archive.fandom.com/wiki/Skullcano'
 WF = 'https://wildstar.fandom.com/wiki/'
 BTB = 'https://wildstar.fandom.com/wiki/Bury_the_Bosun'
+# Why Bosun Octog throws Monkey Mines on veteran only.
+MINES_VETERAN = ('veteran only: docs/dungeons/skullcano.md, written from the same wiki in October, lists the first phase\'s mines as veteran; '
+                 'the client has the mine once, Creature2 33556 at level 50, and Octog as a level 35 normal and a level 50 veteran creature; '
+                 'achievement 2235 is a veteran one; a 2015 normal run read frame by frame shows no mine, #3201')
 
 N = 'normal'
 V = 'veteran'
@@ -342,7 +346,7 @@ def octog_script():
             'phases': [
                 ph(1, 100, 'reference', 'Hookshot and Shred, Scab Stab, Razooki\'s pod, veteran Monkey Mines (' + SCW + ')'),
                 ph(2, 70, 'reference (' + WF + 'Bosun_Octog: Ink Shield below 70%)',
-                   'Ink Shield with Squirgs and ink trails; Monkey Mines on both difficulties (' + BTB + '); the first Ink Shield is the ability\'s, 3 s into the phase'),
+                   'Ink Shield with Squirgs and ink trails; veteran Monkey Mines (the ability says why); the first Ink Shield is the ability\'s, 3 s into the phase'),
             ],
             'abilities': [
                 ab('Hookshot', 31283, 12000, 32000, 'random_player',
@@ -362,8 +366,8 @@ def octog_script():
                    'derived (Spell4 63339 / 74586 "Razooki Throw Mine": summon c33556) / reference (veteran phase 1) / guess (three, cadence)',
                    'The mines are spawned by the script', phases=[1], jitter=2000, actions=mines, difficulty=V),
                 ab('Monkey Mines', None, 10000, 22000, 'self',
-                   'derived (Spell4 63339 / 74586: summon c33556) / reference (the mines that spawn after phase 2, ' + BTB + ') / guess (three, cadence)',
-                   'The mines are spawned by the script', phases=[2], jitter=2000, actions=mines),
+                   'derived (Spell4 63339 / 74586: summon c33556) / reference (' + MINES_VETERAN + ') / guess (three, cadence)',
+                   'The mines are spawned by the script', phases=[2], jitter=2000, actions=mines, difficulty=V),
                 ab('Ink Shield', 41872, 3000, 95000, 'self',
                    'derived (spell: "Ink Shield - Dance 2", chan 45 s) / reference (below 70%; the Squirgs grow and explode) / guess (that he is untouchable until the Squirgs are dead, 45 s at most; 95 s apart)',
                    'Spell4 41872, 41503 "e323 - Bosun Octog - Ink Shield - Damage Reduction Proxy" (an aura a script cannot take off a creature, so the module makes him invulnerable instead), 83307 "Ink Shield End"; '
@@ -755,7 +759,8 @@ EVENT_148 = {
               'optionals 321 Tugga 500, 440 Gruh\'ar 500, six of 300 (333, 334, 335, 336, 365 and the path\'s own 337 or 338) and Kill Enemies 5345 2000 = 4800; '
               'the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path\'s 838 or 839 = 1800 (840 has no points in the table). The two paths are worth '
               'the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of ' + SCW + '): bronze 6300; '
-              'silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the '
+              'silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. On normal 943 does not open, because only the veteran fight has the Monkey Mines it '
+              'wants, and gold is its 300 points less: 10300 (designed; Scripts.Skullcano). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the '
               'research does not know how retail chose; guess) and its objectives, the other path\'s challenge failing, follow.'),
     'start': {'kind': 'script'},
     'scope': 'instance',

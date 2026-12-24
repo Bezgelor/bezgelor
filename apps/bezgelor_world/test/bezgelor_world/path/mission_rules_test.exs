@@ -265,7 +265,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
           killed: MapSet.new(),
           yielding: MapSet.new(yielding),
           yields: length(yielding),
-          coming: false,
+          coming: 0,
           wave: wave,
           done: false
         }

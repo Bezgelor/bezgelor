@@ -129,8 +129,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Heal `target` by `effect` from `caster` (an instant Heal or one HoT tick):
   NexusForever's formula, capped at the missing health. Returns the
   ServerSpellGo effect info and the actions (CombatLogHeal, `{:heal, guid,
-  amount}`, and `{:dealt_heal, caster, target, source}` for the caster's procs on a
-  heal landed, `Spell.Procs` trigger 20, even when the target was at full health).
+  amount}`, `{:heal_landed, caster, target, source}` for a direct heal or shield heal, and
+  `{:dealt_heal, caster, target, source}` for the caster's procs on a
+  heal landed, `Spell.Procs` trigger 20, even when the target was at full health;
+  `{:heal_crit, caster, target, source}` for a critical direct heal, trigger 147).
   Direct player health heals can also report a separate Multi-Heal and proc event.
   A timed heal keeps its rolls but settles both amounts against the target on impact,
   including the owner-specific healing modifiers active then.
@@ -152,7 +154,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       roll: d,
       announce_cast_id: opts[:announce_cast_id],
       multi_heal_severity: roll_multi_heal_severity(caster_unit, target, d.adjusted_damage, opts),
-      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)},
+      # A direct heal (not a tick of a heal over time) also counts as a heal landed (Spell.Procs trigger 27).
+      direct?: not Keyword.get(opts, :periodic, false)
     }
 
     info = %{entry: effect, effect_unique_id: effect_id}
@@ -197,7 +201,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     actions =
       health_heal_actions(:heal, effect, caster_unit, target, primary, healed, overheal, primary_log?)
 
-    landed = [{:dealt_heal, caster_unit.guid, target.guid, source}]
+    landed =
+      [{:dealt_heal, caster_unit.guid, target.guid, source}] ++
+        if Map.get(heal, :direct?, false), do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
 
     {extra_actions, extra_procs} =
       case max(round(amount * (heal.multi_heal_severity || 0.0)), 0) do
@@ -225,7 +231,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     {result,
      actions ++
-       extra_actions ++ crit_procs(d, caster_unit, target, source) ++ landed ++ extra_procs}
+       extra_actions ++ crit_procs(d, caster_unit, target, source) ++
+       heal_crit_procs(d, heal, caster_unit, target, source) ++ landed ++ extra_procs}
   end
 
   defp roll_multi_heal_severity(%{type: :player} = caster, %{type: :player}, amount, opts) do
@@ -298,7 +305,20 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     [{:to_all, :server_combat_log, log}] ++
       if(restored > 0, do: [{:heal_shield, target.guid, restored}], else: []) ++
-      HealThreat.action(caster_unit, target, effect, restored, :heal)
+      HealThreat.action(caster_unit, target, effect, restored, :heal) ++
+      shield_heal_landed(caster_unit, target, spell4, opts)
+  end
+
+  # A direct shield heal landed (Spell.Procs trigger 27: Invigorating Shields, Reboot, Hypercharge
+  # name group 496, the Medic's shield heals), even one that restores nothing: Reboot's row reads the
+  # target's shield itself. A tick of a shield heal over time does not count.
+  defp shield_heal_landed(caster_unit, target, spell4, opts) do
+    if Keyword.get(opts, :periodic, false),
+      do: [],
+      else: [
+        {:heal_landed, caster_unit.guid, target.guid,
+         %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}}
+      ]
   end
 
   @doc """
@@ -728,6 +748,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
   end
 
+  # For Tier 8 Whirlwind, text 516891 gives the direction of kind 3 on another unit.
+  # Other moves of that kind still have no reading on a target.
+  @move_ahead 3
+  @ahead_pulls [53_596]
+
   # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
   defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
@@ -754,11 +779,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           target_move(mode, t.unit, caster_unit, distance)
 
         # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
-        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577)
+        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577). A player's pet between
+        # two players counts as its owner (`Zone.Pets.with_owner_side/2`).
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
             not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
-            Faction.units_hostile?(caster_unit, t.unit) ->
-          target_move(mode, t.unit, caster_unit, distance)
+            (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
+               BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
+               Faction.units_hostile?(caster_unit, t.unit)) ->
+          if mode == @move_ahead and Map.get(effect, :spellId) in @ahead_pulls,
+            do: pull(t.unit, caster_unit, distance),
+            else: target_move(mode, t.unit, caster_unit, distance)
 
         true ->
           nil
@@ -783,6 +813,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: [{:dealt_crit, caster_unit.guid, target.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _target, _source), do: []
+
+  # A critical direct heal (not a tick of a heal over time): the healer's procs on a critical heal
+  # (Spell.Procs trigger 147: Spectral Shield, Burst Power, Hyper Shield).
+  defp heal_crit_procs(%{combat_result: 1}, %{direct?: true}, caster_unit, target, source),
+    do: [{:heal_crit, caster_unit.guid, target.guid, source}]
+
+  defp heal_crit_procs(_d, _heal, _caster_unit, _target, _source), do: []
 
   defp pick([], _random), do: nil
 
@@ -809,18 +846,21 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Can `caster` heal `target`? Duel and team restrictions apply, but players
   may otherwise heal each other regardless of faction. Friendly creatures
   such as the Combat Training Room's M.A.C. can receive health heals.
+  A player's pet can heal itself and whom its owner can (`:heals_as`, `Zone.Pets.with_owner_power/2`).
   """
   @spec healable?(map(), map()) :: boolean()
   def healable?(target, caster) do
+    healer = Map.get(caster, :heals_as) || caster
+
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
     not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
       not BezgelorWorld.Zone.Duels.interferes?(target, caster) and
-      not BezgelorWorld.Pvp.Combat.opposed?(target, caster) and
+      not BezgelorWorld.Pvp.Combat.opposed?(target, healer) and
       Map.get(target, :alive?, true) and (Map.get(target, :health, 1) || 0) > 0 and
       (target.guid == caster.guid or
          (Map.get(target, :type) in [:player, :creature] and
-            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(caster, :faction, 166))) or
-         (Map.get(target, :type) == :player and Map.get(caster, :type) == :player))
+            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(healer, :faction, 166))) or
+         (Map.get(target, :type) == :player and Map.get(healer, :type) == :player))
   end
 
   @doc "Check periodic shield and absorb eligibility without adding player resources to creatures."
@@ -910,6 +950,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
        do: target_id in GroupManager.members(caster_id)
 
   defp same_side?(_caster, _target), do: false
+
+  # Toward the caster, `distance` at most and never nearer than the stop of the other pulls.
+  defp pull(%{position: {x, _, z} = from}, %{position: {cx, _, cz} = to}, distance) do
+    apart = :math.sqrt((cx - x) * (cx - x) + (cz - z) * (cz - z))
+    toward(from, to, max(@stop_short, apart - distance))
+  end
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do

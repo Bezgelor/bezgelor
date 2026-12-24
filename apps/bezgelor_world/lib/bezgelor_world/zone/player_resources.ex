@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     * `modify_vital/5`: a VitalModifier or a cost; the Stat update goes to
       everyone, except Endurance and Dash (Stats 2 and 9), which only the
       player's own sprint meter shows (the SprintMeter addon): to the player.
-    * `regen/5`: Focus, Suit Power, Spell Power, Endurance and Dash refilling
-      over time, and a Medic's Actuators out of combat. Maximums and rates are
+    * `regen/6`: Focus, Suit Power, Spell Power, Endurance and Dash refilling
+      over time, and a Medic's Actuators out of combat (`regen_endurance/3`:
+      Endurance alone, which the zone refills every 100 ms). Maximums and rates are
       the player's properties with its aura modifiers
       (`effective_properties/1`: a Walatiki carrier's -200 Dash maximum), and
       `clamp/2` lowers a resource whose maximum dropped.
@@ -227,11 +228,12 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @doc """
   Regenerate over `ms` at monotonic time `now`. Out of combat, Volatility and
   Psi drain after the later of the last gain and combat exit (`Vital.decay/5`).
-  Only changed resources are sent.
+  Only changed resources are sent. The vitals in `skip` are left alone: the zone
+  refills Endurance on its own shorter step (`regen_endurance/3`).
   """
-  @spec regen(map(), non_neg_integer(), boolean(), non_neg_integer(), integer()) ::
+  @spec regen(map(), non_neg_integer(), boolean(), non_neg_integer(), integer(), [non_neg_integer()]) ::
           {map(), outbound()}
-  def regen(info, guid, in_combat?, ms, now \\ now()) do
+  def regen(info, guid, in_combat?, ms, now \\ now(), skip \\ []) do
     properties = effective_properties(info)
     class = player_class(info)
     # Endurance's base rate counts per 100 ms; aura modifiers apply on top.
@@ -250,7 +252,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       regen_properties,
       in_combat?,
       ms,
-      BezgelorWorld.Zone.Mobility.regen_blocked(info),
+      skip ++ BezgelorWorld.Zone.Mobility.regen_blocked(info),
       class
     )
     |> Kernel.++(decay)
@@ -258,6 +260,44 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       {info, more} = modify_vital(info, guid, vital, delta, nil, properties)
       {info, out ++ more}
     end)
+  end
+
+  @doc """
+  Endurance refilling over `ms` (the sprint meter: `Vital.regen_endurance/4`),
+  with the same rate, maximum and blocks as `regen/6`. Nothing changes and
+  nothing is sent when it is full, blocked (a held sprint, Daze) or the player
+  has none.
+  """
+  @spec regen_endurance(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def regen_endurance(info, guid, ms) do
+    case endurance_gain(info, ms) do
+      {delta, properties} -> modify_vital(info, guid, Vital.endurance(), delta, nil, properties)
+      nil -> {info, []}
+    end
+  end
+
+  @doc "Whether `regen_endurance/3` would add anything: Endurance is below its maximum and not blocked."
+  @spec endurance_regenerating?(map()) :: boolean()
+  def endurance_regenerating?(info), do: endurance_gain(info, 1) != nil
+
+  # {Endurance gained over `ms`, the effective properties}, or nil. A full meter (nearly every
+  # player, nearly always) is answered from the maximum alone, before the rate is worked out.
+  defp endurance_gain(info, ms) do
+    endurance = Vital.endurance()
+
+    with %{vitals: %{^endurance => current} = vitals} <- info,
+         properties = effective_properties(info),
+         {:ok, _vital, _stat, max_property} = Vital.resource(endurance),
+         true <- current < Map.get(properties, max_property, 0.0),
+         # Endurance's base rate counts per 100 ms; aura modifiers apply on top.
+         regen_properties =
+           effective_properties(Map.update(info, :properties, %{}, &Vital.regen_base/1)),
+         blocked = BezgelorWorld.Zone.Mobility.regen_blocked(info),
+         [{^endurance, delta}] <- Vital.regen_endurance(vitals, regen_properties, ms, blocked) do
+      {delta, properties}
+    else
+      _ -> nil
+    end
   end
 
   # Monotonic timestamps can be negative or zero. Fall back to entry only when neither event exists.

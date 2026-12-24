@@ -173,6 +173,20 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       assert is_binary(dead)
     end
 
+    test "stays on the floor of a building its spawn names, the terrain far below", c do
+      flat_terrain(c.x, c.z, c.y - 15.0)
+
+      for {floor, rest} <- [{c.y - 1.0, c.y}, {c.y - 5.0, c.y - 5.0}] do
+        {guid, cs} = loaded(Map.put(c.spawn, :floor, floor))
+
+        assert {{:ok, :killed, _}, cs} =
+                 Creatures.damage(cs, guid, 0x2000_0001, 10_000_000, now())
+
+        {_, y, _} = Creatures.get(cs, guid, now()).entity.position
+        assert_in_delta y, rest, 0.2
+      end
+    end
+
     # The client's own parser takes the fall and the death state as sent (and
     # refuses them cut short).
     @tag :client_oracle

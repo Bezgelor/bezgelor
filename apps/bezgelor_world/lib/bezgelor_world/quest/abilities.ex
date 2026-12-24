@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Quest.Abilities do
   quest's hidden objectives that want it: the three hidden digs of Sylvan Test of Spirit (7023,
   Spell4 38040 "Q7023 Dig"). Designed, docs/design/designed-values.md, "Quest abilities".
 
+  A fifth: an ability that does no step, the Marauder costume of "So, Ye Wanna Be a Pirate" (`@costume_lines`).
+
   Supported quest items also get a shortcut while their objectives are open.
   The shortcut uses an eligible item from the player's bags, rather than casting
   its spell directly, so it keeps inventory checks and activation credit.
@@ -110,6 +112,16 @@ defmodule BezgelorWorld.Quest.Abilities do
     :objective05
   ]
 
+  # The Marauder costume of "So, Ye Wanna Be a Pirate" (10587, 10592; `BezgelorWorld.Scripts.PirateDisguise`):
+  # Spell4 87513 "Pirate Disguise - Player - Mordechai Returns - Final - Cast Time", granted by no table. On the
+  # recordings of 10587 (d3ipZtLiIOY 5:19, 0PnJ8oTtf8Y 1:20) the tracker offers it from the jacket on, on the line of the optional
+  # blimp ride, red while the disguise is on: the client's own reading of its cast prerequisite 43913 (in the camps
+  # or on Palaver Point, and without the final stage on). It does no step. Quest => the ride and the invitation, which takes
+  # the button when the ride is done (no recording shows that: designed).
+  @costume 87_513
+  @costume_pieces 4
+  @costume_lines %{10_587 => [21_481, 21_445], 10_592 => [21_482, 21_464]}
+
   @type shortcut :: {spell4_id :: non_neg_integer(), objective_id :: non_neg_integer()}
 
   @doc "QuestObjectiveTypes whose `data` is a Spell4 id the player must cast."
@@ -118,7 +130,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   @doc """
   The shortcuts `log` calls for: unfinished SpellSuccess objectives of Accepted quests, and
   unfinished objectives with a zone ability (`BezgelorWorld.Quest.ZoneAbilities`) or
-  a supported quest item shortcut.
+  a supported quest item shortcut, and the Marauder costume (`@costume_lines`).
   """
   @spec wanted(QuestLog.t()) :: MapSet.t(shortcut())
   def wanted(log) do
@@ -130,8 +142,26 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
-        into: MapSet.new(),
+        into: costumes(log),
         do: {shortcut_spell(cast), o.id}
+  end
+
+  defp costumes(log) do
+    accepted = QuestLog.state(:accepted)
+
+    for {quest_id, lines} <- @costume_lines,
+        %{state: ^accepted} = quest <- [Map.get(log.quests, quest_id)],
+        quest.objectives |> Enum.take(@costume_pieces) |> Enum.all?(&(&1 >= 1)),
+        {:ok, info} <- [Info.get(quest.id)],
+        line = Enum.find(lines, &open?(quest, info, &1)),
+        line != nil,
+        into: MapSet.new(),
+        do: {@costume, line}
+  end
+
+  defp open?(quest, info, objective_id) do
+    index = Enum.find_index(info.objectives, &(&1.id == objective_id))
+    index != nil and Enum.at(quest.objectives, index, 0) < 1
   end
 
   # `{cast, objective, index}` for each objective with a shortcut.

@@ -19,10 +19,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       ActivateEntity, data = targetGroupIdRewardPane = 2143, the Captive Exile
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
-      activates or kills a creature of the objective's TargetGroup ("Gather
-      supplies from the Exile Supply Crates", TargetGroup 4372 = crate 12919;
-      "collect ... by jumping into them or by destroying them", TargetGroup
-      4985 = Frostbite / Crystal Guardian). The virtual item itself is only a
+      activates a creature of the objective's TargetGroup, or picks up what the kill of one
+      left (`BezgelorWorld.Quest.KillDrops`). Hidden objectives count the kill itself.
+      Examples include TargetGroup 4372 (crate 12919) and TargetGroup 4985
+      (Frostbite and Crystal Guardian). The virtual item itself is only a
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
       of `looted?/1` the unit drops the virtual item instead, as a pinata the player loots, and
       the loot is the progress (`BezgelorWorld.Zone.Loot.virtual_dropped/4`).
@@ -89,10 +89,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @scripted_dummies [70_966, 70_967, 70_968, 70_975, 71_382, 71_386]
 
   # VirtualCollect objectives whose unit drops the virtual item for the player to loot, rather than
-  # counting the use itself (designed, from recordings of the retail quest; docs/design/designed-values.md,
-  # Quests, "Marauder pieces dropped as loot"): the Pantaloons from the Clothesline and the Boots from
-  # the Footlocker of "So, Ye Wanna Be a Pirate" (10587: 21444, 21458; 10592: 21460, 21462).
-  @looted_objectives MapSet.new([21_444, 21_458, 21_460, 21_462])
+  # counting the use itself (from recordings of the retail quest; docs/design/designed-values.md,
+  # Quests, "Marauder pieces dropped as loot"): the Pantaloons from the Clothesline, the Gloves from the
+  # Pugilist, the Boots from the Footlocker and the Jacket from the Drunkard of "So, Ye Wanna Be a Pirate"
+  # (10587: 21444, 21457, 21458, 21459; 10592: 21460, 21463, 21462, 21461).
+  @looted_objectives MapSet.new([21_444, 21_457, 21_458, 21_459, 21_460, 21_461, 21_462, 21_463])
 
   # Steps of `event_success_objectives/0` that keep their marker as well while their event has no success in
   # production: Infestation's 19346 (10127). Event 95 has 6 production runs, all reset (2026-12-08), and the walk
@@ -431,11 +432,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp text_names?(_objective, _creature_id), do: false
 
   # A VirtualCollect (32) with no TargetGroup and no unit the client ties to it names where its
-  # virtual item comes from only in its text: "Jump through $m(creature=58900) to charge the
-  # $(creature=58867)" (Tresayne's Late Arrival 7759), "Collect $vitem=1173 by killing
-  # $(creature=27743)" (18496). `data` is the virtual item, not a unit. Using or killing the
-  # creature the text names counts, except where that unit drops the item as loot (`looted?/1`:
-  # the loot is the progress).
+  # virtual item comes from only in its text (creature 58900 for quest 7759 and creature
+  # 27743 for objective 18496). `data` identifies the virtual item. Using or killing the
+  # creature the text names serves the step, as a TargetGroup's creature does, except where using
+  # that unit drops the item as loot (`looted?/1`: the loot is the progress).
   defp virtual_text_names?(objective, creature_id),
     do: not looted?(objective) and creature_id in virtual_collect_text_units(objective)
 
@@ -598,6 +598,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def warm do
     touch_collectables()
     anim_unit_steps()
+    ride_steps()
     inert_steps()
     event_success_objectives()
     prime_event_success_objectives()
@@ -637,10 +638,46 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # boarding: "Take the Hot Rod to Hycrest" (18949, WorldZone 38).
   defp boards?(%{id: objective_id} = objective, {:activate, creature_id}) do
     destination_zone(objective) == nil and
-      match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id))
+      (match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id)) or
+         Map.get(ride_steps(), objective_id) == creature_id)
   end
 
   defp boards?(_objective, _event), do: false
+
+  @doc """
+  The ride steps with nothing but a text to say so, as objective id => the vehicle: an ActivateEntity with no
+  `data` and no TargetGroup whose text names a creature that has a route (`vehicle_routes.json`). "Ride in
+  $(creature=75504) to get to Deadstar Ravine" (21481 of "So, Ye Wanna Be a Pirate" 10587, 21484 of 10590; 21482 and
+  21483 of the Dominion's 10592 and 10599, all four there are): Ish'amel's Leaky Blimp serves two quests, and a
+  route names one step. They are done by boarding (`boards?/2`), not by coming to the marker the vehicle stands at
+  (`location_objective?/1`). Built once from the client tables.
+  """
+  @spec ride_steps() :: %{non_neg_integer() => non_neg_integer()}
+  def ride_steps do
+    case :persistent_term.get({__MODULE__, :ride_steps}, nil) do
+      nil ->
+        rows = Store.list(:quest_objectives)
+
+        steps =
+          for %{type: @activate_entity, data: 0} = row <- rows,
+              Map.get(row, :targetGroupIdRewardPane) in [0, nil],
+              id = Map.get(row, :id) || Map.get(row, :ID),
+              vehicle =
+                Enum.find(
+                  text_units(%{id: id}, ~r/\$[mp]?\(?creature=(\d+)/),
+                  &match?({:ok, _}, Store.get_vehicle_route(&1))
+                ),
+              into: %{},
+              do: {id, vehicle}
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if rows != [], do: :persistent_term.put({__MODULE__, :ride_steps}, steps)
+        steps
+
+      steps ->
+        steps
+    end
+  end
 
   # -- units the client ties to an objective --------------------------------------------
 
@@ -1714,7 +1751,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations), nor an ActivateEntity
   that says to move through its target (`pass_through_text?/1`): "Collect Fireflies by jumping through them"
   (Nature's Nightlight 6680, 10491) has no `data`, and its 80 to 160 m markers only show where some of the
-  fireflies are.
+  fireflies are; nor a ride whose vehicle stands at the marker (`ride_steps/0`: Ish'amel's Leaky Blimp).
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
@@ -1733,6 +1770,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       is_nil(scripted_purchase(objective)) and
       not BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(Map.get(objective, :id)) and
       not MapSet.member?(anim_unit_steps(), Map.get(objective, :id)) and
+      not Map.has_key?(ride_steps(), Map.get(objective, :id)) and
       not BezgelorWorld.Quest.Abilities.spell_advanced?(Map.get(objective, :id)) and
       not BezgelorWorld.Quest.PrimalLifeEnergy.objective?(Map.get(objective, :id)) and
       (objective.type == @enter_area or

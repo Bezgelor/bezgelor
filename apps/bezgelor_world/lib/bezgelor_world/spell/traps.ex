@@ -44,9 +44,23 @@ defmodule BezgelorWorld.Spell.Traps do
   37037), the trap is used up by its first foe, and `dataBits03` and `dataBits06` to `dataBits08`
   are not read. Traps whose spell is for allies (the Medic's stations) are outside levels 1-15 and
   not handled differently.
+
+  ## Pickups
+
+  A trap whose spell does nothing but raise a vital (`pickup?/1`: every row a VitalModifier with a
+  positive amount) is no trap for a foe but something its owner collects. Two spells do: Make It
+  Rain's 41232 (+20 Suit Power; the "Suit Power Spark" of 41247 and 41250 to 41253, "which can be
+  picked up to restore 20 Suit Power", text 359341) and the deprecated Medic globes' 43602 (+1
+  Actuator). Only the owner sets it off, meeting `dataBits05` as any unit does (the spark's 15239:
+  under the AMP, 41220). **Designed**: no source says whether another Stalker with the AMP could
+  take a spark; here none can.
   """
 
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.Vital
+
   @effect_summon_trap 0x6A
+  @effect_vital_modifier 0x01
 
   @type trap :: %{
           creature_id: non_neg_integer(),
@@ -57,7 +71,8 @@ defmodule BezgelorWorld.Spell.Traps do
           arm_ms: non_neg_integer(),
           radius: float(),
           prerequisite: non_neg_integer(),
-          duration_ms: non_neg_integer()
+          duration_ms: non_neg_integer(),
+          pickup: boolean()
         }
 
   @doc "The SummonTrap effect type."
@@ -91,8 +106,21 @@ defmodule BezgelorWorld.Spell.Traps do
       radius: float(Map.get(effect, :dataBits04) || 0),
       # The Prerequisite the unit that sets it off meets.
       prerequisite: Map.get(effect, :dataBits05) || 0,
-      duration_ms: Map.get(effect, :durationTime) || 0
+      duration_ms: Map.get(effect, :durationTime) || 0,
+      pickup: pickup?(Map.get(effect, :dataBits01) || 0)
     }
+  end
+
+  @doc "Does the spell a trap casts only raise vitals, so that the trap is its owner's to pick up?"
+  @spec pickup?(non_neg_integer()) :: boolean()
+  def pickup?(spell4_id) do
+    effects = Store.get_spell4_effects(spell4_id)
+
+    effects != [] and
+      Enum.all?(effects, fn e ->
+        Map.get(e, :effectType) == @effect_vital_modifier and
+          Vital.signed(Map.get(e, :dataBits01)) > 0
+      end)
   end
 
   # dataBits are u32 holding a float's bits.

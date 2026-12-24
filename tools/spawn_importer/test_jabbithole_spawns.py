@@ -47,6 +47,30 @@ class Choose(unittest.TestCase):
         self.assertEqual(js.choose([candidate(1), candidate(2, creationTypeEnum=10)], jh)["id"], 2)
 
 
+class CloseUnits(unittest.TestCase):
+    CLOSE = {(1421, 500): [(10.0, -1.0, 10.0), (20.0, -2.0, 10.0), (30.0, -3.0, 10.0)]}
+
+    def zone(self, world=1421):
+        return {"world_id": world, "object_spawns": [],
+                "creature_spawns": [{"id": 4, "creature_id": 500, "position": [10.0, -1.5, 11.0], "faction1": 219},
+                                    {"id": 9, "creature_id": 501, "position": [20.0, -2.0, 10.0], "faction1": 7}]}
+
+    def test_each_place_without_the_unit_gets_one(self):
+        zone = self.zone()
+        self.assertEqual(js.add_close_units(zone, self.CLOSE), [(500, 2)])
+        added = zone["creature_spawns"][2:]
+        self.assertEqual([(s["id"], s["creature_id"], s["position"], s["faction1"]) for s in added],
+                         [(10, 500, [20.0, -2.0, 10.0], 219), (11, 500, [30.0, -3.0, 10.0], 219)])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        js.add_close_units(zone, self.CLOSE)
+        self.assertEqual(js.add_close_units(zone, self.CLOSE), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.add_close_units(self.zone(world=2979), self.CLOSE), [])
+
+
 class Build(unittest.TestCase):
     def extract(self, **jh):
         row = {"id": "9", "name": "Sand Runt", "creature_type": "NonPlayer", "public_event_creatures_count": "0"}

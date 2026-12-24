@@ -12,12 +12,14 @@ defmodule BezgelorWorld.Quest.VigilantDefenseTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Spell.CastMethod
 
   @quest 6648
   @step 10_318
   @event 293
   @ellevar 22
   @flare 35_857
+  @vacuna 31_660
   @prowler 31_690
   @hunter 31_691
   @packleader 31_930
@@ -33,7 +35,9 @@ defmodule BezgelorWorld.Quest.VigilantDefenseTest do
     on_exit(fn -> MemoryStore.reset(id) end)
     # (the map scripts of the world as production binds them)
     scripts =
-      for {module, args} <- Registry.lookup(:map, @ellevar), do: {:map, :all, module, args}
+      for({module, args} <- Registry.lookup(:map, @ellevar), do: {:map, :all, module, args}) ++
+        for {module, args} <- Registry.lookup(:creature, @vacuna),
+            do: {:creature, [@vacuna], module, args}
 
     # (an instance of its own; the world's spawns take a loaded machine more than the default wait)
     zone =
@@ -54,6 +58,8 @@ defmodule BezgelorWorld.Quest.VigilantDefenseTest do
     Process.sleep(2_500)
     assert objectives(id) == [1, 0, 0]
     refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+    # ("[Holdout Buff] Vigor", in the player's buffs on the recording)
+    assert plan().vigor?
 
     since = System.system_time(:millisecond)
     light(zone, guid)
@@ -105,6 +111,28 @@ defmodule BezgelorWorld.Quest.VigilantDefenseTest do
     assert script_errors(zone) == []
   end
 
+  test "Vacuna says her two lines as she is talked to, and none once the flare is lit", %{
+    id: id,
+    zone: zone
+  } do
+    guid = ready(zone, id, [0, 0, 0])
+    [vacuna] = creatures_of(zone, @vacuna, @marker, 60.0)
+    unit = vacuna.entity.guid
+    Instance.player_moved(zone, guid, vacuna.entity.position, nil)
+    Instance.entity_interact(zone, guid, unit)
+    assert_action(zone, {:say, ^unit, {:text_id, 324_682}}, @patience)
+    assert_action(zone, {:timer, :still_out_there, 6_000, ^unit}, @patience)
+    assert_action(zone, {:say, ^unit, {:text_id, 324_688}}, @patience)
+    assert eventually(fn -> objectives(id) == [1, 0, 0] end, @patience)
+
+    light(zone, guid)
+    assert eventually(fn -> objectives(id) == [1, 1, 0] end, @patience)
+    Instance.entity_interact(zone, guid, unit)
+    Process.sleep(500)
+    says = for {_, {:say, ^unit, _} = say} <- actions(zone), do: say
+    assert length(says) == 2
+  end
+
   test "the chua, who has the longest way, is at the place the recording has it, and kneels", %{
     id: id,
     zone: zone
@@ -148,6 +176,35 @@ defmodule BezgelorWorld.Quest.VigilantDefenseTest do
              Enum.find(attackers(zone, 2), &(&1.entity.guid == attacker))
 
     assert distance(from, at) < 4.0
+  end
+
+  test "they come in hurt, the fourth wave opens with the cone and the Packleader with the strip" do
+    %{defend: creatures, defend_health: health, defend_attacked: attacked, waves: waves} = plan()
+
+    assert Enum.zip(creatures, health) == [
+             {35_862, 0.71},
+             {35_859, 0.76},
+             {35_861, 0.77},
+             {35_860, 0.71}
+           ]
+
+    for %{creature_id: creature, spell: spell, shares: shares} = opener <- attacked.spells do
+      assert spell == if(creature == @packleader, do: 34_565, else: 34_564)
+      {:ok, spell4} = BezgelorData.get_spell(spell)
+      steps = CastMethod.schedule(spell4, spell4.cast_time).steps
+      assert length(shares) <= length(steps)
+
+      # (each comes in a wave it opens in)
+      come =
+        for {%{spawns: spawns}, i} <- Enum.with_index(waves, 1), {^creature, _} <- spawns, do: i
+
+      assert Enum.any?(come, &(opener.waves == nil or &1 in opener.waves))
+      if creature != @packleader, do: assert(opener.waves in [[2], [4]])
+    end
+
+    # (one of the second wave's opens with the cone, which hurts nobody)
+    assert [%{shares: shares, of_wave: 1}] = Enum.filter(attacked.spells, &(&1.waves == [2]))
+    assert Enum.all?(shares, &(&1 == 0))
   end
 
   defp plan, do: QuestHoldouts.get(@step)

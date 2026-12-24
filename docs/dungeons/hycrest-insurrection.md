@@ -89,9 +89,14 @@ Stage details (objectives derived; behaviour reference [JH], [ML]):
 - **Coup de Grace**: escort Lysion to the Warblimp controls (WL38945), protect him
   while 3 control panels (48597) are used, incite the citizens, kill Major
   Rhadman in the town square (WL38946), find and kill Lieutenant Feraakh (WL39437).
-- **All Aboard**: wait for Ayita at the checkpoint (WL13143), kill the guards,
-  plant explosives in the lead transport within 180 s (objective 190), defeat 3
-  waves (PEC Drive System 17939), ending with Suppressionbot Mk. II.
+- **All Aboard**: as soon as Ayita has spoken the train drives down the road to the
+  checkpoint (WL13143) and arrives after 180 s. On its lead car (17741) kill the six
+  guards (four Suppression Specialists on the rear deck, two Snipers on the roof), take
+  the shields of the cabin down with the Force Field Lever (50775) and plant the
+  explosives in the PEC Drive System (17939) before it arrives (objective 190). It blows
+  up, a dome closes, and three waves follow; the third is Suppressionbot Mk. II, under
+  the Battlecruiser's orbital strikes
+  ([video](https://www.youtube.com/watch?v=B48tvnxukb0&t=535s), reference).
 
 **Public event objectives (derived, PublicEvent / PublicEventObjective / TargetGroup):**
 
@@ -736,5 +741,5 @@ Built from this research by `tools/research/hycrest_insurrection.py`; the note w
 * **Level 2**: the intro and its bypass vote, the five stages with all fifteen missions, the five votes, the branch table, the regroups, the medal, the
   failure and restart of a stage, every documented mechanic (escorts, families, the carried shield parts, the stabilizer window, the jetpacks, the land
   mines, the falling rocks of the tunnel, the seals, the Razordisks, the Hide in Crowds stand-in).
-* Not built or stand-ins: #269 (Level 3), #270 (achievements, the rookie), #271 (mechanics that need the client), #272 (open questions).
+* Not built or stand-ins: #269 (Level 3), #270 (the rookie challenge), #271 (mechanics that need the client), #272 (open questions).
 

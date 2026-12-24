@@ -3,17 +3,19 @@ defmodule BezgelorWorld.Scripts.DiceyDeliveries do
   The buttons of the delivery bar of Dicey Deliveries (Quest2 9758 Thayd, 9759 Illium; GitHub #2937).
 
   The Delivery Worker's Uniform shows ActionBarShortcutSet 1574 / 1575: four gifts and "Remove the
-  Outfit" (76759). "Just toss a generic package type to each recipient - you should be able to figure it
-  out by race" (the quest's text): the step (QuestObjective 18688 / 18728, ActivateEntity, 8) counts a
-  recipient given the right one. The recipients have no activate spell, so the client offers nothing to
-  press on them, and what a gift or the last button does was retail's server script: the spells have a
-  RavelSignal and, for a gift, a SetBusy on its recipient.
+  Outfit" (76759). The bar stands in the action bar's place, as every suit's does. "Just toss a generic
+  package type to each recipient - you should be able to figure it out by race" (the quest's text): the
+  step (QuestObjective 18688 / 18728, ActivateEntity, 8) counts a recipient given the right one. The
+  recipients have no activate spell, so the client offers nothing to press on them, and what a gift or the
+  last button does was retail's server script: the spells have a RavelSignal and, for a gift, a SetBusy on
+  its recipient.
 
   Which gift is whose comes from that SetBusy row's prerequisiteIdTargetApply (an IsCreature). The row is
   for the unit the gift was aimed at (targetFlags 2); a gift also has a 4 m splash (Spell4Telegraph 13392),
   and recipients stand close together, so whoever else it hits is left alone. Counting
   the step and taking the uniform off are this script's (docs/design/designed-values.md, "Dicey
-  Deliveries' bar").
+  Deliveries' bar"). With the quest's end the uniform comes off by itself:
+  `BezgelorWorld.Scripts.DiceyDeliveriesUniformOff`.
   """
   use BezgelorWorld.Script,
     spell: [76_260, 76_294, 76_296, 76_297, 76_589, 76_590, 76_591, 76_592, 76_759]

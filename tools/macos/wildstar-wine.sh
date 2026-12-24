@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# UNTESTED. Run the WildStar client under a Wine on macOS (CrossOver, Game Porting Toolkit, or a plain
-# Wine build) against a Bezgelor server. Works with the bash and python3 that macOS ships.
+# Run the WildStar client under a Wine on macOS (CrossOver, Game Porting Toolkit, or a plain Wine build)
+# against a Bezgelor server. Works with the bash and python3 that macOS ships.
+# In testing with the Wine that bezgelor-macos.sh installs; untested with CrossOver and Game Porting Toolkit.
 #
 #   tools/macos/wildstar-wine.sh <server> [extra client arguments]
 #
@@ -14,10 +15,12 @@
 #                        CrossOver: "$HOME/Library/Application Support/CrossOver/Bottles/WildStar"
 #   WILDSTAR_CLIENT_DIR  the folder that holds Client64/ (your own client). Required.
 #   WILDSTAR_STATE_DIR   where wildstar-start.exe is written; default $HOME/.local/share/bezgelor
+#   WILDSTAR_LANG        game language (en, de or fr); default en
 #
 # Same idea as tools/linux/wildstar-proton.sh: the install folder in the prefix becomes a link to your
 # client, and a tiny starter program (tools/linux/mkstart.py) gives WildStar64.exe a command line that
-# starts with /auth.
+# starts with /auth. The starter also keeps COM's shared apartment alive in the game (mkstart.py --com-mta);
+# without that, add-on images stay black under Wine.
 set -euo pipefail
 
 if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
@@ -64,9 +67,9 @@ fi
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 STATE=${WILDSTAR_STATE_DIR:-$HOME/.local/share/bezgelor}
 mkdir -p "$STATE"
-CMDLINE="/auth $SERVER /authNc $SERVER /lang en /patcher $SERVER /SettingsKey WildStar /realmDataCenterId 9"
+CMDLINE="/auth $SERVER /authNc $SERVER /lang ${WILDSTAR_LANG:-en} /patcher $SERVER /SettingsKey WildStar /realmDataCenterId 9"
 [ $# -eq 0 ] || CMDLINE="$CMDLINE $*"
-python3 -I "$HERE/../linux/mkstart.py" "$STATE/wildstar-start.exe" \
+python3 -I "$HERE/../linux/mkstart.py" --com-mta "$STATE/wildstar-start.exe" \
   'C:\Program Files (x86)\NCSOFT\WildStar\Client64\WildStar64.exe' "$CMDLINE"
 
 export WINEPREFIX=$WILDSTAR_PREFIX

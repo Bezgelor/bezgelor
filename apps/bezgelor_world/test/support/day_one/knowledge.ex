@@ -330,7 +330,7 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   end
 
   # The server keeps a used unit's record for its respawn period, scaled as the respawn is
-  # (Instance.life_ms/1 scales it the same way).
+  # (Zone.Creatures.life_ms/1 scales it the same way).
   defp unit_record_ms({_cid, sp}) do
     ms = if is_integer(sp.respawn_ms) and sp.respawn_ms > 0, do: sp.respawn_ms, else: 300_000
     BezgelorCore.TimeScale.scale_ms(:respawn, ms)

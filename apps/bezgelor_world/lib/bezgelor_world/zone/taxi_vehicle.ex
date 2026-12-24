@@ -64,7 +64,10 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
     * it doesn't wait for the taxi model's landing: the passenger gets off
       `vehicle_route_set_down_ms` after the touchdown (`landing_waits/2`);
     * no death state: it stays parked, empty, for `vehicle_route_park_ms`,
-      then goes with a plain ServerEntityDestroy (`land/1`, `vanish_ms/1`).
+      then goes with a plain ServerEntityDestroy (`land/1`, `vanish_ms/1`);
+    * on a route that lets its rider off in the air (`let_off_event`) it neither turns nor
+      comes down: `touchdown/3` and `set_down/1` come as it passes the node, and it goes on
+      along its spline, to the spline's end at most, until it is removed.
   """
 
   alias BezgelorProtocol.Packets.World.{

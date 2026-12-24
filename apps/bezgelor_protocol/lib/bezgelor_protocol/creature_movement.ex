@@ -96,6 +96,20 @@ defmodule BezgelorProtocol.CreatureMovement do
   end
 
   @doc """
+  Commands that hold a unit at `position`, turned by `rotation`, with no motion of its own: state 0, without the ground bit,
+  so the client does not stand it on the terrain.
+  """
+  @spec held_commands({number(), number(), number()}, {number(), number(), number()}) :: [map()]
+  def held_commands(position, rotation) do
+    [
+      %{type: :set_state, state: 0},
+      %{type: :set_move_defaults, blend: false},
+      %{type: :set_position, position: position, blend: false},
+      %{type: :set_rotation, rotation: rotation, blend: false}
+    ]
+  end
+
+  @doc """
   Commands that put a platform on its client table spline `elapsed_ms` after it started: the client
   carries on along it by itself. The explicit state is 0 and the move vector 0 (`platform_motion/1`):
   not the Walk bit, so the unit is not lowered onto the terrain, and not Move with the path's velocity,

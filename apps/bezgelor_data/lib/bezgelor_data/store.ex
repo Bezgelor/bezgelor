@@ -277,6 +277,13 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Modification rows (what a ModifySpell effect changes)
+    :spell4_modifications,
+    # Spell4EffectModification rows (what a ModifySpellEffect changes), SpellEffectType rows (how
+    # each effect type's dataBits are read) and Spell4EffectGroupList rows (an effect row's groups)
+    :spell4_effect_modifications,
+    :spell_effect_types,
+    :spell4_effect_group_lists,
     # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
     :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
@@ -441,6 +448,10 @@ defmodule BezgelorData.Store do
     :datacubes_by_zone,
     # Spell4Thresholds rows by spell4IdParent
     :spell4_thresholds_by_parent,
+    # Spell4Modification rows by spell4EffectsId
+    :spell4_modifications_by_effect,
+    # Spell4EffectModification rows by spell4EffectsId
+    :spell4_effect_modifications_by_effect,
     # SpellPhase rows by spell4IdOwner
     :spell_phases_by_owner
   ]
@@ -2333,6 +2344,54 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The Spell4Modification rows of a ModifySpell (55) effect row, in the client's order
+  (0x1403fcb30): by parameter, then priority, a type 2 row after the others of its priority.
+  """
+  @spec get_spell4_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_modifications(effect_id) do
+    :spell4_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_modifications, &1))
+    |> Enum.sort_by(fn row ->
+      {Map.get(row, :modificationParameterEnum, 0), Map.get(row, :priority, 0),
+       Map.get(row, :modificationTypeEnum, 0) == 2, Map.get(row, :id, 0)}
+    end)
+  end
+
+  @doc """
+  The Spell4EffectModification rows of a ModifySpellEffect (56) effect row, in the client's order:
+  by parameter, then priority, a type 2 row after the others of its priority.
+  """
+  @spec get_spell4_effect_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_effect_modifications(effect_id) do
+    :spell4_effect_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_effect_modifications, &1))
+    |> Enum.sort_by(fn row ->
+      {Map.get(row, :modificationParameterEnum, 0), Map.get(row, :priority, 0),
+       Map.get(row, :modificationTypeEnum, 0) == 2, Map.get(row, :id, 0)}
+    end)
+  end
+
+  @doc "How an effect type's dataBits 0 to 9 are read (SpellEffectType dataType00-09: 0 or 3 a float, 1 signed, 2 unsigned)."
+  @spec get_spell_effect_data_types(non_neg_integer()) :: [non_neg_integer()]
+  def get_spell_effect_data_types(effect_type) do
+    case get(:spell_effect_types, effect_type) do
+      {:ok, row} -> for i <- 0..9, do: Map.get(row, :"dataType0#{i}", 2) || 2
+      :error -> List.duplicate(2, 10)
+    end
+  end
+
+  @doc "The effect groups of a Spell4EffectGroupList row (an effect row's spell4EffectGroupListId)."
+  @spec get_spell4_effect_groups(non_neg_integer()) :: [non_neg_integer()]
+  def get_spell4_effect_groups(list_id) do
+    case get(:spell4_effect_group_lists, list_id) do
+      {:ok, row} -> Map.get(row, :groups, [])
+      :error -> []
+    end
+  end
+
+  @doc """
   A Spell4's casting data from `Spell4Casting.json`, or `%{}`.
 
   Linked cast events retain their original slot, condition and target flags,
@@ -2608,53 +2667,10 @@ defmodule BezgelorData.Store do
   def get_all_character_creations, do: list(:character_creations)
 
   @doc """
-  Get item visuals for character customization.
-
-  Converts a list of (label, value) pairs into ItemVisual entries (slot, displayId)
-  based on the CharacterCustomization table for the given race and sex.
-
-  This is used during character creation to generate the appearance data
-  that gets stored and sent back in the character list.
-
-  ## Parameters
-
-  - `race` - Race ID (1=Human, 3=Granok, etc.)
-  - `sex` - Sex (0=Male, 1=Female)
-  - `customizations` - List of {label, value} tuples from character creation
-
-  ## Returns
-
-  List of `%{slot: slot_id, display_id: display_id}` maps.
+  The CharacterCustomization rows of a race and sex (race 0: the rows every race shares),
+  in table order. `BezgelorProtocol.Customization` reads what can be picked and what a look
+  looks like from them.
   """
-  @spec get_item_visuals(non_neg_integer(), non_neg_integer(), [
-          {non_neg_integer(), non_neg_integer()}
-        ]) :: [map()]
-  def get_item_visuals(race, sex, customizations) do
-    # Get all customization entries for this race/sex combo
-    # Race 0 entries are defaults that apply to all races
-    race_entries = get_customizations_for_race_sex(race, sex)
-    default_entries = get_customizations_for_race_sex(0, sex)
-    all_entries = race_entries ++ default_entries
-
-    # Convert customizations list to a map for efficient lookup
-    custom_map = Map.new(customizations)
-
-    # For each entry that matches a customization, return the slot/displayId
-    # Filter entries where flags = 2 (enabled) and the label/value matches
-    all_entries
-    |> Enum.filter(fn entry ->
-      # Entry is enabled (flags = 2)
-      # And matches at least one customization
-      entry.flags == 2 &&
-        matches_customization?(entry, custom_map)
-    end)
-    |> Enum.map(fn entry ->
-      %{slot: entry.itemSlotId, display_id: entry.itemDisplayId}
-    end)
-    |> Enum.uniq_by(fn %{slot: slot} -> slot end)
-  end
-
-  @doc "The CharacterCustomization rows of a race and sex (race 0: the rows every race shares)."
   @spec customization_rows(non_neg_integer(), non_neg_integer()) :: [map()]
   def customization_rows(race, sex), do: get_customizations_for_race_sex(race, sex)
 
@@ -2679,49 +2695,6 @@ defmodule BezgelorData.Store do
       {:ok, %{faction2Id: faction}} when is_integer(faction) -> faction
       _ -> 0
     end
-  end
-
-  @doc """
-  The customization values a race and sex can wear, by label: every value that an
-  enabled CharacterCustomization row of the race and sex (or of race 0, the rows
-  every race shares) names for the label, sorted. These are the rows
-  `get_item_visuals/3` reads, so a value outside this list gives no visual.
-
-  Returns `%{label_id => [value]}`; a label with no rows for the race and sex is
-  absent.
-  """
-  @spec customization_values(non_neg_integer(), non_neg_integer()) :: %{
-          non_neg_integer() => [non_neg_integer()]
-        }
-  def customization_values(race, sex) do
-    (get_customizations_for_race_sex(race, sex) ++ get_customizations_for_race_sex(0, sex))
-    |> Enum.filter(&(&1.flags == 2))
-    |> Enum.flat_map(fn entry ->
-      [
-        {entry.characterCustomizationLabelId00, entry.value00},
-        {entry.characterCustomizationLabelId01, entry.value01}
-      ]
-    end)
-    |> Enum.reject(fn {label, _value} -> label == 0 end)
-    |> Enum.group_by(fn {label, _} -> label end, fn {_, value} -> value end)
-    |> Map.new(fn {label, values} -> {label, values |> Enum.uniq() |> Enum.sort()} end)
-  end
-
-  # Check if an entry matches the given customizations
-  defp matches_customization?(entry, custom_map) do
-    label0 = entry.characterCustomizationLabelId00
-    value0 = entry.value00
-    label1 = entry.characterCustomizationLabelId01
-    value1 = entry.value01
-
-    # Match if label0/value0 matches (ignoring 0 labels)
-    match0 = label0 == 0 || Map.get(custom_map, label0) == value0
-
-    # Match if label1/value1 matches (ignoring 0 labels)
-    match1 = label1 == 0 || Map.get(custom_map, label1) == value1
-
-    # Both must match (or be 0/ignored)
-    match0 && match1 && (label0 != 0 || label1 != 0)
   end
 
   # Get customizations indexed by race/sex
@@ -3561,6 +3534,24 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:telegraph_damage, "TelegraphDamage.json", "telegraphdamage") end,
       fn ->
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
+      end,
+      fn ->
+        load_client_table(:spell4_modifications, "Spell4Modification.json", "spell4modification")
+      end,
+      fn ->
+        load_client_table(
+          :spell4_effect_modifications,
+          "Spell4EffectModification.json",
+          "spell4effectmodification"
+        )
+      end,
+      fn -> load_client_table(:spell_effect_types, "SpellEffectType.json", "spelleffecttype") end,
+      fn ->
+        load_client_table(
+          :spell4_effect_group_lists,
+          "Spell4EffectGroupList.json",
+          "spell4effectgrouplist"
+        )
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
       fn ->
@@ -5259,6 +5250,16 @@ defmodule BezgelorData.Store do
         build_index(:faction_relationships, :faction_relationships_by_faction, :factionId0)
       end,
       fn -> build_index(:spell4_thresholds, :spell4_thresholds_by_parent, :spell4IdParent) end,
+      fn ->
+        build_index(:spell4_modifications, :spell4_modifications_by_effect, :spell4EffectsId)
+      end,
+      fn ->
+        build_index(
+          :spell4_effect_modifications,
+          :spell4_effect_modifications_by_effect,
+          :spell4EffectsId
+        )
+      end,
       fn -> build_index(:spell_phases, :spell_phases_by_owner, :spell4IdOwner) end
     ]
 

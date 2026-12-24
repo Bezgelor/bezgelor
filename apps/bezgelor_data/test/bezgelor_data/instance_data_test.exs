@@ -257,8 +257,9 @@ defmodule BezgelorData.InstancesTest do
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
     # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all;
-    # the end's ring, 69886, and the ladder out, 36660, are objects.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660], s.entity_type != 4,
+    # the end's ring, 69886, and the ladder out, 36660, are objects, and so are the units bound to the parked ships, 34156,
+    # which the capture has without a faction on other maps.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660, 34_156], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,

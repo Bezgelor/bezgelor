@@ -75,6 +75,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @cage_spring_ms 1_200
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
+  # A flea is there to be led into a cage, so it follows as far as Grond does (his `leash_range`), not the 40 m of an
+  # ordinary creature (designed).
+  @flea_leash 90.0
   # The Blood Pit's ring (gladiators, necromancers, their slaves; normal and veteran ids). When objective 445 is
   # done (three of them down) the rest leave the arena and go (a community tester's report of retail); they walk to
   # the top of the stairs out of the pit (a tester's /loc), and are gone when they get there. They go over the
@@ -519,6 +522,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     spawns ++ for({_, n} <- groups, do: {:door, {:spawned, {:platforms, n}}, :open})
   end
+
+  # -- Grond's fleas ---------------------------------------------------------------------------
+
+  @impl true
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid}, _ctx) when id in @fleas,
+    do: [{:set_leash, guid, @flea_leash}]
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   # -- signals from the encounters and the sub-scripts -----------------------------------------
 

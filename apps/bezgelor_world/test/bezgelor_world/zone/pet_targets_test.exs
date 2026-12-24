@@ -108,4 +108,12 @@ defmodule BezgelorWorld.Zone.PetTargetsTest do
     assert [%{attack: ^foe}] = Map.values(pets(ordered))
     assert casts_at(state, foe, now) != []
   end
+
+  # The Marauder disguise (Spell4 87488: a ReputationModify of the camp's faction): the player's own spells hurt
+  # none of them then, so neither does the bot.
+  test "a creature at peace with its owner through a ReputationModify aura is left alone" do
+    {state, foe} = with_target(state(), 2, 0, 281)
+    state = put_in(state.player_info[@owner][:auras], %{{87_488, 1} => %{reputation_override: {281, 60_000.0}}})
+    refute attacked_by_order_or_stance?(state, foe, System.monotonic_time(:millisecond))
+  end
 end

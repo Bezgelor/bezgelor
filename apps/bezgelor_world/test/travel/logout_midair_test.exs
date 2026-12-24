@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Travel.LogoutMidairTest do
   import BezgelorWorld.TestHelpers, only: [wait_until: 2]
 
   alias BezgelorDb.{Accounts, Characters, Realms, WriteBehind}
-  alias BezgelorProtocol.{Connection, Teleport}
+  alias BezgelorProtocol.{Connection, PositionSave, Teleport}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, EntityCommandHandler}
   alias BezgelorProtocol.Handler.{MovementControlAckHandler, WorldEntryHandler}
   alias BezgelorWorld.DayOne.Wire
@@ -130,6 +130,29 @@ defmodule BezgelorWorld.Travel.LogoutMidairTest do
 
     _ = Connection.leave_world(state)
     assert place(id) == {14.0, 20.0, 30.0}
+  end
+
+  # A ride that lets its rider off in the air (`PositionSave.let_off/4`): the place is the ground below them, and never
+  # the one they last stood at, which is where they got on.
+  for {what, ms} <- [{"during the fall", 0}, {"later, still in the air", 10_000}] do
+    test "let off in the air by a ride and gone #{what}: the place is the ground below", %{state: state, id: id} do
+      # The place they last stood at is newer than the last save (the question makes sure that the zone has it).
+      state = state |> step({12.0, 20.0, 30.0}) |> walk({14.0, 20.0, 30.0})
+      refute Instance.airborne?({@world, 1}, state.session_data.entity_guid)
+
+      # (a millisecond later at least, as the times are compared)
+      stood = System.monotonic_time(:millisecond)
+      wait_until(fn -> System.monotonic_time(:millisecond) > stood end, 1_000)
+      now = System.monotonic_time(:millisecond)
+
+      state = %{state | session_data: PositionSave.let_off(state.session_data, {16.0, 14.0, 30.0}, {16.0, 2.0, 30.0}, now)}
+      state = walk(state, {16.0, 13.0, 30.0})
+      state = update_in(state.session_data.let_off.until, &(&1 - unquote(ms)))
+      _ = Connection.leave_world(state)
+      WriteBehind.flush(id)
+
+      assert place(id) == {16.0, 2.0, 30.0}
+    end
   end
 
   test "a save made after the last level step is kept: hops over uneven ground", %{

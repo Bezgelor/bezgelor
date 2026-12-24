@@ -77,6 +77,48 @@ class Speed(unittest.TestCase):
         self.assertEqual(gen.route_speed(self.Tables, 2, [(0.0, 0.0, 0.0)], lambda x, z: 0.0), ({}, ''))
 
 
+class RideEnd(unittest.TestCase):
+    class Tables:
+        def __init__(self, spawns=(), locations=None):
+            self.spawns = list(spawns)
+            self.locations = locations or {}
+
+        def location(self, wid):
+            w = self.locations.get(wid)
+            return (w['worldId'], gen.pos(w)) if w else None
+
+        def receivers(self, _qid):
+            return []
+
+        def quest_objectives(self, _qid):
+            return [1, 2]
+
+        def markers(self, oid):
+            return {1: [11], 2: [12]}[oid]
+
+        next_quests = {}
+
+    def test_a_ride_that_ends_in_the_air_lets_its_rider_off_at_the_last_numbered_node(self):
+        def node(ordinal, event=0):
+            return {'ordinal': ordinal, 'eventId': event, 'position0': 10.0 * ordinal, 'position1': 30.0,
+                    'position2': 0.0}
+
+        nodes = [node(0), node(1, 7), node(2), node(3, 1), node(4), node(5), node(6)]
+        end = (50.0, 30.0, 0.0)
+        self.assertEqual(gen.let_off(nodes, end, lambda x, z: 5.0), (1, (30.0, 5.0, 0.0), 25.0))
+        # A platform's height over the terrain is an ordinary end, and so is one with no terrain known.
+        self.assertIsNone(gen.let_off(nodes, end, lambda x, z: 16.0))
+        self.assertIsNone(gen.let_off(nodes, end, None))
+        self.assertIsNone(gen.let_off([node(i) for i in range(7)], end, lambda x, z: 5.0))
+
+    def test_a_marker_counts_in_its_own_circle(self):
+        def at(radius):
+            return {'worldId': 51, 'position0': 0.0, 'position1': 0.0, 'position2': 0.0, 'radius': radius}
+
+        t = self.Tables(locations={11: at(1.0), 12: at(75.0)})
+        self.assertEqual([(g[1], g[4]) for g in gen.targets(t, 51, 10587, 1)], [(11, gen.MARKER_RADIUS), (12, 75.0)])
+
+
 @unittest.skipUnless(os.path.exists(os.path.join(gen.data_dir(None), 'Spline2.json')), 'needs the client tables')
 class RealData(unittest.TestCase):
     @classmethod
@@ -91,6 +133,17 @@ class RealData(unittest.TestCase):
                          {c: [s] for c, s in expected.items()})
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
+
+    def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
+        self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
+
+    @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
+    def test_the_blimps_riders_are_let_off_in_the_air_a_guess(self):
+        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
+        self.assertEqual({c: (r['let_off_event'], r['provenance']) for c, r in routes.items() if 'let_off_event' in r},
+                         {75500: (1, 'guess'), 75504: (1, 'guess')})
+        self.assertEqual(routes[20169]['provenance'], 'derived')
+        self.assertEqual([c for c, r in routes.items() if gen.LET_OFF_BASIS in r['basis']], [75500, 75504])
 
     def test_the_stinger_lands_at_tempest_refuge_not_on_the_camera_spline(self):
         stinger = self.routes[20169]

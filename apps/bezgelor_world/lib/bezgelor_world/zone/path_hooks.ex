@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.PathHoldout
@@ -479,13 +480,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
           })
 
         state = despawn(state, unit_id)
-        Logger.info("[Path] #{guid} gathered settler resource #{node.item}")
+        count = Settler.resource_count()
+        Logger.info("[Path] #{guid} gathered #{count}x settler resource #{node.item}")
 
-        :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: 1}, %{
+        :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: count}, %{
           item_id: node.item
         })
 
-        effect.(state, {:path_update, guid, &PlayerPaths.give_items(&1, [{node.item, 1}])})
+        effect.(state, {:path_update, guid, &PlayerPaths.give_items(&1, [{node.item, count}])})
     end
   end
 
@@ -531,6 +533,41 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   defp settler_depot(state, _guid, _info, _unit_id, _creature_id, _path), do: state
 
+  # A group that needs another standing first (Vendbot 9000 after the Invasion Point) is refused,
+  # with its own result, until it does, and told which one: the client's window only closes on a result
+  # (BuildMap.lua, SettlerBuildResult), whatever it says.
+  defp outpost_ready(state, guid, info, group) do
+    if Settler.outpost_ready?(group, hooks(state).settler.improvements, now()) do
+      :ok
+    else
+      Logger.warning(
+        "[Path] #{guid} build of group #{group.id} refused: needs group #{group.pathSettlerImprovementGroupIdOutpostRequired} first"
+      )
+
+      send_to(info, %W.ServerPathSettlerBuildResult{
+        result: Settler.result_refused(),
+        path_settler_improvement_group_id: group.id
+      })
+
+      send_to(info, ServerChat.system(outpost_line(group)))
+
+      {:refused, state}
+    end
+  end
+
+  defp outpost_line(group) do
+    required =
+      PathData.row(:improvement_group, group.pathSettlerImprovementGroupIdOutpostRequired)
+
+    case {text(group.localizedTextIdName), required && text(required.localizedTextIdName)} do
+      {name, first} when name != "" and first not in [nil, ""] ->
+        "#{name} cannot be built yet: #{first} has to stand first."
+
+      _ ->
+        "This improvement cannot be built yet: another one has to stand first."
+    end
+  end
+
   @doc """
   ClientPathSettlerImprovementBuildTier: build `tier` of `group_id` at the
   depot the player opened (it must be within reach): costs (`Settler.price/5`)
@@ -548,6 +585,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
          true <- distance(pos, depot_pos) <= @interact_range * 2,
          %{} = group <- PathData.row(:improvement_group, group_id),
          true <- group.creature2IdDepot == depot_creature,
+         :ok <- outpost_ready(state, guid, info, group),
          %{} = improvement <- Settler.tier(group, tier),
          %{} = hub <- PathData.row(:settler_hub, group.pathSettlerHubId) do
       # The tier the client was told stands: it keeps it until `settler_tick/3` says it ended.
@@ -574,6 +612,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
           state
       end
     else
+      {:refused, state} ->
+        state
+
       _ ->
         Logger.warning(
           "[Path] #{guid} build of group #{group_id} tier #{tier} refused: not at its depot"
@@ -656,12 +697,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       _ ->
         state = take_down_structure(state, group.id)
-        units = SettlerStructures.units(group, tier, faction_id)
         depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
 
         {state, guids} =
           group
-          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> SettlerStructures.stand(tier, faction_id, depot_groups, depot_pos, state.zone_id)
           |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
             case spawn(state, creature, position, effect, yaw) do
               {state, nil} -> {state, guids}
@@ -692,7 +732,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations). Not a selector's, which its
+  # Cast an improvement's spell on the players near its depot (an "Aura Buff"). Not a station's, which the
   # station casts on who uses it (`SettlerStructures.cast_by_use?/2`).
   defp pulse_improvement(state, position, group, tier, improvement, effect) do
     spell = Map.get(improvement, :spell4IdDisplay, 0)
@@ -700,20 +740,24 @@ defmodule BezgelorWorld.Zone.PathHooks do
     if spell == 0 or SettlerStructures.cast_by_use?(group, tier) do
       state
     else
-      for(
-        {g, _} <- state.player_info,
-        %Entity{position: p, health: hp} <- [state.entities[g]],
-        hp > 0,
-        distance(p, position) <= Settler.buff_range(),
-        do: g
-      )
-      |> Enum.reduce(state, fn g, state ->
-        effect.(
-          state,
-          {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
-        )
-      end)
+      cast_near(state, position, spell, effect)
     end
+  end
+
+  defp cast_near(state, position, spell, effect) do
+    for(
+      {g, _} <- state.player_info,
+      %Entity{position: p, health: hp} <- [state.entities[g]],
+      hp > 0,
+      distance(p, position) <= Settler.buff_range(),
+      do: g
+    )
+    |> Enum.reduce(state, fn g, state ->
+      effect.(
+        state,
+        {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
+      )
+    end)
   end
 
   defp depot_info(depot, group, standing) do

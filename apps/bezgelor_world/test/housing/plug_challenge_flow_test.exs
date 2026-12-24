@@ -2867,7 +2867,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
             auras |> BezgelorWorld.Spell.Auras.add(aura, now) |> elem(0)
         end
 
-      in_zone(key, &put_in(&1.zone_creatures.creatures[unit].auras, auras))
+      # (the new ball has carried none yet)
+      in_zone(key, fn state ->
+        update_in(state.zone_creatures.creatures[unit], &Map.put(&1, :auras, auras))
+      end)
     end
 
     blow = &casts.(ball, MakingItSnow.inflate(), &1)

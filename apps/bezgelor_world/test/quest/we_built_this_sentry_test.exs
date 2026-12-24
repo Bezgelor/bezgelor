@@ -11,8 +11,10 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Cinematic.SentryTurret
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.Creatures
 
   @quest 8574
   # {step, repair point, event, waves, the defenders' WorldLocation2 rows}
@@ -30,6 +32,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
   @heat_step 15_308
   @heat 42_939
   @heat_event 489
+  @board 43_428
   @construct 42_936
   # "Q8574 Q8984 - Repairing Pod"
   @mend 52_758
@@ -60,6 +63,8 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
                } = h = QuestHoldouts.get(step)
 
         assert length(h.waves) == waves, "#{step}"
+        # (the recording shows the player's buffs, and no Vigor among them)
+        refute h.vigor?
         {:ok, info} = Info.get(h.quest_id)
         assert Enum.any?(info.objectives, &(&1.id == step and &1.type == 25 and &1.data == event))
         refute ObjectiveRules.event_stand_in?(Enum.find(info.objectives, &(&1.id == step)))
@@ -72,7 +77,11 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
         assert h.defend == [@construct, @construct, @construct]
         assert h.defend_cast == %{spell: @mend, after_ms: 0}
 
-        for {at, row} <- Enum.zip(h.defend_at, rows) do
+        # (in the order of the recording's rings; the attackers go for the first)
+        assert h.defend_attacked.target == 0
+        [west, south, north] = rows
+
+        for {at, row} <- Enum.zip(h.defend_at, [south, west, north]) do
           {:ok, wl} = Store.get_world_location(row)
 
           assert distance(at, {wl.position0, wl.position1, wl.position2}) < 0.05,
@@ -84,12 +93,13 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     end
 
     test "the attackers are the kinds seen at the point, and come from 16 to 28 m round it" do
-      # (the recording's: three canimids, then two)
-      assert [%{spawns: [{@canimid, 3}]}, %{spawns: [{@buzzard, 2}]}] =
+      # (the recording's: two buzzards, then two canimids, both from the south-east)
+      assert [%{spawns: [{@buzzard, 2}]}, %{spawns: [{@canimid, 2}]}] =
                QuestHoldouts.get(@heat_step).waves
 
       for {step, _, _, _, _} <- @points, h = QuestHoldouts.get(step), w <- h.waves do
         for {creature, _} <- w.spawns, do: assert(creature in [@canimid, @buzzard, @brancher])
+        assert Enum.sum(for {_, n} <- w.spawns, do: n) == 2
 
         for from <- w.from do
           d = flat(from, h.position)
@@ -168,7 +178,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       assert spell_start(await_spell_start(@mend, 4_000)) in casts
     end
 
-    test "three canimids, then two buzzards 9 s after they are dead; the last death does the step and the constructs go",
+    test "two buzzards, then two canimids 9 s after they are dead; the last death does the step and the constructs go",
          %{id: id, zone: zone} do
       guid = at_point(zone, id)
       hold_timers(zone, script(zone, "QuestHoldouts").id, 0)
@@ -180,13 +190,13 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       assert eventually(fn -> length(constructs(zone)) == 3 end, @patience)
 
       assert next_wave() == {@heat_event, 0}
-      wave = living(zone, %{@canimid => 3})
+      wave = living(zone, %{@buzzard => 2})
 
-      # (east of the point, as a pack: side by side across their way, each as far from the place)
+      # (south-east of the point, as a pack: side by side across their way, each as far from the place)
       places = Enum.map(wave, & &1.spawn_position)
       far = for at <- places, do: flat(at, QuestHoldouts.get(@heat_step).position)
 
-      for d <- far, do: assert_in_delta(d, 23.1, 1.0)
+      for d <- far, do: assert_in_delta(d, 24.8, 1.0)
       assert Enum.max(far) - Enum.min(far) < 0.5
 
       for {a, i} <- Enum.with_index(places),
@@ -197,6 +207,15 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       before = wave_timers(zone)
       kill(zone, wave, guid)
 
+      assert Enum.all?(wave, &is_number(&1.spawn_def[:floor]))
+      # (the dead lie on the station's floor, not on the terrain far below it)
+      for %{entity: %{guid: dead}} <- wave do
+        assert %{ai: %{state: :dead}, entity: %{position: {_, y, _}}} =
+                 Instance.get_creature(zone, dead)
+
+        assert_in_delta y, -952.9, 2.5
+      end
+
       assert eventually(fn -> wave_timers(zone) != before end, @patience),
              "no pause after the first wave"
 
@@ -205,7 +224,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
 
       trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
       assert next_wave() == {@heat_event, 1}
-      wave = living(zone, %{@buzzard => 2})
+      wave = living(zone, %{@canimid => 2})
       assert length(constructs(zone)) == 3
       kill(zone, wave, guid)
 
@@ -231,9 +250,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
         eventually(fn -> match?([_, _, _], constructs(zone)) and constructs(zone) end, @patience)
 
       assert units
-
-      for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
-
+      die(zone, units, guid)
       assert ending() == {@heat_event, @fail_defence}
       assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
       assert objectives(id) == [0, 0, 0, 0, 0]
@@ -257,6 +274,27 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       assert eventually(fn -> constructs(zone) == [] end, @patience)
       assert objectives(id) == [0, 0, 0, 0, 0]
     end
+
+    test "the Turret Control Board brings the turret in: the cinematic plays, once", %{
+      id: id,
+      zone: zone
+    } do
+      guid = at_point(zone, id, {-718.6, -946.0, -3563.8}, [1, 1, 1, 1, 0])
+      [board] = creatures_of(zone, @board, {-718.6, -946.0, -3566.8}, 2.0)
+      refute_packet(:server_cinematic_notify, 300)
+      Instance.activate_unit(zone, guid, board.entity.guid)
+      ms = SentryTurret.duration_ms()
+
+      assert <<7::little-16, 2::little-16, ^ms::little-32, _::binary>> =
+               await_packet(:server_cinematic_notify, @patience)
+
+      assert_action(zone, {:cinematic, ^guid, SentryTurret})
+      assert eventually(fn -> objectives(id) == [1, 1, 1, 1, 1] end, @patience)
+      await_packet(:server_cinematic_complete)
+
+      {:ok, _} = Instance.quest_command(zone, guid, {:complete, @quest})
+      refute_packet(:server_cinematic_notify, 500)
+    end
   end
 
   # The step's marker, WorldLocation2 34508, 0.7 m from the point.
@@ -265,12 +303,12 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     {at.position0, at.position1, at.position2}
   end
 
-  defp at_point(zone, id, at \\ nil) do
+  defp at_point(zone, id, at \\ nil, objectives \\ [0, 0, 0, 0, 0]) do
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: 1,
       flags: 2,
-      objectives: [0, 0, 0, 0, 0],
+      objectives: objectives,
       checklist: %{},
       reset: nil
     })
@@ -295,6 +333,32 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     [unit] = creatures_of(zone, @heat, point(), 3.0)
     Instance.activate_unit(zone, guid, unit.entity.guid)
     unit.entity.guid
+  end
+
+  # They lose their health to their attackers' hits only, which the run takes from it: made to take a blow, they die of it.
+  defp die({world, instance} = zone, units, guid) do
+    guarded? = &match?(%{script_flags: %{invulnerable: true}}, &1)
+
+    assert eventually(
+             fn -> Enum.count(constructs(zone), guarded?) == length(units) end,
+             @patience
+           )
+
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      creatures =
+        for c <- units, reduce: state.zone_creatures do
+          creatures ->
+            Creatures.update(
+              creatures,
+              c.entity.guid,
+              &put_in(&1, [:script_flags, :invulnerable], false)
+            )
+        end
+
+      %{state | zone_creatures: creatures}
+    end)
+
+    for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
   end
 
   defp constructs(zone),

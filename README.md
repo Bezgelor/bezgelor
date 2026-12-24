@@ -79,7 +79,7 @@ account.
 | Windows | Supported | [download page](https://bezgelor.com/download) |
 | Linux (Proton) | In testing: tested on Arch Linux with Intel graphics | [Linux client guide](docs/community/linux-client.md) |
 | Steam Deck | Untested | [Steam Deck guide](docs/community/steam-deck.md) |
-| macOS (Wine) | Untested | [macOS guide](docs/community/macos.md) |
+| macOS (Wine) | In testing: tested on an Apple M2 Pro with macOS 27.2 | [macOS guide](docs/community/macos.md) |
 
 *Supported* means fully tested. *In testing* means it works on the configurations listed and more reports are
 wanted. *Untested* means it has not yet been run.

@@ -194,6 +194,9 @@ defmodule BezgelorWorld.E2E.UltimateProtogamesSessionTest do
     Instance.scripts(key, {:trigger, map_script(key).id, :on_activate, [%{name: "Ult", guid: guid}, %{creature_id: 65_900, guid: 1}, :activate]})
     assert eventually(fn -> status(key, 3250) == :succeeded end), "objective 3250"
     map_timer(key, {:next, 1})
+    # the room begins when a player steps out of the starter ring
+    [sx, sy, sz] = BezgelorWorld.Scripts.UltimateProtogames.routes()["rooms"]["bev_o_rage"]["start"]
+    Instance.player_moved(key, guid, {sx + 15.0, sy, sz}, {0.0, 0.0, 0.0})
     map_timer(key, {:arrive, 1})
 
     boss = eventually(fn -> List.first(creatures(key, @bev, @bev_at, 20.0)) end)

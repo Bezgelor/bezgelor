@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its
   circle is taken round them: Tactical Retreat's 34298 ("Stalker - Drop Threat for Tactical
   Retreat"), the Engineer's Code Red 41602. The press names no unit and such a spell places no
-  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509).
+  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509). So is a
+  cast the server makes for a player, at the player or at no unit, of a spell whose area starts at its
+  caster (`starts_at_caster?/1`, GitHub #2911): From the Grave's heal 57807, My Turn's Stun 41021.
 
   `targetSelection` is the client's `Spell.CodeEnumAOESelectionType` (registered by
   WildStar64.exe 0x1405e8230 as Lua numbers: None 0, Closest 1, Furthest 2, Random 3,
@@ -95,7 +97,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @harm_effects [0x08, 0x0C, 0x05]
   @heal_effects [0x0A, 0x1D, 0x76]
   @effect_proxy 0x1A
+  # ThreatTransfer (`Spell.AuraEffects`).
+  @effect_threat_transfer 0x2F
   @proxy_depth 3
+  # What `starts_at_caster?/1` takes: those, and CCStateSet and ShieldOverload.
+  @area_effects @harm_effects ++ @heal_effects ++ [0x04, 0x40]
 
   # Spell4TargetMechanics flags: 0x10 on 11,187 of the 11,359 area spells whose effects only
   # harm, 0x8 on 1,269 of the 1,288 whose effects only heal (the bits' names are not in the
@@ -119,9 +125,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
   #     (14231: a group of 14230, one creature, and of 2081, the players' factions) and 83380 (1116).
+  #   * Security Clearance 46792 (base 30764): group 6786, Hycrest's two Fleeing Farmers, whom its ally
+  #     mechanic would leave out.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition.
   @aoe_groups %{
     31_757 => 2329,
+    46_792 => 6786,
     77_191 => 12_344,
     77_323 => 12_373,
     80_254 => 12_373,
@@ -199,7 +208,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     selection = Map.get(constraints, :targetSelection) || @closest
     origin = origin(cast, caster)
     preferred = Store.spell4_aoe_preferred_target(spell4.id)
-    disposition = if spell4.id == 34_573, do: :horn, else: disposition(spell4)
+
+    disposition =
+      cond do
+        spell4.id == 34_573 -> :horn
+        telegraph_effect?(spell4, [@effect_threat_transfer]) -> :threat_givers
+        true -> disposition(spell4)
+      end
+
     named = named_targets(spell4.id)
 
     required = required_prerequisite(spell4, caster)
@@ -238,6 +254,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # hostile Dazeroots. Use that row's own InTargetGroup prerequisite.
   defp for?(:horn, unit, caster, _can_hurt),
     do: SupportEffects.healable?(unit, caster) or Prerequisite.met?(11_463, unit)
+
+  # The allies whose threat an aura hands over (Code Red): only players have threat on a creature's list to
+  # give. The Engineer's own bots stand nearest and would take both places.
+  defp for?(:threat_givers, unit, caster, _can_hurt),
+    do: Map.get(unit, :type) == :player and SupportEffects.healable?(unit, caster)
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
 
@@ -313,6 +334,40 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def counts_caster(_spell4, _caster), do: false
 
   @doc """
+  Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself
+  (Spell4TargetMechanics targetType 2), and every row aimed at its telegraph targets (0x4) harms, heals or controls
+  them (`@area_effects`): From the Grave 57807, Final Salvo 61169, Meltdown 60796. `false` for a spell with a
+  telegraph, also in a phase that has none, and for what would need a rule this module does not have for a
+  player's cast:
+
+    * a row of another type, a Proxy above all: "finders" such as False Retreat's return 39252 (100 m) look for one
+      unit of the caster's, named by a Spell4Base column that is not extracted (`@aoe_groups`);
+    * an AoE target prerequisite (`required_prerequisite/2` reads it for creatures only);
+    * a mechanic that counts the caster among the units taken (0x20, `counts_caster/2`).
+  """
+  @spec starts_at_caster?(map()) :: boolean()
+  def starts_at_caster?(%{id: id, base_spell_id: base}) do
+    with [] <- Store.get_spell4_telegraphs(id),
+         {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
+         {:ok, %{targetType: @target_type_self, flags: flags}} <-
+           Store.get(:spell4_target_mechanics, mechanic_id),
+         0 <- band(flags, @mechanic_counts_caster),
+         nil <- Store.spell4_aoe_target_prerequisite(id) do
+      rows =
+        Enum.filter(
+          Store.get_spell4_effects(id),
+          &(band(Map.get(&1, :targetFlags, 0) || 0, @target_telegraph) != 0)
+        )
+
+      rows != [] and Enum.all?(rows, &(Map.get(&1, :effectType) in @area_effects))
+    else
+      _ -> false
+    end
+  end
+
+  def starts_at_caster?(_spell4), do: false
+
+  @doc """
   `units` in a `targetSelection`'s order (Spell.CodeEnumAOESelectionType): Closest (1) and
   None (0, and any other value) nearest to `origin` first, Furthest (2) farthest first, Random
   (3) shuffled, LowestAbsoluteHealth (4) least health first, MissingMostHealth (5) most health
@@ -381,6 +436,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       :error ->
         []
     end
+  end
+
+  defp telegraph_effect?(%{id: id}, types) do
+    id
+    |> Store.get_spell4_effects()
+    |> Enum.any?(
+      &(Map.get(&1, :effectType) in types and
+          band(Map.get(&1, :targetFlags, 0) || 0, @target_telegraph) != 0)
+    )
   end
 
   defp effect_kinds(_spell4_id, _flags, depth) when depth > @proxy_depth, do: []

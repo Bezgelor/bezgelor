@@ -77,10 +77,11 @@ ResourceMax_7 38, ResourceRegenMultiplier_7 39, MoveSpeedMultiplier 100 (default
 * **Entry:** Endurance 500 and Dash 200 in the player's own ServerEntityCreate (Stats 2 and 9, float)
   and as ServerEntityStatUpdateFloat from the zone (`Zone.PlayerResources.enter/2`).
 * **Regeneration** (`Spell.Vital`), in and out of combat, except Endurance while Sprint 1316 is on; updates go
-  to the player only. The zone regenerates once a second (`Zone.Instance`, 4 creature ticks of 250 ms).
+  to the player only. The zone regenerates every 500 ms (`Zone.Instance`, 2 creature ticks of 250 ms),
+  except Endurance, which it adds and sends every 100 ms while it refills (see "The meter's refill steps").
   * **Endurance:** the base rate (the seed's 0.0225) is the share of the maximum regained every 100 ms, 11.25
-    of 500, so the zone adds 112.5 a second and the meter is full from empty in about 4.4 s (five ticks:
-    450 after four). Basis: a community member timed the server at about 44 s from empty and old retail
+    of 500, so the zone adds 112.5 a second and the meter is full from empty in about 4.4 s (45 steps
+    of 100 ms). Basis: a community member timed the server at about 44 s from empty and old retail
     recordings at about 4.4 s ([PR 447 comment](https://github.com/jrimmer/bezgelor/pull/447#issuecomment-7369133747)).
     No client table or code states the period; the timing is the evidence.
   * Only the base is read per 100 ms (`Vital.regen_base/1`, before aura modifiers). Flat modifiers keep their
@@ -129,6 +130,38 @@ bAtMaxSprint or bJustFilledSprint)`, hidden again 0.4 s after it fills), and out
 sprint costs nothing (Sprint - Tier 2, 80529; text 410773 "Outside of combat, you'll constantly
 sprint, without tiring"), so Endurance stays full. Retail looked the same. Details:
 `docs/research/2026-10-14-teleport-arrival-and-welcome.md` section 3.
+
+## The meter's refill steps (2026-12-15)
+
+Reported: the meter refills at the right rate but in visible steps; retail's moved about every 100 ms.
+Question: can the client fill it smoothly between sparse updates? No, not from the server's side.
+
+* **The client does not regenerate Endurance.** The unit's Stat 2 value (a float at unit+0x21c) has one
+  writer, the stat setter 0x1403d9a60 (a switch over the stat; case 2 stores the value), which also calls
+  0x140429cb0 for the player's own unit (`SprintEnergyUpdated(value, max)`). Its one caller is the world
+  message handler, for the stat updates. The other code that touches the value reads it (0x1403b3320, the
+  cast check's cost comparison, among them). No code was found that reads ResourceRegenMultiplier_0
+  (property 16) from the unit to advance the stat.
+* **The update carries no rate or time.** ServerEntityStatUpdateFloat is the unit, the stat (5 bits) and the
+  value. NexusForever's model is the same, and NexusForever does not regenerate Endurance at all.
+* **The meter's Lua slides to each value, at a fixed speed.** The stock addon's `OnSprintEnergyUpdated` calls
+  `SprintProgBar:SetProgress(nRunCurr, SprintBG:IsVisible() and nRunMax or 0)`: the second argument of
+  `ProgressBar:SetProgress(fProgress, fRate)` is the bar's rate, here one maximum (500) a second while the
+  bar is shown. A step of 56.25 every 500 ms slides for about 0.1 s and then stands for 0.4 s; a step of 11.25 every
+  100 ms slides for 0.02 s, which reads as a steady fill. The dash pips call `SetProgress(nDashCurr)` with
+  no rate: they jump.
+* So the only client-side ways are a different rate in that Lua call (an add-on that replaces the stock
+  meter, for the players who install it; the bar would then trail the real value by up to a tick) or more
+  updates. The server sends more updates: 11.25 every 100 ms, only while a player's Endurance is below its
+  maximum and not blocked.
+
+How sure: derived. The client functions were read in a decompile of the same build (the addresses are the
+ones in the table above), and the Lua line is this build's `SprintMeter.lua` (`OnSprintEnergyUpdated`, the
+261-line file). What `fRate` does is read from its documented name ("sets the progress and the rate") and
+from how the bar moves, not from the widget's code. The search for a reader of property 16 covered direct
+reads of the unit's property field, not every indirect accessor. Retail's own update interval is not known
+from a capture: the 100 ms is the period the base rate is a share of, and a community report of how the
+meter looked.
 
 ## Hoverboard sprint and trail (2026-12-08)
 
@@ -183,7 +216,7 @@ Issue #363. As Exile Warrior "Tester" (level 14), anywhere in the open world:
    faster than jog-plus-50% (if the client already sped itself up we would see ~2.25x).
 4. **In combat** (`!creature attack` or pull a mob): you slow to jog speed. Hold Shift: faster, the
    meter drains (about 5 s from full to empty) and stops refilling while held; at empty you slow down.
-   Let go: the meter refills in about 4.4 s from empty (4 to 5 s: the server adds 112.5 once a second), a
+   Let go: the meter refills in about 4.4 s from empty (the server adds 11.25 every 100 ms), steadily, a
    little faster than it drained. About 44 s is the old server.
 5. **Dash in combat:** two dashes, "not ready", refills as in step 2.
 6. Optional: `!character resource 16 -200` empties Dash; `!character resource 5 -500` empties Endurance.

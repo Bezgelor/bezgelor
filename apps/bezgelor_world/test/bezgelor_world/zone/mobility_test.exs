@@ -250,6 +250,84 @@ defmodule BezgelorWorld.Zone.MobilityTest do
       assert 500 / per_second < 500 / (25 * 4)
     end
 
+    # The same meter on the zone's 100 ms Endurance step: {steps until full, Endurance after ten steps}.
+    defp refill_in_steps(modifiers \\ []) do
+      auras =
+        Map.new(Enum.with_index(modifiers, 1), fn {m, i} -> {i, %{spell4_id: 0, modifier: m}} end)
+
+      info = %{
+        guid: 7,
+        properties: PlayerProperties.base(1, 14),
+        character: %BezgelorDb.Schema.Character{class: 1, level: 14},
+        auras: auras
+      }
+
+      {info, _} = PlayerResources.enter(info, 7)
+      {info, _} = PlayerResources.modify_vital(info, 7, Vital.endurance(), -500, 1)
+
+      meter =
+        info
+        |> Stream.iterate(&elem(PlayerResources.regen_endurance(&1, 7, 100), 0))
+        |> Enum.take(101)
+        |> Enum.map(& &1.vitals[5])
+
+      {Enum.find_index(meter, &(&1 >= 500.0)), Enum.at(meter, 10)}
+    end
+
+    test "the 100 ms Endurance step adds a tenth of the second's amount, with every modifier" do
+      # 11.25 a step: ten steps are the 112.5 of one second, and the meter is full on the 45th.
+      assert {45, 112.5} = refill_in_steps()
+
+      for modifiers <- [
+            [],
+            [rate_modifier(3, 1.0, 0.07)],
+            [rate_modifier(1, 1.25, 0.0)],
+            [rate_modifier(3, 0.0, -1.0)]
+          ] do
+        {_ticks, per_second} = refill(modifiers)
+        {_steps, ten_steps} = refill_in_steps(modifiers)
+        assert_in_delta ten_steps, per_second, 0.001
+      end
+    end
+
+    test "the Endurance step sends one update to the player, and nothing when full, blocked or left out" do
+      character = %BezgelorDb.Schema.Character{class: 1, level: 14}
+
+      {info, _} =
+        PlayerResources.enter(
+          %{guid: 7, properties: PlayerProperties.base(1, 14), character: character, auras: %{}},
+          7
+        )
+
+      # Full: nothing to regain.
+      refute PlayerResources.endurance_regenerating?(info)
+      assert {^info, []} = PlayerResources.regen_endurance(info, 7, 100)
+
+      {low, _} = PlayerResources.modify_vital(info, 7, Vital.endurance(), -100, 1)
+      assert PlayerResources.endurance_regenerating?(low)
+
+      assert {%{vitals: %{5 => 411.25}}, [{:to_player, :server_entity_stat_update_float, _}]} =
+               PlayerResources.regen_endurance(low, 7, 100)
+
+      # The zone's 500 ms pass leaves Endurance to the step when told to.
+      assert {^low, []} = PlayerResources.regen(low, 7, true, 500, System.monotonic_time(:millisecond), [Vital.endurance()])
+
+      # A held sprint (Sprint 1316's no-value modifier on property 16) blocks the step too.
+      sprint =
+        for e <- BezgelorData.Store.get_spell4_effects(1316),
+            e.effectType == 11,
+            do: PropertyModifiers.from_effect(e)
+
+      sprinting = %{
+        low
+        | auras:
+            Map.new(Enum.with_index(sprint), fn {m, i} -> {i, %{spell4_id: 1316, modifier: m}} end)
+      }
+
+      refute PlayerResources.endurance_regenerating?(sprinting)
+      assert {^sprinting, []} = PlayerResources.regen_endurance(sprinting, 7, 100)
+    end
+
     test "a flat rate modifier keeps its per-second effect; percentages scale; Daze stops the refill" do
       # Engineer - Utility - Sprint Regeneration I (Spell4 56942): flat +0.07, 35 a second on top
       # of 112.5 (a full meter in about 3.4 s), not 350 (about 460 a second, full in about 1 s).

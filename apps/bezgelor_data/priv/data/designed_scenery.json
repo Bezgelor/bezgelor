@@ -4174,7 +4174,7 @@
     3915.019
    ],
    "rotation": [
-    3.141593,
+    3.613,
     0.0,
     0.0
    ],
@@ -4186,7 +4186,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7166,
    "role": "talk",
-   "basis": "The Assistant Jr. Field Marketing Agent of \"Hazard Pay\" (7166), Creature2 34967 \"... Malgrave - Holdout Version\" (questAnimStateId 7166), whom the step \"Protect the Assistant Jr. Field Marketing Agent from attacking canimid\" (QuestObjective 13251) names by its text only, so that no rule placed him and no capture has him. At the step's marker WorldLocation2 27410, the top of the rock, where a recording of the retail quest shows him before and while he is defended (Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1, 2015, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369). Display, faction and level of his own rows, as the capture of his superior (34790) has them. Which way he faces is a guess.",
+   "basis": "The Assistant Jr. Field Marketing Agent of \"Hazard Pay\" (7166), Creature2 34967 \"... Malgrave - Holdout Version\" (questAnimStateId 7166), whom the step \"Protect the Assistant Jr. Field Marketing Agent from attacking canimid\" (QuestObjective 13251) names by its text only, so that no rule placed him and no capture has him. At the step's marker WorldLocation2 27410, the top of the rock, where a recording of the retail quest shows him before and while he is defended (Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1, 2015, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369). Display, faction and level of his own rows, as the capture of his superior (34790) has them. He faces south-south-east (153 degrees, to about 10), before the talk and after it: worked out from his shoulders in nine frames of the recording (2369 to 2377 s) and the camera's direction in them.",
    "provenance": "guess"
   },
   {
@@ -8882,6 +8882,416 @@
    "quest_id": 0,
    "role": "kill",
    "basis": "Challenge 1130 \"Moving Mountains\". Woolly Mammoth was killed here for challenge 1130 in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2521); where it stood before is not seen. Good to about 15 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75489,
+   "entity_type": 0,
+   "position": [
+    -4730.0,
+    -935.44,
+    79.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39874,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Pugilist (Marauder Gloves, 21463), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 14 m from the clothesline. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75489,
+   "entity_type": 0,
+   "position": [
+    -4746.0,
+    -949.75,
+    252.0
+   ],
+   "rotation": [
+    -1.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39874,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Pugilist (Marauder Gloves, 21463), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 14 m from the clothesline. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4748.0,
+    -935.62,
+    112.0
+   ],
+   "rotation": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 12 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4752.0,
+    -935.88,
+    52.0
+   ],
+   "rotation": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 20 m from the Redmoon Recruiter (75357). Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4818.0,
+    -949.5,
+    254.0
+   ],
+   "rotation": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4760.5,
+    -952.09,
+    229.0
+   ],
+   "rotation": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4762.0,
+    -950.12,
+    428.0
+   ],
+   "rotation": [
+    -2.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53101 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75500,
+   "entity_type": 0,
+   "position": [
+    -3993.77,
+    -850.353,
+    -476.306
+   ],
+   "rotation": [
+    1.953,
+    0.0,
+    0.0
+   ],
+   "area_id": 483,
+   "display_info": 39875,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10592's optional ride (step 21482, LocalizedText 763007), never captured, at the step's marker WorldLocation2 53133, 5.6 m from the first node of Spline2 22896, its route (vehicle_routes.json); facing along it.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75497,
+   "entity_type": 0,
+   "position": [
+    3422.5,
+    -1034.88,
+    -4379.0
+   ],
+   "rotation": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39871,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Pugilist (Marauder Gloves, 21457), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 0:28. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75497,
+   "entity_type": 0,
+   "position": [
+    3214.5,
+    -1016.24,
+    -4424.3
+   ],
+   "rotation": [
+    1.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39871,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Pugilist (Marauder Gloves, 21457), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 4:55. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3198.3,
+    -1017.73,
+    -4398.5
+   ],
+   "rotation": [
+    -1.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 5:11 and youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:46. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3160.0,
+    -1014.25,
+    -4392.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 5:11 and youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:49. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3393.0,
+    -1033.5,
+    -4367.3
+   ],
+   "rotation": [
+    -0.47,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:12. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3282.0,
+    -1024.38,
+    -4412.0
+   ],
+   "rotation": [
+    0.69,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:40. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3117.5,
+    -1028.09,
+    -4326.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 4:24. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing not read (0.0, our choice). Asleep on the back (stand state 2), as there.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75504,
+   "entity_type": 0,
+   "position": [
+    3761.734,
+    -921.753,
+    -3281.93
+   ],
+   "rotation": [
+    -0.473,
+    0.0,
+    0.0
+   ],
+   "area_id": 27,
+   "display_info": 39875,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10587's optional ride (step 21481, LocalizedText 763005), never captured, at the step's marker WorldLocation2 53134, 1.1 m from the first node of Spline2 22897, its route (vehicle_routes.json); facing along it.",
    "provenance": "derived"
   }
  ]

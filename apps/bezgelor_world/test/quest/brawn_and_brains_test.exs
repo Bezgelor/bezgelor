@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.{ClientOracle, CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.{DesignedSpawns, PropBindings}
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
@@ -23,28 +23,28 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   @world 1061
 
   # {quest, step, event, generator, its marker, the squad, the attackers' rows (none: they beam in at the place), the waves}
-  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [],
+  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_220, 57_218, 57_213], [44_165, 44_166, 44_167],
            [
-             %{56_382 => 1, 62_742 => 1},
-             %{62_742 => 1, 62_741 => 2},
-             %{56_382 => 1, 62_741 => 2}
+             %{62_742 => 2},
+             %{62_742 => 1, 62_741 => 1},
+             %{56_382 => 1, 62_741 => 1}
            ]}
-  @fifth {9183, 17_860, 582, 56_102, 44_194, [57_216, 57_219, 57_221], [44_174, 44_175, 44_176],
+  @fifth {9183, 17_860, 582, 56_102, 44_194, [57_221, 57_216, 57_219], [44_174, 44_175, 44_176],
           [
             %{63_755 => 1, 63_756 => 1},
-            %{63_755 => 1, 63_759 => 1},
+            %{63_755 => 1, 63_754 => 1},
             %{63_754 => 1, 63_759 => 1}
           ]}
   @second {9177, 16_615, 574, 56_099, 43_349, [57_191, 57_192, 57_194], [],
            [
-             %{56_382 => 1, 62_742 => 1},
-             %{62_742 => 1, 62_741 => 2},
-             %{56_382 => 1, 62_741 => 2}
+             %{62_742 => 2},
+             %{62_742 => 1, 62_741 => 1},
+             %{56_382 => 1, 62_741 => 1}
            ]}
   @third {9177, 16_616, 575, 56_100, 49_907, [57_190, 57_193, 57_196], [43_359, 43_360, 43_361],
           [
             %{62_744 => 1, 62_743 => 1},
-            %{62_743 => 1, 65_130 => 1},
+            %{62_743 => 1, 63_724 => 1},
             %{63_724 => 1, 65_130 => 1}
           ]}
   @steps [@fourth, @fifth, @second, @third]
@@ -76,6 +76,9 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
 
         h = QuestHoldouts.get(step)
         assert h.start == {:use, generator}
+
+        # ("[Holdout Buff] Vigor", in the player's buffs on the recording of 9183; 9177 mirrors it)
+        assert h.vigor?
         assert h.at_marker?
         assert distance(h.position, marker(marker)) < 0.1
       end
@@ -117,6 +120,24 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
+    test "each generator is bound to the map's own, which lies on its side at the pillar: the client draws one" do
+      spawns = PropBindings.apply(DesignedSpawns.for_world(@world), @world)
+
+      for {generator, prop} <- [
+            {56_099, 6_067_010},
+            {56_100, 6_067_002},
+            {56_101, 6_066_913},
+            {56_102, 6_066_973}
+          ] do
+        assert [%{active_prop_id: ^prop, rotation: [_yaw, pitch, roll]}] =
+                 Enum.filter(spawns, &(&1.creature_id == generator))
+
+        # (on its side: turned over by a quarter)
+        assert_in_delta abs(roll), :math.pi() / 2, 0.01
+        assert abs(pitch) < 0.15
+      end
+    end
+
     test "the squad is the step's reward pane group less its generator, at the rows round it" do
       for {_, step, _, generator, marker, squad, _, _} <- @steps do
         h = QuestHoldouts.get(step)
@@ -132,7 +153,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
-    test "the attackers are the step's reward pane group of foes: the constructs beam in at the generator, the others run in from rows 15 to 22 m off" do
+    test "the attackers are the step's reward pane group of foes: they come from rows 13 to 22 m off, the Exile's constructs beam in at the generator" do
       for {_, step, _, _, _, _, rows, waves} <- @steps do
         h = QuestHoldouts.get(step)
         {:ok, objective} = Store.get(:quest_objectives, step)
@@ -155,19 +176,19 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
                      "#{step}: #{inspect({x, z})}"
 
               d = flat_distance({x, 0.0, z}, h.position)
-              assert d > 15.0 and d < 22.5, "#{step}: #{d} m"
+              assert d > 13.0 and d < 22.5, "#{step}: #{d} m"
           end
         end
       end
     end
 
-    test "the constructs come 1.25, 0.75 and 0.5 s after their wave is announced, the others as it is" do
+    test "the constructs come 0.75, 0.25 and 0.5 s after their wave is announced, the others as it is" do
       for step <- [17_859, 16_615],
           do:
             assert(
               for(i <- 0..2, do: Holdout.wave_delay_ms(QuestHoldouts.get(step), i)) == [
-                1_250,
                 750,
+                250,
                 500
               ]
             )
@@ -204,6 +225,34 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_615)
       assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_616)
     end
+  end
+
+  # The Chua, the human and the Mechari of the two squads, as the recording shows them.
+  # (WorldLocation2 46345 at the fifth pillar; at the fourth no row lies where they go)
+  test "the scientists work where the recording has them, and go off in its order, one way" do
+    for {step, to, chua, human, mechari, order} <- [
+          {17_859, {4044.0, -992.9, -4803.0}, 57_213, 57_218, 57_220, [:mechari, :chua, :human]},
+          {17_860, marker(46_345), 57_216, 57_219, 57_221, [:chua, :human, :mechari]}
+        ] do
+      h = QuestHoldouts.get(step)
+      who = %{chua => :chua, human => :human, mechari => :mechari}
+      off = for {c, ms} <- Enum.zip(h.defend, h.defend_leave.after_ms), do: {ms, who[c]}
+      assert Enum.map(Enum.sort(off), &elem(&1, 1)) == order
+      assert distance(h.defend_leave.to, to) < 0.1
+      assert %{emote: 42} = h.defend_works
+
+      # (each says its last line no later than it goes)
+      for %{on: :won, creature_id: c, at_ms: ms} when is_integer(c) <- h.lines do
+        assert {goes, _} = Enum.find(off, &(elem(&1, 1) == who[c]))
+        assert ms <= goes
+      end
+    end
+
+    # (at the fourth pillar the Mechari is at the end away from the thick cable, the human at the cable's)
+    fourth = QuestHoldouts.get(17_859)
+    at = Map.new(Enum.zip(fourth.defend, fourth.defend_at))
+    assert distance(at[57_220], marker(44_168)) < 0.1
+    assert distance(at[57_218], marker(44_169)) < 0.1
   end
 
   describe "a run" do
@@ -282,6 +331,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
           assert next_wave() == {event, wave}
           units = attackers(zone, h, expected |> Map.values() |> Enum.sum())
           assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+          # (on open ground a dead flyer comes down to the terrain, not to a floor)
+          if terrain(h.position), do: for(c <- units, do: refute(Map.get(c.spawn_def, :floor)))
           # (the run-off after the victory takes its own time: the timers from here on run)
           if wave == length(waves) - 1, do: release_timers(zone, run)
           for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
@@ -330,6 +381,14 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       for %{on: :won, creature_id: c} = line <- h.lines,
           is_integer(c),
           do: assert(eventually(fn -> said?(zone, line.creature_id, line.text_id) end, @patience))
+
+      # (they run over the ground: the client lowers a moving unit by 2 m at most, and there is a hollow on their way)
+      if terrain(h.position) do
+        assert_action(zone, {:move_to, _, {4044.0, _, -4803.0}, _}, @patience)
+
+        for %{action: {:move_to, _, {_, y, _} = at, 7.0}} <- Instance.scripts(zone, :log),
+            do: assert_in_delta(y, terrain(at), 2.0)
+      end
 
       # (each of them off the place, then gone)
       assert eventually(
@@ -444,6 +503,9 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
     {:ok, m} = Store.get_world_location(id)
     {m.position0, m.position1, m.position2}
   end
+
+  # The terrain's height there, nil without the terrain files.
+  defp terrain({x, _, z}), do: BezgelorData.Terrain.height_at(@world, x, z)
 
   # A wave's spawns as counts per creature (a creature can come from more than one point).
   defp counts(spawns),
