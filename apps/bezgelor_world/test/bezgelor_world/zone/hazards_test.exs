@@ -2,15 +2,18 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   @moduledoc """
   Idle hazard units cast their spell while a player is in reach (reports 551 and 1058: the
   Exo-Lab 71 beam did nothing; report 1448: a Deradune Cactoid never went off). Each hazard of the designed list is walked
-  into in a live zone and must hurt the player; out of reach it must do nothing.
+  into in a live zone and must hurt the player; out of reach it must do nothing. A security beam's circle is there
+  before it hurts anyone (report 2037), also for a player who comes later.
   """
   # Real zone timers.
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{AI, Entity, EntityId}
+  alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
-  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn, SpringTrap}
 
   @player EntityId.player(92)
   @at {1000.0, 10.0, 1000.0}
@@ -44,24 +47,27 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         |> Map.put(:spawn_def, %{
           faction1: spawn.faction1,
           faction2: spawn.faction2,
-          entity_type: 0
+          entity_type: spawn.entity_type
         })
       end)
 
     guid
   end
 
-  defp enter(zone, faction) do
-    conn =
-      spawn_link(fn ->
-        loop = fn loop ->
-          receive do
-            _ -> loop.(loop)
-          end
+  defp sink do
+    spawn_link(fn ->
+      loop = fn loop ->
+        receive do
+          _ -> loop.(loop)
         end
+      end
 
-        loop.(loop)
-      end)
+      loop.(loop)
+    end)
+  end
+
+  defp enter(zone, faction, conn \\ nil) do
+    conn = conn || sink()
 
     player = %Entity{
       guid: @player,
@@ -106,6 +112,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {36_198, "Eldan Security Beam of Exo-Lab 71", 167},
         {33_874, "Eldan Security Beam of Celestion", 167},
         {31_507, "Snap Trap", 167},
+        {49_808, "Wilderrun Trap", 166},
         {39_679, "Strain Mine of the Boiling Cauldron", 166},
         {52_367, "Elderoot Tendril", 167},
         {39_598, "falling rock", 167},
@@ -113,7 +120,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {46_431, "Bee Swarm", 167},
         {23_155, "Cactoid of Deradune", 166},
         {48_281, "Cactoid of the Defile", 167},
-        {39_170, "Strainpod of Vitara's Refuge", 166}
+        {39_170, "Strainpod of Vitara's Refuge", 166},
+        {23_151, "Sunderstone Proximity Mine", 166}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,
@@ -143,11 +151,199 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
+  # The mines of quests 7079 (Exile Mine, disarmed by the Dominion) and 7080: one goes off once and is gone, so three
+  # lie together (a hit can be deflected). They are disarmed from up to 3 m.
+  for {creature_id, name, faction} <- [
+        {34_017, "Exile Mine", 166},
+        {34_018, "Dominion Mine", 167}
+      ] do
+    test "the #{name} (#{creature_id}) explodes under a player who steps on it, and is gone", %{
+      zone: zone,
+      world_id: w
+    } do
+      conn = enter(zone, unquote(faction))
+      full = health(zone)
+
+      mines =
+        for z <- [999.8, 1000.0, 1000.2], do: hazard(w, unquote(creature_id), {1000.5, 10.0, z})
+
+      for guid <- mines, do: CreatureViewers.add(guid, conn)
+
+      assert hurt_within?(zone, full, 5_000), "no damage"
+
+      assert eventually?(fn -> Enum.all?(mines, &(creature(zone, &1) == nil)) end, 5_000),
+             "still there"
+    end
+
+    # (the player's hit radius of 1 m counts too: it goes off at 1.5 m)
+    test "the #{name} (#{creature_id}) does nothing to a player who is as close as it is disarmed from",
+         %{zone: zone, world_id: w} do
+      conn = enter(zone, unquote(faction))
+      full = health(zone)
+
+      mines =
+        for m <- [2.0, 3.0], do: hazard(w, unquote(creature_id), {1000.0 + m, 10.0, 1000.0})
+
+      for guid <- mines, do: CreatureViewers.add(guid, conn)
+
+      refute hurt_within?(zone, full, 2_500)
+      for guid <- mines, do: assert(creature(zone, guid), "it went off")
+    end
+
+    test "the #{name} (#{creature_id}) is back within a minute or so" do
+      {:ok, %{difficulty_id: rank}} = BezgelorData.get_creature(unquote(creature_id))
+      ms = captured(unquote(creature_id)).respawn_time_ms
+
+      for pick <- [fn low, _ -> low end, fn _, high -> high end] do
+        assert Respawn.for_creature(ms, rank, unquote(creature_id), pick) in 45_000..75_000
+      end
+    end
+  end
+
+  # `{caster, spell4_id}` of a ServerSpellStart.
+  defp start(data) do
+    r = PacketReader.new(data)
+    {:ok, _cast, r} = PacketReader.read_uint32(r)
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, _root, r} = PacketReader.read_bits(r, 18)
+    {:ok, _parent, r} = PacketReader.read_bits(r, 18)
+    {:ok, caster, _} = PacketReader.read_uint32(r)
+    {caster, spell}
+  end
+
+  # The spells `guid` starts for this process within `ms`.
+  defp starts_of(guid, ms) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, data}} ->
+        case start(data) do
+          {^guid, spell} -> [spell | starts_of(guid, ms)]
+          _ -> starts_of(guid, ms)
+        end
+    after
+      ms -> []
+    end
+  end
+
+  defp seen_as(zone, guid) do
+    zone
+    |> creature(guid)
+    |> CreatureView.packets_for()
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp eventually?(fun, ms) do
+    cond do
+      fun.() -> true
+      ms <= 0 -> false
+      true -> Process.sleep(100) && eventually?(fun, ms - 100)
+    end
+  end
+
+  # The beam of each place, and the spell that draws its circle and hits whoever is in it.
+  for {creature_id, name, base} <- [{36_198, "Exo-Lab 71", 83_281}, {33_874, "Celestion", 35_997}] do
+    test "the security beam of #{name} shows its circle before it hits, once, to who sees it and who comes later",
+         %{
+           zone: zone,
+           world_id: w
+         } do
+      enter(zone, 167, self())
+      full = health(zone)
+      guid = hazard(w, unquote(creature_id), {1010.0, 10.0, 1000.0})
+
+      refute eventually?(fn -> :server_spell_start in seen_as(zone, guid) end, 1_000),
+             "nobody has it in view"
+
+      CreatureViewers.add(guid, self())
+      assert unquote(base) in starts_of(guid, 1_500)
+      assert health(zone) == full
+      assert starts_of(guid, 1_500) == [], "its circle is drawn again and again"
+
+      # A player who comes into its view now is sent the circle with the beam.
+      packets = seen_as(zone, guid)
+      assert :server_spell_start in packets and :server_spell_go in packets
+
+      # Nobody left to see it: it lets go, and starts again for the next one.
+      CreatureViewers.remove(guid, self())
+      assert eventually?(fn -> :server_spell_start not in seen_as(zone, guid) end, 3_000)
+      CreatureViewers.add(guid, self())
+      assert unquote(base) in starts_of(guid, 1_500)
+    end
+  end
+
+  # Celestion's beam takes 15 % of the maximum health a hit, once a second (designed), where its spell says every 250 ms.
+  test "the security beam of Celestion hits once a second", %{zone: zone, world_id: w} do
+    enter(zone, 167, self())
+    full = health(zone)
+    guid = hazard(w, 33_874, {1000.5, 10.0, 1000.0})
+    CreatureViewers.add(guid, self())
+
+    # (a hit can be deflected)
+    assert hurt_within?(zone, full, 20_000), "no damage"
+    left = health(zone)
+    Process.sleep(500)
+    assert health(zone) >= left, "hit again within half a second"
+  end
+
+  # The beams run to and fro over the floor, and the packets of a held cast carry places. A player who comes later
+  # gets the places of now, as good as the last hit.
+  for {creature_id, name} <- [{36_198, "Exo-Lab 71"}, {33_874, "Celestion"}] do
+    test "the circle of #{name}'s moving beam is sent to who comes later where the beam has got to",
+         %{
+           zone: zone,
+           world_id: w
+         } do
+      enter(zone, 167, self())
+      from = {1010.0, 10.0, 1000.0}
+      guid = hazard(w, unquote(creature_id), from)
+
+      :ok =
+        Instance.update_creature(zone, guid, fn c ->
+          ends = [%{position: from}, %{position: {1040.0, 10.0, 1000.0}}]
+          %{c | ai: AI.new(from, patrol_waypoints: ends, patrol_speed: 4.0)}
+        end)
+
+      CreatureViewers.add(guid, self())
+      assert eventually?(fn -> x_of(zone, guid) > 1020.0 end, 8_000), "the beam does not move"
+
+      packets = zone |> creature(guid) |> CreatureView.packets_for()
+      {_, start} = List.keyfind(packets, :server_spell_start, 0)
+      {_, go} = List.keyfind(packets, :server_spell_go, 0)
+
+      # (what it moves between two hits at 4 m a second, and 2 m for the time the test takes)
+      off = 4.0 * Hazards.all()[unquote(creature_id)].hold_ms / 1_000 + 2.0
+
+      for %{initial_positions: [%{unit_id: ^guid, position: {x, _, _}}]} <- [
+            SpellPacketDecode.start(start),
+            SpellPacketDecode.go(go)
+          ] do
+        assert abs(x - x_of(zone, guid)) < off,
+               "the circle is at #{x}, the beam at #{x_of(zone, guid)}"
+      end
+    end
+  end
+
+  defp creature(zone, guid) do
+    zone
+    |> Instance.creatures_in_range(@at, 100.0)
+    |> Enum.find(&(&1.entity.guid == guid))
+  end
+
+  defp x_of(zone, guid) do
+    %{entity: %{position: {x, _, _}}} = creature(zone, guid)
+    x
+  end
+
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #2696):
   # the unit's name, then the base's name.
   @named_by_base %{
+    49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
+    33_874 => {"Eldan Security Beam", "Eldan Security Beam"},
+    34_017 => {"Exile Mine", "Mine Detonation"},
+    34_018 => {"Dominion Mine", "Mine Detonation"},
+    36_198 => {"Eldan Security Beam", "Eldan Security Beam"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
-    39_679 => {"Strain Mine", "Strain Mine"}
+    39_679 => {"Strain Mine", "Strain Mine"},
+    23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"}
   }
 
   test "every listed hazard casts the spell recorded as its ability, or one named for it" do
@@ -176,6 +372,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     for {creature_id, %{spell: spell}} <- Hazards.all() do
       {state, players} = in_reach(creature_id, pod)
+      # (a beam holds its spell on while someone has it in view)
+      CreatureViewers.add(state.entity.guid, self())
       assert {_, [{guid, request}]} = Hazards.cast(state, players, 0)
       assert {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
 
@@ -225,9 +423,185 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       ai: AI.new(position, wander_enabled: false)
     }
 
-    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5}}
+    foe = Map.get(Hazards.all()[creature_id], :foe, 166)
+    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5, faction: foe}}
     {state, players}
   end
+
+  # The Wilderrun Trap (#1912) holds for 3.5 s and is ready again 25 s after it sprang (`Zone.SpringTrap.rest_ms/0`).
+  test "a trap leaves the player it caught alone until they have left it, and catches others meanwhile" do
+    {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
+    away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
+    other = EntityId.player(93)
+
+    assert {caught, [{_, %{target_id: @player}}]} = Hazards.cast(trap, near, 0)
+    assert {caught, []} = Hazards.cast(caught, near, 20_000)
+    assert {caught, []} = Hazards.cast(caught, near, 900_000)
+
+    both = Map.put(near, other, near[@player])
+    assert {_, [{_, %{target_id: ^other}}]} = Hazards.cast(caught, both, 900_000)
+
+    # Steps off while it could not spring yet, and back at once: it is not caught again before the 25 s are up.
+    for ms <- [19_000, 20_000, 24_999] do
+      {caught, [_]} = Hazards.cast(trap, near, 0)
+      {free, []} = Hazards.cast(caught, away, 12_000)
+      assert {_, []} = Hazards.cast(free, near, ms), "caught again #{ms} ms after it sprang"
+    end
+
+    {caught, [_]} = Hazards.cast(trap, near, 0)
+    {free, []} = Hazards.cast(caught, away, 12_000)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 25_000)
+  end
+
+  # The trap is a plant drawn as an attached effect: the unit is an invisible box with no pose of its own, so it never
+  # sends one (`springs` would give it one, `Zone.Hazards`). Its size is its model's 1 m hit radius at modelScale 1.4.
+  test "the Wilderrun Trap is a plant with no pose, and reaches 1.4 m plus the player's own radius" do
+    hazard = Hazards.all()[49_808]
+    assert hazard.reach == 1.4
+    assert hazard.every_ms == 25_000
+    assert hazard.every_ms == SpringTrap.rest_ms()
+    refute Map.has_key?(hazard, :springs)
+
+    {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
+    at = fn distance -> put_in(near[@player][:position], {1000.5 + distance, 10.0, 1000.0}) end
+
+    # (the walker's own 0.5 m hit radius counts too: caught at 1.89 m, left alone at 1.91 m)
+    assert {^trap, []} = Hazards.cast(trap, at.(1.91), 0)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(trap, at.(1.89), 0)
+  end
+
+  test "a trap that pulls leaves alone who stands more than 1 m above or below it" do
+    {trap, near} = in_reach(31_507, {1000.5, 10.0, 1000.0})
+    at_height = fn y -> put_in(near[@player][:position], {1000.0, y, 1000.0}) end
+
+    for y <- [9.1, 10.9], do: assert({_, [_]} = Hazards.cast(trap, at_height.(y), 0))
+    for y <- [8.9, 11.1], do: assert({^trap, []} = Hazards.cast(trap, at_height.(y), 0))
+  end
+
+  # The Sunderstone mine (#1139): its warning (72840) when a player comes near, its blast (29856) 2 s later.
+  test "a mine with a fuse warns first and goes off when the fuse has run out" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+
+    assert {armed, [{^guid, %{spell4_id: 72_840, target_id: ^guid}}]} =
+             Hazards.cast(mine, near, 0)
+
+    assert {^armed, []} = Hazards.cast(armed, near, 1_900)
+
+    # (whoever has left by then: it goes off all the same)
+    assert {spent, [{^guid, %{spell4_id: 29_856, target_id: ^guid}}]} =
+             Hazards.cast(armed, %{}, 2_000)
+
+    assert {^spent, []} = Hazards.cast(spent, near, 11_900)
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(spent, near, 12_000)
+  end
+
+  test "a mine that is disarmed before its fuse has run out does not go off, and later warns again" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    assert {disarmed, []} = Hazards.cast(Map.put(armed, :busy, true), near, 1_000)
+    assert {disarmed, []} = Hazards.cast(disarmed, near, 2_500)
+
+    assert {_, [{_, %{spell4_id: 72_840}}]} =
+             Hazards.cast(Map.put(disarmed, :busy, false), near, 34_000)
+  end
+
+  test "a mine's fuse stands still while a player disarms it, and goes on from there" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    disarming = put_in(near[@player][:activating], guid)
+
+    assert {^mine, []} = Hazards.cast(mine, disarming, 0)
+
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    {held, []} = Hazards.cast(armed, disarming, 500)
+    assert {^held, []} = Hazards.cast(held, disarming, 9_000)
+
+    # (another unit's use holds nothing)
+    elsewhere = put_in(near[@player][:activating], guid + 1)
+    {going, []} = Hazards.cast(held, elsewhere, 10_000)
+    assert {^going, []} = Hazards.cast(going, elsewhere, 11_400)
+    assert {_, [{^guid, %{spell4_id: 29_856, blast: true}}]} = Hazards.cast(going, near, 11_500)
+  end
+
+  # The zone does not tick without players: the last one logged out while the mine was armed.
+  test "a fuse nobody saw run out goes out, and the mine warns again" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    assert {_, [{^guid, %{blast: true}}]} = Hazards.cast(armed, near, 3_000)
+
+    loading = put_in(near[@player][:arriving?], true)
+    assert {out, []} = Hazards.cast(armed, loading, 60_000)
+    assert {^out, []} = Hazards.cast(out, loading, 60_250)
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 62_000)
+  end
+
+  test "a fuse held by a player who is gone goes out too" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    {held, []} = Hazards.cast(armed, put_in(near[@player][:activating], guid), 500)
+
+    # (they come back, or somebody else comes)
+    for players <- [put_in(near[@player][:arriving?], true), %{(@player + 1) => near[@player]}] do
+      assert {out, []} = Hazards.cast(held, players, 60_000)
+      assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 60_250)
+    end
+  end
+
+  test "a blast spares who is still loading" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    assert Hazards.blast(mine, put_in(near[@player][:arriving?], true), 0) == {[@player], []}
+    assert {[], [_]} = Hazards.blast(mine, near, 0)
+  end
+
+  test "a mine is for its foes only, and spares for 3 s whom another has caught" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    exile = put_in(near[@player][:faction], 167)
+    assert {^mine, []} = Hazards.cast(mine, exile, 0)
+    assert Hazards.blast(mine, exile, 0) == {[@player], []}
+
+    assert {[], [{@player, 3_000}]} = Hazards.blast(mine, near, 0)
+    caught = put_in(near[@player][:blast_respite_until], 3_000)
+    assert Hazards.blast(mine, caught, 2_999) == {[@player], []}
+    assert {[], [{@player, 6_000}]} = Hazards.blast(mine, caught, 3_000)
+
+    # Out of the circle: not caught, so the next blast is not spared them.
+    away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
+    assert Hazards.blast(mine, away, 0) == {[], []}
+  end
+
+  test "a mine's warning is as long as its fuse and its circle as wide as the blast, or the blast shows its own" do
+    for {_, %{arm: arm, spell: blast, fuse_ms: ms}} <- Hazards.all() do
+      assert {:ok, %{cast_time: ^ms}} = BezgelorData.Store.get(:spells, arm)
+      assert {:ok, %{cast_time: shown}} = BezgelorData.Store.get(:spells, blast)
+      assert radii(arm) == radii(blast) or shown >= 1_000
+    end
+  end
+
+  # The mines of quests 7079 and 7080 (#2696): each is disarmed by the faction that did not lay it.
+  test "a mine of the Northern Wastes warns its foes, waits while they disarm it, and leaves its own side alone" do
+    for {id, foe, own} <- [{34_017, 166, 167}, {34_018, 167, 166}] do
+      {mine, near} = in_reach(id, {1000.5, 10.0, 1000.0})
+      guid = mine.entity.guid
+      side = fn faction -> put_in(near[@player][:faction], faction) end
+
+      assert {^mine, []} = Hazards.cast(mine, side.(own), 0)
+      assert Hazards.blast(mine, side.(own), 0) == {[@player], []}
+      assert Hazards.blast(mine, side.(foe), 0) == {[], []}
+
+      {armed, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, side.(foe), 0)
+      {held, []} = Hazards.cast(armed, put_in(side.(foe), [@player, :activating], guid), 1_900)
+      {going, []} = Hazards.cast(held, side.(foe), 4_000)
+
+      assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
+               Hazards.cast(going, side.(foe), 4_100)
+    end
+  end
+
+  defp radii(spell4_id),
+    do: for(row <- BezgelorData.Store.get_spell4_telegraphs(spell4_id), do: row.param00)
 
   test "a scripted unit is left to its script" do
     c = %{entity: %Entity{creature_id: 36_198}}

@@ -2236,6 +2236,13 @@
           "ids": [45013, 45014, 45015, 47135, 75581],
           "issue": "#1020",
           "reason": "\"Housing - 1x1 Tiki Lounge - Packs a Punch\", \"- Blackout\" and \"- Disorient\", and \"Housing - 1x2 Hobo Train - Blind Drunk\": the only effect of each is a crowd control of 8 s or 4 s on its target, and the two plugs have no enemy to cast it. It is what a drink does to the player who drinks it. 75581 \"Ghastly Distraction\" of the Containment Unit is what collecting its Shade Trap puts on the collector: a Disorient of 18 s on the target of a spell the player casts."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@quest_holds",
+          "ids": [31105],
+          "issue": "#2061",
+          "reason": "31105 \"Q3751_Knockdown\": its one row is a Knockdown of its caster for 6 s, and the quest's script has the player who delivers the crate cast it. It is no unit's activate spell, so the rule for those does not take it. The rule for every self-targeted crowd control row is the value's open question (next_experiment)."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",

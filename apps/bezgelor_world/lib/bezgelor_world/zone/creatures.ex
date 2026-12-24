@@ -847,7 +847,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :platform,
     :aboard,
     :passengers,
-    :creature_row
+    :creature_row,
+    :held_casts
   ]
   @view_entity_keys [
     :guid,

@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.CreatureView
+  alias BezgelorProtocol.Packets.World.ServerSpellStart
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
 
@@ -136,6 +137,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         Map.put(creature, :mimic, %{race: 1, sex: 0, item_visuals: [], bones: []}),
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0}),
+        Map.put(creature, :held_casts, [{:server_spell_start, %ServerSpellStart{caster_id: 1}}]),
         # A unit that rides a platform (the Caretaker on the drop ship) and one a script holds in a pose.
         Map.put(creature, :spawn_def, Map.put(creature.spawn_def || %{}, :riding, riding)),
         Map.put(creature, :held_stand, {7, 157})

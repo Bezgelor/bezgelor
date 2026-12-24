@@ -180,6 +180,39 @@ unit the player already used (a taken flag) checks this before acting on the pla
         do: player_view(e, info)
   end
 
+  # No creature notices a player from farther away (m).
+  @notice_reach 40.0
+
+  @doc """
+  The player the owner notices, by the rules every creature starts a fight by (`CreatureCombat.notice_target/3`:
+  level, stealth, faction, sight), or nil. For a unit that does not fight itself. A player who is dead or
+  flown by a taxi is not noticed.
+  """
+  def noticed(%__MODULE__{owner: owner, z: z, now: now}) when is_integer(owner) do
+    with %{entity: %{position: position}} = creature <-
+           Creatures.get(z.zone_creatures, owner, now) do
+      near =
+        for {guid, info} <- z.player_info,
+            %Entity{} = e <- [z.entities[guid]],
+            player_alive?(e, info),
+            Map.get(info, :taxi) == nil,
+            distance(e.position, position) <= @notice_reach,
+            into: %{},
+            do: {guid, info}
+
+      if near == %{},
+        do: nil,
+        else:
+          CreatureCombat.notice_target(
+            creature,
+            BezgelorWorld.Zone.Instance.combat_players(%{z | player_info: near}),
+            position
+          )
+    end
+  end
+
+  def noticed(_ctx), do: nil
+
   # A player's view's `alive?`: some health and no ghost.
   defp player_alive?(%Entity{} = e, info),
     do: (e.health || 0) > 0 and Map.get(info, :ghost) == nil
@@ -400,6 +433,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
       target: Map.get(ai, :target_guid),
       # (the player whose pet it is; nil for all others)
       pet_owner: get_in(Map.get(c, :spawn_def) || %{}, [:pet, :owner]),
+      # (the unit whose script brought it in, and until when it is busy with a cast, monotonic ms)
+      add_of: Map.get(Map.get(c, :spawn_def) || %{}, :add_of),
+      casting_until: Map.get(c, :casting_until),
       spawn_position: Map.get(c, :spawn_position),
       # (the facing it was spawned with: yaw, pitch, roll)
       spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])

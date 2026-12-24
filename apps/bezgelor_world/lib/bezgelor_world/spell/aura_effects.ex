@@ -1162,7 +1162,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp own_cc?(t, effect, spell4, caster),
     do:
       own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
-        own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster)
+      own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster) or
+        quest_cc?(t, effect, spell4, caster)
 
   # The Root of the Medic's Acerbic Injection (AMP 767; 60841, row 147526, 2 s) lands on the Medic: "When
   # dropping below 30% health you become Rooted and restore ... health" (text 532905). Its row has the same
@@ -1184,6 +1185,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @housing_plug_cc [45_013, 45_014, 45_015, 47_135, 75_581]
   defp plug_cc?(t, spell4, caster),
     do: t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in @housing_plug_cc
+
+  # A quest's own spell, which its script has the player cast: 31105 "Q3751_Knockdown", 6 s
+  # (`Scripts.CitizenConcerns`). No unit's activate spell, so `activate_cc?/4` does not take it.
+  @quest_holds [31_105]
+  defp quest_cc?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(effect, :targetFlags) == 1 and Map.get(spell4, :id) in @quest_holds
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

@@ -3160,6 +3160,33 @@ Within each area the most gameplay-relevant entries come first.
   fights stays where it stands (the `:stationary` script flag). Where:
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
+- **Creeping Spawners send out crawlers when a player comes near** (2026-12-23, GitHub #1420; Creature2 38054 and
+  58674, 59 captured spawns in Southern Grimvault; "Can't Turn Back Now" 7704 and 8030). They are drawn with a prop's
+  model, which makes a unit an object that never fights (above), and a creature casts only in a fight. Captures
+  (quanticascience, #429) show them casting "Creeping Crawler Spawn" (Spell4 45121: 2 s, one Creeping Crawler 46330
+  for each of three directions, 15 to 25 m off). The spell, its directions and distances are the client's. Ours, with
+  no recording: that it starts when it notices a player by the rules any creature starts a fight by (12 m; 11 m, its
+  hit radius and the player's, for a player one to three levels above it; never four levels or more above it, so a
+  player of level 50 is left alone; not a stealthed or dead player, nor one on a taxi), or when a player of any level
+  hits it; at most
+  one crawler of a spawner at a time (`most/0`), where the spell has three rows (each has a caster prerequisite of
+  type 47, which no table names; read as "this row's crawler is not there"). One, so that a player alone can finish
+  the quests' eight spawners: a level 46 player in quest gear does an estimated 600 to 900 damage per second, so
+  45 to 65 s for a spawner (40,078 health) and 21 to 32 s for a crawler (about 19,000), while each crawler takes
+  about 3% of that player's 26,000 health per second from one who does nothing about it; three take a tenth, and
+  replace themselves faster than one player kills them. An estimate, to be measured on the test world; 18 s from one cast to the next, the cooldown of the
+  spell; that only the missing ones come; that they attack the player who set the spawner off, or a nearer
+  member of that player's group who fights already, and nobody else; that of two spawners within 15 m of each other
+  (two pairs stand 11 m apart) one at a time has crawlers out; that a crawler comes out
+  4 m beside the spawner where the ground at the spell's distance is unknown (12 of the 59 stand in caves), more than
+  5 m higher or lower, or out of its sight; that a killed one counts for nothing (no loot, experience, quest,
+  challenge or achievement; `credit: false`), since they do not end; and that they go when the spawner dies or no
+  player is within 60 m. The spawner neither moves nor has an attack, but the cast strikes, by the client's rows: a
+  Knockdown of 1 s on players 10 to 25 m ahead in a quarter circle (TelegraphDamage 4287), which the client draws from
+  the start of the 2 s cast (`displayFlags` 0xE, not hidden), so there is time to leave it. Its Damage row 104725 reads
+  parameter type 6, which we do not know, and so takes no health.
+  Where: `BezgelorWorld.Scripts.CreepingSpawner`; checked by
+  `test/bezgelor_world/script/creeping_spawner_test.exs`. Status: designed.
 - **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit
   players harder or softer: `config :bezgelor_world, creature_damage_multiplier: x`, or
   `CREATURE_DAMAGE_MULTIPLIER=2.0` in the environment when the server starts (`config/runtime.exs`;
@@ -3247,8 +3274,10 @@ Within each area the most gameplay-relevant entries come first.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
-  | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
-  | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
+  | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 1 s |
+  | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
+  | Wilderrun Trap (49808) | 47818 | 1.4 m | 25 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
@@ -3257,9 +3286,29 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
+  | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 0.5 m | 10 s |
+  | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 72840, then 38258, both at itself | 0.5 m | 10 s |
+
+  The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
+  its base spell on for as long as anyone has it in view, so its circle is seen
+  before it hits. The circle, the 250 ms and the damage are the client's (35997
+  "Eldan Security Beam - Base" casts 35998, 15 % of maximum health, at whoever is in
+  the circle; the Everstar Grove's own pair 83281 and 83282, 3.5 %). That the
+  beam 36198 uses the Everstar pair is derived from the pair's name; its recorded
+  ability is 35998. Celestion's beam (33874) goes off once a second and not every
+  250 ms: 15 % four times a second would kill in under two seconds, and before, 35998
+  went off at most once a second. Ours (designed), until the damage of creatures is
+  tuned as a whole. Someone who crosses the circle between two hits is not hit. Who comes into
+  view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
+  where the caster was at its last one (`Caster.held_view/1`).
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
-  every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
+  every period, are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
+  modelScale 0.5; 1.5 m before, so with the player's hit radius it caught players 2.5 m from its middle) and puts the
+  player it catches onto it, whose spell then holds them for 5 s (GitHub #1527, a player report). No client row moves
+  the player, so both are ours, and so is that it takes only a player within 1 m of its own height (3 m for the other
+  hazards), so that nobody is pulled down from something above it. The zone looks every 250 ms: a runner whose path
+  crosses the edge of the trap can get past, and so can a fast rider. Who rides a taxi or a vehicle is not moved. The Strainpod (2026-12-13, GitHub #1955; Clearing the
   Air 7790, the Podsweeper challenge 683, "Destroy Strainpods while avoiding
   blasts") is the one entry whose spell is not its recorded ability: Strainpod
   Proximity (42183, base 26375 named "Strainpod Proximity": 1.25 s cast, 5 m
@@ -3277,8 +3326,46 @@ Within each area the most gameplay-relevant entries come first.
   entry whose spell is not its recorded ability: Strain Mine - C658 (41567, base 25763 named "Strain Mine": 2 s
   cast, 15 m telegraph, 34% damage to the players in it, 200% of the mine's own health to the mine) is linked to
   it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
-  to leave the circle. The Exile Mine (24251) has no trigger: one would also
-  catch the player disarming it. Where: `Zone.Hazards`; checked by
+  to leave the circle. The Wilderrun Trap (2026-12-23, GitHub #1912) casts the client's one spell of its name (47818,
+  base 31741 "Wilderrun Trap"), linked to it by that name and by a player's comment on its archived page (it catches
+  you and hurts a lot). Its Disable row (112429, CCState 12), its ReputationModify row (112430), its damage row
+  (161791) and its state row 161989 each hold for 10 s in the client rows, and the damage row takes 11% of the
+  maximum health every second, past the armor. The client lets a player break out early by tapping a key quickly;
+  the server has no such way out, so ours is a temporary hold of 3.5 s, the hold of the Ruins of Kel Voreth's Bone
+  Cages (Spell4 40784), with the client's own 11% a second left in place: about a third of the health in all
+  (`spell_effect_overrides.json`).
+  Its reach is its model's size (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4: 1.4 m, and the player's hit
+  radius of 1 m on top, as for every hazard; the report was made 1.9 m from the trap), and its period is ours too:
+  it is ready again 25 s after it sprang, and it leaves the player it caught alone until they have been out of its
+  reach, so that who is away from the keyboard is not caught every 25 s and killed in it. The unit is a plant drawn
+  as an attached effect, an invisible box with no pose of its own: it never sends a StandState. The Sunderstone Proximity Mine (2026-12-23, GitHub #1139; Demolitions Disposal 5450 and 5451,
+  the challenge Defusing the Situation 236, "Safely defuse mines without taking any damage from the blast"): the
+  blast is the client's (29856, base 16304 named "Sunderstone Mine Explosion": 5 m telegraph, 30% of the player's
+  maximum health before armor, about a fifth of it after, and a knock), linked to the mine by that name only. Ours
+  are the distance (0.5 m and the player's hit radius of 1 m: 1.5 m, half of the 3 m it is disarmed from, so
+  whoever stops there stays safe), the fuse of 2 s and the period. The fuse stands still while a player is disarming
+  the mine, which takes 2 s too (Creature2 `activateSpellCastTime`), and goes on if that is broken off: the blast
+  would always come first otherwise, and the challenge could not be won by who walks right up to it. Ours too: whom a
+  blast has caught no other mine hurts for 3 s (up to five of them reach one point, more than a player's health in
+  all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
+  Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
+  of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
+  is armed does not go off; one that went off stays, and arms again. A fuse more than 1 s past its end goes out
+  without a blast, as does one held by a player who has left (no zone ticks without players), and a blast spares who
+  is still loading.
+  The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
+  and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
+  22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.
+  It despawns its primary target a second after it goes off, so the mine casts it at itself
+  and is gone; it is back after 45 to 75 s, as any creature of its rank (`Zone.Respawn`), so that the field does not run
+  empty. That a mine goes off when a player comes near, and the 0.5 m, are ours: with the player's hit radius of 1 m it
+  goes off at 1.5 m, half of the 3 m from which one is disarmed (38424), so a player who stops there is safe. Ours too, as for the
+  Sunderstone mine: it arms for 2 s first (72840), its fuse stands still while it is disarmed (2 s against the
+  blast's cast of 1 s, so whoever walked right up to it was always hit), and only the faction whose quest it is sets
+  it off and is hurt: the Dominion by the Exile Mine, the Exiles by the Dominion Mine. The quests say who laid them
+  ("The Exiles have scattered land mines", "the Dominion has distributed demolitions") and whom they are a danger
+  to ("Now we can walk freely", an Exile's words). The Exile Mine of quest 5593 (24251) has no trigger: one
+  would also catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
@@ -6610,6 +6697,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   fight within 35 m of the captured holdout circle (Creature2 23989) after horn credit. Two waves of two (50877 and
   50878, then 50880 and 50881), their placements, the area check every 2 s, and clearing the encounter when no
   eligible player is nearby are designed. Nearby eligible players share quest credit. Status: designed reconstruction.
+- **The crate of Citizen Concerns goes off when it is delivered** (2026-12-23, GitHub #2061, report 2627). When "Deliver
+  Dealer Rakon's Crate to the City Hall" (quest 3751, QuestObjective 8617, the quest's last step) is done, the player is
+  knocked down for 6 s, with no damage. Reference: the text of a later quest in the area (5662: Rakon was paid "to deliver
+  an explosive crate to City Hall"), and the spell, Spell4 31105 "Q3751_Knockdown" (one row, a Knockdown of its caster
+  for 6000 ms). Ours: the moment, since no client table, capture or recording we have says what casts it or when; the
+  step is done within 15 m of its marker (`ObjectiveRules`' floor for a map marker). The report remembers damage too;
+  the spell has none and none is added. The price: a player flagged for PvP cannot act for those 6 s either, and can
+  be attacked by other players meanwhile. Once per delivery: entering the world with the quest achieved does not
+  repeat it. The knockdown lands on the player who casts it only for this spell (`Spell.AuraEffects`,
+  `@quest_holds`). The crate stays in the player's hands until the quest is turned in, as before. Where:
+  `Scripts.CitizenConcerns`. Test: `test/bezgelor_world/zone/citizen_concerns_test.exs`. Status: designed.
 - **Hold the Line's Stormwing waves** (2026-12-16, GitHub #2055, report 2603). "Kill Stormwing Falkrin near
   $p(creature=17168) troopers in Crosswind Fields" (Hold the Line 4694, Galeras, QuestObjective 16116) is the
   CompleteEvent of public event 111, "Criminal Enterprise: Overclock", an event of world 1323 (Crimelords of
