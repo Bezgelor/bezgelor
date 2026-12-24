@@ -182,7 +182,7 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
     Enum.any?(near, fn other ->
       other.creature_id in @spawners and other.guid != spawner.guid and
         Context.distance(other.position, spawner.position) <= @pair_range and
-        ((other.casting_until || 0) > Context.now(ctx) or
+        (Context.casting?(ctx, other.guid) or
            Enum.any?(
              near,
              &(&1.creature_id == @crawler and &1.add_of == other.guid and &1.alive?)
