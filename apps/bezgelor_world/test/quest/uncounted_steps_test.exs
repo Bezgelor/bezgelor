@@ -238,6 +238,9 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       # [DAILY] A Frozen Frontier: a place
       10_061,
       10_062,
+      # [DAILY] If It's Not One Threat, It's Another: the one Rimetusk 70455 of Arcterra, three times
+      10_057,
+      10_058,
       # [DAILY] Spirited Snowdrift Sprint, A Chilling Challenge: the challenge Diabolic Drift Dash needs no unit
       10_446,
       10_449,
@@ -286,8 +289,6 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_047,
       10_050,
       10_051,
-      10_057,
-      10_058,
       10_063,
       10_064,
       10_079,

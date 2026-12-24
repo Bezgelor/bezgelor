@@ -137,10 +137,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     10_050 => {:no_units, 19_149},
     # [DAILY] Frozen Bones (Dominion)
     10_051 => {:no_units, 19_150},
-    # [DAILY] If It's Not One Threat, It's Another [GROUP 2+] (Exile)
-    10_057 => {:no_units, 19_159},
-    # [DAILY] If It's Not One Threat, It's Another [GROUP 2+] (Dominion)
-    10_058 => {:no_units, 19_160},
     # [DAILY] Soulfrost Reaper (Exile)
     10_063 => {:no_units, 19_165},
     # [DAILY] Soulfrost Reaper (Dominion)
