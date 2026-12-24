@@ -49,9 +49,7 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
   alias BezgelorWorld.Quest.{DbStore, QuestLog, Relations}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
-  # The sandbox owner lives for the whole test, its zone included, and the connection is not taken back at
-  # DBConnection's default 120 s under a test that may run to the module's timeout.
-  @moduletag timeout: 180_000, ownership_timeout: 180_000
+  @moduletag timeout: 180_000
 
   @arcterra 3335
   # WorldZone "Arcterra", the area the unit stands in.
@@ -209,22 +207,16 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
   # runs in the sandbox owner `BezgelorDb.DataCase` shares with every process of the test, and is stopped with it.
   defp start_zone do
     instance_id = 940_000 + System.unique_integer([:positive])
+    zone = {@arcterra, instance_id}
 
     {:ok, _pid} =
       InstanceSupervisor.start_instance(@arcterra, instance_id, %{id: @arcterra, name: "Arcterra"})
 
     on_exit(fn -> InstanceSupervisor.stop_instance(@arcterra, instance_id) end)
-    loaded({@arcterra, instance_id}, 3)
-  end
 
-  # A capital's spawns take longer to load than one call waits; Arcterra is asked again if the machine is slow.
-  defp loaded(zone, 1), do: zone |> Instance.info() |> then(fn _ -> zone end)
-
-  defp loaded(zone, attempts) do
+    # `info/1` waits for the instance's `handle_continue`, which loads the spawns: returned, they are loaded.
     Instance.info(zone)
     zone
-  catch
-    :exit, _reason -> loaded(zone, attempts - 1)
   end
 
   # A character's accept of its quest, with nobody in view, as the server runs it.
