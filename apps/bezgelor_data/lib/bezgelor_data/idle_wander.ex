@@ -94,7 +94,8 @@ defmodule BezgelorData.IdleWander do
        places: List.to_tuple(places),
        legs:
          Enum.map(legs, fn [from, to, bends]
-                           when from in 0..last and to in 0..last and rem(length(bends), 3) == 0 ->
+                           when from in 0..last//1 and to in 0..last//1 and
+                                  rem(length(bends), 3) == 0 ->
            {from, to, List.to_tuple(bends)}
          end)
      }}
