@@ -5,6 +5,214 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-24: 1.2.10: The Contributors release: about a hundred class AMPs, 18 quest battles, the whole Hycrest Insurrection and story cinematics
+
+### ✨ New Features
+
+**Engineer**
+
+- With the Self-Destruct AMP, a bot that is killed now explodes and hits up to five foes around it. (Community contribution)
+
+**Everyone**
+
+- Nine more housing plugs work: the Firework Launcher, Large Training Grounds, Exile and Dominion Holograms, Tiki Lounge, Hobo Train, Rocket Platform, Ferris Wheel and Containment Unit. (Reported by players, community contribution)
+- The Corrupted Laboratory plug works too, and its quest Batteries Not Included can be completed. (Reported by players, community contribution)
+- The Cute and Cuddly Pack can be bought with Omnibits, for 1,350. (Community contribution)
+- Add-ons can show how many players are waiting in the group finder for each dungeon, adventure and expedition. For dungeons and adventures they can also show the missing roles. Only numbers are shared, never names. (Community contribution)
+- On a Mac, now in testing, an installer script sets up the game and makes an application to start it from. (Community contribution)
+
+**Instances**
+
+- Outpost M-13 plays its arrival cinematic when you land on the asteroid and its departure cinematic when you leave by the shuttle's ladder. (Community contribution)
+- Infestation plays its arrival cinematic when the mission begins, ending with your group aboard the ship, and its departure cinematic when you leave after finishing it. (Community contribution)
+
+**World**
+
+- Crimson Isle plays its story cinematics: the shield generator, the Dominion invasion and the escape before you land in Deradune. The arrival cinematic shows the drill landing instead of an empty scene. (Reported by players, community contribution)
+- Levian Bay plays its story cinematics: the activation of Star-Comm Station, Artemis Zin unlocking the Elder Cube, and the escape before you land in Ellevar. (Reported by players, community contribution)
+
+### ⬆️ Improvements
+
+**Protostar Winterfest**
+
+- Protostar's SuperMall stays closed this Winterfest; we're saving it for next year's. This Winterfest, the teleporter in Illium's Parade Grounds is decoration. Papa Phineas still offers its quest, but it can't be taken yet. (Reported by players)
+
+**Everyone**
+
+- The sprint meter refills smoothly instead of in jumps. (Community contribution)
+- More conditions of quests, abilities and items are checked as in the original game, such as path mission progress, achievement steps and a certain creature being nearby. (Community contribution)
+
+**Quests**
+
+- In We Built This Sentry, Brawn and Brains and Hazard Pay, the attackers now go for those you protect. The Turret Control Board of We Built This Sentry shows the turret come in and fire. (Reported by players, community contribution)
+- In A Vigilant Defense the defenders arrive hurt, and some dagun open with special attacks. (Reported by players, community contribution)
+- Handing in a quest tells you in the chat how much money you received, after the Quest Completed line. About a quarter of the quests pay one copper more, as their amount is now rounded. (Community contribution)
+
+**Instances**
+
+- The Hycrest Insurrection can be played to its end: every stage can be reached and finished. (Community contribution)
+- The Hycrest Insurrection starts as in retail: aboard the flying drop ship, with the Caretaker and Vice-Marshal Dawson, and a rocket pack jump down to the barn. (Community contribution)
+- In the Hycrest Insurrection, Vesna, Ayita and Lysion wait at the rally points and argue for their missions while you vote, and the characters speak during the missions and after the finale. (Community contribution)
+- In the Hycrest Insurrection, Dominion patrols, guards and citizens stand on the fields and in the town between the stages. (Community contribution)
+- Normal expeditions now bring players above the expedition's level down to it, stats and gear included, as dungeons and adventures from the Group Finder do. Kill experience still goes by your real level, so it is little or none there. (Community contribution)
+- In the Ruins of Kel Voreth, Grond the Corpsemaker on normal difficulty follows his retail rotation for the whole fight: Bellow, Scratch Itch and Thrash every 30 seconds, with Mutilate below 40% health. (Community contribution)
+
+### 🔧 Fixes
+
+**Protostar Winterfest**
+
+- Snowtron Smash in Thayd and Illium can now be won, also alone: while a run is on, everyone in the ring has a Toss Snowball button on the event tracker. Its music plays only for those taking part, no longer as far away as Auroria. (Reported by players)
+- Commercial Caroling can now be completed: during Winterfest, every home open to visitors has a caroling microphone by its entrance for those with the quest. Any six homes of other players will do; if one has none for you, the chat says so.
+- Snowblower Stoppage: the Snowblowers hanging over Thayd and Illium can now be jumpstarted, and enough of them can be reached from the ground. The power suit's Jet Boost throws you up and forward in Legion's Way and Fortune's Ground. (Reported by players)
+- Snowblower Stoppage: the Power Suit comes off when the last jumpstart is done or when you leave Illium or Thayd. Its stand stays in view until the work is done, so you can put the suit on again and go on where you were. (Reported by players)
+- A Frosty Request can be completed: the snow mound grows into a snowlopp as you build it, and the finished snowlopp stands beside Avanti. (Reported by players, community contribution)
+- A Winterfest quest you finished in time can still be handed in after Winterfest ends. The character who takes it in stays for you until you have handed it in.
+- When Winterfest ends, players who are standing on the snow or the decorations in Thayd and Illium, or who logged out there, are placed on the city floor.
+
+**Everyone**
+
+- Aurin men's ears match their hair color. A character saved with an option the creation screen does not offer gets the first offered one instead of missing body parts, and the stylist no longer refuses some looks without a word. (Reported by players, community contribution)
+- At home, people, animals and other usable decor now stand where you placed them. (Reported by players, community contribution)
+- At home, Holo-Target dummies can be attacked, the Vending Machine sells food and medicine, the Storage Unit opens your bank, and the Training Grounds have a target dummy to practice on. (Reported by players, community contribution)
+- The Wishing Well on a housing plot can be used: one wish a day for love, riches or fame, each bringing a pet, a letter, a visitor or a little money. (Reported by players, community contribution)
+- Super Brawl!, Climbing the Pyre, Ice-Shaper's Prize and Squirg Run can be played on their housing plots, and a plot whose plug is replaced no longer keeps units of the old one. (Reported by players, community contribution)
+- Tower Defender at the Osun Foundry, Making It Snow at the Protostar Snowfield, Blasted Landscape Onslaught! and Trench Battlefield can be played on their housing plots. (Reported by players, community contribution)
+- Forms, vehicles and carried items show their own abilities in place of the action bar. (Reported by players, community contribution)
+- This Ain't No Bathtub Hooch! on the Moonshiner Cabin tells you to use the spigot once you have stomped the grapes, where its count seemed to be stuck. (Reported by players, community contribution)
+- The arrival platform of every housing plot has its renown vendor again, and the Housing Model hologram in Thayd and Illium takes you to your plot. (Reported by players, community contribution)
+- The Stuck window no longer offers a way to your housing plot before level 14. Decor you use before then stays in your bags. (Reported by players, community contribution)
+- The Communities tab of the visit window now opens; it lists no communities yet. (Community contribution)
+- Mount flair now shows on your mount or hoverboard, also when you change it while riding, and riders sit correctly on the Grinder and other bikes, hoverbikes and spider mounts. (Reported by players, community contribution)
+- Nameplates of other players show the right maximum health after a rally or while mentoring, and their shields are shown. (Reported by players, community contribution)
+- Rejuvenating Rain, From the Grave, Urgency, Meltdown, Final Salvo and My Turn now affect the allies or enemies around you. (Community contribution)
+- A creature keeps its target when two players have equal threat, and effects that answer a Taunt or Intimidate, such as the Fearless rune, now work. (Reported by players, community contribution)
+- Jumping toys such as Sky High lift the player who uses them, and the gas vents of Star-Comm Basin throw up the player who opens one. Both land you safely.
+- A character whose connection is lost in mid-air returns to where it last stood, also when riding.
+- A rare disconnect while the game was barely drawing is fixed.
+
+**Engineer**
+
+- The Bruiserbot's Blitz works: the bot leaps to the target, interrupts and hits the foes around it, and taunts them into attacking the bot for 4 seconds. (Community contribution)
+- Bots have as much health as you do and take little damage from area attacks. Enemies can hurt them, and a bot that dies can be summoned again. (Community contribution)
+- The Artillerybot's Barrage works: the bot fires on your target and the enemies around it for 3 seconds. (Community contribution)
+- Engineers can summon their bots during PvP matches, and the bots fight on their owner's side.
+- Artillerybot, Bruiserbot and Repairbot now give you and the bot their Tier 4 bonus while the bot is out. (Community contribution)
+- Code Red pulls creatures to you and takes threat from the two nearest allied players, also when bots are nearby. Hyper Wave raises your threat. (Reported by players, community contribution)
+- Bio Shell and Ricochet at Tier 5 are instant between 30 and 70 Volatility. Mortar Strike at Tier 5 is free after a Target Acquisition hit, and Target Acquisition at Tier 9 hits extra foes. (Community contribution)
+- Unstable Volatility bursts reliably on every third direct hit, including when several hits land at the same moment. (Community contribution)
+- These AMPs now work: Keep on Truckin', Bust and Move, Hardened Resolve, Defense Protocol, Helpin' Hand, Survival Instincts, Blast Back, Shrapnel Rounds, Turn the Tables, Keep it Moving and No Pain, No Pain. (Community contribution)
+- These AMPs now work as well: Deft Restoration, Can't Touch This, Reckless Dash, Keep up the Pace, Exploit Weakness, Boosted Armor, Reflexive Actions and the stance AMPs. (Community contribution)
+- Cruisin' for a Bruisin', Extra Hurtin', Razor's Edge and Volatility Rising now work while your Volatility is between 30 and 70. (Community contribution)
+
+**Esper**
+
+- Telekinetic Strike and Mind Over Body give their Tier 4 bonus when you stand still for the full cast, and Pyrokinetic Flame is instant at 3 Psi Points. (Community contribution)
+- The Inspirational Charge AMP grants its Empower, which shortens Telekinetic Strike and Mind Over Body. (Reported by players, community contribution)
+- The Companion summoned by the Companion AMP heals the most injured ally near it, including you, also in mixed-faction groups, battlegrounds and arenas. (Community contribution)
+- The Figment summoned by the Figment AMP uses its own magic attack once per second, as its tooltip says. Before, it used a generic creature attack every two and a half seconds. (Community contribution)
+- At Tier 8, Spectral Swarm's Phantoms that have bitten a foe explode when their life runs out, damaging nearby foes. (Community contribution)
+- These AMPs now work: Defensive Maneuvers, Superiority, Stand Strong, Bounce Back, Refund, Duelist, Build Up, Focus Mastery, Iron Reflexes, Molasses, Spectral Shield, Payback and Feedback. (Reported by players, community contribution)
+
+**Medic**
+
+- Acerbic Injection now Roots the Medic for 2 seconds while it heals, as its tooltip says. (Community contribution)
+- Emergency now protects allies as they come within 15 m of you, and stops when they leave. (Community contribution)
+- Critical Priority works: when you or a member of your group lands a Multi-Hit on a foe you have marked, whoever landed it gains increased critical hit chance for 8 seconds. (Community contribution)
+- These AMPs now work: Surgical, In Flux, Victory Spark, Quick Dodge, Stay With Me, Energy Pulse, Regenerator, Attrition, Health Probes, Defense Mechanism and Weakness into Strength. (Reported by players, community contribution)
+- These AMPs now work as well: Invigorating Shields, Reboot, Hypercharge, Concerted Effort, Amorphous Barrier, Core Damage and Antigen Isolation. (Reported by players, community contribution)
+
+**Spellslinger**
+
+- These AMPs now work: Surge Damage, Piercing Shots, The One, Healing Aura, Urgency, Clarity, Holy Roller, Speed of the Void, Killer, Flame Armor, Frost Armor, Locked and Loaded, Readiness, Danger Danger and Spell Armor. (Community contribution)
+- These AMPs now work as well: Evasive Maneuvers, Reorient, Burst Power, Hyper Shield, Shock and Awe, Deadly Chain, Headhunter, Fury, Desperation and Void Stone. Void Touch lasts longer, as its bonus says. (Community contribution)
+
+**Stalker**
+
+- Taking damage now breaks Stealth, also the stealth a Settler's Cloaking Technology station gives. With the Assassin AMP, a Stalker's Stealth holds through damage after its first 3 seconds. (Community contribution)
+- Neutralize now raises its Suit Power cost with each use, the Stalker's Suit Power cost AMPs now reduce Suit Power costs, and the Spellslinger's Path cooldown AMP now shortens the Path action's cooldown. (Community contribution)
+- Attacks from stealth give their stealth bonuses: Frenzy's absorb, Nano Field's Guard, the Blood Rush buff, and the stronger hits of Neutralize, Impale and higher-tier Shred. (Reported by players, community contribution)
+- The Unfair Advantage AMP lowers the Suit Power cost of attacks used from stealth. (Reported by players, community contribution)
+- Preparation gives its critical hit and deflect buff when its channel ends, even if you end it early by dashing or casting something else, and no longer breaks stealth below Tier 4. (Reported by players, community contribution)
+- Fatal Wounds deals its first tick as soon as it is applied, and each Stalker keeps their own Fatal Wounds on a target instead of replacing another Stalker's. (Community contribution)
+- The Stalker's Clone slashes three times every 1.25 seconds, uses Precision Strike every 5 seconds, and pounces on and snares a target that is out of its reach. (Community contribution)
+- Amplification Spike restores health equal to the maximum health it adds. With Make It Rain, you can pick up your Suit Power Sparks, and each restores 20 Suit Power. (Community contribution)
+- These AMPs now work: Dash for Heals!, Can't Stop This, Left in the Dust, Boost, Brutality Mastery, That's All You Got?, Riposte, Iron Man, Strong-Legged, Devastate and Keep Up. (Community contribution)
+
+**Warrior**
+
+- The Fury AMP now grants Empower when you take damage, up to five stacks. (Community contribution)
+- Tier 8 Whirlwind now deals its opening damage to up to five of the farthest enemies and pulls them to you. The pull does not move enemy players. (Community contribution)
+- At Atomic Spear's Tier 5, each Glance adds to the next Atomic Spear's damage. The damage Empowers of Electro-Drill and Atomic Slash now apply. (Community contribution)
+- These AMPs now work: Speed Burst, Kinetic Fury, Kinetic Buffer, Full Defense, Radiate, Killing Spree, Bust Out, Fortify, Energy Banks, Overwhelming Presence, Anti-Magic Armor and Kinetic Amplifier. (Community contribution)
+- The Combat Tactics and Can't Stop, Won't Stop AMPs now change the abilities they name. (Community contribution)
+
+**Paths**
+
+- Settler builds put up their vendors, banks, mailboxes, guards and stations. Station buffs stay on, stations are used by clicking them, and the Friend or Foe field hurts foes. (Reported by players, community contribution)
+- Vendors that Settlers build, such as the Tech-Totem vendor, and some other vendors and reputation quartermasters sell their own goods instead of a generic list. (Community contribution)
+- A settler resource node can give two parts at once, with a lower chance, and a gathered part that is a tradeskill material goes straight to the supply satchel instead of the bags. (Community contribution)
+- All eight Lopp Burrows are in Crushstone Cavern for Buried Treasure Seekers. A rescued Lopp emerges from each one. Four more path missions have all their units, and Soldiers see their own faction's beacons. (Reported by players, community contribution)
+
+**Quests**
+
+- In Deep-Fry Everything and other collection quests, creatures drop quest items, often several at once, and picking them up advances the quest. Loot that would fall out of reach from an upper floor stays on that floor. (Reported by players, community contribution)
+- So, Ye Wanna Be a Pirate can be completed by both factions: the Pugilists, the Drunkards and Ish'amel's Leaky Blimp are in place, and each piece you steal improves your disguise. (Reported by players, community contribution)
+- Fallen Stars, the daily in The Defile, can be completed by both factions: all members of the band can be found, a new lead can be chosen, and the show plays at the end, followed by a concert in the camp. (Reported by players, community contribution)
+- Breaching Security in Exo-Lab 14 works again: the Avatar Control Panel stands in the lab, the Purifiers come out when it is used, and Security Avatar Shutdown can be completed. (Reported by players, community contribution)
+- Calling the Arkship: the Secret Door on Mount Tempest takes you down to Tempest Refuge and back up, Technician Nanci tries her radio before the first step is done, and Sergeant Kara brings her troopers. (Reported by players, community contribution)
+- Disguises turn your character into the creature they name, such as the Veggie Disguise in Celestion. (Community contribution)
+- Striking Morale ends in a 90-second defense that starts when you replace the Crimson Legion Battle Flag. Blue Exile standards take the places of the red banners you swap. (Reported by players, community contribution)
+- Rowsdower at Stake: only wild Rowsdowers can be rounded up, and they follow you to the Hitching Post. Securing them there starts a fight with Tanglemore Munchkins and a Chomper, and winning it removes Rowsdower Rounded Up. (Reported by players, community contribution)
+- Darkspur Karaoke: the microphone makes you sing on the Speakeasy's stage, and the bar brawl that follows sends four waves of Darkspur at you instead of completing by itself. (Reported by players, community contribution)
+- Heresy Cubed in Malgrave: investigating the idol starts the attack it warns about, four waves of probes. Standing beside it no longer completes the quest. (Reported by players, community contribution)
+- The Underground Evil in Malgrave: using the Thumper draws out waves of Rockshells and their boss, Vile Mineral. Walking up to the Thumper no longer completes the quest. (Reported by players, community contribution)
+- Terminated! in Deradune has its fight: the Eldan Power Controller starts a two-minute defense against waves of terminites, and the Eldan Fail-Safe burns the Terminite Queen behind the glass. (Reported by players, community contribution)
+- Gruesome Secrets: investigating the corpse beside Agent Marcus brings four waves of assassins, and the objective is done once they are beaten, not on arrival. (Reported by players, community contribution)
+- In Adventures in Archaeology in The Defile, your scientist travels with you, works and talks at each stop, and is attacked at two of them. Before, visiting the places was enough. (Reported by players, community contribution)
+- In Treacherous Territory, examining the poisoned spirit-walker starts the Stormseekers' attack: a cutscene, four waves to beat, and the High Priest's parting words before you hand the quest in. (Reported by players, community contribution)
+- Trial of Strength in Wilderrun is a real trial now: grasp the ceremonial sword and beat four waves of Vigilant challengers, who yield instead of dying. (Reported by players, community contribution)
+- In Yatish's Ultimatum, planting the Lopp banner brings five waves of attackers, and walking up to the spot no longer completes the step. (Reported by players, community contribution)
+- Players without the quest can see a quest defense's window by hitting one of its attackers. (Community contribution)
+- Artemis Pinned and Walking into a Trap: the lost datachron is no longer collected on accepting the quest. Using it starts a defense against four waves, and the objective is done once they are beaten. (Reported by players, community contribution)
+- Recognition of Faith in Ellevar: collecting the Provisions brings the wildlife you defend them against, in three waves. (Reported by players, community contribution)
+- Sanctuary Enshrined: using a stone starts its defense, with two waves of attackers and Tender Kaiya binding the stone, and the step is done when they are beaten. (Reported by players, community contribution)
+- Dark Moodie Magic in Deradune: using the Altar Focus calls a Ghostly Witchdoctor who raises Ancient Skeletons in three waves, as in retail. (Reported by players, community contribution)
+- In Too Deep: unlocking the cryo pod in Southern Grimvault starts a defense of three waves, for Exiles and Dominion. The girl in the pod speaks and runs off afterwards. (Reported by players, community contribution)
+- Blademother's Refuge: using the Torine Trialstone starts the trial, three waves with a clock as in retail, and handing the quest in plays Tresayne Toria's cutscene. (Reported by players, community contribution)
+- The Calmwater Ritual has its ritual: stay in the circle for its full length and avoid the lightning, while the chanters call the storm and the gongs are played. (Reported by players, community contribution)
+- Nature's Nightlight: fireflies are collected by jumping through the swarms, not by reaching the area. The challenge Chasing Fireflies counts them too. (Reported by players, community contribution)
+- Not On My Watch: wounded soldiers you talk to follow you, one at a time, and count when they reach the medical station. Standing there alone no longer completes the quest. (Reported by players, community contribution)
+- Spatial Anomaly on Crimson Isle and in the Northern Wilds: the anomaly flies up the rock and leaves residues that let you jump after it, and the quest is done at the top. (Reported by players, community contribution)
+- An Eight-Legged Heel-Turn: Kit Brinny (Exile) or Corrigan Doon (Dominion) appears when you free them from the web and takes the quest in. The Sticky Ball of Spider Silk swings you up to the Queen's Den. (Reported by players, community contribution)
+- WANTED: Bashing the Beastlord completes when Beastlord Renkel dies, not when one of his pets does. (Reported by players, community contribution)
+- Burn Them Out in Malgrave: the belongings to set on fire now lie beside the Dreg tents and the storage house, instead of in circles in the open. (Reported by players)
+- Into the Undertow: jumping into the crystallized water around Silverscale Station now gives a sample, so you no longer need to take them all from Ikthians. (Reported by players)
+- The Gatekeeper in Wilderrun: once the access nodes are repaired, the teleport pad in the Strange Glade takes you down into the Luminai Hybridization Complex, and the pad inside takes you back. (Reported by players)
+- Enemy at the Gates in Wilderrun: the Banner of Trials now calls Deathbringer Kala to the fight, also right after another player has defeated her. A Kala it calls counts for the quest and gives no experience or loot. (Reported by players)
+- Torine Battlecall is no longer offered, as nobody takes it in. If you have it, walk up to the Torine Pumera Relic in Giant's Wall and it completes. If you were stuck on speaking to Dorian, it completes at your next login. (Reported by players)
+- Quests of a live event such as Shade's Eve are offered only while the event is on. One you already have stays, but once abandoned it is gone until the event returns.
+- Using something nearby while a quest's defense is running no longer breaks the zone for everyone in it. (Community contribution)
+
+**Tradeskills**
+
+- Weaponsmiths, Armorers, Outfitters and Tailors can take the daily work orders for Training, Prototype and Capstone gear. Bring six of the item an order names in your bags; the hand-in takes them. Each order can be done in one town a day. (Reported by players)
+
+**Instances**
+
+- The Hycrest Insurrection: its missions no longer get stuck, All Aboard has its train, Raid Warning, Breach of Protocol and Priority Target play as they did in retail, and the adventure awards its achievements. (Community contribution)
+- In Ultimate Protogames, /c stuck and resurrection bring you back to the room your group is in instead of the lobby. (Reported by players, community contribution)
+- In Ultimate Protogames, a room begins when a player steps out of the starter ring, as in retail, not a few seconds after arrival. Bev-O-Rage and Slimy Feast can come in either order; Hut-Hut is still last. (Reported by players, community contribution)
+- In the Ruins of Kel Voreth, Grond's cages now kill the fleas they catch, and his flea waves follow a recording from retail. (Reported by players, community contribution)
+- In Skullcano, Bosun Octog now throws Monkey Mines only on veteran difficulty. On normal difficulty you can earn gold without Bury the Bosun. (Community contribution)
+- In Protogames Academy, Invulnotron no longer auto-attacks on normal difficulty; his casts are all he does. (Community contribution)
+
+**World**
+
+- The Eldan Teleporter at the north end of the Elder Vault now takes you up to Surfskitter Cave as often as you need, so you can always get back to Greyshore. (Reported by players)
+- Kills now raise only the reputation of the zone they happen in, and some areas, such as capital cities, give none. Reputation gains now stop at 32,000 (Beloved). Reputation you already have is unchanged. (Reported by players)
+- The challenges Veggie Delight, Speeder Beater, Shifting Priorities, Here Comes the Boom, Defusing the Situation and Waterlogged now count what you gather, disable, defuse or rescue. Veggie Delight takes 12. (Reported by players)
+- Creatures that respawn no longer keep ability cooldowns from before they died. (Community contribution)
+
 ## 2026-12-23: 1.2.9: Creatures fight with their own weapons, even more Winterfest in Illium, plus ten more housing challenges and 71 quest, class, instance and world fixes
 
 ### ✨ New Features

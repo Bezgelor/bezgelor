@@ -276,11 +276,16 @@ defmodule BezgelorWorld.WarmupTest do
   test "after run/0 the first look for a settler structure reads no table" do
     group = Paths.row(:improvement_group, 733)
     assert :creatures_full in scans(fn -> SettlerStructures.units(group, 0) end)
+    # A mailbox, away from its display point: whether another depot stands nearer to that.
+    mailbox = Paths.row(:improvement_group, 33)
+    place = fn -> SettlerStructures.place(mailbox, [mailbox], {0.0, 0.0, 0.0}, 51) end
+    assert :creature_spawns in scans(place)
 
     reset_tables()
     Warmup.run()
 
     assert scans(fn -> SettlerStructures.units(group, 0) end) == []
+    assert scans(place) == []
     assert :persistent_term.get({SettlerStructures, :overrides}, nil) != nil
   end
 

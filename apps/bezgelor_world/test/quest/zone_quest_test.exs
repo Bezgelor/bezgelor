@@ -562,6 +562,10 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     zone: zone,
     world_id: w
   } do
+    # The server warms this lookup at startup. Otherwise the first spent unit can
+    # make the zone scan every creature between quest credit and the destroy packet.
+    BezgelorWorld.Quest.ScanSteps.all()
+
     conn = fake_connection()
     # Accepted 5593: objective 0 (8247, Disarm mines) at 0, objective 1 (8248) at 0.
     MemoryStore.save_quest(@character_id, %{

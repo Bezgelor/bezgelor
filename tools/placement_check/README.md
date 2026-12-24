@@ -37,6 +37,22 @@ check runs on the machine that does: one process (`--jobs 1`) at low priority (`
 no server or `mix` test. The unit tests and the control-point test run there too, from the same checkout.
 Everything else runs on the shared test machine.
 
+## Walk an instance's rooms
+
+`room_walk.py` asks a different question: can a group get from where it starts to its bosses? It walks each room of
+an instance; one without rooms it walks from its start to the first boss, and from each boss to the next. It reports
+the start's height over the floor, whether a player can leave the start, and whether a walking body reaches each boss.
+A door of the map counts as shut unless a unit of the instance document is bound to it (`active_prop_id`), as in the
+client.
+
+```sh
+python3 -I tools/placement_check/room_walk.py ultimate-protogames
+python3 -I tools/placement_check/room_walk.py ultimate-protogames --room bev_o_rage --json .tmp/walk.json
+```
+
+The walk knows no jump, lift or teleporter: outside instances with rooms, "NO WAY" is a question to look into, not a
+verdict. One room takes up to three minutes and about 600 MB. Exit 0 means that every goal is reached.
+
 ## When to run it
 
 Run it after every merge that adds or moves units, such as a daily batch or a content pull request. Use

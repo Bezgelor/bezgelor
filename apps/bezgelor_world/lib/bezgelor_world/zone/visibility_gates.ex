@@ -14,8 +14,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   types (22, 23, 33-36), or another prerequisite (11) made of those
   (`BezgelorWorld.Spell.Prerequisite`). A gate with any other condition (a level, a
   faction, a public event) is not generally applied and the unit stays in view, as before.
-  The Fiery Distraction flame (16726) is an exception: prerequisite 8589 reads objective 1's
-  checklist bit on the individual spawn, so the zone evaluates it per unit. Derived
+  A Soldier beacon for one faction (prerequisite 18 the Dominion, 19 the Exiles) is an exception: the zone
+  sends it to that faction only (`faction_limited/1`). The Fiery Distraction flame (16726) is another:
+  prerequisite 8589 reads objective 1's checklist bit on the individual spawn, so the zone evaluates it per
+  unit. Derived
   (docs/design/designed-values.md, Quests: "Quest-state copies of an NPC").
 
   A gate may also read the unit's own checklist bit (QuestChecklistBit, 94: the unit's
@@ -100,6 +102,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   A until then (`{:not, ...}`), so one Caretaker stands (production report 1614: "several copies of The
   Caretaker", #1300). That the later copy takes over there is our reading of the two rows. A player who
   still has a quest to hand in to A keeps A in view (`stand_ins/3`).
+
+  34967, the Assistant Jr. Field Marketing Agent on the rock of "Hazard Pay" (7166, "Holdout Version"), goes as the
+  defence is won: in a recording of the quest he is gone within half a second of the step (Kaos Sverige, 2015,
+  https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2447), and calls 25 s later that he moved back to camp
+  (CommunicatorMessages 3519, whose condition is 7166 achieved). His gate is `{:not, 13631}`, 13631 being 7166 achieved
+  or completed; no client table names it for him, so that he uses it is our reading. The Assistant at the camp is 42626.
 
   The earlier copy of a pair can be hidden once the later copy shows: the Exo-Lab Artemis Zin,
   26072, is hidden once 50949's gate (19189: 8826 achieved, completed or its objective done) is
@@ -242,6 +250,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @follow_radius 8.0
   @nested 11
   @max_depth 4
+  # Prerequisites that ask for the player's faction alone: 18 the Dominion, 19 the Exiles.
+  @beacon_factions %{18 => 166, 19 => 167}
   @designed %{
     # The earlier Exo-Lab Artemis Zin: hidden once 50949's gate (19189) is met (one copy stands).
     26_072 => {:not, 19_189},
@@ -267,7 +277,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     65_056 => 33_049,
     63_555 => 33_048,
     64_847 => 33_048,
-    64_887 => 33_048
+    64_887 => 33_048,
+    # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
+    34_967 => {:not, 13_631}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
@@ -922,20 +934,45 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   @doc """
   The units of `zone_creatures` limited to one faction, `%{unit_id => faction_id}`: the derived
-  returns of the one-way ships (`BezgelorWorld.TransportShips` entries with a faction). The zone
-  indexes them when it loads.
+  returns of the one-way ships (`BezgelorWorld.TransportShips` entries with a faction) and the Soldier
+  beacons with visibility prerequisite 18 (Dominion) or 19 (Exiles). The zone indexes them when it loads.
   """
   @spec faction_limited(map()) :: %{non_neg_integer() => non_neg_integer()}
   def faction_limited(%{creatures: creatures}) do
-    for {unit_id, creature} <- creatures,
-        id = creature_id(creature),
-        id != nil,
-        %{faction: faction} <- [BezgelorWorld.TransportShips.get(id)],
-        into: %{},
-        do: {unit_id, faction}
+    units = for {unit_id, creature} <- creatures, id = creature_id(creature), do: {unit_id, id}
+
+    # (The row is read once per creature id: a world has tens of thousands of units.)
+    factions =
+      for id <- units |> Enum.map(&elem(&1, 1)) |> Enum.uniq(),
+          faction = faction_of(id),
+          into: %{},
+          do: {id, faction}
+
+    for {unit_id, id} <- units, faction = factions[id], into: %{}, do: {unit_id, faction}
   end
 
   def faction_limited(_zone_creatures), do: %{}
+
+  defp faction_of(creature_id) do
+    case BezgelorWorld.TransportShips.get(creature_id) do
+      %{faction: faction} -> faction
+      _ -> beacon_faction(creature_id)
+    end
+  end
+
+  # The faction a Soldier mission's beacon is for, nil for one both use and for any other unit.
+  defp beacon_faction(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{pathMissionIdSoldier: mission, prerequisiteIdVisibility: gate}}
+      when is_integer(mission) and mission > 0 ->
+        Map.get(@beacon_factions, gate)
+
+      _ ->
+        nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
 
   @doc """
   The units of `limited` (`faction_limited/1`) a player of `faction_id` does not see: those of

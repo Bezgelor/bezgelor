@@ -117,16 +117,16 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
   end
 
-  test "Dicey Deliveries' two bars float; every other bar with slot word 1 takes the action bar's place" do
-    # The uniform's bars 1574 and 1575 (76240, 76588) float, so that the action bar stays (#2937). The other rows
-    # with that word go to the VehicleBar (0), as two retail recordings show (#1020): a challenge's (44469),
-    # Snowblower Stoppage's (80397, 83529; the first of the two rows each has).
-    for {spell, slot, set} <- [
-          {76_240, 7, 1_574},
-          {76_588, 7, 1_575},
-          {44_469, 0, 409},
-          {80_397, 0, 1_639},
-          {83_529, 0, 1_639}
+  test "every bar with slot word 1 takes the action bar's place, Dicey Deliveries' two among them" do
+    # The rows with that word go to the VehicleBar (0), as retail recordings of other suits show (#1020): a
+    # challenge's (44469), Snowblower Stoppage's (80397, 83529; the first of the two rows each has) and the
+    # Delivery Worker's Uniform's (76240, 76588).
+    for {spell, set} <- [
+          {76_240, 1_574},
+          {76_588, 1_575},
+          {44_469, 409},
+          {80_397, 1_639},
+          {83_529, 1_639}
         ] do
       {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
       effect = Enum.find(BezgelorData.Store.get_spell4_effects(spell), &(&1.effectType == 23))
@@ -143,38 +143,38 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
           {[t], [], []}
         )
 
-      assert aura.action_bar == %{shortcut_set: slot, set_id: set}, "#{spell}"
+      assert aura.action_bar == %{shortcut_set: 0, set_id: set}, "#{spell}"
     end
   end
 
-  test "the delivery bar and another floating bar: the last one put on shows, and the other comes back" do
-    # Show and Tell's bar (26722, set 138) and the uniform's (76240, set 1574) share the floating slot (7).
-    other = %{shortcut_set: 7, set_id: 138}
-    uniform = %{shortcut_set: 7, set_id: 1_574}
+  test "the delivery bar and another suit's: the last one put on shows, and the other comes back" do
+    # A challenge's bar (44469, set 409) and the uniform's (76240, set 1574) share the VehicleBar (0).
+    other = %{shortcut_set: 0, set_id: 409}
+    uniform = %{shortcut_set: 0, set_id: 1_574}
 
     for {{first, first_bar}, {second, second_bar}} <- [
-          {{26_722, other}, {76_240, uniform}},
-          {{76_240, uniform}, {26_722, other}}
+          {{44_469, other}, {76_240, uniform}},
+          {{76_240, uniform}, {44_469, other}}
         ] do
       {info, out, _} =
         PlayerAuras.apply(info(), @guid, aura(first, 1, %{action_bar: first_bar}), 0)
 
-      assert bars(out) == [{7, first_bar.set_id, @guid}]
+      assert bars(out) == [{0, first_bar.set_id, @guid}]
 
       {both, out, _} =
         PlayerAuras.apply(info, @guid, aura(second, 2, %{action_bar: second_bar}), 0)
 
-      assert bars(out) == [{7, second_bar.set_id, @guid}]
+      assert bars(out) == [{0, second_bar.set_id, @guid}]
 
       # The one on show ends: the other is sent again. The other ends: the one on show stays.
       {info, out, _} = PlayerAuras.remove(both, @guid, {:spell4, second}, :removed)
-      assert bars(out) == [{7, first_bar.set_id, @guid}]
+      assert bars(out) == [{0, first_bar.set_id, @guid}]
       {_, out, _} = PlayerAuras.remove(both, @guid, {:spell4, first}, :removed)
-      assert bars(out) == [{7, second_bar.set_id, @guid}]
+      assert bars(out) == [{0, second_bar.set_id, @guid}]
 
       # Both gone: nothing is left in the slot.
       {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, first}, :removed)
-      assert bars(out) == [{7, 0, 0}]
+      assert bars(out) == [{0, 0, 0}]
     end
   end
 

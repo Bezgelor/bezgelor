@@ -4536,7 +4536,9 @@
    "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle how the player's flair count is compared with the value the row's unlockBitIndex01 gives (1 or 2)."
   },
   "191": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4557,24 +4559,32 @@
      "kind": "data-correlation",
      "note": "11 conditions; comparisons {1: 6, 2: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "18228 (191 = 41872) is the persistence of Bosun Octog's Ink Bomb 36613 (Spell4Aura), and 41872 is his own 'Ink Shield - Dance 2': the bomb lasts while he casts it. 17704 (191 = 0) gates Payback's rows on trigger 236 (its cast was interrupted), which hold right after an interrupt; it is also the persistence of the Engineer's 1.25 s movement speed 70518 and the Esper PvP rune buff 82441",
+     "source": "Prerequisite.tbl, Spell4Aura.tbl, Spell4Effects.tbl"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 191"
+      "Prerequisite 18228 / Spell4Aura 36613 (Ink Bomb persists while 'Ink Shield - Dance 2' 41872 is cast)",
+      "Prerequisite 17704 on Payback's interrupt rows"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The Spell4 the unit is casting right now (a cast time or a channel; 0 when none) equals (1) / differs from (2) `value`"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirement not met'.",
+   "meaning": "The Spell4 the unit is casting right now (0: none) equals / differs from `value`.",
    "name": "Spell191",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 to confirm it reads the unit's current cast; a retail capture of Bosun Octog's Ink Bomb ending with his Ink Shield cast would also settle it.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/combat/amp_interrupt_procs_test.exs"
+   ]
   },
   "192": {
    "consumers": [],
@@ -9257,6 +9267,28 @@
      "issue": "#1020",
      "match": "@checked_is_creature",
      "reason": "Prerequisites 26687 (Osun Acolyte 46782), 26688 (Hammerlord 46783) and 30005 (Warhound 46784) are checked: they gate the damage and Snare rows of Tower Defender's Orbital Strike 45405 and towers 45452, 45459 and 45460, one share of the target's health for each kind of Osun; unchecked, every Osun took all three. No other spell names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      22204,
+      38919
+     ],
+     "issue": "#238",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 22204 and 38919 (any unit but creature 51075; 38919 also asks type 179) are checked: they stand on the damage and Taunt rows of the Bruiser Bot's Blitz (51322, 56367 to 56374), whose area takes the ability's own invisible unit 51075 too. No other spell names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      43916,
+      43918,
+      43919,
+      43920
+     ],
+     "issue": "#2962",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 43916 (75487), 43918 (75489), 43919 (75498) and 43920 (75496) are checked: they gate the Disguise rows of 87572 and 87571, the look of the robbed Drunkard and the beaten Pugilist of \"So, Ye Wanna Be a Pirate\"; unchecked, no look landed. No other row names them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],

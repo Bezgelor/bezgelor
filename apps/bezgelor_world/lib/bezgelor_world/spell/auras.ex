@@ -61,6 +61,12 @@ defmodule BezgelorWorld.Spell.Auras do
   @default_group 2
   # Ranked Bolster's type-60 cast prerequisite limits only this caster's stacks.
   @bolster_stack_group 2_410
+  # Type-1 groups that retail keeps per caster. Fatal Wounds (Stalker AMP 798, proxy 40935, group 707):
+  # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
+  @per_caster_groups [@bolster_stack_group, 707]
+  # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
+  # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
+  @tick_on_landing [40_935]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -248,10 +254,13 @@ defmodule BezgelorWorld.Spell.Auras do
   end
 
   # The applications the new one competes with: grouped spells by stack group
-  # (per caster when not shared), ungrouped ones by spell and caster.
+  # (per caster when not shared), ungrouped ones by spell and caster. A proc an ally's passive keeps on
+  # the unit (`placed`, `Zone.AllyListeners`) is not a copy of the unit's own passive of that spell:
+  # two Medics with Emergency (stack group 2218, cap 1) would take each other's AMP off.
   defp scope(auras, aura, rule) do
     Enum.filter(Map.values(auras), fn a ->
       a.cast_key != aura.cast_key and
+        Map.get(a, :placed, false) == Map.get(aura, :placed, false) and
         if rule.grouped do
           rule(a.spell4_id).group == rule.group and (rule.shared or a.caster_guid == aura.caster_guid)
         else
@@ -281,7 +290,7 @@ defmodule BezgelorWorld.Spell.Auras do
       type: type,
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
-      shared: type in [1, 3] and group != @bolster_stack_group
+      shared: type in [1, 3] and group not in @per_caster_groups
     }
   end
 
@@ -314,11 +323,13 @@ defmodule BezgelorWorld.Spell.Auras do
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
 
   `keep: ids` leaves the auras with these effect unique ids alone: what the removing cast itself has just
-  put on the unit.
+  put on the unit. Those the removal named start again at one stack (`fresh_stack/2`).
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
     selected = auras |> Map.values() |> Enum.filter(selector(fun))
+    keep = Keyword.get(opts, :keep, [])
+    {auras, kept_events} = fresh_stack(auras, Enum.filter(selected, &(&1.effect_unique_id in keep)))
 
     selected =
       if Keyword.get(opts, :whole_application, true) do
@@ -328,7 +339,6 @@ defmodule BezgelorWorld.Spell.Auras do
         selected
       end
 
-    keep = Keyword.get(opts, :keep, [])
     selected = Enum.reject(selected, &(&1.effect_unique_id in keep))
 
     selected =
@@ -342,10 +352,27 @@ defmodule BezgelorWorld.Spell.Auras do
 
     stacks = Keyword.get(opts, :stacks, if(opts[:one_stack], do: 1))
 
-    case stacks do
-      n when is_integer(n) and n > 0 -> remove_stacks(auras, selected, n, reason)
-      _ -> drop(auras, selected, reason)
-    end
+    {auras, events} =
+      case stacks do
+        n when is_integer(n) and n > 0 -> remove_stacks(auras, selected, n, reason)
+        _ -> drop(auras, selected, reason)
+      end
+
+    {auras, kept_events ++ events}
+  end
+
+  # The kept auras that the removal named start again at one stack: the cast took over the stacks of the
+  # application it replaced (`add_application/5`, a stack group with a cap), and the removal is the spell's
+  # own way of clearing that application. The Settler Experience Booster (25859, stack group 399) gained a
+  # stack with each cast of its station instead of starting anew.
+  defp fresh_stack(auras, kept) do
+    kept
+    |> Enum.filter(&(Map.get(&1, :stacks, 1) > 1))
+    |> applications()
+    |> Enum.reduce({auras, []}, fn [first | _] = app, {auras, events} ->
+      auras = Enum.reduce(app, auras, &Map.put(&2, &1.effect_unique_id, %{&1 | stacks: 1}))
+      {auras, events ++ [{:stacks, %{first | stacks: 1}, 1}]}
+    end)
   end
 
   defp remove_stacks(auras, selected, count, reason) do
@@ -421,7 +448,8 @@ defmodule BezgelorWorld.Spell.Auras do
       (SpellForceRemove modes 2, 3 and 1),
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
-    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`.
+    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
   def selector(fun) when is_function(fun, 1), do: fun
@@ -434,6 +462,7 @@ defmodule BezgelorWorld.Spell.Auras do
     do: &(is_integer(&1[:cc_state]) and Bitwise.band(mask, Bitwise.bsl(1, &1.cc_state)) != 0)
 
   def selector(:stealth), do: &Map.get(&1, :stealth, false)
+  def selector(:breaks_on_damage), do: &Map.get(&1, :breaks_on_damage, false)
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)
@@ -497,8 +526,12 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
-  @doc "Schedule a periodic aura's first tick (one tick after it lands)."
+  @doc "Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`."
   @spec first_tick(aura(), integer()) :: aura()
+  def first_tick(%{periodic: %{tick_ms: tick}, spell4_id: spell4_id} = aura, now)
+      when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
+      do: Map.put(aura, :next_tick_at, now)
+
   def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0,
     do: Map.put(aura, :next_tick_at, now + tick)
 

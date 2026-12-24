@@ -10,6 +10,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
   @relentless 18309
   @menacing 39339
 
+  test "the two Bruiserbot summons choose one model by base faction even with a temporary faction" do
+    for current <- [391, 392, 166, 167], {base, own, other} <- [{166, 30_101, 30_100}, {167, 30_100, 30_101}] do
+      unit = %{faction: current, base_faction: base}
+      assert Prerequisite.met?(own, unit)
+      refute Prerequisite.met?(other, unit)
+    end
+  end
+
   test "no prerequisite is always met" do
     assert Prerequisite.met?(0, %{})
     assert Prerequisite.met?(nil, %{})

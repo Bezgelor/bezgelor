@@ -181,6 +181,13 @@ defmodule BezgelorWorld.Stuck do
     doc = if Map.has_key?(ctx, :instance), do: ctx.instance, else: InstanceData.for_world(ctx.world_id)
 
     case InstanceData.start(doc) do
+      # (a start on a platform that flies off, the Hycrest Insurrection's drop ship: where a dead player wakes instead)
+      %{on_platform: platform} when is_integer(platform) ->
+        case HoloCrypt.instance(ctx, fn _objective -> false end) do
+          {:ok, location, _label} -> location
+          nil -> nil
+        end
+
       %{position: position, yaw: yaw} -> %{world_id: ctx.world_id, position: position, rotation: {yaw, 0.0, 0.0}}
       _ -> nil
     end

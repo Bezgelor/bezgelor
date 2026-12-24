@@ -61,6 +61,17 @@ defmodule BezgelorData.VendorStockTest do
         end
       else
         refute Jason.encode!(record) =~ "http", "vendor #{record["vendor_id"]} cites a URL"
+
+        # A list from Jabbithole's database that is not the vendor's own: its name's, matched by stock
+        # (derived), or that of the one vendor of the same name, which nothing confirms (guess).
+        if String.starts_with?(record["basis"], "Jabbithole's database") do
+          said =
+            if record["provenance"] == "guess",
+              do: "one vendor of the same name",
+              else: "matched by stock"
+
+          assert record["basis"] =~ said, "vendor #{record["vendor_id"]}"
+        end
       end
     end
   end

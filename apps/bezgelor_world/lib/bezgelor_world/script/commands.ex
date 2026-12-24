@@ -45,6 +45,10 @@ defmodule BezgelorWorld.Script.Commands do
     "levian_starcomm" => BezgelorWorld.Cinematic.LevianBayStarCommStation,
     "levian_elder_cube" => BezgelorWorld.Cinematic.LevianBayElderCube,
     "levian_escape" => BezgelorWorld.Cinematic.LevianBayEscape,
+    "infestation_arrival" => BezgelorWorld.Cinematic.InfestationArrival,
+    "infestation_departure" => BezgelorWorld.Cinematic.InfestationDeparture,
+    "m13_arrival" => BezgelorWorld.Cinematic.OutpostM13Arrival,
+    "m13_departure" => BezgelorWorld.Cinematic.OutpostM13Departure,
     "tutorial" => BezgelorWorld.Cinematic.NoviceTutorialOnEnter
   }
 

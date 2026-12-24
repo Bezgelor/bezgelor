@@ -137,7 +137,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert "Fatal Shot" in names(spec_for(@gruhar_vet)) and "Fatal Shot" not in names(spec_for(@gruhar))
       assert "Chain Scab Stabs" in names(spec_for(@octog_vet)) and "Chain Scab Stabs" not in names(spec_for(@octog))
       assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
-      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
+      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines")), "no mines on normal: they are the veteran fight's"
+      assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [2]))
 
       # Tugga's frenzy at 75%, Octog's ink at 70%, Mordechai's laser phases
       assert Enum.find(spec_for(@tugga).phases, &(&1.id == 2)).health_below == 75.0
@@ -874,7 +875,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
     end
 
     test "the challenges from the bosses: meat eaten (941), a tremor on the ground (942), too few Broken Armor (943), a blinding (944), a Dark Fireball (839)" do
-      zone = dungeon_zone()
+      # (on veteran: 943 is veteran's)
+      zone = dungeon_zone(1)
       player = join(zone, position: {0.0, 0.0, 0.0})
 
       for {signal, data, objective} <- [
@@ -889,7 +891,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       end
 
       # ten stacks keep 943; an overload that did not blind him loses 944 (a second zone)
-      zone = dungeon_zone()
+      zone = dungeon_zone(1)
       Instance.scripts(zone, {:signal_maps, "octog_down", %{"stacks" => 10, "goal" => 10}})
       Process.sleep(300)
       refute lost?(zone, 943)
@@ -904,6 +906,44 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> status_of(zone, 839) == :active end, 3_000)
       trigger(zone, "Skullcano", :on_creature_spell, [%{guid: 1}, 39_422, [player]])
       assert eventually(fn -> lost?(zone, 839) end, 3_000), "839 lost"
+    end
+
+    # Only the Monkey Mines give Broken Armor, and only the veteran fight has them.
+    test "gold can be had on normal: Bury the Bosun (943) does not open there and gold is its 300 points less; veteran as before" do
+      veteran = public_events(dungeon_zone(1))[148]
+      assert veteran.thresholds == [6300, 8800, 10_600]
+      assert Enum.find(veteran.objective_states, &(&1.id == 943)).status == :active
+
+      zone = dungeon_zone(0)
+      assert eventually(fn -> public_events(zone)[148].thresholds == [6300, 8800, 10_300] end, 3_000)
+      assert status_of(zone, 943) == :inactive
+      for id <- [840, 941, 942, 944], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
+
+      # Every point there is without 943, on either path, is gold; one challenge less is silver, as on veteran.
+      thresholds = public_events(zone)[148].thresholds
+
+      for {path_optional, path_challenge} <- [{337, 839}, {338, 838}] do
+        rest = @bosses ++ @optional ++ [path_optional, path_challenge, 3203]
+        run = fn challenges -> %{event(done(rest ++ challenges)) | thresholds: thresholds} end
+        assert PublicEvent.medal_tier(run.([841, 941, 942, 944]), 0) == 3
+        assert PublicEvent.medal_tier(run.([841, 941, 942]), 0) == 2
+      end
+    end
+
+    test "on normal Octog's death without Broken Armor loses nothing, and the end counts no Bury the Bosun (943)" do
+      Bezgelor.Events.TestHelpers.subscribe([:instance_completed])
+      zone = dungeon_zone(0)
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "octog_down", %{"stacks" => 0, "goal" => 10}})
+      boss_down(zone, "octog")
+      assert eventually(fn -> status_of(zone, 323) == :succeeded end, 3_000)
+      assert status_of(zone, 943) == :inactive
+
+      boss_down(zone, "tugga")
+      boss_down(zone, "mordechai")
+      assert eventually(fn -> public_events(zone)[148].status == :success end, 5_000)
+      assert status_of(zone, 943) == :inactive
+      assert_receive {:event, :instance_completed, %{challenges: 7, outcome: "success"}}, 5_000
     end
 
     test "every trash kill counts for Kill Enemies (5345); a Jailor frees three prisoners (336)" do

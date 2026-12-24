@@ -167,8 +167,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert normal.enrage == nil and veteran.enrage.after_ms == 420_000
       assert Enum.map(normal.phases, & &1.id) == [1, 2] and Enum.map(veteran.phases, & &1.id) == [1]
       assert "Bellow" in names(veteran)
-      # (normal: he bellows from 40% on, his frenzy: a community tester, retail)
-      assert [[2]] == for(a <- normal.abilities, a.name == "Bellow", do: a.phases)
+      # (normal: he bellows from about a minute in, every 30 s, and on through his frenzy below 40%: a 2015 normal run
+      # read from the cast bar)
+      assert [[1], [2]] == for(a <- normal.abilities, a.name == "Bellow", do: a.phases)
       assert Enum.find(normal.abilities, &(&1.name == "Mutilate")).phases == [2]
       assert Enum.find(veteran.abilities, &(&1.name == "Mutilate")).phases == [1]
 
@@ -449,8 +450,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "normal: pulled, his rotation goes through the spell pipeline with telegraphs; below 40% Mutilate and the frenzy cry" do
       capture_events()
       spec = spec(@grond, abilities: ["Buck", "Thrash", "Mutilate"])
-      # (Thrash every 1.5 s here: its 8 s stand would hold every other ability; the stand has its own test)
-      spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | stand_ms: nil})}
+      # (Thrash every 1.5 s here: its 8 s stand would hold every other ability; the stand has its own test. It goes on
+      # below 40% too, where at that pace it would take every cast slot from Mutilate: here it stays in phase 1)
+      spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | stand_ms: nil, phases: if(&1.name == "Thrash", do: [1], else: &1.phases)})}
       {zone, player, guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert armor_of(zone, guid) == nil, "no interrupt armor on normal"
@@ -1028,6 +1030,42 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # 33535 is NotEqual 16168 OR NotEqual 26327 (flags 1): a flea is in only one of the two lists, so it holds
       # for a flea as well; what matters is the player
       assert Prerequisite.met?(33_535, player)
+    end
+
+    # GitHub #2733: a flea led into a Bone Cage lived. The cage and the flea are both of faction 691, so the clamp's
+    # 1000% row, meant for fleas alone, was refused as damage between friends.
+    for {difficulty, flea} <- [{0, 33_837}, {1, 56_485}] do
+      test "a flea (#{flea}) that gets into a Bone Cage dies" do
+        zone = dungeon_zone(unquote(difficulty))
+        [first | _] = Dungeon.cage_points()
+        centre = {195.4, -899.4, 225.7}
+
+        assert eventually(fn -> length(creatures_of(zone, 54_294, centre, 120.0)) == 79 end, 3_000)
+        join(zone, position: centre)
+
+        Instance.scripts(zone, {:signal_maps, :spawn, {unquote(flea), first, 25}})
+        assert_action(zone, {:apply_aura, _, 40_784, _}, 4_000)
+
+        dead? = fn -> Enum.any?(creatures_of(zone, unquote(flea), first, 20.0), &(&1.ai.state == :dead)) end
+        assert eventually(dead?, 3_000), "the flea lives: #{inspect(creatures_of(zone, unquote(flea), first, 20.0), limit: 5)}"
+        assert script_errors(zone) == []
+      end
+    end
+
+    # GitHub #2733: kited round the pit, a flea ran home after the 40 m of an ordinary creature.
+    test "a flea follows as far as Grond does" do
+      zone = dungeon_zone()
+      at = {195.4, -899.4, 225.7}
+
+      for flea <- [33_837, 56_485] do
+        Instance.scripts(zone, {:signal_maps, :spawn, {flea, at, 25}})
+        assert eventually(fn -> creatures_of(zone, flea, at, 10.0) != [] end, 3_000)
+        assert eventually(fn -> Enum.all?(creatures_of(zone, flea, at, 10.0), &(Map.get(&1, :leash_range) == 90.0)) end, 2_000)
+      end
+
+      grond = Enum.find(Instances.for_world(1336)["encounters"], &(&1["id"] == "grond"))
+      assert script_of(grond)["leash_range"] == 90.0
+      assert script_errors(zone) == []
     end
 
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the

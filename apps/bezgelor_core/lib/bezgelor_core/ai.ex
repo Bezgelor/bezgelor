@@ -295,14 +295,15 @@ defmodule BezgelorCore.AI do
   end
 
   @doc """
-  Get the highest threat target.
+  Get the highest threat target. Of several with the same threat, the one it is fighting (a tank whose
+  Intimidate matched the top keeps it), else the lowest guid.
   """
   @spec highest_threat_target(t()) :: non_neg_integer() | nil
   def highest_threat_target(%__MODULE__{threat_table: table}) when map_size(table) == 0, do: nil
 
-  def highest_threat_target(%__MODULE__{threat_table: table}) do
+  def highest_threat_target(%__MODULE__{threat_table: table, target_guid: current}) do
     table
-    |> Enum.max_by(fn {_, threat} -> threat end)
+    |> Enum.max_by(fn {guid, threat} -> {threat, guid == current, -guid} end)
     |> elem(0)
   end
 

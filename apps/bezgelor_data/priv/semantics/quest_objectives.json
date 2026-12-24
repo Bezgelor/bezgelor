@@ -909,6 +909,12 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@costume_lines",
+     "issue": "#2962",
+     "reason": "Designed after recordings: the Marauder costume of So, Ye Wanna Be a Pirate (10587, 10592) is Spell4 87513, granted by no table. Its button does no step; its line on the blimp ride is from the recordings, its line on the invitation once the ride is done is our choice."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "%{id: 8388}",
      "issue": "#1779",
      "reason": "Designed: Small Modifications (objective 8388) is advanced by the enhancement ability on the replaced Pumera."
@@ -1972,10 +1978,11 @@
    "status": "probable",
    "hypotheses": [
     {
-     "statement": "Activating or killing a member of the objective's TargetGroup gives one (designed)",
+     "statement": "Activating a member of the objective's TargetGroup gives one (designed); the kill of a member can leave loot whose pickup is the progress, and a hidden objective counts the kill itself",
      "confidence": "medium",
      "evidence": [
-      "docs/research/2026-10-10-quest-objectives.md"
+      "docs/research/2026-10-10-quest-objectives.md",
+      "docs/design/designed-values.md, Quests, \"A kill leaves a collecting step's item as loot, and the pickup is the progress\""
      ],
      "counter_evidence": [
       "How the retail server credited it is not in the client"
@@ -2011,18 +2018,37 @@
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
+    "BezgelorWorld.Quest.KillDrops.drops?/1",
     "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3",
     "BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference/1"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/virtual_collect_reference_test.exs",
+    "apps/bezgelor_world/test/quest/kill_drops_test.exs",
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/e2e/client_session_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@looted_objectives",
+     "ids": [
+      21444,
+      21457,
+      21458,
+      21459,
+      21460,
+      21461,
+      21462,
+      21463
+     ],
+     "issue": "#2962",
+     "reason": "Designed after recordings: the four Marauder pieces of So, Ye Wanna Be a Pirate (10587, 10592) are thrown out by their unit and count when they are picked up. No table says which virtual items drop as loot."
+    }
+   ],
    "next_experiment": "",
    "coverage": "a :kill or :activate of a member of the objective's TargetGroup matches, or a vendor of the group sells the virtual item's twin"
   },

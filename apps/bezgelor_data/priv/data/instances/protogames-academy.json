@@ -1894,7 +1894,7 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Invulnotron",
-    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms). On normal he never auto-attacks, shielded or not: his casts are all he does (guess: a tester's report, GitHub #2305; his normal kit has no auto-attack row, derived: the only \"e4342 - Invulnotron - Auto Attack\" rows of Spell4 are the veteran ones, 80564 and 80565, which veteran keeps)",
     "encounter": {
      "tuning": {
       "normal": {
@@ -1908,7 +1908,7 @@
      "fixed_facing": true,
      "leash_range": 120.0,
      "auto_attack": {
-      "normal": true,
+      "normal": false,
       "veteran": [
        80564,
        80565

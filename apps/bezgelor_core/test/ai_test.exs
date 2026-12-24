@@ -186,6 +186,13 @@ defmodule BezgelorCore.AITest do
       assert AI.highest_threat_target(ai) == 2
     end
 
+    test "highest_threat_target/1 keeps the current target on a tie, else takes the lowest guid" do
+      ai = %{AI.new({0.0, 0.0, 0.0}) | state: :combat, threat_table: %{1 => 100, 2 => 100, 3 => 50}}
+
+      assert AI.highest_threat_target(%{ai | target_guid: 2}) == 2
+      assert AI.highest_threat_target(%{ai | target_guid: 3}) == 1
+    end
+
     test "highest_threat_target/1 returns nil when no threats" do
       ai = make_ai()
 

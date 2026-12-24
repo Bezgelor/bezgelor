@@ -329,7 +329,7 @@
       "id": 733,
       "name": "Snowtron Smash (Illium)",
       "provenance": "guess",
-      "basis": "derived: the event's WorldLocation2 50116 (world 22, zone 2191) is its anchor, its radius 40 doubled is the 80 m area, the three objectives are the client table's (4809 and 4871 TimedWin of 300000 ms, 4868 ScriptWithoutCount), and the Snowtron 70852 is the Creature2 row named for the city; designed: that a 30-minute timer starts it (first after 5 minutes) only while Winterfest is on (designed_live_events.json), that the Snowtron stands 14 m west of the anchor, where designed_live_event_spawns.json stands the festival's (the exact place in the ring is our choice; the client's Winterfest decoration of the district, not shown yet, has a 25 m tree at the anchor, and one place for the whole festival is simpler than two), and is the pilot objective's unit (spawns, units), that the pilot objective is drawn as the Snowtron's meter (resource_pool: the client's type 9 row read as the ResourcePool 21 whose bar the tracker draws, PublicEvent.drain/4), and that all three objectives open with the event, its two 300 s timers running together as the five minutes the countdown announces (docs/design/designed-values.md, Public events)",
+      "basis": "derived: the event's WorldLocation2 50116 (world 22, zone 2191) is its anchor, its radius 40 doubled is the 80 m area, the three objectives are the client table's (4809 and 4871 TimedWin of 300000 ms, 4868 ScriptWithoutCount), and the Snowtron 70852 is the Creature2 row named for the city; designed: that a 30-minute timer starts it (first after 5 minutes) only while Winterfest is on (designed_live_events.json), that the Snowtron stands 14 m west of the anchor, where designed_live_event_spawns.json stands the festival's (the exact place in the ring is our choice; the client's Winterfest decoration of the district, not shown yet, has a 25 m tree at the anchor, and one place for the whole festival is simpler than two), and is the pilot objective's unit (spawns, units), that the pilot objective is drawn as the Snowtron's meter (resource_pool: the client's type 9 row read as the ResourcePool 21 whose bar the tracker draws, PublicEvent.drain/4), and that all three objectives open with the event, its two 300 s timers running together as the five minutes the countdown announces. The button Toss Snowball (Spell4 80191) stands on the throwing objective's line of the tracker (abilities), where a recording of the event of December 2015 shows it; no client table gives it to a player. The music (Spell4 83876, the client table's own row for this event) is played as an aura on the event's members alone (music), which is our choice (docs/design/designed-values.md, Public events)",
       "start": {"kind": "timer", "interval_ms": 1800000, "jitter_ms": 0, "initial_delay_ms": 300000},
       "live_event": "winterfest",
       "anchor": [-3049.234375, -907.90625, -704.574219],
@@ -338,13 +338,15 @@
       "units": [{"objective": 4868, "creature_ids": [70852]}],
       "spawns": [{"creature_id": 70852, "count": 1, "radius": 0, "offset": [-14.0, 0.0, 0.0]}],
       "sequence": [[4871, 4809, 4868]],
+      "abilities": {"4809": {"spell4_id": 80191}},
+      "music": 83876,
       "no_complete": [4809]
     },
     {
       "id": 776,
       "name": "Snowtron Smash (Thayd)",
       "provenance": "guess",
-      "basis": "derived: the event's WorldLocation2 50190 (world 51, zone 122) is its anchor, its radius 40 doubled is the 80 m area, the three objectives are the client table's (4869 and 4872 TimedWin of 300000 ms, 4870 ScriptWithoutCount), and the Snowtron 70853 is the Creature2 row named for the city; designed: that a 30-minute timer starts it (first after 5 minutes) only while Winterfest is on (designed_live_events.json), that the Snowtron stands at the anchor and is the pilot objective's unit (spawns, units), that the pilot objective is drawn as the Snowtron's meter (resource_pool: the client's type 9 row read as the ResourcePool 21 whose bar the tracker draws, PublicEvent.drain/4), and that all three objectives open with the event, its two 300 s timers running together as the five minutes the countdown announces (docs/design/designed-values.md, Public events)",
+      "basis": "derived: the event's WorldLocation2 50190 (world 51, zone 122) is its anchor, its radius 40 doubled is the 80 m area, the three objectives are the client table's (4869 and 4872 TimedWin of 300000 ms, 4870 ScriptWithoutCount), and the Snowtron 70853 is the Creature2 row named for the city; designed: that a 30-minute timer starts it (first after 5 minutes) only while Winterfest is on (designed_live_events.json), that the Snowtron stands at the anchor and is the pilot objective's unit (spawns, units), that the pilot objective is drawn as the Snowtron's meter (resource_pool: the client's type 9 row read as the ResourcePool 21 whose bar the tracker draws, PublicEvent.drain/4), and that all three objectives open with the event, its two 300 s timers running together as the five minutes the countdown announces. The button Toss Snowball (Spell4 80191) stands on the throwing objective's line of the tracker (abilities), where a recording of the event of December 2015 shows it; no client table gives it to a player. The music (Spell4 83876, the client table's own row for this event) is played as an aura on the event's members alone (music), which is our choice (docs/design/designed-values.md, Public events)",
       "start": {"kind": "timer", "interval_ms": 1800000, "jitter_ms": 0, "initial_delay_ms": 300000},
       "live_event": "winterfest",
       "anchor": [3741.75, -842.463257, -1951.880005],
@@ -353,6 +355,8 @@
       "units": [{"objective": 4870, "creature_ids": [70853]}],
       "spawns": [{"creature_id": 70853, "count": 1, "radius": 0, "offset": [0.0, 0.0, 0.0]}],
       "sequence": [[4872, 4869, 4870]],
+      "abilities": {"4869": {"spell4_id": 80191}},
+      "music": 83876,
       "no_complete": [4869]
     }
   ]

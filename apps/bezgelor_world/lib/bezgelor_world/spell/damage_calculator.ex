@@ -229,6 +229,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   `opts[:defer_shield]` leaves the rolled damage unsplit for a delayed hit.
   Apply `apply_shield/2` to the target's snapshot at impact.
 
+  `opts[:no_deflect]` skips the deflect rolls (the usual one and Preparation's own) and nothing else.
+
   `opts[:exact]` lands the effect's own value (times `opts[:share]`), rounded
   up, and nothing else: no deflect, spread, armor, taken multiplier,
   vulnerability, Multi-Hit, crit, glance or shield share. For a gathering
@@ -316,7 +318,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    if success?(max(deflect - strikethrough, 0.0), random) do
+    # (Blunder, on the attacker: `Spell.ForcedAction`)
+    blunder = Map.get(attacker, :deflected_chance, 0.0)
+
+    if not Keyword.get(opts, :no_deflect, false) and
+         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
       :deflect
     else
       base =
@@ -342,7 +348,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           else: mitigation(victim, damage_type)
 
       damage = round(damage * (1 - mitigated * (1 - pierce)))
-      damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * taken_multiplier(victim, damage_type) * area_multiplier(victim, effect))
       damage = round(damage * personal_multiplier(attacker, victim, damage_type, &launch_personal_mod?/1))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
@@ -377,6 +383,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {:hit, if(opts[:defer_shield], do: d, else: apply_shield(victim, d))}
     end
   end
+
+  # An Engineer's bot takes a tenth of a hit that is not aimed at it: a damage row whose targetFlags
+  # have no primary target (0x2), as a telegraph's. Creatures' auto-attacks have it (94 of the 95 damage
+  # rows of `creature_auto_attacks`). Designed (docs/design/designed-values.md).
+  @target_primary 0x02
+  @bot_area_damage 0.1
+  defp area_multiplier(%{bot?: true}, effect),
+    do: if(Bitwise.band(field(effect, :targetFlags) || 0, @target_primary) == 0, do: @bot_area_damage, else: 1.0)
+
+  defp area_multiplier(_victim, _effect), do: 1.0
 
   @doc false
   def apply_hit_modifiers(d, attacker, victim, opts) do
@@ -992,7 +1008,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if forced? or (rate > 0 and success?(rate, random)) do
+    if forced? or (rate > 0 and success?(rate, random)) or extra_roll?(attacker, :crit, random) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)
@@ -1000,6 +1016,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {round(damage * (1.0 + bonus)), @critical}
     else
       {damage, @hit}
+    end
+  end
+
+  # An "additional opportunity" at a crit or a deflect (the Stalker's Preparation buff,
+  # `Spell.ForcedAction.extra_rolls/2`): a second roll at its own chance when the usual one failed.
+  # Neither Strikethrough nor the victim's crit avoidance lowers it (designed).
+  defp extra_roll?(unit, kind, random) do
+    case unit do
+      %{extra_rolls: %{^kind => chance}} -> success?(chance, random)
+      _ -> false
     end
   end
 

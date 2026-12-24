@@ -211,6 +211,29 @@ defmodule BezgelorWorld.FactionTest do
       refute Faction.units_hostile?(pet, %{type: :creature, faction: 171})
     end
 
+    # (a duel and a match are asked first: `Spell.Caster.damageable?/2`, `Zone.Duels`, `Pvp.Combat`)
+    test "between two players' sides nobody is a foe by faction, a pet as little as its owner" do
+      sides =
+        for faction <- [@dominion, @exile],
+            side <- [
+              %{type: :player, faction: faction},
+              %{type: :creature, faction: faction, creature_id: 59_846, owner_guid: faction}
+            ],
+            do: side
+
+      for attacker <- sides, victim <- sides do
+        refute Faction.units_hostile?(attacker, victim), "#{inspect(attacker)} is a foe of #{inspect(victim)}"
+      end
+
+      # A creature is one of either's, both ways.
+      for faction <- [@dominion, @exile],
+          pet = %{type: :creature, faction: faction, creature_id: 59_846, owner_guid: 42},
+          foe = %{type: :creature, faction: if(faction == @dominion, do: 171, else: 170)} do
+        assert Faction.units_hostile?(pet, foe)
+        assert Faction.units_hostile?(foe, pet)
+      end
+    end
+
     test "between creatures, NexusForever's target.CanAttack(caster)" do
       refute Faction.units_hostile?(%{type: :creature, faction: 1441}, %{type: :creature, faction: 219})
       assert Faction.units_hostile?(%{type: :creature, faction: 170}, %{type: :creature, faction: 171})

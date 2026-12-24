@@ -57,6 +57,8 @@ defmodule BezgelorProtocol.CreatureView do
       |> creatures_in_range(position, @view_range)
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
+      # (what is aboard a platform after it: `BezgelorWorld.Zone.Platforms.seen_from/2`)
+      |> Enum.sort_by(&Map.has_key?(&1, :aboard))
 
     packets = Enum.flat_map(creatures, &packets_for/1)
     guids = MapSet.new(creatures, & &1.entity.guid)
@@ -121,7 +123,7 @@ defmodule BezgelorProtocol.CreatureView do
     # late viewers see that stone, not the spawn's. One with fewer health steps starts with a smaller one
     # (BezgelorData.BurrowedNodes.start_stage/2).
     create =
-      case node_display(creature_state) do
+      case look(creature_state) || node_display(creature_state) do
         display when is_integer(display) -> %{create | display_info: display}
         _ -> create
       end
@@ -147,6 +149,8 @@ defmodule BezgelorProtocol.CreatureView do
 
     movement =
       cond do
+        aboard = aboard_movement(creature_state) -> [aboard]
+        riding = riding_movement(creature_state) -> [riding]
         platform = platform_movement(creature_state) -> [platform]
         spline = spline_movement(creature_state) -> [spline]
         ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
@@ -157,14 +161,7 @@ defmodule BezgelorProtocol.CreatureView do
         true -> []
       end
 
-    # Not for a corpse: death clears a unit's effects for those who watched. Nor in a fight for a unit whose effects are its
-    # look before one (`CreatureVisualEffects.until_combat?/1`).
-    creature_id = Map.get(creature_state.entity, :creature_id)
-
-    effects =
-      if ai.state == :dead or (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
-        do: [],
-        else: visual_effects_packet(create.guid, creature_id)
+    effects = lasting_effects_packets(creature_state)
 
     # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
     held_stand =
@@ -192,6 +189,57 @@ defmodule BezgelorProtocol.CreatureView do
       create_packet
       | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
     ]
+  end
+
+  # A unit's lasting effects as it is now. Not for a corpse: death clears a unit's effects for those who watched. Nor in a
+  # fight for a unit whose effects are its look before one (`CreatureVisualEffects.until_combat?/1`), nor under another
+  # look (`look/1`): the client drops them with the unit's own model.
+  @doc "A unit's lasting effects as it is now (ServerSpellVisualListAdd), `[]` when it shows none."
+  @spec lasting_effects_packets(map()) :: [{atom(), binary()}]
+  def lasting_effects_packets(%{ai: ai, entity: entity} = creature_state) do
+    creature_id = Map.get(entity, :creature_id)
+
+    if ai.state == :dead or look(creature_state) != nil or
+         (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
+       do: [],
+       else: visual_effects_packet(entity.guid, creature_id)
+  end
+
+  @doc """
+  The display a unit shows in place of its own while an aura with a `look` lasts on it (a timed Disguise row on a unit a
+  player used, `BezgelorWorld.Spell.AuraEffects`): the newest one's; nil without one, and for a pet in its owner's look.
+  """
+  @spec look(map()) :: pos_integer() | nil
+  def look(%{mimic: %{}}), do: nil
+
+  def look(creature_state) do
+    case for({_id, %{look: _} = aura} <- Map.get(creature_state, :auras) || %{}, do: aura) do
+      [] -> nil
+      auras -> Enum.max_by(auras, &(Map.get(&1, :applied_at) || 0)).look
+    end
+  end
+
+  @doc """
+  What a unit's viewers are sent when its `look/1` came or went: the display it shows now (ServerEntityVisualUpdate).
+  The client drops the unit's lasting effects with the model: back in its own look it needs them again
+  (`lasting_effects_packets/1`, `Zone.Creatures`).
+  """
+  @spec look_packets(map()) :: [{atom(), binary()}]
+  def look_packets(%{mimic: %{}}), do: []
+
+  def look_packets(creature_state) do
+    create = ServerEntityCreate.from_creature(creature_state)
+
+    visual = %ServerEntityVisualUpdate{
+      unit_id: create.guid,
+      creature_id: Map.get(creature_state.entity, :creature_id) || 0,
+      display_info: look(creature_state) || node_display(creature_state) || create.display_info,
+      outfit_info: create.outfit_info,
+      item_visuals: create.visible_items
+    }
+
+    {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())
+    [{:server_entity_visual_update, PacketWriter.to_binary(writer)}]
   end
 
   # A pet that wears its owner's look (BezgelorWorld.Zone.Pets, `:mimic`): the owner's race, sex and
@@ -280,28 +328,50 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
+  # A unit aboard a platform a script sent off (BezgelorWorld.Zone.Platforms): it stands on that unit, at a place relative
+  # to it. The platform comes into view with it, and first (BezgelorWorld.Zone.Creatures.view_diff/7).
+  defp aboard_movement(%{aboard: %{platform: platform, at: at, yaw: yaw}, entity: entity}) do
+    commands = [%{type: :set_platform, unit_id: platform} | CreatureMovement.held_commands(at, {yaw, 0.0, 0.0})]
+    {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
+  end
+
+  defp aboard_movement(_creature_state), do: nil
+
+  # A platform that was stopped on its way stands where it is.
+  defp platform_movement(%{platform: %{halted: elapsed}, entity: entity}) when is_integer(elapsed), do: held(entity)
+
   # A moving platform on a path of a housing plug (Zone.Platforms, "A path of a home's plug"): its next places.
   defp platform_movement(%{platform: %{spline: spline, started: started, keys: %{for_ms: for_ms, step_ms: step_ms}}, entity: entity}) do
     commands = CreatureMovement.key_commands(spline, now() - started, for_ms, step_ms)
     {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end
 
-  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now.
-  defp platform_movement(%{platform: %{spline: spline, started: started}, entity: entity}) do
+  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now. (A parked one has none.)
+  defp platform_movement(%{platform: %{spline: %BezgelorCore.Spline{} = spline, started: started}, entity: entity}) do
     commands = CreatureMovement.platform_commands(spline, now() - started)
     {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end
 
   defp platform_movement(_creature_state), do: nil
 
-  defp held(entity) do
+  # A unit that rides a platform (a script's spawn with `ride`, BezgelorWorld.Zone.Platforms): it stands on the
+  # platform (SetPlatform) at its place relative to it, as a player's client does, so the client carries it along.
+  defp riding_movement(%{spawn_def: %{riding: %{platform: platform, relative: relative, yaw: yaw}}, entity: entity}) do
     {:server_entity_command,
      CreatureMovement.encode(entity.guid, [
        %{type: :set_state, state: 0},
        %{type: :set_move_defaults, blend: false},
-       %{type: :set_position, position: entity.position, blend: false},
-       %{type: :set_rotation, rotation: entity.rotation || {0.0, 0.0, 0.0}, blend: false}
+       %{type: :set_platform, unit_id: platform},
+       %{type: :set_position, position: relative, blend: false},
+       %{type: :set_rotation, rotation: {yaw, 0.0, 0.0}, blend: false}
      ])}
+  end
+
+  defp riding_movement(_creature_state), do: nil
+
+  defp held(entity) do
+    commands = CreatureMovement.held_commands(entity.position, entity.rotation || {0.0, 0.0, 0.0})
+    {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end
 
   # A creature following a client table spline: send the spline from where it is

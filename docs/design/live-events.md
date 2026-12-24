@@ -198,7 +198,8 @@ the client's own rows, and they are not copied.
 "Commercial Caroling" (10459 Dominion, 10460 Exile; level 15, daily) is given and received by the Protostar Cheer
 Coordinator (67507), who stands in both capitals while the event is on (see City flavour above). Its one step sends the player to sing at the Protostar Caroling Microphone (item 85112,
 HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
-[designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
+[designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash. While Winterfest is on, every
+home has a microphone of the event by its entrance, seen only by a visitor with the step open (designed; `Zone.HousingMicrophone`).
 
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the

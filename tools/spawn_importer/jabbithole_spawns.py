@@ -72,6 +72,10 @@ units per captured spawn there):
        c. a quest giver or receiver of one faction, when the other unit serves the other faction: the sighting with
           the most units of its faction (and the fewest of the other) round it, its camp.
 
+  6. Step 2 takes one place for all sightings within 25 m, so objects that stand closer together than that lost some of
+     theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists the places of the units whose
+     mission needs more of them than step 2 left; `add_close_units` puts a spawn on each that has none.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -82,7 +86,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-alone on the file as it is, without the extract, and changes nothing the second time:
+with step 6 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -486,6 +490,39 @@ def share_sightings(zone, tables, designed=frozenset()):
     return done
 
 
+# Step 6: every place the archive has of a unit whose mission needs more of them than step 2 leaves, by (world,
+# Creature2). x and z are the archive's whole metres (Datacube, https://datacube.nexus, creatures 3639 and 15957); each
+# list is as long as the mission's count (PathSoldierActivate). y is the client's own terrain there: Datacube gives no
+# height. It is used only for a place step 2 dropped.
+CLOSE_UNITS = {
+    # Dustrunner Transit Cage, "RESCUE OP: Exotic Extraterrestrials" (PathMission 1563 and 1676), count 8.
+    (1421, 28868): [(3282.0, -738.8, -5709.0), (3295.0, -739.5, -5753.0), (3298.0, -739.6, -5700.0),
+                    (3300.0, -738.3, -5690.0), (3305.0, -739.1, -5762.0), (3319.0, -741.5, -5714.0),
+                    (3343.0, -739.3, -5709.0), (3351.0, -739.5, -5719.0)],
+    # Meteor Masher, "DEMOLITION: Meteor Demolisher" (PathMission 1533 and 1603), count 6.
+    (1421, 28729): [(3862.0, -723.8, -5663.0), (3876.0, -727.3, -5660.0), (3924.0, -738.0, -5663.0),
+                    (3944.0, -739.4, -5672.0), (3966.0, -743.8, -5709.0), (3976.0, -746.9, -5729.0)],
+}
+SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place
+
+
+def add_close_units(zone, close=CLOSE_UNITS):
+    """Step 6 on `zone` (changed in place): a spawn on each place of CLOSE_UNITS that has none, a copy of the unit's
+    first one. Returns [(unit, how many)]."""
+    done = []
+    for (world, unit), spots in sorted(close.items()):
+        spawns = [s for s in zone["creature_spawns"] if s["creature_id"] == unit]
+        if world != zone["world_id"] or not spawns:
+            continue
+        free = [p for p in spots
+                if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE for s in spawns)]
+        last = max(s["id"] for s in zone["creature_spawns"])
+        zone["creature_spawns"] += [dict(spawns[0], id=last + 1 + i, position=list(p)) for i, p in enumerate(free)]
+        if free:
+            done.append((unit, len(free)))
+    return done
+
+
 def client_tables():
     """The client tables step 5 reads, from BEZGELOR_DATA_DIR or the default place."""
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bezgelor"
@@ -532,16 +569,19 @@ def designed_units(world_id):
     return frozenset(e["creature_id"] for e in doc["spawns"] if e["world_id"] == world_id)
 
 
-def report(zone, done, tables):
-    for unit, other, rule, n in done:
+def finish(zone, tables):
+    """Steps 5 and 6 on `zone`, with a line for each change."""
+    for unit, other, rule, n in share_sightings(zone, tables, designed_units(zone["world_id"])):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
+    for unit, n in add_close_units(zone):
+        print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only step 5, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 and 6, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
@@ -551,7 +591,7 @@ def main():
         out = Path(args.out)
         doc, tables = json.loads(out.read_text()), client_tables()
         for zone in doc["zone_spawns"]:
-            report(zone, share_sightings(zone, tables, designed_units(zone["world_id"])), tables)
+            finish(zone, tables)
         out.write_text(json.dumps(doc, indent=1) + "\n")
         return
     if not args.extract:
@@ -563,8 +603,7 @@ def main():
         resolved = more.get("resolved", [])
         extract.setdefault("farside_quest_creatures", more.get("farside_quest_creatures", []))
     zone, skipped = build(extract, resolved, args.world, args.zone_name)
-    tables = client_tables()
-    report(zone, share_sightings(zone, tables, designed_units(zone["world_id"])), tables)
+    finish(zone, client_tables())
     out = Path(args.out)
     zones, skipped = merge(json.loads(out.read_text()) if out.exists() else None, zone, skipped)
     doc = {

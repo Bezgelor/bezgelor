@@ -3822,6 +3822,53 @@
    "to_marker": 20473
   },
   {
+   "basis": "QuestDirection 12, the way to Greyshore of \"Lost in the Fog\" (5865), names this pad (WorldLocation2 20585) as the way there from inside The Elder Vault (WorldZone 1309), and the step on it (9255) says \"Use the Eldan Teleporter to access the cave to the surface\". The cave to Greyshore is Surfskitter Cave (WorldZone 1311, child of Greyshore 1307); its pad is the same unit (Creature2 26007 \"Eldan Teleporter - Surface\") under WorldLocation2 19336. No rule of the generator pairs them, because the exit marker of the vault is its hub pad. The move of step 9255 (objective_teleports.json) goes to the same place, once. Issue 3248. Hand-written (rule designed, kept by the generator). A player arrives on the map marker of the pad.",
+   "from": {
+    "position": [
+     -2712.244,
+     -1328.913,
+     -6200.859
+    ],
+    "rotation": [
+     -3.1389,
+     0.0,
+     0.0
+    ],
+    "world_id": 1387,
+    "zone_id": 2603
+   },
+   "from_marker": 20585,
+   "id": "wl20585-wl19336:out",
+   "name": "The Elder Vault: up to Surfskitter Cave",
+   "one_way": "the Surfskitter Cave pad leads to the vault's hub pad (wl19336-wl20473:in), from where a player walks back to this one",
+   "provenance": "derived",
+   "quests": [
+    5865
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -2229.484,
+     -978.953,
+     -5188.834
+    ],
+    "position": [
+     -2229.372,
+     -982.843,
+     -5188.853
+    ],
+    "rotation": [
+     -2.5739,
+     0.0,
+     0.0
+    ],
+    "world_id": 1387,
+    "zone_id": 1311
+   },
+   "to_marker": 19336
+  },
+  {
    "basis": "Secrets of the Falkrin (5515): the Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice in world 22 (NexusForever world database): at Bloodtalon Tower (-4473.3, -818.6, -1946.5), beside the marker WorldLocation2 17720 of step 8197 'Use the whirlwind to get to Bride Vultura's nest', and at the edge of the nest (-4337.4, -721.9, -1932.4), 82 units from Bride Vultura (24007) and 97 units above the tower: the whirlwind down. The client names the trip down: Spell4 36442 'Q5515 - Teleport to Ground' (proxied by 36429 'Q5515 - Teleport to Ground CSI', ClientSideInteraction 401 'Enter the Teleporter?') lifts the player (ForcedMove) and 2000 ms later teleports it (Teleport, 0x41) to WorldLocation2 19143, on the ground 39 units from the tower marker 17720; its pair 36441 'Q5515 - Teleport to Cliff' teleports to WorldLocation2 17723, 18 units from the nest's whirlwind. No table puts either spell on the whirlwind (no activate spell), so the whirlwind at the nest is a walk-in pad to 19143, one way: the way up stays step 8197's move (objective_teleports.json). Production report 1424, a Discord report and issue 510: the whirlwind back did nothing. Hand-written (rule designed, kept by the generator).",
    "from": {
     "position": [

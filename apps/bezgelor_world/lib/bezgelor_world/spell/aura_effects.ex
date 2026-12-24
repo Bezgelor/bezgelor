@@ -27,6 +27,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       06 a condition on the proc's target, 07 and 08 the spells that set it off,
       09 a condition on the holder); see `BezgelorWorld.Spell.Procs`.
     * ModifyInterruptArmor (52): `interrupt_armor` dataBits00 points.
+    * ModifySpell (55), the verified rows only, on the caster: `spell_mod` (the row), which changes
+      the cast time, cooldown and costs of the spells it selects (`Spell.SpellModification`).
+      ModifySpellEffect (56) the same way, for the duration and dataBits of the effect rows it selects.
     * ModifySpellCooldown (73): `cooldown_mod` changes matching personal and
       shared cooldowns as they start, as well as updating running timers on application.
     * SpellEffectImmunity (79): `effect_immunity` dataBits00, the SpellEffectType the
@@ -42,7 +45,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       Counter". `Spell.Caster` leaves an immune unit out of every row of such a spell from
       other casters. The client builds nothing for the type (its effect factory takes the
       default case): designed reading of the columns, from the names.
-    * Stealth (83): `stealth: true`.
+    * Stealth (83): `stealth: true`, and `breaks_on_damage` when dataBits02 is 0: a hit that
+      takes health from a player ends it (`Zone.Instance`). 1 holds through damage: Stealth On
+      38784 has a row of each, 83834 (0) without the Assassin AMP 59389 and 95774 (1) with it
+      ("taking damage will no longer break you out of Stealth"); Tactical Retreat's 38913
+      ("Prevents damage taken from breaking Stealth") and Clone Stealth 61259 ("damage does not
+      break Stealth") have 1; Concealment Seal 31473 has 0, and the one text of a "concealing
+      sigil" (221029, matched by name) says "taking damage will remove you from stealth".
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
       float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * ReputationModify (37), lasting: `reputation_override` `{faction, amount}` (players:
@@ -59,8 +68,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the
       VehicleBar (0), which takes the action bar's place (forms, suits, vehicles and carried things;
       retail recordings of Tower Defender and Making It Snow show it); 2 read as the slot itself, a
-      pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. The two bars of Dicey
-      Deliveries (1574, 1575), whose word is 1, float like the rows with 0 (#2937). 404 of the rows
+      pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
     * ChangePlane (133): `planes` {dataBits00, dataBits01}, the plane masks its holder is
       seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
@@ -72,8 +80,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       "drops the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71),
-      Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
-      change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
+      Disguise (31) and FullScreenEffect (95). A Disguise aura carries `disguise:` the
+      Creature2 of its dataBits02, which the zone sends as a player's look
+      (`BezgelorWorld.Zone.DisguiseAuras`): the client has no effect object of its own for
+      type 31 and draws no new model by itself. On a unit a player used, a timed one also carries
+      the display that unit shows (`used_look/4`). The others are client looks: the server
+      keeps no display change. ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
 
   **Acting on auras** (`{:remove_auras, guid, selector, reason, opts}`):
@@ -99,8 +111,16 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
+  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModification}
   alias BezgelorWorld.Spell.ThreatControl
+
+  # Scene states a script puts on its players until it takes them off: the client's own flavor
+  # spells for a scripted scene. Hycrest's intro: "Transimulator Synchronization" (57750, the
+  # adventure hub's: a Fluff row until removed, the green hologram, its persistence a hub quest
+  # and zone; 62968, the intro's: DisableCinematic 26 aimed at the player itself) while the
+  # Caretaker speaks. A CCState row of one lands on the player that casts it, and no persistence
+  # prerequisite takes one off: the script does. Designed (docs/design/designed-values.md).
+  @scene_spells [57_750, 62_968]
 
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
@@ -125,6 +145,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_immunity 0x20
   @effect_spell_dispel 0x35
   @effect_modify_spell 0x37
+  @effect_modify_spell_effect 0x38
   @effect_shield_overload 0x40
   @effect_facility_modification 0x47
   @effect_spell_force_remove 0x50
@@ -227,6 +248,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect),
     do: lasting?(effect)
 
+  # The verified ModifySpell rows (Spell.SpellModification): they change other spells while they last.
+  def handles?(%{effectType: @effect_modify_spell, id: id} = effect) when is_integer(id),
+    do: lasting?(effect) and SpellModification.row?(id)
+
+  def handles?(%{effectType: @effect_modify_spell_effect, id: id} = effect) when is_integer(id),
+    do: lasting?(effect) and SpellModification.row?(id)
+
   # The verified class rows apply a timed shield disable, not a shield drain.
   def handles?(%{effectType: @effect_shield_overload, id: id, durationTime: duration})
       when (id in [147_229, 176_991, 179_393] or id in 193_409..193_413 or id in 210_212..210_216) and
@@ -234,7 +262,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       do: duration > 0 and duration < @endless_duration
 
   def handles?(%{effectType: @effect_forced_action} = effect),
-    do: lasting?(effect) and match?({:lethal_stealth_crit, _}, ForcedAction.rule(effect))
+    do: lasting?(effect) and ForcedAction.rule(effect) != nil
 
   def handles?(%{effectType: @effect_unit_property_conversion} = effect),
     do: lasting?(effect) and is_map(PropertyModifiers.conversion_from_effect(effect))
@@ -297,9 +325,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
   holder? Only with an end: 51 of the 67 rows last 1 to 60 s (and 62737 has its spell's
   10 s). The other 16 last until removed, and their removers are other spells (the
-  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle the server has no
-  model of (Hycrest's "Piloting Security Bot" 49814, which the adventure's script applies
-  and nothing takes off): live, they would leave a player ignored by every creature until a
+  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle's end (Hycrest's
+  "Piloting Security Bot" 49814, which `Zone.Mounts.aggro_immune?/1` stands in for): live, they would leave a player ignored by every creature until a
   zone change. Designed (docs/design/designed-values.md, "AggroImmune").
   """
   @spec aggro_immune_row?(map()) :: boolean()
@@ -383,14 +410,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_cc_state_set, effect, effect_id, t, index, spell4, caster, acc) do
     cc = Map.get(effect, :dataBits00, 0)
+    used? = used_unit_cc?(t, effect, spell4, caster)
+    held? = used? and (Map.get(effect, :durationTime) || 0) == 0
+    effect = if held?, do: until_other_rows_end(effect, spell4), else: effect
 
     cond do
       # A creature's crowd control on itself (its Moment of Opportunity,
       # Vulnerability, Zone.CombatHooks) lands; so does a row aimed at the caster alone
       # (`own_cc?/4`: the player who enters the XAS Retrofitted Cannon is Disabled for the
-      # countdown); otherwise CC needs a hostile target.
-      not hostile?(t.unit, caster) and not self_cc?(t.unit, caster) and
-          not own_cc?(t, effect, spell4, caster) ->
+      # countdown) and a row of a unit's own activate spell on the unit a player used
+      # (`used_unit_cc?/4`: the Pugilist knocked down); otherwise CC needs a hostile target.
+      not hostile?(t.unit, caster) and not self_cc?(t.unit, caster) and not used? and
+          not own_cc?(t, effect, spell4, caster) and not scene_cc?(t, caster, spell4) ->
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
@@ -423,13 +454,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
               |> Map.merge(ThreatControl.aura_fields(cc, effect))
               |> Map.put(:cc_state, cc)
 
+        extra = if held?, do: Map.put(extra, :client_holds, true), else: extra
+
         # The holder's CC resilience shortens it and its CC Duration Modifier can lengthen it
         # (Spell.CCResilience); with nothing of it left the state does not land.
         # (A state a player puts on itself is not shortened by its own resilience.)
         aura = aura(effect, effect_id, spell4, caster, extra)
 
         aura =
-          if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
+          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
+            do: aura,
+            else: CCResilience.scale(aura, t.unit)
 
         case aura do
           nil ->
@@ -529,16 +564,26 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       window_at: nil,
       fired: 0,
       target_condition: Map.get(effect, :dataBits06, 0),
-      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0)),
+      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0), effect.id),
       holder_condition: proc_holder_condition(effect)
     }
 
-    lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
+    # A row whose proc the zone keeps on the allies round the holder (`Caster` `ally_listener_row/2`,
+    # `Zone.AllyListeners`) does not listen on the holder itself.
+    extra =
+      if Map.get(effect, :ally_listener),
+        do: %{ally_listener: %{proc: proc, spell4: spell4}},
+        else: %{proc: proc}
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
   end
 
-  defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
+  defp run(type, effect, effect_id, t, i, spell4, caster, acc)
+       when type in [@effect_modify_spell, @effect_modify_spell_effect] do
+    extra = if SpellModification.row?(effect), do: %{spell_mod: effect.id}, else: %{}
+
     if t.unit.guid == caster.guid,
-      do: lasting(effect, effect_id, t, i, spell4, caster, acc, %{}),
+      do: lasting(effect, effect_id, t, i, spell4, caster, acc, extra),
       else: acc
   end
 
@@ -614,8 +659,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # Stealth (83): `stealth: true`. Stealth by itself keeps a player out of a fight starting only
   # (GitHub #2509); "Gadget - Vanish" 52608 also drops combat, by its own text.
+  # dataBits02 is whether it holds through damage (the moduledoc).
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc) do
-    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
+    stealth = %{stealth: true, breaks_on_damage: Map.get(effect, :dataBits02, 0) == 0}
+    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, stealth)
 
     if spell4.id in @drops_combat_spells,
       do: add_action(acc, {:threat, :all, t.unit.guid, :drop}),
@@ -624,7 +671,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
     bar = %{
-      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0), Map.get(effect, :dataBits00, 0)),
+      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0)),
       set_id: Map.get(effect, :dataBits00, 0)
     }
 
@@ -678,14 +725,26 @@ defmodule BezgelorWorld.Spell.AuraEffects do
        when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
 
-  # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
-  # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
-  # screen effect for durationTime; dataBits00 is its FullScreenEffect row). Both are
-  # client-side looks: listed in ServerSpellGo so the client plays them, and an aura while
-  # the row lasts (the 544 Disguise and 136 FullScreenEffect rows nearly all have a duration or
-  # flag 0x2). The server does not change the unit's display.
-  defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_disguise, @effect_full_screen_effect] do
+  # Disguise (31): the holder looks like Creature2 dataBits02 while the row lasts (NexusForever's
+  # Disguise sets the target's display to that creature's). The client's effect factory
+  # (0x140718120) has no case for type 31, so the effect object it builds only plays the spell's
+  # visual; the new model comes from the server, as the CreatureId and DisplayInfo of
+  # ServerEntityVisualUpdate (`BezgelorWorld.Zone.DisguiseAuras`). Listed in ServerSpellGo, and an
+  # aura that carries the creature while the row lasts (the 544 Disguise rows nearly all have a
+  # duration or flag 0x2). A unit a player used shows its display by itself, for a timed row of its own activate
+  # spell (`used_look/4`).
+  defp run(@effect_disguise, effect, effect_id, t, index, spell4, caster, acc) do
+    disguise = %{disguise: Map.get(effect, :dataBits02) || 0}
+
+    if lasting?(effect),
+      do: lasting(effect, effect_id, t, index, spell4, caster, acc, Map.merge(disguise, used_look(t, effect, spell4, caster))),
+      else: listed(acc, t, index, effect, effect_id)
+  end
+
+  # FullScreenEffect (95): NexusForever's handler is empty; the client draws the screen effect for
+  # durationTime (dataBits00 is its FullScreenEffect row). Listed in ServerSpellGo so the client
+  # plays it, and an aura while the row lasts (the 136 rows nearly all have a duration or flag 0x2).
+  defp run(@effect_full_screen_effect, effect, effect_id, t, index, spell4, caster, acc) do
     if lasting?(effect),
       do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{}),
       else: listed(acc, t, index, effect, effect_id)
@@ -763,10 +822,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # dead). 12 rows aim at the caster itself (Dash 25293-25296, Sprint 1316, the spaceship dashes,
   # 75132 "Cancel Cast"), for the dashes their only effect: those stop the caster's own cast, so a
   # dash ends a cast under way (owner's retest of 2026-12-08: a cast going on through a dash failed).
+  # The caster's own counter is `{:interrupt_cast, guid, :own_cast}`: it spares the instant casts the
+  # server set off that only wait for their execution (a proc, a proxy), so a dash does not stop the
+  # buff its own dash proc just started (Speed Burst, Dash for Heals!; `Spell.Caster.counter_own/4`).
   defp run(@effect_spell_counter, effect, effect_id, t, index, _spell4, caster, acc) do
-    if hostile?(t.unit, caster) or own_counter?(t.unit, caster),
-      do: acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid}),
-      else: acc
+    cond do
+      own_counter?(t.unit, caster) ->
+        acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid, :own_cast})
+
+      hostile?(t.unit, caster) ->
+        acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid})
+
+      true ->
+        acc
+    end
   end
 
   defp run(@effect_remove_stealth, effect, effect_id, t, index, _spell4, _caster, acc) do
@@ -987,6 +1056,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # caster itself tests both against that unit, so Power Charge's combat gate
   # (903, prerequisite type 28) removes its stacks when the player leaves
   # combat, as Spell Surge's buff goes below 25 Spell Power (36425).
+  defp persistence(_effect, %{id: id}) when id in @scene_spells, do: []
+
   defp persistence(effect, spell4) do
     row = BezgelorData.Store.get_spell4_aura(spell4.id)
 
@@ -1030,13 +1101,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ForcedMove row on its targets moves them itself and is left alone. Only creatures: the server
   # moves no player another unit casts a ForcedMove at (`SupportEffects`). Designed
   # (docs/design/designed-values.md, "Knockback, Pushback and Pull").
+  # Tier 8 Whirlwind's Pushback row 210012 names Pull row 309. Follow its move spell
+  # 53596, consistent with the direction in tooltip 516891.
   @cc_moves [16, 17, 18]
+  @cc_pushback 17
+  @cc_pull 18
   @effect_forced_move 0x03
 
   defp cc_move(acc, cc, effect, effect_id, t, spell4) when cc in @cc_moves do
     with :creature <- Map.get(t.unit, :type),
-         %{ccStatesId: ^cc, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
+         %{ccStatesId: named, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
            BezgelorData.Store.cc_state_additional_data(Map.get(effect, :dataBits07)),
+         true <- named == cc or (cc == @cc_pushback and named == @cc_pull),
          false <- moves_targets_itself?(Map.get(spell4, :id)) do
       {targets, actions, proxies} = acc
       proxy = %{spell4_id: move_spell, target_id: t.unit.guid, proxy_effect_id: effect_id}
@@ -1078,12 +1154,28 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row names its state (`dataBits00`) and it is timed (`durationTime` > 0: an until-removed row
   # would hold the player until something removed it). The other 408 spells with such a row are
   # class abilities (Savage Strike's Grounded), action bar sets (gourds, Disable 60 s), toys,
-  # disguises and titles: those stay as before. Such a row lands also when the spell is one its
-  # ride's summoning spell casts on the player (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`),
-  # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
-  # (85563) holds its rider's abilities (AbilityRestriction) that way.
+  # disguises and titles: those stay as before, but for Acerbic Injection's Root (`own_root?/4`).
+  # Such a row lands also when the spell is one its ride's summoning spell casts on the player
+  # (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`), timed or until removed: the ride's
+  # end removes it. The tutorial hoverboard's "Ability Disable" (85563) holds its rider's abilities
+  # (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
-    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster)
+    do:
+      own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
+        own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster)
+
+  # The Root of the Medic's Acerbic Injection (AMP 767; 60841, row 147526, 2 s) lands on the Medic: "When
+  # dropping below 30% health you become Rooted and restore ... health" (text 532905). Its row has the same
+  # shape as the class abilities' rows that stay out, so it is taken by id.
+  @acerbic_injection 60_841
+  @acerbic_injection_root 147_526
+  @cc_root 2
+  defp own_root?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) == @acerbic_injection and
+        Map.get(effect, :id) == @acerbic_injection_root and
+        Map.get(effect, :dataBits00) == @cc_root
 
   # What the units of three housing plugs do to the player who uses them, each one row aimed at the target: the drinks
   # of the Tiki Lounge, Spell4 45013 "Packs a Punch" (Knockdown), 45014 "Blackout" (Blind) and 45015 "Disorient", 8 s
@@ -1123,8 +1215,80 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         (ride_spell?(spell4, caster) or
            ((Map.get(effect, :durationTime) || 0) > 0 and activate_spell?(Map.get(spell4, :id))))
 
+  # A CCState row on the primary target (Spell4Effects targetFlags 2) of a creature's own activate spell
+  # (Creature2 `spell4IdActivate00` to `03`), cast by the player who used it: it lands on the used unit,
+  # hostile or not. "Beat Deadstar Pugilist" (87571) throws him down (Knockdown), and so he lies on the
+  # recordings of "So, Ye Wanna Be a Pirate". Of the 2,125 activate spells six have such a row that names its
+  # state: 87571, "Snap Out of It!" 24301 and "Slap" 29247 (Knockdown 4 s), "Freeing Traveler" 42461 (2 s),
+  # "Totem Incineration" 43140 (Disable 5 s) and "Mugging" 54146 (Root 4 s). A row that names no state (`dataBits00`: Diffuse Bomb 29217, Bottle
+  # Toss 40839) is not read as Stun here, as on the player's side (`activate_cc?/4`), and a unit in a fight is as
+  # before. Never a player, never another unit of the spell's area. The unit's interrupt armor, immunity and
+  # resilience count.
+  defp used_unit_cc?(t, effect, spell4, caster),
+    do: (Map.get(effect, :dataBits00) || 0) > 0 and used_unit?(t, effect, spell4, caster)
+
+  # Is `t` the unit a player used, and `effect` a row its own activate spell aims at it?
+  defp used_unit?(t, effect, spell4, caster) do
+    creature = Map.get(t.unit, :creature_id)
+
+    Map.get(caster, :type) == :player and Map.get(t.unit, :type) == :creature and is_integer(creature) and
+      Map.get(effect, :targetFlags) == 2 and idle?(t.unit) and
+      activated_with?(creature, Map.get(spell4, :id))
+  end
+
+  # (A dead or evading unit takes no aura: the client would show a state that nothing takes off.)
+  defp idle?(unit),
+    do:
+      Map.get(unit, :alive?, true) and not Map.get(unit, :evading?, false) and
+        not Map.get(unit, :fighting?, false)
+
+  # A timed Disguise row of a creature's own activate spell on the unit a player used: the unit shows the display of the
+  # row's creature while the aura lasts (`CreatureView.look/1`, `Zone.Creatures`). The client does not draw it by itself:
+  # the robbed Drunkard (87572) kept his coat, which the recording of "So, Ye Wanna Be a Pirate" shows him without.
+  # Four activate spells have such a row: 87571, 87572, 39242 (a Soulrot Elixir, unseen until its DespawnUnit row takes it at 3 s) and 42906 (a trap that
+  # stands nowhere). Those that last until removed (32230, 32454, 34867, 47536, 55248, 75778, 75831, 75844) stay as they were.
+  defp used_look(t, %{dataBits02: look} = effect, spell4, caster) when is_integer(look) do
+    with true <- (Map.get(effect, :durationTime) || 0) > 0 and used_unit?(t, effect, spell4, caster),
+         {:ok, %{creature2DisplayGroupId: group}} <- BezgelorData.Store.get_creature_full(look),
+         display when display > 0 <- BezgelorData.Store.display_info_for_group(group) do
+      %{look: display}
+    else
+      _ -> %{}
+    end
+  end
+
+  defp used_look(_t, _effect, _spell4, _caster), do: %{}
+
+  defp activated_with?(creature_id, spell4_id) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, row} -> Enum.any?(0..3, &(Map.get(row, :"spell4IdActivate0#{&1}") == spell4_id))
+      _ -> false
+    end
+  end
+
+  # An until-removed state on a used unit has nothing to take it off: it ends with the spell's other rows on the
+  # unit (87571: its Fluff and SetBusy, 4 s). With no such row it does not last (an instant state).
+  # The client keeps such a row until removed whatever time it is sent, so the aura is marked `client_holds`
+  # (`AuraPackets.for_events/3` takes it off in the order the client needs).
+  defp until_other_rows_end(effect, spell4) do
+    lasts =
+      for row <- BezgelorData.Store.get_spell4_effects(Map.get(spell4, :id)),
+          Map.get(row, :targetFlags) == 2,
+          reduce: 0,
+          do: (acc -> max(acc, Map.get(row, :durationTime) || 0))
+
+    effect
+    |> Map.put(:durationTime, lasts)
+    |> Map.update(:flags, 0, &Bitwise.band(&1 || 0, Bitwise.bnot(@flag_until_removed)))
+  end
+
   defp ride_spell?(spell4, caster),
     do: Map.get(spell4, :id) in (Map.get(caster, :ride_spells) || [])
+
+  defp scene_cc?(t, caster, spell4),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) in @scene_spells
 
   @doc """
   Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed
@@ -1220,8 +1384,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp proc_trigger(trigger, _spell4), do: trigger
 
-  defp proc_filter(0, 0), do: nil
-  defp proc_filter(selector, id), do: {selector, id}
+  # Fury's tooltip (532091) and Indomitable's row (141806) agree on any damage taken.
+  # The other five empty group selectors belong to item effects with no such evidence.
+  @fury_proc 141_744
+  defp proc_filter(0, 0, _row), do: nil
+  defp proc_filter(2, 0, @fury_proc), do: nil
+  defp proc_filter(selector, id, _row), do: {selector, id}
 
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
   # FloatingSpellBar 7. An ActionBarSet row's slot word is not that enum: 0 is the floating bar and 1
@@ -1229,14 +1397,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # than a pet's, so a player without a pet saw nothing there.
   @vehicle_bar 0
   @floating_spell_bar 7
-  # The gifts of Dicey Deliveries (uniforms 76240 and 76588): their word is 1, and they float all the same, so that
-  # the action bar stays (#2937, docs/design/designed-values.md, "Dicey Deliveries' bar").
-  @delivery_bars [1_574, 1_575]
 
-  defp bar_slot(0, _set_id), do: @floating_spell_bar
-  defp bar_slot(1, set_id) when set_id in @delivery_bars, do: @floating_spell_bar
-  defp bar_slot(1, _set_id), do: @vehicle_bar
-  defp bar_slot(slot, _set_id), do: slot
+  defp bar_slot(0), do: @floating_spell_bar
+  defp bar_slot(1), do: @vehicle_bar
+  defp bar_slot(slot), do: slot
 
   # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its
   # aura shows the ActionBarShortcutSet that holds the ability, as an ActionBarSet row's does.
@@ -1253,7 +1417,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
-      set_id -> %{action_bar: %{shortcut_set: bar_slot(0, set_id), set_id: set_id}}
+      set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
     end
   end
 

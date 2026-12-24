@@ -656,6 +656,40 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.count(ds, &(&1.members == [b.guid])) == 3
   end
 
+  test "group quest bags count once per owner even with full bags, and clear the prompt separately", ctx do
+    alias BezgelorWorld.Quest.MemoryStore
+
+    p = player("Collector", level: 10)
+    q = player("Partner", level: 10)
+    for _ <- 1..16, do: give(q, 1, 1, 1)
+
+    for cid <- [p.character.id, q.character.id] do
+      MemoryStore.save_quest(cid, %{id: 7205, state: 1, flags: 0, objectives: [0, 0], reset: nil})
+      on_exit(fn -> MemoryStore.reset(cid) end)
+    end
+
+    a = join(ctx.zone, p, :a)
+    b = join(ctx.zone, q, :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 0, loot_threshold: 3, harvest_rule: 0})
+    kill(ctx.world_id, spawn_creature(ctx.world_id, 34_804), a)
+
+    [theirs] = Enum.filter(drops(ctx.pid), &(&1.drop.kind == :virtual and &1.members == [b.guid]))
+    Instance.loot(ctx.zone, a.guid, {:loot_item, theirs.id})
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    packet(:a, :server_loot_remove)
+    assert [remaining] = drops(ctx.pid)
+    assert remaining.id == theirs.id
+    assert MemoryStore.dump(b.cid).quests[7205].objectives == [0, 0]
+
+    Instance.loot(ctx.zone, b.guid, {:loot_item, theirs.id})
+    Instance.loot(ctx.zone, b.guid, {:loot_item, theirs.id})
+    packet(:b, :server_loot_remove)
+    packet(:b, :server_quest_objective_update)
+    assert drops(ctx.pid) == []
+    assert MemoryStore.dump(b.cid).quests[7205].objectives == [theirs.drop.count, 0]
+    assert length(bag(b.cid)) == 16
+  end
+
   test "full bags: the item comes by mail", ctx do
     p = player("Packrat", level: 10)
     for _ <- 1..16, do: give(p, 1, 1, 1)

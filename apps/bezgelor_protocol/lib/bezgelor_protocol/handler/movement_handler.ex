@@ -134,7 +134,7 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
                PositionSave.due?(session, now)) ->
         state
 
-      PositionSave.unsafe?(session, now) ->
+      PositionSave.unsafe?(session, now) or PositionSave.falling?(session, entity.position, now) ->
         state
 
       airborne?(session) ->

@@ -1,0 +1,400 @@
+{
+ "_comment": [
+  "What a kill leaves for these VirtualCollect (32) steps, as loot the player picks up (BezgelorWorld.Quest.KillDrops).",
+  "A step that is not here has the general draw of `BezgelorWorld.Quest.KillDrops`, as has a unit no row names.",
+  "No client table gives these amounts: they are chosen after the quest tracker of retail recordings, percentage times count; `basis` has the readings, or names the step a row copies.",
+  "amount: least and most per kill, every whole number between them as likely; creatures: the same for one Creature2.",
+  "docs/design/designed-values.md, Quests."
+ ],
+ "objectives": {
+  "7911": {
+   "quest": 5348,
+   "name": "Neurotoxin Samples",
+   "creatures": {
+    "23301": [
+     2,
+     2
+    ],
+    "23302": [
+     1,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 10: two Toxic Frizlets 2, then one Toxic Fraz alone 2; two Frizlets and a Fraz 4; two Frizlets 2.",
+   "source": [
+    "https://www.youtube.com/watch?v=JaUbqyEfnLE&t=752"
+   ]
+  },
+  "9764": {
+   "quest": 6359,
+   "name": "Grizzled Giants",
+   "creatures": {
+    "61887": [
+     1,
+     2
+    ],
+    "27464": [
+     2,
+     2
+    ]
+   },
+   "provenance": "guess",
+   "basis": "One at a time: Grizzlepaw Forager 1 and 1 of 8, and 2 or more at the last; Grizzlepaw Feralstalker 2 and 2.",
+   "source": [
+    "https://www.youtube.com/watch?v=KmENzJVhUa0&t=20"
+   ]
+  },
+  "9765": {
+   "quest": 6360,
+   "name": "Feathers of Fury",
+   "creatures": {
+    "61910": [
+     2,
+     2
+    ],
+    "27493": [
+     1,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "One at a time: Wildstrike Talonripper 2 and 2 of 10, Wildstrike Raptor 1.",
+   "source": [
+    "https://www.youtube.com/watch?v=KmENzJVhUa0&t=946"
+   ]
+  },
+  "12585": {
+   "quest": 6888,
+   "name": "Kill Them All... for Science",
+   "creatures": {
+    "32494": [
+     1,
+     1
+    ],
+    "34387": [
+     1,
+     1
+    ],
+    "32493": [
+     1,
+     1
+    ],
+    "34386": [
+     1,
+     1
+    ],
+    "32492": [
+     1,
+     1
+    ],
+    "34385": [
+     1,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "44 pieces from 39 spiders in two recordings; a Webwood Pincher and a Webwood Spitter alone gave 1 each, and each of eight packs of three gave 3.",
+   "source": [
+    "https://www.youtube.com/watch?v=jcd16h1UZfw&t=966",
+    "https://www.youtube.com/watch?v=dLfSKeKixrU&t=562"
+   ]
+  },
+  "12739": {
+   "quest": 6914,
+   "name": "Security Protocol",
+   "creatures": {
+    "32858": [
+     2,
+     2
+    ],
+    "32688": [
+     0,
+     1
+    ],
+    "32698": [
+     0,
+     1
+    ],
+    "32665": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Bio-Mech Guardian 2 and 2 of 7, alone; the small ones 3, 1 and 2 from packs of three, three and about five, so some of them left nothing.",
+   "source": [
+    "https://www.youtube.com/watch?v=sS__6KsjlCk&t=288",
+    "https://www.youtube.com/watch?v=v5de9O2AHUQ&t=38"
+   ]
+  },
+  "12932": {
+   "quest": 6598,
+   "name": "A Bad Snog",
+   "creatures": {
+    "33772": [
+     2,
+     3
+    ],
+    "61511": [
+     3,
+     3
+    ],
+    "46054": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Mistymurk Snoglug 3, 2 and 2 of 12 and Mistymurk Slimer 3, one at a time; three Murkshore Snoglugs 1 together, so at least two of them left nothing.",
+   "source": [
+    "https://www.youtube.com/watch?v=dLfSKeKixrU&t=1205"
+   ]
+  },
+  "13173": {
+   "quest": 7186,
+   "name": "Shaleback Hooves",
+   "creatures": {
+    "34764": [
+     2,
+     3
+    ],
+    "61773": [
+     4,
+     4
+    ],
+    "61789": [
+     4,
+     4
+    ]
+   },
+   "provenance": "guess",
+   "basis": "One at a time: Red Shaleback 2 and 3, Red Shaleback Bull 4 and 4, Elder Red Shaleback 4. The tracker's percentages fit a count of 40, where the client's table has 32, so the amounts may have changed with the count.",
+   "source": [
+    "https://www.youtube.com/watch?v=uXxhM7Rkci8&t=2520"
+   ]
+  },
+  "13181": {
+   "quest": 7190,
+   "name": "Can't Make an Omelet Without Eggs",
+   "creatures": {
+    "34772": [
+     1,
+     2
+    ],
+    "61805": [
+     3,
+     3
+    ]
+   },
+   "provenance": "guess",
+   "basis": "One at a time: Sunbeak Strider 1 and 2 of 12, Sunbeak Fleshrender 3 and 3.",
+   "source": [
+    "https://www.youtube.com/watch?v=1LKPMcLOkoE&t=415"
+   ]
+  },
+  "13228": {
+   "quest": 7163,
+   "name": "Foot for a Foot",
+   "creatures": {
+    "34738": [
+     1,
+     2
+    ],
+    "34878": [
+     1,
+     1
+    ],
+    "34879": [
+     1,
+     1
+    ],
+    "34880": [
+     2,
+     2
+    ],
+    "34881": [
+     1,
+     2
+    ],
+    "34882": [
+     2,
+     2
+    ],
+    "61813": [
+     2,
+     2
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Alone: a Foulflesh Boneclaw 1 of 30, a Boneblade 2, a Barbarian 2. In packs: two Brutes 4, three 6; three Grapplers 5; a Windshaman and a Grappler 2; a Sandshaman and a Grappler 3.",
+   "source": [
+    "https://www.youtube.com/watch?v=GaL-XsH934c&t=3591"
+   ]
+  },
+  "13245": {
+   "quest": 7205,
+   "name": "Deep-Fry Everything",
+   "amount": [
+    4,
+    8
+   ],
+   "creatures": {
+    "34804": [
+     5,
+     6
+    ],
+    "34963": [
+     4,
+     5
+    ],
+    "61772": [
+     6,
+     6
+    ],
+    "61799": [
+     7,
+     8
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Alone: Sandwisp Stalkers 4 and 5 of 60, Creepers 6 and 6, Spinners 7, 8 and 8. Crawlers in packs: 5, 5 and 5.5 each. Others (the Venom Spitter was read in packs only): 4 to 8, the range of the rest, ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=8taEZG7Pl20&t=460",
+    "https://www.youtube.com/watch?v=VFYgmq99D4Y&t=436",
+    "https://www.youtube.com/watch?v=PsMPumgQ570&t=278",
+    "https://www.youtube.com/watch?v=GaL-XsH934c&t=609",
+    "https://www.youtube.com/watch?v=ZfO6-7dilJs&t=427"
+   ]
+  },
+  "13246": {
+   "quest": 7205,
+   "name": "Deep-Fry Everything",
+   "creatures": {
+    "34808": [
+     2,
+     2
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Two Shinysand Burrowers 4 of 5, picked up a second after the kill step of another quest had counted both.",
+   "source": [
+    "https://www.youtube.com/watch?v=ZfO6-7dilJs&t=127"
+   ]
+  },
+  "13704": {
+   "quest": 7430,
+   "name": "Small Parts Hazard",
+   "amount": [
+    4,
+    6
+   ],
+   "provenance": "guess",
+   "basis": "Two Sandthorne Malverines, one at a time: 6 and 4 of 54. The range is those two readings.",
+   "source": [
+    "https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1114"
+   ]
+  },
+  "13744": {
+   "quest": 7383,
+   "name": "Augmetic Evidence",
+   "amount": [
+    1,
+    4
+   ],
+   "provenance": "guess",
+   "basis": "As 15225, the other faction's row of the same units; this count is 36.",
+   "source": [
+    "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
+   ]
+  },
+  "14277": {
+   "quest": 7870,
+   "name": "Elemental Core Collection",
+   "creatures": {
+    "61790": [
+     2,
+     2
+    ],
+    "61791": [
+     2,
+     2
+    ],
+    "38170": [
+     1,
+     1
+    ],
+    "38173": [
+     0,
+     1
+    ],
+    "43610": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "As 14487, the other faction's row of the same units.",
+   "source": [
+    "https://www.youtube.com/watch?v=mm8JomJ9FDI&t=1352"
+   ]
+  },
+  "14487": {
+   "quest": 7871,
+   "name": "Gathering the Cores",
+   "creatures": {
+    "61790": [
+     2,
+     2
+    ],
+    "61791": [
+     2,
+     2
+    ],
+    "38170": [
+     1,
+     1
+    ],
+    "38173": [
+     0,
+     1
+    ],
+    "43610": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Elemental Flamescorcher 2, Charred Monstrosity 2 and 2, Elemental Flamewrath 1, each alone; a Charred Abomination with one or two Charred Fiends 1, 1, 2 and 1 together, so some of them left nothing. The split between those two is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=mm8JomJ9FDI&t=1352"
+   ]
+  },
+  "15225": {
+   "quest": 8550,
+   "name": "Augmetic Evidence",
+   "amount": [
+    1,
+    4
+   ],
+   "provenance": "guess",
+   "basis": "20 components of 45 from eight kills: 2 from each of three alone, 12 from three together. The range round that mean is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
+   ]
+  },
+  "17750": {
+   "quest": 9281,
+   "name": "Waste Not, Want Not",
+   "amount": [
+    1,
+    2
+   ],
+   "provenance": "guess",
+   "basis": "31 pieces of Sealed Slush from about eighteen kills, most of them 1 or 2, in bags of one each.",
+   "source": [
+    "https://www.youtube.com/watch?v=-Cv8fGWV-q4&t=2898"
+   ]
+  }
+ }
+}

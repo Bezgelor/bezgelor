@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     FinishedQuestSteps,
     Foes,
     Info,
+    KillDrops,
     LiveEventGivers,
     ObjectiveRules,
     PrimalLifeEnergy,
@@ -497,9 +498,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The player killed (got credit for) creature `creature_id` (NexusForever
   `UnitEntity.RewardKiller`: KillCreature, KillCreature2, KillTargetGroup(s)),
-  plus the kill rules of `BezgelorWorld.Quest.ObjectiveRules` (VirtualCollect,
-  ActivateEntity by TargetGroup, ...) and the creature's quest item drops
-  (`quest_drops/2`).
+  plus the kill rules of `BezgelorWorld.Quest.ObjectiveRules` (ActivateEntity by
+  TargetGroup, a hidden VirtualCollect, ...) and the creature's quest item drops
+  (`quest_drops/2`). A VirtualCollect whose item the kill leaves as loot moves at the
+  pickup (`kill_drops/3`, `virtual_looted/4`).
   """
   # `unit_key` (the zone's key of the unit killed, or nil): an objective its activation already
   # advanced for the player does not count its death too (`QuestLog.objective_update_unless_used/4`).
@@ -989,8 +991,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp kill_event(info, creature_id, unit_key) do
     groups = MapSet.new(Relations.target_groups(creature_id))
 
+    # (A step whose item the kill leaves as loot moves at the pickup: `kill_drops/3`, `virtual_looted/4`.)
     match? = fn quest_id, o ->
-      ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
+      not KillDrops.drops?(o) and ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and
+        imbuement_worn?(info, quest_id)
     end
 
     # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
@@ -2941,6 +2945,45 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         QuestLog.objective_active?(log, quest.id, index),
         uniq: true,
         do: o.data
+  end
+
+  @doc """
+  What the kill of the unit (`creature_id`, `unit_key`) leaves for the player to pick up, `{virtual item, pieces}` a
+  bag: for each active step of their accepted quests that the kill serves and whose item is loot
+  (`BezgelorWorld.Quest.KillDrops`). An item two steps want is left once, the pickup counts for both. As for a step the
+  kill counts for, a unit whose use already did the step leaves nothing. Bags still on the ground are not looked at:
+  recordings show more of them than the step needs.
+  """
+  @spec kill_drops(map(), non_neg_integer(), term()) :: [{non_neg_integer(), pos_integer()}]
+  def kill_drops(info, creature_id, unit_key) do
+    log = log(info)
+    groups = MapSet.new(Relations.target_groups(creature_id))
+
+    wanted =
+      for {quest, info_q} <- accepted_quests(log),
+          {o, index} <- Enum.with_index(info_q.objectives),
+          KillDrops.drops?(o),
+          QuestLog.objective_active?(log, quest.id, index),
+          not (unit_key != nil and QuestLog.unit_used?(quest, o.id, unit_key)),
+          ObjectiveRules.matches?(o, {:kill, creature_id}, groups),
+          imbuement_worn?(info, quest.id),
+          do: o
+
+    for o <- Enum.uniq_by(wanted, & &1.data), pieces <- KillDrops.bags(o, creature_id), do: {o.data, pieces}
+  end
+
+  @doc """
+  The player picked up `count` of virtual item `virtual_id`: the VirtualCollect (32) steps that collect it progress. What
+  a kill left (`source` `:kill`) counts only for the steps that are done this way: a hidden step of the same item (the
+  tallies of "Scrolls of Flamedancer Lore", 7380) has counted the kill already.
+  """
+  @spec virtual_looted(map(), non_neg_integer(), pos_integer(), atom()) :: {map(), outbound()}
+  def virtual_looted(info, virtual_id, count, source) do
+    match? = fn _quest_id, o ->
+      o.type == 32 and o.data == virtual_id and (source != :kill or KillDrops.drops?(o))
+    end
+
+    run(info, :objective, 32, QuestLog.objective_update_matching(log(info), match?, count))
   end
 
   @doc """

@@ -418,8 +418,10 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
                ]
              } = SpellPacketDecode.effect_result_announce(packet)
 
+      assert {:absorb_hit, 2, absorb, hit.source} in actions
       assert {:consume_absorb, 2, absorb} in actions
-      assert {:damage, 2, dealt, hit.source} in actions
+      damage_source = Map.merge(hit.source, %{damage_type: 1, periodic: false})
+      assert {:damage, 2, dealt, damage_source} in actions
 
       assert for({:consume_shield, 2, amount} <- actions, do: amount) ==
                if(shield_used > 0, do: [shield_used], else: [])
@@ -481,6 +483,21 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       # 6% strikethrough leaves 4%: the same roll hits.
       striker = %{@player | properties: %{104 => 0.06}}
       assert {:hit, _} = DamageCalculator.calculate(striker, dodgy, @kick_damage, random: only_rolls(900))
+    end
+
+    test "a hit that cannot be deflected lands whatever the roll" do
+      dodgy = %{@mob | properties: %{101 => 1.0}}
+      assert :deflect == DamageCalculator.calculate(@player, dodgy, @kick_damage, random: only_rolls(1))
+      assert {:hit, _} = DamageCalculator.calculate(@player, dodgy, @kick_damage, random: only_rolls(1), no_deflect: true)
+    end
+
+    test "a Blundering attacker is deflected that much more often, whatever its strikethrough" do
+      # (Dirty Tricks' Blunder, 15%) Roll 1,400 of 10,000: under it, deflected; roll 1,600 is not.
+      blundering = Map.put(@player, :deflected_chance, 0.15)
+      roll = &DamageCalculator.calculate(blundering, @mob, @kick_damage, random: only_rolls(&1))
+
+      assert roll.(1_400) == :deflect
+      assert {:hit, _} = roll.(1_600)
     end
 
     test "strikethrough beyond the victim's deflect pierces armor" do

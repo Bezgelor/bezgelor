@@ -151,10 +151,45 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
     |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
+    # (a way to walk: `Zone.Creatures`' patrol)
+    |> then(fn d ->
+      case s[:patrol] do
+        [_, _ | _] = way -> Map.merge(d, %{patrol_waypoints: for([x, y, z] <- way, do: %{position: {x / 1, y / 1, z / 1}, pause_ms: 0}), patrol_mode: s.patrol_mode})
+        _ -> d
+      end
+    end)
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
     # (a staged fight the instance places: `Zone.Sparring`)
     |> then(&if(s[:spar] == true, do: Map.put(&1, :spar, true), else: &1))
+    # A Platform unit (Zone.Platforms): a plain object at its height; a parked one stays where it is, and a
+    # fall from it is forgiven for `fall_grace_ms` (Zone.FallDamage); `leave_spell` is cast on a player who
+    # steps off it, `leave_spell_delay_ms` later (the drop ship's rocket pack).
+    |> then(fn d ->
+      case s[:platform] do
+        %{} = p ->
+          d
+          |> Map.merge(%{plain: true, keep_height: true, platform_parked: p["parked"] == true})
+          |> then(&if(is_integer(p["fall_grace_ms"]), do: Map.put(&1, :fall_grace_ms, p["fall_grace_ms"]), else: &1))
+          |> then(&if(is_integer(p["leave_spell"]), do: Map.put(&1, :leave_spell, p["leave_spell"]), else: &1))
+          |> then(&if(is_integer(p["leave_spell_delay_ms"]), do: Map.put(&1, :leave_spell_delay_ms, p["leave_spell_delay_ms"]), else: &1))
+          # (a parked one that a script sends off later along its spline: Zone.Platforms.launch/3)
+          |> then(fn d ->
+            if is_integer(p["spline"]),
+              do:
+                Map.put(d, :platform_spline, %{
+                  spline_id: p["spline"],
+                  mode: p["mode"] || 0,
+                  speed: (p["speed"] || -1) / 1,
+                  launched: true
+                }),
+              else: d
+          end)
+
+        _ ->
+          d
+      end
+    end)
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

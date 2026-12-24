@@ -116,9 +116,9 @@
                 class="card-gaming p-5 block h-full aria-[current=true]:ring-2 aria-[current=true]:ring-[var(--gaming-cyan)]"
               >
                 <span class="text-lg font-bold text-white">Mac</span>
-                <SiteComponents.platform_badge status={:untested} />
+                <SiteComponents.platform_badge status={:in_testing} />
                 <span class="block text-white/70 text-sm mt-2">
-                  Wine with DXVK, or CrossOver. Not yet tested.
+                  Wine with DXVK, installed by a script. Tested on Apple silicon.
                 </span>
               </a>
             </li>
@@ -441,16 +441,16 @@ WILDSTAR_CLIENT_DIR="$HOME/bezgelor/client" tools/linux/wildstar-proton.sh bezge
 <!-- Mac -->
         <div id="platform-mac" data-platform-guide="mac" class="mb-12 scroll-mt-24">
           <h3 class="text-2xl font-bold text-white mb-2">
-            Mac <SiteComponents.platform_badge status={:untested} />
+            Mac <SiteComponents.platform_badge status={:in_testing} />
           </h3>
           <p class="text-white/70 mb-2">
-            macOS runs the Windows client via Wine, a compatibility layer, with DXVK translating its graphics, and
-            the Bezgelor launch script starts it and connects it to Bezgelor. CrossOver, a commercial product built
-            on Wine, is an alternative the project also helps with. This configuration has not yet been tested. If
-            you have a Mac, we would welcome your help testing it.
+            macOS runs the Windows client via Wine, a compatibility layer, with DXVK translating its graphics. The
+            Bezgelor installer script downloads both and makes an application that starts the game and connects it
+            to Bezgelor. The Mac is in testing: it has been tested on an Apple M2 Pro with macOS 27.2, and reports
+            from other Macs are welcome.
           </p>
           <p class="text-white/70 mb-6">
-            For the full steps, the CrossOver route and troubleshooting, see the <a
+            For the options, the CrossOver route and troubleshooting, see the <a
               href={~p"/community/docs/macos"}
               class="text-[var(--gaming-cyan)] underline"
             >Mac guide</a>.
@@ -474,27 +474,31 @@ WILDSTAR_CLIENT_DIR="$HOME/bezgelor/client" tools/linux/wildstar-proton.sh bezge
               </p>
             </li>
             <li class="card-gaming p-6">
-              <h4 class="text-xl font-bold text-white mb-2">3. Install Wine and DXVK</h4>
+              <h4 class="text-xl font-bold text-white mb-2">3. Run the installer</h4>
+              <p class="text-white/70 mb-3">
+                In a terminal, install Rosetta 2 (on Apple silicon) and the command line tools, get the Bezgelor
+                project and run its installer:
+              </p>
+              <pre class="overflow-x-auto rounded bg-black/40 p-3 text-sm text-[var(--gaming-cyan)] mb-3"><code>softwareupdate --install-rosetta --agree-to-license
+xcode-select --install
+git clone https://github.com/jrimmer/bezgelor.git ~/bezgelor
+~/bezgelor/tools/macos/bezgelor-macos.sh install --client-dir ~/WildStarClient</code></pre>
               <p class="text-white/70">
-                Follow steps 1 to 7 of the Mac guide. They install Rosetta 2 (on Apple silicon), Homebrew, Wine
-                and DXVK, get the Bezgelor project and create a Wine prefix.
+                Wait for <code class="text-[var(--gaming-cyan)]">xcode-select</code>
+                to finish before the next
+                command. The installer downloads Wine and DXVK and checks each download.
               </p>
             </li>
             <li class="card-gaming p-6">
               <h4 class="text-xl font-bold text-white mb-2">4. Start the game</h4>
-              <p class="text-white/70 mb-3">
-                In a terminal, in your copy of the Bezgelor project, with the path of your Wine in place of the
-                example:
-              </p>
-              <pre class="overflow-x-auto rounded bg-black/40 p-3 text-sm text-[var(--gaming-cyan)] mb-3"><code>WILDSTAR_WINE="/path/to/wine" WILDSTAR_PREFIX="$HOME/wildstar-wine" WILDSTAR_CLIENT_DIR="$HOME/WildStarClient" tools/macos/wildstar-wine.sh bezgelor.com</code></pre>
               <p class="text-white/70">
-                Read the user agreement, accept it, and log in with your Bezgelor account.
+                Open <strong>WildStar (Bezgelor)</strong>
+                in the Applications folder of your home folder. The game
+                window opens after about half a minute. If the client shows a user agreement, read it and accept it,
+                then log in with your Bezgelor account.
               </p>
             </li>
           </ol>
-          <p class="text-white/50 text-sm mt-4">
-            An installer script for this platform is planned.
-          </p>
         </div>
         
 <!-- Tell us how it went -->

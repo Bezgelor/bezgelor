@@ -11,6 +11,7 @@ defmodule BezgelorProtocol.StarterCharactersTest do
   alias BezgelorCore.Zone
   alias BezgelorData.Store
   alias BezgelorDb.{Accounts, Characters, Inventory, Repo}
+  alias BezgelorProtocol.Customization
   alias BezgelorProtocol.Handler.{CharacterCreateHandler, CharacterListHandler}
   alias BezgelorProtocol.Handoff.Entry
   alias BezgelorProtocol.StarterCharacters
@@ -119,7 +120,7 @@ defmodule BezgelorProtocol.StarterCharactersTest do
     assert :ok = StarterCharacters.on_arrival(ctx.account.id)
 
     for c <- characters(ctx.account, ctx.realm) do
-      allowed = Store.customization_values(c.race, c.sex)
+      allowed = Customization.pickable(c.race, c.sex, c.faction_id)
       pairs = Enum.zip(c.appearance.labels, c.appearance.values)
 
       assert Enum.all?(c.appearance.labels, &Map.has_key?(allowed, &1))
@@ -132,8 +133,8 @@ defmodule BezgelorProtocol.StarterCharactersTest do
       slots = &(&1 |> Enum.map(fn v -> v.slot end) |> MapSet.new())
 
       assert MapSet.subset?(
-               slots.(Store.get_item_visuals(c.race, c.sex, first)),
-               slots.(Store.get_item_visuals(c.race, c.sex, pairs))
+               slots.(visuals_of(c.race, c.sex, c.faction_id, first)),
+               slots.(visuals_of(c.race, c.sex, c.faction_id, pairs))
              )
 
       assert c.appearance.visuals != []
@@ -141,16 +142,17 @@ defmodule BezgelorProtocol.StarterCharactersTest do
   end
 
   # The list message carries at most 15 pairs, and a stored look holds the bone sliders of its race and
-  # sex at their middle, as one made on the creation screen with nothing moved does.
+  # sex at their middle, as one made on the creation screen with nothing moved does. The client's index
+  # gives every body 6 to 8 labels (its race's own rows, of its faction), so none needs trimming; the
+  # trimming (`fit`) stays as a safeguard.
   test "every row a starter can use gets at most 15 pairs, its bones and every body slot" do
     rows = veteran_rows() |> Enum.filter(&(&1.entitlementIdRequired == 0))
     assert rows != []
-    over = Enum.count(rows, &(map_size(Store.customization_values(&1.raceId, &1.sex)) > 15))
-    assert over > 0, "no race and sex has more than 15 labels, so this test proves nothing"
+    assert Enum.all?(rows, &(map_size(Customization.pickable(&1.raceId, &1.sex, &1.factionId)) <= 15))
 
     for row <- rows, _draw <- 1..10 do
-      {labels, values, bones} = StarterCharacters.appearance(row.raceId, row.sex)
-      allowed = Store.customization_values(row.raceId, row.sex)
+      {labels, values, bones} = StarterCharacters.appearance(row.raceId, row.sex, row.factionId)
+      allowed = Customization.pickable(row.raceId, row.sex, row.factionId)
       who = inspect({row.id, row.raceId, row.sex})
 
       assert length(labels) == min(map_size(allowed), 15), who
@@ -162,8 +164,8 @@ defmodule BezgelorProtocol.StarterCharactersTest do
       slots = &(&1 |> Enum.map(fn v -> v.slot end) |> MapSet.new())
 
       assert MapSet.subset?(
-               slots.(Store.get_item_visuals(row.raceId, row.sex, first)),
-               slots.(Store.get_item_visuals(row.raceId, row.sex, Enum.zip(labels, values)))
+               slots.(visuals_of(row.raceId, row.sex, row.factionId, first)),
+               slots.(visuals_of(row.raceId, row.sex, row.factionId, Enum.zip(labels, values)))
              ),
              who
     end
@@ -338,5 +340,10 @@ defmodule BezgelorProtocol.StarterCharactersTest do
     assert account.id == id
     assert Accounts.get_by_email(email)
     assert length(Characters.list_characters(id, ctx.realm.id)) == 12
+  end
+
+  defp visuals_of(race, sex, faction, pairs) do
+    {labels, values} = Enum.unzip(pairs)
+    Customization.visuals(race, sex, faction, labels, values)
   end
 end

@@ -44,6 +44,18 @@ defmodule BezgelorWorld.Why.Prereq do
 
   @equal 1
   @not_equal 2
+
+  @world_type_names %{
+    0 => "the open world",
+    2 => "a housing area",
+    3 => "a battleground",
+    5 => "a housing area",
+    6 => "an adventure",
+    7 => "a warplot",
+    8 => "a warplot",
+    9 => "a raid",
+    11 => "a dungeon"
+  }
   @greater 3
   @greater_or_equal 4
   @less 5
@@ -169,6 +181,13 @@ defmodule BezgelorWorld.Why.Prereq do
   defp describe({109, cmp, world_id, _v}, _unit, _depth) do
     name = world_name(world_id)
     [known(if(cmp == @not_equal, do: "not in #{name}", else: "only in #{name}"))]
+  end
+
+  # WorldType (240): the World.type of the player's world (11 dungeon, 9 raid, 6 adventure, 3 battleground,
+  # 7 and 8 warplots, 2 and 5 housing, 0 the open world).
+  defp describe({240, cmp, world_type, _v}, _unit, _depth) do
+    kind = Map.get(@world_type_names, world_type, "this kind of place")
+    [known(if(cmp == @not_equal, do: "not in #{kind}", else: "only in #{kind}"))]
   end
 
   # InSubZone (26): the player is in WorldZone `value` or inside it (the client's failure text is "Incorrect zone").

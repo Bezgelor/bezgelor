@@ -166,6 +166,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:profile, with_abilities(profile(creature_state), creature_state))
   end
 
+  @doc "A script's `{:show_fight, who, fighting?}`: its viewers see it enter a fight, or leave one; its AI is not told."
+  @spec show_fight(map(), boolean()) :: map()
+  def show_fight(c, fighting?) do
+    send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: fighting?})
+    combat_stance(c, fighting?)
+    # The stance replaces a held work pose for later viewers too.
+    Map.delete(c, :held_stand)
+  end
+
   @doc """
   Does this creature fight on its own? Objects spawned as creatures (props,
   effects, a "creature" that is an avalanche) have no attack and never enter
@@ -934,7 +943,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # A player whose client is no longer shown the creature drops off (BezgelorWorld.Sight): out of
     # view range, or kept from them; so does one in a plane it does not see. A stealthed player does
     # not: the creature goes on fighting them and swings at them, and the hit breaks their stealth
-    # by the existing trigger 16 rule (Stealth On casts "Cancel Stealth for Assassin" 72838).
+    # unless its row holds through damage (Spell.AuraEffects, Stealth).
     # Tactical Retreat, "Clear Aggro" and "Gadget - Vanish" drop threat or combat of their own.
     live = live_players(c, players, position)
 
@@ -1230,6 +1239,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   owner's hostile target) it runs into its auto-attack's reach, faces the
   target and attacks on the attack's own pace, as a creature does, its first
   swing after its share of a swing (`Zone.Pets.swing_phase/2`, `:swing_phase`);
+  a pet with a rotation (`Zone.Pets.pet_rotation/1`, `:pet_rotation`) casts its
+  spells at their own times instead, and leaps at a target out of reach;
   without one it follows the owner (`owner_position`). With `catch_up`
   (`{owner_position, distance}`, report 1344) a pet without a target that is
   more than `distance` m from its owner is placed at `owner_position` at once
@@ -1253,12 +1264,26 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
         cond do
           distance(position, target.position) > reach ->
-            if under?(cc, @cc_root),
-              do: {c, []},
-              else: {chase(Map.delete(c, :faced), position, target, velocity, reach - @reach_margin, profile, now), []}
+            cond do
+              under?(cc, @cc_root) ->
+                {c, []}
+
+              pounce_ready?(c, distance(position, target.position), now) and
+                  not under?(cc, @cc_no_attack) ->
+                pounce(c, target.guid, now)
+
+              true ->
+                {chase(Map.delete(c, :faced), position, target, velocity, reach - @reach_margin, profile, now), []}
+            end
 
           under?(cc, @cc_no_attack) or profile.spell4_id == nil ->
             {stop(c, position, target.guid), []}
+
+          Map.has_key?(c, :pet_rotation) ->
+            c
+            |> face_target(position, target.guid)
+            |> first_swing(%{profile | interval: c.pet_rotation.slash_ms}, now)
+            |> rotate(target.guid, now)
 
           true ->
             c
@@ -1348,6 +1373,77 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       _ -> c
     end
   end
+
+  # A pet with a rotation (`Zone.Pets.pet_rotation/1`) leaps at a target out of its reach, once in the
+  # leap's cooldown; otherwise it runs there.
+  defp pounce_ready?(%{pet_rotation: rotation} = c, distance, now),
+    do: distance <= rotation.pounce_range and now >= (Map.get(c, :next_pounce_at) || now)
+
+  defp pounce_ready?(_c, _distance, _now), do: false
+
+  # The spell's own ForcedMove row moves it (Spell.SupportEffects).
+  defp pounce(%{pet_rotation: rotation} = c, target_guid, now) do
+    c =
+      c
+      |> Map.delete(:faced)
+      |> Map.put(:next_pounce_at, now + rotation.pounce_ms)
+      |> touch(target_guid, now)
+
+    {c, [rotation_cast(c, rotation.pounce, target_guid)]}
+  end
+
+  # One tick of a rotation in reach: the strike when it is due, else the slash. One cast a tick: a slash
+  # due with a strike goes off on the next one, and keeps its beat (`next_due/3`).
+  defp rotate(%{pet_rotation: rotation} = c, target_guid, now) do
+    cond do
+      now >= (Map.get(c, :next_strike_at) || now) ->
+        # (a slash that has never been due is due from now)
+        c =
+          c
+          |> Map.update(:next_attack_at, now, &(&1 || now))
+          |> Map.put(
+            :next_strike_at,
+            next_due(Map.get(c, :next_strike_at), rotation.strike_ms, now)
+          )
+
+        {touch(c, target_guid, now), [rotation_cast(c, rotation.strike, target_guid)]}
+
+      attack_ready?(c, now) ->
+        c =
+          Map.put(
+            c,
+            :next_attack_at,
+            next_due(Map.get(c, :next_attack_at), rotation.slash_ms, now)
+          )
+
+        {touch(c, target_guid, now), [rotation_cast(c, rotation.slash, target_guid)]}
+
+      true ->
+        {c, []}
+    end
+  end
+
+  # An attack a moment late (a tick, or the strike before it) keeps its beat: its next one is counted from when
+  # it was due. One long overdue (the pet was running) starts a new beat.
+  @beat_slack_ms 500
+
+  defp next_due(due, interval, now) when is_integer(due) and now - due <= @beat_slack_ms,
+    do: due + interval
+
+  defp next_due(_due, interval, now), do: now + interval
+
+  # `track`: its telegraphs follow its target and it holds no facing for them. `single_press`: each slash is
+  # the whole chain, not the second press of a multi-tap spell (Spell.Caster).
+  defp rotation_cast(c, spell4_id, target_guid),
+    do:
+      {guid(c),
+       %{
+         spell4_id: spell4_id,
+         target_id: target_guid,
+         user_initiated: false,
+         track: true,
+         single_press: true
+       }}
 
   defp retarget(c, target_guid, target) do
     if Map.get(c, :announced_target) == target_guid,
@@ -2404,7 +2500,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
       # community tester saw it hit from 60 m, and ranged players must still be hit).
       range: ore_wurm_range(c, range),
-      interval: max(interval, @min_attack_interval),
+      # A pet whose tooltip says its pace keeps it (Zone.Pets.attack_interval/1).
+      interval: Map.get(c, :pet_attack_interval) || max(interval, @min_attack_interval),
       run_speed: (model_info && Store.get_model_run_speed(model_info)) || @default_run_speed,
       # What Unit.from_creature/1 gives it, without building the whole unit.
       hit_radius: Unit.hit_radius(c.entity.creature_id)
@@ -2727,6 +2824,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # the SetRotation of a held cast, did exactly that: the Sim-Turrets drew their line straight away
   # from the player they were firing at.
   @entity_type_turret 13
+
+  # Aboard a platform a unit is moved and turned by it alone (`Zone.Platforms.board/5`): its places are relative to it, a
+  # command here would be the world's.
+  defp unturned(%{aboard: _}, _commands), do: []
 
   # A creature whose script fixed its facing (`fixed_facing`) is not turned either, by any path.
   defp unturned(c, commands) do

@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.VisibilityGates
 
   @quest 7166
   @step 13_251
@@ -47,6 +48,8 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
                max_time_between_waves: 32_000,
                max_event_time: 240_000,
                clear_pause_ms: 5_000,
+               # (the recording shows the player's buffs, and no Vigor among them)
+               vigor?: false,
                lines: [%{text_id: deployed}, %{text_id: rock}]
              } = QuestHoldouts.get(@step)
 
@@ -54,6 +57,14 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
                BezgelorData.get_text(deployed)
 
       assert {:ok, "So far, they haven't responded favorably." <> _} = BezgelorData.get_text(rock)
+    end
+
+    test "he is hidden from who has done it: 13631 is the quest achieved or completed" do
+      assert VisibilityGates.gate(@assistant) == {:not, 13_631}
+      {:ok, row} = Store.get_prerequisite(13_631)
+      assert {row.objectId0, row.value0, row.objectId1, row.value1} == {@quest, 2, @quest, 3}
+      {:ok, call} = Store.get(:communicator_messages, 3519)
+      assert {call.quest00, call.state00, call.worldZoneId} == {@quest, 2, 1890}
     end
 
     test "each wave comes from another of the client's five places round the rock" do
@@ -126,6 +137,10 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
         for {x, z} <- places,
             do: assert(:math.sqrt((x - at.position0) ** 2 + (z - at.position2) ** 2) < 5.1)
 
+        # (he stays in the player's view to the end)
+        [%{entity: %{guid: him}}] = creatures_of(zone, @assistant, @rock, 3.0)
+        refute_received {:connection_message, {:hide_creature, ^him}}
+
         before = wave_timers(zone)
         for c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000)
 
@@ -140,7 +155,34 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
 
       assert ending() == {@event, @success}
       assert eventually(fn -> objectives(id) == [1] end, @patience)
+
+      # (he goes from the player's view as the step is done; he calls from the camp later, which the client does itself)
+      assert [%{entity: %{guid: assistant}}] = creatures_of(zone, @assistant, @rock, 3.0)
+      assert_receive {:connection_message, {:hide_creature, ^assistant}}, @patience
       assert script_errors(zone) == []
+    end
+
+    test "the canimid go for him: he is hurt, and whole again once the wave is dead", %{
+      id: id,
+      zone: zone
+    } do
+      guid = on_rock(zone, id)
+      talk(zone, guid)
+      assert next_wave() == {@event, 0}
+
+      health = fn ->
+        for(
+          c <- creatures_of(zone, @assistant, @rock, 3.0),
+          do: c.entity.health / c.entity.max_health
+        )
+      end
+
+      assert eventually(fn -> hd(health.()) < 1 end, @patience)
+
+      for c <- living(zone, elem(hd(@waves), 0)),
+          do: damage(zone, c.entity.guid, guid, 10_000_000)
+
+      assert eventually(fn -> health.() == [1.0] end, @patience), inspect(health.())
     end
 
     test "being on the rock does not do the step, nor start it", %{id: id, zone: zone} do

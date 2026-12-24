@@ -2578,8 +2578,8 @@ defmodule BezgelorWorld.DayOne.Bot do
   # VirtualCollect whose group holds both objects to use and creatures to
   # fight (Knowledge.plan's {:mixed, use, fight}, the sweep's shape): the
   # usable ones are activated, the rest fought, until the objective is full.
-  # The server credits {:kill, _} or {:activate, _} for type 32 alike, so
-  # either order works.
+  # A use counts at once, a kill when the loot it left is taken (for a
+  # hidden step: at once too), so either order works.
   defp do_objective(s, quest, objective, index, {:mixed, use, fight}) do
     s = if use == [], do: s, else: use_for(s, quest, objective, index, use, :activate)
 
@@ -7030,8 +7030,12 @@ defmodule BezgelorWorld.DayOne.Bot do
     |> blocker(:path_mission_unsupported, detail: detail)
   end
 
-  defp item_count(s, item_id),
-    do: BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(s.character_id), item_id)
+  # A settler resource that is a crafting material goes to the supply satchel first
+  # (`PlayerPaths.give_items/2`), so a gathered item is counted wherever it sits.
+  defp item_count(s, item_id) do
+    BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(s.character_id), item_id) +
+      BezgelorWorld.SupplySatchel.count(BezgelorWorld.SupplySatchel.load(s.character_id), item_id)
+  end
 
   # -- Settler hub (Expansion 19) -----------------------------------------------------------
   #

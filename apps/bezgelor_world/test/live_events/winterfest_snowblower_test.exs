@@ -28,7 +28,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
   (`BezgelorWorld.SnowblowerSpots`): most of the machines hang over the street, and the suit's Jet
   Boost has not been seen in a client yet. With one place at each of the client's markers (four in Illium, two in
   Thayd) the quest stopped at 2 of 6 in Thayd, because a used Snowblower leaves the player's view and
-  counts again only after its respawn period (`QuestLog.used_units`, `Zone.Instance.life_ms/1`;
+  counts again only after its respawn period (`QuestLog.used_units`, `Zone.Creatures.life_ms/1`;
   30 s, docs/design/designed-values.md, "Snowblower Stoppage"). GitHub #3171.
   """
   use BezgelorWorld.ScriptCase, async: false

@@ -49,6 +49,11 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
       at the vehicle and gives its movement back (`leave/4`), as a taxi's landing does; the
       vehicle, a world unit, stays.
 
+  **Not boarded** (`@parked`): the Snowtron 9000 of Winterfest's Snowtron Smash (70852 in Illium, 70853 in Thayd). Its
+  row is a vehicle with a pilot's seat, and retail's players drove it; here nothing is built for its pilot, who would
+  take the controls while the server's unit, the one the snowballs hit, stays where it stands. It is created as a plain unit, so the client offers no
+  seat, and a ClientVehicleBoard on it is refused.
+
   Retail flew these (the Stinger to Tempest Refuge, a Hoverbike along Wayfarer's Passage, the
   city tours). A Taxi with a route (`BezgelorWorld.VehicleRoutes`: a client spline that starts at
   it and ends where its quest goes) is flown as a taxi flight instead of seating the rider here
@@ -82,6 +87,9 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
   # How long a Taxi's rider sits before the server sets them down (one with no route: it doesn't move).
   @ride_ms 5_000
 
+  # Vehicles nobody can board yet: the Snowtron 9000 (Illium, Thayd), whose piloting isn't built.
+  @parked [70_852, 70_853]
+
   @type vehicle :: %{
           entity_type: 3 | 9,
           unit_vehicle_id: pos_integer(),
@@ -95,9 +103,12 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
 
   @doc """
   The vehicle a spawn of Creature2 `creature_id` is, or nil: a Vehicle or Taxi
-  (CreationTypeEnum 3 or 9) whose UnitVehicle has at least one seat.
+  (CreationTypeEnum 3 or 9) whose UnitVehicle has at least one seat. One that is only parked
+  (`@parked`) is none.
   """
   @spec vehicle(non_neg_integer()) :: vehicle() | nil
+  def vehicle(creature_id) when creature_id in @parked, do: nil
+
   def vehicle(creature_id) do
     with {:ok, creature} <- Store.get_creature_full(creature_id),
          type when type in @vehicle_types <- Map.get(creature, :CreationTypeEnum),
