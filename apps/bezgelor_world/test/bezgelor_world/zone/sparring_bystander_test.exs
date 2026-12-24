@@ -81,6 +81,21 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
 
   defp health(zone, player), do: Instance.get_entity(zone, player) |> elem(1) |> Map.get(:health)
 
+  defp bar(zone, player) do
+    {:ok, entity} = Instance.get_entity(zone, player)
+    {entity.health, entity.max_health}
+  end
+
+  # A player's bar is the zone's own (zone/instance.ex:3210-3217): full health from the character's
+  # properties, which supersedes the health `enter/3` was given. That is the bar a fight must leave
+  # untouched, and what a hit must take health from.
+  defp full_bar(zone, player) do
+    {health, max_health} = bar = bar(zone, player)
+    assert health > 0, "#{inspect(player)} entered with #{health} health"
+    assert health == max_health, "#{inspect(player)} entered at #{health}/#{max_health}"
+    bar
+  end
+
   @tag sparring: false
   test "off, as it is by default, nobody is staged", %{zone: zone} do
     refute Enum.any?(Creatures.list(units(zone)), &Map.has_key?(&1, :spar_partner))
@@ -98,6 +113,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     conn = connection()
     see(conn, [yeti, survivor])
     watcher = enter_above(zone, conn, yeti, 30.0, 9_301)
+    watcher_bar = full_bar(zone, watcher)
 
     # (what the entry itself sends)
     _ = collect_packets_for(1_000)
@@ -111,7 +127,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     for {opcode, _data} <- packets,
         do: refute(opcode in @earnings, "a bystander was sent #{opcode}")
 
-    assert health(zone, watcher) == @health
+    assert bar(zone, watcher) == watcher_bar
 
     # None of the pairs dies out: all at full health, nobody in a fight.
     for {y, s} <- pairs, c <- [unit(zone, y.entity.guid), unit(zone, s.entity.guid)] do
@@ -169,9 +185,13 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     see(conn, [yeti, survivor])
 
     player = enter_above(zone, conn, yeti, 30.0, 9_304)
+    {player_health, _player_max} = full_bar(zone, player)
 
     assert eventually(fn -> Map.get(unit(zone, yeti_id), :spar_stance, false) end, 10_000),
            "the yeti never swung"
+
+    # The bar it starts from, before the yeti notices it.
+    assert bar(zone, player) == {player_health, player_health}
 
     {x, y, z} = yeti.entity.position
     Instance.player_moved(zone, player, {x + 2.0, y, z}, {0.0, 0.0, 0.0})
@@ -179,7 +199,9 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     assert eventually(fn -> unit(zone, yeti_id).ai.state == :combat end, 10_000),
            "the yeti ignores the player"
 
-    assert eventually(fn -> health(zone, player) < @health end, 20_000), "it never hit the player"
+    assert eventually(fn -> health(zone, player) < player_health end, 20_000),
+           "it never hit the player"
+
     assert health(zone, player) > 0
 
     # The fight is the player's: the survivor neither joins it nor is hurt.
