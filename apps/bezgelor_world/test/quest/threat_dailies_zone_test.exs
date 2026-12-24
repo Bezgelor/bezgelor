@@ -49,7 +49,9 @@ defmodule BezgelorWorld.Quest.ThreatDailiesZoneTest do
   alias BezgelorWorld.Quest.{DbStore, QuestLog, Relations}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
-  @moduletag timeout: 180_000
+  # The sandbox owner lives for the whole test, its zone included, and the connection is not taken back at
+  # DBConnection's default 120 s under a test that may run to the module's timeout.
+  @moduletag timeout: 180_000, ownership_timeout: 180_000
 
   @arcterra 3335
   # WorldZone "Arcterra", the area the unit stands in.
