@@ -360,8 +360,10 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       # Just Between Us (Western Grimvault): its Terminal 2112 stood nowhere either, and that is a fault to repair.
       for quest <- [7687, 9200, 10_472], do: assert(UncountedSteps.unplaced(info(quest)) == [])
 
+      arcterra = to_arcterra()
+
       for quest <- Store.list(:quests),
-          quest.id not in to_arcterra(),
+          quest.id not in arcterra,
           {:ok, info} <- [Info.get(quest.id)] do
         assert UncountedSteps.unplaced(info) == [], "quest #{quest.id}"
       end
@@ -392,6 +394,7 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
           | Enum.flat_map(info.objectives, & &1.locations)
         ],
         Enum.any?(places, &match?({:ok, %{worldId: 3335}}, Store.get_world_location(&1))),
+        into: MapSet.new(),
         do: quest.id
   end
 
