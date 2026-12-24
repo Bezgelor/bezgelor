@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.{Paths, Store}
-  alias BezgelorWorld.{DesignedSpawns, Why, WhyFixtures}
+  alias BezgelorWorld.{DesignedSpawns, Faction, Why, WhyFixtures}
 
   alias BezgelorWorld.Quest.{
     Communicator,
@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     ObjectiveRules,
     QuestLog,
     Relations,
+    UncountedSteps,
     UnservedDailies
   }
 
@@ -146,6 +147,148 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       assert QuestLog.quest_state(info.quests, quest) == QuestLog.state(:accepted)
     end
   end
+
+  # "[DAILY] If It's Not One Threat, It's Another [GROUP 2+]": Rimetusk 70455, the one unit of Arcterra that
+  # counts for both sides' quests, is level 50 and hostile to both (test/quest/arcterra_challenge_units_test.exs).
+  # {quest, its step, the creature that gives and receives it, race, faction}
+  @rimetusk 70_455
+  @arcterra 3335
+  @threats [{10_057, 19_159, 70_762, 1, 167}, {10_058, 19_160, 71_030, 5, 166}]
+
+  describe "[DAILY] If It's Not One Threat, It's Another" do
+    test "the one Rimetusk stands in Arcterra: alone, level 50, back in 50 s, hostile to both sides" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@arcterra)
+      standing = Enum.filter(defs, &(&1.creature_id == @rimetusk))
+      assert [spawn] = standing, "#{length(standing)} Rimetusk spawns in Arcterra"
+
+      assert spawn.world_id == @arcterra and spawn.entity_type == 0
+      assert spawn.respawn_time_ms == 50_000
+      refute spawn.stand_in
+      assert %{value: 50.0} = Enum.find(spawn.stat_overrides, &(&1.stat_id == 10))
+
+      for player <- [167, 166],
+          do: assert(Faction.disposition(spawn.faction1, player) == :hostile)
+    end
+
+    test "both sides' quests ask for three kills of that unit, and nothing else" do
+      placed = standing_creatures()
+
+      for {quest, step_id, contact, race, faction} <- @threats do
+        assert @rimetusk in placed, "quest #{quest}"
+
+        assert {:ok, info} = Info.get(quest)
+        assert [step] = info.objectives, "quest #{quest}"
+        assert %{id: ^step_id, type: 8, data: 13_026, count: 3, flags: 512} = step
+        refute Info.dynamic?(step), "quest #{quest}"
+
+        assert Info.communicator_received?(info), "quest #{quest}"
+
+        assert contact in Relations.givers(quest), "quest #{quest}: giver"
+        assert contact in Relations.receivers(quest), "quest #{quest}: receiver"
+
+        # The group of groups 13026 -> 13024 -> the creatures, Rimetusk among them.
+        assert 13_024 in Relations.target_groups(@rimetusk), "quest #{quest}"
+        assert 13_026 in Relations.target_groups(@rimetusk), "quest #{quest}"
+
+        assert ObjectiveRules.matches?(
+                 step,
+                 {:kill, @rimetusk},
+                 Relations.target_groups(@rimetusk)
+               ),
+               "quest #{quest}"
+
+        assert UncountedSteps.uncounted(info) == [] and UncountedSteps.unplaced(info) == [],
+               "quest #{quest}"
+
+        assert {:ok, log, _} =
+                 QuestLog.accept(QuestLog.new(), quest, ctx_for(quest, race, faction))
+
+        assert QuestLog.quest_state(log, quest) == QuestLog.state(:accepted), "quest #{quest}"
+      end
+    end
+
+    test "an unrelated kill leaves it at nothing, and three of the unit count one, two, three" do
+      # (Creature2 2 stands in no group at all.)
+      assert Relations.target_groups(2) == []
+
+      for {quest, _step, _contact, race, faction} <- @threats do
+        {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, ctx_for(quest, race, faction))
+        {log, _} = PlayerQuests.creature_killed(held(log), 2)
+        assert [%{objectives: [0], state: 1}] = QuestLog.active(log), "quest #{quest}"
+
+        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
+        assert [%{objectives: [1], state: 1}] = QuestLog.active(log), "quest #{quest}: kill 1"
+
+        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
+        assert [%{objectives: [2], state: 1}] = QuestLog.active(log), "quest #{quest}: kill 2"
+
+        # The third kill achieves it; nothing hands it in behind the player's back.
+        {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
+        assert [%{objectives: [3], state: 2}] = QuestLog.active(log), "quest #{quest}: kill 3"
+      end
+    end
+
+    test "it is handed in by communicator with nobody in view, and can be taken again after the reset" do
+      now = ~U[2026-12-23 12:00:00Z]
+
+      for {quest, _step, _contact, race, faction} <- @threats do
+        accept_ctx = ctx_for(quest, race, faction)
+
+        assert accept_ctx.visible_creatures |> MapSet.to_list() |> Enum.sort() == [
+                 contact_id(quest)
+               ]
+
+        {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, accept_ctx)
+
+        log =
+          Enum.reduce(1..3, log, fn _, log ->
+            {log, _} = PlayerQuests.creature_killed(held(log), @rimetusk)
+            log
+          end)
+
+        assert QuestLog.quest_state(log, quest) == QuestLog.state(:achieved), "quest #{quest}"
+
+        # No receiver is in view: the plain hand-in is refused, the communicator one is not.
+        assert {:error, :no_quest_receiver} =
+                 QuestLog.complete(log, quest, 0, false, unseen(accept_ctx))
+
+        assert {:ok, done, _} = QuestLog.complete(log, quest, 0, true, unseen(accept_ctx))
+        assert %{state: 3, reset: %DateTime{} = reset} = done.quests[quest]
+        assert DateTime.compare(reset, now) == :gt
+
+        # Tomorrow it is on offer again; before the reset it is not.
+        assert {:error, :not_reset} = QuestLog.accept(done, quest, accept_ctx)
+
+        assert {:ok, again, _} =
+                 QuestLog.accept(done, quest, %{
+                   accept_ctx
+                   | now: DateTime.add(reset, 60, :second)
+                 })
+
+        assert QuestLog.quest_state(again, quest) == QuestLog.state(:accepted), "quest #{quest}"
+      end
+    end
+  end
+
+  defp contact_id(10_057), do: 70_762
+  defp contact_id(10_058), do: 71_030
+
+  defp ctx_for(quest, race, faction) do
+    %{
+      visible_creatures: MapSet.new([contact_id(quest)]),
+      level: 50,
+      race: race,
+      class: 1,
+      faction: faction,
+      meets_prerequisite: fn _ -> true end,
+      item: nil,
+      now: ~U[2026-12-23 12:00:00Z]
+    }
+  end
+
+  defp unseen(ctx), do: %{ctx | visible_creatures: MapSet.new()}
+
+  defp held(log), do: %{character: %{id: nil, level: 50}, quests: log, guid: 1}
 
   test "each is a quest of a rotating group, with a step of its own" do
     assert map_size(UnservedDailies.all()) > 0
