@@ -565,7 +565,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       assert Hazards.blast(mine, side.(foe), 0) == {[], []}
 
       {armed, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, side.(foe), 0)
-      {held, []} = Hazards.cast(armed, put_in(side.(foe)[@player][:activating], guid), 1_900)
+      {held, []} = Hazards.cast(armed, put_in(side.(foe), [@player, :activating], guid), 1_900)
       {going, []} = Hazards.cast(held, side.(foe), 4_000)
 
       assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
