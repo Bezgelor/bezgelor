@@ -6666,16 +6666,6 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
-          "match": "@end_links",
-          "ids": [
-            49493,
-            58814
-          ],
-          "issue": "#2911",
-          "reason": "The Root of Tier 8 Flash Freeze (49493) casts its Snare (58814) at the foe when it ends, which only its tooltip says (506217); no client row casts the Snare, so a rule would need the client's link between the two"
-        },
-        {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@owner_commands",
           "ids": [
             47607
@@ -6692,6 +6682,16 @@
           ],
           "issue": "#2911",
           "reason": "Tier 8 Shield Boost's move (70651) casts the Defense (55919) from where the Repairbot then stands; only the tier's text (491770) names the spell, no client row casts it"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@end_links",
+          "ids": [
+            49493,
+            58814
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Flash Freeze's Root (49493) casts its Snare (58814) at the foe when it ends, by its time or early, which only the tier's text (506217) says; no client row casts it, so a rule would need the client's link between the two"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
