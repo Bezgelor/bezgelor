@@ -93,7 +93,6 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
   end
 
   test "a creature with an XpMultiplier of its own weighs that: Vishal-Dagh Alpha, a Superior" do
-    assert BezgelorWorld.CreatureProperties.property(@alpha, 22, 131) == 1.75
     assert_in_delta PlayerChallenges.kill_weight(@alpha, 22), 0.4, 1.0e-6
   end
 

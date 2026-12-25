@@ -39,9 +39,13 @@ defmodule BezgelorWorld.CreatureProperties do
   same fight. One creature does not follow its own value (`@table_armor`).
   Measurements: docs/research/2026-12-22-creature-armor-overrides.md.
 
+  XpMultiplier (131) takes its override too: a level 6 Dominion Ultrabot, a Superior
+  (1.75) with 0.4 of its own, paid 48 XP in a retail recording where a level 6
+  Dominion Swordsman (Challenger, 1.0) paid the same player 120
+  (docs/research/2026-12-22-creature-xp-overrides.md).
+
   The other override properties (move speed, regen, ...) are not yet checked against retail
-  and keep the default (#240). `own_value/2` gives any override; a Combat challenge kill reads
-  XpMultiplier (131) with it.
+  and keep the default (#240). `own_value/2` gives any override.
   """
 
   alias BezgelorData.{Derived, Store}
@@ -55,6 +59,7 @@ defmodule BezgelorWorld.CreatureProperties do
   @interrupt_armor_threshold 44
   @interrupt_armor_recharge_time 45
   @interrupt_armor_recharge_count 46
+  @xp_multiplier 131
   @shield_mitigation_max 175
   @shield_regen_pct 176
   @shield_tick_time 177
@@ -84,6 +89,7 @@ defmodule BezgelorWorld.CreatureProperties do
     @interrupt_armor_threshold,
     @interrupt_armor_recharge_time,
     @interrupt_armor_recharge_count,
+    @xp_multiplier,
     @shield_mitigation_max,
     @shield_regen_pct,
     @shield_tick_time,

@@ -85,6 +85,15 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
     |> elem(0)
   end
 
+  test "a creature's own XpMultiplier replaces its rank's" do
+    # Dominion Ultrabot: a Superior with 0.4 of its own.
+    assert_in_delta KillCredit.weight(12_526), 0.4, 1.0e-6
+    # 0.4 / 1.35.
+    assert KillCredit.permille(%{count: 5}, 12_526) == 297
+    # Target Practice: 0 of its own, so a kill counts as 1/count.
+    assert KillCredit.permille(%{count: 5}, 50_868) == nil
+  end
+
   describe "Burn It Down (retail observation)" do
     test "the objective is a dynamic KillTargetGroups step of count 6 that the Front Gunner advances" do
       {:ok, info} = Info.get(@burn_it_down)

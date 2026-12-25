@@ -7,6 +7,14 @@ defmodule BezgelorWorld.KillExperienceTest do
   @snowstalker 11441
   # Yeti Frostclaw: a Grunt (XpMultiplier 0.5).
   @frostclaw 11948
+  # Two level 6 creatures of the Dominion camp at Camp Icefury: a Superior with an XpMultiplier of its
+  # own (0.4, Creature2OverrideProperties) and a Challenger without one.
+  @ultrabot 12_526
+  @swordsman 11_951
+  # Target Practice: a Challenger whose own XpMultiplier is 0.
+  @target_practice 50_868
+  # B-819 "Brawler" (Fragment Zero): archetype 27, whose XpMultiplier is 0, with 0.04 of its own.
+  @brawler 67_516
 
   test "a same-level Challenger: 1% of the player's level (retail: about 1% of the bar)" do
     # XpPerLevel: level 3 needs 2860 - 1710 = 1150 to reach level 4.
@@ -21,6 +29,23 @@ defmodule BezgelorWorld.KillExperienceTest do
 
     assert KillExperience.for_kill(@frostclaw, 15, 15) * 2 <=
              KillExperience.for_kill(@snowstalker, 15, 15) + 1
+  end
+
+  test "a creature's own XpMultiplier replaces its rank's (retail: Dominion Ultrabot 48, Swordsman 120)" do
+    # The recording pays 48 and 120 to a level 8 player, 0.4 : 1.0
+    # (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035); a Superior's 1.75 would be 210.
+    # XpPerLevel: level 6 needs 2,640, so a Challenger is worth 26.4 here.
+    assert KillExperience.for_kill(@swordsman, 6, 6) == 26
+    assert KillExperience.for_kill(@ultrabot, 6, 6) == 11
+    assert_in_delta KillExperience.for_kill(@ultrabot, 6, 6) / KillExperience.for_kill(@swordsman, 6, 6),
+                    48 / 120,
+                    0.03
+  end
+
+  test "an own XpMultiplier of 0 gives nothing, one above 0 gives XP where the archetype has none" do
+    assert KillExperience.for_kill(@target_practice, 10, 10) == 0
+    # Level 20 needs 82,350: 823.5 x 0.04.
+    assert KillExperience.for_kill(@brawler, 20, 20) == 33
   end
 
   test "there is no kill XP at the level cap (the bar is Elder Points)" do
