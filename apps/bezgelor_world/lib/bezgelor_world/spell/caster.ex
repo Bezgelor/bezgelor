@@ -170,6 +170,7 @@ defmodule BezgelorWorld.Spell.Caster do
     AoeTargets,
     AuraEffects,
     CarriedBuffs,
+    CastGroups,
     CastMethod,
     Charges,
     CooldownModifier,
@@ -239,6 +240,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # Spell4CastResult.tbl: Prereq_CasterCast and Prereq_TargetCast.
   @cast_result_prereq_caster_cast 0x97
   @cast_result_prereq_target_cast 0x119
+  # SpellCastResult SpellPrerequisites
+  @cast_result_spell_prerequisites 0x11
   # CasterMovement is 0x22 (WildStar64.exe 0x14053e1b0 removes all of a spell's telegraphs
   # for this result only; 0x16 is ItemBad in the client's and NexusForever's lists).
   @cast_result_caster_movement 0x22
@@ -267,6 +270,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # SpellEffectType
   @effect_vital_modifier 0x01
   @effect_sap_vital 0x1E
+  # SapVital dataBits00: Health.
+  @vital_health 1
   @effect_damage_shields 0x8A
   @effect_damage 0x08
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
@@ -3815,6 +3820,7 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_cast_vitals(requirements, casting, vital_override?, request, unit, world),
          :ok <- Vital.check_costs(unit, cast_costs(spell4, unit)),
          :ok <- check_bot_limit(spell4, request, unit),
+         :ok <- check_cast_group(spell4, request, unit, world),
          :ok <- check_cast_prerequisites(spell4, casting, vital_override?, request, unit, world) do
       check_global_cooldown(caster, spell4, request, now)
     else
@@ -3969,6 +3975,27 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp innate_passives_enabled?,
     do: !!Application.get_env(:bezgelor_world, :innate_passives, true)
+
+  # A player's own press of a spell the client has for certain units only (`CastGroups`) is refused at any other unit, as
+  # the client refuses it. A press that names no unit or its caster, a cast another spell starts, and the use of a unit
+  # ask nothing.
+  defp check_cast_group(spell4, request, %{type: :player} = unit, world) do
+    # (the list first: a look at the target builds its whole unit)
+    with true <- CastGroups.listed?(spell4.id),
+         true <- user_initiated?(request) and Map.get(request, :parent_spell4_id, 0) in [0, nil],
+         false <- activation?(request),
+         %{guid: guid} = target when guid != unit.guid <- cast_prerequisite_target(request, unit, world),
+         false <- CastGroups.allows?(spell4.id, creature_id(target)) do
+      {:prerequisite, @cast_result_spell_prerequisites}
+    else
+      _ -> :ok
+    end
+  end
+
+  defp check_cast_group(_spell4, _request, _unit, _world), do: :ok
+
+  defp creature_id(%{type: :player}), do: nil
+  defp creature_id(unit), do: Map.get(unit, :creature_id)
 
   # Check player presses before queueing or changing cast state, not the server's
   # triggered casts. As with effect target gates, leave undecoded conditions alone.
@@ -7231,10 +7258,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # SapVital: the target's Vital dataBits00 changes by a share of its maximum, dataBits02 (a
   # float, percent). dataBits03 1 gives it, and a negative percent then takes it; 0 and 2 take it.
   # The zone applies it. dataBits01 and 04 are not read.
-  defp apply_effect(@effect_sap_vital, effect, effect_id, t, index, _spell4, _caster, _opts, acc) do
+  # Health a player takes from another player is a hit, and lands only between two who may fight, as Damage does.
+  defp apply_effect(@effect_sap_vital, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
     {targets, actions, proxies} = acc
     info = %{entry: effect, effect_unique_id: effect_id}
-    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
     percent =
       case <<Map.get(effect, :dataBits02, 0) || 0::unsigned-32>> do
@@ -7245,14 +7272,22 @@ defmodule BezgelorWorld.Spell.Caster do
     sign = if Map.get(effect, :dataBits03, 0) == 1, do: 1, else: -1
     percent = if sign == -1, do: abs(percent), else: percent
     vital = Map.get(effect, :dataBits00, 0)
+    share = sign * percent / 100
 
-    action =
-      if percent != 0 and vital > 0,
-        do: [{:sap_vital, t.unit.guid, vital, sign * percent / 100}],
-        else: []
-
-    {targets, actions ++ action, proxies}
+    if vital == @vital_health and share < 0 and not may_take_health?(t.unit, caster_unit) do
+      acc
+    else
+      targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+      action = if share != 0 and vital > 0, do: [{:sap_vital, t.unit.guid, vital, share}], else: []
+      {targets, actions ++ action, proxies}
+    end
   end
+
+  defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
+       when victim != caster,
+       do: can_damage?(unit, caster_unit)
+
+  defp may_take_health?(_unit, _caster_unit), do: true
 
   # DamageShields: the target's shield alone loses the row's value (`DamageCalculator.base_damage/3`, the client's own
   # formula). All five rows of the client are aimed at the caster. Three are what an imbuement's item special costs its

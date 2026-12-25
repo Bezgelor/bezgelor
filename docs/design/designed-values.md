@@ -2857,6 +2857,14 @@ Within each area the most gameplay-relevant entries come first.
   (CCStateSet `dataBits03`, at most what was left) and 0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
   `zone/instance.ex` `:interrupt_armor_hit`. Status: designed (10 and 8),
   client (the rest).
+- **Some quest, path, event and item spells are for the client's units only** (2026-12-25). A player's own press of a
+  spell listed in `Spell.CastGroups` at a unit outside its cast group (Spell4Base `targetGroupIdCastGroup`), or at a
+  player, is answered with SpellCastResult 0x11. Listed are 56 spells aimed at one unit (Spell4TargetMechanics
+  `targetType` 1) whose group names creatures. A press that names no unit or its caster, a cast another spell starts and
+  the use of a unit ask nothing. Basis: the client's tables; the extracted tables do not have the column yet. Where:
+  `spell/cast_groups.ex`, `caster.ex` `check_cast_group/4`. Status: derived.
+- **Health one player takes from another lands only between two who may fight** (2026-12-25), as Damage does (SapVital
+  with vital 1, Spell4EffectType 30). Where: `caster.ex` `may_take_health?/2`. Status: designed.
 
 ## Combat: creatures
 
