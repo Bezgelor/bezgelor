@@ -214,6 +214,35 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
     TestClient.close(client)
   end
 
+  # GitHub #2978: the client's own double click on a Multi-Claim item (the first login milestone).
+  test "a Multi-Claim account item over the wire: a double click gives one, the item stays", ctx do
+    milestone = BezgelorData.Store.list(:daily_login_rewards) |> Enum.filter(&(&1.dailyLoginRewardTierEnum == 1)) |> Enum.min_by(& &1.loginDay)
+    {:ok, %{item2Id: item_id}} = BezgelorData.Store.get_account_item(milestone.rewardObjectValue)
+    {:ok, row} = BezgelorDb.AccountItems.add(ctx.account.id, milestone.rewardObjectValue)
+
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, entry} = TestClient.collect(client, 500)
+    assert List.keymember?(entry, :server_account_items, 0)
+
+    take = PacketWriter.new() |> PacketWriter.write_bits(row.id, 64) |> PacketWriter.to_binary()
+
+    client =
+      client
+      |> TestClient.clear()
+      |> TestClient.send_packet(:client_account_item_take, take)
+      |> TestClient.send_packet(:client_account_item_take, take)
+
+    {client, packets} = TestClient.collect(client, 1_000)
+    results = for {:server_account_operation_result, payload} <- packets, do: fields(payload, [32, 32])
+    # TakeItem: Ok, then Prereq (the item is held)
+    assert results == [[3, 0], [3, 20]]
+    refute List.keymember?(packets, :server_account_item_remove, 0)
+    assert Enum.count(packets, &(elem(&1, 0) == :server_item_add)) == 1
+    assert BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(ctx.character.id), item_id) == 1
+    assert Enum.map(BezgelorDb.AccountItems.list(ctx.account.id), & &1.id) == [row.id]
+    TestClient.close(client)
+  end
+
   test "learn a vanity pet, summon it, dismiss it; flair and naming", ctx do
     client = ctx |> log_in() |> enter_world(ctx.character)
     {client, _} = TestClient.collect(client, 500)

@@ -34,6 +34,22 @@ defmodule BezgelorWorld.Account.Items do
        currency updates, then ServerAccountOperationResult(TakeItem, Ok) (the
        window waits for the bag update before it refreshes).
 
+  A **Multi-Claim** item (`multi_claim?/1`, AccountItem flags bit 1) "has an
+  unlimited number of uses for your account! This means you can bind a
+  Multi-Claim item to all of your characters" (client text 615280). Three things
+  differ for it:
+
+    * the row stays, and no removal is sent;
+    * it is never one character's: a binding on the row (a store purchase that
+      named a character) is neither checked nor sent;
+    * a second take is refused where the item's own prerequisite says so. Most
+      rows have the condition "not in your bags, equipment or bank" (type 246)
+      and "not learned yet" (mounts, pets, dyes, costumes, flair), so the second
+      take of a double click is a Prereq. Conditions the server can't decide
+      (loyalty, 270) are trusted to the client's gate, as above. Rows with no such
+      condition can be taken again and again; there the same row twice within
+      1,000 ms on one connection counts as a double click (AlreadyClaimed).
+
   Every function takes a context `%{account_id, character_id, character}` and
   returns `{packets, effects}`: the structs to send in order, and what the
   caller does besides (`:items_changed`; `{:redeemed, item_id}` when an item
@@ -63,6 +79,8 @@ defmodule BezgelorWorld.Account.Items do
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Storefront
 
+  import Bitwise
+
   require Logger
 
   # AccountOperation
@@ -84,6 +102,11 @@ defmodule BezgelorWorld.Account.Items do
   # PrerequisiteType: level, race, class, other prerequisite, Spell4Base known
   @evaluable_types [1, 2, 3, 11, 214]
 
+  # AccountItem flags bit 1: Multi-Claim
+  @multi_claim 0x2
+  # The same Multi-Claim row again this soon is a double click, not a second use (designed).
+  @double_click_ms 1_000
+
   @doc "AccountOperationResult values the server sends."
   def results,
     do: %{
@@ -96,6 +119,10 @@ defmodule BezgelorWorld.Account.Items do
       cannot_return: @cannot_return,
       prereq: @prereq
     }
+
+  @doc "Is this AccountItem.tbl row a Multi-Claim item: one that stays in the account inventory when taken?"
+  @spec multi_claim?(map()) :: boolean()
+  def multi_claim?(entry), do: ((Map.get(entry, :flags) || 0) &&& @multi_claim) != 0
 
   # -- the lists the client holds ---------------------------------------------------
 
@@ -145,13 +172,15 @@ defmodule BezgelorWorld.Account.Items do
   # -- take --------------------------------------------------------------------------
 
   @doc "Take an account inventory row into the character (see the module doc)."
-  @spec take(map(), integer()) :: {[struct()], [atom() | {:redeemed, integer()}]}
+  @spec take(map(), integer()) :: {[struct()], [atom() | {atom(), integer()}]}
   def take(ctx, user_inventory_id) do
     with {:ok, row} <- row(ctx, user_inventory_id),
          {:ok, entry} <- entry(row),
+         :ok <- binding(ctx, row, entry),
          :ok <- prerequisite(ctx, entry),
+         :ok <- double_click(ctx, row, entry),
          {:ok, plan} <- plan(ctx, entry),
-         %{} <- Db.take(ctx.account_id, row.id) do
+         %{} <- use_row(ctx, row, entry) do
       grants = apply_plan(ctx, entry, plan)
 
       Logger.info("[AccountItem] account item #{row.account_item_id} taken",
@@ -162,8 +191,9 @@ defmodule BezgelorWorld.Account.Items do
         account_item_id: row.account_item_id
       })
 
-      {[%ServerAccountItemRemove{id: row.id}] ++ grants.packets ++ [result(@op_take_item, @ok)],
-       if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: [])}
+      {removal(row, entry) ++ grants.packets ++ [result(@op_take_item, @ok)],
+       if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: []) ++
+         if(multi_claim?(entry), do: [{:multi_claim_taken, row.id}], else: [])}
     else
       {:error, :item_inventory_full} ->
         Logger.warning("[AccountItem] take #{user_inventory_id} refused: bags full",
@@ -299,13 +329,37 @@ defmodule BezgelorWorld.Account.Items do
   # -- checks ------------------------------------------------------------------------
 
   defp row(ctx, id) do
-    mine = ctx[:character_id]
-
     case Db.get(ctx.account_id, id) do
       nil -> {:error, :invalid_account_item}
-      %{character_id: nil} = row -> {:ok, row}
-      %{character_id: ^mine} = row -> {:ok, row}
-      _bound_elsewhere -> {:error, :invalid_account_item}
+      row -> {:ok, row}
+    end
+  end
+
+  # A row bound to a character is that character's; a Multi-Claim row is every character's.
+  defp binding(ctx, row, entry) do
+    if row.character_id in [nil, ctx[:character_id]] or multi_claim?(entry),
+      do: :ok,
+      else: {:error, :invalid_account_item}
+  end
+
+  # The row this take uses: a Multi-Claim row stays, any other is deleted (nil: already gone).
+  defp use_row(ctx, row, entry) do
+    if multi_claim?(entry), do: row, else: Db.take(ctx.account_id, row.id)
+  end
+
+  defp removal(row, entry) do
+    if multi_claim?(entry), do: [], else: [%ServerAccountItemRemove{id: row.id}]
+  end
+
+  # The deleted row stops the second take of any other item, and the prerequisite that of most
+  # Multi-Claim items. The connection remembers its last one (`Appearance.Session`).
+  defp double_click(ctx, row, entry) do
+    with true <- multi_claim?(entry),
+         {id, at} when id == row.id <- (ctx[:session] || %{})[:multi_claim_taken],
+         true <- System.monotonic_time(:millisecond) - at < @double_click_ms do
+      {:error, :already_claimed}
+    else
+      _ -> :ok
     end
   end
 
@@ -318,8 +372,11 @@ defmodule BezgelorWorld.Account.Items do
 
   defp prerequisite(_ctx, %{prerequisiteId: id}) when id in [0, nil], do: :ok
 
-  defp prerequisite(ctx, %{prerequisiteId: id}) do
+  defp prerequisite(ctx, %{prerequisiteId: id} = entry) do
     cond do
+      multi_claim?(entry) ->
+        multi_claim_prerequisite(ctx, id)
+
       not evaluable?(id) ->
         Logger.debug(
           "[AccountItem] prerequisite #{id} has conditions the server can't evaluate; trusting the client"
@@ -332,6 +389,17 @@ defmodule BezgelorWorld.Account.Items do
 
       true ->
         {:error, :prereq}
+    end
+  end
+
+  # The row stays, so only the prerequisite stops a character that has the item already:
+  # refused as soon as what the server can decide refuses it.
+  defp multi_claim_prerequisite(ctx, id) do
+    with {:ok, _} <- Store.get_prerequisite(id),
+         false <- Prerequisite.decide(id, Map.put(unit(ctx), :type, :player)) do
+      {:error, :prereq}
+    else
+      _ -> :ok
     end
   end
 
@@ -484,15 +552,25 @@ defmodule BezgelorWorld.Account.Items do
 
   # The item's Identity carries the realm too: an item bound to a character is that character's
   # (realm, id) pair on the wire, and the client reads it as one identity (a realm of 0 never
-  # matches the real character). Unbound items stay identity 0.
+  # matches the real character). Unbound items stay identity 0, and so does a Multi-Claim item,
+  # which is every character's.
   @doc false
   def wire_item(row) do
+    bound = if shared?(row.account_item_id), do: nil, else: row.character_id
+
     %{
       id: row.id,
       account_item_id: row.account_item_id,
-      character_id: row.character_id,
-      realm_id: if(row.character_id, do: BezgelorCore.Realm.id(), else: 0)
+      character_id: bound,
+      realm_id: if(bound, do: BezgelorCore.Realm.id(), else: 0)
     }
+  end
+
+  defp shared?(account_item_id) do
+    case Store.get_account_item(account_item_id) do
+      {:ok, entry} -> multi_claim?(entry)
+      :error -> false
+    end
   end
 
   @doc "The whole account inventory as one ServerAccountItems (the client replaces its list with it)."
@@ -513,6 +591,7 @@ defmodule BezgelorWorld.Account.Items do
 
   defp code_value(:invalid_account_item), do: @invalid_account_item
   defp code_value(:prereq), do: @prereq
+  defp code_value(:already_claimed), do: @already_claimed
   defp code_value(:max_entitlement_count), do: @max_entitlement_count
   defp code_value(:generic_fail), do: @generic_fail
 

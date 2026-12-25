@@ -22464,6 +22464,15 @@ rules**; everything below is ours.
   character's inventory while multi-claim items stay in the account inventory. The full-bags
   fallback (account inventory, not mail) is ours. Where: `Rewards.DailyLogin.claim/1`.
   Status: designed on client evidence; retail behaviour not confirmed by a capture.
+- **A Multi-Claim account item (AccountItem flags bit 1) stays in the account inventory when a
+  character takes it, with no limit on uses, and is never bound to one character.** Basis: client
+  texts 615280 ("unlimited number of uses for your account ... bind a Multi-Claim item to all of your
+  characters") and 758584 (the copy in the account inventory "can be used by your alternate
+  characters"). What refuses a second one is the item's own prerequisite: 246 (not held) and the
+  "not learned yet" types. Where: `Account.Items.take/2`. Status: client evidence, no capture.
+- **The same Multi-Claim row taken twice within 1,000 ms on one connection is a double click; the
+  second is AlreadyClaimed.** It matters only for the rows whose prerequisite does not say "not held".
+  The number is ours. Where: `Account.Items` (`@double_click_ms`). Status: designed.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,
   (milestone days, 0), milliseconds to the next UTC midnight. The streak and the
