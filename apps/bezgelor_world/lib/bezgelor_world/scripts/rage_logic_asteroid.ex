@@ -136,9 +136,9 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
               {:spawn, unit.creature_id, unit.spawn_position || unit.position,
                %{tag: :overseer, level: unit.level, faction: @ragebot_faction, yaw: elem(unit.rotation, 2)}}
 
-      # (one that comes back has dropped its loot already)
+      # (one that comes back has given its loot and its experience already)
       {[{:public_event, :set, @event, {@overseers_objective, 0}}, panel(@backup_relay_text)] ++
-         back ++ [{:set_flags, {:spawned, :overseer}, %{no_loot: true}}], %{s | fallen: []}}
+         back ++ [{:set_flags, {:spawned, :overseer}, %{no_loot: true, no_experience: true}}], %{s | fallen: []}}
     end
   end
 

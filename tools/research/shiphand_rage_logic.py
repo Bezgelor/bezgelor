@@ -208,6 +208,8 @@ b.notes = [
 
 b.extra['shiphand'] = {
     'start_event': LOBBY,
+    # (Scripts.RageLogicSpeeders makes this move; it stands here for whoever is left behind on the Positron: Scripts.Shiphand)
+    'events': {str(LOBBY): {'on_success': {'teleport': 24756}}},
     'teleports': {'3': ARRIVAL},
     'exit': [{'creature': 44977, 'entity_type': 10, 'at': list(p), 'yaw': yaw, 'pitch': pitch, 'roll': roll, 'active_prop_id': (prop << 32) | CONTROL_ROOM,
               'provenance': 'derived',

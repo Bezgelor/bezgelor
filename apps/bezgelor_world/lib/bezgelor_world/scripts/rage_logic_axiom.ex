@@ -125,11 +125,11 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
       nil ->
         :ok
 
-      axiom ->
+      _axiom ->
         places = Enum.take_random(@debris_places, @heaps)
 
         [
-          {:spawn, @debris_unit, places, %{tag: :debris, faction: @ragebot_faction, level: level(ctx), stats_of: axiom.guid}},
+          {:spawn, @debris_unit, places, %{tag: :debris, faction: @ragebot_faction, level: level(ctx)}},
           {:set_flags, {:spawned, :debris}, %{passive: true, stationary: true, untargetable: true}},
           {:cast, {:spawned, :debris}, @falling_debris, :self},
           {:timer, :crawlers, @fall_ms, Enum.take(places, @crawlers_each)},
@@ -144,7 +144,11 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
     places = Enum.take(places, max(@crawlers_most - about, 0))
 
     if fighting(ctx) && places != [],
-      do: [{:spawn, crawler, places, %{tag: :crawler, faction: @ragebot_faction, level: level(ctx), aggro: true}}],
+      do: [
+        {:spawn, crawler, places, %{tag: :crawler, faction: @ragebot_faction, level: level(ctx), aggro: true}},
+        # (they keep coming while he lives: a boss's adds, which drop nothing)
+        {:set_flags, {:spawned, :crawler}, %{no_loot: true}}
+      ],
       else: :ok
   end
 

@@ -5667,6 +5667,13 @@
  ],
  "shiphand": {
   "start_event": 213,
+  "events": {
+   "213": {
+    "on_success": {
+     "teleport": 24756
+    }
+   }
+  },
   "teleports": {
    "3": 24962
   },

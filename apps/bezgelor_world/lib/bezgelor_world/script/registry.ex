@@ -313,7 +313,14 @@ defmodule BezgelorWorld.Script.Registry do
   # Script modules and the scripting layer's own pure modules.
   defp script_code_modules do
     script_modules() ++
-      [BezgelorWorld.Script.Encounter, BezgelorWorld.Script.EncounterSpec, BezgelorWorld.Script.Actions] ++
+      # (`HeldHazards` before `EncounterSpec`, which asks it)
+      [
+        BezgelorWorld.Script.HeldHazards.Index,
+        BezgelorWorld.Script.HeldHazards,
+        BezgelorWorld.Script.Encounter,
+        BezgelorWorld.Script.EncounterSpec,
+        BezgelorWorld.Script.Actions
+      ] ++
       cinematic_modules()
   end
 
