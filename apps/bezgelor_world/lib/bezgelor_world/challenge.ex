@@ -61,6 +61,7 @@ defmodule BezgelorWorld.Challenge do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
   alias BezgelorWorld.Housing.PlugChallenges
+  alias BezgelorWorld.Quest.Relations
 
   @duration_ms 300_000
   @cooldown_ms 1_800_000
@@ -95,6 +96,14 @@ defmodule BezgelorWorld.Challenge do
 
   @type_combat 0
   @type_ability 1
+  # Spell4TargetMechanics `targetType`: the spell is cast at one unit.
+  @target_type_unit 1
+  # The units of an Ability challenge's spell (Spell4Base `targetGroupIdCastGroup`, a column our tables do not have) that
+  # its reward pane does not name: Vulcarrion Vaccination and That's the Spirit! have no pane, the panes of Sticks and
+  # Moonstones and Perpetual Emotion name others, and 545's leaves one out.
+  @cast_units %{466 => [30_482, 30_649], 545 => [61_944], 636 => [37_810], 1057 => [26_374], 1059 => [26_374]}
+  # Whipthorn Sampler: the client's spell names no units.
+  @any_unit [844]
   @type_general 2
   @type_item 4
   @type_collect 5
@@ -1438,6 +1447,37 @@ defmodule BezgelorWorld.Challenge do
   @spec ability_cast?(t(), non_neg_integer()) :: boolean()
   def ability_cast?(%__MODULE__{} = s, spell4_id),
     do: Enum.any?(Map.keys(s.active), &(ability_spell(&1) == spell4_id))
+
+  @doc """
+  May the ability of a running challenge be cast at a unit of `creature_id` (nil for no unit, and for one that is no
+  creature, a player)? One aimed at a unit is for the units of its challenge only, as the client has it by the spell's
+  cast group: those of the reward pane and `@cast_units`. The EMP Pistol (29225) of challenge 208 is for the Crimson
+  Intrusion Turret alone.
+  """
+  @spec ability_aimed?(t(), non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def ability_aimed?(%__MODULE__{} = s, spell4_id, creature_id) do
+    Enum.any?(Map.keys(s.active), fn id ->
+      ability_spell(id) == spell4_id and at_own_unit?(id, spell4_id, creature_id)
+    end)
+  end
+
+  defp at_own_unit?(id, spell4_id, creature_id) do
+    pane = info(id).reward_pane
+    more = Map.get(@cast_units, id, [])
+
+    cond do
+      id in @any_unit or (pane == 0 and more == []) or not aimed?(spell4_id) -> true
+      creature_id == nil -> false
+      true -> creature_id in more or pane in creature_groups(creature_id) or pane in Relations.faction_groups(creature_id)
+    end
+  end
+
+  defp aimed?(spell4_id) do
+    case Store.get(:spells, spell4_id) do
+      {:ok, spell} -> Store.spell4_target_type(spell) == @target_type_unit
+      _ -> false
+    end
+  end
 
   # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
   # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at

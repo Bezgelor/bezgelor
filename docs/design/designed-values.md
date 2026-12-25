@@ -2686,6 +2686,12 @@ Within each area the most gameplay-relevant entries come first.
   note ("typically 30 minutes"); the Challenge table has no cooldown field, and the client's Retry
   button (ChallengeDisplay.lua, the failed-challenge panel) shows for every failure. Where:
   `challenge.ex` `fail/4`. Status: designed. The retail rule for a failure is not captured.
+- **A challenge's ability is for the units of its challenge** (2026-12-25). The ability of a running Ability
+  challenge that is aimed at one unit (Spell4TargetMechanics `targetType` 1) is answered with SpellCastResult 0x11 at
+  any other unit and without one, unless a quest, a path mission or a public event asks for the same spell. Basis: the
+  client's cast group of the spell (Spell4Base `targetGroupIdCastGroup`). The reward panes, which we read, hold the cast
+  group's units, except for 466, 545, 636, 1057 and 1059, whose units are listed in the code. 844 (no cast group) and 6
+  (neither) take any unit. Where: `challenge.ex` `ability_aimed?/3`. Status: derived.
 - **A General challenge's reward pane counts with its target** (2026-12-10,
   player reports 1061 and the 1.2.0 build; the five challenges below). A General challenge (type 2)
   with a target and a reward pane counted only its target. Help Wanted (708) has a target (553) that

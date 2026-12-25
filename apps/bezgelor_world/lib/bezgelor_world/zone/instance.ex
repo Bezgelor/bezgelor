@@ -2684,10 +2684,18 @@ defmodule BezgelorWorld.Zone.Instance do
         (MapSet.member?(Map.get(info, :event_abilities, MapSet.new()), spell4_id) or
            BezgelorWorld.Zone.PublicEvents.ability_cast?(state, guid, spell4_id))
 
-    allowed =
+    own_ability? =
       info != nil and
-        (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or challenge? or
-           event_ability?)
+        (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or event_ability?)
+
+    allowed = own_ability? or challenge?
+
+    # A challenge's ability is for the units of its challenge (the EMP Pistol's for the turrets), as in the client.
+    target_id = Map.get(request, :target_id)
+
+    aimed? =
+      own_ability? or not challenge? or
+        BezgelorWorld.Zone.PlayerChallenges.ability_aimed?(state, guid, spell4_id, target_id)
 
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
@@ -2705,6 +2713,10 @@ defmodule BezgelorWorld.Zone.Instance do
     cond do
       # (barred to the pilot of a vehicle that fights, as Call in Flank Tank 61038 is in recordings)
       allowed and Mounts.fights?(info[:mount]) ->
+        refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
+        {:noreply, state}
+
+      not aimed? ->
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
         {:noreply, state}
 

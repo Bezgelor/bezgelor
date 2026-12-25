@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.HousingPlugs
+  alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
@@ -308,6 +308,22 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   def ability_cast?(state, guid, spell4_id) do
     case players(state)[guid] do
       %{challenges: s} -> Challenge.ability_cast?(s, spell4_id)
+      _ -> false
+    end
+  end
+
+  @doc """
+  May the player's running challenge have `spell4_id` cast at unit `target_id`, 0 or nil for none
+  (`Challenge.ability_aimed?/3`)?
+  """
+  @spec ability_aimed?(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) ::
+          boolean()
+  def ability_aimed?(state, guid, spell4_id, target_id) do
+    creature_id =
+      state.zone_creatures |> Creatures.creature_ids(List.wrap(target_id)) |> List.first()
+
+    case players(state)[guid] do
+      %{challenges: s} -> Challenge.ability_aimed?(s, spell4_id, creature_id)
       _ -> false
     end
   end
