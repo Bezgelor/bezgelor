@@ -3668,8 +3668,8 @@ Within each area the most gameplay-relevant entries come first.
   a Warbot); the female Falkrin's (56637) rests on its name and the animation alone; against it, the archived lists of
   the Skywing Stormcaller (19524), Cloudsinger (19525) and Stormmother (34427) name the shared 2H Staff attack (65849,
   65995), which the female model shows too, and none names 56637. A variant with a folder and an attack of its own (the
-  Skug Queen's 5532) takes that one. Range (5 m; a Warbot's 15 m) and damage (0.55 and 0.8) are the spells'. Where:
-  `tools/tbl_extractor/extract_game_data.py` (`AUTO_ATTACK_FAMILY_ALIASES`); checked by
+  Skug Queen's 5532, the Rockhorde's 25929) takes that one. Range (5 m; a Warbot's 15 m) and damage (0.55 and 0.8) are
+  the spells'. Where: `tools/tbl_extractor/extract_game_data.py` (`AUTO_ATTACK_FAMILY_ALIASES`); checked by
   `test/combat/creature_family_attack_test.exs` and `tools/extract/test_extract_all.py`. Still without an
   animation for their attack: mostly quest givers, vendors and scenery (72 spawns, 54 of them the Eldan Caretaker's),
   and the Dreadwatcher of Grimvault, whose attack names no animation in the client's tables. Status: derived.
@@ -3679,6 +3679,11 @@ Within each area the most gameplay-relevant entries come first.
   animation for it, and on a drawn model without hit times; otherwise the creature takes the first the drawn model can
   show of that model's family's attack and a humanoid's; with neither, the attack of the model info stays. A shared
   humanoid attack it ends with can then give way to another, picked by what the creature holds (`playable_attack/3`).
+  Two attacks a drawn model can bring have one damage row of 1.0 in place of the usual pair (0.55 up to difficulty 6,
+  0.8 above): the Skeech's 3824 and the Probebot's 65736, which also reaches 15 m and deals technology damage. Of the
+  placed creatures the Coldburrow Xenobreeder (36884) and the Mindbreak Spotter (41503) come to one of them this way
+  and swing for 1.8 times as much as before, like the Skeech Scratchers and Diviners of the same zone (Northern Wilds)
+  and the other Probebots.
   `shown_attack/3` leaves an attack that is the drawn model's own as it is. Against it: some creatures' archived lists
   name another attack their drawn model shows (the Exile Shatterbot's 24990 "Drillbot (Heavy)", the Thayd Warbot
   Guard's ranged 24628); a creature's own list does not choose its attack here. Where:
