@@ -35,6 +35,10 @@ defmodule BezgelorProtocol.Handler.EncryptedHandler do
 
   defp open(payload, state) do
     case decrypt_and_dispatch(payload, state) do
+      # A refused sign-in ends the connection, in a wrapper as without one (RateLimit.dispatch/4).
+      {:error, {:sign_in_refused, _reason}} = refused ->
+        refused
+
       {:error, reason} ->
         Logger.warning("EncryptedHandler: failed to process - #{inspect(reason)}")
         {:ok, state}

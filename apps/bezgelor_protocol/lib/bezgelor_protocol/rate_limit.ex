@@ -8,7 +8,7 @@ defmodule BezgelorProtocol.RateLimit do
   other movement messages), **cast** (every cast and spell message), **chat**
   (chat lines, channel commands, emotes), **interaction** (selecting, talking to,
   activating and looting units, vendors, quest accept and complete) and **other**.
-  The wrappers (ClientEncrypted, ClientPackedWorld) are not counted; the message
+  The wrappers (ClientEncrypted, ClientPacked, ClientPackedWorld) are not counted; the message
   inside them is. A wrapper may hold another wrapper (the client sends
   ClientPackedWorld inside ClientEncrypted), but a message more than eight
   wrappers deep is dropped unread in every mode (`wrapper/2`): each ClientEncrypted
@@ -44,7 +44,7 @@ defmodule BezgelorProtocol.RateLimit do
   alias BezgelorProtocol.Packets.World.ClientHousing
   alias BezgelorProtocol.TrustChecks
 
-  @wrappers [:client_encrypted, :client_packed_world]
+  @wrappers [:client_encrypted, :client_packed, :client_packed_world]
 
   # The decor report's own allowance, apart from the families. A report within 0.5 m
   # of the last one passed on, with the same decor info and operation, is that decor
@@ -118,7 +118,9 @@ defmodule BezgelorProtocol.RateLimit do
   Give a message to its handler through `guard/3`. A repeat the handler knows
   (`BezgelorProtocol.Handler.repeat?/2`) is dropped first, so it is not counted.
   A decor report takes the decor allowance (`decor/3`), and a world entry forgets
-  the decor reports passed on before it (`forget_decor/1`).
+  the decor reports passed on before it (`forget_decor/1`). A ClientHelloRealm its
+  handler refuses answers `{:error, {:sign_in_refused, reason}}`, which the wrappers
+  hand on, so that the connection ends however the message arrived.
   """
   @spec dispatch(map(), atom(), binary(), module()) :: term()
   def dispatch(state, opcode, payload, handler) do
@@ -130,6 +132,10 @@ defmodule BezgelorProtocol.RateLimit do
 
       function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state) ->
         {:ok, state}
+
+      opcode == :client_hello_realm ->
+        with {:error, reason} <- guard(state, opcode, &handler.handle(payload, &1)),
+             do: {:error, {:sign_in_refused, reason}}
 
       true ->
         guard(state, opcode, &handler.handle(payload, &1))

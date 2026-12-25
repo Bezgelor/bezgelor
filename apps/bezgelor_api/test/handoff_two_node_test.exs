@@ -329,8 +329,8 @@ defmodule BezgelorApi.Handoff.TwoNodeTest do
       |> TestClient.hello_realm(account.id, key, account.email)
       |> TestClient.send_packet(:client_character_list, <<>>)
 
-    # A refused ClientHelloRealm is not answered (the world keeps the connection, as for any bad
-    # key, and the client's next packets do not decrypt): no character list ever comes.
+    # A refused ClientHelloRealm is not answered and the world closes the connection, as for any
+    # bad key: no character list ever comes.
     try do
       {client, packets} = TestClient.collect(client, 6_000)
       TestClient.close(client)
