@@ -19141,6 +19141,17 @@ as choices; only what we picked is here.
   they are open to every player when `gm_commands_for_all` is on. Status: user
   decision (master plan decision 3) for the currency.
 
+## Madame Fay's Fortunes: opened and closed, not played (#2870)
+
+- **The scene opens empty.** Provenance `reference`. The client asks with ClientFortuneNotifyGame and waits 10 s for
+  ServerFortuneCards; without it, it ends the scene on a path that leaves the mouse and Escape switched off
+  (`BezgelorWorld.Handler.FortuneHandler` names the functions). NexusForever's note on `ServerFortuneCards` says it is
+  generally all zeroes at this point. Status: reference.
+- **A coin laid on the table starts no game and is not taken.** ServerFortuneReset sends the client back to the open
+  table; a line in chat says why. Its value is 3: a client that waits for its game acts on no other
+  (`WildStar64.exe` 0x72920D). The prizes and their odds are not in the client's data, and no ServerFortuneRewards is
+  sent, so the list of prizes is empty. Status: guess (our choice until the game is built).
+
 ## Storefront, reward tracks and daily login
 
 Research: `docs/research/2026-10-12-storefront.md` (each item there is labelled
@@ -19601,6 +19612,22 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   and refunded if writing fails; the row's xp gives the level (XpPerLevel).**
   NF checks only the token. Where: `BezgelorProtocol.CreationStart`. Status:
   designed.
+- **Character rename (the character screen's Rename Character): one Character
+  Rename Token (account currency 3) per rename, taken in the same transaction
+  as the name.** The messages are the client's (ClientCharacterRename 0x0786,
+  ServerCharacterRenameResult 0x014B with its result in 6 bits); NF has both
+  and no handler, so the rules are ours: the name passes the checks of a new
+  character's name; the name the character has now is refused as taken (a
+  rename that changes nothing would cost a token); the checks run before the
+  token is taken, in the order not the account's character (RenameFailed), in
+  the world (CharacterOnline), the name's shape (InvalidName), taken
+  (UniqueName), no token (NoCurrency). The token as the cost is the client's:
+  its Account Services window offers the rename by the balance of that
+  currency, and CharacterModifyResult has RenameFailed_NoCurrency. A request
+  from a session that is in the world gets no answer (the result is a message
+  of the character screen). Where:
+  `BezgelorWorld.Handler.CharacterRenameHandler`,
+  `BezgelorDb.Characters.rename_character/3`. Status: designed.
 - **Veteran starts by race (NF's character_create): Exile Human/Granok
   Northern Wilds, Aurin/Mordesh Everstar Grove; Dominion Cassian/Mechari
   Levian Bay, Draken/Chua Crimson Isle. Demo rows (1, 2) start like
