@@ -84,7 +84,7 @@ Each encounter in an instance's data file has a `tuning` block, per difficulty:
 ```
 
 * **Health.** Bezgelor targets the final live game. The server's creature formula (BaseHealth' + 14 x Stamina' from the creature's level row, multipliers and Creature2OverrideProperties; [semantic registry](semantic-registry.md)) reproduces the final-era retail captures and most archived pages, so a boss without a tuned health uses it. Older guides and archived pages that differ (Dulfy 2014, Jabbithole Drop 5) are an earlier era: the final build's rows are higher, and we keep the final build's value. Where we set a number ourselves (a simulator tuning) it is labelled designed. Stormtalon's Lair normal is tuned above the formula, which gives the archived figures exactly (117,590 for Blade-Wind, 137,250 for Aethros, 225,000 for Stormtalon), because the bots have unlimited resources (#171).
-* **Damage scale.** A multiplier on everything the boss deals. Dungeons, adventures, expeditions and world bosses use **1.0**, the client formula unscaled, as retail; the raids still use 0.1 (simulator-tuned, health and damage together).
+* **Damage scale.** A multiplier on everything the boss deals. Dungeons, adventures, expeditions and world bosses use **1.0**, the client formula unscaled, as retail. Where no group has won a fight at 1.0 on Bezgelor yet, the server still applies the scale from before (`held_attacks.json`; for now that is every one of them that had a lower scale); the raids still use 0.1 (simulator-tuned, health and damage together).
 
 **Why it was 0.08.** Until 2026-12 normal-difficulty dungeon bosses used 0.08. Found by the simulator ([#169](https://github.com/jrimmer/bezgelor/issues/169)): five level 20 bots in level 18 to 20 green gear (about 11,500 health each) wiped against every Stormtalon's Lair boss within 20 to 90 seconds at the damage the client's creature formula gives, whatever they did. A scale of 0.08 is the value at which the simulated group clears the bosses with few deaths. It is a designed value, labelled as such, not a retail one.
 
@@ -125,10 +125,10 @@ Updated automatically from the instance data files and the newest simulator repo
 How to read the columns:
 
 * **Level**: the fidelity level reached (1 Working, 2 Complete, 3 Checked, which for an instance means tuned; see above).
-* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal difficulty. "(formula)" means no override: the server's creature formula (the final build's tables, BaseHealth' + 14 x Stamina'; [semantic registry](semantic-registry.md)) at the instance's normal level. A damage scale of 1.0 is the client formula unscaled (retail); 0.1 means a boss deals 10% of it (see how tuning is done).
+* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal difficulty. "(formula)" means no override: the server's creature formula (the final build's tables, BaseHealth' + 14 x Stamina'; [semantic registry](semantic-registry.md)) at the instance's normal level. A damage scale of 1.0 is the client formula unscaled (retail); 0.1 means a boss deals 10% of it (see how tuning is done). A place or a boss listed in `held_attacks.json` still hits at the lower scale it had before.
 * **Simulated kill**: median and range over the simulator runs of the newest report, and how many of the runs killed the boss. The bots are not players: read it as a relative measure, not a prediction.
 * **Wipes / deaths**: totals over all runs.
-* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate otherwise (Sanctuary of the Swordmaiden: only the Ravager's veteran health is published), and the damage scale is the retail 1.0; no simulation has tuned either for these dungeons.
+* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate otherwise (Sanctuary of the Swordmaiden: only the Ravager's veteran health is published), and the damage scale in the data file is the retail 1.0; no simulation has tuned either for these dungeons.
 * **Retail reference (label)**: what the report compares against. Always **guess**: see "How we compare with retail".
 
 ## Dungeons
