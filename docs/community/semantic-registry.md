@@ -1443,7 +1443,7 @@ Handled means our code has a generic route that could complete the capture; whet
 | field | meaning | status |
 |---|---|---|
 | Creature max health | MaxHealth = BaseHealth' + 14 x Stamina', where X' is the creature's Creature2OverrideProperties value for X (as it stands, no multipliers) when it has one, else CreatureLevel[level].X x Creature2ArcheType x Creature2Difficulty x Creature2Tier multiplier for X. The server sends it as the creature's BaseHealth property (7) and its Health at spawn. | established |
-| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
+| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and interrupt armor (threshold 44, recharge time 45, recharge count 46) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (move speed, regen, armor, shield) are not yet checked. | probable |
 
 ### Generalisation test: established or probable values with captures we don't handle
 
@@ -1455,7 +1455,7 @@ Handled means our code has a generic route that could complete the capture; whet
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:53` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
+| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:57` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
 
 Updated automatically from the registry data; see [how](../design/semantic-registry.md).
 

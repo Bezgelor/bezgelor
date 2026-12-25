@@ -27,12 +27,15 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Of these defaults BaseHealth, Stamina and the shield's five properties take
-  their override (`Zone.CreatureShield`; the captured shields of both captured
-  creatures with their own ShieldCapacityMax are that value). The other
-  override properties (interrupt armor, move speed, recharge times, ...) are not
-  yet checked against retail and keep the default (#240). `own_value/2` gives
-  any override; a Combat challenge kill reads XpMultiplier (131) with it.
+  Of these defaults BaseHealth, Stamina, the shield's five properties and the interrupt armor
+  (threshold 44, its recharge time 45 and recharge count 46) take their override. Shields:
+  `Zone.CreatureShield`; the captured shields of both captured creatures with their own
+  ShieldCapacityMax are that value. Interrupt armor: the threshold's override is what the archived
+  Jabbithole pages show (docs/research/2026-12-22-interrupt-armor-overrides.md).
+
+  The other override properties (move speed, armor, regen, ...) are not yet checked against retail
+  and keep the default (#240). `own_value/2` gives any override; a Combat challenge kill reads
+  XpMultiplier (131) with it.
   """
 
   alias BezgelorData.{Derived, Store}
@@ -42,6 +45,9 @@ defmodule BezgelorWorld.CreatureProperties do
   @base_health 7
   @stamina 40
   @shield_capacity_max 41
+  @interrupt_armor_threshold 44
+  @interrupt_armor_recharge_time 45
+  @interrupt_armor_recharge_count 46
   @shield_mitigation_max 175
   @shield_regen_pct 176
   @shield_tick_time 177
@@ -67,6 +73,9 @@ defmodule BezgelorWorld.CreatureProperties do
     @base_health,
     @stamina,
     @shield_capacity_max,
+    @interrupt_armor_threshold,
+    @interrupt_armor_recharge_time,
+    @interrupt_armor_recharge_count,
     @shield_mitigation_max,
     @shield_regen_pct,
     @shield_tick_time,
@@ -78,7 +87,7 @@ defmodule BezgelorWorld.CreatureProperties do
 
   Worked out once and kept until the data is loaded again or this module is (`BezgelorData.Derived`):
   every creature unit asks for them, and working the 200 out takes 100 us or more. Creatures whose level,
-  archetype, difficulty, tier and own health and stamina are the same share one kept map.
+  archetype, difficulty, tier and own verified values are the same share one kept map.
   """
   @spec properties(non_neg_integer(), non_neg_integer()) :: %{non_neg_integer() => float()}
   def properties(creature_id, level) do

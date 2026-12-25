@@ -1798,13 +1798,15 @@ Within each area the most gameplay-relevant entries come first.
   duration follows the stack rule above (a reapplication replaces the earlier
   one) and is our choice. Where: `spell/auras.ex` `carry_interrupt_armor/3`.
   Status: derived (the points add), designed (the shared duration).
-- **Interrupt armor recharges a point every InterruptArmor_RechargeTime
-  (property 45) after the last point was taken, RechargeCount (46) points
-  at a time; 5000 ms when the creature has no value** (CreatureLevel leaves
-  45 at 0; Creature2OverrideProperties, not extracted, most often sets 5000).
-  Retail: "IA regenerates very quickly; dump your CC all at once" (fan wiki,
-  Carbine loading tip). Evade restores it to full. Where: `zone/creatures.ex`
-  `recharge_armor/2`, `@default_recharge_ms`. Status: designed, to tune.
+- **Interrupt armor recharges every InterruptArmor_RechargeTime (property 45)
+  after the last point was taken, RechargeCount (46) points at a time**, both the
+  creature's own (Creature2OverrideProperties) or else its rows' (3 or 5 s, and as
+  many points as the rows give it armor). 5000 ms when that is 0 (rows without
+  armor), and at least one point. That the timer runs from the last point taken is
+  our reading; no recording was measured. Retail: "IA regenerates very quickly;
+  dump your CC all at once" (fan wiki, Carbine loading tip). Evade restores it to
+  full. Where: `zone/creatures.ex` `recharge_armor/2`, `@default_recharge_ms`.
+  Status: derived (the values), designed (the timer's start and the fallbacks).
 - **Interrupt armor does not recharge in Protogames Academy.** Every encounter of the dungeon sets
   `"interrupt_armor_recharge": false`: a point an interrupt took stays taken until the script sets the armor
   again or the boss resets, on the timer and when a crowd control ends alike. Elsewhere the timer above
@@ -2146,11 +2148,14 @@ Within each area the most gameplay-relevant entries come first.
 - **Interrupt armor:** a creature's base is its spawn stat 21 (NF capture);
   players have none of their own. Base armor comes back to full when the last
   crowd control on the creature ends; aura armor goes first. The client's
-  recharge properties (23/24/45/46, 1000 ms / 1 by default) aren't used: when
+  after-CC recharge properties (23/24, 1000 ms / 1 by default) aren't used: when
   their timer starts is unknown. Where: `spell/interrupt_armor.ex`,
   `zone/creatures.ex` `recharge_armor_after_cc/3`. Status: designed, to tune.
   A spawn without a captured stat 21 takes the client table's InterruptArmor_Threshold
-  (#721), except a creature whose instance encounter data states an
+  (#721): the creature's own value (Creature2OverrideProperties), or without one the
+  CreatureLevel x multiplier default when it has a difficulty. An own value below 0
+  (can't be interrupted) also counts where the spawn was captured with 0 points
+  (docs/research/2026-12-22-interrupt-armor-overrides.md). Both except a creature whose instance encounter data states an
   `interrupt_armor` for any difficulty: its script decides, and a difficulty
   the data names none for has none (Grond the Corpsemaker 32534: veteran 4,
   normal none). Where: `zone/creatures.ex` `encounter_armor_ids/0`. Status:
@@ -3340,8 +3345,9 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.CreatureProperties` (`@no_stamina_health`). Status: designed
   (retail video against the captures).
 - **A creature's default properties take its Creature2OverrideProperties value
-  for BaseHealth (7) and Stamina (40) only**; the other overridden properties
-  (interrupt armor, move speed, recharge times, regen, armor) keep the
+  for BaseHealth (7), Stamina (40), the shield (41, 175 to 178) and interrupt
+  armor (threshold 44, recharge time 45, recharge count 46) only**; the other
+  overridden properties (move speed, regen, armor) keep the
   CreatureLevel x multiplier default until each is checked against retail
   (#240). A Combat challenge kill reads the creature's own XpMultiplier (131)
   as well (Challenges). Where: `CreatureProperties` `@verified_overrides`,

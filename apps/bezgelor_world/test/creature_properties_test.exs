@@ -57,9 +57,22 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
     assert CreatureProperties.max_health(17_166, 20) == 137_250
   end
 
+  test "a creature's own interrupt armor and recharge values replace the default" do
+    # Stormtalon: -1 (he can't be interrupted outside his windows), the row gives 2
+    assert CreatureProperties.property(17_163, 20, 44) == -1.0
+    assert_in_delta default(17_163, 20, 44), 2.0, 0.01
+
+    # Kythria (59545): 3 armor, all 3 back after 10 s; the row gives 5 s and 2 points
+    assert for(p <- [44, 45, 46], do: CreatureProperties.property(59_545, 50, p)) == [3.0, 10_000.0, 3.0]
+    assert default(59_545, 50, 45) == 5_000.0
+    assert_in_delta default(59_545, 50, 46), 2.0, 0.01
+  end
+
   test "overrides of other properties are not applied yet" do
-    # Stormtalon's interrupt armor override (-1) waits for #240
-    assert_in_delta CreatureProperties.property(17_163, 20, 44), default(17_163, 20, 44), 1.0e-6
+    # Move speed (#240), Lightning Two-Toes: the value stands in the creature's row, the property keeps the default
+    own = CreatureProperties.own_value(8_151, 100)
+    default = CreatureProperties.property(8_151, 20, 100)
+    assert is_number(own) and abs(own - default) > 0.01
   end
 
   test "properties from 100 up use the last CreatureLevel row" do

@@ -373,8 +373,10 @@ defmodule BezgelorWorld.Spell.Unit do
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.
       interrupt_armor:
-        (Map.get(creature_state, :interrupt_armor) || spawn_stat(spawn_def, 21)) +
-          BezgelorWorld.Spell.Auras.interrupt_armor(Map.get(creature_state, :auras, %{})),
+        BezgelorWorld.Spell.InterruptArmor.with_auras(
+          Map.get(creature_state, :interrupt_armor) || spawn_stat(spawn_def, 21),
+          Map.get(creature_state, :auras, %{})
+        ),
       class: nil
     }
   end
