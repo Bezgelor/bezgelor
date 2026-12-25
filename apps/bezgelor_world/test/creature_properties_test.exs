@@ -94,6 +94,19 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
       assert_in_delta CreatureProperties.properties(56_185, 50)[42], default(56_185, 50, 42), 1.0e-6
     end
 
+    test "the Dominion's champions of War of the Wilds, normal, keep the default armor, not on veteran" do
+      # Krule, Umbra, Healos and a Phantasmal Clone
+      for creature <- [25_711, 25_714, 25_704, 44_269] do
+        assert CreatureProperties.own_value(creature, 42) > 3_000
+        assert_in_delta CreatureProperties.property(creature, 25, 42), default(creature, 25, 42), 1.0e-6
+        assert_in_delta CreatureProperties.properties(creature, 25)[42], default(creature, 25, 42), 1.0e-6
+        assert CreatureProperties.property(creature, 25, 41) == CreatureProperties.own_value(creature, 41)
+      end
+
+      # Lectro on veteran
+      assert CreatureProperties.property(52_433, 50, 42) == 13_500.0
+    end
+
     test "damage against the Plasma Leech and the Tentacle of Ohmna differs as in the retail logs" do
       # Five retail raids: the Leech takes 1.25 to 1.45 times the damage of the Tentacle.
       [leech, tentacle] =

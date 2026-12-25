@@ -167,6 +167,26 @@
      ],
      "issue": "#240",
      "reason": "Exception from retail combat logs: the Ultimate Symbiote (Creature2 56185) has its own Armor of 3000, but in seven raids it took the damage of a creature with the row's 5550 (0.97 times the Genetic Symbiote's, median; 1.2 would be 3000). Why is not known (docs/research/2026-12-22-creature-armor-overrides.md)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex",
+     "match": "@war_champions",
+     "ids": [
+      25703,
+      25704,
+      25705,
+      25706,
+      25707,
+      25708,
+      25709,
+      25710,
+      25711,
+      25714,
+      44269,
+      44280
+     ],
+     "issue": "#240",
+     "reason": "Designed: the Dominion's champions of War of the Wilds (normal) keep the row's Armor in place of their own 3700 to 13800. Their rows are of level 37 and the adventure runs at 25; no retail log shows their armor, and the one own value above 0 in a log was not followed. To be taken out as a whole when a log or video shows it (docs/design/designed-values.md)."
     }
    ],
    "next_experiment": "#240: check move speed and regen against retail captures and video, then honour them; measure on video when a creature's interrupt armor starts to come back. Armor: a retail log of an adventure or of level 50 open-world creatures with an own value above 0 (Darkspur, Redmoon, Exile Tempest Refuge units) would test the rule beyond 0."

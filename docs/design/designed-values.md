@@ -3369,6 +3369,15 @@ Within each area the most gameplay-relevant entries come first.
   `CreatureProperties` `@verified_overrides`, `@table_armor`. Status: reference
   (own 0, the exception), designed (own values above 0);
   docs/research/2026-12-22-creature-armor-overrides.md.
+- **The Dominion's champions of War of the Wilds, normal, keep the table's armor**
+  (Creature2 25703 to 25711, 25714 and the Phantasmal Clones 44269 and 44280; own
+  3700 to 13800). Basis: their rows are of level 37 and the adventure runs at 25,
+  where those values stop 51 to 75 % of a hit in place of 15 to 41 %; the Exile's
+  champions have no value of their own, so only Exile groups would meet it; the one
+  own value above 0 in a retail log was not followed. Their own health and shield
+  count. Veteran is not part of it (rows of level 50 at level 50). To be taken out
+  when a retail log or video of the adventure shows their armor. Where:
+  `CreatureProperties` `@war_champions`. Status: designed.
 - **Chase leads a moving target by 500 ms** (velocity measured between
   position changes, considered still after 400 ms without one). The path is
   renewed when it would be off by 0.5 units, or by 1.5 for a still target.

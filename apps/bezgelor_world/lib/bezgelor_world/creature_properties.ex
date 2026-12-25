@@ -36,7 +36,9 @@ defmodule BezgelorWorld.CreatureProperties do
   Armor (42) takes its override too, 0 included. In retail combat logs the Phageborn
   Plasma Leech (own 0) and the Terminite Genetic Mutation (own 0) take as much more
   damage as a missing armor gives, against creatures with the table's armor in the
-  same fight. One creature does not follow its own value (`@table_armor`).
+  same fight. One creature does not follow its own value (`@table_armor`), and the
+  Dominion's champions of War of the Wilds keep the table's until a log shows theirs
+  (`@war_champions`).
   Measurements: docs/research/2026-12-22-creature-armor-overrides.md.
 
   XpMultiplier (131) takes its override too: a level 6 Dominion Ultrabot, a Superior
@@ -104,6 +106,13 @@ defmodule BezgelorWorld.CreatureProperties do
         "Symbiote (table 5550) in seven retail raids, 1.2 would be 3000 " <>
         "(https://www.wildstarlogs.com/reports/mWFZzAg9xDKGBLqv#fight=20)"
   }
+
+  # War of the Wilds, normal: the Dominion's ten champions and the two Phantasmal Clones keep the table's armor.
+  # Designed, and one exception that can go as a whole: their rows are of level 37 while the adventure runs at 25, where
+  # an own 3700 to 13800 stops 51 to 75 % of a hit; the Exile's champions have none of their own, so only Exile groups
+  # would meet it; and the one own value above 0 that a retail log shows was not followed (`@table_armor`).
+  # A retail log or video of the adventure settles it (docs/design/designed-values.md).
+  @war_champions [25_703, 25_704, 25_705, 25_706, 25_707, 25_708, 25_709, 25_710, 25_711, 25_714, 44_269, 44_280]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
@@ -190,7 +199,7 @@ defmodule BezgelorWorld.CreatureProperties do
   # The creature's own values (Creature2OverrideProperties) that replace its defaults.
   defp honoured(creature_id) do
     own = Map.take(overrides(creature_id), @verified_overrides)
-    if is_map_key(@table_armor, creature_id), do: Map.delete(own, @armor), else: own
+    if is_map_key(@table_armor, creature_id) or creature_id in @war_champions, do: Map.delete(own, @armor), else: own
   end
 
   defp overrides(creature_id) do
