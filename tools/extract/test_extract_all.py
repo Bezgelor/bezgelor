@@ -68,6 +68,53 @@ class DisplayAttacks(unittest.TestCase):
         self.assertEqual(rows[4], 0)
 
 
+class FamilyAttacks(unittest.TestCase):
+    """The attack the client has for a creature's family, found from its model's folder."""
+
+    def attacks(self, descriptions, *paths):
+        tables = {
+            "Spell4.tbl": [{"ID": i, "description": d} for i, d in descriptions.items()],
+            "Spell4Effects.tbl": [{"spellId": i, "effectType": 8, "parameterType00": 1} for i in descriptions],
+        }
+
+        class Stub:
+            def __init__(self, path):
+                self.rows = tables[os.path.basename(path)]
+
+            def extract(self):
+                return self.rows
+
+        with mock.patch.object(extract_game_data, "TblExtractor", Stub), \
+                mock.patch.object(extract_game_data, "TBL_DIR", Path("DB")):
+            rows = extract_game_data.transform_creature_auto_attacks(
+                [{"ID": i, "assetPath": p} for i, p in enumerate(paths)])
+        return [r["spell4Id"] for r in rows]
+
+    def test_a_family_the_client_names_otherwise_has_its_own_attack(self):
+        spells = {1: "[AUTO-ATTACK](ct) Stumpkin - Auto-Attack #1 - Tier 1",
+                  2: "[AUTO-ATTACK](ct) Longfish/Piranha/Sunfish/Shellark - Auto-Attack #1 - Tier 1"}
+        self.assertEqual(
+            self.attacks(spells, "Art\\Creature\\TreeElemental\\TreeElemental.m3",
+                         "Art\\Creature\\Long_Snout\\Long_Snout.m3", "Art\\Creature\\Piranha\\Piranha.m3"),
+            [1, 2, 2])
+
+    def test_a_variant_with_an_attack_of_its_own_does_not_take_its_familys(self):
+        spells = {1: "[AUTO-ATTACK](ct) Skug - Auto-Attack #1 - Tier 1",
+                  2: "[AUTO-ATTACK](ct) Skug Queen - Auto-Attack #1 - Tier 1",
+                  3: "[AUTO-ATTACK](ct) Falkrin Male Unarmed (Claws) - Auto-Attack #1 - Tier 1",
+                  4: "[AUTO-ATTACK](ct) Falkrin Female Unarmed (Claws) - Auto-Attack #1 - Tier 1"}
+        self.assertEqual(
+            self.attacks(spells, "Art\\Creature\\Skugs\\Skug_01\\Skug_01.M3",
+                         "Art\\Creature\\Skugs\\SkugQueen_01\\SkugQueen01.M3",
+                         "Art\\Creature\\Falkrin\\Falkrin_M\\Falkrin_M.m3",
+                         "Art\\Creature\\Falkrin\\Falkrin_F\\Falkrin_F.m3"),
+            [1, 2, 3, 4])
+
+    def test_a_family_without_an_attack_has_the_shared_claws(self):
+        self.assertEqual(self.attacks({1: "Yeti - Auto-Attack #1"}, "Art\\Creature\\Jabbit\\Jabbit.m3"),
+                         [extract_game_data.FALLBACK_AUTO_ATTACK])
+
+
 class SpellCharges(unittest.TestCase):
     def test_spell_recharge_count_is_emitted(self):
         for count in (1, 2, 3):

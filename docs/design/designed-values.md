@@ -3189,8 +3189,9 @@ Within each area the most gameplay-relevant entries come first.
     the rifle's, the pistols', then as for the rest, the two-handed swing, the one-handed, the fists. Designed.
   - 1,941 of the 14,583 kinds of creatures that the spawn files name (every `creature_id` in creature_spawns.json,
     creature_spawns_jabbithole.json, designed_spawns.json and designed_scenery.json) hold a weapon: their Creature2
-    `itemIdDisplayItemRight` has an `itemweapons` row. A family's own attack stays (the falkrin's), and a creature with a
-    psyblade strikes with its fists as before.
+    `itemIdDisplayItemRight` has an `itemweapons` row. `playable_attack/3` leaves a family's own
+    attack (the falkrin's) as it is; one the drawn model has no animation for can give way before that
+    (`shown_attack/3`). A creature with a psyblade strikes with its fists as before.
   - Needs a ModelEvents.json extracted since (`tools/extract/extract_all.py --client-dir`): with an older one a creature
     holds nothing, as before.
   Where: `Zone.CreatureCombat` `playable_attack/3`, `Store.held_weapon/1`, `Store.model_plays?/2`,
@@ -3201,9 +3202,11 @@ Within each area the most gameplay-relevant entries come first.
   animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
   swing on screen (player report). A creature that holds nothing takes the unarmed attack 5649 when its
   model has an animation for it (`Store.model_plays?/2`), else the first shared humanoid attack it has one for, in the
-  order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764, Claws 2605. A family's own attack and a model with none of
-  them are left as they were, and so is a creature that holds nothing and whose display is unknown. Where:
-  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/3`). Status: designed.
+  order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764, Claws 2605. `playable_attack/3` leaves a family's own
+  attack as it is and, for a creature that holds nothing, that of a model with none of them or of an unknown display.
+  Before that, an attack the drawn model has no animation for can give way to one that model can show
+  (`shown_attack/3`; the entry "An attack the drawn model cannot show can give way to one it can show"). Where:
+  `Zone.CreatureCombat.auto_attacks/2` (`shown_attack/3`, `playable_attack/3`). Status: designed.
 - **Staged fights: creatures placed squaring off spar while no player is involved (2026-12-02).** The
   Northern Wilds Landing Site's Crash Survivors (11172 / 11173, Friendly To All 219) and the Yeti Snowstalkers
   made for them (51126 "... - Survivor", faction 1208, Beloved towards 219 by Faction2Relationship 2363, so
@@ -3655,6 +3658,31 @@ Within each area the most gameplay-relevant entries come first.
   `SHARED_WEAPON_AUTO_ATTACKS`, `INVISIBLE_MODEL_ASSETS`); checked by
   `test/combat/creature_attack_damage_test.exs` and
   `test/bezgelor_world/zone/invisible_units_test.exs`. Status: designed.
+- **A family's attack goes by the name the client gives it, not by its model's folder (2026-12-20).** The folders and
+  the spells often name a family differently: TreeElemental is "Stumpkin", Raptaruk "Ravenok", Krocorus "Walatusk",
+  Meomoth "Mammodin", FluxCreature "Fraz", FluxCritter "Frizlet", Gorgonoth "Gorganoth", AgressorBot "Aggressor",
+  Vulcarrion "Gribbon/Vulcarrion", and Long_Snout, Piranha and Sunfish share one. Unmatched, they struck with a
+  humanoid's claws (2605), which most of their models have no animation for, or its fists (5649). The pairs of the table
+  from Vulcarrion to the Imperium Warbot are named by the archived ability lists of some creatures with the model, and
+  the model those creatures are drawn with has an animation for the attack (the Imperium Warbot's creatures are drawn as
+  a Warbot); the female Falkrin's (56637) rests on its name and the animation alone; against it, the archived lists of
+  the Skywing Stormcaller (19524), Cloudsinger (19525) and Stormmother (34427) name the shared 2H Staff attack (65849,
+  65995), which the female model shows too, and none names 56637. A variant with a folder and an attack of its own (the
+  Skug Queen's 5532) takes that one. Range (5 m; a Warbot's 15 m) and damage (0.55 and 0.8) are the spells'. Where:
+  `tools/tbl_extractor/extract_game_data.py` (`AUTO_ATTACK_FAMILY_ALIASES`); checked by
+  `test/combat/creature_family_attack_test.exs` and `tools/extract/test_extract_all.py`. Still without an
+  animation for their attack: mostly quest givers, vendors and scenery (72 spawns, 54 of them the Eldan Caretaker's),
+  and the Dreadwatcher of Grimvault, whose attack names no animation in the client's tables. Status: derived.
+- **An attack the drawn model cannot show can give way to one it can show (2026-12-20).** A creature's model info and
+  the model it is drawn with can differ: the Levian Longsnout (50812) has a Jelibolli's model info, the Exile Shatterbot
+  (61851) an Aggressor's and is drawn as a mining bot. The attack of the model info stays while the drawn model has an
+  animation for it, and on a drawn model without hit times; otherwise the creature takes the first the drawn model can
+  show of that model's family's attack and a humanoid's; with neither, the attack of the model info stays. A shared
+  humanoid attack it ends with can then give way to another, picked by what the creature holds (`playable_attack/3`).
+  `shown_attack/3` leaves an attack that is the drawn model's own as it is. Against it: some creatures' archived lists
+  name another attack their drawn model shows (the Exile Shatterbot's 24990 "Drillbot (Heavy)", the Thayd Warbot
+  Guard's ranged 24628); a creature's own list does not choose its attack here. Where:
+  `CreatureCombat.shown_attack/3`; checked by `test/combat/creature_family_attack_test.exs`. Status: designed.
 - **An object model with a listed auto-attack fires it.** Turrets are drawn with
   models in the Prop asset folder, so the family rule makes them objects that never
   fight. A creature whose model gives no attack (not the invisible model) swings the
