@@ -104,8 +104,12 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     end
   end
 
-  # Validate character name format
-  defp valid_name?(name) when is_binary(name) do
+  @doc """
+  Is this a name a character may be given? The rule of character creation; a rename
+  (`BezgelorWorld.Handler.CharacterRenameHandler`) asks the same.
+  """
+  @spec valid_name?(term()) :: boolean()
+  def valid_name?(name) when is_binary(name) do
     len = String.length(name)
     trimmed = String.trim(name)
 
@@ -116,7 +120,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       Regex.match?(@name_regex, name)
   end
 
-  defp valid_name?(_), do: false
+  def valid_name?(_), do: false
 
   # Validate customization data to prevent abuse
   defp valid_customization?(packet) do

@@ -16367,6 +16367,16 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
   Where: `BezgelorDb.Mail.claim_attachment/2`, `compact_attachment_indexes/1`,
   `Mail.Service`. Status: designed (client behaviour inferred from
   `Mail.lua`; to verify in client).
+- **The inbox may arrive in several messages of at most 48,000 bytes.** The
+  client skips a message over 131,070 bytes without a word (`connection.ex`,
+  `@client_default_message_limit`), so one message with a very full inbox looks
+  empty. `ServerMailAvailable.split/2` cuts a list into parts of at most 48,000
+  bytes, measured on each mail's encoded form with the message's 5 header
+  bytes; a mail larger than that by itself gets a part of its own, and the
+  new-mail flag goes on the first part only. The 48,000 bytes are our choice:
+  about a third of the client's limit, and the same value the store's offers
+  use (`ServerStoreOffers.limits/0`). Where: `ServerMailAvailable.split/2`
+  (`@max_packet_bytes`), `Mail.Service.transmit_mails/4`. Status: designed.
 - **Pushes:** a mail is sent to a connection once; a new-mail notice carries
   NewMail = true (the chime); the login list rings only when something is
   unread (NF always rings, and resends the whole inbox on every change).
@@ -18305,7 +18315,10 @@ code); only the choices below are designed.
 - **Microchips do not exist in this client** (CraftingLib marks them
   deprecated); the item message's Microchips array carries the five stat
   multipliers as float32 (the client's item construction defaults missing
-  entries to 1.0 and passes the array to its stat calculation). Where:
+  entries to 1.0 and passes the array to its stat calculation). The chosen
+  properties go out as the property id plus one, as the client sends them in
+  its craft request and as its stat calculation reads them, with the top byte
+  of RandomCircuitData at 1: below 1 the client clears the other bytes. Where:
   `Packets.World.NetworkItem.circuit_fields/1`. Status: derived from the
   decompiled item code; client check (the crafted item's tooltip).
 - **No credits are charged for a circuit craft** (the client shows a cost
@@ -20061,6 +20074,17 @@ as choices; only what we picked is here.
   they are open to every player when `gm_commands_for_all` is on. Status: user
   decision (master plan decision 3) for the currency.
 
+## Madame Fay's Fortunes: opened and closed, not played (#2870)
+
+- **The scene opens empty.** Provenance `reference`. The client asks with ClientFortuneNotifyGame and waits 10 s for
+  ServerFortuneCards; without it, it ends the scene on a path that leaves the mouse and Escape switched off
+  (`BezgelorWorld.Handler.FortuneHandler` names the functions). NexusForever's note on `ServerFortuneCards` says it is
+  generally all zeroes at this point. Status: reference.
+- **A coin laid on the table starts no game and is not taken.** ServerFortuneReset sends the client back to the open
+  table; a line in chat says why. Its value is 3: a client that waits for its game acts on no other
+  (`WildStar64.exe` 0x72920D). The prizes and their odds are not in the client's data, and no ServerFortuneRewards is
+  sent, so the list of prizes is empty. Status: guess (our choice until the game is built).
+
 ## Storefront, reward tracks and daily login
 
 Research: `docs/research/2026-10-12-storefront.md` (each item there is labelled
@@ -20169,12 +20193,46 @@ rules**; everything below is ours.
 **Purchases**
 
 - **The price the client sends must equal the current price** (within 0.5), for one
-  item or for the quantity; otherwise InvalidPrice. Quantity 1 to 10. Where:
-  `Storefront.purchase/2`. Status: designed.
+  item or for the quantity; otherwise InvalidPrice. Quantity 1 to 10. The price is the one
+  the client showed the player, so it decides how many are bought: the total for the
+  quantity buys the quantity, the price of one buys one and charges one. In free mode (price
+  0) the quantity counts. Where: `Storefront.purchase/2`. Status: designed.
 - **A purchase puts the account item in the account inventory** (the character takes
   it, `Account.Items`); a gift goes to the recipient account's pending items, for
   another account's character only, items only (not entitlements or currency).
   Status: designed (the UI's "Open inventory" button implies it).
+- **An AccountItem row that names an account currency is credited by the purchase, not
+  added to the account inventory.** The client's `AccountItemLib.GetAccountItems` skips
+  every row with a nonzero `accountCurrencyEnum` before it reaches the store window, so a
+  player can never reach a Take for one: the service-token packs (rows 249, 250, 251) and the
+  Character Rename Token (row 31) would stay unclaimed. The purchase credits what those rows
+  grant (`store_purchase_item` x the row's `accountCurrencyAmount`, added up per currency and
+  multiplied by the quantity) in the same transaction as the price and the items, leaves no
+  row for them, and keeps their ids in the purchase history. A gift credits the buyer nothing
+  and stays pending for the recipient. Where: `Storefront.purchase/2` (the components),
+  `BezgelorDb.Storefront.purchase/2` (the credit). Status: derived (the client's skip rule and
+  the AccountItem table), designed (the ledger reason and the history's completeness).
+- **Account inventory rows that are pure currency are credited at the character list, at
+  most the 100 oldest at one list.** The client never shows such a row, so nothing else would
+  deliver it. The AccountItem table's row alone decides (a currency and nothing else, no
+  prerequisite; all 41 currency rows of the table are that), not whether an offer sells it.
+  Each row is locked, removed and credited in its own transaction (ledger reason
+  `account_item_login`); a currency at its maximum keeps the row, and a failure is logged, ends
+  the step for that login and never holds back the character list. Where:
+  `Account.Conversion`, `AccountItems.deliver_currency/3`. Status: derived (the client's skip
+  rule and the table), designed (the moment, the limit of 100, the ledger reason).
+- **A pending item that is pure currency becomes that currency when it is claimed** (ledger
+  reason `account_item_claim`), by the same rule; every other pending item moves to the account
+  inventory. Basis: the client would never show the row in the inventory. Where:
+  `Account.Items.claim/2`. Status: derived (the client's skip rule), designed (the ledger reason).
+- **Pending items are sent and can be claimed at the character list, the 100 oldest at one
+  list.** The client draws them at character select and claims them there, before a character is
+  chosen. Where: `Handler.CharacterListHandler`,
+  `AccountItems.pending/2`. Status: derived (the moment, from the client's code), designed (100).
+- **The free store hands out items; account currencies are not part of it.** In `:free` mode an
+  offer that grants an account currency, alone or in a bundle, for oneself or as a gift, answers
+  the generic failed result and changes nothing. Where: `Storefront.purchase/2`,
+  `Storefront.Mode`. Status: designed.
 - **Cosmic Reward Points: 2 per premium coin of the list price** (Omnibit purchases
   count their premium list price). Retail's rate was 2 per NCoin spent (third-party
   report). Where: `Storefront.loyalty_per_premium/0`, config
@@ -20487,6 +20545,22 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   and refunded if writing fails; the row's xp gives the level (XpPerLevel).**
   NF checks only the token. Where: `BezgelorProtocol.CreationStart`. Status:
   designed.
+- **Character rename (the character screen's Rename Character): one Character
+  Rename Token (account currency 3) per rename, taken in the same transaction
+  as the name.** The messages are the client's (ClientCharacterRename 0x0786,
+  ServerCharacterRenameResult 0x014B with its result in 6 bits); NF has both
+  and no handler, so the rules are ours: the name passes the checks of a new
+  character's name; the name the character has now is refused as taken (a
+  rename that changes nothing would cost a token); the checks run before the
+  token is taken, in the order not the account's character (RenameFailed), in
+  the world (CharacterOnline), the name's shape (InvalidName), taken
+  (UniqueName), no token (NoCurrency). The token as the cost is the client's:
+  its Account Services window offers the rename by the balance of that
+  currency, and CharacterModifyResult has RenameFailed_NoCurrency. A request
+  from a session that is in the world gets no answer (the result is a message
+  of the character screen). Where:
+  `BezgelorWorld.Handler.CharacterRenameHandler`,
+  `BezgelorDb.Characters.rename_character/3`. Status: designed.
 - **Veteran starts by race (NF's character_create): Exile Human/Granok
   Northern Wilds, Aurin/Mordesh Everstar Grove; Dominion Cassian/Mechari
   Levian Bay, Draken/Chua Crimson Isle. Demo rows (1, 2) start like

@@ -159,8 +159,9 @@ config :bezgelor_world,
   # custom 18, nexus 33, account whisper 34. Take 6 and 34 out to keep private messages unlogged.
   chat_log_channels: [4, 5, 6, 7, 9, 11, 18, 33, 34],
   # The in-game store (docs/research/2026-10-12-storefront.md): :paid (the default; the premium
-  # currencies and service tokens come only from game master grants) or :free (every price shows
-  # as 0 and purchases are granted). Override per environment, or with STOREFRONT_MODE=free
+  # currencies come only from game master grants, service tokens also from the store's offers) or
+  # :free (every price shows as 0 and purchases are granted; the free store hands out items, account
+  # currencies are not part of it). Override per environment, or with STOREFRONT_MODE=free
   # (config/runtime.exs).
   storefront_mode: :paid,
   # Movement cancels only a Stationary cast (Spell4 propertyFlags 0x40; the client's tooltip

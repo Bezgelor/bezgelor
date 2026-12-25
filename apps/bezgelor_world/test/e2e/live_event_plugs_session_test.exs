@@ -314,6 +314,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert near?(standing(three), @bed)
     assert near?(standing(two), @beside)
 
+    # (the unit it is now: a world change gives a player's unit its other id)
+    unit = EntityId.player(three.character.id)
     :ok = LiveEvents.override("winterfest", :on)
     c = moved_off_once(c, three)
 
@@ -325,8 +327,6 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(two), @beside)
     # It sees the other one go.
-    unit = EntityId.player(three.character.id)
-
     assert Enum.any?(
              inbox,
              &match?({:server_entity_destroy, <<^unit::little-32, _::binary>>}, &1)

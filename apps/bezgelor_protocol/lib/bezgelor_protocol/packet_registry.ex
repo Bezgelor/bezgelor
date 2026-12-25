@@ -205,7 +205,6 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_cinematic_camera_subject_spline: Handler.ClientNoticeHandler,
       client_cinematic_camera_subject_unit: Handler.ClientNoticeHandler,
       client_cinematic_white_out_finished: Handler.ClientNoticeHandler,
-      client_fortune_notify_game: Handler.ClientNoticeHandler,
       client_fortune_notify_storefront: Handler.ClientNoticeHandler,
       state2: Handler.ClientNoticeHandler,
       # Marketplace/Auction

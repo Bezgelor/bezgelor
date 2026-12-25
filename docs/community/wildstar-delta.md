@@ -13,7 +13,7 @@ Of the **31,063** pieces of generated data on this page, **5,740** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,995 | 48.3% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,328 | 33.2% |
 
-Besides the data, 3,261 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 816 of them are guesses or still to be tuned.
+Besides the data, 3,270 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 817 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -127,16 +127,16 @@ The weakest areas are the ones with the most guesses. The last column counts the
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,302 | 7 | 37 | 1.6% | 60 / 466 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 318 | 442 | 322 | 29.8% | 74 / 412 |
-| [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
+| [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 707 | 3,427 | 1,304 | 24.0% | 63 / 331 |
 | [Instances and bosses](#instances-and-bosses) | 1,898 | 10,528 | 6,948 | 35.9% | 53 / 280 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 30 / 222 |
+| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 30 / 227 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 113 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 51 / 108 |
-| [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 422 / 1,132 |
-| **All** | 5,740 | 14,995 | 10,328 | 33.2% | 816 / 3,261 |
+| [Social](#social) | 0 | 0 | 0 | - | 12 / 111 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 423 / 1,134 |
+| **All** | 5,740 | 14,995 | 10,328 | 33.2% | 817 / 3,270 |
 
 ## Combat and classes
 
@@ -827,11 +827,11 @@ The tutorial map and its steps. 169 records in 2 files: reference 0, derived 63,
 
 ### New player experience: chosen in code
 
-23 entries in the [designed-values register](../design/designed-values.md): 5 guess or to tune, 17 designed with a stated basis, 1 deviation from NexusForever, 0 taken from the client.
+24 entries in the [designed-values register](../design/designed-values.md): 5 guess or to tune, 18 designed with a stated basis, 1 deviation from NexusForever, 0 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| New player experience and tutorials (NPE) | 23 | 5 | 17 | 1 | 0 |
+| New player experience and tutorials (NPE) | 24 | 5 | 18 | 1 | 0 |
 
 The guesses and the values still to tune:
 
@@ -8054,7 +8054,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 
 ### Economy and items: chosen in code
 
-222 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 145 designed with a stated basis, 17 deviations from NexusForever, 30 taken from the client.
+227 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 146 designed with a stated basis, 17 deviations from NexusForever, 34 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8064,7 +8064,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 | Inventory and vendors | 44 | 9 | 18 | 10 | 7 |
 | Loot | 33 | 7 | 19 | 0 | 7 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
-| Storefront, reward tracks and daily login | 40 | 6 | 30 | 0 | 4 |
+| Storefront, reward tracks and daily login | 45 | 6 | 31 | 0 | 8 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
 
 The guesses and the values still to tune:
@@ -8243,14 +8243,14 @@ Chat, groups, guilds, friends, mail. The protocol is the client's; limits, timer
 
 ### Social: chosen in code
 
-110 entries in the [designed-values register](../design/designed-values.md): 12 guess or to tune, 81 designed with a stated basis, 14 deviations from NexusForever, 3 taken from the client.
+111 entries in the [designed-values register](../design/designed-values.md): 12 guess or to tune, 82 designed with a stated basis, 14 deviations from NexusForever, 3 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Chat and GM commands | 10 | 0 | 8 | 1 | 1 |
 | Groups | 11 | 1 | 7 | 3 | 0 |
 | Guilds | 40 | 5 | 31 | 4 | 0 |
-| Mail | 26 | 5 | 15 | 5 | 1 |
+| Mail | 27 | 5 | 16 | 5 | 1 |
 | Social: friends, ignore, presence, chat channels, /who, moderation | 23 | 1 | 20 | 1 | 1 |
 
 The guesses and the values still to tune:
@@ -8287,7 +8287,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,132 entries in the [designed-values register](../design/designed-values.md): 422 guess or to tune, 604 designed with a stated basis, 6 deviations from NexusForever, 100 taken from the client.
+1,134 entries in the [designed-values register](../design/designed-values.md): 423 guess or to tune, 604 designed with a stated basis, 6 deviations from NexusForever, 101 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8325,6 +8325,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
 | Logging, testing and tooling | 9 | 7 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
+| Madame Fay's Fortunes: opened and closed, not played (#2870) | 2 | 1 | 0 | 0 | 1 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
 | Network and session | 29 | 4 | 21 | 3 | 1 |
 | Observability (F9) | 9 | 0 | 9 | 0 | 0 |
@@ -8487,6 +8488,7 @@ The guesses and the values still to tune:
 | Logging, testing and tooling | Clean-ups on the slow tick line | designed, to tune |
 | Login notices (character select and in game) | Character select shows the titles of the first 3 active notices | guess, to tune in the client test |
 | Login notices (character select and in game) | In game they arrive 5 s after the login world entry | guess, to tune in the client test |
+| Madame Fay's Fortunes: opened and closed, not played (#2870) | A coin laid on the table starts no game and is not taken. | guess (our choice until the game is built) |
 | Metrics endpoint | Histogram bounds of the exported duration metrics. | to tune once there is a week of data |
 | Network and session | One address may hold at most 32 connections at once on each listener; one more is closed before it is served. | to tune |
 | Network and session | A send to a realm or world client waits at most 60 s for room in the socket; then the socket closes and the connection ends. | designed, to tune |
