@@ -1089,8 +1089,10 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         created = if plot.plug_item_id > 0, do: List.wrap(plug_entity(r, index, plot)), else: []
 
+        # (Whoever loses the floor under them is put out below, and sent all of the residence as they arrive.)
         broadcast(
           state,
+          losing_floor(state, r, index),
           house_changed(r, index, old) ++
           [
             %P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)},
@@ -1150,6 +1152,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   defp house_changed(_r, _index, _old), do: []
+
+  # The players in the house, or in the room of the plug, that a change of plot `index` takes away. Their client
+  # must not be told while they are in it: it takes the floor away at once, the player falls out of the world, and
+  # its camera stays behind (`BezgelorProtocol.FixedCamera`).
+  defp losing_floor(state, r, 0), do: HousingDoors.inside(state, r)
+  defp losing_floor(state, r, _index), do: HousingPlugs.losing_room(state, r)
 
   # The house's entity was replaced, and its interior with it: whoever is inside has no floor any more.
   # Another house has its doors elsewhere, even when it has the same door decor, and the decor on its plot is
@@ -1232,11 +1240,15 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   # A plug's upkeep may have run out (Zone.HousingPlugs).
   def info(state, {:decay, index, plug}) do
+    below = if r = residence(state), do: HousingPlugs.losing_room(state, r), else: []
+
     case HousingPlugs.decay_due(state, index, plug) do
       {:decayed, state} ->
         r = residence(state)
 
-        broadcast(state, [%P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)}])
+        broadcast(state, below, [
+          %P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)}
+        ])
 
         Bezgelor.Events.emit(:housing_plug_decayed, %{residence_id: r.id, plug_item_id: plug, plot: index})
         :telemetry.execute([:bezgelor, :housing, :plug], %{count: 1}, %{action: :decay})
@@ -1408,6 +1420,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         broadcast(
           state,
+          HousingDoors.inside(state, new),
           [
             %P.ServerHousingResidences{residences: [Residence.packet_residence(new)]},
             %P.ServerHousingPlots{residence_id: new.id, plots: Residence.packet_plots(new)}
@@ -1547,10 +1560,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     :ok
   end
 
-  defp broadcast(state, packets) do
+  defp broadcast(state, except \\ [], packets) do
     encoded = residence(state) |> HousingProps.as_seen(packets) |> Enum.map(&encode/1)
 
-    for {_guid, %{connection: pid}} <- state.player_info, {opcode, payload} <- encoded do
+    for {guid, %{connection: pid}} <- state.player_info,
+        guid not in except,
+        {opcode, payload} <- encoded do
       Connection.send_packet(pid, opcode, payload)
     end
 

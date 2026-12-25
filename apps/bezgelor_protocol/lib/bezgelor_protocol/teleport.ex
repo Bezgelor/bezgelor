@@ -481,13 +481,16 @@ defmodule BezgelorProtocol.Teleport do
         do: [],
         else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
 
+    # A camera that a fall has left behind follows the player again.
+    {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data)
+
     {:ok,
      [control_remove(), {:server_entity_command, command}] ++
        screen ++
        [
          {:server_movement_control,
           encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-       ], state}
+       ] ++ camera, %{state | session_data: session_data}}
   end
 
   @doc """

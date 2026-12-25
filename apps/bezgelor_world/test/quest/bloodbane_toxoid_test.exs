@@ -30,7 +30,14 @@ defmodule BezgelorWorld.Quest.BloodbaneToxoidTest do
       Instance.update_creature(zone, target, fn creature ->
         # Use the Draken's level (Creature2 31820) for armor, not the generic spawn's.
         # Against 1,000 HP all eight ticks are needed even at the highest roll.
-        entity = %{creature.entity | creature_id: @draken, level: 8, health: 1_000, max_health: 1_000}
+        entity = %{
+          creature.entity
+          | creature_id: @draken,
+            level: 8,
+            health: 1_000,
+            max_health: 1_000
+        }
+
         entity = Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0, 58 => 0.0, 164 => 0.0})
 
         creature

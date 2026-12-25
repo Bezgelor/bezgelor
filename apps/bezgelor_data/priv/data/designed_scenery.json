@@ -12413,6 +12413,32 @@
    "basis": "The Life Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326634 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38450's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30490, and the harvest unit that is broken, 38446, which has the InvisibleMan model.",
    "provenance": "derived",
    "active_prop_id": 2326634
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16600,
+   "entity_type": 0,
+   "position": [
+    5623.734,
+    -1012.633,
+    -2456.895
+   ],
+   "rotation": [
+    -2.070518,
+    0.0,
+    0.0
+   ],
+   "area_id": 943,
+   "display_info": 21321,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 5500,
+   "role": "scenery",
+   "basis": "The captive in the cage of 'Pell Interrogation' (5500, Galeras; GitHub #3443). No capture has it. A recording of the quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=388, 2014) shows it under the name Thundercall Windrunner, a friend, in the lit cage: Creature2 16600 is the only Thundercall Wind-Runner. It stands in the middle of the captured cage (16853), on the cage's floor: 0.65 m above the cage's own height, set by eye.",
+   "provenance": "reference",
+   "keep_height": true
   }
  ]
 }

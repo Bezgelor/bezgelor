@@ -116,7 +116,8 @@ defmodule BezgelorWorld.Quest.EventAndReputationTest do
     test "an event with a definition credits through the event, not the marker" do
       {:ok, q} = Info.get(8914)
       o = Enum.find(q.objectives, &(&1.data == 553))
-      refute ObjectiveRules.event_stand_in?(o)
+      # (the step is a holdout now, `BezgelorData.QuestHoldouts`: asked about without its record)
+      refute ObjectiveRules.event_stand_in?(%{o | id: 0})
       refute ObjectiveRules.location_objective?(o)
     end
 

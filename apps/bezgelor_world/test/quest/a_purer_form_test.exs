@@ -62,7 +62,7 @@ defmodule BezgelorWorld.Quest.APurerFormTest do
     zone: zone
   } do
     save(id, @quest, 1, [0])
-    [first, second | _] = pads(zone)
+    {first, second} = two_apart(pads(zone))
     guid = join(zone, id, first)
     pid = zone_pid(zone)
 
@@ -239,6 +239,22 @@ defmodule BezgelorWorld.Quest.APurerFormTest do
     do: MemoryStore.dump(id) |> get_in([:quests, @quest, :objectives]) |> List.first()
 
   defp pads(zone), do: for(p <- zone_state(zone).speed_pads, p.creature_id == @crystal, do: p)
+
+  # Two crystals with no third on the straight way this test takes from one through the other: the zone
+  # counts every crystal a move passes, and which ones come first changes from run to run.
+  defp two_apart(pads) do
+    pairs = for first <- pads, second <- pads, first != second, do: {first, second}
+
+    Enum.find(pairs, fn {first, second} ->
+      {x1, y1, z1} = first.position
+      {x2, y2, z2} = second.position
+      after_first = {x1 + 6.0, y1, z1}
+
+      SpeedPads.crossed(pads, beside(first), after_first) == [first] and
+        SpeedPads.crossed(pads, after_first, beside(second)) == [] and
+        SpeedPads.crossed(pads, beside(second), {x2 + 6.0, y2, z2}) == [second]
+    end)
+  end
 
   defp join(zone, id, pad),
     do:

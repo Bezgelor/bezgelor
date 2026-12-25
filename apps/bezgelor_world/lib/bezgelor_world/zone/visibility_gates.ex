@@ -137,6 +137,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
       datachron 47594): objective 0 of 6227 not complete.
 
+  The XAS Forward Camp (Galeras) changes for a player who has "Taken Away" (4508) achieved: a captive has been
+  taken. The empty cage (16853, "Cage - Q4510 - Empty") goes, the lit one that gives "Pell Interrogation" (5500;
+  16838, "Holds Captive Pell") stands in its place with the captive in it (16600), and Lead Scientist Armin is his
+  second copy (16814, "Phase 2") instead of the first (16594). None of the five has a gate of its own. In a
+  recording of the retail quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=343) the cage is lit before 4508 is
+  handed in, and still after 5500 is. The gate is prerequisite 6956, 4508 achieved or completed; that Armin changes
+  with the cage is our reading: the one who takes 4508 in gives 4510 in the same talk (5:49), as only 16814 does
+  (GitHub #3443).
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -292,7 +301,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     64_847 => 33_048,
     64_887 => 33_048,
     # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
-    34_967 => {:not, 13_631}
+    34_967 => {:not, 13_631},
+    # The XAS Forward Camp once Taken Away is achieved (6956): the filled cage, its captive and the later Armin.
+    16_838 => 6956,
+    16_600 => 6956,
+    16_814 => 6956,
+    16_853 => {:not, 6956},
+    16_594 => {:not, 6956}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is

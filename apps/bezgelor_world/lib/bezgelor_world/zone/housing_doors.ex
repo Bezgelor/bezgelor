@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
   """
 
   alias BezgelorWorld.Housing.{Doors, Exit, Plugs}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, HousingRooms}
 
   require Logger
 
@@ -140,23 +140,33 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, kept)}
   end
 
-  @doc "Is a player at `position` in the house of residence `r`?"
+  @doc "Is a player at `position` in the house of residence `r`? (The room under another plot is not the house.)"
   @spec in_house?(map(), {number(), number(), number()}) :: boolean()
-  def in_house?(r, {_, y, _}), do: Doors.in_house?(y, ground(r))
+  def in_house?(r, {_, y, _} = position), do: Doors.in_house?(y, ground(r)) and HousingRooms.plot_of(r, position) == nil
 
   @doc "The house of residence `r` was replaced: the players inside it go to the residence's entrance."
   @spec put_out(map(), map()) :: :ok
   def put_out(state, r) do
-    ground = ground(r)
-
-    for {guid, %{connection: connection, character: character}} <- state.player_info,
-        %{position: {_, y, _}} <- [Map.get(state.entities, guid)],
-        Doors.inside?(y, ground) do
+    for guid <- inside(state, r) do
+      %{connection: connection, character: character} = state.player_info[guid]
       Logger.info("[Housing] #{character.name} is put out of residence #{r.id}'s replaced house")
       send(connection, {:teleport_to, BezgelorWorld.Housing.entrance(r)})
     end
 
     :ok
+  end
+
+  @doc "The players (guids) inside the house of residence `r`."
+  @spec inside(map(), map()) :: [non_neg_integer()]
+  def inside(state, r) do
+    ground = ground(r)
+
+    for {guid, %{connection: _, character: _}} <- Map.get(state, :player_info, %{}),
+        %{position: {_, y, _} = position} <- [Map.get(state.entities, guid)],
+        Doors.inside?(y, ground),
+        # (Not whoever is in the room under another plot: that plug stays.)
+        HousingRooms.plot_of(r, position) == nil,
+        do: guid
   end
 
   @doc """
@@ -199,7 +209,8 @@ defmodule BezgelorWorld.Zone.HousingDoors do
   @doc """
   Player `guid` activated unit `unit_id` (ClientActivateUnit / ClientActivateUnitCast): if it is
   a door's unit, the player goes through, as with ClientHousingDoorInteraction (the client
-  sends that for the door marker; this is the same when it uses the plain activation).
+  sends that for the door marker; this is the same when it uses the plain activation). A unit of
+  a room under a plot is `HousingRooms.used/3`'s.
   """
   @spec used(map(), non_neg_integer(), non_neg_integer()) :: map()
   def used(state, guid, unit_id) do
@@ -207,7 +218,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
          %{character: _, connection: _} = ctx <- get_in(state, [:player_info, guid]) do
       interact(state, ctx, guid)
     else
-      _ -> state
+      _ -> HousingRooms.used(state, guid, unit_id)
     end
   end
 

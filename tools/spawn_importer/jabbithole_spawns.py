@@ -68,7 +68,9 @@ units per captured spawn there):
        a. both, where the client shows one to the Dominion only and the other to Exiles only: a copy on each spot;
        b. a quest step's unit: the sightings inside the step's marker, those of the other unit's own steps excepted
           (all of them when no quest of the world names the other unit at all);
-          A unit tools/designed_spawns already places in the world stays where that tool put it;
+          A unit tools/designed_spawns already places in the world stays where that tool put it. Only units of the
+          step with the unit's own name count as its stand-ins: the Skeech of "Frozen Dinners" (7068) do not make up
+          for its Stolen Supplies;
        c. a quest giver or receiver of one faction, when the other unit serves the other faction: the sighting with
           the most units of its faction (and the fewest of the other) round it, its camp.
 
@@ -97,8 +99,11 @@ units per captured spawn there):
        * Exit Tunnel (39529): its second sighting may be the tunnel of another mission (43995).
 
   7. Of several rows with one name step 3 takes the lowest id when nothing else tells them apart, and that is wrong
-     for some names. `WRONG_ROWS` has five of them with the evidence; `right_rows` gives their spawns the right row,
+     for some names. `WRONG_ROWS` has seven of them with the evidence; `right_rows` gives their spawns the right row,
      puts the right units on the places the archive saw them at, or leaves them out. It runs before step 6.
+
+  8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
+     recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -110,7 +115,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 and 7 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -484,9 +489,10 @@ def share_sightings(zone, tables, designed=frozenset()):
         return [c for c in names.get(tables["name"](unit), []) if c != unit and spawns[c]]
 
     for units, spots in roles.steps:
-        if any(spawns.get(c) or c in designed for c in units):
-            continue
+        there = {tables["name"](c) for c in units if spawns.get(c) or c in designed}
         for unit, other in [(unit, other) for unit in units for other in others(unit)]:
+            if tables["name"](unit) in there:
+                continue
             near = [s for s in spawns[other] if inside(s["position"], spots)]
             if twin(unit, other):
                 copy(unit, other)
@@ -495,7 +501,7 @@ def share_sightings(zone, tables, designed=frozenset()):
             else:
                 move(unit, other, [s for s in near if not inside(s["position"], roles.markers.get(other, []))], "b")
             if spawns.get(unit):
-                break
+                there.add(tables["name"](unit))
     for unit in sorted(roles.serves):
         if spawns.get(unit) or unit in designed or len(roles.serves[unit]) != 1 or None in roles.serves[unit]:
             continue
@@ -557,6 +563,15 @@ CLOSE_UNITS = {
                     (4471.0, -752.8, -1539.0)],
     # Fresh Crystal, quest 7874.
     (1421, 38816): [(4422.0, -944.4, -1191.0)],
+    # Stolen Supplies, quests 7068 and 7069: every place the archive saw but the three round the signal flare
+    # (WorldLocation2 26467 to 26469), where the holdout's own crates (34061) stand.
+    (1658, 34055): [(-28130.0, -725.5, -29208.0), (-28087.0, -728.5, -29283.0), (-28085.0, -730.5, -29190.0),
+                    (-28066.0, -724.4, -29289.0), (-28048.0, -732.5, -29190.0), (-28025.0, -729.5, -29232.0),
+                    (-28019.0, -724.5, -29282.0), (-28002.0, -724.6, -29236.0), (-27971.0, -711.8, -29202.0),
+                    (-27958.0, -710.6, -29213.0), (-27804.0, -706.5, -29251.0), (-27787.0, -707.5, -29309.0),
+                    (-27781.0, -707.5, -29223.0), (-27770.0, -720.5, -29281.0), (-27757.0, -717.8, -29298.0),
+                    (-27756.0, -708.5, -29335.0), (-27749.0, -719.5, -29272.0), (-27707.0, -714.5, -29230.0),
+                    (-27701.0, -709.5, -29355.0), (-27672.0, -709.5, -29248.0)],
     # Lopp Dirt Mound, path mission 2277.
     (1421, 39437): [(3906.0, -929.1, -1443.0), (4218.0, -916.9, -1346.0)],
     # Elemental Heart, challenge 659 (the Exiles' lab).
@@ -734,9 +749,31 @@ WRONG_ROWS = [
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
      "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
      "archive saw in each camp; which of the three stands on which place is a guess"),
+    (1658, 34061, None, None, "\"stolen supplies - frozen dinners holdout\": the crates the wave defence of 7068 and "
+                              "7069 brings; the archive saw the quest's own (34055) under the same name"),
+    (1658, 33997, None, None, "the Rime Hide Scroungers are the attackers of the same defence: all four places lie within "
+                              "55 m of its flare"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
 ]
+
+
+# Step 8: the places where nobody stands: (world, x, z, radius, the creatures that do stand there, why).
+EMPTY_PLACES = [
+    (1658, -28123.3, -29281.5, 17.0, {34062}, "the ring of the wave defence of 7068 and 7069: three recordings (see "
+     "designed_quest_holdouts.json) show the ground round the signal flare empty before it is used"),
+]
+
+
+def clear_places(zone, places=EMPTY_PLACES):
+    """Step 8 on `zone` (changed in place): no creature spawn at a place of EMPTY_PLACES. Returns how many went."""
+    before = len(zone["creature_spawns"])
+    for world, x, z, radius, stay, _why in places:
+        if world == zone["world_id"]:
+            zone["creature_spawns"][:] = [
+                s for s in zone["creature_spawns"] if s["creature_id"] in stay
+                or math.hypot(s["position"][0] - x, s["position"][2] - z) > radius]
+    return before - len(zone["creature_spawns"])
 
 
 def right_rows(zone, tables, wrong=WRONG_ROWS):
@@ -847,13 +884,15 @@ def designed_units(world_id):
 
 
 def finish(zone, tables):
-    """Steps 5, 7 and 6 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8 and 6 on `zone`, with a line for each change."""
     for unit, other, rule, n in share_sightings(zone, tables, designed_units(zone["world_id"])):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
     for old, new, n in right_rows(zone, tables):
         what = "left out" if new is None else "now %s" % (new if isinstance(new, int) else [u for u, _ in new])
         print("world %d: %d spawn(s) of %d %s" % (zone["world_id"], n, old, what))
+    if cleared := clear_places(zone):
+        print("world %d: %d spawn(s) out of places where nobody stands" % (zone["world_id"], cleared))
     for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
 
@@ -861,7 +900,7 @@ def finish(zone, tables):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 7, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

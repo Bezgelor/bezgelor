@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
   "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited, "Welcoming Committee" when the
   Platform Control Panel is activated, which also sends the constructs out of the pod (`deliveries`),
+  "Frozen Dinners" when the Signal Flare is used,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
-  them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
+  them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
   a player of this map loses them when the quest is turned in or dropped.
 
@@ -31,9 +32,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang). No recording shows
   such a start: that is designed, as is the range. Where using the unit does no other step of the quest ("Gallow's
   Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
-  "Sanctuary Enshrined", "Blademother's Refuge"), using it again starts one.
+  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners"), using it again starts one.
 
-  It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061 and 1658; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -52,7 +53,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1658]
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}

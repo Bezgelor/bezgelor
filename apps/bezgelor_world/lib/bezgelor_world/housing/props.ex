@@ -61,6 +61,9 @@ defmodule BezgelorWorld.Housing.Props do
   @used_flag 0x400
   @chair_flag 0x200000
 
+  # Creature2 CreationTypeEnum MailBox.
+  @mailbox 12
+
   # The generic Activate spell: it counts the use and does nothing else.
   @activate 1817
 
@@ -69,19 +72,22 @@ defmodule BezgelorWorld.Housing.Props do
 
     * `:sit`: a seat. The player sits on it (`BezgelorWorld.Handler.ChairHandler`).
     * `:switch`: a lamp, a gate, a cage, a screen. It changes between its two states (`Zone.HousingProps.used/2`).
-    * `nil`: nothing. The decor is only the place of its unit (a mailbox, a candy bowl, a person), its unit has a
-      spell that is the use (the Shade Trap, the Smoldering Doll, the Redmoon Terror teleporter), or it is a house door,
-      which has its own units (`Zone.HousingDoors`).
+    * `:mailbox`: a mailbox, by its creature's `CreationTypeEnum`. The player reads and sends mail at it
+      (`BezgelorWorld.Handler.MailHandler`, which looks for a unit of that type).
+    * `nil`: nothing. The decor is only the place of its unit (a candy bowl, a person), its unit has a spell that is
+      the use (the Shade Trap, the Smoldering Doll, the Redmoon Terror teleporter), or it is a house door, which has its
+      own units (`Zone.HousingDoors`).
 
-  The unit of a decor that sits or switches is bound to the decor (`active_prop_id`, `socket_id`), as the captured
-  benches and doors of the world are to their props: the unit then has the decor's seat and its states. With only the
-  invisible man's model, which has neither, no request to sit down came from a client.
+  The unit of a decor that is used itself is bound to the decor (`active_prop_id`, `socket_id`), as the captured
+  benches, doors and mailboxes of the world are to their props: the unit then has the decor's seat and its states. With
+  only the invisible man's model, which has neither, no request to sit down came from a client.
   """
-  @spec used_as(map()) :: :sit | :switch | nil
+  @spec used_as(map()) :: :sit | :switch | :mailbox | nil
   def used_as(%{creature2IdActiveProp: creature} = row) do
     flags = activation_flags(creature)
 
     cond do
+      drawn_by(row) == :decor and entity_type(creature) == @mailbox -> :mailbox
       drawn_by(row) != :decor or (flags &&& @used_flag) == 0 or (flags &&& @door_flag) != 0 -> nil
       (flags &&& @chair_flag) != 0 -> :sit
       creature_field(creature, :spell4IdActivate00) in [0, @activate] -> :switch

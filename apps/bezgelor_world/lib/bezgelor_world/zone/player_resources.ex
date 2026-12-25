@@ -568,6 +568,13 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       else: {Map.put(info, :shield, value), [shield_stat(guid, value)]}
   end
 
+  @doc """
+  A HealShields effect that reboots the shield: the wait since the last hit is over, so the shield
+  recharges from the next tick (`regen_shield/4`). The next hit starts the wait again.
+  """
+  @spec reboot_shield(map()) :: map()
+  def reboot_shield(info), do: Map.put(info, :shield_hit_at, nil)
+
   @doc "Shield regeneration over `ms` at `now`."
   @spec regen_shield(map(), non_neg_integer(), integer(), non_neg_integer()) :: {map(), outbound()}
   def regen_shield(info, guid, now, ms) do

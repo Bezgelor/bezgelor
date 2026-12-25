@@ -172,7 +172,8 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
     end
   end
 
-  test "a visitor gets the placed unit and the owner can move it without saving the hidden size", ctx do
+  test "a visitor gets the placed unit and the owner can move it without saving the hidden size",
+       ctx do
     plot = 0x7FFF_FFFF
     decor = placed_microphone(plot, {23.5, 0.29, 39.85})
     {:ok, [%{id: id}]} = Db.insert_decor(ctx.rid, [%{decor | scale: 2.0}])
@@ -224,7 +225,10 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
 
     try do
       start = EntityClock.now()
-      {packets, view} = CreatureView.enter_world(%{entity_guid: guid, instance_id: instance}, world, at)
+
+      {packets, view} =
+        CreatureView.enter_world(%{entity_guid: guid, instance_id: instance}, world, at)
+
       finish = EntityClock.now()
 
       microphones =
@@ -237,7 +241,8 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
       assert_in_delta creature.spawn_def.scale, 0.333, 0.000001
 
       creates =
-        for {:server_entity_create, <<^resized::little-32, _::bits>> = bytes} <- packets, do: bytes
+        for {:server_entity_create, <<^resized::little-32, _::bits>> = bytes} <- packets,
+            do: bytes
 
       assert [bytes] = creates
       assert_create(bytes, creature, start, finish)

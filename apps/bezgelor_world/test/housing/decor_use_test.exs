@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Housing.DecorUseTest do
   @moduledoc """
-  Decor that is used itself: the player sits on a sofa, and a lamp or a gate changes for everyone in the home. The unit
+  Decor that is used itself: the player sits on a sofa, a lamp or a gate changes for everyone in the home, and a mailbox
+  is one the mail system knows. The unit
   of such a decor is bound to it (`Housing.Props.used_as/1`, `Zone.HousingProps`), as the captured benches of the world
   are to their props: an unbound one has the invisible man's model, without a seat and without states, and the client
   never asked to sit on it.
@@ -13,7 +14,7 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
   alias BezgelorData.Housing, as: Data
   alias BezgelorDb.Housing, as: Db
   alias BezgelorProtocol.Packets.World.{ClientEntityInteractChair, ServerEntityCreate}
-  alias BezgelorWorld.Handler.ChairHandler
+  alias BezgelorWorld.Handler.{ChairHandler, MailHandler}
   alias BezgelorWorld.{CreatureViewers, Housing, Instances}
   alias BezgelorWorld.Housing.{Mannequins, Props}
   alias BezgelorWorld.Zone.{Creatures, HousingProps, Instance, InstanceSupervisor}
@@ -28,6 +29,8 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
   @gate 837
   @fountain 2494
   @mailbox 476
+  # The seven mailboxes: Aurin, Exile, Drakken, Dominion, Chua, and the Exile's and the Chua's other models.
+  @mailboxes [476, 477, 478, 479, 480, 809, 1446]
   @door 26
   @mannequin 726
   @holo_target 1782
@@ -43,13 +46,15 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
   @state1 4
 
   describe "what using a decor does" do
-    test "a seat is sat on, a lamp and a gate switch, and the rest is only the place of its unit" do
+    test "a seat is sat on, a lamp and a gate switch, a mailbox is one, and the rest is only the place of its unit" do
       used_as = &Props.used_as(Data.decor(&1))
 
       assert used_as.(@sofa) == :sit
       for id <- [@lamp, @gate, @fountain], do: assert(used_as.(id) == :switch, "decor #{id}")
 
-      for id <- [@mailbox, @door, @mannequin, @holo_target, @candy_bowl, @shade_trap],
+      for id <- @mailboxes, do: assert(used_as.(id) == :mailbox, "decor #{id}")
+
+      for id <- [@door, @mannequin, @holo_target, @candy_bowl, @shade_trap],
           do: assert(used_as.(id) == nil, "decor #{id}")
     end
 
@@ -64,6 +69,7 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
 
       assert length(by.sit) == 51
       assert length(by.switch) == 113
+      assert Enum.sort(by.mailbox) == @mailboxes
     end
   end
 
@@ -81,8 +87,21 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
       end
     end
 
+    test "a mailbox's is a mailbox, of the decor's own" do
+      state = home(for {info, id} <- Enum.with_index(@mailboxes, 41), do: decor(id, info))
+
+      for {info, id} <- Enum.with_index(@mailboxes, 41) do
+        packet = create(state, id)
+        # MailBox, as the captured mailboxes and as Creature2 has it.
+        assert packet.entity_type == 12, "decor #{info}"
+        assert {packet.active_prop_id, packet.socket_id} == {id, @house_socket}, "decor #{info}"
+        assert packet.display_info == 21_780, "decor #{info}"
+        assert stand_state(packet) == nil, "decor #{info}"
+      end
+    end
+
     test "any other decor's unit is bound to nothing" do
-      others = [@mailbox, @door, @mannequin, @holo_target, @candy_bowl, @shade_trap]
+      others = [@door, @mannequin, @holo_target, @candy_bowl, @shade_trap]
       state = home(for {info, id} <- Enum.with_index(others, 1), do: decor(id, info))
 
       for {info, id} <- Enum.with_index(others, 1) do
@@ -133,7 +152,7 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
       {_, host} = account_with_character()
       {_, guest} = account_with_character()
       {:ok, residence} = Housing.ensure_residence(host)
-      {:ok, _} = Db.insert_decor(residence.id, Enum.map([@sofa, @lamp, @fountain], &placed/1))
+      {:ok, _} = Db.insert_decor(residence.id, Enum.map([@sofa, @lamp, @fountain, @mailbox], &placed/1))
       key = zone(residence.id)
 
       {:ok, units} =
@@ -201,6 +220,19 @@ defmodule BezgelorWorld.Housing.DecorUseTest do
       me = join(key, ctx.host, forwarder(:host), ctx.at)
       Instance.activate_unit(key, me, fountain, :plain)
       wait_until(fn -> Instance.get_creature(key, fountain).door_open end, 2_000)
+    end
+
+    test "mail can be sent and taken at the mailbox, and not from across the plot",
+         %{key: {world, instance}, units: %{@mailbox => mailbox, @sofa => sofa}, at: {x, y, z}} do
+      session = &%{world_id: world, instance_id: instance, entity: %{position: &1}}
+
+      # With attachments the client names the mailbox; without, it names none.
+      assert MailHandler.mailbox_in_range?(session.({x + 3.0, y, z}), mailbox)
+      assert MailHandler.any_mailbox_in_range?(session.({x + 3.0, y, z}))
+      refute MailHandler.mailbox_in_range?(session.({x + 3.0, y, z}), sofa)
+
+      refute MailHandler.mailbox_in_range?(session.({x + 40.0, y, z}), mailbox)
+      refute MailHandler.any_mailbox_in_range?(session.({x + 40.0, y, z}))
     end
   end
 

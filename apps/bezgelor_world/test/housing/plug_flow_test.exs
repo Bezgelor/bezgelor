@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Rules, Wishes}
-  alias BezgelorWorld.Scripts.Housing.{ContainmentUnit, CorruptedLaboratory, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
+  alias BezgelorWorld.Scripts.Housing.{Blessings, ContainmentUnit, CorruptedLaboratory, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   @mining_plot_info 167
   @mining_plot 2
   @mining_plug 25
+  @datascape 1333
 
   setup do
     {:ok, account} = Accounts.create_account("plug#{System.unique_integer([:positive])}@test.com", "password123")
@@ -552,6 +553,73 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     wait_until(fn -> nodes(key) == [] end, 3_000)
   end
 
+  test "the Arcterra Far-Trader sells from her counter, with her Kurg by the cave; unplugging removes both",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "550"], state)
+    wait_until(fn -> length(nodes(key)) == 2 end, 3_000)
+
+    assert [%{creature_id: 72_976, kind: :far_trader_kurg} = kurg, %{creature_id: 72_975, kind: :vendor} = nanami] =
+             Enum.sort_by(nodes(key), & &1.kind)
+
+    assert BezgelorWorld.Handler.NpcHandler.vendor_unit(nanami.guid, key) != nil
+    assert {:ok, %{items: [_ | _]}} = BezgelorWorld.Vendor.open(72_975, nanami.guid)
+
+    # She stands on the counter, over the snow the Kurg is on, and is sent at that height.
+    assert_in_delta elem(nanami.position, 1) - elem(kurg.position, 1), 1.39, 0.01
+    assert Instance.get_creature(key, nanami.guid).spawn_def.keep_height
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+  end
+
+  defp datascape_portal(state, key) do
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "118"], state)
+    wait_until(fn -> length(nodes(key)) == 1 end, 3_000)
+    [%{creature_id: 51_185, kind: :portal, guid: portal, position: position}] = nodes(key)
+    assert %{entity_type: 14, display_info: 24_312} = Instance.get_creature(key, portal).spawn_def
+    {state, portal, position}
+  end
+
+  test "the Datascape Raid Portal takes who steps onto its disc, and goes with its plug", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {state, portal, {x, y, z}} = datascape_portal(state, key)
+    walk = fn at -> Instance.player_moved(key, state.session_data.entity_guid, at, nil) end
+
+    # Past the platform on the ground, and on its rim: nothing. On the disc in its middle: through.
+    walk.({x + 14.0, y - 4.1, z})
+    walk.({x + 8.0, y - 1.1, z})
+    refute_receive {:use_portal, _}, 300
+    walk.({x + 2.0, y, z})
+    assert_receive {:use_portal, ^portal}, 2_000
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    walk.({x + 14.0, y - 4.1, z})
+    walk.({x, y, z})
+    refute_receive {:use_portal, _}, 300
+  end
+
+  test "the Datascape Raid Portal leads into the raid from level 50, and the raid back to the open world", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {state, portal, at} = datascape_portal(state, key)
+    raids = fn -> for %{key: {@datascape, _} = raid} <- Instances.list(), do: raid end
+
+    # The owner is level 14, the portal's row (InstancePortal 83) asks for 50.
+    state = put_in(state.session_data.entity.position, at)
+    {[{:server_generic_error, _}], state} = Instances.portal_interact(state, portal)
+    assert raids.() == []
+
+    # Straight in, as from Western Grimvault: no game mode dialog.
+    {packets, inside} = Instances.portal_interact(put_in(state.session_data.character.level, 50), portal)
+    assert <<@datascape::little-16, _::binary>> = packets[:server_world_enter]
+    refute Keyword.has_key?(packets, :server_show_instance_game_mode_dialog)
+    assert [_] = raids.()
+
+    # The way out is the place in the open world the owner went home from.
+    assert %{world_id: @open} = Instances.exit_location(inside.session_data)
+  end
+
   # The Training Grounds (#1020): the dummy takes hits, holds its attacker in combat until ten seconds pass without
   # one, is whole again, and gives nothing when it is destroyed.
   test "a Training Grounds dummy of the owner's level is hit, lets go and gives nothing", %{owner: owner, state: state} do
@@ -865,6 +933,56 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert [{_, [2, _]}] = Map.to_list(stored_garden(rid))
   end
 
+  test "what a plug's script keeps of the plot stays when a garden goes, and what is sown there does not", %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    state = put_plug(state, key, 8, 6)
+    sow(pid, state.session_data.entity_guid, hd(nodes(key)), 3)
+    :sys.replace_state(pid, &HousingPlugs.keep(&1, "#{@mining_plot}:pumera", [3, 0]))
+    assert map_size(stored_garden(rid)) == 2
+
+    Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    assert stored_garden(rid) == %{"#{@mining_plot}:pumera" => [3, 0]}
+  end
+
+  # Uses only what 1.2.10.2 has too, so that it can run on that version: after a rollback it reads the same rows.
+  test "a den's meals in the garden column load, and outlast a sowing, a harvest and the ground's return (#1020)",
+       %{owner: owner, state: state} do
+    {_, %{id: rid}} = Housing.ensure_residence(owner)
+    kept = %{"#{@mining_plot}:pumera" => [3, 0], "1:pumera" => [5, 1]}
+    Db.update(rid, %{garden: kept})
+
+    {state, key, pid} = at_home(state, owner)
+    oguid = state.session_data.entity_guid
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "8"], state)
+    wait_until(fn -> length(nodes(key)) == 6 end, 3_000)
+    assert :sys.get_state(pid).housing.residence.garden == kept
+    assert Db.load(rid).garden == kept
+
+    ground = hd(nodes(key))
+    sown = "#{@mining_plot}:#{ground.spawn_def.housing.slot}"
+    :sys.replace_state(pid, &HousingPlugs.plant(&1, oguid, ground.guid, 3))
+    assert %{^sown => [3, _]} = saved = Db.load(rid).garden
+    assert Map.delete(saved, sown) == kept
+
+    # Sown a day ago: grown.
+    :sys.replace_state(pid, fn st ->
+      st = update_in(st.housing.residence.garden[sown], fn [plant, at] -> [plant, at - 86_400] end)
+      HousingPlugs.grown(st, sown)
+    end)
+
+    assert [plant] = Enum.filter(nodes(key), &(&1.kind == :plant))
+    Instance.update_entity_position(key, oguid, plant.position)
+    Instance.activate_unit(key, oguid, plant.guid, :plain)
+    Instance.loot_list(pid)
+    refute Enum.any?(nodes(key), &(&1.guid == plant.guid))
+    send(pid, {:harvest_respawn, plant.spawn_def})
+    assert Enum.count(nodes(key), &(&1.kind == :garden)) == 6
+    assert Db.load(rid).garden == kept
+    assert :sys.get_state(pid).housing.residence.garden == kept
+  end
+
   test "a garden of another tier keeps what is sown, with one growth timer a plant", %{owner: owner, state: state} do
     {state, key, pid} = at_home(state, owner)
     rid = Housing.residence_of(owner.id).id
@@ -1027,6 +1145,33 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     Instance.loot_list(pid)
     assert Enum.any?(nodes(key), &(&1.guid == node.guid))
     assert_receive {:event, :harvest_refused, %{reason: :owner_only}}
+  end
+
+  for {who, permission} <- [neighbour: 0, roommate: 1] do
+    test "the Eldan Statue has no blessing for a visitor, and one for a #{who} (#1020)",
+         %{owner: owner, visitor: visitor, state: state} do
+      {state, key, pid} = at_home(state, owner)
+      rid = Housing.residence_of(owner.id).id
+      {_, _state} = Commands.run(["plug", "#{@mining_plot}", "90"], state)
+      wait_until(fn -> length(nodes(key)) == 4 end, 3_000)
+      statue = hd(nodes(key))
+      vguid = join(key, visitor, forwarder(:visitor), statue.position)
+      blessings = fn -> pid |> auras(vguid) |> Enum.filter(&(&1 in Blessings.group())) |> Enum.uniq() end
+
+      # (A press during the last one's global cooldown does nothing, so each is made again.)
+      press = fn ->
+        Instance.activate_unit(key, vguid, statue.guid)
+        Process.sleep(1_500)
+      end
+
+      for _ <- 1..2, do: press.()
+      assert blessings.() == []
+
+      Db.put_neighbour(rid, visitor.id, unquote(permission))
+      call(key, :neighbours_changed)
+      Enum.find(1..4, fn _ -> press.() && blessings.() != [] end)
+      assert [_one] = blessings.()
+    end
   end
 
   test "inside the house the decor buffs go on and the rested pool grows; outside it doesn't", %{owner: owner, state: state} do

@@ -21,8 +21,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   A walk-in portal (`walk_in?/1`) is an InstancePortal object (Creature2 CreationTypeEnum 14)
   with no activate spell and no clickable portal row, whose destination the server knows
   (`Instances.portal/1`), or any other object with no activate spell that the instance data lists
-  as an entrance or exit (`open_world_portal`, `exit_portal`): a teleporter pad of a quest map such
-  as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
+  as an entrance or exit (`open_world_portal`, `housing_portal`, `exit_portal`): a teleporter pad
+  of a quest map such as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
   Tideborn (world 2161, #996). An exit is a pad only inside an instanced map (`index/1`): one
   captured in the open world leads nowhere from there. It fires when the player steps within
   `radius_of/1` of it (half its unit's hit radius, the centre of the pad), or into one of its
@@ -279,15 +279,17 @@ defmodule BezgelorWorld.Zone.PortalPads do
   @doc """
   Does the client offer a click for Creature2 `creature_id`: its InstancePortal row is of type
   1 or 3 (see the moduledoc), or it is a quest object with an activate spell that the instance
-  data names as a door (`quest_door?/1`). Such a unit is used by clicking it, not by walking
-  into it.
+  data names as a door (`quest_door?/1`), or a housing Biome plug's portal
+  (`BezgelorWorld.TransportShips.biome_portal/1`: the Everstar Grove one is a Simple object with an activate
+  spell and no portal row). Such a unit is used by clicking it, not by walking into it.
   """
   @spec clickable_portal?(non_neg_integer()) :: boolean()
   def clickable_portal?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
         clickable?(Map.get(creature, :instancePortalId) || 0) or
-          quest_door?(creature_id, creature)
+          quest_door?(creature_id, creature) or
+          BezgelorWorld.TransportShips.biome_portal(creature_id) != nil
 
       _ ->
         false

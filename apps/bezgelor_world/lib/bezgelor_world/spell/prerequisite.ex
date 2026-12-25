@@ -232,10 +232,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
     * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
-      is not (NotEqual). The server has no volumes, so it answers for four alone, each read as a zone
+      is not (NotEqual). The server has no volumes, so it answers for five alone. Four are read as a zone
       (`@volume_zones`): 8222 and 8457, the boost zones of Snowblower Stoppage in Illium and Thayd, as the zone the
       same rows name beside them, 8011, the bounds of the rowsdower of "Crafty Critter", as Southern Wilderrun,
       and 5467, the jetpack of Mutually Assured Destruction, as the Blasted Fields (a guess).
+      7863, the field of a housing challenge, is read as "in a residence" (`@volume_worlds`).
       Every other volume stays unhandled, and so does the type for `handled?/1`.
 
     * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
@@ -325,6 +326,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # challenges are restricted to 143, Central Whitevale, around it: read as 1242, the Blasted Fields, with the two camps at
   # its edge, which are zones inside it (designed-values.md, "Mutually Assured Destruction").
   @volume_zones %{8_222 => 2_194, 8_457 => 2_554, 8_011 => 1_405, 5_467 => 1_242}
+  # The one read as a World (designed-values.md, "The Price of Clean Energy"): 7863 is the Containment Field of that
+  # housing challenge, which two rows name (35630, 35816), for the Jet Boost of its suit. The residences are one world,
+  # and the challenge's script takes the suit off a player who leaves the field
+  # (`BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy`).
+  @volume_worlds %{7_863 => 1_229}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -1875,6 +1881,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
            {@type_in_sub_zone, comparison, 0, Map.fetch!(@volume_zones, volume)},
            unit
          )
+
+  # And for those of `@volume_worlds`: as World of that world.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_worlds, volume),
+       do: condition_met?({@type_world, comparison, Map.fetch!(@volume_worlds, volume), 0}, unit)
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),

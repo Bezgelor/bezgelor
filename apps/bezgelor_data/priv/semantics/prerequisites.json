@@ -7946,7 +7946,7 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads four of them as a WorldZone: 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess.",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads five of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; and 7863 as the residences' world (1229).",
    "name": "InTriggerVolume",
    "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
    "special_cases": [
@@ -7969,10 +7969,20 @@
      "match": "@volume_zones",
      "reason": "The bounds of the rowsdower of Crafty Critter (47578, Prerequisite 36553). No row names a zone beside the volume; it is read as 1405, the zone the speed row of the same spell names (Prerequisite 20272).",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      7863
+     ],
+     "issue": "#1020",
+     "match": "@volume_worlds",
+     "reason": "The Containment Field of the housing challenge The Price of Clean Energy (1114): two rows name it (35630, 35816), for the Jet Boost of the challenge's suit, with no zone beside it. It is read as the residences' world (1229), since the challenge's script takes the suit off a player who leaves the field.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
    "tests": [
+    "apps/bezgelor_world/test/housing/power_generator_challenge_test.exs",
     "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs",
     "apps/bezgelor_world/test/quest/crafty_critter_test.exs"
    ]

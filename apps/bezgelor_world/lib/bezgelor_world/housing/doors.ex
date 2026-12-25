@@ -53,9 +53,9 @@ defmodule BezgelorWorld.Housing.Doors do
   @reach 250.0
   @y_min -1100.0
   @y_max -500.0
-  # Below every house: the lowest interior of a house on offer is at -1009.0 (plug 534), the ground is
-  # at -714.75.
-  @void_y -1050.0
+  # Below every house and every room under a plot: the lowest interior of a house on offer is at -1009.0 (plug
+  # 534), the lowest floor of a plug's room at -1051.3 (the Protostar Mini-House's), the ground is at -714.75.
+  @void_y -1100.0
 
   @type door :: %{
           decor_id: non_neg_integer(),
@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Housing.Doors do
   @spec in_house?(number(), number()) :: boolean()
   def in_house?(y, ground), do: inside?(y, ground) and not below_houses?(y)
 
-  @doc "Is height `y` below the floor of every house?"
+  @doc "Is height `y` below the floor of every house and of every room under a plot?"
   @spec below_houses?(number()) :: boolean()
   def below_houses?(y), do: y < @void_y
 

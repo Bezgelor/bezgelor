@@ -485,7 +485,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   @doc """
   The kill of `unit` leaves these bags of virtual items, `{item, pieces}`, for player `guid` alone
-  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"); picking one up is the quest
+  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"), as does the use of an object
+  that holds them (`PlayerQuests.use_drops/3`: the crates of "Frozen Dinners"); picking one up is the quest
   progress. Each kill leaves its own, whatever still lies there. A player who has the kill's credit but could not take
   them where they would lie, gets them at once: dead, beyond the group's loot range (an instance credits its whole
   party) or on another level (`can_fetch?/5`). A bag nobody takes goes as any other loot does.

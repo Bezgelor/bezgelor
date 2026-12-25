@@ -150,7 +150,6 @@ defmodule BezgelorWorld.Zone.Instance do
     Vital
   }
 
-  alias BezgelorWorld.Zone.CreatureCombat
   alias BezgelorWorld.Zone.Creatures
   alias BezgelorWorld.Telemetry.Observe
 
@@ -4433,7 +4432,7 @@ defmodule BezgelorWorld.Zone.Instance do
     do: handle_info({:spell_impact, guid, target, landed, blocked, nil}, state)
 
   def handle_info({:spell_impact, guid, target, landed, blocked, ride}, state) do
-    {state, actions} = take_closing_heal(state, landed)
+    {state, actions} = take_closing_row(state, landed)
 
     state =
       with true <- actions != nil and impact_target?(state, target),
@@ -4453,7 +4452,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A creature's missile reached its target: as for a player's, from a creature still in the zone.
   def handle_info({:creature_spell_impact, guid, target, landed, blocked}, state) do
-    {state, actions} = take_closing_heal(state, landed)
+    {state, actions} = take_closing_row(state, landed)
 
     state =
       if actions != nil and impact_target?(state, target) and
@@ -5370,6 +5369,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :cast_started,
     :consume_shield,
     :heal_shield,
+    :reboot_shield,
     :resolve_shield_heal,
     :interrupt_cast,
     :stop_casts
@@ -6155,7 +6155,7 @@ defmodule BezgelorWorld.Zone.Instance do
           do: state,
           else:
             state
-            |> track_closing_heal(target_guid, aura)
+            |> track_closing_row(target_guid, aura)
             |> psi_charge_landed(guid, target_guid, aura)
             |> buff_procs(guid, target_guid, aura)
             |> aura_gained_procs(guid, target_guid, aura, :aura_gained)
@@ -6170,7 +6170,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
-    state = track_closing_heal(%{state | zone_creatures: zone_creatures}, target_guid, aura)
+    state = track_closing_row(%{state | zone_creatures: zone_creatures}, target_guid, aura)
     state = taunt_landed(state, target_guid, aura)
     by = Map.get(aura, :caster_guid)
 
@@ -6226,7 +6226,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # "Killing a foe ..." (proc trigger 1): a broken gathering node is no foe.
         state =
-          if node?, do: state, else: fire_unit_procs(state, guid, :killed_foe, target_guid, source: source)
+          if node?,
+            do: state,
+            else: state |> fire_unit_procs(guid, :killed_foe, target_guid, source: source) |> kill_links(guid, source)
 
         grant_hit(state, guid, cast_id)
 
@@ -6279,6 +6281,20 @@ defmodule BezgelorWorld.Zone.Instance do
       {caster, actions} = Caster.apply_charge_reward(caster, spell4_id, ability_tiers(info))
       Enum.each(actions, &perform_spell_action(state, guid, info, &1))
       put_in(state.player_info[guid].caster, caster)
+    else
+      _ -> state
+    end
+  end
+
+  # What an ability casts on its player when it kills a foe (`DesignedLinks.on_kill/1`: Tier 8 Impale's
+  # Suit Power), once for each press: `press` is the cast the hit came from (`Spell.Caster`).
+  defp kill_links(state, guid, source) do
+    with [_ | _] = ids <- DesignedLinks.on_kill(source),
+         %{press: press} <- source,
+         %{} = info <- state.player_info[guid],
+         true <- Map.get(info, :kill_press) != press do
+      state = put_in(state.player_info[guid][:kill_press], press)
+      Enum.reduce(ids, state, &cast_for(&2, guid, %{spell4_id: &1, target_id: guid}, now()))
     else
       _ -> state
     end
@@ -6915,38 +6931,39 @@ defmodule BezgelorWorld.Zone.Instance do
       else: []
   end
 
-  # Rejuvenator's heal over time has one slot across Medics (stack group 1763). Only an accepted
-  # application takes over its closing heal. Keep the owner through the expiry sweep so that a
+  # Rejuvenator's heal over time and Nullifier's Affliction each have one slot across Medics (stack
+  # groups 1763 and 1524). Only an accepted application takes over the closing heal or hit
+  # (`Spell.Caster` `closing_row_delay/2`). Keep the owner through the expiry sweep so that a
   # late zone still knows which cast to close, even when several impacts are already due.
-  defp track_closing_heal(state, target, %{closing_heal: marker, effect_unique_id: id}) do
+  defp track_closing_row(state, target, %{closing_row: marker, effect_unique_id: id}) do
     auras =
       case state.player_info[target] do
         nil -> Creatures.auras(state.zone_creatures, target)
         info -> Map.get(info, :auras, %{})
       end
 
-    if match?(%{closing_heal: ^marker}, auras[id]) do
-      {:closing_heal, slot, application} = marker
-      pending = Map.get(state, :closing_heals, %{})
-      Map.put(state, :closing_heals, Map.put(pending, slot, application))
+    if match?(%{closing_row: ^marker}, auras[id]) do
+      {:closing_row, slot, application} = marker
+      pending = Map.get(state, :closing_rows, %{})
+      Map.put(state, :closing_rows, Map.put(pending, slot, application))
     else
       state
     end
   end
 
-  defp track_closing_heal(state, _target, _aura), do: state
+  defp track_closing_row(state, _target, _aura), do: state
 
   # Retire the winning marker even if either unit left or died. A superseded impact still releases
   # its cast's finish hold through complete_impact_results/4, without touching the current owner.
-  defp take_closing_heal(state, landed) do
-    case List.keytake(landed, :closing_heal, 0) do
+  defp take_closing_row(state, landed) do
+    case List.keytake(landed, :closing_row, 0) do
       nil ->
         {state, landed}
 
-      {{:closing_heal, slot, application}, actions} ->
-        case Map.get(state, :closing_heals, %{}) do
+      {{:closing_row, slot, application}, actions} ->
+        case Map.get(state, :closing_rows, %{}) do
           %{^slot => ^application} = pending ->
-            {Map.put(state, :closing_heals, Map.delete(pending, slot)), actions}
+            {Map.put(state, :closing_rows, Map.delete(pending, slot)), actions}
 
           _ ->
             {state, nil}
@@ -7578,6 +7595,9 @@ defmodule BezgelorWorld.Zone.Instance do
               damage_player(state, target, amount, target, 0, :vital_drain)
 
             {:heal_shield, _target, _amount} = action, state ->
+              aura_action(state, aura.caster_guid, action)
+
+            {:reboot_shield, _target} = action, state ->
               aura_action(state, aura.caster_guid, action)
 
             {:consume_shield, _target, _amount} = action, state ->
@@ -9091,6 +9111,9 @@ defmodule BezgelorWorld.Zone.Instance do
     |> shield_procs(target)
   end
 
+  defp aura_action(state, _guid, {:reboot_shield, target}),
+    do: change_player_resources(state, target, &{PlayerResources.reboot_shield(&1), []})
+
   defp aura_action(state, guid, {:resolve_shield_heal, target, {effect, spell4, caster, opts}}) do
     case unit_of(state, target, now()) do
       %{type: :player} = unit ->
@@ -9674,6 +9697,7 @@ defmodule BezgelorWorld.Zone.Instance do
                   |> player_died(guid, attacker)
                   |> award_killing_blow_charges(attacker, source)
                   |> killed_player_procs(attacker, guid, source)
+                  |> kill_links(attacker, source)
 
                 health != entity.health ->
                   health_procs(state, guid)
@@ -9915,7 +9939,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state =
       case damage_creature_in_zone(state, guid, attacker, health) do
-        {{:ok, :killed, info}, state} -> creature_killed(state, attacker, source, info)
+        {{:ok, :killed, info}, state} -> state |> creature_killed(attacker, source, info) |> kill_links(attacker, source)
         {_result, state} -> state
       end
 
@@ -12315,6 +12339,7 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
       state
       |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
+      |> use_drops(guid, info, unit, unit_key(state, unit_id, creature_id))
       |> virtual_pickups(
         guid,
         unit,
@@ -12323,6 +12348,20 @@ defmodule BezgelorWorld.Zone.Instance do
       )
     else
       _ -> state
+    end
+  end
+
+  # The bag a used quest object leaves (PlayerQuests.use_drops/3: the crates of "Frozen Dinners"), as a kill leaves its
+  # own; the use is recorded, so the object goes from the player's view until it is back.
+  defp use_drops(state, guid, info, %Entity{creature_id: creature_id} = unit, key) do
+    case PlayerQuests.use_drops(info, creature_id, key) do
+      [] ->
+        state
+
+      bags ->
+        state
+        |> update_quests(guid, &PlayerQuests.use_dropped(&1, creature_id, key))
+        |> Loot.virtual_killed(guid, unit, bags)
     end
   end
 

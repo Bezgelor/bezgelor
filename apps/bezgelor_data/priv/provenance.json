@@ -334,6 +334,7 @@
    "area": "Quests: Teleporter steps",
    "sections": [
     "ships",
+    "biome_portals",
     "held_back"
    ]
   },

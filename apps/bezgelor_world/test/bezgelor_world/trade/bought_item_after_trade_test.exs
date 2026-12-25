@@ -59,7 +59,10 @@ defmodule BezgelorWorld.Trade.BoughtItemAfterTradeTest do
   for write_behind <- [false, true] do
     @opts [write_behind: write_behind]
 
-    test "the buyer moves, spends from and deletes it (#{inspect(@opts)})", %{buyer: buyer, stack: stack} do
+    test "the buyer moves, spends from and deletes it (#{inspect(@opts)})", %{
+      buyer: buyer,
+      stack: stack
+    } do
       assert WriteBehind.enabled?()
       model = Inventory.load(buyer.id)
       item = Inventory.get_item(model, @bag, 0)
@@ -68,7 +71,12 @@ defmodule BezgelorWorld.Trade.BoughtItemAfterTradeTest do
       assert %{slot: 7, quantity: 12} = row(stack)
       assert row(stack).character_id == buyer.id
 
-      assert {:ok, _} = buyer.id |> Inventory.load() |> Inventory.remove_count(@stackable, 5) |> Inventory.commit(@opts)
+      assert {:ok, _} =
+               buyer.id
+               |> Inventory.load()
+               |> Inventory.remove_count(@stackable, 5)
+               |> Inventory.commit(@opts)
+
       WriteBehind.flush(buyer.id)
       assert %{quantity: 7} = row(stack)
 

@@ -35,6 +35,10 @@ defmodule BezgelorData.QuestHoldouts do
       drawn when it comes: all its attackers without a point of their own come in round that one ("Terminated!": each
       wave whole from one of ten). A number after the point, `[creature, count, point, ms]`, brings those that long after
       the others of their wave;
+    * a wave's `boss` (a Creature2 of its spawns) makes it a boss wave: the window says "BOSS!", and in the last wave the
+      boss's death is the victory (not in a timed holdout), whoever of the others is alive or still to come ("Experiment Extermination", 8914);
+    * `at_health` lists the spells an attacker casts on itself in the fight, `[creature, percent, spell]`: each once a fight,
+      at the first hit that leaves it alive at or below that share of its health;
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
@@ -93,7 +97,7 @@ defmodule BezgelorData.QuestHoldouts do
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
       shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the unit it
-      starts with (its place where it starts with none), of `creature_id` (the same at every place) or of `creatures`
+      starts with (its place where it starts with none) or, where `yaws` gives one in degrees for each place, that way, of `creature_id` (the same at every place) or of `creatures`
       (one for each place, in order). They appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast
       that Spell4 at the unit it starts with from `after_ms` on, and again as each cast ends (every 1 s for a spell
       without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
@@ -175,6 +179,7 @@ defmodule BezgelorData.QuestHoldouts do
             %{
               wave: non_neg_integer(),
               boss: boolean(),
+              boss_creature: pos_integer() | nil,
               spawns: [{pos_integer(), pos_integer()}],
               from: [point() | {:any, [point()]} | nil],
               one_of: [{float(), float(), float()}],
@@ -182,9 +187,11 @@ defmodule BezgelorData.QuestHoldouts do
               delay_ms: non_neg_integer()
             }
           ],
+          at_health: %{pos_integer() => [{number(), pos_integer()}]},
           vigor?: boolean(),
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
+          defend_yaws: [float()] | nil,
           defend_cast: %{spell: pos_integer(), after_ms: non_neg_integer()} | nil,
           defend_leave:
             %{
@@ -437,9 +444,11 @@ defmodule BezgelorData.QuestHoldouts do
         clear_pause_ms: r["clear_pause_ms"],
         levels: levels(r["levels"]),
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
+        at_health: at_health(r["at_health"] || []),
         vigor?: r["vigor"] == true,
         defend: defenders.creatures,
         defend_at: defenders.at,
+        defend_yaws: defenders.yaws,
         defend_cast: defenders.cast,
         defend_leave: defenders.leave,
         auras_off: r["auras_off"] || [],
@@ -490,7 +499,8 @@ defmodule BezgelorData.QuestHoldouts do
   defp wave(%{"spawns" => spawns} = wave, i, points) do
     %{
       wave: i,
-      boss: false,
+      boss: wave["boss"] != nil,
+      boss_creature: boss(wave["boss"], spawns),
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
       from: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: point(Enum.take(rest, 1), points)),
       one_of: for(name <- wave["one_of"] || [], do: point([name], points)),
@@ -498,6 +508,19 @@ defmodule BezgelorData.QuestHoldouts do
       delay_ms: wave["delay_ms"] || 0
     }
   end
+
+  defp boss(nil, _spawns), do: nil
+
+  defp boss(creature, spawns) do
+    unless Enum.any?(spawns, &(hd(&1) == creature)),
+      do: raise(ArgumentError, "a wave's boss is one of its attackers, #{inspect(creature)}")
+
+    creature
+  end
+
+  # Each attacker's spells, by its Creature2 id.
+  defp at_health(list),
+    do: Enum.group_by(list, &hd/1, fn [_creature, pct, spell] when pct > 0 and pct < 100 -> {pct, spell} end)
 
   defp point([], _points), do: nil
   defp point([names], points) when is_list(names), do: {:any, for(name <- names, do: point([name], points))}
@@ -640,6 +663,7 @@ defmodule BezgelorData.QuestHoldouts do
     %{
       creatures: creatures,
       at: Enum.map(at, &place/1),
+      yaws: d["yaws"] && yaws(d["yaws"], length(at)),
       cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
       leave: d["leave"] && leave(d["leave"], length(at)),
       arrive: d["arrive"] && arrive(d["arrive"], length(at)),
@@ -655,6 +679,7 @@ defmodule BezgelorData.QuestHoldouts do
     do: %{
       creatures: [],
       at: [],
+      yaws: nil,
       cast: nil,
       leave: nil,
       arrive: nil,
@@ -664,6 +689,13 @@ defmodule BezgelorData.QuestHoldouts do
       health: nil,
       mends_ms: nil
     }
+
+  # (in degrees, as radians)
+  defp yaws(yaws, places) when is_list(yaws) and length(yaws) == places,
+    do: Enum.map(yaws, &(&1 * :math.pi() / 180))
+
+  defp yaws(yaws, _places),
+    do: raise(ArgumentError, "defenders' yaws: one for each place, #{inspect(yaws)}")
 
   defp health(share, places) when is_number(share),
     do: health(List.duplicate(share, places), places)

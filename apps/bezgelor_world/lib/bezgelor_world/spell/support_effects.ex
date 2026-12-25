@@ -98,6 +98,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @every_cooldown -1
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
+  # HealShields dataBits04: the shield reboots, whatever the row restores (Analyze Weakness Tier 4's row 231544
+  # restores nothing; "reboots your shield"). The shield's recharge starts at once (`PlayerResources.reboot_shield/1`).
+  @reboots_shield 1
   @effect_modify_ability_charges 0x5A
   @effect_ravel_signal 0x51
   @effect_change_display_name 0x52
@@ -306,6 +309,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     [{:to_all, :server_combat_log, log}] ++
       if(restored > 0, do: [{:heal_shield, target.guid, restored}], else: []) ++
+      if(Map.get(effect, :dataBits04) == @reboots_shield,
+        do: [{:reboot_shield, target.guid}],
+        else: []
+      ) ++
       HealThreat.action(caster_unit, target, effect, restored, :heal) ++
       shield_heal_landed(caster_unit, target, spell4, opts)
   end
@@ -405,7 +412,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # HealShields (118): the target's shield goes up by NexusForever's heal
   # formula (no crit), to its maximum (`Zone.PlayerResources.heal_shield/3`).
-  # Emergency Reserves, Energize. Periodic rows are Spell.AuraEffects'.
+  # Emergency Reserves, Energize. dataBits04 = 1 also reboots it (`@reboots_shield`).
+  # Periodic rows are Spell.AuraEffects'.
   def apply(@effect_heal_shields, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
 

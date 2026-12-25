@@ -27,10 +27,10 @@ defmodule BezgelorWorld.Zone.HousingProps do
   it the pose of the decor it is attached to. A change of clothes is shown on the standing unit: the client's costume
   window is open on it.
 
-  The unit of a decor that is used itself (`Props.used_as/1`: a seat, a lamp, a gate) is bound to the decor: created
-  with the decor's id as its `active_prop_id`, next to the WorldSocket of the house's plot that every prop has as its
-  `socket_id`. So the player can sit on a sofa, and a lamp shows the state its unit is given: `used/2` switches it
-  between State0 and State1 for everyone, and it stays so until the next use or the end of the zone instance.
+  The unit of a decor that is used itself (`Props.used_as/1`: a seat, a lamp, a gate, a mailbox) is bound to the decor:
+  created with the decor's id as its `active_prop_id`, next to the WorldSocket of the house's plot that every prop has
+  as its `socket_id`. So the player can sit on a sofa, and a lamp shows the state its unit is given: `used/2` switches
+  it between State0 and State1 for everyone, and it stays so until the next use or the end of the zone instance.
 
   `reconcile/2` brings the props in line with the decor after any change; it
   walks the residence's decor once and only touches the creatures that differ
@@ -194,13 +194,15 @@ defmodule BezgelorWorld.Zone.HousingProps do
   defp mannequin(w),
     do: %{visible_items: w.visuals, stat_overrides: [%{stat_id: 12, value: Mannequins.stand_state()}]}
 
-  # The unit is the decor's own (see the moduledoc), of its Creature2's own type (Simple), as the captured benches are.
-  # Its display stays the invisible one, so that the decor is still seen once. Without the plot's socket it is bound to
-  # nothing.
-  defp bind(%{socket_id: socket_id} = spawn_def, decor_id, %{used_as: used_as} = w) when used_as != nil and socket_id != 0,
-    do: Map.merge(spawn_def, %{entity_type: Props.entity_type(w.creature_id), active_prop_id: decor_id})
+  # The unit is the decor's own (see the moduledoc), of its Creature2's own type (Simple, or MailBox), as the captured
+  # benches and mailboxes are. Its display stays the invisible one, so that the decor is still seen once. Without the
+  # plot's socket it has its type (a mailbox still opens the mail) and is bound to nothing.
+  defp bind(spawn_def, _decor_id, %{used_as: nil}), do: spawn_def
 
-  defp bind(spawn_def, _decor_id, _w), do: spawn_def
+  defp bind(spawn_def, decor_id, w) do
+    spawn_def = %{spawn_def | entity_type: Props.entity_type(w.creature_id)}
+    if spawn_def.socket_id == 0, do: spawn_def, else: Map.put(spawn_def, :active_prop_id, decor_id)
+  end
 
   # Never aggro: a passive flag the combat code honours.
   defp passive(c), do: Map.update(c, :script_flags, %{passive: true}, &Map.put(&1, :passive, true))

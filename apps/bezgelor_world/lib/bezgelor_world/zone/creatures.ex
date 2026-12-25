@@ -513,8 +513,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Platform units that stand still, with no path and no map prop of their own: where the capture has it, the Eldan
   # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
   # "Terminated!" (5696) stands on in a recording of the quest; and the Dominion Holotable under Varonia Cazalon's
-  # hologram (48939, "Q6340 Trial of Strength", `designed_scenery.json`).
-  @standing_platforms [33_300, 48_939]
+  # hologram (48939, "Q6340 Trial of Strength", `designed_scenery.json`); and the empty cage of the XAS Forward Camp
+  # (16853, "Cage - Q4510 - Empty"), which the cage with the captive (16838) takes the place of (`VisibilityGates`).
+  @standing_platforms [33_300, 48_939, 16_853]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.

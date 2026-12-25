@@ -68,6 +68,13 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.FerrisWheel`) and its twelve cars 41286
       (`Zone.Platforms`).
     * **The Rocket Platform** (548): its elevator 72936 (`Zone.Lifts`).
+    * **The Arcterra Far-Trader** (550): Far-Trader Nanami 72975 on her
+      counter, a vendor with her own stock (`vendor_stock.json`), and
+      Nanami's Kurg 72976 beside the cave.
+    * **The Datascape Raid Portal** (118): the portal 51185 on the middle of
+      the teleporter's platform. It is walked into (`Zone.PortalPads`) and
+      leads into the raid as the portal in Western Grimvault does
+      (`instances/datascape.json`).
     * **The Containment Unit** (525): the unit 66057, its Trapped Spirits 66058
       and the four captured spirits
       (`BezgelorWorld.Scripts.Housing.ContainmentUnit`).
@@ -77,6 +84,32 @@ defmodule BezgelorWorld.Housing.Plugs do
     * **The Hobo Train** (304): its nine hobos, the Opened Containers 48777 and
       the Dusty Belongings 48854
       (`BezgelorWorld.Scripts.Housing.HoboTrain`).
+    * **The Biome plugs** (17 of them: Ellevar 354 to Arcterra 546): the portal to the place the plot is
+      made after, one unit for each faction where the place has two. The client offers its click and the
+      server takes the player there (`BezgelorWorld.TransportShips.biome_portal/1`).
+    * **The Eldan Statue** (90) and **the Warhorn** (210): one blessing at a time
+      (`BezgelorWorld.Scripts.Housing.Blessings`).
+    * **The Low-Grav Pad** (102): its four pads
+      (`BezgelorWorld.Scripts.Housing.LowGravPad`).
+    * **The Outhouse** (184): its door and its seat
+      (`BezgelorWorld.Scripts.Housing.Outhouse`).
+    * **The Granok Trailer** (164): its door knocker
+      (`BezgelorWorld.Scripts.Housing.GranokTrailer`).
+    * **The Darkspur Floor Piano** (352): its keys, levers and panels
+      (`BezgelorWorld.Scripts.Housing.FloorPiano`).
+    * **The Pumera Matriarch Den** (538): the journal, and through it the
+      matriarch and her cubs (`BezgelorWorld.Scripts.Housing.PumeraDen`).
+    * **The Bot Workshop** (266): the workbench and the Construct AI Station
+      (`BezgelorWorld.Scripts.Housing.BotWorkshop`).
+    * **The Science Lab** (192): two Bubbling Liquids
+      (`BezgelorWorld.Scripts.Housing.ScienceLab`).
+
+  ## Rooms under a plot
+
+  The Protostar Mini-House (545), the Underground Casino (561) and the Ominous Cellar (564) have a room in
+  their own cell, about 335 m under the plot, and a pair of units: a door, hatch or teleporter outside and one
+  in the room. Using one takes the player to the other (`Zone.HousingRooms`). The arrivals are designed: beside
+  the unit, looking away from it. When the plug goes, whoever is in the room is put out.
 
   The turret and the dummy stand where an archived fan database recorded them
   in the original game, to the metre. It recorded the vendor and the bank
@@ -167,6 +200,24 @@ defmodule BezgelorWorld.Housing.Plugs do
                     Float.round(cz + 5.5 * :math.cos(a), 3)}, Float.round(a, 3)}
                 end)
 
+  # The Floor Piano's keys, from the low C at one end to the high C at the other: {semitones over the low C, its prop,
+  # white?, {x, z} of its middle}. The models' names say which is which (left, centre, right and end keys).
+  @piano_keys [
+    {0, 2_547_104, true, {-0.7, 9.9}},
+    {1, 2_547_103, false, {-2.7, 8.5}},
+    {2, 2_547_105, true, {-0.7, 7.0}},
+    {3, 2_542_997, false, {-2.7, 5.6}},
+    {4, 2_542_977, true, {-0.7, 4.2}},
+    {5, 2_547_102, true, {-0.7, 1.3}},
+    {6, 2_543_001, false, {-2.7, -0.1}},
+    {7, 2_543_000, true, {-0.6, -1.5}},
+    {8, 2_542_999, false, {-2.7, -3.0}},
+    {9, 2_543_008, true, {-0.6, -4.4}},
+    {10, 2_543_007, false, {-2.7, -5.8}},
+    {11, 2_543_006, true, {-0.7, -7.2}},
+    {12, 2_542_965, true, {-0.8, -10.1}}
+  ]
+
   # A destroyed training dummy is back after this long (designed).
   @dummy_respawn_ms 10_000
 
@@ -235,6 +286,42 @@ defmodule BezgelorWorld.Housing.Plugs do
         yaw: 0.0,
         entity_type: 0,
         display_info: 21_555
+      }
+    ],
+    # Arcterra Far-Trader: Nanami behind the wares on her counter (prp_ice_chunk_whitevale_001, 1.89 m up there) and
+    # her saddled Kurg on the snow by the cave, both where the client's own pictures of the plug show them
+    # (Icon_Housing1x1_3443_Arcterra_FarTrader_03 and _01), placed by the props around them to about half a metre
+    # and, for the Kurg, a metre. The pictures do not tell which way the Kurg faces: toward the stall (designed).
+    3443 => [
+      %{
+        kind: :vendor,
+        creature_id: 72_975,
+        offset: {-4.7, 1.89, -5.4},
+        yaw: 0.0,
+        entity_type: 0,
+        display_info: 21_811,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :far_trader_kurg,
+        creature_id: 72_976,
+        offset: {7.5, 0.5, -10.0},
+        yaw: 1.9,
+        entity_type: 10,
+        display_info: 21_763
+      }
+    ],
+    # Datascape Raid Portal: "Housing - Datascape - Entrance" on the middle of prp_floor_pod_teleport_002, 4.1 m up;
+    # its rim is 2.4 m up, a jump. The cell draws the light. Its own display (24312) is the invisible man.
+    1526 => [
+      %{
+        kind: :portal,
+        creature_id: 51_185,
+        offset: {-0.1, 4.1, 0.4},
+        yaw: 0.0,
+        entity_type: 14,
+        display_info: 24_312,
+        spawn: %{keep_height: true}
       }
     ],
     # Storage Unit: the Private Storage at the right edge of the closed round vault's door (recorded at
@@ -661,8 +748,272 @@ defmodule BezgelorWorld.Housing.Plugs do
         entity_type: 10,
         display_info: @invisible_display
       }
+    ],
+    # Eldan Statue: the unit (recorded at -1..0, -1..0, in prp_statue_eldanrobedlady_000, whose robe is 1.5 m round) on
+    # four sides of the statue, over its mound.
+    1365 => [
+      %{
+        kind: :blessing,
+        creature_id: 25_233,
+        places: for({x, z} <- [{-0.3, 2.1}, {1.9, -0.1}, {-0.3, -2.3}, {-2.5, -0.1}], do: {{x, 2.3, z}, 0.0}),
+        entity_type: 10,
+        display_info: @invisible_display,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Warhorn: the unit (recorded at 5..6, 9..10, in prp_horn_falkrinbighorn_001) on three sides of the horn.
+    2185 => [
+      %{
+        kind: :blessing,
+        creature_id: 56_144,
+        places: for({x, z} <- [{5.4, 6.8}, {5.4, 13.4}, {1.7, 10.5}], do: {{x, 1.5, z}, 0.0}),
+        entity_type: 10,
+        display_info: @invisible_display,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Low-Grav Pad: the Center Pad (recorded at -1..0, 0..1) and the three Edge Pads, bound to the pads the cell draws
+    # (prp_quest_jumppad_001 and _002), whose animations they play.
+    1476 =>
+      for {kind, creature_id, display, prop, offset, yaw} <- [
+            {:low_grav_center, 41_177, 26_896, 2_461_233, {-0.2, 1.0, 0.2}, 1.58},
+            {:low_grav_edge, 41_178, 26_897, 2_458_489, {-0.1, 0.7, -4.3}, 3.15},
+            {:low_grav_edge, 41_178, 26_897, 2_457_516, {-4.4, 0.7, 0.1}, -1.55},
+            {:low_grav_edge, 41_178, 26_897, 2_458_485, {-0.1, 0.7, 4.4}, 0.01}
+          ] do
+        %{
+          kind: kind,
+          creature_id: creature_id,
+          offset: offset,
+          yaw: yaw,
+          entity_type: 10,
+          display_info: display,
+          spawn: %{keep_height: true, active_prop_id: prop}
+        }
+      end,
+    # Outhouse: the Musty Outhouse (recorded at 5..6, -7..-6) bound to the cell's prp_marauders_slavecage_000, whose door
+    # it opens; a step before that door the client's "Door" for housing (70052), which a player uses, as the Musty
+    # Outhouse has nothing to press. (Its seat comes with the open door: `Scripts.Housing.Outhouse`.)
+    1758 => [
+      %{
+        kind: :outhouse_handle,
+        creature_id: 70_052,
+        offset: {3.3, 3.6, -5.1},
+        yaw: -1.02,
+        entity_type: 0,
+        display_info: @wide_invisible_display,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :outhouse_door,
+        creature_id: 50_397,
+        offset: {5.6, 2.0, -6.5},
+        yaw: -1.02,
+        entity_type: 0,
+        display_info: 21_397,
+        spawn: %{keep_height: true, active_prop_id: 2_241_673}
+      }
+    ],
+    # Granok Trailer: the Granok Door Knocker half a metre in front of prp_doorknocker_granok (recorded at -2..-1,
+    # -3..-2).
+    1737 => [
+      %{
+        kind: :door_knocker,
+        creature_id: 56_188,
+        offset: {-1.4, 3.4, -2.5},
+        yaw: 2.28,
+        entity_type: 10,
+        display_info: @invisible_display,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Darkspur Floor Piano: the 13 keys and the three octave lights, invisible units bound to the cell's props; the three
+    # Octave levers (recorded at 5, -8, -1 and 7) and Clear, Record and Play (-8, 7, -1 and -8), each bound to its prop and
+    # again over or before it, where a player sees it; and the speaker over the middle of the keyboard.
+    1947 =>
+      for {kind, creature_id, prop, offset, entity_type} <-
+            for({_note, prop, _white?, {x, z}} <- @piano_keys, do: {:piano_key, 42_382, prop, {x, 1.0, z}, 0}) ++
+              for({prop, z} <- [{2_543_011, 7.3}, {2_543_012, -0.1}, {2_543_013, -7.5}],
+                do: {:piano_light, 42_398, prop, {5.6, 1.5, z}, 0}
+              ) ++
+              for({prop, z} <- [{2_543_018, 7.3}, {2_542_956, -0.1}, {2_543_017, -7.5}],
+                do: {:piano_lever, 42_378, prop, {5.6, 1.7, z}, 10}
+              ) ++
+              [
+                {:piano_panel, 42_379, 2_543_020, {-7.2, 1.3, 7.1}, 10},
+                {:piano_panel, 42_380, 2_543_019, {-7.2, 1.3, -0.1}, 10},
+                {:piano_panel, 42_381, 2_543_021, {-7.2, 1.3, -7.3}, 10}
+              ] do
+        %{
+          kind: kind,
+          creature_id: creature_id,
+          offset: offset,
+          yaw: :math.pi() / 2,
+          entity_type: entity_type,
+          display_info: @invisible_display,
+          spawn: %{keep_height: true, active_prop_id: prop}
+        }
+      end ++
+        for {kind, creature_id, offset} <-
+              for(z <- [7.3, -0.1, -7.5], do: {:piano_lever, 42_378, {5.4, 3.9, z}}) ++
+                [
+                  {:piano_panel, 42_379, {-5.2, 3.0, 7.1}},
+                  {:piano_panel, 42_380, {-5.2, 3.0, -0.1}},
+                  {:piano_panel, 42_381, {-5.2, 3.0, -7.3}},
+                  {:piano_speaker, 42_399, {-0.7, 2.5, -0.1}}
+                ] do
+          %{
+            kind: kind,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: @invisible_display,
+            spawn: %{keep_height: true}
+          }
+        end,
+    # Pumera Matriarch Den: the journal "Observations in Pumera Care" by the water trough. The rest of the den comes and
+    # goes with how it is looked after (`BezgelorWorld.Scripts.Housing.PumeraDen`). No source records a place (designed).
+    3412 => [
+      %{
+        kind: :pumera_journal,
+        creature_id: 71_623,
+        offset: {9.6, -0.1, 4.2},
+        yaw: -:math.pi() / 2,
+        entity_type: 10,
+        display_info: 26_389,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Bot Workshop: the Scrapyard Workbench (recorded at 4..5, -9..-8) over the end of its table, before the monitor, and
+    # the Construct AI Station over the edge of the table under the console on the other side (designed).
+    1908 => [
+      %{
+        kind: :scrapyard_workbench,
+        creature_id: 39_333,
+        offset: {4.1, 3.1, -8.1},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :construct_ai_station,
+        creature_id: 45_512,
+        offset: {-8.5, 2.4, 0.1},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Science Lab: a Bubbling Liquid over each of the two large beakers (recorded at -1..0, -1..0 and 5..6, 3..4:
+    # prp_tools_beaker_blue_000 and prp_tools_beaker_purple_000).
+    1766 => [
+      %{
+        kind: :bubbling_liquid,
+        creature_id: 56_332,
+        places: [{{-0.9, 3.6, -0.5}, 0.0}, {{5.6, 3.5, 3.1}, 0.0}],
+        entity_type: 10,
+        display_info: 27_818,
+        spawn: %{keep_height: true}
+      }
     ]
   }
+
+  # Biome plugs: the plug's world, where its portal stands (offset as above) and the portal, one Creature2 for
+  # each faction the place has one for (or one for both). Recorded in the original game to the metre
+  # (docs/research/2026-12-24-housing-biome-portals-and-interiors.md) but where noted; the height is the
+  # cell's floor, or the flat top of the rock there. Each faces the middle of the plot (designed). The portal
+  # is not in the cell, so it is drawn with its Creature2's own display. (A yaw of 0 looks along -z.)
+  @biome_portals [
+    # Ellevar, Deradune, Galeras, Celestion, Auroria, Algoroc (on its rock)
+    {1983, {-1.5, 0.4, 9.5}, [56_528]},
+    {1989, {4.5, 1.6, 6.5}, [56_527]},
+    {1990, {-2.5, -0.1, 18.5}, [56_530]},
+    {1991, {11.5, -0.3, -13.5}, [56_526]},
+    {1993, {-3.5, 0.5, 20.5}, [56_531]},
+    {2172, {8.5, 4.4, 22.5}, [56_525]},
+    # Whitevale, Farside, Wilderrun, Malgrave, Grimvault (the two factions' recorded 2 m apart: between them)
+    {1992, {9.0, -0.2, -17.5}, [56_534, 56_624]},
+    {2381, {6.5, 0.8, -6.0}, [56_536, 56_625]},
+    {3007, {10.5, -0.2, -15.5}, [56_537, 56_626]},
+    {2175, {9.5, 1.7, 27.5}, [56_535]},
+    {2385, {7.5, -0.1, 9.5}, [56_539, 56_627]},
+    # Northern Wilds (to the Northern Wastes), Crimson Isle (to the Crimson Badlands; on its rock)
+    {2191, {10.5, -0.4, -15.5}, [56_516, 56_623]},
+    {1994, {-0.5, 3.3, -13.5}, [56_500, 56_631]},
+    # Levian Bay (to Star-Comm Basin)
+    {2193, {0.5, 0.3, 9.5}, [68_017]},
+    # No record: Everstar Grove, Halon Ring, Arcterra: on the open ground of the cell (designed).
+    {2192, {-9.0, -0.4, 12.0}, [56_515]},
+    {1988, {-11.0, -0.2, 16.0}, [73_407]},
+    {3415, {10.5, -0.5, 8.0}, [72_070, 72_071]}
+  ]
+
+  # The Everstar Grove Portal is a Simple object; the others are InstancePortal ones (Creature2 CreationTypeEnum).
+  @biome_portal_units Map.new(@biome_portals, fn {world, {dx, _, dz} = offset, creatures} ->
+                        {world,
+                         for id <- creatures do
+                           %{
+                             kind: :biome_portal,
+                             creature_id: id,
+                             offset: offset,
+                             yaw: Float.round(:math.atan2(dx, dz), 3),
+                             entity_type: if(id == 56_515, do: 10, else: 14),
+                             display_info: 0,
+                             spawn: %{keep_height: true}
+                           }
+                         end}
+                      end)
+
+  # Plugs with a room under the plot (see "Rooms under a plot" in the moduledoc): the plug's world, its unit
+  # outside and its unit in the room, `{creature, offset, display}`, and where a player who uses the one arrives
+  # by the other, `{offset, yaw}`. The cell draws the door, the hatch or the teleporter, so each unit is the
+  # invisible man, twice the size where its use has no range of its own, before the door or on the teleporter,
+  # where a client sees it.
+  @rooms %{
+    # The Protostar Mini-House: the two sides of its door.
+    3240 => %{
+      door: {72_032, {5.0, -0.1, 0.2}, @wide_invisible_display},
+      exit: {72_033, {-14.6, -336.1, -15.9}, @invisible_display},
+      inside: {{-12.0, -336.0, -15.9}, -:math.pi() / 2},
+      outside: {{7.4, 0.0, 0.2}, -:math.pi() / 2}
+    },
+    # The Ominous Cellar: its hatch, and the head of the cellar's stairs; the player arrives at their foot.
+    3512 => %{
+      door: {75_513, {-0.3, 1.2, 10.9}, @wide_invisible_display},
+      exit: {75_514, {-3.0, -324.5, 14.6}, @invisible_display},
+      inside: {{-3.0, -330.2, 4.5}, 0.0},
+      outside: {{-1.8, 0.2, 13.2}, :math.pi()}
+    },
+    # The Underground Casino: the teleporter in the shed and the one in the casino.
+    3516 => %{
+      door: {75_294, {-6.2, 1.8, -3.8}, @invisible_display},
+      exit: {75_295, {5.9, -334.3, 12.0}, @invisible_display},
+      inside: {{2.6, -334.7, 12.0}, :math.pi() / 2},
+      outside: {{-6.2, 1.4, -0.6}, :math.pi()}
+    }
+  }
+
+  @room_units Map.new(@rooms, fn {world, room} ->
+                {world,
+                 for {kind, side} <- [room_door: :door, room_exit: :exit] do
+                   {creature, offset, display} = Map.fetch!(room, side)
+
+                   %{
+                     kind: kind,
+                     creature_id: creature,
+                     offset: offset,
+                     yaw: 0.0,
+                     entity_type: 10,
+                     display_info: display,
+                     spawn: %{keep_height: true}
+                   }
+                 end}
+              end)
+
+  @prop_units @prop_units |> Map.merge(@biome_portal_units) |> Map.merge(@room_units)
 
   @ring_radius 6.0
   @node_count 4
@@ -788,8 +1139,45 @@ defmodule BezgelorWorld.Housing.Plugs do
 
   def prop_units(_plug, _facing), do: []
 
+  @doc "The Floor Piano's keys, low C first: `[{semitones over the low C, prop, white?, {x, z} in the cell}]`."
+  @spec piano_keys() :: [{0..12, pos_integer(), boolean(), {float(), float()}}]
+  def piano_keys, do: @piano_keys
+
   @doc "The plug worlds that hold a unit on a prop."
   def prop_unit_worlds, do: Map.keys(@prop_units)
+
+  @doc """
+  The room under the plot of plug `plug_id` at `facing`: where its door (`inside`) and its way out (`outside`)
+  take a player, each `{offset from the plot's centre and ground, yaw}`. nil for a plug without one.
+  """
+  @spec room(map() | non_neg_integer() | nil, integer()) :: map() | nil
+  def room(plug_id, facing) when is_integer(plug_id), do: room(Data.plug(plug_id), facing)
+
+  def room(%{} = plug, facing) when facing in 0..3 do
+    with %{} = room <- Map.get(@rooms, Map.get(plug, :"worldIdPlug0#{facing}")),
+         do: Map.take(room, [:inside, :outside])
+  end
+
+  def room(_plug, _facing), do: nil
+
+  # How far under and over its floor a room goes: the casino's ceiling is 16 m up.
+  @room_under 5.0
+  @room_over 25.0
+
+  @doc """
+  Is `position` in the room (`room/2`) of a plug that stands at `anchor` (`anchor/3`), on a plot of the
+  rectangle `area` (`PlugChallenges.area/1`; nil: anywhere)? The house's own interior is under its plot too,
+  but not as far down.
+  """
+  @spec in_room?(map() | nil, tuple(), map() | nil, {number(), number(), number()}) :: boolean()
+  def in_room?(%{inside: {{_, dy, _}, _}}, {_, ground, _}, area, {_, y, _} = position) do
+    floor = ground + dy
+
+    y > floor - @room_under and y < floor + @room_over and
+      (area == nil or BezgelorWorld.Housing.PlugChallenges.inside?(area, position))
+  end
+
+  def in_room?(_room, _anchor, _area, _position), do: false
 
   @doc """
   The prop units of a plug on plot `plot_index` (`prop_units/2`) as spawn definitions, one for each of

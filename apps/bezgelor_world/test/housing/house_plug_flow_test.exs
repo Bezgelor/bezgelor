@@ -31,8 +31,8 @@ defmodule BezgelorWorld.Housing.HousePlugFlowTest do
   @house_plot_info 165
   @house_plug 293
   @yard 531
-  # The Cozy Cassian House's place inside (`HouseFloorTest`).
-  @inside {1482.4, -811.4, 1444.5}
+  # In the residence, on its arrival platform (not in the house: whoever is in it is put out when it changes).
+  @inside {1573.5, -707.9, 1322.7}
 
   setup do
     {:ok, account} =

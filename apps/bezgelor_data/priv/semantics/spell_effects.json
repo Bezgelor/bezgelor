@@ -1593,6 +1593,7 @@
         "apps/bezgelor_world/test/spell/vital_test.exs",
         "apps/bezgelor_world/test/spell/caster_test.exs",
         "apps/bezgelor_world/test/spell/kinetic_rage_stack_test.exs",
+        "apps/bezgelor_world/test/combat/whiplash_invigorate_test.exs",
         "apps/bezgelor_world/test/spell/max_health_restore_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -1610,6 +1611,13 @@
           "ids": [147780],
           "issue": "#2911",
           "reason": "Transfusion's cost has no dataBits01 or dataBits05: its amount is its parameter alone (-0.25 Support Power), the tooltip's \"Sacrifice $(spell=60902.lasData00sdmg) health\". The other rows with parameters are not read this way without evidence for theirs."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@verified_stack_vital_ticks",
+          "ids": [181092],
+          "issue": "#2911",
+          "reason": "Text 574709 gives Invigorate's (70831, cast by Tier 8 Whiplash and Shred) Suit Power per tick \"per stack\". The other periodic rows with a stack cap above 1 keep one application's amount."
         }
       ],
       "next_experiment": "Read the 1004 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -3759,6 +3767,13 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
+          "match": "@support_power_rows",
+          "ids": [220114, 129904, 129905],
+          "issue": "#2911",
+          "reason": "The amount is the first parameter (type 13), a share of the caster's Support Power: the tank stance's Strikethrough (tooltip 733241) and Healing Salve Tier 8's Maximum Health (tooltip 508690 prints 129904's input0pct; 129905 is the same row of the surged cast). The other modifier rows with parameter 13 are not checked against their tooltips yet."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
           "match": "@redundant_morale_category_rows",
           "ids": [126428, 126429, 126430, 126438, 126439, 126440, 126448, 126449, 126450, 126462, 126463, 126464, 126472, 126473, 126474, 126482, 126483, 126484],
           "issue": "#618",
@@ -4451,6 +4466,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex", "match": "@self_links",
          "ids": [60002, 70662], "issue": "#2588",
          "reason": "Triage Tier 8 (60002) grants the Efficiency of 70662 per its tier text; no live row casts 70662 (only the deprecated 76734 does), so it is cast with the caster as its target (designed)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex", "match": "@self_tier_links",
+         "ids": [35468, 49855], "issue": "#2911",
+         "reason": "Jolt (Spell4Base 35468) grants the Threaten of 49855 from displayed Tier 4 up per its tier text (516913); no live row casts 49855 for it, so it is cast with the caster as its target (designed)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_proxy_rows",
          "ids": [209364, 209365, 79535, 180595, 180596, 180597, 180598, 180599, 70756], "issue": "#2588",
          "reason": "Mending Probes - T8 Proxy (79535) rows aim at the primary target; when the saved holder is the casting Medic the proxies pass the caster on as their target, so Recently Saved and the detonation land. The rows of Mending Probes - Detonate Holder (70756), which Flash casts at each holder, do the same for the Medic's own probes (#2911)."},
@@ -6543,19 +6561,22 @@
           25579,
           41385,
           47793,
-          79737
+          79737,
+          26061,
+          79268
          ],
           "issue": "#2911",
-          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave and Collider put on the Tier 4 and Tier 8 passives that no client row of theirs casts; a rule would need the client's link from an ability's tier to its passive"
+          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts; a rule would need the client's link from an ability's tier to its passive"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@while_channeling",
           "ids": [
-            55281
+            55281,
+            79268
           ],
           "issue": "#2911",
-          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel"
+          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\")"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6634,15 +6655,21 @@
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@tier_links",
           "ids": [
+            20325,
+            79822,
             23959,
             31034,
             83946,
             78232,
             26010,
-            70508
+            70508,
+            25739,
+            77128,
+            34372,
+            70075
           ],
           "issue": "#2911",
-          "reason": "Regenerative Pulse (23959, surged 31034) opens its cooldown window (83946) from Tier 4 and grants Spell Power (78232) at Tier 8. Disruptive Module (26010) grants Shield Mitigation (70508) from Tier 4. Only tier texts 506197, 506198 and 491707 link the abilities to these spells."
+          "reason": "Gate (20325) grants Swiftness (79822) from Tier 4. Mortar Strike (25739) casts 77128 from Tier 4. Regenerative Pulse (23959, surged 31034) opens its cooldown window (83946) from Tier 4 and grants Spell Power (78232) at Tier 8. Disruptive Module (26010) grants Shield Mitigation (70508) from Tier 4. Void Pact (34372) halves Assault and Support cooldowns (70075) from Tier 4. Only tier texts 506206, 491672, 506197, 506198, 491707 and 508353 link the abilities to these spells."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6715,6 +6742,18 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@kill_links",
+          "ids": [
+            59362,
+            59371,
+            59380,
+            59421
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Impale (59362) casts its Suit Power (59421) when one of its damage spells (59371, 59380) kills a foe, once for each press; only its tier text (510648) says so and no client row casts 59421, so a rule would need the client's link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@channel_end_buffs",
           "ids": [
             32921,
@@ -6740,6 +6779,16 @@
           ],
           "issue": "#238",
           "reason": "False Retreat's Return (Spell4Base 23592) aims its one Proxy row at the caster's own marker, the creature its first press summons (designed; player reports 672, 1715); no table links the Return to the marker, so a rule would need the client's own link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@unused_tap_links",
+          "ids": [
+            23587,
+            70718
+          ],
+          "issue": "#2911",
+          "reason": "False Retreat (Spell4Base 23587) from displayed Tier 4 up casts its 10 s cooldown (70718) when the window for its second press runs out unused; only its tier text (515284) says so and no client row casts 70718, so a rule would need the client's link"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -16820,19 +16869,28 @@
           "next_experiment": ""
         },
         "dataBits04": {
-          "name": "dataBits04",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "reboot",
+          "meaning": "1: the shield reboots, whatever the row restores: its recharge starts without waiting for ShieldRebootTime.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 118",
               "note": "21 of 262 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x21"
+            },
+            {
+              "kind": "client-table",
+              "source": "en-US ability tooltips (texts.json) of the spells of rows 231544 and 124320",
+              "note": "Row 231544 (Analyze Weakness Tier 4) has no other data: \"Killing a marked target heals you ... and reboots your shield.\" Text 472929 (effect 124320): \"Restore $(eff=124320.input0) shield every $(eff=124320.ticktimeMS)s for $(eff=124320.durationMS)s and reboot your Shield.\" The texts found for some of the 19 other rows with the flag do not mention a reboot. That a reboot ends the wait and restores nothing by itself is our reading."
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.SupportEffects.shield_heal_actions/5"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/combat/shield_reboot_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },

@@ -77,12 +77,12 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
   ]
 
   test "every house's place inside is in the house, its place outside and a fall below it are not" do
-    r = %{property_info_id: 35}
+    r = %{property_info_id: 35, plots: %{}}
 
     for {plug, _, inside, {x, _, z} = outside, _} <- @houses do
       assert HousingDoors.in_house?(r, inside), "plug #{plug}: the place inside"
       refute HousingDoors.in_house?(r, outside), "plug #{plug}: the place outside"
-      refute HousingDoors.in_house?(r, {x, -1100.0, z}), "plug #{plug}: below the house"
+      refute HousingDoors.in_house?(r, {x, -1150.0, z}), "plug #{plug}: below the house"
     end
   end
 

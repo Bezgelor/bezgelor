@@ -351,7 +351,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     state = put_in(state.session_data[:entered_map_entry_ref], session.map_entry_ref)
     # From here the connection ends with a zone that fails (Connection.watch_zone/2).
     state = Connection.watch_zone(state, zone)
-    finish_entry(clear_transfer(state), zone, session.entity.position, packets)
+
+    # A camera that a fall has left behind follows the player again.
+    {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data, login?)
+    state = %{state | session_data: session_data}
+    finish_entry(clear_transfer(state), zone, session.entity.position, packets ++ camera)
   end
 
   # No unit took the spells. Keep the transfer and its reservation until the

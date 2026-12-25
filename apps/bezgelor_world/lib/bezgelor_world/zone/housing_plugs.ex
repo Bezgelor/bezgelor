@@ -26,7 +26,9 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   nodes by `sync/1`: the Crafting Kiosk's and the BBQ Pit's crafting stations,
   near which the client offers its crafting windows and the server's craft
   check (`BezgelorWorld.Crafting`) accepts them, the Wishing Well, the Vending
-  Machine's vendor, the Storage Unit's bank and the Training Grounds' dummy.
+  Machine's vendor, the Storage Unit's bank, the Training Grounds' dummy, the Far-Trader,
+  the Datascape portal, which is walked into (`Zone.PortalPads`), the Biome plugs'
+  portals and the doors of the rooms under a plot (`HousingRooms`).
 
   ## Decay
 
@@ -49,7 +51,16 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
-  alias BezgelorWorld.Zone.{Creatures, Lifts, Platforms, ScriptHooks, VisibilityGates}
+
+  alias BezgelorWorld.Zone.{
+    Creatures,
+    HousingRooms,
+    Lifts,
+    Platforms,
+    PortalPads,
+    ScriptHooks,
+    VisibilityGates
+  }
 
   require Logger
 
@@ -100,11 +111,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   @doc """
   Plot `index` had the plug `old` and may have another now: what was sown on it goes with a garden that is
   gone. A garden that takes another garden's place (a higher tier) keeps the plants: every tier has the same ground.
+  What a plug's script keeps of the plot (`keep/3`, as the pumera den's meals) is not sown, and stays.
   """
   @spec replanted(map(), non_neg_integer(), non_neg_integer()) :: map()
   def replanted(%{housing: %{residence: r}} = state, index, old) do
     plug = r.plots[index].plug_item_id
-    {sown, kept} = Map.split_with(r.garden || %{}, fn {key, _} -> String.starts_with?(key, "#{index}:") end)
+    {sown, kept} = Map.split_with(r.garden || %{}, fn {key, _} -> sown_on?(key, index) end)
 
     if sown == %{} or plug == old or (garden?(plug) and garden?(old)),
       do: state,
@@ -112,6 +124,9 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   defp garden?(plug), do: match?({:garden, _tier}, Plugs.harvest(plug))
+
+  # A sowing's key is "plot:slot" (`garden_key/1`), what a script keeps is "plot:name".
+  defp sown_on?(key, index), do: Regex.match?(~r/\A#{index}:\d+\z/, key)
 
   @doc """
   Bring the zone's nodes in line with the plots: nodes of plugs that are gone,
@@ -124,9 +139,13 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     wanted = wanted(r, now)
     have = Map.get(state.housing, :nodes, %{})
 
-    removed = for {index, {plug, _gen}} <- have, Map.get(wanted, index) != plug, do: index
+    removed = removed(have, wanted)
     kept = Map.drop(have, removed)
     added = for {index, plug} <- wanted, not Map.has_key?(kept, index), do: {index, plug}
+
+    for index <- removed,
+        {plug, _gen} = have[index],
+        do: HousingRooms.put_out(state, r, index, plug)
 
     state = Enum.reduce(removed, state, &despawn(&2, &1))
 
@@ -143,26 +162,59 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     state =
       if removed == [] and added == [],
         do: state,
-        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond)) |> refresh_gates()
+        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond)) |> refresh_gates() |> refresh_pads()
 
     sync_challenge_plots(state)
   end
 
   def sync(state), do: state
 
-  # The units only some steps of a quest show (the Corrupted Laboratory's): the zone indexed its creatures
-  # before the plug's came. Its own message then takes them from the view of the players here, or gives them back.
+  defp removed(have, wanted),
+    do: for({index, {plug, _gen}} <- have, Map.get(wanted, index) != plug, do: index)
+
+  @doc """
+  The players (guids) in the room of a plug that `sync/1` takes away once the residence is `r`. They are put out
+  then, and must not be sent the change of the plot before: the room would go from under them.
+  """
+  @spec losing_room(map(), map()) :: [non_neg_integer()]
+  def losing_room(state, r) do
+    have = Map.get(state.housing, :nodes, %{})
+
+    for index <- removed(have, wanted(r, DateTime.utc_now())),
+        {plug, _gen} = have[index],
+        guid <- HousingRooms.inside(state, r, index, plug),
+        do: guid
+  end
+
+  # The units only some steps of a quest show (the Corrupted Laboratory's) or one faction sees (a Biome plug's
+  # portals): the zone indexed its creatures before the plug's came. Its own message then takes them from the view
+  # of the players here, or gives them back.
   # A placed decor's unit has no such rule here (the Shade's Eve candy bowls'): it is seen with its decor.
   defp refresh_gates(%{zone_creatures: %{creatures: creatures}} = state) do
     ruled = Map.reject(creatures, fn {_, c} -> match?(%{spawn_def: %{housing: %{decor: _}}}, c) end)
     gates = VisibilityGates.index(%{creatures: ruled})
     checklist = VisibilityGates.checklist_index(%{creatures: ruled})
+    old_limits = Map.get(state, :faction_limited, %{})
+    # (The renown vendors' are not in their creatures' rows: `Zone.HousingVendor` keeps them.)
+    limits =
+      old_limits
+      |> Map.take(Map.keys(creatures))
+      |> Map.merge(VisibilityGates.faction_limited(%{creatures: ruled}))
 
-    if gates != Map.get(state, :visibility_gates, %{}) or checklist != Map.get(state, :checklist_gates, %{}),
-      do: send(self(), :housing_plug_gates)
+    if gates != Map.get(state, :visibility_gates, %{}) or
+         checklist != Map.get(state, :checklist_gates, %{}) or
+         limits != old_limits,
+       do: send(self(), :housing_plug_gates)
 
-    Map.merge(state, %{visibility_gates: gates, checklist_gates: checklist})
+    Map.merge(state, %{
+      visibility_gates: gates,
+      checklist_gates: checklist,
+      faction_limited: limits
+    })
   end
+
+  # The portals that are walked into (the Datascape Raid Portal's): the zone indexed its own before the plug's came.
+  defp refresh_pads(state), do: Map.put(state, :portal_pads, PortalPads.index(state.zone_creatures))
 
   # plot index => plug id of the plots that should have nodes (or a prop unit) now.
   defp wanted(r, now) do
@@ -224,12 +276,11 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     socket_id = Plugs.plot_socket_id(r.property_info_id, index)
     nodes = Plugs.node_spawns(r.id, index, plug, anchor, socket_id)
     units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor, Map.get(r, :owner_level))
-    for spawn_def <- nodes ++ Enum.map(units, &at_socket(&1, socket_id)), do: put_in(spawn_def.housing[:gen], gen)
+    # The plot's world socket: the client knows a prop of the plug's cell by it too, and it tells the client which
+    # residence a unit belongs to (the Eldan Statue is offered to the residence's owner and neighbours only).
+    units = Enum.map(units, &Map.put(&1, :socket_id, socket_id))
+    for spawn_def <- nodes ++ units, do: put_in(spawn_def.housing[:gen], gen)
   end
-
-  # A unit that takes over a prop of its plug's cell: the client knows that prop by the plot's world socket too.
-  defp at_socket(%{active_prop_id: _} = spawn_def, socket_id), do: Map.put(spawn_def, :socket_id, socket_id)
-  defp at_socket(spawn_def, _socket_id), do: spawn_def
 
   defp facing(plot), do: BezgelorWorld.Housing.Rules.facing(Map.get(plot || %{}, :plug_facing))
 
@@ -316,6 +367,23 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   defp restore_garden(state, _indexes), do: state
+
+  @doc """
+  The residence keeps `value` under `key` for a plug's script (`{:residence_keeps, key, value}`), or no longer (nil). It is
+  stored with the sown ground, whose keys are "plot:slot": a script's key is "plot:name".
+  """
+  @spec keep(map(), String.t(), term()) :: map()
+  def keep(%{housing: %{residence: %{} = r}} = state, key, value) do
+    garden = r.garden || %{}
+
+    case Map.get(garden, key) do
+      ^value -> state
+      _ when is_nil(value) -> save_garden(state, Map.delete(garden, key))
+      _ -> save_garden(state, Map.put(garden, key, value))
+    end
+  end
+
+  def keep(state, _key, _value), do: state
 
   defp garden_key(%{plot: plot, slot: slot}), do: "#{plot}:#{slot}"
 

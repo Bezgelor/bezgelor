@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
       activates a creature of the objective's TargetGroup, or picks up what the kill of one
-      left (`BezgelorWorld.Quest.KillDrops`). Hidden objectives count the kill itself. Digging up a
-      Dirt Pile (34794) does not count for 13216, what it uncovers does (`passed_over?/2`).
+      left, or the use of one that holds the item (`BezgelorWorld.Quest.KillDrops`, `use_leaves?/2`). Hidden objectives
+      count the kill itself. Digging up a Dirt Pile (34794) does not count for 13216, what it uncovers does
+      (`passed_over?/2`).
       Examples include TargetGroup 4372 (crate 12919) and TargetGroup 4985
       (Frostbite and Crystal Guardian). The virtual item itself is only a
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
@@ -2949,7 +2950,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
   #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
   #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
-  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as is Come Out and Play (8095). 7670 names Leveling
+  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as are Come Out and Play (8095)
+  #     and Frozen Dinners (7068, 7069). 7670 names Leveling
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");
