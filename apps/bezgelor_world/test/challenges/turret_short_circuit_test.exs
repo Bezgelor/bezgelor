@@ -15,6 +15,16 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest.Field do
   def on_add_to_map(_entity, _ctx), do: :ok
 end
 
+defmodule BezgelorWorld.Challenges.TurretShortCircuitTest.Giver do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  # The unit the binding names.
+  @impl true
+  def on_add_to_map(%{type: :player}, ctx), do: [{:spawn, args(ctx), {1.0, 0.0, 0.0}}]
+  def on_add_to_map(_entity, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
   @moduledoc """
   GitHub #3490 (report 3872): Turret Short Circuit (challenge 208, Galeras; its task is LocalizedText 188475). The EMP
@@ -188,6 +198,18 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
     assert s.active[@challenge].count == 1
   end
 
+  test "each of the six units, used in its area, starts its challenge" do
+    for {creature, challenge} <- @givers do
+      zone = start_zone(scripts: [{:map, :all, __MODULE__.Giver, creature}])
+      guid = join(zone, level: 50, world_zone_id: Challenge.info(challenge).restriction_zone)
+      refute unlocked?(zone, guid, challenge), "creature #{creature}"
+      Instance.activate_unit(zone, guid, placed(zone, creature), :cast, 1)
+
+      assert eventually(fn -> Map.has_key?(challenges(zone, guid).active, challenge) end, 6_000),
+             "using creature #{creature} did not start challenge #{challenge}"
+    end
+  end
+
   describe "the EMP Pistol" do
     setup do
       {:ok, zone: start_zone(scripts: [{:map, :all, __MODULE__.Field, nil}])}
@@ -255,6 +277,20 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
       refute dead?(zone, turret), "the turret broke before its 15 s"
       assert factions(zone, turret) == {171, 171}
       assert eventually(fn -> dead?(zone, turret) end, 10_000), "the turret did not break"
+    end
+
+    test "a turret that fights the player stands down when it changes sides", %{zone: zone} do
+      guid = join(zone)
+      use_pistol(zone, guid)
+      assert eventually(fn -> count(zone, guid) == 0 end, 4_000)
+
+      turret = placed(zone, @turret)
+      damage(zone, turret, guid, 1)
+      assert eventually(fn -> unit(zone, turret).ai.state == :combat end, 3_000), "no fight began"
+
+      fire(zone, guid, turret, 7)
+      assert eventually(fn -> factions(zone, turret) == {171, 171} end, 6_000)
+      assert eventually(fn -> unit(zone, turret).ai.state != :combat end, 3_000), "it fights on"
     end
 
     test "counts nothing on a unit that is no turret", %{zone: zone} do
