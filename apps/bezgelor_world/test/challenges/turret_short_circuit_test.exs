@@ -279,18 +279,29 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
       assert eventually(fn -> dead?(zone, turret) end, 10_000), "the turret did not break"
     end
 
-    test "a turret that fights the player stands down when it changes sides", %{zone: zone} do
+    # This turret's model has no attack, so a hit alone starts no fight; a script's unit fights as its script says.
+    test "a turret that fights the player stands down when it changes sides, and goes home when it is over", %{zone: zone} do
       guid = join(zone)
       use_pistol(zone, guid)
       assert eventually(fn -> count(zone, guid) == 0 end, 4_000)
 
       turret = placed(zone, @turret)
-      damage(zone, turret, guid, 1)
+      Instance.update_creature(zone, turret, &Map.put_new(&1, :script_flags, %{}))
+      Instance.creature_enter_combat(zone, turret, guid)
       assert eventually(fn -> unit(zone, turret).ai.state == :combat end, 3_000), "no fight began"
 
       fire(zone, guid, turret, 7)
+      # (the zone's reply comes after the change of sides and what follows from it)
       assert eventually(fn -> factions(zone, turret) == {171, 171} end, 6_000)
-      assert eventually(fn -> unit(zone, turret).ai.state != :combat end, 3_000), "it fights on"
+      assert %{ai: %{state: :idle, threat_table: threat}, leash_position: {_, _, _}} = unit(zone, turret)
+      assert threat == %{}
+
+      state = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+      now = System.monotonic_time(:millisecond)
+      hurt = &%{&1 | auras: %{}, entity: %{&1.entity | health: 1}}
+      home = (state |> change(turret, hurt) |> CreatureFactions.tick(now)).zone_creatures.creatures[turret]
+      assert home.leash_position == nil
+      assert home.entity.health == home.entity.max_health
     end
 
     test "counts nothing on a unit that is no turret", %{zone: zone} do
