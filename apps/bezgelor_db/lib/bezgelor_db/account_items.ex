@@ -37,6 +37,14 @@ defmodule BezgelorDb.AccountItems do
   @spec get(integer(), integer()) :: AccountItem.t() | nil
   def get(account_id, id), do: Repo.get_by(AccountItem, account_id: account_id, id: id)
 
+  @doc "Whether the account inventory holds a row of one of these AccountItem.tbl ids."
+  @spec holds_any?(integer(), [integer()]) :: boolean()
+  def holds_any?(account_id, account_item_ids) do
+    AccountItem
+    |> where([i], i.account_id == ^account_id and i.account_item_id in ^account_item_ids)
+    |> Repo.exists?()
+  end
+
   @doc "Add an item (AccountItem.tbl id) to the account inventory."
   @spec add(integer(), integer(), keyword()) :: {:ok, AccountItem.t()} | {:error, Ecto.Changeset.t()}
   def add(account_id, account_item_id, opts \\ []) do

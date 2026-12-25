@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Account.Items do
   to redeem a store item, `BezgelorWorld.Zone.PlayerQuests.redeemed/2`).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
   alias BezgelorDb.AccountItems, as: Db
   alias BezgelorProtocol.AbilityPackets
   alias BezgelorProtocol.Packets.World.PendingAccountItem
@@ -78,6 +78,9 @@ defmodule BezgelorWorld.Account.Items do
   alias BezgelorWorld.{Bank, Inventory}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Storefront
+  alias BezgelorWorld.Storefront.Catalog
+  alias BezgelorWorld.Trade.Rules
+  alias BezgelorWorld.Vendor
 
   import Bitwise
 
@@ -123,6 +126,83 @@ defmodule BezgelorWorld.Account.Items do
   @doc "Is this AccountItem.tbl row a Multi-Claim item: one that stays in the account inventory when taken?"
   @spec multi_claim?(map()) :: boolean()
   def multi_claim?(entry), do: ((Map.get(entry, :flags) || 0) &&& @multi_claim) != 0
+
+  @doc """
+  Whether an Item2 id can be claimed again once it is gone, so that whatever it fetched could be fetched
+  for ever. Vendors and salvage give nothing for one (our choice, `docs/design/designed-values.md`).
+
+  A Multi-Claim account item gives it, and one of three things holds:
+
+    * the server hands that account item out (`handed_out/0`). Refused for everyone, as an item in the bags
+      is only its Item2 id and does not say how it was got;
+    * a player can pass the item on, so somebody else could sell it: it doesn't bind on pickup. Not for junk,
+      which creatures drop. Refused for everyone too;
+    * `account_id`'s own account inventory still holds that account item, whichever of its characters asks:
+      one the store sold before it had retail's catalog, or one staff gave. `account_id` may be a function
+      that finds it, called only when this reason is the one to ask.
+  """
+  @spec claimable_again?(non_neg_integer(), integer() | nil | (-> integer() | nil)) :: boolean()
+  def claimable_again?(item_id, account_id \\ nil) do
+    case multi_claim_items() do
+      %{^item_id => item} ->
+        item.handed_out? or item.can_be_passed_on? or
+          held_by?(account_id, item.account_item_ids)
+
+      _ ->
+        false
+    end
+  end
+
+  defp held_by?(nil, _ids), do: false
+  defp held_by?(find, ids) when is_function(find, 0), do: held_by?(find.(), ids)
+  defp held_by?(account_id, ids), do: Db.holds_any?(account_id, ids)
+
+  # What the tables say of each Item2 id a Multi-Claim account item gives. Worked out once and kept in
+  # `BezgelorData.Derived`, which drops it when the game data is loaded again; the checksums of the code that
+  # works it out drop it when that is hot loaded.
+  defp multi_claim_items do
+    version = for module <- [__MODULE__, Catalog, Rules, Vendor], do: module.module_info(:md5)
+    Derived.memo({__MODULE__, :multi_claim_items}, version, &build_multi_claim_items/0)
+  end
+
+  defp build_multi_claim_items do
+    handed_out = handed_out()
+
+    ids =
+      for entry <- Store.list(:account_items),
+          multi_claim?(entry),
+          item_id = Map.get(entry, :item2Id),
+          is_integer(item_id) and item_id > 0,
+          do: {item_id, entry.id}
+
+    ids
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {item_id, ids} ->
+      {item_id,
+       %{
+         account_item_ids: ids,
+         handed_out?: Enum.any?(ids, &(&1 in handed_out)),
+         can_be_passed_on?: not Rules.soulbound?(item_id) and not Vendor.junk?(item_id)
+       }}
+    end)
+  end
+
+  @doc """
+  The AccountItem ids the server hands out: what the store sells, the daily login and the reward tracks give,
+  and the chests that hold one (`BezgelorWorld.Crafting.Salvage`). Staff commands are not counted.
+  """
+  @spec handed_out() :: MapSet.t()
+  def handed_out do
+    chests =
+      for chest <- Store.list(:decor_chests),
+          id <- chest.account_items,
+          into: MapSet.new(),
+          do: id
+
+    Catalog.sold_account_items()
+    |> MapSet.union(Catalog.reward_only())
+    |> MapSet.union(chests)
+  end
 
   # -- the lists the client holds ---------------------------------------------------
 

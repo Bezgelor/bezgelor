@@ -15984,6 +15984,8 @@ stated.
   `amount x multiplier x quantity` for every currency and ignored damage.
   Where: `vendor.ex` `sale_currency/3`, `durability.ex` `sell_price/4`.
   Status: client rule (NF deviation).
+- **No vendor buys an item that can be claimed again from a Multi-Claim account item.** See
+  "Vendors and salvage give nothing" under Daily login. Status: designed, our own choice.
 - **Buyback list lives with the connection**, 30 minutes (as NF), checked when
   used, not on a tick; a full inventory on buyback sends ItemInventoryFull
   (NF: ServerGenericError). Where: `vendor.ex` `@buyback_lifetime_ms`. Status:
@@ -22473,6 +22475,29 @@ rules**; everything below is ours.
 - **The same Multi-Claim row taken twice within 1,000 ms on one connection is a double click; the
   second is AlreadyClaimed.** It matters only for the rows whose prerequisite does not say "not held".
   The number is ours. Where: `Account.Items` (`@double_click_ms`). Status: designed.
+- **Vendors and salvage give nothing for an item that can be claimed again from a Multi-Claim account
+  item.** This is our own choice, not retail's: no source says what retail did. The account item stays
+  when it is taken, so its item could be sold or salvaged, taken again and sold or salvaged for ever. An
+  item is refused in three cases:
+  - **the server hands its account item out**: the store, the daily login, the reward tracks or a chest.
+    Refused for everyone, as an item is only its id and does not say how it was got. 32 of the 97
+    Multi-Claim items with a price;
+  - **a player can pass it on** (Item2 bindFlags without bind on pickup), so a friend, whose account has no
+    row, could sell it. Refused for everyone, except junk (Item2Category 94), which creatures drop. 18 of the
+    others. Three vendors sell one of them, Ground Mount Side Flair: Dreg, which can't be sold back;
+  - **the seller's account still holds its account item**, whichever character sells. The store sold the
+    other 65 until v1.1.3 brought retail's catalog, and staff can give any. An account without the row
+    sells and buys back such an item as any other (Hoverboard (Flux) 19183, see Inventory and vendors).
+  A vendor refuses with the client's own "Item cannot be sold" (GenericError Vendor_IWontBuyThat) and the
+  item stays; it is not bought for 0, because the client works out and shows a price of its own. Sell Junk
+  leaves a refused item in the bags. Salvage refuses the materials roll and says so in the chat (the
+  client's own icon is grey for the login rewards' Welder, so only a request the client does not offer
+  gets there). A bag with contents still opens: the Fringer and Techno-Phage Weapon Chests give a costume
+  weapon each time, which no vendor buys and nothing salvages. Buyback is unchanged: one sold before the
+  rule costs what was paid. What the server hands out is read from the store's file and the client's
+  tables once per load of the game data; the database is asked only about an item of the last kind that has
+  a price or would give materials. Where: `Account.Items.claimable_again?/2`, `Vendor.sell/4`, `Crafting.Salvage`.
+  Status: designed.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,
   (milestone days, 0), milliseconds to the next UTC midnight. The streak and the
