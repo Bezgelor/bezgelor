@@ -31,9 +31,9 @@ defmodule BezgelorWorld.Quest.KillCredit do
   designed-values.md, Quests, "Tougher creatures advance kill objectives more".
 
   That a creature's own value counts here is taken from its kill experience and its weight in a
-  Combat challenge, where retail recordings show it (`BezgelorWorld.CreatureProperties`), and from a
-  Carbine developer: "The amount of quest credit you get for killing a single creature is directly tied
-  to the amount of XP you earned killing it" (docs/research/2026-10-12-quest-audit.md, B13).
+  Combat challenge, where retail recordings show it (`BezgelorWorld.CreatureProperties`), and from a Carbine
+  developer's statement that a kill's quest credit follows the experience it pays
+  (docs/research/2026-10-12-quest-audit.md, B13).
 
   A creature with no XpMultiplier (difficulty 0, critters, 0 of its own) counts as before: one kill
   is `1/count`. So does a kill for the hidden tally of "Eaten!" (3297, QuestObjective 7943, 4 mammodins), which the player

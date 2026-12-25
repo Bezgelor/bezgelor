@@ -3351,7 +3351,7 @@ Within each area the most gameplay-relevant entries come first.
   XpMultiplier (131) only**; the other overridden properties (move speed, regen)
   keep the CreatureLevel x multiplier default until each is checked against retail
   (#240). XpMultiplier: a level 6 Dominion Ultrabot (a Superior, 1.75, with 0.4
-  of its own) paid a level 6 player 48 XP in a retail recording
+  of its own) paid a level 8 player 48 XP in a retail recording
   (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035), a level 6 Dominion
   Swordsman (Challenger, 1.0) 120 (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=914);
   a Combat challenge weighs a Vishal-Dagh Alpha the same way (Challenges).
