@@ -3,6 +3,7 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
 
   alias BezgelorData.Store
   alias BezgelorWorld.CreatureProperties
+  alias BezgelorWorld.Spell.DamageCalculator
 
   # Creature2 30515 (a Northern Wilds hostile): archetype, difficulty and tier rows.
   @creature 30515
@@ -66,6 +67,44 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
     assert for(p <- [44, 45, 46], do: CreatureProperties.property(59_545, 50, p)) == [3.0, 10_000.0, 3.0]
     assert default(59_545, 50, 45) == 5_000.0
     assert_in_delta default(59_545, 50, 46), 2.0, 0.01
+  end
+
+  # docs/research/2026-12-22-creature-armor-overrides.md
+  describe "armor (42)" do
+    test "a creature's own armor replaces the default, 0 and more than the default included" do
+      # Phageborn Plasma Leech 49695, the Terminite Genetic Mutation 50843, Darkspur Goon 23808, Krule 25711
+      for {creature, own} <- [{49_695, 0.0}, {50_843, 0.0}, {23_808, 969.6}, {25_711, 13_800.0}] do
+        assert_in_delta CreatureProperties.property(creature, 50, 42), own, 0.001
+        assert_in_delta CreatureProperties.properties(creature, 50)[42], own, 0.001
+        refute_in_delta default(creature, 50, 42), own, 1_000
+      end
+    end
+
+    test "a creature without its own armor keeps the default" do
+      # The Tentacle of Ohmna and another Genetic Mutation, in the same fight as the two above
+      for creature <- [49_684, 50_841] do
+        assert_in_delta CreatureProperties.property(creature, 50, 42), default(creature, 50, 42), 1.0e-6
+        assert CreatureProperties.property(creature, 50, 42) > 4_000
+      end
+    end
+
+    test "the Ultimate Symbiote keeps the default, as retail combat logs show" do
+      assert CreatureProperties.own_value(56_185, 42) == 3000.0
+      assert_in_delta CreatureProperties.property(56_185, 50, 42), default(56_185, 50, 42), 1.0e-6
+      assert_in_delta CreatureProperties.properties(56_185, 50)[42], default(56_185, 50, 42), 1.0e-6
+    end
+
+    test "damage against the Plasma Leech and the Tentacle of Ohmna differs as in the retail logs" do
+      # Five retail raids: the Leech takes 1.25 to 1.45 times the damage of the Tentacle.
+      [leech, tentacle] =
+        for creature <- [49_695, 49_684] do
+          unit = %{level: 50, properties: CreatureProperties.properties(creature, 50)}
+          1.0 - DamageCalculator.mitigation(unit, 1)
+        end
+
+      assert leech == 1.0
+      assert_in_delta leech / tentacle, 1.35, 0.1
+    end
   end
 
   test "overrides of other properties are not applied yet" do
