@@ -4390,6 +4390,15 @@ table or NF data has drop rates) and **to tune**.
   be `defeated_by`, since one of them dying would defeat the encounter). Where: `Zone.Loot`
   (`summoned_add?/2`), `Zone.ScriptHooks` (`spawn/6`), `test/loot/instance_adds_loot_test.exs`,
   `test/bezgelor_world/script/spawn_summoner_test.exs`. Status: designed.
+- **A boss's add gives no experience in an instance** (2026-12-25). An add, as above, whose summoner is a boss the
+  instance names gives no kill experience either; quests, achievements and events count its death as before. An add
+  that a creature other than a boss brought, one whose summoner is gone, and every add outside an instance pay as
+  before, and so do the waves a map script sends. Basis: a boss's fight pays with the boss; Wrathbone's Flamelings
+  gave neither loot nor experience on retail (a community tester, 2026-12-10). The client's table neither confirms
+  nor excludes it: of the units our bosses summon, those of the Siege of Tempest Refuge and Crimelords of Whitevale
+  have an experience weight of their own, but it is the same share of the row's that nearly every enemy of the same
+  adventure has, so it says nothing about summons. Where: `Zone.Loot` (`boss_add?/2`), `Zone.Instance`
+  (`credit_kill/3`), `test/loot/instance_adds_loot_test.exs`. Status: designed.
 - **A script can take a creature's loot away** (2026-12-13). A creature whose script flags hold `no_loot: true`
   (`{:set_flags, who, %{no_loot: true}}`) drops nothing when it dies. Basis: Infestation's Contaminated Shiphands
   (Creature2 23837) die of the medicine that heals them (Administering Medicine 29487 and its own Damage row) and

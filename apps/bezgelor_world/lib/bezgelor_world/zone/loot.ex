@@ -252,6 +252,25 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  @doc """
+  Is the creature an add that a boss of this zone's instance put into the world: its summoner (`summon` or `add_of`)
+  is a boss the instance names, and it is none itself? It gives no kill experience, as it drops no loot: it is part
+  of the boss's fight, which pays when the boss dies. An add whose summoner is gone, and one of a creature that is no
+  boss, pays as before. Designed: docs/design/designed-values.md ("Loot").
+  """
+  @spec boss_add?(map(), Entity.t()) :: boolean()
+  def boss_add?(state, %Entity{guid: guid, creature_id: id}) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: def} <- Map.get(creatures, guid),
+         owner when not is_nil(owner) <- Map.get(def, :summon) || Map.get(def, :add_of),
+         %{entity: %{creature_id: owner_id}} <- Map.get(creatures, owner) do
+      instance_boss?(state, owner_id) and not instance_boss?(state, id)
+    else
+      _ -> false
+    end
+  end
+
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
       %{} = doc -> MapSet.member?(instance_bosses(doc), id)
