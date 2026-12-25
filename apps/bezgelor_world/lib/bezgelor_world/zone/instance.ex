@@ -2699,7 +2699,9 @@ defmodule BezgelorWorld.Zone.Instance do
       character_id: info && Map.get(info.character, :id),
       spell4_id: spell4_id,
       allowed: allowed,
-      in_reach: in_reach
+      in_reach: in_reach,
+      target_creature_id:
+        state.zone_creatures |> Creatures.creature_ids(List.wrap(Map.get(request, :target_id))) |> List.first()
     })
 
     cond do

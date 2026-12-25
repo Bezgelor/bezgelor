@@ -117,7 +117,7 @@ defmodule Bezgelor.Events.Taxonomy do
     {:quest_ability_granted, "quest.ability_granted", :progression, :event,
      subject: :quest, doc: "A quest ability (SpellSuccess objective spell) was put on the tracker. `spell4_id`, `objective_id`."},
     {:quest_ability_cast, "quest.ability_cast", :progression, :event,
-     doc: "A quest ability was cast with the CastObjectiveAbility key. `spell4_id`, `allowed` (false when it was not on the tracker), `in_reach` (false when a zone ability had none of its units in reach and the press was refused)."},
+     doc: "A quest ability was cast with the CastObjectiveAbility key. `spell4_id`, `allowed` (false when it was not on the tracker), `in_reach` (false when a zone ability had none of its units in reach and the press was refused). `target_creature_id` (the Creature2 id of the unit it was aimed at; empty for a player or no unit)."},
     {:communicator_call, "quest.communicator_call", :progression, :event,
      doc: "The server rang a communicator call (ServerCommunicatorMessage). `call_id`, `world_zone_id`."},
     {:achievement_completed, "achievement.completed", :progression, :event,
