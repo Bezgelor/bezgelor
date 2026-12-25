@@ -80,6 +80,8 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
   # The list with every place and boss off it: what is left are the single attacks and the thrown spells.
   @lifted %{places: %{}, bosses: %{}, hazards: Index.hazards(@list)}
 
+  # (the tag: to try the tests with a place taken off the list by hand)
+  @tag :held_list
   test "every place and boss is held until its fight has been played" do
     held = Enum.map(HeldHazards.all().places, fn {world, _} -> {:world, world} end) ++ Enum.map(HeldHazards.all().bosses, fn {id, _} -> {:boss, id} end)
     assert Enum.sort(held ++ Map.keys(@played)) == Enum.sort(Map.keys(@before))
