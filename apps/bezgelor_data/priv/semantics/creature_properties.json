@@ -186,7 +186,7 @@
       44280
      ],
      "issue": "#240",
-     "reason": "Designed: the Dominion's champions of War of the Wilds (normal) keep the row's Armor in place of their own 3700 to 13800. Their rows are of level 37 and the adventure runs at 25; no retail log shows their armor, and the one own value above 0 in a log was not followed. To be taken out as a whole when a log or video shows it (docs/design/designed-values.md)."
+     "reason": "Designed: the Dominion's champions of War of the Wilds (normal) keep the row's Armor in place of their own 3700 to 13800. Their rows go from level 25 to 50 and the adventure runs at 25; no retail log shows their armor, and the one own value above 0 in a log was not followed. To be taken out as a whole when a log or video shows it (docs/design/designed-values.md)."
     }
    ],
    "next_experiment": "#240: check move speed and regen against retail captures and video, then honour them; measure on video when a creature's interrupt armor starts to come back. Armor: a retail log of an adventure or of level 50 open-world creatures with an own value above 0 (Darkspur, Redmoon, Exile Tempest Refuge units) would test the rule beyond 0."

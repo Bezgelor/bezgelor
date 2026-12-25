@@ -3371,7 +3371,7 @@ Within each area the most gameplay-relevant entries come first.
   docs/research/2026-12-22-creature-armor-overrides.md.
 - **The Dominion's champions of War of the Wilds, normal, keep the table's armor**
   (Creature2 25703 to 25711, 25714 and the Phantasmal Clones 44269 and 44280; own
-  3700 to 13800). Basis: their rows are of level 37 and the adventure runs at 25,
+  3700 to 13800). Basis: their rows go from level 25 to 50 and the adventure runs at 25,
   where those values stop 51 to 75 % of a hit in place of 15 to 41 %; the Exile's
   champions have no value of their own, so only Exile groups would meet it; the one
   own value above 0 in a retail log was not followed. Their own health and shield

@@ -108,9 +108,9 @@ defmodule BezgelorWorld.CreatureProperties do
   }
 
   # War of the Wilds, normal: the Dominion's ten champions and the two Phantasmal Clones keep the table's armor.
-  # Designed, and one exception that can go as a whole: their rows are of level 37 while the adventure runs at 25, where
-  # an own 3700 to 13800 stops 51 to 75 % of a hit; the Exile's champions have none of their own, so only Exile groups
-  # would meet it; and the one own value above 0 that a retail log shows was not followed (`@table_armor`).
+  # Designed, and one exception that can go as a whole: their rows go from level 25 to 50 and the adventure runs at 25,
+  # where an own 3700 to 13800 stops 51 to 75 % of a hit; the Exile's champions have none of their own, so only Exile
+  # groups would meet the ten; and the one own value above 0 that a retail log shows was not followed (`@table_armor`).
   # A retail log or video of the adventure settles it (docs/design/designed-values.md).
   @war_champions [25_703, 25_704, 25_705, 25_706, 25_707, 25_708, 25_709, 25_710, 25_711, 25_714, 44_269, 44_280]
 

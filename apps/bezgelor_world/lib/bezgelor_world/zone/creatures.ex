@@ -1346,12 +1346,12 @@ defmodule BezgelorWorld.Zone.Creatures do
     case Map.get(cs.creatures, guid) do
       %{ai: %{state: state}} = c when state != :dead ->
         {before, _max} = CreatureShield.values(c)
-        c = fun.(c)
-        {shield, _max} = CreatureShield.values(c)
+        changed = fun.(c)
+        {shield, _max} = CreatureShield.values(changed)
         if shield != before, do: broadcast_to_viewers(guid, PlayerResources.shield_packet(guid, shield))
 
-        cs = put(cs, c)
-        if CreatureShield.down?(c), do: %{cs | shields_down: MapSet.put(cs.shields_down, guid)}, else: cs
+        cs = if changed == c, do: cs, else: put(cs, changed)
+        if CreatureShield.down?(changed), do: %{cs | shields_down: MapSet.put(cs.shields_down, guid)}, else: cs
 
       _ ->
         cs
