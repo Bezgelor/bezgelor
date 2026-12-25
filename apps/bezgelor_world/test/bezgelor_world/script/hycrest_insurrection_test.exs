@@ -109,7 +109,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     end
 
     test "the bosses' scripts: damage scale, the soft enrage, the seals and razordisks as hazards, the mines as actions" do
-      for id <- Map.values(@bosses), do: assert(spec_for(id).tuning["normal"].damage_scale == 0.08)
+      for id <- Map.values(@bosses), do: assert(spec_for(id).tuning["normal"].damage_scale == 1.0)
       assert spec_for(17_928).enrage && spec_for(48_613).enrage && spec_for(50_758).enrage
 
       seals = for a <- spec_for(48_613).abilities, a.hazard, a.spell4_id in [48_823, 48_844, 48_846], do: {a.spell4_id, a.hazard.creature}

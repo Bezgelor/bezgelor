@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Script.ZoeticTest do
     assert boss.encounter.auto_attack == [69_613]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [48_128, 69_713, 82_518, 82_551, 82_684]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
     assert [{Zoetic, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
     adds = BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"])

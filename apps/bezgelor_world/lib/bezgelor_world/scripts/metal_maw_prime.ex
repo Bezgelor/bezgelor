@@ -70,8 +70,8 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
   @bomb_start_ms 2_400
   @bomb_ms 15_500
   @crash_ms 3_100
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  @add_scale 1.0
 
   @flight_spells [@missile, @astro_drop]
 

@@ -692,7 +692,7 @@ Built from this doc (`docs/research/2026-10-12-stormtalons-lair.md`):
 | Static Wave interrupt armor | 2 normal, 4 veteran (client 3 / 5 read as interrupts needed) | reference |
 | Lightning Strike / Static Charge / Lightning Rod cadence | 10 s / 12 s / 5 s after each Thunder Call in the Eye | guess / guess / reference (retail combat logs: 4-7 s) |
 | Boss health (normal) | Blade-Wind 117,600 (reference); Aethros 220,000, Stormtalon 650,000, minibosses 260,000 (reference 137,300 / 170,500 / 128,375) | reference / designed (simulator, unlimited-resource bots) |
-| Boss damage scale (normal) | 0.08; Aethros 0.05 | designed (simulator) |
+| Boss damage scale | 1.0, the retail formula unscaled (until 2026-12 0.08 on normal, Aethros 0.05: a simulator stopgap, GitHub #169) | derived |
 | Channeler health (normal) | 24,000 | designed (simulator) |
 | Medal thresholds | bronze 1500, silver 6000, gold 7600 points | guess |
 

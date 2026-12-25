@@ -73,8 +73,8 @@ defmodule BezgelorWorld.Scripts.Scorchwing do
   @boss_faction 198
   @shaman_heal_share 0.005
   @shaman_tick_ms 2_000
-  # The guardians' damage scale: the boss's (the encounter's tuning).
-  @add_scale 0.35
+  # The guardians' damage scale: the boss's (the encounter's tuning: 1.0, the retail formula).
+  @add_scale 1.0
 
   @boss_name "Scorchwing"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").

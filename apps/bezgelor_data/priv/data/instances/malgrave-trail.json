@@ -21088,7 +21088,7 @@
    },
    "notes": "One of the two Blacksun Bash Brothers, the final bosses of the Malgrave Trail (reference: archived Jabbithole Gurk / Murk, Group Prime, 1,137,139 / 1,663,332; https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Clobber and Smash are the two-handed hammer auto-attacks; Sweeping Strike a 3 s cast cone of 120 degrees; Directed Rage a 3.5 s cast of three small circles at a player (derived: Spell4 65952, 65953, 28657, 77170). When one brother dies the other mourns (Mourning, a 1.1 s channel) and is Confused with Rage: vulnerable for 10 s (derived: Spell4 39529, 39382; the map script casts them). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24 (health 1137139, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24-veteran (health 1663332, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Clobber and Smash are the two-handed hammer auto-attacks; Sweeping Strike a 3 s cast cone of 120 degrees; Directed Rage a 3.5 s cast of three small circles at a player (derived: Spell4 65952, 65953, 28657, 77170). When one brother dies the other mourns (Mourning, a 1.1 s channel) and is Confused with Rage: vulnerable for 10 s (derived: Spell4 39529, 39382; the map script casts them). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24 (health 1137139, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/gurk-24-veteran (health 1663332, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21138,7 +21138,7 @@
      "tuning": {
       "normal": {
        "health": 1137139,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1663332
@@ -21186,7 +21186,7 @@
    },
    "notes": "One of the two Blacksun Bash Brothers, the final bosses of the Malgrave Trail (reference: archived Jabbithole Gurk / Murk, Group Prime, 1,137,139 / 1,663,332; https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Clobber and Smash are the two-handed hammer auto-attacks; Sweeping Strike a 3 s cast cone of 120 degrees; Directed Rage a 3.5 s cast of three small circles at a player (derived: Spell4 65952, 65953, 28657, 77170). When one brother dies the other mourns (Mourning, a 1.1 s channel) and is Confused with Rage: vulnerable for 10 s (derived: Spell4 39529, 39382; the map script casts them). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24 (health 1137139, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24-veteran (health 1663332, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Clobber and Smash are the two-handed hammer auto-attacks; Sweeping Strike a 3 s cast cone of 120 degrees; Directed Rage a 3.5 s cast of three small circles at a player (derived: Spell4 65952, 65953, 28657, 77170). When one brother dies the other mourns (Mourning, a 1.1 s channel) and is Confused with Rage: vulnerable for 10 s (derived: Spell4 39529, 39382; the map script casts them). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24 (health 1137139, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/murk-24-veteran (health 1663332, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21229,7 +21229,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 39352 \"Murk & Gurk - Malgrave Adventures\": 3 s cast, a 3 m circle at the target, proxy 39420: forced move and knockdown 2 s) / guess (that Murk casts it; cadence); Murk charges the marked place: a unit on the player casts the telegraph",
        "provenance": "guess"
@@ -21246,7 +21246,7 @@
      "tuning": {
       "normal": {
        "health": 1137139,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1663332
@@ -21294,7 +21294,7 @@
    },
    "notes": "Summoned by a Pell on Seaview Plateau (reference: archived Jabbithole Elemental Horror, Group Prime, 464,517 / up to 616,528): Muck Rake, Elemental Strike, Splattering Slime; Crazy Spinning Attack chases a player (not built).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/elemental-horror-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Muck Rake a 3.25 s cast cone and lane; Splattering Slime a 5 s cast circle of 10 m at a player (derived: Spell4 66392, 66384); Elemental Strike the auto-attack (28543, 28547). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/elemental-horror-24 (health 464517, Drop 5 snapshot 20160606); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/elemental-horror-24-veteran (health 505314-616528, Drop 5 snapshot 20160410)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/elemental-horror-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Muck Rake a 3.25 s cast cone and lane; Splattering Slime a 5 s cast circle of 10 m at a player (derived: Spell4 66392, 66384); Elemental Strike the auto-attack (28543, 28547). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/elemental-horror-24 (health 464517, Drop 5 snapshot 20160606); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/elemental-horror-24-veteran (health 505314-616528, Drop 5 snapshot 20160410)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21358,7 +21358,7 @@
      "tuning": {
       "normal": {
        "health": 464517,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 616528
@@ -21412,7 +21412,7 @@
    },
    "notes": "The heart of the Blisterbone threat (reference: archived Jabbithole Blisterbone Dreglord, Group Superior, 521,809 / 764,752): Mortar, Longshot, Shell Storm, Plasma Shot, Burning Flames, Bleed.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Mortar a 2 s cast circle at a player; Longshot a 1 s cast lane; Shell Storm a 1 s cast cone of 40 degrees (derived: Spell4 66100, 66104, 66112); Burning Flames and Bleed are the damage over time they put on (derived, 69164, 69165). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24 (health 521809, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24-veteran (health 764752, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Mortar a 2 s cast circle at a player; Longshot a 1 s cast lane; Shell Storm a 1 s cast cone of 40 degrees (derived: Spell4 66100, 66104, 66112); Burning Flames and Bleed are the damage over time they put on (derived, 69164, 69165). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24 (health 521809, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blisterbone-dreglord-24-veteran (health 764752, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21467,7 +21467,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 66100) / guess (a second Mortar rotation in the second phase); Below half he lobs mortars faster",
        "provenance": "guess"
@@ -21490,7 +21490,7 @@
      "tuning": {
       "normal": {
        "health": 521809,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 764752
@@ -21538,7 +21538,7 @@
    },
    "notes": "The Dregg boss besieging Bonebreaker Village (reference: archived Jabbithole Ob'mar, Group Prime, 1,137,139 - 1,336,090 / 1,415,579 - 1,663,332: the page pools two rows, the high ends are used): Swipe, Pulverize, Ground Pound, Intimidating Bellow.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/obmar-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Swipe is a 95 degree cleave; Pulverize a 15 m circle at a player; Ground Pound a 2 s cast, 2.5 s channel circle of 11 m ahead of him; Intimidating Bellow a 6.5 m circle and a cone (derived: Spell4 66128, 66129, 66145, 65976, 65972; his model is a Gorganoth boss row). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/obmar-24 (health 1137139-1336090, Drop 5 snapshot 20160606); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/obmar-24-veteran (health 1415579-1663332, Drop 5 snapshot 20160409)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/obmar-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Swipe is a 95 degree cleave; Pulverize a 15 m circle at a player; Ground Pound a 2 s cast, 2.5 s channel circle of 11 m ahead of him; Intimidating Bellow a 6.5 m circle and a cone (derived: Spell4 66128, 66129, 66145, 65976, 65972; his model is a Gorganoth boss row). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/obmar-24 (health 1137139-1336090, Drop 5 snapshot 20160606); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/obmar-24-veteran (health 1415579-1663332, Drop 5 snapshot 20160409)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21607,7 +21607,7 @@
      "tuning": {
       "normal": {
        "health": 1336090,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1663332
@@ -21655,7 +21655,7 @@
    },
    "notes": "Group champion of Skywing Outpost (reference: archived Jabbithole Skywing Stormmother, Group Challenger, 352,010 / 515,898): Arcane Bolt, Microburst, Gust, Lightning Zap, Bad Weather.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Microburst two circles at a player (2.5 s); Lightning Zap three parallel lanes (3 s); Bad Weather a circle and two lanes (3.4 s); Gust a short push (derived: Spell4 66369, 66368, 66366, 66370). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24 (health 352010, Drop 5 snapshot 20160606); http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24-veteran (health 515898, Drop 5 snapshot 20160606)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Microburst two circles at a player (2.5 s); Lightning Zap three parallel lanes (3 s); Bad Weather a circle and two lanes (3.4 s); Gust a short push (derived: Spell4 66369, 66368, 66366, 66370). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24 (health 352010, Drop 5 snapshot 20160606); http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/skywing-stormmother-24-veteran (health 515898, Drop 5 snapshot 20160606)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21760,7 +21760,7 @@
      "tuning": {
       "normal": {
        "health": 352010,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 515898
@@ -21814,7 +21814,7 @@
    },
    "notes": "The nests' guardian (reference: archived Jabbithole Sunfeather Eviscerator, Group Superior, 531,161 / 661,240): Headbutt, Tear, Tooth and Nail, Gastrolith, Swipe.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). A tank's kit of five attacks (the page lists no telegraph in the row names; the spells carry their own). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24 (health 531161, Drop 5 snapshot 20160606); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24-veteran (health 661240, Drop 5 snapshot 20160409)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). A tank's kit of five attacks (the page lists no telegraph in the row names; the spells carry their own). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24 (health 531161, Drop 5 snapshot 20160606); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/sunfeather-eviscerator-24-veteran (health 661240, Drop 5 snapshot 20160409)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21864,7 +21864,7 @@
      "tuning": {
       "normal": {
        "health": 531161,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 661240
@@ -22469,7 +22469,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -22531,7 +22531,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -22654,7 +22654,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -22707,7 +22707,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -22768,7 +22768,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -23117,7 +23117,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -23137,7 +23137,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -23188,7 +23188,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -23342,7 +23342,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -23434,7 +23434,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -23651,7 +23651,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -23878,7 +23878,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -23898,7 +23898,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -24031,7 +24031,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -24463,7 +24463,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -24483,7 +24483,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -24534,7 +24534,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -24603,7 +24603,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -24665,7 +24665,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -24969,7 +24969,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -25042,7 +25042,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }

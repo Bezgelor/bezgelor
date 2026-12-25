@@ -71,8 +71,8 @@ defmodule BezgelorWorld.Scripts.Renhakul do
   @feeding_text 695_721
 
   @boss_faction 1416
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  @add_scale 1.0
 
   @boss_name "Tower-Engineer Renhakul"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").

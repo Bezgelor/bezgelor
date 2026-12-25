@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Script.KingPlushTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_467, 82_456, 82_568, 82_499]
     assert [%{spell4_id: 82_456, hazard: %{creature: @hazard, linger_ms: 3_000}, burst: %{count: 3, every_ms: 5_000}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
     assert [{KingPlush, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert Enum.any?(Registry.lookup(:map, 51), &match?({WorldBoss, %{slug: @slug}}, &1))
     assert BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"]) == []

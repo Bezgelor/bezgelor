@@ -5557,7 +5557,7 @@
      "tuning": {
       "normal": {
        "health": 117600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -5651,7 +5651,7 @@
       }
      ]
     },
-    "tuning_basis": "Damage scale 0.08 on normal (designed, encounter simulator 2026-10-13: the Kraggar level fix for adds without a captured level moved nothing; the group kills him in 2:30 with no deaths). Health is the reference value (117,600; the creature formula gives 117,590); the Channelers' is 24,000 (designed, StormtalonsLair.Channeler). Veteran health is the creature formula's, from the final build's tables: 1,150,014 (Dulfy (2014) about 1,000,000, Jabbithole (Drop 5) 1,000,014: the Drop 5 BaseHealth override was 1,000,000, the final build has 1,150,000; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
+    "tuning_basis": "Damage scale 1.0, the retail formula unscaled (formerly 0.08 on normal, designed for the encounter simulator 2026-10-13, GitHub #169: the Kraggar level fix for adds without a captured level moved nothing; the group kills him in 2:30 with no deaths). Health is the reference value (117,600; the creature formula gives 117,590); the Channelers' is 24,000 (designed, StormtalonsLair.Channeler). Veteran health is the creature formula's, from the final build's tables: 1,150,014 (Dulfy (2014) about 1,000,000, Jabbithole (Drop 5) 1,000,014: the Drop 5 BaseHealth override was 1,000,000, the final build has 1,150,000; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
     "provenance": "guess"
    }
   },
@@ -6274,7 +6274,7 @@
      "tuning": {
       "normal": {
        "health": 220000,
-       "damage_scale": 0.05
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -6355,7 +6355,7 @@
       }
      ]
     },
-    "tuning_basis": "Damage scale 0.05 on normal (designed, encounter simulator 2026-10-13: at 0.08 and the longer fight the group wiped or stalled; at 0.05 it kills in about 3:10 with 1-4 deaths). Health 220,000 (designed: the reference 137,250 (Jabbithole; also the creature formula) died in 0:42-2:28 because the bots have unlimited resources, GitHub #171). Veteran health is the creature formula's, from the final build's tables: 1,246,409 (Dulfy (2014) about 1,000,000, Jabbithole (Drop 5) 1,089,659; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
+    "tuning_basis": "Damage scale 1.0, the retail formula unscaled (formerly 0.05 on normal, designed for the encounter simulator 2026-10-13, GitHub #169: at 0.08 and the longer fight the group wiped or stalled; at 0.05 it kills in about 3:10 with 1-4 deaths). Health 220,000 (designed: the reference 137,250 (Jabbithole; also the creature formula) died in 0:42-2:28 because the bots have unlimited resources, GitHub #171). Veteran health is the creature formula's, from the final build's tables: 1,246,409 (Dulfy (2014) about 1,000,000, Jabbithole (Drop 5) 1,089,659; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
     "provenance": "guess"
    }
   },
@@ -7241,7 +7241,7 @@
      "tuning": {
       "normal": {
        "health": 650000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -7634,7 +7634,7 @@
      "tuning": {
       "normal": {
        "health": 260000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -7904,7 +7904,7 @@
      "tuning": {
       "normal": {
        "health": 260000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "abilities": [

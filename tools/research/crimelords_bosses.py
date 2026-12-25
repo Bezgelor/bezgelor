@@ -9,8 +9,8 @@ from crimelords_common import ab, ph, nv, N, V, health, tuning, hazard, signal_m
 from crimelords_kits import kit_abilities, spell_meta  # noqa: E402
 
 LBL = 'derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat)'
-TUNE_BASIS = ('health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client\'s '
-              'level x Group tier damage kills a level-appropriate group within seconds), veteran untuned')
+TUNE_BASIS = ('health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula '
+              'unscaled (the dungeons\' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230)')
 
 
 def _hp(slug_n, slug_v=None):

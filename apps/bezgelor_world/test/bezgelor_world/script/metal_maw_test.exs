@@ -48,7 +48,7 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     refute 40_781 in spells
     refute 63_363 in spells
     assert length(Enum.filter(boss.encounter.abilities, & &1.hazard)) == 3
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
 
     assert {WorldBoss, %{slug: "metal-maw"}} =
              Registry.lookup(:map, 22) |> Enum.find(fn {m, a} -> m == WorldBoss and a.slug == "metal-maw" end)

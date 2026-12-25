@@ -87,14 +87,14 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
       for {_k, cid} <- Map.drop(block["creatures"], ~w(huts guard)), do: assert({:ok, _} = BezgelorData.Store.get_creature_full(cid), "creature #{cid}")
     end
 
-    test "tuning: the health of the archived pages (reference), a 0.08 damage scale on normal" do
+    test "tuning: the health of the archived pages (reference), the retail damage scale 1.0" do
       by_id = Map.new(doc()["encounters"], &{&1["id"], &1})
       health = %{"hoarfrost" => {255_850, 1_176_680}, "corrupter" => {242_850, 1_118_140}, "glaciax" => {264_520, 1_176_680}, "chieftain" => {115_114, 331_184}}
 
       for {id, {n, v}} <- health do
         t = script_of(by_id[id])["tuning"]
         assert t["normal"]["health"] == n and t["veteran"]["health"] == v, "#{id}: #{inspect(t)}"
-        assert t["normal"]["damage_scale"] == 0.08
+        assert t["normal"]["damage_scale"] == 1.0
       end
 
       assert script_of(by_id["giant_totem"])["tuning"]["normal"]["health"] == 285_761

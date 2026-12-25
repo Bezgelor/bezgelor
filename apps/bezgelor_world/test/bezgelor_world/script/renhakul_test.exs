@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Script.RenhakulTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [80_234, 82_355, 81_697]
     assert [%{spell4_id: 81_697, first_ms: 3_600_000}] = Enum.filter(boss.encounter.abilities, &(&1.spell4_id == 81_697))
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
     assert [{Renhakul, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 3335)
 

@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Script.KingHoneygraveTest do
     assert boss.encounter.auto_attack == [64_835, 64_836]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [64_829, 41_430, 41_521, 65_454, 83_335]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
     assert [{KingHoneygrave, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
     adds = BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"])

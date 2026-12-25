@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
   @carrot_power 5.0
   @hazard_unit 26_762
   @boss_faction 239
-  @add_scale 0.35
+  @add_scale 1.0
 
   @boss_name "Dreamspore"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").

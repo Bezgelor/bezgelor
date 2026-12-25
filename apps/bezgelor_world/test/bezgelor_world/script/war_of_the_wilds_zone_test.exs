@@ -554,10 +554,10 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       {zone, _player} = adventure_zone()
       begin_war(zone)
       chief = map_state(zone).st.chieftain
-      assert_action(zone, {:set_damage_scale, ^chief, 0.08})
+      assert_action(zone, {:set_damage_scale, ^chief, 1.0})
       signal(zone, "level_5")
       step_until(zone, fn -> map_state(zone).level == 5 end, "level 5")
-      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.052) < 0.0001, a) end) end, 3_000)
+      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.65) < 0.0001, a) end) end, 3_000)
       signal(zone, "level_10")
       step_until(zone, fn -> map_state(zone).level == 10 and map_state(zone).reported[:progress] == [100] end, "level 10")
     end

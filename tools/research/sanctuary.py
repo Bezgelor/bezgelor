@@ -52,7 +52,7 @@ def nv(normal, veteran):
 LEVEL = nv(40, 50)
 HOSTILE = 978          # Creature2 faction of the Moldwood and Lifeweaver creatures
 ZEALOT = 1306          # the zealous Torine, Shallaos, Rayna, the effigies
-DAMAGE_SCALE_NORMAL = 0.08   # GitHub #169: same finding and value as Stormtalon's Lair and Kel Voreth
+DAMAGE_SCALE_NORMAL = 1.0   # the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)
 HAZARD = 56572         # Creature2 "Suppression Field" (an invisible unit: the hazard creature of the Ruins of Kel Voreth)
 
 
@@ -185,7 +185,7 @@ ENRAGE = nv(900000, 600000)   # a soft enrage: 15 minutes on normal, 10 on veter
 
 
 def enrage(yell=None):
-    actions = [{'damage_scale': nv(0.12, 1.5)}]
+    actions = [{'damage_scale': 1.5}]
     if yell:
         actions.insert(0, {'yell': yell})
     return {'after_ms': ENRAGE, 'actions': actions}
