@@ -13748,6 +13748,13 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   `/c bank buyslot` goes on costing by the character's own bought count, and with ten open it sells nothing and charges
   nothing. Where: `bank/slots.ex`, `account/items.ex`. Status: derived (the ten), designed (that the two kinds add up,
   the refusals).
+- **The store refuses a purchase that no character of the receiving account could take any more, before anything is
+  charged.** An entitlement has a maximum (Entitlement.tbl `maxCount`); what the account and the character hold and the
+  items still waiting in the account inventory or among the pending items count against it. What goes to a character has
+  to fit, all of it, with one of the account's characters, or with the one the purchase names. The client says the same of
+  a single offer (text 735547) but checks neither bundles nor waiting items. Answered with the generic store error, for a
+  gift with the one for the recipient. Where: `storefront/limits.ex`, `BezgelorDb.AccountLimits`. Status: derived (the
+  maximum, whose it is), designed (that waiting items count, the error codes).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price
