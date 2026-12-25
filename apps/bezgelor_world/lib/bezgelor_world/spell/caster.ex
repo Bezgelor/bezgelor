@@ -2225,7 +2225,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp within_height?(_cast, _telegraph, _candidate), do: true
 
-  # Where the cast's target stands now (a cast that follows it, `follow_target: true`); nil without one.
+  # Where the cast's target stands now (a cast that follows it, `follow_target: true`), or stood as the cast began when
+  # that unit is gone and the cast goes on without it (`finishes_without_target?/3`); nil without one.
   defp target_point(cast, unit, world) do
     with id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
          false <- id == unit.guid,
@@ -2233,7 +2234,7 @@ defmodule BezgelorWorld.Spell.Caster do
          %{position: {_, _, _} = at} <- lookup.(id) do
       at
     else
-      _ -> nil
+      _ -> if Map.get(cast, :at_player_side?), do: Map.get(cast, :target_position)
     end
   end
 
@@ -2243,16 +2244,48 @@ defmodule BezgelorWorld.Spell.Caster do
   # Dominion Analyst the railgun had already despawned, Q3769). Without a world lookup (pure
   # tests) the target is taken as there.
   # (A cast's field unit is never gone while the cast runs: Spell.FieldUnit.)
+  # A creature's cast at a player or a player's pet goes on without it (`finishes_without_target?/3`).
   defp target_gone?(%{field_unit: %{guid: id}, target_id: id}, _unit, _world), do: false
 
   defp target_gone?(cast, unit, world) do
     with id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
          false <- id == unit.guid,
          lookup when is_function(lookup, 1) <- Map.get(world, :unit) do
-      lookup.(id) == nil
+      lookup.(id) == nil and not finishes_without_target?(cast, unit, world)
     else
       _ -> false
     end
+  end
+
+  # A creature's cast that was aimed at a player or a player's pet (`note_targets/2`) finishes where it was aimed when
+  # that unit is gone: its telegraphs lie where they were placed and take who stands in them, and the rows aimed at the
+  # unit itself reach nobody. Only while the creature still fights someone else (the world's `fights_on?`): with the end
+  # of its fight its cast ends. A cast at any other unit ends with that unit: scripts take their units away on purpose.
+  # So does one that turns after its target (`track: true`, `toward_target/3`): with nobody to follow it has no aim.
+  # Designed (docs/design/designed-values.md, Combat: creatures).
+  defp finishes_without_target?(%{track: true}, _unit, _world), do: false
+
+  defp finishes_without_target?(%{at_player_side?: true}, unit, world) do
+    case Map.get(world, :fights_on?) do
+      fights_on? when is_function(fights_on?, 1) -> fights_on?.(unit.guid)
+      _ -> false
+    end
+  end
+
+  defp finishes_without_target?(_cast, _unit, _world), do: false
+
+  @doc """
+  Notes in each of a creature's pending casts whether its target is a player or a player's pet (`player_side?`, asked
+  with the target's unit id), while that unit is still there to ask about. Each cast is asked about once.
+  """
+  @spec note_targets(t(), (term() -> boolean())) :: t()
+  def note_targets(%__MODULE__{pending: pending} = caster, player_side?) do
+    noted =
+      Map.new(pending, fn {id, cast} ->
+        {id, Map.put_new_lazy(cast, :at_player_side?, fn -> player_side?.(Map.get(cast, :target_id)) end)}
+      end)
+
+    %{caster | pending: noted}
   end
 
   defp execute_paid_step(

@@ -2733,6 +2733,22 @@ Within each area the most gameplay-relevant entries come first.
   (the cycle's `face`) it turns to the point first: Gromka faces the middle of her room for each cast, where the
   middle row of Flame Waves crosses the room's axis, wherever her Teleport left her (a tester on the client,
   2026-12-08; the point is derived from the measured wave rows).
+- **A creature's cast finishes where it was aimed when its target is gone (2026-12-25).** When the target was a
+  player or a player's pet (an Engineer's bot, another class pet, a companion), the cast runs to its end without it:
+  its telegraphs stay where they were placed (one that follows its target goes to where the target stood as the cast
+  began) and take who stands in them, the rows aimed at the target itself reach nobody, those aimed at the creature
+  itself still count, and the creature's script hears the cast as any other. This holds for its whole length: a pool
+  or a channel that was put where a player stood stays for its full time, up to three minutes for the longest. Only
+  while the creature still fights someone who is there and alive; when its fight is over, it evades, dies or is taken
+  away, the cast ends, as before. A cast that turns after its target while it runs (`track: true`, Wrathbone's Flame
+  Breath) ends with that target, since it has nobody left to follow. A cast at any other unit ends when that unit
+  goes, since scripts take their own units away on purpose, and so do the casts of players and of their pets. What a
+  cast was aimed at is noted as it starts. Basis: a player who dies stays in the zone, and the same cast went on for
+  them; no source found says what retail did. Two scripts work out what a cast's line touches, and take the way the
+  creature faces, which it holds for the cast: Experiment X-89's Shattering Shockwave (the platform that breaks) and
+  the Prime Evolutionary Operants' Digitize (the link that breaks). Where: `spell/caster.ex`
+  `finishes_without_target?/3`, `note_targets/2`, `zone/instance.ex` `update_creature_caster/3`, `fights_on?/2`,
+  `scripts/genetic_archives/experiment_x89.ex`, `scripts/initialization_core_y83/operants.ex`. Status: designed.
 - **A creature's ability with a cast bar holds its facing too, telegraph or not (2026-12-07).** An
   unscripted creature's ability (`Zone.CreatureAbilityRotation`) with a cast bar turns it toward its
   target as the cast starts (SetRotation) and holds that facing for the bar; it faces its target again

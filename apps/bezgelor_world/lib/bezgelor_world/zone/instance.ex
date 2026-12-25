@@ -7284,6 +7284,10 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, state |> spell_creature(creature) |> with_owner_power(state, guid))
           end
 
+        # What a cast is aimed at is noted now, before its hits can take that unit away. (A player's pet casts as its
+        # owner does: its casts end with their target.)
+        caster = if Pets.owner(state, guid), do: caster, else: Caster.note_targets(caster, &player_side?(state, &1))
+
         # A creature with no caster gets none for nothing (a late execute or finish of its last life's cast,
         # a cast that was refused): a blank one would only stay in the map.
         state =
@@ -7295,6 +7299,24 @@ defmodule BezgelorWorld.Zone.Instance do
 
       nil ->
         state
+    end
+  end
+
+  # A player in the zone, or the pet of one.
+  defp player_side?(state, guid),
+    do: is_map_key(state.player_info, guid) or is_map_key(state.player_info, Pets.owner(state, guid))
+
+  # Is creature `guid` in a fight with a unit that is here and alive?
+  defp fights_on?(state, guid) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{ai: %{state: :combat, threat_table: threat}} ->
+        Enum.any?(threat, fn {foe, _} ->
+          entity = Map.get(state.entities, foe) || get_in(state.zone_creatures.creatures, [foe, :entity])
+          entity != nil and (entity.health || 0) > 0
+        end)
+
+      _ ->
+        false
     end
   end
 
@@ -11347,6 +11369,8 @@ defmodule BezgelorWorld.Zone.Instance do
       players: fn ->
         for {guid, info} <- state.player_info, %Entity{} = entity <- [Map.get(state.entities, guid)], do: combat_unit(entity, info)
       end,
+      # Does a creature still fight someone (a cast whose target is gone: Spell.Caster)?
+      fights_on?: &fights_on?(state, &1),
       # Are two players of the zone in one group (Spell.Transfusion)?
       same_group?: &same_group?(state, &1, &2),
       units_near: fn position, radius ->
