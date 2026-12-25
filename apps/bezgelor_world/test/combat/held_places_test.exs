@@ -165,7 +165,8 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     end
 
     # (a creature without an encounter as well: a boss's add)
-    free = creatures(for id <- Map.keys(lifted), do: Enum.find(all_specs(%{@lifted | hazards: %{}}), &(&1.creature_id == id and &1.difficulty == "normal")) || id)
+    specs = all_specs(%{@lifted | hazards: %{}})
+    free = creatures(for id <- Map.keys(lifted), do: Enum.find(specs, &(&1.creature_id == id and &1.difficulty == "normal")) || id)
 
     for {id, attacks} <- lifted do
       unit = Map.put(Unit.from_creature(free[id]), :held_attacks, nil)
@@ -190,7 +191,8 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     named = for file <- Path.wildcard(Path.join(root, "*.ex")), [_, spell] <- Regex.scan(~r/power:? \{(\d\d_\d\d\d), /, File.read!(file)), do: spell |> String.replace("_", "") |> String.to_integer()
     assert Enum.sort(named) == @script_hits |> Enum.map(&elem(&1, 1)) |> Enum.sort()
 
-    bosses = creatures(for {id, _} <- @script_hits, uniq: true, do: Enum.find(all_specs(HeldHazards.all()), &(&1.creature_id == id)))
+    specs = all_specs(HeldHazards.all())
+    bosses = creatures(for {id, _} <- @script_hits, uniq: true, do: Enum.find(specs, &(&1.creature_id == id)))
 
     for {id, spell} <- @script_hits do
       assert is_number(lifted[id][spell]), "#{id}: #{spell} is not on the list"
