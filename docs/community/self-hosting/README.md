@@ -208,6 +208,23 @@ Two things are not finished for other hosts yet. A release sends its account ema
 needs a Resend key even if you would rather use another mail service. The deployment scripts assume Ubuntu
 24.04; elsewhere you build and run the release yourself.
 
+## Updating to a new version
+
+1. Stop the server properly (see below) and back up the database.
+2. Get the new code: `git pull`, then `mix deps.get`.
+3. Extract the game data again with the command of [step 2](#2-extract-the-game-data-from-your-client). A new version can
+   read tables that an older extractor did not write, or worked out differently.
+4. Run `mix ecto.migrate`, start the server and read the first lines of its log.
+
+The server also starts with older tables, and says so in its log. Two lines name the file and what is wrong with it:
+
+* `[DataDir] ... is missing from ...`: a table that this version needs is not there.
+* `[DataDir] ... attack table older than this build, creatures keep their usual attack ...`: the two tables of creature
+  attacks, `creature_auto_attacks.json` and `creature_display_attacks.json`, come from an older extractor. Everything
+  works, but many creatures strike with a swing that their model cannot show.
+
+For both, repeat step 3 and restart.
+
 ## Stopping the server and what a crash costs
 
 Loot, experience, credits and quest progress reach the player first and are saved to the database a moment

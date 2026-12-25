@@ -2998,6 +2998,8 @@ defmodule BezgelorData.Store do
       do: DataDir.report_missing_required(),
       else: DataDir.report_missing()
 
+    DataDir.report_outdated_extracted()
+
     # The compiled tables must be current (BezgelorData.Compiler): built into the release, or
     # compiled here when the directory is writable. Raises, and the start fails, otherwise.
     compile_start = System.monotonic_time(:millisecond)
