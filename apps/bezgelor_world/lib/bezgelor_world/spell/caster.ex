@@ -8493,15 +8493,17 @@ defmodule BezgelorWorld.Spell.Caster do
     log_creature_hit(caster_unit, victim, d, dealt)
 
     # The shield took its part (DamageCalculator: ShieldMitigationMax).
+    shielded = d.shield_absorb_amount + (get_in(d, [:multi_hit, :shield_absorb_amount]) || 0)
+
     consumed =
-      if d.shield_absorb_amount > 0,
-        do: consumed ++ [{:consume_shield, victim.guid, d.shield_absorb_amount}],
+      if shielded > 0,
+        do: consumed ++ [{:consume_shield, victim.guid, shielded}],
         else: consumed
 
     damage_source =
       if dealt == 0 and not periodic? and is_map_key(source, :cast_root) and
            match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
-           absorbed + multi_absorbed + d.shield_absorb_amount > 0,
+           absorbed + multi_absorbed + shielded > 0,
          do: Map.put(source, :defense_only?, true),
          else: source
 
@@ -8516,8 +8518,8 @@ defmodule BezgelorWorld.Spell.Caster do
      packets ++
        consumed ++
        [{:damage, victim.guid, dealt, damage_source}] ++
-       threat(victim, caster_unit, effect, dealt) ++
-       lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
+       threat(victim, caster_unit, effect, dealt, shielded) ++
+       lifesteal_heal(caster_unit, dealt + shielded) ++
        crit_procs(d, caster_unit, victim, source) ++ took_crit_procs(d, caster_unit, victim, source, periodic?) ++
        multi_procs(d, caster_unit, victim, source) ++
        glance_procs(d, caster_unit, victim, source, periodic: periodic?) ++
@@ -8569,6 +8571,7 @@ defmodule BezgelorWorld.Spell.Caster do
            %{
              mitigated_damage: amount,
              raw_damage: multi.raw_damage,
+             shield: multi.shield_absorb_amount,
              absorption: multi.absorbed_amount,
              overkill: multi.overkill_amount,
              target_vulnerable: Map.get(d, :target_vulnerable, false),
@@ -8685,13 +8688,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # times the effect's threatMultiplier and the caster's ThreatMultiplier
   # property (132, the Warrior's Juggernaut stance x2.75); the difference goes
   # as `{:threat, creature, attacker, {:add, amount}}`. NexusForever counts
-  # damage only.
-  defp threat(%{type: :creature} = victim, caster, effect, dealt) when dealt > 0 do
+  # damage only. The part a creature's shield took counts as the health does, so a shield
+  # does not change what a hit is worth (designed; Zone.CreatureShield).
+  defp threat(%{type: :creature} = victim, caster, effect, dealt, shielded) when dealt + shielded > 0 do
     multiplier =
       (Map.get(effect, :threatMultiplier, 1.0) || 1.0) *
         (Map.get(Map.get(caster, :properties, %{}), @property_threat_multiplier, 1.0) || 1.0)
 
-    total = dealt * multiplier
+    total = (dealt + shielded) * multiplier
     # ThreatTransfer auras on the attacker send their share to their casters
     # (`Zone.HealThreat.split/3`), who go onto the list if they are not on it.
     {kept, given} = HealThreat.split(Map.get(caster, :threat_transfers, []), caster.guid, total)
@@ -8705,7 +8709,7 @@ defmodule BezgelorWorld.Spell.Caster do
     own ++ for {to, amount} <- given, do: {:threat, victim.guid, to, {:transfer, amount}}
   end
 
-  defp threat(_victim, _caster, _effect, _dealt), do: []
+  defp threat(_victim, _caster, _effect, _dealt, _shielded), do: []
 
   defp transfer_heal(caster, effect, dealt, spell4, log? \\ true),
     do: self_heal(caster, transfer_amount(caster, effect, dealt), spell4, log?)

@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Zone.CreatureShield
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -212,6 +213,7 @@ defmodule BezgelorWorld.Spell.Unit do
   @spec damage_impact_fields(map()) :: map()
   def damage_impact_fields(%{entity: entity} = creature_state) do
     auras = Map.get(creature_state, :auras, %{})
+    {shield, _max} = CreatureShield.values(creature_state)
 
     %{
       guid: entity.guid,
@@ -219,12 +221,19 @@ defmodule BezgelorWorld.Spell.Unit do
       creature_id: entity.creature_id,
       yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
       health: entity.health || 0,
-      shield: 0,
+      shield: shield,
       cc_states: Auras.cc_states(auras),
       personal_mods: Auras.personal_mods(auras),
       personal_damage_modifiers: Auras.personal_damage_modifiers(auras)
     }
+    |> Map.merge(shield_fields(creature_state, shield, auras))
   end
+
+  # The share of a hit the shield takes (ShieldMitigationMax, DamageCalculator.apply_shield/2) is a property.
+  defp shield_fields(_creature_state, 0, _auras), do: %{}
+
+  defp shield_fields(creature_state, _shield, auras),
+    do: %{shield_overloaded?: shield_overloaded?(auras), properties: effective_properties(creature_state)}
 
   @doc "A creature's unit from its CreatureManager state."
   @spec from_creature(map()) :: map()
@@ -234,6 +243,8 @@ defmodule BezgelorWorld.Spell.Unit do
     ai = Map.get(creature_state, :ai)
 
     caster_stacks = Auras.caster_stacks(Map.get(creature_state, :auras, %{}))
+    properties = effective_properties(creature_state)
+    {shield, max_shield} = CreatureShield.values(creature_state)
 
     %{
       guid: entity.guid,
@@ -265,16 +276,10 @@ defmodule BezgelorWorld.Spell.Unit do
       level: entity.level || 1,
       health: entity.health || 0,
       max_health: entity.max_health || entity.health || 0,
-      shield: 0,
-      max_shield: 0,
-      properties:
-        entity
-        |> creature_properties()
-        |> BezgelorWorld.Spell.PropertyModifiers.apply(
-          creature_state |> Map.get(:auras, %{}) |> Map.values(),
-          entity.level || 1,
-          &Store.unit_property_default/1
-        ),
+      shield: shield,
+      max_shield: max_shield,
+      shield_overloaded?: shield_overloaded?(Map.get(creature_state, :auras, %{})),
+      properties: properties,
       creature_difficulty: creature_field(entity.creature_id, :difficulty_id),
       # Its UnitRace (Creature2 unitRaceId; prerequisite 196).
       unit_race: creature_field(entity.creature_id, :race_id),
@@ -449,6 +454,20 @@ defmodule BezgelorWorld.Spell.Unit do
   def light_from_player(entity) do
     %{guid: entity.guid, position: entity.position, hit_radius: @default_hit_radius}
   end
+
+  # A creature's properties with its auras' modifiers.
+  defp effective_properties(%{entity: entity} = creature_state) do
+    entity
+    |> creature_properties()
+    |> BezgelorWorld.Spell.PropertyModifiers.apply(
+      creature_state |> Map.get(:auras, %{}) |> Map.values(),
+      entity.level || 1,
+      &Store.unit_property_default/1
+    )
+  end
+
+  # A shield disabled for a time (effect 0x40) takes no part of a hit, as a player's.
+  defp shield_overloaded?(auras), do: Enum.any?(auras, &match?({_id, %{type: 0x40}}, &1))
 
   defp creature_properties(%{creature_id: id, level: level} = entity) when is_integer(id) do
     id

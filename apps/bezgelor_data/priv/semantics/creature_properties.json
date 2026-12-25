@@ -97,7 +97,7 @@
   },
   "Creature2OverrideProperties": {
    "name": "Creature2OverrideProperties",
-   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
+   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and the shield's five properties (41, 175 to 178) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
    "status": "probable",
    "hypotheses": [
     {
@@ -124,14 +124,20 @@
      "note": "155 captured (creature, level, health) rows of overridden creatures; 1,200-health override creatures at level 38 have 3,937 = 1,200 + 14 x Stamina'"
     },
     {
+     "kind": "observation",
+     "source": "Jabbithole creature list (2014 to 2016), health and shield per creature",
+     "note": "228 creatures with their own ShieldCapacityMax are listed with that shield (docs/research/2026-12-22-creature-shields.md)"
+    },
+    {
      "kind": "client-table",
      "source": "Creature2OverrideProperties.tbl (client 1.7.8.16042), extracted to Creature2OverrideProperties.json",
      "note": "most common properties: 7 BaseHealth 2,539 rows, 8 health regen 1,782, 40 Stamina 1,244, 44 interrupt armor 1,190, 100 move speed 924"
     }
    ],
    "consumers": [
-    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40)",
-    "BezgelorWorld.CreatureProperties.own_value/2 (131, by BezgelorWorld.Zone.PlayerChallenges.kill_weight/2)"
+    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40, 41, 175 to 178)",
+    "BezgelorWorld.CreatureProperties.own_value/2 (131, by BezgelorWorld.Zone.PlayerChallenges.kill_weight/2)",
+    "BezgelorWorld.Zone.CreatureShield (41, 175 to 178)"
    ],
    "tests": [
     "apps/bezgelor_world/test/creature_properties_test.exs"

@@ -1183,7 +1183,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Multi-Hit** (2026-12-04). Chance and share come from the client's rating formulas (UnitProperty2 29 and 154,
   60 and 112); trigger 251 fires on one. Ours: the extra hit is a share of the hit before the critical roll, after
   armor, damage-taken and Vulnerability; it lands after the main hit on what the absorb and health have left; it does
-  not use the shield or glance; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
+  not glance, and only a creature's shield takes its part of it (retail combat logs,
+  docs/research/2026-12-22-creature-shields.md), a player's does not; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
   ServerSpellGo it has its own combat log entry (the client's CombatLogMultiHit, type 6, laid out as the damage
   entry), with combat result Hit; when it is the killing blow, its entry and not the main hit's says so. Where:
   `Spell.DamageCalculator`, `Spell.Caster`, `ServerCombatLog`. Status: designed (the rules, and that the entry is
@@ -2878,8 +2879,7 @@ Within each area the most gameplay-relevant entries come first.
   hit, ShieldRegenPct of the maximum comes back per ShieldTickTime (the
   UnitProperty2 defaults 2500 ms, 0.25, 500 ms unless items change them).
   The values are the client's; reading "reboot, then regen per tick" is ours
-  (NF has no shield regeneration). Creature shields (spawn stat 20) aren't
-  modelled. Every hit counts for the reboot, also one on the health alone
+  (NF has no shield regeneration). Every hit counts for the reboot, also one on the health alone
   while the shield is empty, and any damage that is no hit, a fall for one
   (#2861; the last is our reading). Where: `zone/player_resources.ex`
   `regen_shield/4`, `damaged/2`. Status: designed, to tune.
@@ -2893,6 +2893,15 @@ Within each area the most gameplay-relevant entries come first.
   read the same way; the texts found for some of them name no reboot. Where:
   `spell/support_effects.ex` `shield_heal_actions/5`, `zone/player_resources.ex`
   `reboot_shield/1`. Status: designed.
+- **Creature shields** follow the player's rules with the creature's own table
+  values: the maximum is property 41 (level row x archetype x difficulty x tier,
+  or the creature's override; matches the captures), half of each hit and of each Multi-Hit goes to it (matches retail
+  combat logs), and 10 s after the last hit 5% comes back every 500 ms. Ours: the damage a shield
+  took counts as threat like the damage to the health, so a shield does not change what
+  a hit is worth; it is full again when the creature comes home or respawns; an aura
+  that changes property 41 does not change a creature's maximum. Where:
+  `zone/creature_shield.ex`, docs/research/2026-12-22-creature-shields.md.
+  Status: maximum and share of a hit derived, the rest designed.
 - **Volatile Injection casts its Volatility gain (78061)** when it executes:
   the tooltip names effect 204468; no table links it. Where:
   `spell/designed_links.ex`. Status: designed.

@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureCombat,
     CreatureIndex,
     CreatureRest,
+    CreatureShield,
     Hazards,
+    PlayerResources,
     SpawnOverlap,
     Sparring
   }
@@ -75,6 +77,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             loaded: false,
             aura_holders: MapSet.new(),
             ended_auras: [],
+            shields_down: MapSet.new(),
             grid: nil,
             grid_cells: %{},
             grid_mobile: %{},
@@ -882,7 +885,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     :platform,
     :aboard,
     :passengers,
-    :creature_row
+    :creature_row,
+    :max_shield,
+    :shield
   ]
   @view_entity_keys [
     :guid,
@@ -1311,6 +1316,48 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc "A hit took `amount` of a creature's shield (`Zone.CreatureShield`): its viewers are told what is left."
+  @spec consume_shield(t(), non_neg_integer(), non_neg_integer(), integer()) :: t()
+  def consume_shield(%__MODULE__{} = cs, guid, amount, now),
+    do: change_shield(cs, guid, &if(refusal(&1), do: &1, else: CreatureShield.consume(&1, amount, now)))
+
+  @doc "A HealShields effect restored `amount` of a creature's shield."
+  @spec heal_shield(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def heal_shield(%__MODULE__{} = cs, guid, amount), do: change_shield(cs, guid, &CreatureShield.heal(&1, amount))
+
+  @doc "Shields refill over `ms`: only the creatures whose shield is not full are visited."
+  @spec regen_shields(t(), integer(), non_neg_integer()) :: t()
+  def regen_shields(%__MODULE__{shields_down: down} = cs, now, ms) do
+    Enum.reduce(down, cs, fn guid, cs ->
+      case Map.get(cs.creatures, guid) do
+        nil ->
+          %{cs | shields_down: MapSet.delete(cs.shields_down, guid)}
+
+        c ->
+          if CreatureShield.down?(c),
+            do: change_shield(cs, guid, &CreatureShield.regen(&1, now, ms)),
+            else: %{cs | shields_down: MapSet.delete(cs.shields_down, guid)}
+      end
+    end)
+  end
+
+  # A dead or unknown creature is left alone.
+  defp change_shield(cs, guid, fun) do
+    case Map.get(cs.creatures, guid) do
+      %{ai: %{state: state}} = c when state != :dead ->
+        {before, _max} = CreatureShield.values(c)
+        c = fun.(c)
+        {shield, _max} = CreatureShield.values(c)
+        if shield != before, do: broadcast_to_viewers(guid, PlayerResources.shield_packet(guid, shield))
+
+        cs = put(cs, c)
+        if CreatureShield.down?(c), do: %{cs | shields_down: MapSet.put(cs.shields_down, guid)}, else: cs
+
+      _ ->
+        cs
+    end
+  end
+
   @doc """
   Take `amount` health from a creature and tell its viewers
   (ServerEntityHealthUpdate, and ServerEntityDeathState when it dies). The
@@ -1381,6 +1428,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     yields? = yields?(creature_state, health)
     health = if yields?, do: max(health, 1), else: health
     creature_state = %{creature_state | entity: %{entity | health: health}}
+    creature_state = if amount > 0, do: CreatureShield.damaged(creature_state, now), else: creature_state
 
     # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
     # the crab's Default_Death): it is gathered and goes (`node_stage/2`, `quiet_death?/1`).
@@ -1530,6 +1578,11 @@ defmodule BezgelorWorld.Zone.Creatures do
         broadcast_to_viewers(guid, death_state(guid, false, new_entity.health))
         broadcast_to_viewers(guid, health_update(guid, new_entity.health))
 
+        if CreatureShield.down?(creature_state) do
+          {_shield, max_shield} = CreatureShield.values(creature_state)
+          broadcast_to_viewers(guid, PlayerResources.shield_packet(guid, max_shield))
+        end
+
         Logger.debug("Respawned creature #{new_entity.name} (#{guid})")
 
         put(
@@ -1562,6 +1615,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
+          |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
         )
@@ -3082,7 +3136,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: Map.put(creature_state, :door_open, true),
             else: creature_state
 
-        {:ok, CreatureRest.spawned(creature_state), templates}
+        {:ok, creature_state |> CreatureShield.spawned() |> CreatureRest.spawned(), templates}
     end
   end
 

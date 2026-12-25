@@ -215,6 +215,24 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.raw >= multi.adjusted
   end
 
+  test "a creature's shield takes its share of the extra hit, from what the hit left of it" do
+    shielded = fn shield ->
+      foe = %{enemy(50_000) | shield: shield, max_shield: 1_000} |> put_in([:properties, 175], 0.5)
+      actions = kick_actions(warrior(1.0), foe)
+      [%{damage: main, additional: [multi]}] = kick_results(actions)
+      {main, multi, for({:consume_shield, _, n} <- actions, do: n)}
+    end
+
+    {main, multi, spent} = shielded.(1_000)
+    assert multi.shield > 0 and multi.adjusted - multi.shield in 0..1
+    assert spent == [main.shield + multi.shield]
+
+    # One point more than the hit takes: the extra hit gets that point.
+    left = main.shield + 1
+    assert {%{shield: hit}, %{shield: 1}, [^left]} = shielded.(left)
+    assert hit == main.shield
+  end
+
   test "when the extra hit kills, its overkill is the extra hit's" do
     {_logs, _results, [full]} = kick(warrior(0.0), enemy(50_000))
     {[], [%{damage: main, additional: [multi]}], _} = kick(warrior(1.0), enemy(full + 1))

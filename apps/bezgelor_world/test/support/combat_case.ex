@@ -167,6 +167,9 @@ defmodule BezgelorWorld.CombatCase do
         |> Map.put(:spawn_position, position)
         |> Map.put(:spawn_def, %{faction1: faction, faction2: faction, entity_type: Keyword.get(opts, :entity_type, 0), stat_overrides: stats})
         |> Map.delete(:profile)
+        # (the shield is the new creature's, not the spawned one's)
+        |> Map.delete(:max_shield)
+        |> BezgelorWorld.Zone.CreatureShield.spawned()
       end)
 
     guid
