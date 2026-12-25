@@ -44,6 +44,10 @@ defmodule BezgelorWorld.Matching.DataTest do
       # Adventures have a row for veteran runs only.
       assert Data.random_reward(2, 0) == nil
       assert Data.random_reward(2, 1).xpEarned == 100_000
+      # Dungeons, expeditions and type 13 are looked up by difficulty too, and their only row is for normal runs.
+      for type <- [1, 8, 13], do: assert(Data.random_reward(type, 1) == nil)
+      # Type 12 is always looked up at 0, so a veteran run finds the row.
+      assert Data.random_reward(12, 1).xpEarned == 100
     end
 
     test "world difficulty follows the veteran flag of the game type" do

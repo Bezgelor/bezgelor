@@ -13,7 +13,7 @@ Of the **30,874** pieces of generated data on this page, **5,651** (18.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,955 | 48.4% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,268 | 33.3% |
 
-Besides the data, 3,190 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 798 of them are guesses or still to be tuned.
+Besides the data, 3,191 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 798 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -129,14 +129,14 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 317 | 427 | 305 | 29.1% | 71 / 404 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 622 | 3,427 | 1,261 | 23.7% | 62 / 330 |
-| [Instances and bosses](#instances-and-bosses) | 1,898 | 10,506 | 6,948 | 35.9% | 53 / 280 |
+| [Instances and bosses](#instances-and-bosses) | 1,898 | 10,506 | 6,948 | 35.9% | 52 / 280 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 30 / 221 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 113 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 41 / 91 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 418 / 1,115 |
-| **All** | 5,651 | 14,955 | 10,268 | 33.3% | 798 / 3,190 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 419 / 1,116 |
+| **All** | 5,651 | 14,955 | 10,268 | 33.3% | 798 / 3,191 |
 
 ## Combat and classes
 
@@ -6662,7 +6662,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-280 entries in the [designed-values register](../design/designed-values.md): 53 guess or to tune, 185 designed with a stated basis, 13 deviations from NexusForever, 29 taken from the client.
+280 entries in the [designed-values register](../design/designed-values.md): 52 guess or to tune, 185 designed with a stated basis, 13 deviations from NexusForever, 30 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6670,7 +6670,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 33 | 2 | 19 | 4 | 8 |
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
-| Matching (group finder) and expeditions | 68 | 16 | 41 | 4 | 7 |
+| Matching (group finder) and expeditions | 68 | 15 | 41 | 4 | 8 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 43 | 2 | 39 | 0 | 2 |
 | Zone scripting (F3) and encounters | 55 | 11 | 36 | 5 | 3 |
 
@@ -6705,7 +6705,6 @@ The guesses and the values still to tune:
 | Instances, dungeons and raids | Thunder Cross every 30 s (first at 15 s), not 20 | guess |
 | Matching (group finder) and expeditions | A team starts short-handed after the oldest request has waited 45 s, with at least a minimum size: 1 for expeditions and world stories, 2 for adventures, the... | to tune |
 | Matching (group finder) and expeditions | Votes to kick: any member of a match of at least 3 who is in the instance, one vote at a time, 30 s, more than half of the others must say yes; the initiator... | to tune |
-| Matching (group finder) and expeditions | The random-queue bonus (MatchingRandomReward) is paid on every completed random run, with the table's `...LevelScale` values to characters below level 50. | to tune |
 | Matching (group finder) and expeditions | Evil from the Ether: phase 2 (the group has gathered at the Skyrunner's airlock, objective 4908) takes the group into the Shade's Medical Bay, to WorldLocati... | guess |
 | Matching (group finder) and expeditions | Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps. | guess |
 | Matching (group finder) and expeditions | Evil from the Ether: Katja over the bridge (Creature2 71832). | reference (the place, the beam, her leaving), guess (that the beam is 81640; the moment she leaves) |
@@ -8253,7 +8252,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,115 entries in the [designed-values register](../design/designed-values.md): 418 guess or to tune, 594 designed with a stated basis, 6 deviations from NexusForever, 97 taken from the client.
+1,116 entries in the [designed-values register](../design/designed-values.md): 419 guess or to tune, 594 designed with a stated basis, 6 deviations from NexusForever, 97 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8261,7 +8260,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | A crowd-control state on the unit a player used | 1 | 0 | 1 | 0 | 0 |
 | Aboard the crashed ships | 1 | 1 | 0 | 0 | 0 |
 | Account security: 2-Step Verification (#21) | 23 | 1 | 22 | 0 | 0 |
-| Account security: password guessing | 14 | 3 | 11 | 0 | 0 |
+| Account security: password guessing | 15 | 4 | 11 | 0 | 0 |
 | Account security: signing in to another site | 3 | 1 | 2 | 0 | 0 |
 | Admin portal | 8 | 0 | 8 | 0 | 0 |
 | Airshrooms and Jumpshrooms | 1 | 0 | 0 | 0 | 1 |
@@ -8357,7 +8356,8 @@ The guesses and the values still to tune:
 | Account security: 2-Step Verification (#21) | Attempt limit: 5 wrong codes lock code entry for 15 minutes, per account, game and portal together | designed, to tune |
 | Account security: password guessing | Per account: the 5th refused password in a row locks the account's login for 1 minute, and each further one doubles that, at most 15 minutes; the count clear... | designed, to tune |
 | Account security: password guessing | Per client address: the 20th refused password in a row locks the address for 1 minute, and each further one doubles that, at most 60 minutes. | designed, to tune |
-| Account security: password guessing | At most 120 new accounts an hour across the whole site. | designed, to tune |
+| Account security: password guessing | 20 valid sign-up forms an hour per IPv4 address or IPv6 /64. | designed, to tune |
+| Account security: password guessing | At most 120 sign-ups an hour across the whole site. | designed, to tune |
 | Account security: signing in to another site | 60 requests per 15 minutes per visitor's address; 20 codes per 15 minutes per account; 20 wrong client passwords per 15 minutes per address, and no limit on ... | designed, to tune |
 | Arenas (the Slaughterdome) | A dead player is brought back after 5 s (the delay), or at once with Wake Here; with an empty pool it stays dead. | to tune (confirm in the client how long the Death window waits) |
 | Arenas (the Slaughterdome) | At the time limit the team with more respawns plus living players wins; level is a draw. | guess |
