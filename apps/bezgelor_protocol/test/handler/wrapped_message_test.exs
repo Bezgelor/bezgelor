@@ -108,4 +108,37 @@ defmodule BezgelorProtocol.Handler.WrappedMessageTest do
     inner = message(:client_packed_world, wrap(PackedWorldHandler, message(:client_hello_realm, <<1>>)))
     assert {:error, {:sign_in_refused, _}} = EncryptedHandler.handle(wrap(EncryptedHandler, inner), state())
   end
+
+  test "a refused message inside two wrappers is counted once" do
+    :ok = PacketRegistry.register(@other, Refusing)
+    inner = message(:client_packed_world, wrap(PackedWorldHandler, message(@other, <<1>>)))
+
+    assert {:ok, %{session_data: %{rate_limit: limits}}} =
+             EncryptedHandler.handle(wrap(EncryptedHandler, inner), state())
+
+    assert Map.keys(limits) == [:other]
+    assert limits.other.tokens == 99
+  end
+
+  test "a message nobody handles is not counted, inside a wrapper or two" do
+    :ok = PacketRegistry.unregister(@other)
+    message = message(@other, <<1>>)
+    inner = message(:client_packed_world, wrap(PackedWorldHandler, message))
+    for payload <- [wrap(EncryptedHandler, message), wrap(EncryptedHandler, inner)] do
+      assert {:ok, %{session_data: session}} = EncryptedHandler.handle(payload, state())
+      assert session == %{}
+    end
+  end
+
+  defmodule NewKey do
+    @behaviour BezgelorProtocol.Handler
+    @impl true
+    def handle(_payload, state), do: {:ok, %{state | encryption: :new_key}}
+  end
+
+  test "what a handler changes in the connection comes back through two wrappers" do
+    :ok = PacketRegistry.register(@other, NewKey)
+    inner = message(:client_packed_world, wrap(PackedWorldHandler, message(@other, <<1>>)))
+    assert {:ok, %{encryption: :new_key}} = EncryptedHandler.handle(wrap(EncryptedHandler, inner), state())
+  end
 end
