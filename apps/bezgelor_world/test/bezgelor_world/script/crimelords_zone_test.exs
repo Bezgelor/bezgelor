@@ -165,9 +165,9 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
 
     # Did the kill of `guid` send its killer experience?
     defp pays?(zone, player, guid) do
-      packets_for(100)
+      packets_so_far(zone, player)
       assert {:ok, :killed, _} = damage(zone, guid, player, @sturdy)
-      Enum.any?(packets_for(300), &match?({:server_experience_gained, _}, &1))
+      Enum.any?(packets_so_far(zone, player), &match?({:server_experience_gained, _}, &1))
     end
 
     # The three waves of Barugh's fight, each killed as it comes: which of the troopers paid.

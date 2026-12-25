@@ -239,19 +239,23 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   # Did the kill of `guid` give its killer experience?
   defp pays?(zone, player, guid) do
-    collect_packets_for(100)
+    packets_so_far(zone, player)
     {:ok, :killed, _} = kill(zone, guid, player)
-    Enum.any?(collect_packets_for(300), &match?({:server_experience_gained, _}, &1))
+    Enum.any?(packets_so_far(zone, player), &match?({:server_experience_gained, _}, &1))
   end
 
   # The Channelers that live, each struck and killed: which gave experience.
   defp channelers_paid(zone, player) do
     for c <- alive(zone, @channeler) do
+      barrier_up(zone, c.entity.guid)
       trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
       assert eventually(fn -> not Map.get(flags(zone, c.entity.guid), :invulnerable, false) end, 1_000)
       pays?(zone, player, c.entity.guid)
     end
   end
+
+  # Phase 2 raises each Channeler's barrier by a signal: a strike sent before it has come would be undone by it.
+  defp barrier_up(zone, guid), do: assert(eventually(fn -> 26_613 in auras(zone, guid) end, 2_000), "no barrier")
 
   test "Blade-Wind: the four Channelers of the room give experience, those that fill their posts after a wipe give none" do
     zone = start_lair()
@@ -269,6 +273,9 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     trigger(zone, "Blade-Wind the Invoker", :on_evade, [])
     assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
     assert eventually(fn -> state_of(zone, bw).phase == nil end, 2_000)
+    # (out of the fight and healed, as a wipe leaves him)
+    rest = &%{&1 | ai: BezgelorCore.AI.exit_combat(&1.ai), entity: %{&1.entity | health: &1.entity.max_health}}
+    Instance.update_creature(zone, bw, rest)
     assert fight.() == [false, false, false, false]
     assert pays?(zone, player, bw)
   end
@@ -286,6 +293,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     [c | _] = alive(zone, @channeler)
     guid = c.entity.guid
+    barrier_up(zone, guid)
     trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
     assert eventually(fn -> 63_171 in auras(zone, guid) and 26_613 not in auras(zone, guid) end, 1_000)
 
