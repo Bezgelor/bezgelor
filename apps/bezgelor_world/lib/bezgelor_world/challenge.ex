@@ -1456,8 +1456,8 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(_info, _what), do: false
 
   # An Ability challenge's cast aimed at one unit (its Spell4TargetMechanics `targetType` 1) that hit none
-  # of the units its reward pane names: the EMP pistol of Turret Short Circuit (208, "short circuit the
-  # turrets") fired at a wolf. A cast at an area or at the caster, and a challenge whose pane names no
+  # of the units its reward pane names: the EMP pistol of Turret Short Circuit (208, for turrets by its
+  # task, text 188475) fired at a wolf. A cast at an area or at the caster, and a challenge whose pane names no
   # creature with a place in the world (Peep Chase 690), count by the cast alone.
   defp aimed_past_pane?(%{type: @type_ability, reward_pane: pane}, {:cast, spell}, %{hit: hit}),
     do:

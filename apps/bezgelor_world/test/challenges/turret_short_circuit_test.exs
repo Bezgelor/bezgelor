@@ -17,8 +17,8 @@ end
 
 defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
   @moduledoc """
-  GitHub #3490 (report 3872): Turret Short Circuit (challenge 208, Galeras), "Use an EMP Pistol to short
-  circuit the turrets". The pistols (Creature2 22133) in the Growling Forest could not be used.
+  GitHub #3490 (report 3872): Turret Short Circuit (challenge 208, Galeras; its task is LocalizedText 188475). The EMP
+  Pistols (Creature2 22133) in the Growling Forest could not be used.
 
   Client tables: the pistol is shown while 208 is not unlocked (prerequisite 26025) and offered for use to
   an Exile of level 14 on, while 208 is not unlocked (4872), so entering Galeras, which unlocked 208, took
@@ -178,6 +178,14 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
     {s, _} = Challenge.activate(%Challenge{}, 844, 0, %{force: true})
     {s, _} = Challenge.event(s, {:cast, Challenge.info(844).target}, 1, %{hit: []})
     assert s.active[844].count == 1
+  end
+
+  test "a cast aimed at one unit counts on a unit of the pane only" do
+    {s, _} = Challenge.activate(%Challenge{}, @challenge, 0, %{force: true})
+    {s, _} = Challenge.event(s, {:cast, @emp}, 1, %{hit: [@other]})
+    assert s.active[@challenge].count == 0
+    {s, _} = Challenge.event(s, {:cast, @emp}, 2, %{hit: [@turret]})
+    assert s.active[@challenge].count == 1
   end
 
   describe "the EMP Pistol" do

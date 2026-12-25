@@ -12,7 +12,8 @@ defmodule BezgelorDb.Repo.Migrations.ForgetAreaUnlocksOfGivenChallenges do
     """
     DELETE FROM character_challenges
     WHERE challenge_id IN (#{Enum.join(@given, ", ")})
-      AND completion_count = 0 AND failure_count = 0 AND best_tier = 0 AND cooldown_until IS NULL
+      AND completion_count = 0 AND failure_count = 0 AND best_tier = 0 AND last_tier = 0
+      AND reward_points = 0 AND last_completed_at IS NULL AND cooldown_until IS NULL
     """
   end
 
