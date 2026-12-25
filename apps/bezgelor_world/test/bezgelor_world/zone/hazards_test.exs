@@ -144,12 +144,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #356):
   # the unit's name, then the base's name.
   @named_by_base %{
     34_807 => {"Q7149 - Landmine", "Land Mine Proximity"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
-    39_679 => {"Strain Mine", "Strain Mine"}
+    39_679 => {"Strain Mine", "Strain Mine"},
+    32_376 => {"w1627 - Fire Hazard", "Flame Spout"},
+    32_377 => {"w1627 - Electrified Puddle", "Puddle Shock"}
   }
 
   test "every listed hazard casts the spell recorded as its ability, or one named for it" do

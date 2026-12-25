@@ -3723,6 +3723,33 @@
      ],
      "issue": "#242",
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@hack_objective 1496",
+     "ids": [
+      1496
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the Drillers' objective is a script count; Scripts.RageLogicHack reports each Driller the tracker's ability (Spell4 43616) reached, and the script counts each once."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@ragebots_objective 783",
+     "ids": [
+      783
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the surface's Ragebots, the first step; when it opens on veteran, Scripts.RageLogicAsteroid opens 4688 beside it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@ram_objective 4688",
+     "ids": [
+      4688
+     ],
+     "issue": "#359",
+     "reason": "Rage Logic (event 214): 100 Ragebots rammed with a speeder's shield, on veteran only (two retail recordings and the archived wiki page). The row carries no difficulty and names the speeders' target group; the script counts each Ragebot a pulse of Spell4 35859 reached once."
     }
    ],
    "next_experiment": "",
@@ -3984,6 +4011,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_axiom.ex",
+     "match": "@control_room 5107",
+     "ids": [
+      5107
+     ],
+     "issue": "#359",
+     "reason": "Rage Logic (event 214): the group is in Axiom's control room; the script plays his entrance (cinematic GC184) then. Nothing in the row names a cinematic."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -5976,6 +6012,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@overseers_objective 1499",
+     "ids": [
+      1499
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the three Overseerbots have to fall within a minute of the first; the script sets the count back to 0 and brings the fallen ones back when the time is up. Nothing in the row says so."
     }
    ],
    "next_experiment": "Client test: with a count-0 Exterminate objective, does the tracker read well with kills/total, and does anything else read Count as remaining?",

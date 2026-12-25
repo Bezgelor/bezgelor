@@ -235,6 +235,15 @@ defmodule BezgelorWorld.Spell.Caster do
   # 1 ally missing the most health), which its pet casts.
   @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 51_322, 42_223] ++ Enum.to_list(56_367..56_374)
 
+  # The same for a player's spell: the pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider
+  # every 0.25 s for 6 s). It has no telegraph, only AoE constraints 263: 90 degrees ahead, 8 m, 10 targets. It hit nobody.
+  @round_player_spells [35_859]
+
+  # A unit such a pulse took is not taken again for this long, by the same rider. The pulses come every 0.25 s, but in a
+  # retail recording an Overseerbot in the shield lost a pulse's 588 health only every 0.6 to 1 s, each time after it had
+  # been thrown back (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s). The client's data does not say why: designed.
+  @round_player_pause_ms 750
+
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
   @cast_result_spell_cancelled 0x06
@@ -386,7 +395,8 @@ defmodule BezgelorWorld.Spell.Caster do
             charges: %{},
             finishing: %{},
             activated: [],
-            cooldown_links: %{}
+            cooldown_links: %{},
+            pulsed: %{}
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -399,7 +409,8 @@ defmodule BezgelorWorld.Spell.Caster do
           charges: %{non_neg_integer() => map()},
           finishing: %{pos_integer() => finishing()},
           activated: [{pos_integer(), non_neg_integer()}],
-          cooldown_links: %{non_neg_integer() => non_neg_integer()}
+          cooldown_links: %{non_neg_integer() => non_neg_integer()},
+          pulsed: %{pos_integer() => integer()}
         }
 
   @typedoc """
@@ -2355,7 +2366,9 @@ defmodule BezgelorWorld.Spell.Caster do
         telegraphs =
           Enum.filter(telegraphs, &CastMethod.in_phase?(&1.telegraph_damage, step.phase))
 
+        cast = spare_pulsed(cast, caster, now)
         {targets, missed} = select_targets(cast, unit, telegraphs, world, step.phase)
+        caster = note_pulsed(caster, cast, targets, now)
 
         # False Retreat's Return takes the caster's own marker (Spell.DesignedLinks).
         {targets, marker} = with_marker(targets, spell4, cast, unit, world)
@@ -3076,14 +3089,15 @@ defmodule BezgelorWorld.Spell.Caster do
     # A missile still in flight or a swing still on its way (Spell.HitTiming) holds the cast until
     # it lands, and an aura that lands late a little longer, so `finish_due/4` finds it on its unit.
     hold =
-      Enum.max(
-        [
-          min(finish_hold(spell4) + Map.get(cast, :go_shift, 0), @max_finish_hold)
-          | for({:impact, ms, _, _, _} <- effect_actions, do: min(ms, @max_finish_hold))
-        ] ++
-          Enum.map(late_auras, fn {ms, _} -> min(ms + @aura_margin, @max_finish_hold) end) ++
-          open_aura_hold(cast, spell4) ++ script_finish_hold(cast)
-      )
+      script_finish(cast) ||
+        Enum.max(
+          [
+            min(finish_hold(spell4) + Map.get(cast, :go_shift, 0), @max_finish_hold)
+            | for({:impact, ms, _, _, _} <- effect_actions, do: min(ms, @max_finish_hold))
+          ] ++
+            Enum.map(late_auras, fn {ms, _} -> min(ms + @aura_margin, @max_finish_hold) end) ++
+            open_aura_hold(cast, spell4) ++ script_finish_hold(cast)
+        )
 
     caster = %{caster | finishing: Map.put(caster.finishing, cast_id, entry)}
 
@@ -3111,6 +3125,10 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp open_aura_hold(_cast, _spell4), do: []
+
+  # A script's cast that ends when the script says (`finish_ms`), whatever its rows still wait for.
+  defp script_finish(%{finish_ms: ms}) when is_integer(ms) and ms >= 0, do: min(ms, @max_finish_hold)
+  defp script_finish(_cast), do: nil
 
   defp script_finish_hold(%{hold_finish_ms: ms}) when is_integer(ms) and ms > 0, do: [min(ms, @max_finish_hold)]
   defp script_finish_hold(_cast), do: []
@@ -4624,6 +4642,9 @@ defmodule BezgelorWorld.Spell.Caster do
       # Its Finish no sooner than this many ms after its last execution (a script's, which knows when what it draws is
       # over: Wrathbone's Magma Rock landing 77000, whose circle stays until the rock lands after its last phase).
       hold_finish_ms: Map.get(request, :hold_finish_ms),
+      # Its Finish this many ms after its last execution, also when its rows would hold it longer (a script's, which casts
+      # the spell of a late Proxy row itself: a pressure valve's burst in Rage Logic, 36182, 7 s of flames and not 14).
+      finish_ms: Map.get(request, :finish_ms),
       # false: its Go plays no target visuals on the units it lands on (a script's marker cast at a player,
       # `target_infos/5`).
       target_visuals: Map.get(request, :target_visuals, true),
@@ -5247,6 +5268,10 @@ defmodule BezgelorWorld.Spell.Caster do
       else: cast
   end
 
+  defp round_caster(%{spell4: %{id: id}, target_id: target} = cast, %{type: :player, guid: guid, position: {_, _, _} = at})
+       when id in @round_player_spells and target in [0, nil, guid],
+       do: Map.put(cast, :ground_position, at)
+
   # A player's cast aimed at no unit, whose effects are all threat rows (ThreatModification 46,
   # ThreatTransfer 47) aimed at the spell's telegraph targets (0x4), and which places no telegraph but
   # has an AoE target constraints circle: the circle is round the caster. Tactical Retreat's 34298
@@ -5293,6 +5318,22 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp round_caster(cast, _unit), do: cast
+
+  # The units a pulse of @round_player_spells leaves out: those it took less than @round_player_pause_ms ago.
+  defp spare_pulsed(%{spell4: %{id: id}} = cast, caster, now) when id in @round_player_spells,
+    do: Map.put(cast, :pulsed, for({guid, at} <- caster.pulsed, now - at < @round_player_pause_ms, do: guid))
+
+  defp spare_pulsed(cast, _caster, _now), do: cast
+
+  defp not_pulsed(units, %{pulsed: guids}), do: Enum.reject(units, &(&1.guid in guids))
+  defp not_pulsed(units, _cast), do: units
+
+  defp note_pulsed(caster, %{spell4: %{id: id}, pulsed: guids}, targets, now) when id in @round_player_spells do
+    taken = for %{unit: %{guid: guid}, flags: @target_telegraph} <- targets, into: %{}, do: {guid, now}
+    %{caster | pulsed: caster.pulsed |> Map.take(guids) |> Map.merge(taken)}
+  end
+
+  defp note_pulsed(caster, _cast, _targets, _now), do: caster
 
   # A player's ability that proxies its hit at the unit it took (Esper Crush 32812: the cone's closest foe,
   # then Proxy 42297, "the 4 closest foes within 4 m" of it; Engineer's Unstable Anomaly 34669 the same, 5 m)
@@ -5532,7 +5573,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         true ->
           Enum.map(
-            AoeTargets.select(round_caster(cast, unit), unit, world, &can_damage?/2),
+            cast |> round_caster(unit) |> AoeTargets.select(unit, world, &can_damage?/2) |> not_pulsed(cast),
             &target(@target_telegraph, &1)
           )
       end

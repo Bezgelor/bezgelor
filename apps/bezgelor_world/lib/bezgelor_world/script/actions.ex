@@ -96,7 +96,9 @@ defmodule BezgelorWorld.Script.Actions do
       a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
       Course's crosses),
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
-      area's targets: Wrathbone's Ground and Pound)
+      area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and
+      look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
+      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
@@ -246,7 +248,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{:mount, player, creature_id, returns: true}` puts them back where they were when they get off it, or are taken
       off it alive and stay in the zone, but for a taxi or a seat in a world vehicle (a remote-controlled probe,
       `Quest.RemoteProbes`); `at: {x, y, z}` starts the ride there. `{:dismount, player, wreck: true}` leaves the vehicle behind as it dies, with its model's
-      death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`)
+      death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`).
+      Rage Logic's speeders: `BezgelorWorld.Scripts.RageLogicSpeeders`
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its

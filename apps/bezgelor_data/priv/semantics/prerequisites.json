@@ -9323,7 +9323,7 @@
      ],
      "issue": "#864",
      "match": "@checked_is_creature",
-     "reason": "Prerequisite 36882 (68096 or 71209, Super-Invulnotron) is checked: it gates Electrical Field 78985's Proxy row, Pillar Explosion 76981, which despawns the Energized Generator; unchecked, any unit in the 8 m field set it off (bot run D3, vm1 r32c). Type 38 stays out of the handled types (919 prerequisites named by 982 damage, proxy and aura rows); checking the type everywhere would remove the entry.",
+     "reason": "Prerequisite 36882 (68096 or 71209, Super-Invulnotron) is checked: it gates Electrical Field 78985's Proxy row, Pillar Explosion 76981, which despawns the Energized Generator; unchecked, any unit in the 8 m field set it off (bot run D3, vm1 r32c). 17795 and 17796 (44232 or 69107, Rage Logic's Overseerbots) pick the Damage row of the speeders' weapons: 180% of the maximum health for a Ragebot, 2.5 to 20% for an Overseerbot; unchecked, both rows landed and one shot destroyed an Overseerbot. Type 38 stays out of the handled types (919 prerequisites named by 982 damage, proxy and aura rows); checking the type everywhere would remove the entry.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     },
     {

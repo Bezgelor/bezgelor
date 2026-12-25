@@ -62,7 +62,12 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Proximity (39279: 1.25 s cast, 5 m telegraph, a knock-up at once, damage 250 ms and DespawnUnit 400 ms after the
     # cast). In a retail recording (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1194) a player who comes within the
     # circle's 5 m sets one off, who runs on is out of it in time, and the mines beside it stay.
-    34_807 => %{spell: 39_279, reach: 5.0, every_ms: 10_000}
+    34_807 => %{spell: 39_279, reach: 5.0, every_ms: 10_000},
+    # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
+    # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth or a tenth of the
+    # maximum health. The spells are named for them, no table links them; the reach and the pause are guesses.
+    32_376 => %{spell: 35_914, reach: 1.5, every_ms: 2_000},
+    32_377 => %{spell: 35_913, reach: 2.0, every_ms: 2_000}
   }
 
   @doc "The designed hazard list."
