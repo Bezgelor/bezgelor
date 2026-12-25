@@ -381,9 +381,10 @@ Within each area the most gameplay-relevant entries come first.
   share the shield takes (ShieldMitigationMax, property 175) is multiplied by
   `1 - pierce`, as armor pierce does with mitigation, and health takes the
   rest: 25% to the shield and 75% to health where the shield takes 50%. The
-  size of the hit does not change. Other rows keep `dataBits05` unread, since
-  no tooltip prints it for them. This formula has not been verified against
-  retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
+  size of the hit does not change. A creature's shield, which also takes its
+  share of a Multi-Hit, loses the same part of that share (designed). Other
+  rows keep `dataBits05` unread, since no tooltip prints it for them. This
+  formula has not been verified against retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
   `@shield_pierce_effects`. Status: client (row and amount), designed
   (formula).
 - **Vigor scales rolled damage by `1 + health_fraction × vigor_bonus`.**
