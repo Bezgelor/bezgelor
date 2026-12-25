@@ -244,9 +244,9 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     Enum.any?(packets_so_far(zone, player), &match?({:server_experience_gained, _}, &1))
   end
 
-  # The Channelers that live, each struck and killed: which gave experience.
-  defp channelers_paid(zone, player) do
-    for c <- alive(zone, @channeler) do
+  # The first `how_many` Channelers that live, each struck and killed: which gave experience.
+  defp channelers_paid(zone, player, how_many) do
+    for c <- zone |> alive(@channeler) |> Enum.take(how_many) do
       barrier_up(zone, c.entity.guid)
       trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
       assert eventually(fn -> not Map.get(flags(zone, c.entity.guid), :invulnerable, false) end, 1_000)
@@ -262,20 +262,24 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     player = warrior(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
-    fight = fn ->
+    fight = fn how_many ->
       {:ok, :damaged, _} = damage(zone, bw, player, 1)
       health_to(zone, bw, player, 59)
       assert eventually(fn -> state_of(zone, bw).phase == 2 end, 2_000)
-      channelers_paid(zone, player)
+      channelers_paid(zone, player, how_many)
     end
 
-    assert fight.() == [true, true, true, true]
+    assert fight.(2) == [true, true]
     # A wipe: out of the fight and healed. The zone's next tick sees it and resets him, which fills the posts again
     # (a fight that begins before that tick would not be a new one for his script).
     rest = &%{&1 | ai: BezgelorCore.AI.exit_combat(&1.ai), entity: %{&1.entity | health: &1.entity.max_health}}
     Instance.update_creature(zone, bw, rest)
     assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
-    assert fight.() == [false, false, false, false]
+    # Two that stand here from the start and two that filled a post again.
+    assert Enum.sort(fight.(4)) == [false, false, true, true]
+    Instance.update_creature(zone, bw, rest)
+    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
+    assert fight.(4) == [false, false, false, false]
     assert pays?(zone, player, bw)
   end
 

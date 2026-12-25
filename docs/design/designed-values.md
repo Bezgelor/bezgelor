@@ -4397,10 +4397,10 @@ table or NF data has drop rates) and **to tune**.
   many of a kind in one run of the instance** (`"experience": n` on the spawn), so a fight that begins again pays
   nothing twice: Cap'n Barugh 9 (veteran 12), Bad Cop Skarn 2, the Elemental Horror 3, the Skywing Stormmother 2,
   Slavemaster Drokk 10 Destructo Constructs and the 80 % grid of Bombshells (veteran 6 of each), Selene 4 (6), Khalee 2, Thunderfoot 2,
-  Aethros 6 Gusts, the Cyclopean Parasite 3. Blade-Wind's four Channelers stand there from the start and pay; one that
+  Aethros 6 Gusts, the Cyclopean Parasite 3, Seek-N-Slaughter 3 Bomb-O-Trons. Blade-Wind's four Channelers stand there from the start and pay; one that
   fills an empty post after a wipe does not. Without it Barugh's and Khalee's fights
   gave two thirds less. Units that are a fight's mechanic have no number: Shallaos's chimes, the Siege's projections,
-  the Magma Totems. What a map script or an add itself brings for as long as a fight lasts says `experience: false`: Drokk's
+  the Magma Totems. In the bosses' fights, what a map script or an add brings without end says `experience: false`: Drokk's
   Bombshells of the last stage and his Enslavement Units, the Gazes out of Skash's eggs. Basis: a boss's fight pays with the boss; Wrathbone's Flamelings
   gave neither loot nor experience on retail (a community tester, 2026-12-10). The client's table neither confirms
   nor excludes it: of the units our bosses summon, those of the Siege of Tempest Refuge and Crimelords of Whitevale
