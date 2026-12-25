@@ -9351,7 +9351,7 @@
       {
        "id": 2,
        "health_below": 70,
-       "basis": "reference (https://wildstar.fandom.com/wiki/Bosun_Octog: Ink Shield below 70%); Ink Shield with Squirgs and ink trails; Monkey Mines on both difficulties (https://wildstar.fandom.com/wiki/Bury_the_Bosun); the first Ink Shield is the ability's, 3 s into the phase",
+       "basis": "reference (https://wildstar.fandom.com/wiki/Bosun_Octog: Ink Shield below 70%); Ink Shield with Squirgs and ink trails; veteran Monkey Mines (the ability says why); the first Ink Shield is the ability's, 3 s into the phase",
        "provenance": "reference"
       }
      ],
@@ -9473,7 +9473,8 @@
          }
         }
        ],
-       "basis": "derived (Spell4 63339 / 74586: summon c33556) / reference (the mines that spawn after phase 2, https://wildstar.fandom.com/wiki/Bury_the_Bosun) / guess (three, cadence); The mines are spawned by the script",
+       "difficulty": "veteran",
+       "basis": "derived (Spell4 63339 / 74586: summon c33556) / reference (veteran only: docs/dungeons/skullcano.md, written from the same wiki in October, lists the first phase's mines as veteran; the client has the mine once, Creature2 33556 at level 50, and Octog as a level 35 normal and a level 50 veteran creature; achievement 2235 is a veteran one; a 2015 normal run read frame by frame shows no mine, #3201) / guess (three, cadence); The mines are spawned by the script",
        "provenance": "guess"
       },
       {

@@ -75,8 +75,9 @@ defmodule BezgelorWorld.Zone.TouchCollectablesTest do
 
   test "only the pages: collectables with something to press, and other kinds, stay as they were" do
     # The one creature of the rule among every quest objective in the client tables, and the one
-    # among the Item and Collect challenge panes: Record Time's Data Beacon (33085, issue #982).
-    assert MapSet.to_list(ObjectiveRules.touch_collectables()) == [33_085, @page]
+    # among the Item and Collect challenge panes: Record Time's Data Beacon (33085, issue #982). And the Incongruous
+    # Plushie (53556) of "Incongruous Implications" (9276), whose objective names no unit (`@virtual_named`).
+    assert MapSet.to_list(ObjectiveRules.touch_collectables()) == [33_085, @page, 53_556]
 
     # Exile Supply Crate (a collectable with an activate spell), the Grimvoid Shipping Manifest
     # (a challenge collectable) and a race checkpoint of 10115 (a collectable, but no VirtualCollect).

@@ -53,8 +53,12 @@ defmodule BezgelorWorld.Progress.Reputation do
   @positive_floors %{6 => 2000.0, 7 => 4000.0, 8 => 8000.0, 9 => 16000.0, 10 => 32000.0}
   @negative_ceilings %{0 => -32000.0, 1 => -16000.0, 2 => -8000.0, 3 => -4000.0, 4 => -2000.0}
 
-  # Designed bounds on the stored amount (the client has no cap; Beloved's bar
-  # needs a maximum).
+  # Where a gain stops: the client's own maximum, Beloved. Its GetReputationLevels gives level 10
+  # the bounds 32000 to 32000, and retail discarded what went beyond it (patch 1.0.9, 1 July 2014).
+  @gain_cap 32_000.0
+
+  # Designed bounds on the stored amount. Characters from before the gain cap hold more than
+  # 32,000 and keep it; an explicit admin setting can still reach the maximum.
   @max_amount 42_000.0
   @min_amount -42_000.0
 
@@ -104,10 +108,10 @@ defmodule BezgelorWorld.Progress.Reputation do
 
   @doc """
   The amounts a level spans, `{min, max}` (the bar in the window: Neutral is
-  -2000 to 2000, Beloved 32000 to the cap).
+  -2000 to 2000, Beloved is 32000 at both ends, as the client has it).
   """
   @spec range(0..10) :: {float(), float()}
-  def range(10), do: {32_000.0, @max_amount}
+  def range(10), do: {@gain_cap, @gain_cap}
   def range(0), do: {@min_amount, -32_000.0}
   def range(5), do: {-2000.0, 2000.0}
   def range(level) when level > 5, do: {@positive_floors[level], @positive_floors[level + 1]}
@@ -125,23 +129,32 @@ defmodule BezgelorWorld.Progress.Reputation do
   @spec clamp(number()) :: float()
   def clamp(amount), do: amount |> max(@min_amount) |> min(@max_amount) |> Kernel.*(1.0)
 
+  @doc "The amount every gain stops at: 32,000, Beloved."
+  @spec gain_cap() :: float()
+  def gain_cap, do: @gain_cap
+
   @doc """
   Add `delta` to a faction's amount in `amounts`. Returns the new amounts and
   what changed (`nil` when nothing did - an untracked faction or no change).
 
-  `cap` limits a gain (kills stop at a ceiling; the gain is cut, not refused).
+  A gain stops at `gain_cap/0`, or at `cap` when that is lower (kills): it is cut,
+  not refused. An amount already at or above the ceiling is left as it is, never
+  lowered to it. A loss counts from the real amount, so it lowers one above the
+  ceiling too. `uncapped: true` is an explicit admin setting: only the stored
+  bounds apply.
   """
   @spec apply_delta(amounts(), non_neg_integer(), number(), keyword()) ::
           {amounts(), map() | nil}
   def apply_delta(amounts, faction_id, delta, opts \\ []) do
     old = Map.get(amounts, faction_id, 0.0)
+    ceiling = ceiling(opts)
 
     new =
-      case Keyword.get(opts, :cap) do
-        cap when is_number(cap) and delta > 0 -> if old >= cap, do: old, else: min(old + delta, cap)
-        _ -> old + delta
+      cond do
+        delta <= 0 -> max(old + delta, @min_amount) * 1.0
+        old >= ceiling -> old
+        true -> min(old + delta, ceiling) * 1.0
       end
-      |> clamp()
 
     applied = new - old
 
@@ -158,6 +171,10 @@ defmodule BezgelorWorld.Progress.Reputation do
          new_level: level(new)
        }}
     end
+  end
+
+  defp ceiling(opts) do
+    if opts[:uncapped], do: @max_amount, else: min(Keyword.get(opts, :cap, @gain_cap), @gain_cap)
   end
 
   @doc """
@@ -225,9 +242,9 @@ defmodule BezgelorWorld.Progress.Reputation do
   end
 
   @doc """
-  The factions a player earns reputation with by killing a creature of
-  `creature_faction` (designed; see designed-values.md): tracked, non-label
-  factions that regard the creature's faction as an enemy (a Faction2Relationship
+  The factions that a creature of `creature_faction` is an enemy of and that a
+  player of `player_faction` can serve by killing it, wherever it stands:
+  tracked, non-label factions that regard the creature's faction as an enemy (a Faction2Relationship
   row creature faction -> faction at level Reviled or Hated, on the creature's
   faction or one of its ancestors) and that the player's own faction is not at
   odds with.
@@ -247,11 +264,21 @@ defmodule BezgelorWorld.Progress.Reputation do
     |> Enum.sort()
   end
 
-  @doc "`[{faction_id, amount, cap}]` earned for a kill of a creature of `creature_faction`."
-  @spec kill_gains(non_neg_integer(), non_neg_integer()) :: [{non_neg_integer(), float(), float()}]
-  def kill_gains(creature_faction, player_faction) do
+  @doc """
+  `[{faction_id, amount, cap}]` earned for a kill of a creature of `creature_faction`
+  at a place whose kills pay `place_factions` (`BezgelorWorld.Progress.KillZones`):
+  of the factions it is an enemy of, only those of the place.
+  """
+  @spec kill_gains(non_neg_integer(), non_neg_integer(), [non_neg_integer()]) ::
+          [{non_neg_integer(), float(), float()}]
+  def kill_gains(_creature_faction, _player_faction, []), do: []
+
+  def kill_gains(creature_faction, player_faction, place_factions) do
     {amount, cap} = kill_settings()
-    for faction <- kill_factions(creature_faction, player_faction), do: {faction, amount, cap}
+
+    for faction <- kill_factions(creature_faction, player_faction),
+        faction in place_factions,
+        do: {faction, amount, cap}
   end
 
   @doc "Reputation per kill and the level kills stop at: `{amount, cap}` (config `:kill_reputation`)."

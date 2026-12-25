@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
 
@@ -200,8 +200,21 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # The flag `no_gift` is the same for a public event's item: a unit the objective's TargetGroup lists but
   # that does not hold the item (the Doorbuster's store doors, listed beside the presents).
-  defp flagged?(state, guid, flag),
-    do: match?(%{script_flags: %{^flag => true}}, Map.get(state.zone_creatures.creatures, guid))
+  @doc """
+  Did a script mark the creature `no_experience` (`{:set_flags, who, %{no_experience: true}}`)? Its death gives no
+  kill experience: a residence's level 50 Osun, killed by the powers of a challenge.
+  """
+  @spec no_experience?(map(), non_neg_integer()) :: boolean()
+  def no_experience?(state, guid), do: flagged?(state, guid, :no_experience)
+
+  # A training dummy (`CreatureCombat.training_dummy?/1`) gives neither, without a script.
+  defp flagged?(state, guid, flag) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{script_flags: %{^flag => true}} -> true
+      %{} = c -> CreatureCombat.training_dummy?(c)
+      nil -> false
+    end
+  end
 
   defp forget(state, guid) do
     l = loot(state)
@@ -458,7 +471,7 @@ defmodule BezgelorWorld.Zone.Loot do
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
-          source != :event,
+          source == :quest,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
@@ -466,17 +479,53 @@ defmodule BezgelorWorld.Zone.Loot do
         state
 
       ids ->
-        party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops =
-          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
-
-        profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
-        place_drops(state, party, drops, unit, Config.get(), profile)
+        place_virtual(state, guid, unit, Enum.map(ids, &{&1, 1}), source)
     end
   end
 
+  @doc """
+  The kill of `unit` leaves these bags of virtual items, `{item, pieces}`, for player `guid` alone
+  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"); picking one up is the quest
+  progress. Each kill leaves its own, whatever still lies there. A player who has the kill's credit but could not take
+  them where they would lie, gets them at once: dead, beyond the group's loot range (an instance credits its whole
+  party) or on another level (`can_fetch?/5`). A bag nobody takes goes as any other loot does.
+  """
+  @spec virtual_killed(map(), non_neg_integer(), Entity.t(), [{non_neg_integer(), pos_integer()}]) :: map()
+  def virtual_killed(state, _guid, _unit, []), do: state
+
+  def virtual_killed(state, guid, %Entity{} = unit, bags) do
+    config = Config.get()
+
+    if can_fetch?(state, guid, unit, resting_place(unit, state, [guid], config), config) do
+      place_virtual(state, guid, unit, bags, :kill)
+    else
+      Enum.reduce(bags, state, fn {id, pieces}, state ->
+        BezgelorWorld.Zone.Instance.virtual_looted(state, guid, id, pieces, :kill)
+      end)
+    end
+  end
+
+  # Can the player get to a bag that lies at `place`? At the corpse: from the group's loot range, on about its level.
+  # At the player's own height above or below the corpse (`resting_place/4`): only from where they stand, since the way
+  # to it may lead to another height.
+  defp can_fetch?(state, guid, %{position: position}, position, config) do
+    eligible?(state, guid, position, config.group_range) and
+      abs(height_from(state, guid, position)) <= config.loot_range
+  end
+
+  defp can_fetch?(state, guid, _unit, place, config), do: eligible?(state, guid, place, config.loot_range)
+
+  defp place_virtual(state, guid, unit, bags, source) do
+    party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
+    drops = for {id, n} <- bags, do: %{kind: :virtual, item_id: id, count: n, quality: 0, source: source}
+    profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
+    place_drops(state, party, drops, unit, Config.get(), profile)
+  end
+
+  defp looter(state, guid), do: Roller.looter(%{class: char_field(state, guid, :class), faction_id: char_field(state, guid, :faction_id)})
+
   defp drop_for_party(state, party, profile, creature, config) do
-    classes = for g <- party.members, c = char_field(state, g, :class), do: c
+    classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
     place_drops(state, party, drops, creature, config, profile)
@@ -507,7 +556,7 @@ defmodule BezgelorWorld.Zone.Loot do
             id: guid,
             owner: creature.guid,
             creature_id: creature.creature_id,
-            position: scatter(creature.position, config.pinata_scatter),
+            position: creature |> resting_place(state, party.members, config) |> scatter(config.pinata_scatter),
             drop: drop,
             members: party.members,
             group_id: party.group_id,
@@ -734,8 +783,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp identity(guid), do: {BezgelorCore.Realm.id(), character_id(guid)}
 
-  # A player's unit id is 0x2000_0000 + its character id (BezgelorCore.EntityId).
-  defp character_id(guid), do: if(EntityId.player?(guid), do: guid - EntityId.player(1) + 1, else: 0)
+  defp character_id(guid), do: EntityId.character_id(guid) || 0
 
   # ---------------------------------------------------------------------------
   # Requests
@@ -860,11 +908,9 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp need_allowed?(state, guid, %{drop: %{kind: :item, item_id: item_id}}) do
-    class = char_field(state, guid, :class)
-
     case BezgelorData.Loot.gear_item(item_id) do
       nil -> true
-      item -> BezgelorData.Loot.usable_by?(item, class)
+      item -> BezgelorData.Loot.usable_by?(item, looter(state, guid))
     end
   end
 
@@ -908,16 +954,8 @@ defmodule BezgelorWorld.Zone.Loot do
           item: %{loot_item(entry, recipient) | can_loot: true}
         })
 
-        # The owner's last drop is gone: tell the client its loot manager has
-        # nothing left for that corpse, or the loot 'v' beacon stays on
-        # (bez-3wt; the client only clears it on ServerLootRemove — see the
-        # ServerLootRemove doc, and despawn/1 for the matching case).
-        if Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)) do
-          state
-        else
-          broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
-          state
-        end
+        clear_owner(state, entry)
+        state
 
       {:error, reason} ->
         refuse(state, recipient, how, reason)
@@ -939,11 +977,11 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
+  # A virtual item (`virtual_dropped/5`, `virtual_killed/4`): nothing for the bags; the quest step that collects it and the
   # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
   defp deliver(
          state,
-         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
          recipient,
          how
        ) do
@@ -954,7 +992,7 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+        state = BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
@@ -1328,12 +1366,23 @@ defmodule BezgelorWorld.Zone.Loot do
     state = remove_drop(state, entry.id)
     broadcast(state, entry.members, %ServerEntityDestroy{guid: entry.id})
 
-    unless Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)),
-      do: broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
+    clear_owner(state, entry)
 
     :telemetry.execute([:bezgelor, :loot, :despawn], %{count: 1}, %{zone_id: state.zone_id})
     Logger.debug("[Loot] Pinata #{entry.id} (#{describe(entry.drop)}) expired")
     state
+  end
+
+  # ServerLootRemove clears the corpse's vacuum prompt. Each player can have a different last
+  # drop from the same corpse: a shared item and one private quest bag apiece.
+  defp clear_owner(state, entry) do
+    finished =
+      Enum.reduce_while(loot(state).drops, entry.members, fn {_, other}, pending ->
+        pending = if other.owner == entry.owner, do: pending -- other.members, else: pending
+        if pending == [], do: {:halt, []}, else: {:cont, pending}
+      end)
+
+    if finished != [], do: broadcast(state, finished, %ServerLootRemove{owner_unit_id: entry.owner})
   end
 
   # A tag lapses when its creature is out of combat (evaded, reset) or gone.
@@ -1454,6 +1503,29 @@ defmodule BezgelorWorld.Zone.Loot do
     case BezgelorData.get_item(item_id) do
       {:ok, item} -> BezgelorData.Loot.pinata_creature(item)
       _ -> BezgelorData.Loot.pinata_creature(%{})
+    end
+  end
+
+  # A unit that dies in the air comes to rest on the terrain (Zone.CorpseFall), which lies under the floors: a probe
+  # killed on an upper floor of a building lands tens of metres below its killer. Loot that would lie further above or
+  # below every member of the party than any of them can reach lies at the height of the nearest one instead. A unit
+  # that cannot fall keeps its loot where it died.
+  defp resting_place(%{position: {x, y, z} = position, creature_id: creature_id}, state, members, config) do
+    offs = for guid <- members, is_map_key(state.entities, guid), do: height_from(state, guid, position)
+    nearest = Enum.min_by(offs, &abs/1, fn -> 0.0 end)
+
+    if abs(nearest) > config.loot_range and BezgelorWorld.Zone.CorpseFall.flyer?(creature_id),
+      do: {x, y + nearest, z},
+      else: position
+  end
+
+  defp resting_place(%{position: position}, _state, _members, _config), do: position
+
+  # How far player `guid` stands above (or, below 0, under) a place.
+  defp height_from(state, guid, {_, y, _}) do
+    case state.entities[guid] do
+      %Entity{position: {_, height, _}} -> height - y
+      _ -> 0.0
     end
   end
 

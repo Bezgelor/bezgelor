@@ -2034,6 +2034,15 @@
      "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :activate, @event, 980}",
+     "ids": [
+      980
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the last step, \"Deactivate the Caretaker using the Eldan Control Panel\" (980, type 3, ActivateTargetGroup) of event 245, is activated by the script once the second Purifier is down; the order of the steps is a phase of the script that no column of the row holds."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
      "match": "@displays 4568",
      "ids": [
@@ -3450,6 +3459,36 @@
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "defp event_start(:mark_2), do: [{:public_event, :activate, @event, 4682}]",
+     "ids": [
+      4682
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the second \"Listen to the Security Avatar\" step (4682, type 5) of event 245 is activated by the script when Mark II walks out; which of the two listen steps runs when is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :activate, @event, 4681}",
+     "ids": [
+      4681
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the first \"Listen to the Security Avatar\" step (4681, type 5) of event 245 is activated by the script when Mark I walks out; which of the two listen steps runs when is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{listen, kill} = if phase == :mark_1, do: {4681, 978}, else: {4682, 979}",
+     "ids": [
+      4681,
+      978,
+      4682,
+      979
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the script pairs each \"Listen to the Security Avatar\" step (4681, 4682, type 5) with the Purifier step that follows it (978, 979, type 8) of event 245; which pair belongs to which Mark is a phase of the script that no column of the row holds."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
      "match": "@plushies 4485",
      "ids": [
@@ -4249,6 +4288,24 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's raiders' leader (4700, type 8, KillEventObjectiveUnit) is the camp's last veteran step: a normal run's retail tracker skips the camp, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :advance, @event, 978, 1}",
+     "ids": [
+      978
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: \"Eliminate the avatar's Purifier\" (978, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :advance, @event, 979, 1}",
+     "ids": [
+      979
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: \"Eliminate the avatar's second Purifier\" (979, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
     }
    ],
    "next_experiment": "",

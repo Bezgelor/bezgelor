@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Progress.Tracker do
   @title_tick_ms 60_000
 
   # `listed_to`: the connection that has had the achievement list (`list_once/1`).
-  defstruct [:engine, :connection, :monitor, :zone, :guid, :timer, :ticked_at, :listed_to]
+  defstruct [:engine, :connection, :monitor, :pending, :zone, :guid, :timer, :ticked_at, :listed_to]
 
   # Client API
 
@@ -139,6 +139,14 @@ defmodule BezgelorWorld.Progress.Tracker do
     {:noreply, schedule(%{state | engine: engine, ticked_at: now, timer: nil})}
   end
 
+  # Keep the reserved successor's monitor even if the incumbent disappears
+  # while the destination is loading. Losing both ends still stops the tracker.
+  def handle_info({:DOWN, ref, :process, _, _}, %{pending: {_, _, ref}} = state),
+    do: release(state)
+
+  def handle_info({:DOWN, ref, :process, _, _}, %{monitor: ref, pending: {_, _, _}} = state),
+    do: {:noreply, %{state | connection: nil, monitor: nil}}
+
   def handle_info({:DOWN, ref, :process, _pid, _reason}, %{monitor: ref} = state) do
     Logger.debug("[Progress] Connection gone; tracker stopping")
     {:stop, :normal, state}
@@ -160,6 +168,35 @@ defmodule BezgelorWorld.Progress.Tracker do
   def handle_cast({:attach_zone, zone, guid}, state), do: {:noreply, %{state | zone: zone, guid: guid}}
   def handle_cast(:detach_zone, state), do: {:noreply, %{state | zone: nil, guid: nil}}
 
+  # A transfer or a direct start already owns its connection.
+  def handle_cast({:connection, connection}, %{connection: connection} = state),
+    do: {:noreply, state}
+
+  def handle_cast({:connection, connection}, state) do
+    if state.monitor, do: Process.demonitor(state.monitor, [:flush])
+    monitor = if is_pid(connection), do: Process.monitor(connection)
+    Logger.info("[Progress] Tracker follows a new connection")
+    {:noreply, %{state | connection: connection, monitor: monitor}}
+  end
+
+  def handle_cast({:admit, connection, gate}, %{pending: {gate, connection, monitor}} = state) do
+    if state.monitor, do: Process.demonitor(state.monitor, [:flush])
+    state = %{state | connection: connection, monitor: monitor, pending: nil}
+    send(connection, {:following, self(), gate})
+    {:noreply, state}
+  end
+
+  # A newly started tracker already monitors the entering connection.
+  def handle_cast({:admit, connection, gate}, %{connection: connection} = state) do
+    send(connection, {:following, self(), gate})
+    {:noreply, state}
+  end
+
+  def handle_cast({:admit, _, _}, state), do: {:noreply, state}
+
+  def handle_cast({:release, gate}, %{pending: {gate, _, _}} = state), do: release(state)
+  def handle_cast({:release, _}, state), do: {:noreply, state}
+
   # Every world entry asks for this; the achievement list goes out on the first one only.
   def handle_cast(:send_initial, state) do
     state = list_once(state)
@@ -179,23 +216,28 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   def handle_call(:state, _from, state), do: {:reply, state.engine, state}
 
-  # The player entered the world on `connection` (BezgelorWorld.Progress.start_tracker/2): a
-  # new client while the old connection is still open follows it from here on.
-  def handle_call({:connection, connection}, _from, %{connection: connection} = state),
-    do: {:reply, :ok, state}
-
-  def handle_call({:connection, connection}, _from, state) do
-    if state.monitor, do: Process.demonitor(state.monitor, [:flush])
-    monitor = if is_pid(connection), do: Process.monitor(connection)
-    Logger.info("[Progress] Tracker follows a new connection")
-    {:reply, :ok, %{state | connection: connection, monitor: monitor}}
+  def handle_call({:reserve, connection, gate}, _from, state) do
+    # A late request can only add a monitor. It never takes over the tracker.
+    clear_pending(state)
+    {:reply, :ok, %{state | pending: {gate, connection, Process.monitor(connection)}}}
   end
+
+  def handle_call(:ready, _from, state), do: {:reply, :ok, state}
 
   # `connection` left the world: stop, unless a newer connection has taken over.
   def handle_call({:stop_for, connection}, _from, %{connection: connection} = state),
     do: {:stop, :normal, :stopping, state}
 
   def handle_call({:stop_for, _connection}, _from, state), do: {:reply, :kept, state}
+
+  defp clear_pending(%{pending: nil}), do: :ok
+  defp clear_pending(%{pending: {_, _, ref}}), do: Process.demonitor(ref, [:flush])
+
+  defp release(state) do
+    clear_pending(state)
+    state = %{state | pending: nil}
+    if state.monitor, do: {:noreply, state}, else: {:stop, :normal, state}
+  end
 
   # The achievement list, once per client connection and ahead of any update. The client adds the
   # points of every completed row it is sent, in the list and in updates alike, to a total it

@@ -59,6 +59,25 @@ defmodule BezgelorWorld.ChallengeUseCreaturesTest do
     assert s.active[@mines].count == 1
   end
 
+  test "standing at the urn does not complete An Urnest Request; the end of the ghost's walk does" do
+    # Its indicator is its own start (WorldLocation2 43265); `Scripts.Escorts` adds 1 at the graveyard.
+    {s, _} = Challenge.unlock(%Challenge{}, 1054, 0)
+    {s, _} = Challenge.activate(s, 1054, 1_000, %{force: true})
+    info = Challenge.info(1054)
+    {:ok, wl} = BezgelorData.get_world_location(info.indicator)
+    at = {wl.position0, wl.position1, wl.position2}
+    {s, _} = Challenge.tick(s, 2_000, %{zones: [info.zone_id, info.restriction_zone], position: at})
+    assert s.active[1054].count == 0
+
+    {s, _} = Challenge.progress(s, 1054, 1, 2_500)
+    refute Challenge.active?(s, 1054)
+    assert s.records[1054].completion_count == 1
+  end
+
+  test "What's that doing here? collects the four objects of Incongruous Implications" do
+    assert Enum.sort(Challenge.collect_creatures(951)) == [53_556, 53_558, 53_568, 53_569]
+  end
+
   test "a time-tiered challenge and one whose tier is 0 keep their indicator" do
     # Pulp-Gulp Guzzler (666) is time-tiered; Top of the World (753) climbs to its indicator.
     for id <- [666, 753] do

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Loot.Inspect do
   @doc """
   A creature's loot table at `level`: its profile, the tier's rates (with the
   realm multipliers), the credits range, the junk pool, the materials and the
-  gear candidates per quality. `{:error, :unknown_creature}` when unknown.
+  gear candidates per quality, with the boss's own list (`boss`). `{:error, :unknown_creature}` when unknown.
   """
   @spec creature_table(non_neg_integer(), pos_integer(), non_neg_integer() | nil) :: {:ok, map()} | {:error, atom()}
   def creature_table(creature_id, level, class_id \\ nil) do
@@ -35,6 +35,9 @@ defmodule BezgelorWorld.Loot.Inspect do
             {q, %{count: length(items), sample: Enum.take(items, 8)}}
           end
 
+        # A boss's own list, which a kill gives instead of the candidates; empty when the class can use none of it.
+        boss = Enum.filter(Loot.boss_items(creature_id), &(class_id == nil or Loot.usable_by?(&1, class_id)))
+
         {:ok,
          %{
            profile: Map.from_struct(profile),
@@ -45,7 +48,9 @@ defmodule BezgelorWorld.Loot.Inspect do
            junk: if(Profile.lootable?(profile), do: Roller.junk_pool(profile, config), else: []),
            materials: materials(profile),
            signs: Loot.signs() |> Enum.filter(&(&1.pl <= max(level, 1))) |> Enum.take(-7),
-           gear: gear
+           gear: gear,
+           boss: boss,
+           boss_list?: Loot.boss_items(creature_id) != []
          }}
     end
   end
@@ -62,7 +67,8 @@ defmodule BezgelorWorld.Loot.Inspect do
 
   @doc """
   Where an item drops from: the families whose junk it is, the material kind
-  it is a tier of, world-drop gear (its quality and required level), signs.
+  it is a tier of, world-drop gear (its quality and required level), the bosses
+  whose own list has it, signs.
   """
   @spec item_sources(non_neg_integer()) :: map()
   def item_sources(item_id) do
@@ -80,6 +86,8 @@ defmodule BezgelorWorld.Loot.Inspect do
           item.id == item_id,
           do: %{kind: kind, power_level: item.pl}
 
+    bosses = Loot.bosses_with(item_id)
+
     meats = for {key, f} <- Loot.families(), Enum.any?(Loot.family_meat(key), &(&1.id == item_id)), do: %{family: key, body: f.body}
 
     %{
@@ -90,7 +98,8 @@ defmodule BezgelorWorld.Loot.Inspect do
       materials: materials,
       family_meat: meats,
       sign: Enum.any?(Loot.signs(), &(&1.id == item_id)),
-      gear: Loot.gear_item(item_id)
+      gear: if(bosses == [], do: Loot.gear_item(item_id)),
+      bosses: for(id <- bosses, do: %{creature_id: id, name: BezgelorData.Names.name(:creature, id)})
     }
   end
 

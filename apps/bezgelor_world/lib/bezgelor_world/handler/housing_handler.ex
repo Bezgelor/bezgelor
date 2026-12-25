@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Handler.HousingHandler do
     residence the player is in: decor, crate all, remodel, interior wallpaper,
     flags, plugs, edit mode, rename;
   - `BezgelorWorld.Housing` for what happens in the player's connection:
-    privacy, visits, take me home, the random list, the plug vendor list, an
-    item put in the crate;
+    privacy, visits, take me home, the random residence and community
+    lists, the plug vendor list, an item put in the crate;
   - `BezgelorWorld.Housing.Neighbours` for neighbours and roommates.
   """
 
@@ -55,6 +55,7 @@ defmodule BezgelorWorld.Handler.HousingHandler do
   message(VendorList, :client_housing_vendor_list)
   message(Rename, :client_housing_rename_property)
   message(RandomList, :client_housing_request_random_residence_list)
+  message(RandomCommunityList, :client_housing_request_random_community_list)
   message(TakeMeHome, :client_housing_take_me_home)
   message(Visit, :client_housing_visit)
   message(EditMode, :client_housing_edit_mode)
@@ -123,6 +124,11 @@ defmodule BezgelorWorld.Handler.HousingHandler do
         refused(guid, reason, state)
         reply(packets, state)
 
+      # No residence yet (below the housing level): the item stays in the bags and the player is told.
+      {:error, :no_residence} ->
+        refused(guid, :no_residence, state)
+        reply([Housing.not_a_homeowner()], state)
+
       {:error, reason} ->
         refused(guid, reason, state)
         {:ok, state}
@@ -166,6 +172,9 @@ defmodule BezgelorWorld.Handler.HousingHandler do
 
   defp run(:client_housing_request_random_residence_list, _request, state),
     do: reply(Housing.random_list(state.session_data), state)
+
+  defp run(:client_housing_request_random_community_list, _request, state),
+    do: reply(Housing.random_community_list(), state)
 
   defp run(:client_housing_take_me_home, _request, state) do
     {packets, state} = Housing.take_me_home(state)

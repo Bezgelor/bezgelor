@@ -262,13 +262,14 @@ defmodule BezgelorWorld.Housing.HousePlugFlowTest do
 
     # Placed: the house is Starting (3) in the plots and the build message.
     assert %{plug_item_id: @house_plug, build_state: 3} = plot0(rid)
-    placed = drain(:visitor)
+    placed = drain_through(:visitor, :server_housing_build_state)
     assert {@house_plug, 3} in plot0_in(placed)
     assert {:build, %{plot_index: 0, stage: 0, state: 3}} in housing_states(placed)
 
     # The build finishes: 4 in the plots and the build message, stored as 4.
     wait_until(fn -> match?(%{build_state: 4}, plot0(rid)) end, 3_000)
-    done = drain(:visitor)
+    # The zone stores the finished house first and sends it after that.
+    done = drain_through(:visitor, :server_housing_build_state)
     assert {@house_plug, 4} in plot0_in(done)
     assert {:build, %{plot_index: 0, stage: 0, state: 4}} in housing_states(done)
 
@@ -302,7 +303,8 @@ defmodule BezgelorWorld.Housing.HousePlugFlowTest do
 
     # ... and the finish still reaches them.
     wait_until(fn -> match?(%{build_state: 4}, plot0(rid)) end, 4_000)
-    assert {:build, %{plot_index: 0, stage: 0, state: 4}} in housing_states(drain(:visitor))
+    finish = drain_through(:visitor, :server_housing_build_state)
+    assert {:build, %{plot_index: 0, stage: 0, state: 4}} in housing_states(finish)
   end
 
   test "a house stored as NexusForever's Complete (1) loads at rest: 4 in the database and in the visitor's plots",

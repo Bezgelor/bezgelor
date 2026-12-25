@@ -399,7 +399,7 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
 
     {:ok, _} = BezgelorDb.Inventory.modify_currency(owner.id, :gold, 200_000)
     before = money.()
-    paper = fn id -> {:interior_wallpaper, %{decor: [%{hook_index: 1, decor_info_id: id}]}} end
+    paper = fn id -> {:interior_wallpaper, %{decor: [%{flags: 412, hook_index: 1, decor_info_id: id}]}} end
 
     flush_packets()
 

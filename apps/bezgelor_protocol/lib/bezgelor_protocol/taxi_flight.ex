@@ -40,7 +40,8 @@ defmodule BezgelorProtocol.TaxiFlight do
   onto Tempest Refuge's platform) the blended SetRotation goes out
   `vehicle_route_turn_ms` before the last hop ends, on its own (the client keeps
   a unit's rotation apart from its position: the spline goes on). Designed:
-  docs/design/designed-values.md ("Quest vehicles fly a route").
+  docs/design/designed-values.md ("Quest vehicles fly a route"). With a `let_off` the
+  flight ends on the spline: the vehicle neither turns nor settles.
 
   A quest vehicle with a guide (the tours of Thayd and Illium) explains its stops: each of the
   flight's `lines` (`{ms, LocalizedText id}`, from the start of its spline) goes to its rider as a
@@ -55,8 +56,8 @@ defmodule BezgelorProtocol.TaxiFlight do
   While flying, the server's idea of the player's position (and the taxi's)
   follows the legs (`BezgelorCore.Spline` for a hop, the client's own timing;
   linear for a path) once a second, so the zone, creature views and saves stay
-  in step. After the last leg the player is at the destination node's
-  WorldLocation2.
+  in step. After the last leg the player is at the flight's `destination`, or at
+  its `let_off` point in the air.
 
   Without a taxi vehicle (none in `priv/data/taxi_vehicles.json`, or
   `config :bezgelor_world, taxi_flight: :spline`) the player's own unit flies
@@ -71,7 +72,7 @@ defmodule BezgelorProtocol.TaxiFlight do
   @compile {:no_warn_undefined, [BezgelorWorld.Zone.Instance]}
 
   alias BezgelorCore.Spline
-  alias BezgelorProtocol.{CreatureMovement, CreatureView, PacketWriter}
+  alias BezgelorProtocol.{CreatureMovement, CreatureView, PacketWriter, PositionSave}
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
@@ -131,11 +132,18 @@ defmodule BezgelorProtocol.TaxiFlight do
   @typedoc "A designed hop: a straight path through `points` at `speed` (no client spline)."
   @type path_hop :: %{points: [position()], speed: float()}
 
+  @typedoc """
+  A quest vehicle's rider let off in the air: ms from the start of its one spline, and the point. The vehicle gets
+  no command then, so it flies on along the spline.
+  """
+  @type let_off :: %{ms: non_neg_integer(), position: position()}
+
   @type flight :: %{
           required(:splines) => [Spline.t() | path_hop()],
           required(:destination) => map(),
           optional(:origin) => map() | nil,
           optional(:lines) => [line()],
+          optional(:let_off) => let_off() | nil,
           optional(:vehicle) => map() | nil
         }
   @type packets :: [{atom(), binary()}]
@@ -176,6 +184,7 @@ defmodule BezgelorProtocol.TaxiFlight do
       ref: make_ref(),
       splines: splines,
       destination: destination,
+      let_off: flight[:let_off],
       world_id: session[:world_id],
       instance_id: session[:instance_id] || 1,
       guid: session[:entity_guid]
@@ -222,9 +231,17 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   A quest vehicle (`flight.vehicle.kind == :quest_vehicle`) with a destination
   rotation faces it on the descent; with no descent, its last leg turns to it
-  (`turn`).
+  (`turn`). With a `let_off` the flight ends on the spline, at that moment: no
+  descent and no turn.
   """
   @spec legs(map(), non_neg_integer()) :: [leg()]
+  def legs(%{splines: [spline], let_off: %{ms: ms}, pad: pad}, hold_ms) do
+    climb = vertical_path(pad, hd(spline.points), :up, heading(spline.points))
+
+    [%{kind: :hold, ms: hold_ms, position: pad}, climb, %{hop_leg(spline) | ms: ms}]
+    |> Enum.reject(&is_nil/1)
+  end
+
   def legs(
         %{splines: [first | _] = splines, destination: %{position: dest}, pad: pad} = flight,
         hold_ms
@@ -455,9 +472,13 @@ defmodule BezgelorProtocol.TaxiFlight do
     end
   end
 
-  # The last leg has ended: the player is at the destination.
+  # The last leg has ended: the player is at the destination, or at the let-off point in the air.
   defp finish(%{legs: [last]} = taxi, state) do
-    %{position: position} = destination = taxi.destination
+    destination = taxi.destination
+
+    # (With no seat in the vehicle the player's own unit flew the whole spline: it ends as any flight.)
+    let_off = taxi.vehicle && taxi.let_off
+    %{position: position} = let_off || destination
 
     # Landed as the descent leg began, else (no descent: the spline ends on
     # the pad, or the player's own unit flew) now.
@@ -473,10 +494,17 @@ defmodule BezgelorProtocol.TaxiFlight do
       |> move_to(taxi, position, destination[:rotation])
       |> grounded(taxi)
       |> drop_flight()
+      |> stored_below(let_off, destination.position)
       |> CreatureView.maybe_sync()
 
     {packets, state}
   end
+
+  # Let off in the air: until the rider is down, their stored place is the ground below.
+  defp stored_below(state, %{position: from}, to),
+    do: update_in(state.session_data, &PositionSave.let_off(&1, from, to, now()))
+
+  defp stored_below(state, _let_off, _to), do: state
 
   # In the taxi: the zone lands the taxi, then the player, and removes the
   # taxi, in order with the taxi's other packets (Zone.TaxiVehicle).

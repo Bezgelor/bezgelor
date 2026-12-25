@@ -150,7 +150,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_character_delete: Handler.CharacterDeleteHandler,
       client_realm_list: Handler.RealmListHandler,
       client_realm_select: Handler.RealmSelectHandler,
-      client_entered_world: Handler.WorldEntryHandler,
+      client_entered_world: Handler.EnteredWorldHandler,
       client_played_request: Handler.PlayedHandler,
       client_logout_request: Handler.LogoutHandler,
       client_logout_confirm: Handler.LogoutConfirmHandler,

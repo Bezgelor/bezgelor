@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Progress.Feed do
 
   | Stream event | Tracker event | To |
   |---|---|---|
-  | `combat.kill` | `{:kill, creature_id, faction}` | the actor and every participant (the credited characters) |
+  | `combat.kill` | `{:kill, creature_id, faction, {world_id, world_zone_id}}` | the actor and every participant (the credited characters) |
   | `quest.completed` | `{:quest_complete, quest_id}` | actor |
   | `character.level_up` | `{:level, level}` | actor |
   | `zone.entered` | `{:zone_entered, [world_zone_id \\| parents], world_id}` | actor |
@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Progress.Feed do
   @spec translate(atom(), map()) :: [{integer(), tuple()}]
   def translate(:combat_kill, %{creature_id: creature_id} = m) do
     for cid <- Enum.uniq([m[:character_id] | List.wrap(m[:participant_character_ids])]), is_integer(cid),
-        do: {cid, {:kill, creature_id, m[:faction]}}
+        do: {cid, {:kill, creature_id, m[:faction], {m[:world_id], m[:world_zone_id]}}}
   end
 
   def translate(:quest_completed, %{character_id: cid, quest_id: q}), do: [{cid, {:quest_complete, q}}]

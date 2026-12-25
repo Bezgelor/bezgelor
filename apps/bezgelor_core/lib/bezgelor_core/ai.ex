@@ -295,14 +295,15 @@ defmodule BezgelorCore.AI do
   end
 
   @doc """
-  Get the highest threat target.
+  Get the highest threat target. Of several with the same threat, the one it is fighting (a tank whose
+  Intimidate matched the top keeps it), else the lowest guid.
   """
   @spec highest_threat_target(t()) :: non_neg_integer() | nil
   def highest_threat_target(%__MODULE__{threat_table: table}) when map_size(table) == 0, do: nil
 
-  def highest_threat_target(%__MODULE__{threat_table: table}) do
+  def highest_threat_target(%__MODULE__{threat_table: table, target_guid: current}) do
     table
-    |> Enum.max_by(fn {_, threat} -> threat end)
+    |> Enum.max_by(fn {guid, threat} -> {threat, guid == current, -guid} end)
     |> elem(0)
   end
 
@@ -492,11 +493,18 @@ defmodule BezgelorCore.AI do
           ai,
         _context
       ) do
-    if ai.patrol_spline_done do
+    now = clock()
+
+    if ai.patrol_spline_done or (ai.patrol_pause_until != nil and now < ai.patrol_pause_until) do
       :none
     else
-      now = clock()
-      new_ai = %{ai | state: :patrol, movement_start_time: now - trunc(ai.patrol_spline_elapsed)}
+      new_ai = %{
+        ai
+        | state: :patrol,
+          patrol_pause_until: nil,
+          movement_start_time: now - trunc(ai.patrol_spline_elapsed)
+      }
+
       {:start_spline_patrol, new_ai, spline_position(new_ai, now)}
     end
   end
@@ -623,6 +631,22 @@ defmodule BezgelorCore.AI do
   defp should_wander?(_ai, _now) do
     :rand.uniform() < 0.50
   end
+
+  @doc """
+  Stand still for `ms` from `now` where the patrol has got to, then go on from there: along the spline, or to the
+  waypoint it was walking to. A longer pause under way is not cut short. A creature that is not on its patrol (in a fight, without one) is left as it is.
+  """
+  @spec pause_patrol(t(), integer(), non_neg_integer()) :: t()
+  def pause_patrol(%__MODULE__{patrol_enabled: true, state: state} = ai, now, ms)
+      when state in [:idle, :patrol] do
+    until = max(ai.patrol_pause_until || now + ms, now + ms)
+
+    if ai.patrol_spline,
+      do: %{pause_spline_patrol(ai, now) | state: :idle, patrol_pause_until: until},
+      else: %{stop_patrol_leg(ai, now) | state: :patrol, patrol_pause_until: until}
+  end
+
+  def pause_patrol(%__MODULE__{} = ai, _now, _ms), do: ai
 
   @doc """
   End the patrol leg under way where the creature has got to at `now` (crowd control). A leg runs through every

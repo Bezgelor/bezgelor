@@ -273,6 +273,14 @@ defmodule BezgelorWorld.Instances.Manager do
     {:noreply, player_left(demonitor(state, character_id), key, character_id, reason)}
   end
 
+  def handle_cast({:replaced, key, character_id, connection}, state) do
+    if get_in(state.dir.instances, [key, :occupants, character_id]) == connection do
+      {:noreply, player_left(demonitor(state, character_id, key), key, character_id, :replaced)}
+    else
+      {:noreply, state}
+    end
+  end
+
   # A zone reports a defeated encounter: saved progress, and lockouts for the
   # players inside when the world has a lockout.
   def handle_cast({:encounter_defeated, key, encounter}, state) do
@@ -414,8 +422,12 @@ defmodule BezgelorWorld.Instances.Manager do
     %{state | dir: Directory.left(state.dir, key, character_id, now())}
   end
 
-  defp demonitor(state, character_id) do
-    {drop, keep} = Enum.split_with(state.monitors, fn {_ref, {_key, cid}} -> cid == character_id end)
+  defp demonitor(state, character_id, zone_key \\ nil) do
+    {drop, keep} =
+      Enum.split_with(state.monitors, fn {_ref, {key, cid}} ->
+        cid == character_id and (is_nil(zone_key) or key == zone_key)
+      end)
+
     Enum.each(drop, fn {ref, _} -> Process.demonitor(ref, [:flush]) end)
     %{state | monitors: Map.new(keep)}
   end

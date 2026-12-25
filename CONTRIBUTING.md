@@ -61,8 +61,8 @@ export WILDSTAR_CLIENT_INDEX="${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/clie
 python3 -I tools/placement_check/placement_check.py --changed-since origin/main --out .tmp/placement
 ```
 
-It needs NumPy, so run it from an environment that has it (`tools/traversal/requirements.txt`). It cannot run on
-CircleCI, which has no client files.
+It needs NumPy, so run it from an environment that has it (`tools/traversal/requirements.txt`). It cannot run in
+the checks on GitHub, which have no client files.
 
 ## Pull requests
 

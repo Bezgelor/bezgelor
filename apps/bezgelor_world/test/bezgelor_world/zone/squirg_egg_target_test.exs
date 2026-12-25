@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.SquirgEggTargetTest do
 
     <<guid::little-32, flags::little-32, ui_flags::little-32>> = bin
     assert guid == egg.entity.guid
-    # Flag bit 0 makes the client's cast check refuse the unit as an "Invalid Target" (see the snow mound).
+    # Flag bit 0 makes the client's cast check refuse the unit as an "Invalid Target".
     assert (flags &&& 1) == 0
     assert flags == (row.flags &&& bnot(1))
     assert (ui_flags &&& 0x80) == 0

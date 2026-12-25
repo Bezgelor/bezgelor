@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
     aura
   end
 
-  test "the data: each of the 18 listed creatures' tethers names an anchor unit the server places" do
+  test "the data: each of the 19 listed creatures' tethers names an anchor unit the server places" do
     # The shipped lists, not this module's.
     CreatureAbilities.reload()
 
@@ -124,7 +124,7 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
           Tether.anchor_creature(spell) > 0,
           do: {id, spell}
 
-    assert length(Enum.uniq_by(pairs, &elem(&1, 0))) == 18
+    assert length(Enum.uniq_by(pairs, &elem(&1, 0))) == 19
 
     for {id, spell} <- pairs do
       anchor = Tether.anchor_creature(spell)

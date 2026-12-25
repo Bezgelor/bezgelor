@@ -38,6 +38,28 @@ defmodule BezgelorWorld.Tradeskills.ReagentVendorsTest do
     end
   end
 
+  # The Ultimate Vendbot of the housing Crafting Kiosk has an archived page of its own ("u-craft-ultimate-vendbot-60",
+  # Housing Skymap): 116 items, all but one of them on the open world one's page too.
+  test "the Crafting Kiosk's vendbot sells its own archived list" do
+    [housing, world] =
+      for creature <- [67_549, 36_133] do
+        record =
+          Enum.find(BezgelorData.Store.list(:vendor_inventories), &(&1.creature_id == creature))
+
+        assert record.provenance == "reference", "vendbot #{creature}: #{record.provenance}"
+
+        # What the server adds of its own (`designed_vendor_stock.json`): the reagents and the five Weak cores.
+        for %{item_id: item} <- record.items,
+            not Map.has_key?(@reagents, item),
+            item not in 84_106..84_110,
+            do: item
+      end
+
+    assert length(housing) == 116
+    assert List.first(housing) == 14_247
+    assert housing -- world == [42_478]
+  end
+
   test "each costs the client's vendor price in credits" do
     for {item, copper} <- @reagents do
       assert Enum.filter(Vendor.buy_price(item), fn {currency, _} -> currency != 0 end) == [

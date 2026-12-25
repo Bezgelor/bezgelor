@@ -406,7 +406,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   # leave (`Instance.transfer_out/3`, the same instance) and come in again.
   test "a shopper alone in the mall who wakes at the Holo-Crypt still has the run" do
     zone = zone()
-    player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    id = 910_000 + System.unique_integer([:positive])
+    player = enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
 
     move(zone, player, wl(@greeter_marker))
@@ -420,11 +421,44 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     Process.sleep(1_000)
     assert running(zone), "the run ended while its only shopper was loading"
 
-    assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    woken = change_unit_id(id)
+
+    assert ^woken =
+             enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+
     _ = Instance.info(zone)
     # (the zone takes a player into the event on its next tick)
     assert eventually(fn -> running(zone).members == 1 end, 5_000)
     assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+    assert script_errors(zone) == []
+  end
+
+  # The wake gives the shopper their other unit id (`BezgelorCore.EntityId.next_player/1`): the zone knows
+  # them again, and once they leave for good the run ends as for anybody.
+  test "a shopper who woke at the Holo-Crypt and then leaves ends the run" do
+    id = 910_000 + System.unique_integer([:positive])
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
+    woken = change_unit_id(id)
+
+    assert ^woken =
+             enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, woken)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000),
+           "the run waits for a shopper who has left"
+
     assert script_errors(zone) == []
   end
 
@@ -469,7 +503,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     _ = Instance.info(zone)
     assert running(zone), "the leaver took the run of the shopper who was loading"
 
-    assert ^a = enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+    woken = change_unit_id(7_101)
+
+    assert ^woken =
+             enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+
     _ = Instance.info(zone)
     # (the zone takes a player into the event on its next tick)
     assert eventually(fn -> running(zone).members == 1 end, 5_000)

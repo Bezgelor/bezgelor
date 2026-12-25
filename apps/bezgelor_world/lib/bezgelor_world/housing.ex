@@ -6,7 +6,9 @@ defmodule BezgelorWorld.Housing do
   Every character of level `min_level/0` (14) or more owns a residence: the
   private sky plot (HousingPropertyInfo 35, world 1229 HousingAlgorocSky),
   created the first time it is needed (NexusForever creates it on the first
-  teleport there). A residence is an instanced map (`BezgelorWorld.Instances`,
+  teleport there). Owning one is the unlock: the ways home ask for the residence,
+  not for the level, so what a player does makes one only from that level on
+  (`own_residence/2`). A residence is an instanced map (`BezgelorWorld.Instances`,
   owner `{:residence, id}`): one zone instance per residence, which its owner
   and visitors join, created on demand and unloaded 600 s after it empties.
   While it runs the zone instance owns the residence's state
@@ -50,7 +52,9 @@ defmodule BezgelorWorld.Housing do
   @doc """
   A character's residence, created if it has none (NexusForever
   `GlobalResidenceManager.CreateResidence`): `{:ok, residence}` or
-  `{:error, reason}`. `character` needs `id` and `name`.
+  `{:error, reason}`. `character` needs `id` and `name`. At any level: for a GM,
+  an admin and a teleport to the residence world; what a player asks for goes
+  through `own_residence/2`.
   """
   @spec ensure_residence(map()) :: {:ok, struct()} | {:error, term()}
   def ensure_residence(%{id: cid, name: name}, reason \\ :command) do
@@ -92,22 +96,31 @@ defmodule BezgelorWorld.Housing do
   end
 
   @doc """
+  The residence a character owns, created from `min_level/0` on: `{:ok, residence}`, or
+  `{:error, :no_residence}` below that level without one (a residence made before it, by a
+  GM, is the character's all the same). `character` needs `id`, `name` and `level`.
+  """
+  @spec own_residence(map(), atom()) :: {:ok, struct()} | {:error, term()}
+  def own_residence(character, reason \\ :command) do
+    if (Map.get(character, :level) || 1) >= min_level() do
+      ensure_residence(character, reason)
+    else
+      case residence_of(character.id) do
+        nil -> {:error, :no_residence}
+        residence -> {:ok, residence}
+      end
+    end
+  end
+
+  @doc """
   The residence a character logs in with (for ServerHousingBasics): its own,
   created when it reaches `min_level/0`; nil below.
   """
   @spec login_residence(map()) :: struct() | nil
   def login_residence(character) do
-    case residence_of(character.id) do
-      nil ->
-        if (Map.get(character, :level) || 1) >= min_level() do
-          case ensure_residence(character, :level) do
-            {:ok, r} -> r
-            _ -> nil
-          end
-        end
-
-      residence ->
-        residence
+    case own_residence(character, :level) do
+      {:ok, residence} -> residence
+      _ -> nil
     end
   end
 
@@ -218,7 +231,8 @@ defmodule BezgelorWorld.Housing do
   still may visit it (that residence's instance, started again if it had
   unloaded), else its own residence (NexusForever
   `ResidenceMapInstance.GetPlayerReturnLocation`), at its saved position
-  (every residence has the same layout). `{spawn, session_changes}`.
+  (every residence has the same layout), else, owning none, where it came from.
+  `{spawn, session_changes}`.
   """
   @spec login_spawn(map(), map()) :: {map(), map()}
   def login_spawn(character, spawn) do
@@ -235,7 +249,7 @@ defmodule BezgelorWorld.Housing do
         _ -> nil
       end
 
-    residence = visited || elem(ensure_residence(character), 1)
+    residence = visited || elem(own_residence(character), 1)
 
     case residence do
       %{id: rid} ->
@@ -399,9 +413,26 @@ defmodule BezgelorWorld.Housing do
 
   defp find_visit_target(_), do: nil
 
-  @doc "ClientHousingTakeMeHome: from another residence back to the player's own."
+  @doc """
+  ClientHousingTakeMeHome: from another residence back to the player's own. A player who
+  owns none stays and is told (`not_a_homeowner/0`).
+  """
   @spec take_me_home(map()) :: {list(), map()}
-  def take_me_home(state), do: enter(state, :own, :take_me_home)
+  def take_me_home(state) do
+    character = state.session_data[:character]
+
+    case own_residence(character) do
+      {:ok, residence} ->
+        enter(state, residence, :take_me_home)
+
+      {:error, reason} ->
+        Logger.warning(
+          "[Housing] #{character.name} has no home to be taken to: #{inspect(reason)}"
+        )
+
+        {[not_a_homeowner()], state}
+    end
+  end
 
   @doc "ClientHousingRequestRandomResidenceList: up to 50 public residences (NexusForever)."
   @spec random_list(map()) :: list()
@@ -410,6 +441,14 @@ defmodule BezgelorWorld.Housing do
     # The owner's identity: RequestRandomVisit sends it back (see find_visit_target/1).
     [%P.ServerHousingRandomResidenceList{residences: Enum.map(rows, &%{&1 | id: &1.owner_id})}]
   end
+
+  @doc """
+  ClientHousingRequestRandomCommunityList: the communities to visit, always none.
+  No public community listing is kept (community housing is not built beyond
+  entering one), so the visit window gets an empty list rather than no answer.
+  """
+  @spec random_community_list() :: list()
+  def random_community_list, do: [%P.ServerHousingRandomCommunityList{communities: []}]
 
   @doc """
   ClientHousingVendorList: the plugs (FABkits and houses) the plug vendor
@@ -507,7 +546,8 @@ defmodule BezgelorWorld.Housing do
   @doc """
   ClientHousingAddItemToCrate: a decor item from the bags goes into the
   residence's crate (NexusForever: `ItemUse` then `DecorCreate`). The item is
-  consumed only when the decor was added. Returns `{:ok, packets}`.
+  consumed only when the decor was added. A player who owns no residence yet keeps
+  the item (`{:error, :no_residence}`). Returns `{:ok, packets}`.
   """
   @spec add_item_to_crate(map(), non_neg_integer()) :: {:ok, list()} | {:error, term()}
   def add_item_to_crate(session, item_guid) do
@@ -532,7 +572,7 @@ defmodule BezgelorWorld.Housing do
            BezgelorWorld.Inventory.get_item_by_guid(model, item_guid) || {:error, :no_item},
          decor_info_id when is_integer(decor_info_id) <-
            Data.item_decor(item.item_id) || {:error, :not_decor},
-         {:ok, residence} <- ensure_residence(character),
+         {:ok, residence} <- own_residence(character),
          {:ok, model} <- consume_one(model, item),
          {:ok, packets} <- BezgelorWorld.Inventory.commit(model) do
       case add_decor(residence.id, decor_info_id, 1, :item, character.id) do
@@ -676,6 +716,12 @@ defmodule BezgelorWorld.Housing do
       player_name: name || "",
       result: code
     }
+
+  @doc """
+  The refusal of what takes a residence of one's own: Neighbour_PlayerNotAHomeowner (5) without
+  a name, which the client's housing alerts show as "You are not a homeowner."
+  """
+  def not_a_homeowner, do: result_packet(0, "", 5)
 
   @doc false
   def encode(%module{} = packet) do

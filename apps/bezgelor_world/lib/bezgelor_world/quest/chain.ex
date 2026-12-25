@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Quest.Chain do
   import Bitwise
 
   alias BezgelorData.{Paths, Store}
-  alias BezgelorWorld.Quest.{Communicator, Info, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Communicator, Info, KillClusters, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Zone.VisibilityGates
 
@@ -415,6 +415,9 @@ defmodule BezgelorWorld.Quest.Chain do
     Communicator.delivered?(info.id) or
       (Info.field(info, :type) == @task and Info.starter_items(info) == [])
   end
+
+  # (the units of a kill cluster: its `data` is no creature)
+  defp objective_creatures(%{type: 15} = objective), do: KillClusters.units(objective)
 
   # The creatures an objective of a unit type names: `data` (a creature, or a TargetGroup when it is
   # not one) and its TargetGroup's members.

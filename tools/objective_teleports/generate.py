@@ -86,8 +86,8 @@ COMMENT = ("Quest steps that move the player where nothing in the client data do
            "'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or "
            "by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in "
            "the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; "
-           "`used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
-           "(degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
+           "`used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
+           "(degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
            "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
            "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
            "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")

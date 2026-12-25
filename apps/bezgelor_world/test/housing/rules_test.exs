@@ -438,22 +438,42 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert [%{id: 1, decor_type: 0}] = crated
       assert Residence.placed(r3) == []
 
-      wall = %{crated(9) | decor_type: 3, hook_index: 2}
+      wall = %{crated(9) | decor_type: 3, hook_index: 2, zone_id: 412}
       r = residence(decor: %{9 => wall})
+      assert {^r, []} = Residence.crate_all(r)
 
       assert {:ok, r2, [9], %{decor_type: 3, hook_index: 2, decor_info_id: 4}, _} =
-               Residence.set_wallpaper(r, 2, 4)
+               Residence.set_wallpaper(r, 412, 2, 4)
 
       refute Map.has_key?(r2.decor, 9)
-      assert {:ok, _, [9], nil, nil} = Residence.set_wallpaper(r, 2, 5)
-      assert {:error, 24} = Residence.set_wallpaper(r, 7, 4)
+      assert {:ok, _, [9], nil, nil} = Residence.set_wallpaper(r, 412, 2, 5)
+      assert {:error, 24} = Residence.set_wallpaper(r, 412, 7, 4)
       # The id is a HousingWallpaperInfo row with an interior flag, priced by its cost
       # (4 "Chua Gears": 1250 renown), not the HousingDecorInfo row of the same id (a roof).
-      assert {:ok, _, _, _, {2, 1250}} = Residence.set_wallpaper(r, 2, 4)
-      assert {:error, 31} = Residence.set_wallpaper(r, 2, 93), "a sky is not interior wallpaper"
+      assert {:ok, _, _, _, {2, 1250}} = Residence.set_wallpaper(r, 412, 2, 4)
+      assert {:error, 31} = Residence.set_wallpaper(r, 412, 2, 93), "a sky is not interior wallpaper"
 
-      assert {:error, 31} = Residence.set_wallpaper(r, 2, 30),
+      assert {:error, 31} = Residence.set_wallpaper(r, 412, 2, 30),
              "exterior walls are not interior wallpaper"
+    end
+
+    test "an interior option is one room's: the same slot of another room keeps its own" do
+      option = fn id, zone -> %{crated(id) | decor_type: 3, hook_index: 2, zone_id: zone} end
+      r = residence(decor: %{1 => option.(1, 412), 2 => option.(2, 434)})
+
+      assert {:ok, r2, [1], %{zone_id: 412, hook_index: 2, decor_info_id: 4}, _} =
+               Residence.set_wallpaper(r, 412, 2, 4)
+
+      assert Map.keys(r2.decor) == [2]
+      assert {:ok, _, [2], nil, nil} = Residence.set_wallpaper(r, 434, 2, 5)
+      assert {:ok, _, [], %{zone_id: 1136}, _} = Residence.set_wallpaper(r, 1136, 2, 4)
+      assert {:error, 24} = Residence.set_wallpaper(r, 999_999, 2, 4), "no such zone"
+
+      # One kept without its room, which the client shows in none, goes with the slot's next change.
+      old = residence(decor: %{1 => option.(1, 0), 2 => option.(2, 434)})
+      assert {:ok, _, [1], %{zone_id: 412}, _} = Residence.set_wallpaper(old, 412, 2, 4)
+      assert {:error, 24} = Residence.set_wallpaper(old, 0, 2, 4)
+      assert {:ok, _, [1], nil, nil} = Residence.set_wallpaper(old, 0, 2, 5)
     end
   end
 end

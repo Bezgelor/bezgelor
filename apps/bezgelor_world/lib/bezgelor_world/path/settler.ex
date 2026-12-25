@@ -20,16 +20,17 @@ defmodule BezgelorWorld.Path.Settler do
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
       resource map places, or #{6} in a ring of #{35} units around each depot
-      when it has none; activating one gives one resource item (any path, as
-      the items are ordinary items; only Settlers see the missions); it comes
-      back after #{60} s;
+      when it has none; activating one gives one resource item, with a
+      #{20}% chance of a second (any path, as the items are ordinary items;
+      only Settlers see the missions); it comes back after #{60} s;
     * building a tier costs what the depot window shows (`price/5`): the tier
       and the lower ones not standing yet, from the supply satchel and the
       bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
-      (up to maxBundleCount); its spell4IdDisplay is cast on players near the
-      depot (within #{30} units) when built and every #{30} s while it stands
-      (buff stations), as live improvements buffed passers-by; an effect whose
+      (up to maxBundleCount); its spell4IdDisplay is the station's to give, to
+      who uses it, or, where no station has it as its activation spell, is cast
+      on players near the depot (within #{30} units) when built and every #{30} s
+      while it stands (`SettlerStructures.cast_by_use?/2`); an effect whose
       row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
       contribution (contributionValue + perTierBonusContributionValue x tier),
@@ -53,6 +54,7 @@ defmodule BezgelorWorld.Path.Settler do
   @ring_count 6
   @ring_radius 35.0
   @node_respawn_ms 60_000
+  @node_bonus_chance 0.20
   @buff_range 30.0
   @buff_pulse_ms 30_000
   # A pulse and a margin for a late one: whoever stays near keeps the effect, and it ends after they leave.
@@ -85,6 +87,16 @@ defmodule BezgelorWorld.Path.Settler do
 
   def result_ok, do: @ok
   def result_refused, do: @refused
+
+  @doc """
+  How many of a resource node's item one activation gives: 1, or 2 with a
+  #{round(@node_bonus_chance * 100)}% chance (a community tester's retail
+  recording shows a Settler collecting two Salvaged Machine Parts from one
+  node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate;
+  designed. `rand` returns a float in [0, 1).
+  """
+  @spec resource_count((-> float())) :: pos_integer()
+  def resource_count(rand \\ &:rand.uniform/0), do: if(rand.() < @node_bonus_chance, do: 2, else: 1)
 
   @doc "Resource items of a hub (non-zero item2IdResource00-02)."
   def resource_items(hub) when is_map(hub),
@@ -150,6 +162,23 @@ defmodule BezgelorWorld.Path.Settler do
   @ground_limit 12.0
   defp ground(terrain, depot_y) when is_number(terrain) and abs(terrain - depot_y) <= @ground_limit, do: terrain / 1
   defp ground(_terrain, depot_y), do: depot_y
+
+  @doc """
+  May `group` be built while `improvements` (group id => standing, as the zone keeps them) stand at
+  `now`? A group with `pathSettlerImprovementGroupIdOutpostRequired` needs that group standing first:
+  Vendbot 9000 (406) is built once the Invasion Point (393) stands, as a retail recording of the
+  path shows. 74 groups name one.
+  """
+  @spec outpost_ready?(map(), map(), integer()) :: boolean()
+  def outpost_ready?(group, improvements, now) do
+    case Map.get(group, :pathSettlerImprovementGroupIdOutpostRequired, 0) do
+      required when is_integer(required) and required > 0 ->
+        match?(%{expires_at: at} when at > now, Map.get(improvements, required))
+
+      _ ->
+        true
+    end
+  end
 
   @doc "The PathSettlerImprovement row of a group's tier, or nil."
   def tier(group, tier) when tier in 0..3 do

@@ -1,15 +1,14 @@
 defmodule BezgelorWorld.Zone.LiveEventAuras do
   @moduledoc """
   The world auras of a live event: a player in the right zone while the event is on has them, without
-  anybody casting them. For the events we run they are Winterfest's skies of Thayd (Spell4 83708) and
-  Illium (83709).
+  anybody casting them. For the events we run they are the skies of Thayd and Illium for Winterfest
+  (Spell4 83708, 83709) and for Shade's Eve (75744, 75799).
 
-  **Which spells.** The client's tables hold the two spells and name no caster for them, so that the
+  **Which spells.** The client's tables hold the spells and name no caster for them, so that the
   server puts them on, and when, is our own choice (docs/design/designed-values.md, "Live event world
   auras"). The spells themselves are read from the rows: every effect row of the spell is gated, on
   applying and on persisting, by one prerequisite that asks for a live event (LiveEvent167) and a zone
-  (InSubZone) and nothing else, and the event is one of ours (`BezgelorWorld.LiveEvents`). Shade's Eve's
-  skies (75744, 75799, live event 8) have the same shape and join when an event of ours carries that id.
+  (InSubZone) and nothing else, and the event is one of ours (`BezgelorWorld.LiveEvents`).
 
   **When.** `Zone.Instance` asks `missing/1` where the answer can change: a player joins the map
   (login, relog, a world change), the client reports another WorldZone, a live event starts or ends.

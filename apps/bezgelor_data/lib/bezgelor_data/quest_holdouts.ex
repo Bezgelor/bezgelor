@@ -6,27 +6,50 @@ defmodule BezgelorData.QuestHoldouts do
 
   That `data` is a PathSoldierEvent and not a PublicEvent rests on the client's tables and on recordings: of the 141
   events the type 25 steps name, 138 are PathSoldierEvent rows (467, 471 and 474 are not) and 97 are PublicEvent rows;
-  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout", "Q4853 - Holdout"; and
-  the recordings show those events' waves and times in the holdout window.
+  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout", "Q4853 - Holdout"
+  (those of 5630 name the quest only); and the recordings show those events' waves and times in the holdout window.
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
   marker, a WorldLocation2, unless the record has a place of its own). From `priv/data/designed_quest_holdouts.json`,
-  per step, with its provenance: what starts it, the attackers of each wave, the pause after a wave is dead, the ring on
+  per step, with its provenance: what starts it, the attackers of each wave, the pause after a wave is beaten, the ring on
   the ground and the lines said. A quest without a record here keeps what it had
   (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
+
+  A step of another type is a holdout when a record says so and names its `event`: the three stones of "Sanctuary
+  Enshrined" (6618) are steps to use a unit (type 12, SucceedCSI), whose `data` is that unit, and the recording shows
+  that using one starts a holdout. The use alone does not do such a step then
+  (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`).
 
   In a record:
 
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
-      (4853) are fought round the consoles they start with, the marker is the building's entrance;
+      (4853) are fought round the consoles they start with, the marker is the building's entrance. A step without a
+      marker ("Terminated!", 5696) has its `world` in the record too;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
-      on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
-      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
-    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
-    * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
+      on the terrain where that is at most 10 m from the place's height, else at the place's height; or `[x, y, z]`, at
+      its own `y`; several from one stand side by side there), else
+      close together at the place; or
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A list of points in place
+      of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
+      same while there are enough. A wave's `one_of` names points, each with its height (`[x, y, z]`), one of which is
+      drawn when it comes: all its attackers without a point of their own come in round that one ("Terminated!": each
+      wave whole from one of ten). A number after the point, `[creature, count, point, ms]`, brings those that long after
+      the others of their wave;
+    * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
+      (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
+    * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
+    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
+      step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
+      those who used it at the victory, by the rule of every used unit; else it stays;
+    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
+      `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
-      wave comes (a timed holdout says none); `bubble` keeps it out of the chat;
+      wave comes; `bubble` keeps it out of the chat; `talking_head` sends it to the players who take part (to those near,
+      for an `approach` line) as a communicator pop-up with the creature's portrait instead. A line can name a
+      CommunicatorMessages row (`message`) instead of a creature's text: the Datachron plays it to the same players,
+      after the row's own delay, which the client keeps. A line can name a story panel's text (`panel`) in the same way:
+      the window at the left shows it to them for 5 s, with nobody's name;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
@@ -34,13 +57,75 @@ defmodule BezgelorData.QuestHoldouts do
     * `walks` lists who goes to a place of their own when it starts (`creature_id`, `at_ms`, `to` `[x, y, z]`, `speed`,
       and `look`, the point they turn to there): they go back to where they stood `back_ms` after the end, and turn as
       they stood there;
-    * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
-      `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+    * `leavers` lists who appears after the victory, for each player of it alone, and goes off (`creature_id`, `at`
+      `[x, y, z]`, turned to `look` where it is given; `leave_ms` after appearing, along `path` at `speed`): a quest's
+      "Personal" copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server
+      applies), or somebody the scene brings in. One can come `appear_ms` after the victory; where an attacker fell
+      (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
+      `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
+      of an `emote` (an Emotes row that changes the stand state) where it stands, and that of a `gait` (a VisualEffect row)
+      while it walks. A point of the `path` can be
+      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there. Who comes
+      running first has `come`, the points on the way to `at`: they appear at the first of them (Dorian Walker in
+      "Artemis Pinned"). A line on the victory by one of them is said by the copies, each to its own player. With
+      `"on": "start"` they are there from the start instead, one for everybody, whom nobody can hurt and who fights
+      nobody, and go off at most `leave_ms` after the victory; when the holdout is lost they go at once, or after their
+      `lost` spell. Without a `path` (and `speed`) one goes where it stands. One that `dies` is killed at the victory,
+      and its body is gone `leave_ms` later. `casts` are the spells such a one casts there: `attackers` is the Spell4
+      cast at each attacker as it comes in (the beam that raises the skeletons of "Dark Moodie Magic"); at the `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it
+      is `won` and one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature
+      are said by it alone, not by another holdout's. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
+      way, `ms` before it is gone. `step` is a QuestObjective of the quest that the copy's arrival at the end of the path
+      does for its player ("In Too Deep": Samantha Dustland runs to where she takes the quest in);
+    * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
+      green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
+    * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
+    * `auras_off` lists the Spell4 auras the victory takes off each player of it;
+    * `followers` names the units (`of`) a player on the quest uses (rounds up) to bring along: each one used becomes a
+      unit of `as` that follows them, under the aura `aura` (the round-up's mark), up to as many as it has `defenders`,
+      and those of its players go when it starts, and its defenders come from where they stood;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
-      screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
+      screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0). A third number is
+      how many ms the running one lasts, where that is not until the end (a flare that burns out);
+    * `vigor` (true) gives who takes part the "[Holdout Buff] Vigor" (Spell4 33794) from its start to its end: not every
+      holdout does, so its record says it;
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
-      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble.
+      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
+    * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
+      shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the unit it
+      starts with (its place where it starts with none), of `creature_id` (the same at every place) or of `creatures`
+      (one for each place, in order). They appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast
+      that Spell4 at the unit it starts with from `after_ms` on, and again as each cast ends (every 1 s for a spell
+      without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
+      and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
+      (`distance`), and go when they are there (`after_ms` can be a list, one for each place, for those who go one
+      after another); meanwhile no new run of it starts, so a record with `leave` has no
+      `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
+      there. Where `arrive` (`from`, a point `[x, y, z]` for each place, a `speed` above 0, and where wanted `look`, a
+      point for each place, and `pose`, a Spell4) is given, they appear at those points and run to their places, turn
+      there to their `look` and take the pose until it ends. Where `works` (`emote`, `back_ms`) is given, they work from
+      `after_ms` (0) after they appear, in the pose of that Emotes row (`modelSequenceIdStandState`): one that is hit
+      stands up, weapon in hand, and works again once nobody has hit it for `back_ms`, and until it runs off after the victory. Where `attacked` (`share`, `every_ms`, and where wanted
+      `text_ids`, a list for each place) is given, the attackers go for them, not for the players, until a player
+      hurts them: each picks one (or all go for the one at the place `target`, numbered from 1, while it lives), comes
+      within reach of it and attacks it every `every_ms`, which takes that `share` of its health
+      (0 to 1); as it begins, or where `spells` are named as the last execution of one that hurts lands, the one attacked
+      says one of its `text_ids`, picked at random. An attacker whose hits cost
+      another share has it in `shares` (Creature2 id to share). `spells` (`creature_id`, `spell`, `shares`, and where
+      wanted `waves`, numbered from 1, and `of_wave`, how many of a wave at most do it, the first in range) names the
+      Spell4 an attacker opens with, once, as its defender comes in its range: `shares` is what each of its executions costs, in their order (0 for one that hurts nobody).
+      `health` is the share of their health they come in with (one for all, or one for each place). `mends_ms` is how
+      long after every attacker come so far is dead, with a wave still to come, they have that much again. `{"starter": true}` in place of the creatures and places
+      makes the unit it starts with the one attacked, in an event of any kind: it is not in the window, never dies of
+      it, and has all its health again as the run ends;
+    * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
+      when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
+      the chances are the client's Creature2ActionText rows, which the extracted tables do not have. With `distinct`,
+      those who come together shout different ones while there are any left;
+    * `yields` lists the attackers who give up instead of dying, `{"creature_id", "below_pct", "lines"}`: at the hit that
+      leaves one below that share of its health it kneels and says one of the lines (the first to give up after a wave has
+      come the first of them, the others any other), then it turns to the record's
+      `friendly_faction` and walks towards its `exit` (`[x, y, z]`) and is gone.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -49,11 +134,17 @@ defmodule BezgelorData.QuestHoldouts do
 
   @file_name "designed_quest_holdouts.json"
 
+  @typedoc "Where an attacker comes in: on the ground there, or at that height."
+  @type point :: {float(), float()} | {float(), float(), float()}
+
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
-  is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
-  wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place). `at_marker?`: is the place the one the step marks on the map?
+  is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used), `{:talk, creature2_id}` (talked to) or
+  `{:step, objective_id}` (that step of the quest done). A wave's `from` has, for each of its attackers in the order of
+  `spawns`, the point it comes from, `{x, z}` (on the ground) or `{x, y, z}`, `{:any, points}` (one of them) or nil (at
+  the place, or at the point drawn from the wave's `one_of` when that is not empty), and its
+  `late_ms` how long after the others of the wave it comes. `at_marker?`: is the place the one
+  the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -67,26 +158,80 @@ defmodule BezgelorData.QuestHoldouts do
           world: pos_integer(),
           position: {float(), float(), float()},
           at_marker?: boolean(),
-          start: :accept | {:use | :talk, pos_integer()},
+          start: :accept | {:use | :talk | :step, pos_integer()},
+          starter_goes?: boolean(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
+          levels: {pos_integer(), pos_integer()} | nil,
           waves: [
             %{
               wave: non_neg_integer(),
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
-              from: [{float(), float()} | {float(), float(), float()} | nil],
+              from: [point() | {:any, [point()]} | nil],
+              one_of: [{float(), float(), float()}],
+              late_ms: [non_neg_integer()],
               delay_ms: non_neg_integer()
             }
           ],
-          defend: [],
+          vigor?: boolean(),
+          defend: [pos_integer()],
+          defend_at: [{float(), float(), float()}],
+          defend_cast: %{spell: pos_integer(), after_ms: non_neg_integer()} | nil,
+          defend_leave:
+            %{
+              after_ms: [non_neg_integer()],
+              speed: float(),
+              to: {float(), float(), float()} | nil,
+              distance: float() | nil
+            }
+            | nil,
+          auras_off: [pos_integer()],
+          followers: %{of: [pos_integer()], as: pos_integer(), aura: pos_integer() | nil} | nil,
+          yields: %{pos_integer() => %{below_pct: number(), lines: [pos_integer()]}},
+          exit: {float(), float(), float()} | nil,
+          friendly_faction: pos_integer() | nil,
+          defend_arrive:
+            %{
+              from: [{float(), float(), float()}],
+              speed: float(),
+              look: [{float(), float(), float()}] | nil,
+              pose: pos_integer() | nil
+            }
+            | nil,
+          defend_works:
+            %{emote: pos_integer(), after_ms: non_neg_integer(), back_ms: pos_integer()} | nil,
+          defend_attacked:
+            %{
+              share: float(),
+              every_ms: pos_integer(),
+              target: non_neg_integer() | nil,
+              text_ids: [[pos_integer()]] | nil,
+              shares: %{pos_integer() => float()},
+              spells: [
+                %{
+                  creature_id: pos_integer(),
+                  spell: pos_integer(),
+                  shares: [float()],
+                  waves: [pos_integer()] | nil,
+                  of_wave: pos_integer() | nil
+                }
+              ]
+            }
+            | nil,
+          defend_starter: boolean(),
+          defend_health: [float()] | nil,
+          defend_mends_ms: pos_integer() | nil,
           lines: [
             %{
-              on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
-              creature_id: pos_integer(),
-              text_id: pos_integer(),
+              on: :accept | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
+              creature_id: pos_integer() | nil,
+              text_id: pos_integer() | nil,
+              message: pos_integer() | nil,
+              panel: pos_integer() | nil,
               at_ms: non_neg_integer(),
-              bubble: boolean()
+              bubble: boolean(),
+              talking_head: boolean()
             }
           ],
           poses: [
@@ -110,19 +255,51 @@ defmodule BezgelorData.QuestHoldouts do
           leavers: [
             %{
               creature_id: pos_integer(),
+              come: [{float(), float(), float()}],
               at: {float(), float(), float()},
+              appear_ms: non_neg_integer(),
+              body: pos_integer() | nil,
+              body_within_m: float() | nil,
+              emote: pos_integer() | nil,
+              gait: pos_integer() | nil,
+              faction: pos_integer() | nil,
               leave_ms: non_neg_integer(),
-              path: [{float(), float(), float()}],
-              speed: float(),
-              look: {float(), float(), float()} | nil
+              path: [
+                {float(), float(), float()}
+                | %{to: {float(), float(), float()}, speed: float(), wait_ms: non_neg_integer()}
+              ],
+              speed: float() | nil,
+              look: {float(), float(), float()} | nil,
+              on: :start | :won,
+              vanish: %{effects: [pos_integer()], ms: non_neg_integer()} | nil,
+              casts: %{
+                start: {pos_integer(), pos_integer()} | nil,
+                won: pos_integer() | nil,
+                lost: pos_integer() | nil,
+                attackers: pos_integer() | nil
+              },
+              dies: boolean(),
+              step: pos_integer() | nil
             }
           ],
-          look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
+          look:
+            %{idle: non_neg_integer(), running: non_neg_integer(), ms: pos_integer() | nil} | nil,
+          arrival: %{pos_integer() => pos_integer()},
+          hidden: [pos_integer()],
           chatter: [
             %{
               creature_id: pos_integer(),
               text_ids: [pos_integer()],
               every_ms: {pos_integer(), pos_integer()}
+            }
+          ],
+          cries: [
+            %{
+              on: :fight | :death | :kill,
+              creature_ids: [pos_integer()],
+              text_ids: [pos_integer()],
+              chance: 0..100,
+              distinct: boolean()
             }
           ],
           provenance: String.t(),
@@ -137,7 +314,7 @@ defmodule BezgelorData.QuestHoldouts do
   @spec get(term()) :: t() | nil
   def get(objective_id), do: Map.get(index().by_objective, objective_id)
 
-  @doc "The unit a holdout starts with, used or talked to, or nil (it starts when the quest is accepted)."
+  @doc "The unit a holdout starts with, used or talked to, or nil (the quest accepted or a step of it done starts it)."
   @spec starter(t()) :: pos_integer() | nil
   def starter(%{start: {how, creature_id}}) when how in [:use, :talk], do: creature_id
   def starter(_holdout), do: nil
@@ -149,6 +326,10 @@ defmodule BezgelorData.QuestHoldouts do
   @doc "The holdouts in a world."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
+
+  @doc "Every creature a quest holdout's players protect (its record's `defenders`)."
+  @spec defenders() :: MapSet.t(pos_integer())
+  def defenders, do: for(h <- all(), creature <- h.defend, into: MapSet.new(), do: creature)
 
   @doc "Every creature a quest holdout sends at the player."
   @spec attackers() :: MapSet.t(pos_integer())
@@ -187,40 +368,90 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
-  # nil when the client's tables lack the step, its event or its marker.
+  @doc """
+  The plan of one record, a map as in `priv/data/designed_quest_holdouts.json`, or nil when the client's tables lack its
+  step, event or marker (a test's own record).
+  """
+  @spec from_record(map()) :: t() | nil
+  def from_record(record), do: holdout(record)
+
+  # nil when the client's tables lack the step or its event, or the step has no marker and the record does not give
+  # both `world` and `place`.
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
-         {:ok, event} <- Store.get(:path_soldier_events, objective.data),
-         {:ok, marker} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
-      [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
+         {:ok, event} <- Store.get(:path_soldier_events, r["event"] || objective.data),
+         {:ok, marked_world, marked_place} <- marker(objective, r) do
+      [x, y, z] = r["place"] || marked_place
+      defenders = defenders(r["defenders"])
+
+      if defenders.leave && (r["poses"] || r["walks"]),
+        do:
+          raise(
+            ArgumentError,
+            "defenders who run off, with poses or walks: #{inspect(objective_id)}"
+          )
 
       %{
         objective_id: objective_id,
         quest_id: r["quest_id"],
         name: r["name"],
-        event: objective.data,
+        event: r["event"] || objective.data,
         type: event.pathSoldierEventType,
-        initial_spawn_time: event.initialSpawnTime,
+        initial_spawn_time: r["first_wave_ms"] || event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
         max_event_time: event.maxEventTime,
-        world: marker.worldId,
+        world: marked_world,
         position: {x / 1, y / 1, z / 1},
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
+        starter_goes?: r["start"]["goes"] == true,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
+        levels: levels(r["levels"]),
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
-        defend: [],
+        vigor?: r["vigor"] == true,
+        defend: defenders.creatures,
+        defend_at: defenders.at,
+        defend_cast: defenders.cast,
+        defend_leave: defenders.leave,
+        auras_off: r["auras_off"] || [],
+        followers: followers(r["followers"]),
+        yields:
+          for(
+            y <- r["yields"] || [],
+            into: %{},
+            do: {y["creature_id"], %{below_pct: y["below_pct"], lines: y["lines"]}}
+          ),
+        exit: r["exit"] && place(r["exit"]),
+        friendly_faction: r["friendly_faction"],
+        defend_arrive: defenders.arrive,
+        defend_works: defenders.works,
+        defend_attacked: defenders.attacked,
+        defend_starter: defenders.starter,
+        defend_health: defenders.health,
+        defend_mends_ms: defenders.mends_ms,
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
         look: look(r["look"]),
+        arrival: Map.new(r["arrival"] || [], fn [creature, spell] -> {creature, spell} end),
+        hidden: r["hidden"] || [],
         chatter: Enum.map(r["chatter"] || [], &chatter/1),
+        cries: Enum.map(r["cries"] || [], &cry/1),
         provenance: r["provenance"],
         basis: r["basis"]
       }
     else
+      _ -> nil
+    end
+  end
+
+  # The world and the place of the step's marker; the record's own for a step without one.
+  defp marker(objective, r) do
+    case Store.get_world_location(objective.worldLocationsIdIndicator00) do
+      {:ok, m} -> {:ok, m.worldId, [m.position0, m.position1, m.position2]}
+      _ when is_map_key(r, "world") and is_map_key(r, "place") -> {:ok, r["world"], r["place"]}
       _ -> nil
     end
   end
@@ -232,12 +463,15 @@ defmodule BezgelorData.QuestHoldouts do
       wave: i,
       boss: false,
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
-      from: for([_creature, count | point] <- spawns, _ <- 1..count//1, do: point(point, points)),
+      from: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: point(Enum.take(rest, 1), points)),
+      one_of: for(name <- wave["one_of"] || [], do: point([name], points)),
+      late_ms: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: Enum.at(rest, 1, 0)),
       delay_ms: wave["delay_ms"] || 0
     }
   end
 
   defp point([], _points), do: nil
+  defp point([names], points) when is_list(names), do: {:any, for(name <- names, do: point([name], points))}
 
   defp point([name], points) do
     case Map.fetch!(points, name) do
@@ -263,39 +497,269 @@ defmodule BezgelorData.QuestHoldouts do
   defp leaver(l) do
     %{
       creature_id: l["creature_id"],
+      on: on(Map.put_new(l, "on", "won")),
+      come: Enum.map(l["come"] || [], &place/1),
       at: place(l["at"]),
+      appear_ms: l["appear_ms"] || 0,
+      body: l["body"],
+      body_within_m: l["body_within_m"] && l["body_within_m"] / 1,
+      emote: l["emote"],
+      gait: l["gait"],
+      faction: l["faction"],
       leave_ms: l["leave_ms"],
-      path: Enum.map(l["path"], &place/1),
-      speed: l["speed"] / 1,
-      look: l["look"] && place(l["look"])
+      path: Enum.map(l["path"] || [], &leg(&1, l["speed"])),
+      speed: l["speed"] && l["speed"] / 1,
+      look: l["look"] && place(l["look"]),
+      vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]},
+      casts: casts(l["casts"] || %{}),
+      dies: l["dies"] == true,
+      step: l["step"]
     }
   end
 
+  defp casts(c) do
+    start = with [spell, creature] <- c["start"], do: {spell, creature}
+    %{start: start, won: c["won"], lost: c["lost"], attackers: c["attackers"]}
+  end
+
+  defp leg(%{"to" => to} = leg, speed),
+    do: %{to: place(to), speed: (leg["speed"] || speed) / 1, wait_ms: leg["wait_ms"] || 0}
+
+  defp leg(to, _speed), do: place(to)
+
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
-  defp look([idle, running]), do: %{idle: idle, running: running}
+  defp followers(%{"of" => of, "as" => as} = f), do: %{of: of, as: as, aura: f["aura"]}
+  defp followers(nil), do: nil
+
+  defp look([idle, running]), do: look([idle, running, nil])
+  defp look([idle, running, ms]), do: %{idle: idle, running: running, ms: ms}
   defp look(nil), do: nil
+
+  # The unit it starts with is the one attacked.
+  defp defenders(%{"starter" => true, "attacked" => %{}} = d) do
+    if Enum.any?(~w(at creature_id creatures cast leave arrive works health), &is_map_key(d, &1)),
+      do:
+        raise(
+          ArgumentError,
+          "defenders: the starter has no place, spell or way of its own, #{inspect(d)}"
+        )
+
+    %{
+      defenders(nil)
+      | starter: true,
+        attacked: attacked(d["attacked"], 1),
+        mends_ms: mends_ms(d["mends_ms"])
+    }
+  end
+
+  defp defenders(%{"at" => at} = d) do
+    creatures = d["creatures"] || List.duplicate(d["creature_id"], length(at))
+
+    unless length(creatures) == length(at) and Enum.all?(creatures, &is_integer/1),
+      do: raise(ArgumentError, "defenders: one creature for each place, #{inspect(d)}")
+
+    %{
+      creatures: creatures,
+      at: Enum.map(at, &place/1),
+      cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
+      leave: d["leave"] && leave(d["leave"], length(at)),
+      arrive: d["arrive"] && arrive(d["arrive"], length(at)),
+      works: d["works"] && works(d["works"]),
+      attacked: d["attacked"] && attacked(d["attacked"], length(at)),
+      starter: false,
+      health: d["health"] && health(d["health"], length(at)),
+      mends_ms: mends_ms(d["mends_ms"])
+    }
+  end
+
+  defp defenders(nil),
+    do: %{
+      creatures: [],
+      at: [],
+      cast: nil,
+      leave: nil,
+      arrive: nil,
+      works: nil,
+      attacked: nil,
+      starter: false,
+      health: nil,
+      mends_ms: nil
+    }
+
+  defp health(share, places) when is_number(share),
+    do: health(List.duplicate(share, places), places)
+
+  defp health(shares, places) when is_list(shares) and length(shares) == places do
+    unless Enum.all?(shares, &(is_number(&1) and &1 > 0 and &1 <= 1)),
+      do: raise(ArgumentError, "defenders' health: shares above 0, at most 1, #{inspect(shares)}")
+
+    Enum.map(shares, &(&1 / 1))
+  end
+
+  defp health(shares, _places),
+    do:
+      raise(
+        ArgumentError,
+        "defenders' health: one share, or one for each place, #{inspect(shares)}"
+      )
+
+  defp mends_ms(nil), do: nil
+  defp mends_ms(ms) when is_integer(ms) and ms > 0, do: ms
+  defp mends_ms(ms), do: raise(ArgumentError, "defenders' mends_ms: above 0, #{inspect(ms)}")
+
+  defp arrive(%{"from" => from, "speed" => speed} = a, places)
+       when is_number(speed) and speed > 0 and length(from) == places do
+    look = a["look"]
+
+    if look && length(look) != places,
+      do: raise(ArgumentError, "defenders' arrive: one look for each place, #{inspect(a)}")
+
+    %{
+      from: Enum.map(from, &place/1),
+      speed: speed / 1,
+      look: look && Enum.map(look, &place/1),
+      pose: a["pose"]
+    }
+  end
+
+  defp arrive(a, _places),
+    do:
+      raise(
+        ArgumentError,
+        "defenders' arrive: a speed above 0 and one point for each place, #{inspect(a)}"
+      )
+
+  defp works(%{"emote" => emote, "back_ms" => back} = w)
+       when is_integer(emote) and is_integer(back) and back > 0,
+       do: %{emote: emote, after_ms: w["after_ms"] || 0, back_ms: back}
+
+  defp works(w),
+    do: raise(ArgumentError, "defenders' works: an emote and a back_ms above 0, #{inspect(w)}")
+
+  defp attacked(%{"share" => share, "every_ms" => ms} = a, places)
+       when is_number(share) and share > 0 and share <= 1 and is_integer(ms) and ms > 0 do
+    texts = a["text_ids"]
+
+    if texts && length(texts) != places,
+      do:
+        raise(
+          ArgumentError,
+          "defenders' attacked: one list of text_ids for each place, #{inspect(a)}"
+        )
+
+    target = a["target"]
+
+    unless target == nil or (is_integer(target) and target in 1..max(places, 1)),
+      do: raise(ArgumentError, "defenders' attacked: target is one of the places, #{inspect(a)}")
+
+    %{
+      share: share / 1,
+      every_ms: ms,
+      # (its index, as a unit's place is kept)
+      target: target && target - 1,
+      text_ids: texts,
+      shares:
+        Map.new(a["shares"] || %{}, fn {id, share} ->
+          {String.to_integer(id), hit_share(share)}
+        end),
+      spells: Enum.map(a["spells"] || [], &attack_spell/1)
+    }
+  end
+
+  defp attacked(a, _places),
+    do: raise(ArgumentError, "defenders' attacked: a share (0 to 1) and every_ms, #{inspect(a)}")
+
+  defp hit_share(share) when is_number(share) and share >= 0 and share <= 1, do: share / 1
+
+  defp hit_share(share),
+    do: raise(ArgumentError, "defenders' attacked: a share is 0 to 1, #{inspect(share)}")
+
+  defp attack_spell(
+         %{"creature_id" => creature, "spell" => spell, "shares" => [_ | _] = shares} = s
+       )
+       when is_integer(creature) and is_integer(spell) do
+    of_wave = s["of_wave"]
+
+    unless of_wave == nil or (is_integer(of_wave) and of_wave > 0),
+      do: raise(ArgumentError, "defenders' attacked: a spell's of_wave is above 0, #{inspect(s)}")
+
+    %{
+      creature_id: creature,
+      spell: spell,
+      shares: Enum.map(shares, &hit_share/1),
+      waves: s["waves"],
+      of_wave: of_wave
+    }
+  end
+
+  defp attack_spell(s),
+    do:
+      raise(
+        ArgumentError,
+        "defenders' attacked: a spell has a creature_id, a spell and shares, #{inspect(s)}"
+      )
+
+  defp leave(%{"speed" => speed} = l, places) when is_number(speed) and speed > 0 do
+    case l do
+      %{"to" => [x, y, z]} when is_number(x) and is_number(y) and is_number(z) ->
+        %{after_ms: after_ms(l, places), speed: speed / 1, to: place([x, y, z]), distance: nil}
+
+      %{"distance" => d} when is_number(d) ->
+        %{after_ms: after_ms(l, places), speed: speed / 1, to: nil, distance: d / 1}
+
+      _ ->
+        raise ArgumentError, "defenders' leave: a `to` [x, y, z] or a `distance`, #{inspect(l)}"
+    end
+  end
+
+  defp leave(l, _places),
+    do: raise(ArgumentError, "defenders' leave: a speed above 0, #{inspect(l)}")
+
+  # One for each place.
+  defp after_ms(%{"after_ms" => [_ | _] = each}, places) when length(each) == places, do: each
+
+  defp after_ms(%{"after_ms" => [_ | _]} = l, _places),
+    do: raise(ArgumentError, "defenders' leave: one after_ms for each place, #{inspect(l)}")
+
+  defp after_ms(l, places), do: List.duplicate(l["after_ms"] || 0, places)
 
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
+
+  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance} = c),
+    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance, distinct: c["distinct"] == true}
+
+  defp moment("fight"), do: :fight
+  defp moment("death"), do: :death
+  defp moment("kill"), do: :kill
 
   defp line(l) do
     %{
       on: on(l),
       creature_id: l["creature_id"],
       text_id: l["text_id"],
+      message: l["message"],
+      panel: l["panel"],
       at_ms: l["at_ms"],
-      bubble: l["bubble"] == true
+      bubble: l["bubble"] == true,
+      talking_head: l["talking_head"] == true
     }
   end
 
+  defp on(%{"on" => "accept"}), do: :accept
+  defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
   defp on(%{"on" => "cleared", "wave" => wave}), do: {:cleared, wave - 1}
   defp on(l) when not is_map_key(l, "on"), do: :start
 
+  defp levels([lowest, highest]), do: {lowest, highest}
+  defp levels(nil), do: nil
+
   defp start(%{"on" => "accept"}), do: :accept
   defp start(%{"on" => "use", "creature_id" => creature_id}), do: {:use, creature_id}
   defp start(%{"on" => "talk", "creature_id" => creature_id}), do: {:talk, creature_id}
+  defp start(%{"on" => "step", "objective_id" => objective_id}), do: {:step, objective_id}
 end

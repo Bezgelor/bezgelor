@@ -27,17 +27,23 @@ defmodule BezgelorProtocol.Teleport do
   world without the teardown of ServerChangeWorld. The server takes control, sends the
   player's own unit an entity command that puts it at the destination,
   ServerLoadingScreen (the client's loading screen for the world it is in, without
-  the world change), and gives control back (`relocate/2`). The client's movement is
+  the world change), and gives control back (`relocate/2`). A location with
+  `loading_screen: false` goes without ServerLoadingScreen (an entry of
+  `BezgelorWorld.ObjectiveTeleports` can ask for it). The client's movement is
   then ignored until it acknowledges that control (0x0635,
   `BezgelorProtocol.Handler.MovementControlAckHandler`): what it sent before came from
   where it stood. Instanced worlds and a mounted player keep the full world change.
 
   A world change after login sends the map entry **without ServerPlayerCreate**
-  (NexusForever sends it on every map entry): the client keeps the character across
+  (as NexusForever, which sends it when there is no previous map): the client keeps the character across
   ServerChangeWorld, and fires `CharacterCreated` on every ServerPlayerCreate, which
   opened the Welcome window after every world change; retail showed it at login only
   (`BezgelorProtocol.MapEntry.add_to_map/5`).
   (docs/research/2026-10-14-teleport-arrival-and-welcome.md)
+
+  A world change gives the player's unit **another id** (`BezgelorCore.EntityId.next_player/1`): the
+  client's player frame takes a unit of the same id for the one it had, and showed no buff icon in
+  the new world. A move in place (`relocate/2`) keeps the unit and its id.
 
   Locations are `%{world_id, position, rotation, zone_id}`; `rotation` nil keeps
   the player's current facing (NexusForever only sets `Rotation` before
@@ -68,6 +74,7 @@ defmodule BezgelorProtocol.Teleport do
   alias BezgelorDb.Characters
 
   alias BezgelorProtocol.{
+    Connection,
     CreatureMovement,
     CreatureView,
     HeldCalls,
@@ -110,6 +117,13 @@ defmodule BezgelorProtocol.Teleport do
   @spec teleport_to(map(), location()) ::
           {:ok, packets(), map()} | {:error, atom(), packets(), map()}
   def teleport_to(state, location) do
+    Connection.with_world_lock(state.session_data, fn -> teleport_to_locked(state, location) end)
+  end
+
+  @doc "Start travel inside a purchase that already holds the account's world lock."
+  @spec teleport_to_locked(map(), location()) ::
+          {:ok, packets(), map()} | {:error, atom(), packets(), map()}
+  def teleport_to_locked(state, location) do
     session = state.session_data
 
     cond do
@@ -123,8 +137,14 @@ defmodule BezgelorProtocol.Teleport do
       session[:control_guid] != nil and session[:control_guid] != session[:mount_guid] ->
         {:error, :dead, [], state}
 
-      session[:pending_teleport] ->
+      session[:pending_teleport] && not failed_return?(session, location) ->
         {:error, :pending, [generic_error(ServerGenericError.instance_transfer_pending())], state}
+
+      # Check before reserving an instance. A move in place has no departure
+      # check, and a zone with no unit cannot tell a relog from a lost zone.
+      not Connection.owns_world_session?(session) or
+          session[:entity_guid] != BezgelorCore.EntityId.player(session.character.id) ->
+        {:error, :not_in_world, [], state}
 
       # On a taxi (BezgelorProtocol.TaxiFlight): the flight owns the player's movement.
       Map.has_key?(session, :taxi_flight) ->
@@ -160,6 +180,15 @@ defmodule BezgelorProtocol.Teleport do
         end
     end
   end
+
+  defp failed_return?(
+         %{character_id: id, map_entry_ref: ref, entered_map_entry_ref: ref, pending_teleport: %{owner: {id, ref}}},
+         %{source: :instance, failed_entry: ref}
+       )
+       when is_reference(ref),
+       do: true
+
+  defp failed_return?(_session, _location), do: false
 
   defp invalid_destination(state) do
     session = state.session_data
@@ -230,8 +259,14 @@ defmodule BezgelorProtocol.Teleport do
 
   defp do_teleport(state, location) do
     session = state.session_data
-    {state, entity, spell_state, previous_spec} = leave_map(state, target_zone_key(location))
 
+    case leave_map(state, target_zone_key(location)) do
+      :stale -> {:error, :not_in_world, [], state}
+      transfer -> change_world(transfer, session, location)
+    end
+  end
+
+  defp change_world({state, entity, spell_state, previous_spec, held_zone}, session, location) do
     # Where the player is leaving from: its return location when it enters an
     # instance from the open world (BezgelorWorld.Instances).
     from =
@@ -281,6 +316,9 @@ defmodule BezgelorProtocol.Teleport do
     character = reload_character(session)
     character = save_location(character, spawn)
 
+    # The unit of the world left behind is gone (`leave_map/2`); the one in the next world has another id.
+    BezgelorCore.EntityId.next_player(character.id)
+
     # No ServerPlayerCreate after login: the client keeps the character across the
     # world change, and each one would reopen the Welcome window (MapEntry.add_to_map/5).
     {add_packets, state} =
@@ -290,14 +328,22 @@ defmodule BezgelorProtocol.Teleport do
         shared_cooldown_deadlines: spell_state.shared_cooldowns
       )
 
+    # Retire the previous map and outstanding logins before releasing the lock.
+    Connection.track_map_entry(:visit, state.session_data)
+
     # Cooldowns and charge recharges keep running while the client loads.
     pending = %{
+      owner: {character.id, state.session_data.map_entry_ref},
+      held_zone: held_zone,
       location: spawn,
       previous_spec: previous_spec,
       charges: spell_state.charges,
       shared_cooldowns: spell_state.shared_cooldowns,
       shared_cooldown_resets: spell_state.shared_cooldown_resets,
-      cooldown_auras: spell_state.cooldown_auras
+      cooldown_auras: spell_state.cooldown_auras,
+      cooldown_windows: Map.get(spell_state, :cooldown_windows, %{}),
+      # The persistent buffs (`BezgelorWorld.Spell.CarriedBuffs`): their time runs on too.
+      carried_buffs: Map.get(spell_state, :carried_buffs, [])
     }
 
     state = put_in(state.session_data[:pending_teleport], pending)
@@ -419,7 +465,7 @@ defmodule BezgelorProtocol.Teleport do
 
     Logger.info(
       "Teleporting #{character.name} (#{character.id}) within world #{spawn.world_id} " <>
-        "zone #{zone_id} to #{inspect(position)} (loading screen, no world change)"
+        "zone #{zone_id} to #{inspect(position)} (#{if location[:loading_screen] == false, do: "no "}loading screen, no world change)"
     )
 
     :telemetry.execute([:bezgelor, :teleport, :in_world], %{count: 1}, %{
@@ -429,14 +475,19 @@ defmodule BezgelorProtocol.Teleport do
 
     teleport_events(character, session, spawn, location[:source])
 
+    # (`loading_screen: false`: a door between two places the client has loaded, which cuts from one to the other)
+    screen =
+      if location[:loading_screen] == false,
+        do: [],
+        else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
+
     {:ok,
-     [
-       control_remove(),
-       {:server_entity_command, command},
-       {:server_loading_screen, encode(%ServerLoadingScreen{})},
-       {:server_movement_control,
-        encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-     ], state}
+     [control_remove(), {:server_entity_command, command}] ++
+       screen ++
+       [
+         {:server_movement_control,
+          encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
+       ], state}
   end
 
   @doc """
@@ -626,7 +677,9 @@ defmodule BezgelorProtocol.Teleport do
   defp flight(opts, from, to) do
     case Keyword.get(opts, :flight) do
       %{ms: ms, height: height} = flight when is_number(ms) and ms > 0 and is_number(height) ->
-        if is_tuple(from) and BezgelorCore.MovementBudget.distance(from, to) > 1.0,
+        # (`hold: true`: flown however short the way, to keep the unit in the server's hands for `ms`: a player held
+        # in the air until its client has loaded the ship it is to stand on)
+        if is_tuple(from) and (flight[:hold] == true or BezgelorCore.MovementBudget.distance(from, to) > 1.0),
           do: flight,
           else: nil
 
@@ -759,6 +812,22 @@ defmodule BezgelorProtocol.Teleport do
       do: Bezgelor.Events.emit(:session_zone_changed, attrs)
   end
 
+  @doc "The spell deadlines awaiting admission to the destination or a forced return."
+  @spec carried_spell_state(map()) :: map()
+  def carried_spell_state(session) do
+    pending = session[:pending_teleport] || %{}
+
+    %{
+      cooldowns: session[:carried_cooldowns] || %{},
+      shared_cooldowns: Map.get(pending, :shared_cooldowns, %{}),
+      shared_cooldown_resets: Map.get(pending, :shared_cooldown_resets, %{}),
+      cooldown_auras: Map.get(pending, :cooldown_auras, %{}),
+      cooldown_windows: Map.get(pending, :cooldown_windows, %{}),
+      carried_buffs: Map.get(pending, :carried_buffs, []),
+      charges: Map.get(pending, :charges, %{})
+    }
+  end
+
   # The player leaves its zone instance (the other players are told it's gone)
   # and stops viewing creatures. The world keys are dropped so movement and
   # casts sent while the client loads go nowhere (NexusForever: no control).
@@ -768,26 +837,33 @@ defmodule BezgelorProtocol.Teleport do
     world_id = session[:world_id]
     same_instance? = target_key != nil and session[:zone_key] == target_key
 
-    {entity, spell_state, previous_spec} =
-      with true <- guid != nil and world_id != nil,
-           {:ok, entity, spell_state, active_spec} <-
-             safe_leave({world_id, session[:instance_id] || 1}, guid, same_instance?) do
-        {entity, spell_state, active_spec}
-      else
-        _ ->
-          {session[:entity],
-           %{
-             cooldowns: %{},
-             shared_cooldowns: %{},
-             shared_cooldown_resets: %{},
-             cooldown_auras: %{},
-             charges: %{}
-           }, nil}
-      end
+    result =
+      if guid != nil and world_id != nil,
+        do: safe_leave({world_id, session[:instance_id] || 1}, guid, same_instance?)
+
+    case result do
+      :stale ->
+        :stale
+
+      {:ok, entity, spell_state, active_spec} ->
+        left_map(state, same_instance?, entity, spell_state, active_spec)
+
+      _ ->
+        # Only the forced return from a failed entry can leave with a
+        # transfer still pending. A vanished source otherwise has no spells.
+        previous_spec = get_in(session, [:pending_teleport, :previous_spec])
+        left_map(state, same_instance?, session[:entity], carried_spell_state(session), previous_spec)
+    end
+  end
+
+  defp left_map(state, same_instance?, entity, spell_state, previous_spec) do
+    session = state.session_data
 
     # An instanced world's occupancy (unload timer, group checks). Not when the destination is the instance the
     # player is in already: the place the destination reserved would be cleared with it, and the player would
     # come in as nobody's (a log in back into a run, then `!instance enter`).
+    held_zone = if same_instance?, do: session[:zone_key]
+
     unless same_instance? do
       BezgelorWorld.Instances.left(session[:zone_key], session[:character_id], :teleport)
     end
@@ -807,11 +883,11 @@ defmodule BezgelorProtocol.Teleport do
       ])
       |> Map.put(:entity, entity)
 
-    {%{state | session_data: session}, entity, spell_state, previous_spec}
+    {%{state | session_data: session}, entity, spell_state, previous_spec, held_zone}
   end
 
   defp safe_leave(zone, guid, same_instance?) do
-    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec, same_instance?)
+    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec, same_instance?, self())
   catch
     :exit, _ -> :error
   end

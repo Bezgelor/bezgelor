@@ -22,7 +22,9 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestList do
 
   `State` is NexusForever's QuestState: 1 Accepted, 2 Achieved, 3 Completed,
   4 Botched, 5 Mentioned, 6 Abandoned, 7 Ignored. `Flags` is QuestStateFlags
-  (0x02 Tracked).
+  (0x02 Tracked). `QuestObjectiveId` is the row drawn for the quest's objective of
+  type 31 (a work order), which the client then shows in its place (0x1405fbdc0); 0 for
+  every other quest, as NexusForever sends for all.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
@@ -31,6 +33,7 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestList do
   @type active_quest :: %{
           required(:quest_id) => non_neg_integer(),
           required(:state) => atom() | non_neg_integer(),
+          optional(:quest_objective_id) => non_neg_integer(),
           optional(:flags) => non_neg_integer(),
           optional(:timer) => non_neg_integer(),
           optional(:objectives) => [non_neg_integer() | %{current: non_neg_integer()}]
@@ -88,8 +91,7 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestList do
       writer
       |> PacketWriter.write_bits(quest.quest_id, 15)
       |> PacketWriter.write_bits(quest_state(quest.state), 4)
-      # QuestObjectiveId: NexusForever leaves it 0.
-      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_uint32(Map.get(quest, :quest_objective_id, 0))
       |> PacketWriter.write_uint32(Map.get(quest, :flags, 0))
       |> PacketWriter.write_uint32(length(objectives))
 

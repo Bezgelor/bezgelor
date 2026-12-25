@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Housing.Commands do
     * `/c house unplug <plotIndex>` - remove a plug (in your residence)
     * `/c house decay <plotIndex> [seconds]` - a plug's upkeep runs out in `seconds` (default now)
     * `/c house here` - your position (to place a plot's harvest anchor), and the plot anchors
+    * `/c house wish` - your character may make another wish at a Wishing Well today (`Housing.Wishes`)
     * `/c house neighbour <name> [roommate]` - make someone your neighbour at once
     * `/c house reset [keep]` - reset your residence (keep: crate the decor instead of deleting it)
 
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Housing.Commands do
 
   @usage "Usage: /c house [home] | visit <name> | leave | info | decor add <id> [count] | decor lookup <text> | " <>
            "privacy public|neighbours|roommates|private | plug <plot> <plug> [facing] | unplug <plot> | " <>
-           "decay <plot> [seconds] | here | " <>
+           "decay <plot> [seconds] | here | wish | " <>
            "neighbour <name> [roommate] | reset [keep]"
 
   @privacy %{"public" => 0, "neighbours" => 1, "neighbors" => 1, "roommates" => 2, "private" => 3}
@@ -231,6 +232,14 @@ defmodule BezgelorWorld.Housing.Commands do
 
     log(state, "here")
     {Enum.flat_map([here | anchors], &system/1), state}
+  end
+
+  # One wish a day at a Wishing Well: to try its outcomes again.
+  def run(["wish"], state) do
+    character = state.session_data[:character]
+    log(state, "wish")
+    BezgelorWorld.Housing.Wishes.forget(character.id)
+    reply(state, "You may make another wish at a Wishing Well today.")
   end
 
   def run(["neighbour", name | rest], state), do: neighbour(state, name, rest)

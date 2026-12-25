@@ -378,13 +378,17 @@ defmodule BezgelorData.Tradeskills do
          {:ok, %{achievementCategoryId: category}} <- Store.get(:achievements, achievement_id) do
       %{
         talent_points: r.talentPoints,
-        schematics: for(i <- 0..7, s = Map.get(r, :"tradeSkillSchematicId0#{i}", 0), s != 0, do: s),
+        schematics: reward_schematics(r),
         tradeskill_id: category_tradeskill(category)
       }
     else
       _ -> nil
     end
   end
+
+  @doc "Does completing a tradeskill achievement teach the schematic (TradeskillAchievementReward)?"
+  @spec taught_by_achievement?(non_neg_integer()) :: boolean()
+  def taught_by_achievement?(schematic_id), do: MapSet.member?(lookups().taught, schematic_id)
 
   defp category_tradeskill(0), do: nil
 
@@ -464,6 +468,13 @@ defmodule BezgelorData.Tradeskills do
           tiers: tiers |> Enum.group_by(& &1.tradeSkillId) |> Map.new(fn {id, rows} -> {id, Enum.sort_by(rows, & &1.tier)} end),
           categories: first_by(tiers, :achievementCategoryId, & &1.tradeSkillId),
           materials: first_by(Store.list(:tradeskill_materials), :item2IdStatRevolution, & &1),
+          taught:
+            for(
+              r <- Store.list(:tradeskill_achievement_rewards),
+              s <- reward_schematics(r),
+              into: MapSet.new(),
+              do: s
+            ),
           rewards: first_by(Store.list(:tradeskill_achievement_rewards), :achievementId, & &1),
           bonuses: Enum.group_by(Store.list(:tradeskill_bonuses), & &1.achievementId, & &1.id)
         }
@@ -476,6 +487,9 @@ defmodule BezgelorData.Tradeskills do
         lookups
     end
   end
+
+  defp reward_schematics(row),
+    do: for(i <- 0..7, s = Map.get(row, :"tradeSkillSchematicId0#{i}", 0), s != 0, do: s)
 
   defp first_by(rows, key, value),
     do: Enum.reduce(rows, %{}, &Map.put_new(&2, Map.fetch!(&1, key), value.(&1)))

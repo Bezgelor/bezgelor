@@ -4,18 +4,23 @@ defmodule BezgelorWorld.TestHelpers do
 
   Zone instances live in a global registry under a global supervisor, so a test that
   asserts on "all running instances" must start from a known state: `stop_all_instances/0`
-  stops every instance and waits until the registry shows none. (Stopping an instance
+  ends every instance the instance manager lists, stops every zone and waits until the registry
+  shows none. An earlier test's sessions can leave either behind. (Stopping an instance
   is synchronous, but the registry drops the dead process's entry a moment later; a
   test reading it straight away saw the stale entry.)
   """
 
   import ExUnit.Assertions, only: [flunk: 1]
 
+  alias BezgelorWorld.Instances
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-  @doc "Stops every zone instance and waits until none is registered."
+  @doc "Ends every instance and stops every zone, and waits until no zone is registered."
   @spec stop_all_instances() :: :ok
   def stop_all_instances do
+    # First out of the instance manager's list (`Instances.list/0`), which outlives the zone's process.
+    for %{key: key} <- Instances.list(), do: Instances.force_reset(key)
+
     for {zone_id, instance_id, pid} <- InstanceSupervisor.list_instances(), Process.alive?(pid) do
       ref = Process.monitor(pid)
       InstanceSupervisor.stop_instance(zone_id, instance_id)
@@ -75,6 +80,30 @@ defmodule BezgelorWorld.TestHelpers do
   def wait_until(fun, timeout \\ 2_000) do
     deadline = System.monotonic_time(:millisecond) + timeout
     do_wait(fun, deadline)
+  end
+
+  @doc """
+  Waits until the running `Telemetry.SysMonitor` has counted every garbage collection there was before this call. The
+  VM hands them on in order through a process of its own, so one made here comes after them.
+  """
+  def flush_collections do
+    parent = self()
+
+    {pid, ref} =
+      spawn_monitor(fn ->
+        list = for i <- 1..2_000_000, do: {i, i}
+        :erlang.garbage_collect()
+        send(parent, {:kept, length(list)})
+        Process.sleep(:infinity)
+      end)
+
+    wait_until(
+      fn -> BezgelorWorld.Telemetry.SysMonitor.collections(pid) not in [nil, {0, 0, 0, 0}] end,
+      30_000
+    )
+
+    Process.exit(pid, :kill)
+    receive do: ({:DOWN, ^ref, :process, _, _} -> :ok)
   end
 
   defp do_wait(fun, deadline) do

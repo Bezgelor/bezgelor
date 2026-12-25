@@ -1,11 +1,15 @@
 defmodule BezgelorData.Loot do
   @moduledoc """
   The generated loot tables (`priv/data/loot/*.json`, written by
-  `tools/loot/generate_loot_tables.py` from the client tables): creature
+  `tools/loot/generate_loot_tables.py` from the client tables, `imbuements.json` apart): creature
   model families and their junk, survivalist material tiers, runecrafting
   signs, the open-world gear pool (Item2.itemSourceId 77), the loot pinata
   creatures (LootPinataInfo) and the Settler hub resource drops the archived
   Jabbithole pages record (PathSettlerHub item2IdResource00-02).
+
+  `imbuements.json` has a generator of its own (`tools/loot/imbuement_drops.py`): the items that carry an imbuement,
+  which the client gives no source. Those many creatures dropped join the gear pool; those of a rare or world boss are
+  that boss's own list (`boss_items/1`).
 
   Rates are not here: they are config (`BezgelorWorld.Loot.Config`), except
   the path resource drops, whose chance is the archived page's recorded share
@@ -18,7 +22,7 @@ defmodule BezgelorData.Loot do
   require Logger
 
   @key {__MODULE__, :tables}
-  @files ~w(families materials gear pinata path meta)
+  @files ~w(families materials gear pinata path meta imbuements)
 
   @type item :: %{
           optional(atom()) => term(),
@@ -83,13 +87,33 @@ defmodule BezgelorData.Loot do
   def class_proficiency(nil), do: 0
   def class_proficiency(class_id), do: Map.get(tables().gear.class_proficiency, class_id, 0)
 
-  @doc "Can a class use a gear item (no proficiency needed, or one it has)?"
-  @spec usable_by?(map(), non_neg_integer() | nil) :: boolean()
+  @typedoc "Who a gear roll is for: a class id, or `{class id, faction id}`; a class alone asks nothing of the faction."
+  @type looter :: non_neg_integer() | {non_neg_integer(), non_neg_integer()} | nil
+
+  @doc """
+  Can a looter use a gear item: no proficiency needed, or one its class has; and no faction asked for (`faction`,
+  Item2.faction2IdRequired, a field only the items of `imbuements.json` have), or its own.
+  """
+  @spec usable_by?(map(), looter()) :: boolean()
+  def usable_by?(%{faction: required}, {_class, faction}) when required not in [0, faction], do: false
+  def usable_by?(item, {class, _faction}), do: usable_by?(item, class)
   def usable_by?(%{prof: 0}, _class), do: true
   def usable_by?(%{prof: prof}, class), do: Bitwise.band(prof, class_proficiency(class)) != 0
   def usable_by?(_item, _class), do: true
 
-  @doc "A world-drop gear item by id, or nil."
+  @doc """
+  The gear a rare or world boss drops from a list of its own, by Creature2 id: gear items with `n`, how often the archive
+  recorded the item from it (its weight in the list). Empty for every other creature.
+  """
+  @spec boss_items(non_neg_integer() | nil) :: [map()]
+  def boss_items(creature_id), do: Map.get(tables().boss_items, creature_id, [])
+
+  @doc "The rare and world bosses with a list of their own (`boss_items/1`) that has `item_id`."
+  @spec bosses_with(non_neg_integer()) :: [non_neg_integer()]
+  def bosses_with(item_id),
+    do: for({creature_id, items} <- tables().boss_items, Enum.any?(items, &(&1.id == item_id)), do: creature_id) |> Enum.sort()
+
+  @doc "A gear item by id, of the world pool or of a boss's own list, or nil."
   @spec gear_item(non_neg_integer()) :: map() | nil
   def gear_item(id), do: Map.get(tables().gear.by_id, id)
 
@@ -208,7 +232,14 @@ defmodule BezgelorData.Loot do
     gear = raw["gear"]
     pinata = raw["pinata"]
 
-    gear_items = Enum.map(Map.get(gear, "items", []), &named(atomize(&1)))
+    imbuements = raw["imbuements"]
+
+    boss_items =
+      Map.new(Map.get(imbuements, "bosses", %{}), fn {creature, %{"items" => items}} ->
+        {String.to_integer(creature), Enum.map(items, &named(atomize(&1)))}
+      end)
+
+    gear_items = Enum.map(Map.get(gear, "items", []) ++ Map.get(imbuements, "world", []), &named(atomize(&1)))
 
     %{
       models:
@@ -247,8 +278,9 @@ defmodule BezgelorData.Loot do
           gear_items
           |> Enum.group_by(& &1.q)
           |> Map.new(fn {q, items} -> {q, Enum.group_by(items, & &1.rl)} end),
-        by_id: Map.new(gear_items, &{&1.id, &1})
+        by_id: Map.merge(Map.new(for {_, l} <- boss_items, i <- l, do: {i.id, i}), Map.new(gear_items, &{&1.id, &1}))
       },
+      boss_items: boss_items,
       pinata: pinata_index(pinata),
       path: path_index(raw["path"]),
       meta: Map.get(raw, "meta", %{})

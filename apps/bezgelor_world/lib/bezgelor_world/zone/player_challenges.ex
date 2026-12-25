@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerChallengeShareTimeout
   alias BezgelorWorld.{Challenge, CreatureProperties}
   alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Group.Manager, as: Groups
@@ -51,6 +52,50 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
       _ ->
         %{challenges_activated: MapSet.new(), challenges_unlocked: MapSet.new(), challenges_on_cooldown: MapSet.new()}
+    end
+  end
+
+  @doc "Does challenge `challenge_id` run for the player? False for nil."
+  def active?(_state, _guid, nil), do: false
+  def active?(state, guid, challenge_id), do: challenge_id in unit_view(state, guid).challenges_activated
+
+  @doc """
+  A quest door whose entry names challenge `challenge_id` (`BezgelorWorld.ObjectiveTeleports`) takes the player away:
+  `door_landed/2` counts them as already inside its start place when they arrive, since they did not walk in. Walking
+  out and in again starts it as ever. Nothing for a door that names none.
+  """
+  def by_door(state, _guid, nil), do: state
+
+  def by_door(state, guid, challenge_id) do
+    case get(state, guid) do
+      nil -> state
+      entry -> put_players(state, Map.put(players(state), guid, Map.put(entry, :door, challenge_id)))
+    end
+  end
+
+  @doc """
+  The player arrived where they were moved to (see `by_door/3`). The challenge stays in `inside` until the next check.
+  A group member's open offer of it ends here: an accepted offer has no start-place check, and the door may land beside
+  the finish. So does a run of it begun while the move waited (`BezgelorProtocol.Teleport.wait_ms/1`), as given up: the
+  door carries nobody while it runs.
+  """
+  def door_landed(state, guid) do
+    case get(state, guid) do
+      %{door: id, challenges: s} = entry ->
+        # (nil: no check has run yet, and the first one only records)
+        s = if s.inside, do: %{s | inside: MapSet.put(s.inside, id)}, else: s
+        {offer, shares} = Map.pop(s.shares, id)
+        {s, given_up} = Challenge.abandon(%{s | shares: shares}, id, now())
+        entry = %{Map.delete(entry, :door) | challenges: s}
+        state = put_players(state, Map.put(players(state), guid, entry))
+        state = apply_out(state, guid, given_up, nil)
+
+        if offer,
+          do: apply_item(state, guid, {:send, %ServerChallengeShareTimeout{challenge_id: id}}, nil),
+          else: state
+
+      _ ->
+        state
     end
   end
 
@@ -483,14 +528,15 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:reward, id, tiers, first_gold?}, effect) do
     p = players(state)[guid]
     level = (state.entities[guid] && state.entities[guid].level) || 1
-    class = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{}) |> Map.get(:class)
+    character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
+    class = Map.get(character, :class)
 
     gear =
       Rewards.loot(
         :challenge,
         tiers,
         level,
-        class,
+        BezgelorWorld.Loot.Roller.looter(character),
         BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class})
       )
 
@@ -580,6 +626,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       position: position,
       zones: p.zones,
       world_id: state.zone_id,
+      # The Spell4 ids the player is under: some challenges forbid one (`Challenge`, `@barred_by`).
+      spells:
+        for(
+          {_id, %{spell4_id: spell}} <- (state.player_info[guid] || %{})[:auras] || %{},
+          do: spell
+        ),
       # The housing plug challenges whose plot the player stands on (their area).
       plug_areas: HousingPlugs.challenges_at(state, position)
     }

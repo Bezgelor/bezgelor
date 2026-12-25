@@ -13,7 +13,7 @@ defmodule BezgelorProtocol.CreatureMovement do
   So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault.
   """
 
-  alias BezgelorCore.Spline
+  alias BezgelorCore.{EntityClock, Spline}
   alias BezgelorProtocol.Packets.World.ServerEntityCommand
   alias BezgelorProtocol.PacketWriter
 
@@ -96,6 +96,20 @@ defmodule BezgelorProtocol.CreatureMovement do
   end
 
   @doc """
+  Commands that hold a unit at `position`, turned by `rotation`, with no motion of its own: state 0, without the ground bit,
+  so the client does not stand it on the terrain.
+  """
+  @spec held_commands({number(), number(), number()}, {number(), number(), number()}) :: [map()]
+  def held_commands(position, rotation) do
+    [
+      %{type: :set_state, state: 0},
+      %{type: :set_move_defaults, blend: false},
+      %{type: :set_position, position: position, blend: false},
+      %{type: :set_rotation, rotation: rotation, blend: false}
+    ]
+  end
+
+  @doc """
   Commands that put a platform on its client table spline `elapsed_ms` after it started: the client
   carries on along it by itself. The explicit state is 0 and the move vector 0 (`platform_motion/1`):
   not the Walk bit, so the unit is not lowered onto the terrain, and not Move with the path's velocity,
@@ -141,6 +155,23 @@ defmodule BezgelorProtocol.CreatureMovement do
           adjust_speed_to_length: true
         }
       ]
+  end
+
+  @doc """
+  Commands that move a unit along `spline` by its places and their times (SetPositionKeys) instead of the
+  spline's id: from `elapsed_ms` after the start, for `for_ms`, a place every `step_ms`, the first one now
+  (`clock`, entity time). For a path the client's tables have only in another world's coordinates: the lift
+  and the ferris wheel of two housing plugs, whose splines lie where the plug's cell was built. The state and
+  the move vector are 0, as `platform_commands/2`'s, so the unit keeps the facing it was created with.
+  """
+  @spec key_commands(Spline.t(), number(), number(), pos_integer(), non_neg_integer()) :: [map()]
+  def key_commands(%Spline{} = spline, elapsed_ms, for_ms, step_ms, clock \\ EntityClock.now()) do
+    keys =
+      for i <- 0..ceil(for_ms / step_ms), at = min(i * step_ms, round(for_ms)) do
+        {rem(clock + at, 0x1_0000_0000), Spline.position_at(spline, elapsed_ms + at)}
+      end
+
+    platform_motion(:still) ++ [%{type: :set_position_keys, keys: keys, blend: false}]
   end
 
   # A platform's state and move vector (designed, `config :bezgelor_protocol, :platform_motion`). The client's

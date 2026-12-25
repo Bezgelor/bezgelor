@@ -20,8 +20,8 @@ spell (781). An AMP in the active set has its augment spell on the player as a l
 | UnitPropertyModifier 138, 139, 140 `DamageDealtMultiplier` Melee, Ranged, Spell | 3 | damage dealt, by weapon kind | not read (the calculator reads 141 to 143 only) | not read (needs a decision) |
 | Proc (14) | 63 AMPs hold a handled trigger, 175 an unhandled one (some both) | an extra spell cast when something happens | 63 AMPs: triggers 0, 12, 16, 44, 51, 217, 218 run; 175 AMPs hold triggers nobody has named | unchanged (needs a decision) |
 | Proxy (26), Fluff (17), Damage (8), VitalModifier (1) | 33, 83, 8, 5 | a cast of another spell, visuals, own damage | applied | unchanged |
-| ModifySpell (55) | 8 (211 to 213, 277, 612, 852 to 854) | a number of another spell, through `Spell4Modification` | not run | not run (needs a decision) |
-| ModifySpellEffect (56) | 13 (104, 401 to 403, 568 to 570, 574 to 576, 609 to 611) | a number of another spell's effect, through `Spell4EffectModification` | not run | not run (needs a decision) |
+| ModifySpell (55) | 8 (211 to 213, 277, 612, 852 to 854) | a number of another spell, through `Spell4Modification` | not run | **applied** for the rows checked against a tooltip (`Spell.SpellModification`): 277 and 852 to 854, and the wheel AMPs 443 and 865, which reach their 55 rows through their procs; 211 to 213 and 612 not run |
+| ModifySpellEffect (56) | 13 (104, 401 to 403, 568 to 570, 574 to 576, 609 to 611) | a number of another spell's effect, through `Spell4EffectModification` | not run | **applied** for the rows checked against a tooltip (`Spell.SpellModification`, `@effect_rows`), the others not run |
 | ModifySpellCooldown (73), lasting | 1 (881, Stalker) | cooldowns, while the AMP is active | runs once on running cooldowns at the cast of the aura, then nothing | **applied** when matching personal and shared cooldowns start, for as long as the aura is active |
 | DelayDeath (121) | 6 (71, 409, 489, 822, 925, 926) | delays death or saves the holder, depending on the mode | not run | dispatched by mode; individual follow-ups need separate verification |
 
@@ -34,8 +34,10 @@ say what it is. The client shows 135 as a percentage in its Character window (`C
 
 * **Cooldown (136).** When a cast starts a spell's own cooldown, the table's `Spell4.cooldown` is multiplied by the caster's
   property 136 and rounded. Three ranks (AMPs 95, 96, 97) leave 0.85: Warrior Atomic Surge's 20 s becomes 17 s, and
-  `ServerSpellCooldownStart` carries 17000. A result of 0 starts no cooldown. The global cooldown, ability charge
-  recharge and `ModifySpellCooldown` effects are not scaled. A charge-release spell (Charged Shot) whose window is closed by
+  `ServerSpellCooldownStart` carries 17000. A result of 0 starts no cooldown. An ability charge's recharge is
+  scaled too, each time one starts, with a floor of 1 s: the client multiplies its recharge bar by the same property
+  (WildStar64.exe 0x1405a6e32 and 0x1405a7160), so Punish's 15 s becomes 12.75 s at 0.85. The global cooldown and
+  `ModifySpellCooldown` effects are not scaled. A charge-release spell (Charged Shot) whose window is closed by
   the clock rather than a release keeps the table's cooldown (the close has no caster unit to read the property from).
 * **Focus cost (135).** A Focus cost is multiplied by the property when the cast is checked and when it is paid. Other
   vitals are not scaled: the property's name says Focus and no table says it reaches the class resources.
@@ -75,9 +77,20 @@ casts Atomic Surge and is told 17000; without them 20000).
    gives a reading ("parameter enum 0 to 21; type 0 adds `(d0 - 1) x base + d1`, 1 multiplies, 2 clamps, 3 sets") that is not
    checked against the client. A search of the Ghidra workspace for the evaluator (the manager's maps at `+0x6d8` and `+0x6f8`,
    filled by `FUN_1405666e0` and `FUN_140566810`, keyed by the effect id) did not find the reader; it is still to be found.
+   Update: the evaluator is found (0x1403d4210, each row's delta 0x1403d6d70; `Spell.SpellModification` and
+   `docs/design/designed-values.md`, "ModifySpell"), `Spell4Modification` is extracted, and ModifySpell runs for
+   the rows checked against a tooltip: the Stalker's Utility AMPs 852 to 854 and the Spellslinger's AMP 277 among
+   the AMPs. ModifySpellEffect (type 56, `Spell4EffectModification`) runs the same way for its checked rows,
+   among them the Warrior's Combat Tactics and Can't Stop, Won't Stop and the Engineer's Hardened Armor,
+   Provocation Boost and Empowered Eradication.
    * Extract both tables, find the evaluator in the client and implement the 21 AMP rows (and the roughly 250 + 90 rows of ability
      tiers that use the same tables, which would then change spells for everyone).
    * Leave them: the sentence on the roadmap stays true for these 16 AMPs.
+
+   The two class-wheel AMPs whose tooltip prints the numbers of a 55 row (#2590) run through it: 148126 (Unfair
+   Advantage's stealth buff 60985, AMP 865: Suit Power costs -8, at least 1, group 327) and 208792 (Inspirational
+   Charge's Empower 57753, AMP 443: Telekinetic Strike and Mind Over Body 0.25 s faster, group 609). Test:
+   `test/combat/amp_spell_modifications_test.exs`, each from the AMP's proc to the cost or cast time in a zone.
 
    Verified tier rows can have scoped support without interpreting the general modification tables. Build 16042
    tooltip 515178 and row 188986

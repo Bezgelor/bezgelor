@@ -33,7 +33,8 @@ defmodule BezgelorWorld.Instances do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Instances.{Manager, Rules}
-  alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.{LevelScaling, LiveEvents}
+  alias BezgelorWorld.LiveEvents.SafeSpots
 
   alias BezgelorProtocol.Packets.World.{
     ServerGenericError,
@@ -99,6 +100,13 @@ defmodule BezgelorWorld.Instances do
   def left(zone_key, character_id, reason),
     do: Manager.cast({:left, zone_key, character_id, reason})
 
+  @doc "Release the old connection's place on a login in another zone."
+  @spec replaced({non_neg_integer(), non_neg_integer()}, non_neg_integer(), pid()) :: :ok
+  def replaced({_world_id, @open_world}, _character_id, _connection), do: :ok
+
+  def replaced(zone_key, character_id, connection),
+    do: Manager.cast({:replaced, zone_key, character_id, connection})
+
   @doc """
   Make sure the zone process of a known instance runs (world entry): `{:ok,
   pid}`, or `{:error, :instance_not_found}` when the Manager doesn't know it.
@@ -117,7 +125,10 @@ defmodule BezgelorWorld.Instances do
   """
   @spec logged_out(map()) :: :ok
   def logged_out(session) do
-    with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
+    # A reload has removed the unit but kept its place in the same instance.
+    zone = session[:zone_key] || get_in(session, [:pending_teleport, :held_zone])
+
+    with {_world_id, instance_id} = key when instance_id != @open_world <- zone,
          cid when is_integer(cid) <- session[:character_id] do
       safe_db(fn -> BezgelorDb.Instances.mark_logout(cid, key) end)
       left(key, cid, :logout)
@@ -145,7 +156,8 @@ defmodule BezgelorWorld.Instances do
 
     cond do
       not Rules.instanced?(world_id) ->
-        {:ok, Map.merge(location, %{instance_id: @open_world, instance: nil})}
+        # Off a place the live events' decoration takes up (LiveEvents.SafeSpots).
+        {:ok, location |> Map.merge(%{instance_id: @open_world, instance: nil}) |> SafeSpots.arrival()}
 
       # A live event's own world while the event is off.
       not LiveEvents.world_open?(world_id) ->
@@ -174,6 +186,7 @@ defmodule BezgelorWorld.Instances do
     cid = session[:character_id]
     world_id = location.world_id
     difficulty = Rules.difficulty(Map.get(opts, :difficulty, 0))
+    kind = Rules.kind(world_id)
     # A tutorial, and any instance of one player (a Wurm Tunnel), is the player's own, grouped or not.
     group_id = if Rules.solo?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
 
@@ -181,10 +194,10 @@ defmodule BezgelorWorld.Instances do
       character_id: cid,
       group_id: group_id,
       world_id: world_id,
-      kind: Rules.kind(world_id),
+      kind: kind,
       difficulty: difficulty,
       prime_level: Map.get(opts, :prime_level, 0),
-      rally: Map.get(opts, :rally, false),
+      rally: Map.get(opts, :rally, false) or LevelScaling.expedition_rally?(kind, difficulty, world_id),
       max_players: Rules.max_players(world_id),
       lockout: Rules.lockout_period(world_id),
       instance_id: Map.get(opts, :instance_id),
@@ -231,6 +244,19 @@ defmodule BezgelorWorld.Instances do
 
         case start do
           %{position: position, yaw: yaw} = start ->
+            # (a start on a platform that has since flown: the same place on it, so a late player arrives aboard)
+            {position, yaw} =
+              case start[:on_platform] do
+                cid when is_integer(cid) ->
+                  case BezgelorWorld.Zone.Instance.carried_point({instance.world_id, instance.instance_id}, cid, position) do
+                    {:ok, carried, turned} -> {carried, yaw + turned}
+                    :error -> {position, yaw}
+                  end
+
+                _ ->
+                  {position, yaw}
+              end
+
             %{location | position: position}
             |> Map.put(:rotation, {yaw, 0.0, 0.0})
             |> put_start_zone(start)
@@ -308,10 +334,16 @@ defmodule BezgelorWorld.Instances do
   select): its saved place, unless that is in an instanced world. Then the
   instance it logged out in, if it still runs, the character may enter it
   and the relog is within `Rules.relog_grace_ms/0`; otherwise its return
-  location. Returns `{spawn, session_changes}`.
+  location. In the open world, off a place the live events' decoration takes up
+  (`BezgelorWorld.LiveEvents.SafeSpots`). Returns `{spawn, session_changes}`.
   """
   @spec login_spawn(map(), map()) :: {map(), map()}
   def login_spawn(character, spawn) do
+    {spawn, changes} = saved_spawn(character, spawn)
+    {SafeSpots.arrival(spawn), changes}
+  end
+
+  defp saved_spawn(character, spawn) do
     cond do
       # A residence: back into it, or the character's own (BezgelorWorld.Housing).
       Rules.kind(spawn.world_id) == :residence -> BezgelorWorld.Housing.login_spawn(character, spawn)
@@ -357,9 +389,18 @@ defmodule BezgelorWorld.Instances do
   defp leave_on_login(character, spawn, return_location, reason) do
     location = return_location || default_return(spawn.world_id, character)
     Logger.info("[Instance] #{character.name} logs in out of world #{spawn.world_id} (#{reason})")
-    safe_db(fn -> BezgelorDb.Instances.clear_return(character.id) end)
-    {Map.merge(location, %{instance_id: @open_world, instance: nil}), %{}}
+    # A previous connection can still be inside. It keeps its return and
+    # can log out there until the new login actually takes the visit.
+    {Map.merge(location, %{instance_id: @open_world, instance: nil, clear_return: true}), %{}}
   end
+
+  @doc "Forget the instance return once a login at the return point has succeeded."
+  def login_admitted(%{spawn_location: %{clear_return: true}, character_id: id}) do
+    safe_db(fn -> BezgelorDb.Instances.clear_return(id) end)
+    :ok
+  end
+
+  def login_admitted(_session), do: :ok
 
   defp login_instance(character, spawn, ret) do
     grace? =
@@ -465,6 +506,7 @@ defmodule BezgelorWorld.Instances do
       {{:error, :not_in_instance}, [], state}
     else
       location = exit_location(session) |> Map.take([:world_id, :zone_id, :position, :rotation]) |> Map.put(:source, :instance)
+      location = if reason == :entry_failed, do: Map.put(location, :failed_entry, session.map_entry_ref), else: location
       Logger.info("[Instance] #{session[:character_name]} leaves #{inspect(session[:zone_key])} (#{reason})")
 
       case BezgelorProtocol.Teleport.teleport_to(state, location) do
@@ -590,14 +632,31 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # Does a map script of the instance keep the player for now (a departure cinematic, `on_exit_portal`)?
+  # Without an answer from the zone the portal takes them out.
+  defp held_by_script?(session, creature_id) do
+    with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
+         guid when is_integer(guid) <- session[:entity_guid] do
+      BezgelorWorld.Zone.Instance.scripts(key, {:exit_portal, guid, creature_id}) == :held
+    else
+      _ -> false
+    end
+  catch
+    :exit, _ -> false
+  end
+
   defp use_portal(state, _unit_id, %{direction: :exit_unit, to: to}) do
     send(self(), {:teleport_to, Map.put(to, :source, :objective)})
     {[], state}
   end
 
-  defp use_portal(state, _unit_id, %{direction: :exit}) do
-    {_result, packets, state} = exit_instance(state, :exit_portal)
-    {packets, state}
+  defp use_portal(state, _unit_id, %{direction: :exit} = portal) do
+    if held_by_script?(state.session_data, portal.creature_id) do
+      {[], state}
+    else
+      {_result, packets, state} = exit_instance(state, :exit_portal)
+      {packets, state}
+    end
   end
 
   # A transport ship: to its place in the open world.

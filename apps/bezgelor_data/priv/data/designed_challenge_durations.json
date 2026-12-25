@@ -1576,6 +1576,13 @@
    "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 135] - Exploration and Odd Jobs', 2015-07-20, https://www.youtube.com/watch?v=FGJY0syoWbM&t=950. Timer at the start: 2:58; the bar fades in at 950.5 (none at 950.0) with 2:58 at 1/6 (the first crate started it and counted), 2:58 at 951.0, 2:57 at 951.5: the first value two seconds under the limit, as this client draws the bar (Vile Evisceration in part 133 shows 2:58 for 3:00), so 180 s."
   },
   {
+   "id": 971,
+   "name": "Tower Defender",
+   "duration_ms": 255000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=_PpvJmkbHUY&t=6. Timer at the start: 4:14 on the first frame that shows it (0/5), 4:13 half a second later; a second recording, https://www.youtube.com/watch?v=MB_pkF-I9nw&t=4, begins at 4:14 too as the use of the book ends. The run completes at 0:00."
+  },
+  {
    "id": 973,
    "name": "Red Light Green Light",
    "duration_ms": 130000,
@@ -1595,6 +1602,20 @@
    "duration_ms": 180000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
+  },
+  {
+   "id": 985,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=u2x1Li9m-UQ. The tracker appears with 4:00 and 0/6 as the Exile Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 596) also has 240000 ms."
+  },
+  {
+   "id": 987,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=IkxpF_gFRaQ&t=19. The tracker appears with 4:00 and 0/6 as the Dominion Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 598) also has 240000 ms."
   },
   {
    "id": 988,
@@ -1870,11 +1891,39 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4190. Timer at the start: 2:00; 2:00 on two frames, tiers 1:00/1:30/2:00 left (limit - 60 s, limit - 30 s, limit), 1:58 at 4191.5; no HUD at 4190."
   },
   {
+   "id": 1119,
+   "name": "Making It Snow (Protostar Style)",
+   "duration_ms": 165000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=TelxURzP04k&t=18. Timer at the start: 2:45 on the first frame that shows it (0/3), 2:44 a second later."
+  },
+  {
    "id": 1130,
    "name": "Moving Mountains",
    "duration_ms": 360000,
    "provenance": "reference",
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. Timer at the start: 6:00; 6:00 on two frames at 53% (kills started it and counted), 5:58 at 3262.5; no HUD at 3261."
+  },
+  {
+   "id": 1132,
+   "name": "Super Brawl!",
+   "duration_ms": 900000,
+   "provenance": "derived",
+   "basis": "The clock of the event the plug (the Boxing Gym) had before the challenge, which this challenge replaces: PublicEvent 645 has 15:00 in the client, and two recordings on the test server run from 15:00, https://www.youtube.com/watch?v=BfLi7E_T30g and https://www.youtube.com/watch?v=fUmGvAravgM. No recording of the challenge itself is known."
+  },
+  {
+   "id": 1135,
+   "name": "Ice-Shaper's Prize",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 15 snow formations, two every 4 s all over the lair, each there for 7.5 s."
+  },
+  {
+   "id": 1136,
+   "name": "Squirg Run",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 20 zombies, the last of them through a gate about 1:10 after the start at the earliest, and an element of 30 s for each trip to a station."
   }
  ]
 }

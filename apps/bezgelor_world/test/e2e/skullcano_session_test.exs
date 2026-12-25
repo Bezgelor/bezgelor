@@ -151,7 +151,6 @@ defmodule BezgelorWorld.E2E.SkullcanoSessionTest do
 
   test "enter, Tugga through his phases to the loot, Thunderfoot, and the path opens; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-sk-#{System.unique_integer([:positive])}"
 
@@ -172,6 +171,7 @@ defmodule BezgelorWorld.E2E.SkullcanoSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @skullcano
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @skullcano}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @skullcano))

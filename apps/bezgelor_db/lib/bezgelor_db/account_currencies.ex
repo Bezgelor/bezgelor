@@ -88,9 +88,13 @@ defmodule BezgelorDb.AccountCurrencies do
 
   def add_first(_account_id, _currency_id, _amount, _reason, _opts), do: {:error, :invalid_amount}
 
-  @doc "Take `amount` (> 0) if the account has it. Returns the new balance."
-  @spec subtract(integer(), integer(), pos_integer(), String.t(), opts()) ::
-          {:ok, non_neg_integer()} | {:error, :invalid_amount | :insufficient_funds}
+  @doc """
+  Take `amount` (> 0) if the account has it. Returns the new balance.
+  An optional `:write` runs in the same transaction after the debit. It returns
+  `:ok` or `{:error, reason}`, which rolls back both the debit and its ledger entry.
+  """
+  @spec subtract(integer(), integer(), pos_integer(), String.t(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :invalid_amount | :insufficient_funds | :write_failed}
   def subtract(account_id, currency_id, amount, reason, opts \\ [])
 
   def subtract(account_id, currency_id, amount, reason, opts) when is_integer(amount) and amount > 0 do
@@ -100,7 +104,16 @@ defmodule BezgelorDb.AccountCurrencies do
       if current < amount do
         Repo.rollback(:insufficient_funds)
       else
-        write(account_id, currency_id, current - amount, -amount, reason, opts)
+        balance = write(account_id, currency_id, current - amount, -amount, reason, opts)
+
+        if save = opts[:write] do
+          case save.() do
+            :ok -> :ok
+            {:error, _} -> Repo.rollback(:write_failed)
+          end
+        end
+
+        balance
       end
     end)
   end

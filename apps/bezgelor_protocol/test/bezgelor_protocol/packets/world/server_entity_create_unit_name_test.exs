@@ -1,10 +1,11 @@
 defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
   @moduledoc """
-  A creature that a TargetGroup of type 9 lists carries its id in the entity-create packet's
-  third unknown structure (type 1, the 18-bit value), because the client matches such a group
-  against that value (unit+0x140) and not against the creature id: without it the client never
-  offers the talk of a TalkToTargetGroup objective such as "Rescue Trapped Aurin" (quest 6671,
-  group 3665 = Frazzle 30923). See `BezgelorData.UnitNameGroups`.
+  The entity-create packet that `from_creature/1` builds carries the creature's unit name id
+  (`BezgelorData.UnitNameGroups.name_id/1`), if it has one, in its third unknown structure (type 1,
+  the 18-bit value), because the client matches a TargetGroup of type 9 against that value
+  (unit+0x140) and not against the creature id: without it the client never offers the talk of a
+  TalkToTargetGroup objective such as "Rescue Trapped Aurin" (quest 6671, group 3665 = Frazzle
+  30923), nor marks a creature for a step of such a group.
   """
   use ExUnit.Case, async: true
 
@@ -58,6 +59,55 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
       refute UnitNameGroups.member?(id)
       assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(id))
     end
+  end
+
+  # quest => {type 9 group of its step, the creatures that stand for it, the ids they send}
+  @stood_for [
+    {"Toxin Feeders", 2351, [23_301, 23_302], [22_680, 22_681]},
+    {"Neurotoxin Samples", 6209, [23_301, 23_302], [22_680, 22_681]},
+    {"Yeti Extermination", 1584, [16_630, 16_631, 16_632], [16_040, 16_041, 16_042]},
+    {"Cavern Clearing (challenge 44)", 1609, [16_630, 16_631, 16_632], [16_040, 16_041, 16_042]},
+    {"Xenophobia", 7090, [56_489, 38_079, 38_083, 56_490, 38_082],
+     [50_243, 50_302, 50_303, 50_304, 50_305]},
+    {"Purging the Truth(bound)", 2362,
+     [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519],
+     [23_050, 23_051, 23_052, 23_053, 22_890, 22_807, 22_809, 23_050]}
+  ]
+
+  for {quest, group_id, creatures, ids} <- @stood_for do
+    test "#{quest}: the creatures that stand for group #{group_id} send ids the group lists" do
+      {:ok, %{type: 9} = group} = BezgelorData.Store.get(:target_groups, unquote(group_id))
+      listed = for i <- 0..6, id = Map.get(group, :"data#{i}"), id not in [0, nil], do: id
+
+      sent =
+        for id <- unquote(creatures),
+            do: ServerEntityCreate.from_creature(state(id)).unit_name_id
+
+      assert sent == unquote(ids)
+      assert Enum.all?(sent, &(&1 in listed))
+    end
+  end
+
+  # Group 1609 (challenge 44) lists the "Cave Entrance" units, whose ids the Icemaw yetis send.
+  @sends_none [{1609, 16_040}, {1609, 16_041}, {1609, 16_042}]
+
+  test "every creature that a type 9 group stands for sends an id of that group" do
+    wrong =
+      for %{type: 9} = group <- BezgelorData.Store.list(:target_groups),
+          listed = for(i <- 0..6, id = Map.get(group, :"data#{i}"), id not in [0, nil], do: id),
+          unit <- UnitNameGroups.units(group),
+          sent = UnitNameGroups.name_id(unit),
+          sent not in listed,
+          do: {group.id, unit, sent}
+
+    assert Enum.sort(wrong) == for({group_id, unit} <- @sends_none, do: {group_id, unit, 0})
+  end
+
+  test "a creature whose id the stated units send does not send it, though another group lists it" do
+    # The "Cave Entrance" units: group 1584 (Yeti Extermination) and group 1609 (challenge 44).
+    for id <- [16_040, 16_041, 16_042], do: assert(UnitNameGroups.name_id(id) == 0)
+    # The members of a group that keeps them beside its recorded units still send their own.
+    for id <- [50_243, 50_302, 22_890], do: assert(UnitNameGroups.name_id(id) == id)
   end
 
   test "the structure is type 1: 2 + 32 + 18 bits instead of type 0's 2 + 1" do

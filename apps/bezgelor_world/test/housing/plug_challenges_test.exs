@@ -256,9 +256,174 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
     end
   end
 
+  describe "Tower Defender's and Making It Snow's client rows" do
+    alias BezgelorData.Store
+    alias BezgelorWorld.Scripts.Housing.{MakingItSnow, TowerDefender}
+    alias BezgelorWorld.Spell.Prerequisite
+
+    test "their goals: the waves the clock counts and one for the end, and three balls" do
+      assert %{tiers: tiers} = Challenge.info(TowerDefender.challenge())
+      assert List.last(tiers) == length(TowerDefender.steps()) + 1
+      assert %{tiers: [3]} = Challenge.info(MakingItSnow.challenge())
+    end
+
+    test "each bar's buttons are the powers of its plug" do
+      assert for(i <- 0..3, do: Store.action_bar_shortcut(427, i)) ==
+               [{6, 45_405}, {6, 45_452}, {6, 45_459}, {6, 45_460}]
+
+      assert for(i <- 0..1, do: Store.action_bar_shortcut(1592, i)) == [{6, 77_845}, {6, 77_846}]
+    end
+
+    test "a power's share of an Osun's health is the one of its kind" do
+      [acolyte, hammerlord, warhound] = TowerDefender.osun()
+
+      for {id, holds} <- %{
+            26_687 => [acolyte],
+            26_688 => [hammerlord],
+            30_005 => [warhound]
+          } do
+        assert Prerequisite.handled?(id)
+
+        for osun <- TowerDefender.osun(),
+            do:
+              assert(
+                Prerequisite.met?(id, %{creature_id: osun}) == osun in holds,
+                inspect({id, osun})
+              )
+      end
+    end
+
+    test "Blow Snow lives on stacks of Snow Storage alone" do
+      %{prerequisiteIdCasterPersistence: id} = Store.get_spell4_aura(77_846)
+      assert Prerequisite.stacks_only?(id)
+      # Power Charge's combat gate (903) and no prerequisite at all are not stacks.
+      refute Prerequisite.stacks_only?(903)
+      refute Prerequisite.stacks_only?(0)
+    end
+  end
+
+  describe "Blasted Landscape Onslaught!'s and Trench Battlefield's client rows" do
+    alias BezgelorWorld.Scripts.Housing.{BlastedLandscape, TrenchBattlefield}
+
+    test "the onslaught's goal is its waves, in 4:00" do
+      for beacon <- BlastedLandscape.beacons() do
+        id = BlastedLandscape.challenge(beacon)
+        assert List.last(Challenge.info(id).tiers) == length(BlastedLandscape.waves(beacon))
+        assert Challenge.duration_ms(id) == 240_000
+      end
+    end
+
+    test "each beacon's invaders are the other faction's, but for the Warbot of its own in the last wave" do
+      for {beacon, theirs, robot} <- [{40_307, "Exile", 40_345}, {40_309, "Dominion", 40_344}] do
+        {[[^robot]], five} = beacon |> BlastedLandscape.waves() |> Enum.reverse() |> Enum.split(1)
+
+        for id <- List.flatten(five) do
+          {:ok, %{name: name}} = BezgelorData.get_creature_with_name(id)
+          assert name =~ theirs, inspect({id, name})
+        end
+      end
+    end
+
+    test "every invader but the mammodin has a spell that the world casts" do
+      alias BezgelorWorld.Zone.CreatureAbilityRotation
+
+      for id <-
+            Enum.flat_map(BlastedLandscape.beacons(), &BlastedLandscape.invaders/1) ++
+              Enum.map(TrenchBattlefield.controls(), &TrenchBattlefield.yeti/1),
+          do: assert([_ | _] = CreatureAbilityRotation.for_creature(id, []), inspect(id))
+    end
+
+    test "Trench Battlefield is 15 of its target group, which the plug's script counts: a kill alone counts nothing and starts nothing" do
+      for control <- TrenchBattlefield.controls() do
+        id = TrenchBattlefield.challenge(control)
+        assert %{target: target, tiers: tiers} = Challenge.info(id)
+        assert target == TrenchBattlefield.group()
+        assert List.last(tiers) == 15
+
+        # (on the plot, far from the cell's own start location)
+        ctx = %{plug_areas: MapSet.new([id]), zones: [1136, 1630], position: {1424.0, -715.0, 1472.0}}
+        {s, _} = Challenge.plots_entered(%Challenge{}, [id], 0)
+        kill = {:kill, TrenchBattlefield.yeti(control), [target]}
+        {idle, _} = Challenge.event(s, kill, 1_000, ctx)
+        assert idle.active == %{}
+        {s, _} = Challenge.activate(s, id, 1_000, ctx)
+        assert %{count: 0} = s.active[id]
+        {s, _} = Challenge.event(s, kill, 2_000, ctx)
+        assert %{count: 0} = s.active[id]
+      end
+    end
+  end
+
   defp float(bits) do
     <<value::float-32>> = <<bits::32>>
     value
+  end
+
+  describe "the Boxing Gym and Ice-Shaper's Lair" do
+    alias BezgelorWorld.Scripts.Housing.{IceShapersPrize, SuperBrawl}
+
+    test "twelve rounds, an announcement each, the last against one of the challenge's two targets" do
+      assert length(SuperBrawl.card()) == 12
+      announced = for n <- 1..12, do: SuperBrawl.announcement(n)
+      assert Enum.all?(announced, &is_integer/1) and Enum.uniq(announced) == announced
+
+      final = SuperBrawl.card() |> List.last() |> List.flatten()
+      {:ok, group} = BezgelorData.Store.get_target_group(13_008)
+      assert Enum.all?(final, &(&1 in Map.values(group)))
+
+      for round <- SuperBrawl.card(), out <- round do
+        assert length(out) in 1..3
+        # Neither of the two is seen before.
+        assert Enum.all?(out, &(&1 not in final)) or out in Enum.map(final, fn id -> [id] end)
+      end
+
+      for id <- SuperBrawl.opponents() do
+        {:ok, row} = BezgelorData.Store.get(:creatures_full, id)
+        assert SuperBrawl.level(id) == row.minLevel
+      end
+    end
+
+    test "each cyclone throws a player who comes to it from its pinnacle's side onto the pinnacle's top" do
+      squall = IceShapersPrize.squall()
+      cyclones = for %{creature_id: ^squall, offset: at} <- PlugChallenges.layout(3445), do: at
+      row = throw_row()
+
+      [near, far, arc] =
+        for bits <- [row.dataBits01, row.dataBits02, row.dataBits06], do: metres(bits)
+
+      # The tops, by the cell's collision meshes: the middle, the extent and the height.
+      tops = [
+        {{-0.8, -15.2}, {-10.5, 10.0}, {-24.5, -6.5}, 46.0},
+        {{-5.8, 15.2}, {-14.0, 2.5}, {3.0, 26.0}, 36.6},
+        {{5.2, 18.2}, {-4.0, 10.5}, {7.0, 27.0}, 23.0}
+      ]
+
+      for {{cx, _, cz}, {{tx, tz}, {x0, x1}, {z0, z1}, height}} <- Enum.zip(cyclones, tops),
+          far <- [near, (near + far) / 2, far] do
+        d = flat({cx, cz}, {tx, tz})
+        # From 3 m off the cyclone; up an arc, and down onto the top after this share of the way.
+        gone = 3.0 + far * (1 + :math.sqrt(1 - height / arc)) / 2
+        x = cx + (tx - cx) / d * gone
+        z = cz + (tz - cz) / d * gone
+
+        assert x > x0 and x < x1 and z > z0 and z < z1,
+               "#{inspect({cx, cz})} #{far} m: #{x}, #{z}"
+      end
+    end
+
+    # (the row holds them as the bits of a float)
+    defp metres(bits) do
+      <<metres::float-32>> = <<bits::32>>
+      metres
+    end
+
+    defp throw_row do
+      IceShapersPrize.blast()
+      |> BezgelorData.Store.get_spell4_effects()
+      |> Enum.find(&(&1.effectType == 3))
+    end
+
+    defp flat({ax, az}, {bx, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
   end
 end
 
@@ -428,8 +593,9 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     end
 
     test "a unit used out of turn has the Datachron say again the step it waits for" do
-      # Before the Spigot there is nothing to say; then the bucket, the still, the prompted unit.
-      assert BathtubHooch.waiting_text(20, nil) == nil
+      # The jumps, the spigot, the bucket, the still, then the prompted unit; nothing after the last.
+      assert BathtubHooch.waiting_text(19, nil) == 626_208
+      assert BathtubHooch.waiting_text(20, nil) == 626_205
       assert BathtubHooch.waiting_text(21, nil) == 360_816
       assert BathtubHooch.waiting_text(22, nil) == 441_820
       assert BathtubHooch.waiting_text(23, @gauge) == 441_846
@@ -437,12 +603,17 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert BathtubHooch.waiting_text(27, @oven) == nil
     end
 
+    test "no step of the brew is without a line" do
+      for n <- 1..26, do: assert(BathtubHooch.waiting_text(n, @oven), "nothing to say at #{n}")
+    end
+
     test "each line names the unit to use next, which says it" do
       assert BathtubHooch.waiting(21, nil) == {360_816, @bucket}
       assert BathtubHooch.waiting(22, nil) == {441_820, @still}
       assert BathtubHooch.waiting(23, @oven) == {441_821, @oven}
       assert BathtubHooch.waiting(26, @gauge) == {441_846, @gauge}
-      assert BathtubHooch.waiting(20, nil) == nil
+      assert BathtubHooch.waiting(1, nil) == {626_208, 49_012}
+      assert BathtubHooch.waiting(20, nil) == {626_205, @spigot}
       assert BathtubHooch.waiting(27, nil) == nil
     end
   end
@@ -1302,6 +1473,276 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
                  "#{inspect({p, q})} crosses the pit"
         end
       end
+    end
+  end
+
+  describe "the Osun Foundry and the Protostar Snowfield" do
+    alias BezgelorWorld.Scripts.Housing.{MakingItSnow, TowerDefender}
+
+    test "the book, the portals and the whole way up are on a 1x2 plot, and every way ends at the endpoint" do
+      area = PlugChallenges.area(@plot_six_socket)
+      units = PlugChallenges.layout(1909)
+      assert [%{offset: top}] = Enum.filter(units, &(&1.creature_id == TowerDefender.endpoint()))
+      assert [%{offset: book}] = Enum.filter(units, &(&1.creature_id == TowerDefender.book()))
+      assert PlugChallenges.inside?(area, PlugChallenges.place(book, area))
+      assert map_size(TowerDefender.portals()) == 3
+
+      for {name, portal} <- TowerDefender.portals() do
+        way = TowerDefender.way(name)
+        assert hd(way) == portal and List.last(way) == top, inspect(name)
+
+        for at <- way,
+            do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)), inspect(at))
+
+        # (its ramps are walkable: no leg climbs steeper than 45 degrees)
+        for [{ax, ay, az}, {bx, by, bz}] <- Enum.chunk_every(way, 2, 1, :discard),
+            do: assert(abs(by - ay) <= flat({ax, az}, {bx, bz}), inspect({name, {ax, ay, az}}))
+      end
+    end
+
+    test "what is left of a way and what is walked of it add up to its length" do
+      way = TowerDefender.way(:north_west)
+      length = TowerDefender.length_of(way)
+      assert TowerDefender.ahead(way, 0.0) == tl(way)
+
+      for done <- [0.0, 1.0, 25.0, 40.0, length - 0.1] do
+        [next | _] = ahead = TowerDefender.ahead(way, done)
+        walked = way |> Enum.take(length(way) - length(ahead) + 1) |> TowerDefender.length_of()
+        [from | _] = way |> Enum.drop(length(way) - length(ahead) - 1)
+        assert walked > done and walked - dist(from, next) <= done, inspect(done)
+      end
+
+      assert TowerDefender.ahead(way, length + 1.0) == []
+    end
+
+    test "the challenge's five waves: four counted by the clock, the fifth by its end" do
+      assert length(TowerDefender.steps()) == 4
+
+      # 3:24, 2:39, 1:54 and 1:09 left of 4:15.
+      assert for(ms <- TowerDefender.steps(), do: 255 - div(ms, 1000)) == [204, 159, 114, 69]
+
+      assert for(
+               ms <- [0, 50_999, 51_000, 95_999, 96_000, 254_000],
+               do: TowerDefender.waves_over(ms)
+             ) == [0, 0, 1, 1, 2, 4]
+    end
+
+    test "every wave sends Osun of the challenge, the Hammerlords from the end of the second, the last with half a minute left" do
+      [acolyte, hammerlord, warhound] = TowerDefender.osun()
+      spawns = TowerDefender.spawns()
+      assert spawns == Enum.sort(spawns)
+
+      assert spawns |> Enum.map(&TowerDefender.waves_over(elem(&1, 0))) |> Enum.uniq() ==
+               [0, 1, 2, 3, 4]
+
+      assert [{6_500, :north_west, ^acolyte}, {8_000, :north_west, ^acolyte} | _] = spawns
+      assert Enum.find(spawns, &(elem(&1, 2) == hammerlord)) |> elem(0) == 87_000
+      assert Enum.any?(spawns, &(elem(&1, 2) == warhound))
+
+      # The recordings: Acolytes with 0:50 left, two Warhounds with 0:41, three Hammerlords with 0:35
+      # and a last Warhound with 0:26, so a run is not idle until its clock ends.
+      late = for {at, _, id} <- spawns, at >= 205_000, do: id
+
+      assert Enum.frequencies(late) == %{acolyte => 4, warhound => 3, hammerlord => 3}
+      assert {229_000, :north_west, ^warhound} = List.last(spawns)
+
+      # Those of the waves before could all reach the top.
+      for {at, portal, id} <- spawns, at < 205_000 do
+        walk = TowerDefender.length_of(TowerDefender.way(portal)) / TowerDefender.speed(id)
+        assert at + walk * 1000 < 255_000, inspect({at, portal, id})
+      end
+    end
+
+    test "the snowfield's units, piles, ball and rounds are on a 1x1 plot, the piles in heaps clear of the ball" do
+      area = PlugChallenges.area(@one_by_one_socket)
+      units = PlugChallenges.layout(3238)
+
+      assert Enum.map(units, & &1.creature_id) |> Enum.sort() ==
+               [MakingItSnow.detonator(), MakingItSnow.translocator()]
+
+      {bx, _, bz} = ball = MakingItSnow.ball_spot()
+      piles = MakingItSnow.piles()
+      assert MakingItSnow.full() == 10
+
+      for at <-
+            [ball | piles] ++ Enum.map(units, & &1.offset) ++ List.flatten(MakingItSnow.rounds()),
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)), inspect(at))
+
+      # (a full ball is about 3 m across its middle to its rim)
+      for {x, _, z} <- piles, do: assert(flat({x, z}, {bx, bz}) > 6.0)
+
+      # Three piles to a heap, near enough for one Vacuum Snow.
+      for heap <- Enum.chunk_every(piles, 3), a <- heap, b <- heap, do: assert(dist(a, b) < 2.5)
+      assert length(piles) == 12
+    end
+  end
+
+  describe "the Blasted Landscape and the Trench Battlefields" do
+    alias BezgelorWorld.Scripts.Housing.{BlastedLandscape, TrenchBattlefield, TrenchInvader}
+
+    test "the beacons share one spot, and the invaders arrive on a 1x2 plot, apart from each other" do
+      area = PlugChallenges.area(@plot_six_socket)
+      assert [%{offset: at}, %{offset: at}] = units = PlugChallenges.layout(1921)
+      assert Enum.map(units, & &1.creature_id) == BlastedLandscape.beacons()
+      spots = BlastedLandscape.spots()
+
+      for spot <- [at | spots],
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(spot, area)))
+
+      for a <- spots, b <- spots, a != b, do: assert(dist(a, b) > 3.0)
+
+      for beacon <- BlastedLandscape.beacons(),
+          wave <- BlastedLandscape.waves(beacon),
+          do: assert(length(wave) <= length(spots))
+    end
+
+    test "a control, three turrets, every way and both explosives are on a 1x2 plot; a way passes its turret and ends in the trench" do
+      area = PlugChallenges.area(@plot_six_socket)
+
+      for {world, control} <- [{1973, 42_357}, {1949, 47_122}] do
+        units = PlugChallenges.layout(world)
+        assert [%{offset: {px, _, pz}}] = Enum.filter(units, &(&1.creature_id == control))
+
+        # The Dominion cannon's base is a dome 2.2 m wide each way round here: the panel is outside it.
+        if world == 1973, do: assert(flat({px, pz}, {-11.25, 22.5}) > 2.2)
+        turrets = TrenchBattlefield.turrets(control)
+
+        # The cell draws the guns: what a player uses is invisible, on top of each, and so is what shoots, at
+        # its muzzle, one to two metres to the north.
+        uses = Enum.filter(units, &(&1.creature_id == TrenchBattlefield.turret(control)))
+        shoot = Enum.filter(units, &(&1.creature_id == TrenchBattlefield.muzzle()))
+        muzzles = TrenchBattlefield.muzzles(control)
+
+        for u <- uses ++ shoot,
+            do: assert(u.opts == %{display_info: PlugChallenges.invisible_display()})
+
+        assert Enum.sort(Enum.map(uses, & &1.offset)) == Enum.sort(Map.values(turrets))
+
+        assert Enum.sort(Enum.map(shoot, & &1.offset)) ==
+                 Enum.sort(for({_, {at, _}} <- muzzles, do: at))
+
+        for {n, {{mx, _, mz}, yaw}} <- muzzles do
+          {x, _, z} = turrets[n]
+          assert flat({x, z}, {mx, mz}) > 1.0 and mz < z, inspect({control, n})
+          assert flat({x, z}, {mx, mz}) < 2.0, inspect({control, n})
+          # (the Dominion gun has its barrels to either side)
+          assert_in_delta BezgelorCore.Telegraph.angle_to({x, 0.0, z}, {mx, 0.0, mz}), yaw, 0.6
+          assert :math.cos(yaw) > 0.9, inspect({control, n})
+        end
+
+        for {n, {tx, _, tz}} <- turrets do
+          out = TrenchBattlefield.way(control, n, :turret)
+          on = TrenchBattlefield.way(control, n, :trench)
+          {x, _, z} = List.last(out)
+          assert flat({x, z}, {tx, tz}) < 5.0, inspect({control, n})
+          {_, y, z} = List.last(on)
+          assert z >= 13.0 and y < 0.0, inspect({control, n})
+
+          for at <- out ++ on,
+              do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)), inspect(at))
+        end
+
+        assert [a, b] = for({at, _yaw} <- TrenchBattlefield.explosives(control), do: at)
+        assert dist(a, b) > 5.0
+
+        for at <- [a, b],
+            do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
+      end
+    end
+
+    test "fifteen invaders can come and be killed before the clock ends, two yetis to a mammodin" do
+      last = TrenchBattlefield.first_invader_ms() + 14 * TrenchBattlefield.invader_ms()
+      assert last < 300_000 - 60_000
+      ids = for n <- 0..14, do: TrenchBattlefield.invader(42_357, n)
+      assert Enum.frequencies(ids) == %{42_335 => 10, 42_385 => 5}
+    end
+
+    test "each invader has a turret in turn, a mammodin one that is active" do
+      assert for(n <- 0..3, do: TrenchBattlefield.goal(42_335, n, [2])) == [1, 2, 3, 1]
+      assert TrenchBattlefield.goal(42_385, 0, [2]) == 2
+      assert TrenchBattlefield.goal(42_385, 2, []) == 3
+    end
+
+    test "what is left of a way is without the points reached" do
+      way = [{0.0, 0.0, 0.0}, {0.0, 5.0, 10.0}, {0.0, 0.0, 20.0}]
+      assert TrenchInvader.ahead(way, {0.2, 0.0, 0.2}) == tl(way)
+      assert TrenchInvader.ahead(way, {0.0, 0.0, 5.0}) == way
+      assert TrenchInvader.ahead([List.last(way)], {0.0, 3.0, 19.5}) == []
+    end
+  end
+
+  describe "the Boxing Gym, the Shade's Pyre, Ice-Shaper's Lair and the Zombie Playground" do
+    alias BezgelorWorld.Scripts.Housing.{ClimbingThePyre, IceShapersPrize, SquirgRun, SuperBrawl}
+
+    test "the opponents and the Health Powerup are in the ring, clear of the ropes; P.A.P.P.I. is outside" do
+      [%{creature_id: pappi, offset: at}] = PlugChallenges.layout(3093)
+      assert pappi == SuperBrawl.pappi()
+      refute SuperBrawl.in_ring?(at)
+
+      {cx, _, cz} = SuperBrawl.center()
+
+      for {x, _, z} = spot <- [SuperBrawl.health_spot() | SuperBrawl.spots()] do
+        assert SuperBrawl.in_ring?(spot)
+
+        # (the ropes' rectangles, TelegraphDamage 13738 to 13740: 4.5 m to each side of lines 10.5 m from the middle to
+        # the sides and 17 m to the far end)
+        assert abs(x - cx) < 10.5 - 4.5
+        assert z > cz - 17.0 + 4.5
+      end
+
+      for a <- SuperBrawl.spots(), b <- SuperBrawl.spots(), a != b, do: assert(dist(a, b) > 2.5)
+    end
+
+    test "the climb starts on the pyre's first ledge and ends near its top, on a 1x1 plot" do
+      base = ClimbingThePyre.base()
+      top = ClimbingThePyre.top()
+
+      assert [%{creature_id: ^base, offset: {_, y0, _}}, %{creature_id: ^top, offset: {_, y1, _}}] =
+               units = PlugChallenges.layout(3177)
+
+      # (a player on the ground under the ledge is out of the start's reach)
+      assert y0 > 0.0 and y1 - y0 > 70.0
+
+      for %{offset: {x, _, z}, opts: opts} <- units do
+        assert abs(x) < 16.0 and abs(z) < 16.0
+        assert opts.display_info == PlugChallenges.invisible_display()
+      end
+    end
+
+    test "the snow's positions are on the plot, apart from each other and from the cyclones" do
+      area = PlugChallenges.area(@plot_six_socket)
+      positions = IceShapersPrize.positions()
+
+      for at <- positions,
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
+
+      for a <- positions, b <- positions, a != b, do: assert(dist(a, b) > 3.0)
+
+      for at <- positions,
+          %{creature_id: 73_006, offset: cyclone} <- PlugChallenges.layout(3445),
+          do: assert(dist(at, cyclone) > 5.5)
+    end
+
+    test "each element has its zombie, its aura and its station in a corner of its own; there is a way past every hazard" do
+      elements = SquirgRun.elements()
+      assert Enum.sort(Map.keys(elements)) == [:acid, :fire, :lightning, :water]
+      assert rem(SquirgRun.zombies(), 4) == 0
+
+      corners = for {_, %{station: {x, _, z}}} <- elements, do: {x > 0, z > 0}
+      assert length(Enum.uniq(corners)) == 4
+
+      reach = SquirgRun.hazard_reach()
+
+      for {hx, _, _} = hazard <- SquirgRun.hazards() do
+        for {_, %{station: station}} <- elements, do: assert(dist(hazard, station) > reach + 3.0)
+        # (the arena is 26 m wide)
+        assert max(hx - reach + 12.5, 13.4 - hx - reach) > 5.0
+      end
+
+      area = PlugChallenges.area(@plot_six_socket)
+
+      for at <- SquirgRun.gates() ++ SquirgRun.hazards(),
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
     end
   end
 

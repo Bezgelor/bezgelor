@@ -45,7 +45,18 @@ defmodule BezgelorWorld.TeleportShortcuts do
   alias BezgelorWorld.BugReport.Context
   alias BezgelorWorld.{Challenge, DesignedSpawns, Escorts}
   alias BezgelorWorld.PlayerCommands
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, QuestLog, Relations}
+
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    Info,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    ZoneAbilities
+  }
+
+  alias BezgelorWorld.Tradeskills.WorkOrders
+  alias BezgelorWorld.Why.Hidden
 
   @key :tp_offered
   @list_max 8
@@ -561,8 +572,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
         Enum.find_value(ordered, fn {o, _i} ->
           case objective_place(o, me, opts) do
-            {:ok, location, label} -> {location, "To #{label} for #{title}: #{objective_text(o)}"}
-            :none -> nil
+            {:ok, location, label} ->
+              {location, "To #{label} for #{title}: #{objective_text(o, quest)}"}
+
+            :none ->
+              nil
           end
         end) || if(open == [], do: hand_in(info, title, me))
       end
@@ -578,10 +592,10 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
-  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place", and
-  # `$(vitem=144)` becomes the quest item's name.
-  defp objective_text(o) do
-    case Context.objective_text(o.id) do
+  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place",
+  # `$(vitem=144)` becomes the quest item's name, and the names `Why.Hidden.plain/1` knows are filled in.
+  defp objective_text(o, quest) do
+    case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
         "the next step"
 
@@ -592,9 +606,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
             virtual_item_name(String.to_integer(id))
           end)
         )
+        |> Hidden.plain()
         |> String.replace(~r/<[^>]*>/, "")
-        |> String.replace(~r/\s+/, " ")
-        |> String.trim()
     end
   end
 
@@ -786,8 +799,10 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   @doc """
   The creatures (with a spawn, captured or designed) whose kill, activation or interaction
-  advances `objective` (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`). Also read by `/c why
-  quest` (`BezgelorWorld.Why.Objective`).
+  advances `objective` (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`), without those its quest
+  ability refuses as already friendly (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`). For a step
+  done by a pad's launch: the pads of `BezgelorWorld.Quest.ObjectiveRules.launch_pads/1`. Also
+  read by `/c why quest` (`BezgelorWorld.Why.Objective`).
   """
   @spec objective_creatures(map()) :: [non_neg_integer()]
   def objective_creatures(objective) do
@@ -798,16 +813,34 @@ defmodule BezgelorWorld.TeleportShortcuts do
       # A step its script does (no event counts for it): the units its quest ability is cast at.
       targets
     else
-      _ -> matching_creatures(objective)
+      _ ->
+        case ObjectiveRules.launch_pads(objective) do
+          [] -> matching_creatures(objective)
+          pads -> pads
+        end
     end
   end
 
   defp matching_creatures(objective) do
+    spell4_id = ZoneAbilities.spell_for(Map.get(objective, :id))
+    friendly_done? = spell4_id != nil and ZoneAbilities.friendly_spent?(spell4_id)
+
     for %{id: id} <- creature_index(),
         Enum.any?([:kill, :activate, :interact], fn kind ->
           ObjectiveRules.matches?(objective, {kind, id}, MapSet.new(Relations.target_groups(id)))
         end),
+        not (friendly_done? and friendly?(id)),
         do: id
+  end
+
+  # Friendly to the players of either faction: Rowsdower Roundup refuses it (`ZoneAbilities.friendly_spent?/1`).
+  defp friendly?(creature_id) do
+    creature = %{
+      faction: BezgelorWorld.CreatureProperties.faction(creature_id),
+      creature_id: creature_id
+    }
+
+    Enum.all?([166, 167], &BezgelorWorld.Faction.at_peace?(&1, %{}, creature))
   end
 
   # Two units in front of the spawn, turned to face it. Forward is (-sin yaw, -cos yaw).
@@ -889,7 +922,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   defp build_index do
     captured =
-      for zone <- Store.get_all_spawn_zones(), s <- zone.creature_spawns, do: s.creature_id
+      for zone <- Store.get_all_spawn_zones(), s <- standing(zone), do: s.creature_id
 
     designed = for {_world, defs} <- DesignedSpawns.all(), d <- defs, do: d.creature_id
 
@@ -1010,7 +1043,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
     Store.get_all_spawn_zones()
     |> Enum.with_index()
     |> Enum.reduce(%{}, fn {zone, world}, acc ->
-      zone.creature_spawns
+      zone
+      |> standing()
       |> Enum.with_index()
       |> Enum.reduce(acc, fn {s, n}, acc ->
         entry = {world, n, spawn(zone.world_id, s)}
@@ -1018,6 +1052,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
       end)
     end)
   end
+
+  # The captured units of a world that this module knows the places of: its creatures, and the Platform units the
+  # zone places (the Airshroom that gives Gotta Bounce).
+  defp standing(zone),
+    do: zone.creature_spawns ++ BezgelorWorld.Zone.Creatures.placed_platforms(zone)
 
   defp spawn(world_id, s) do
     yaw =

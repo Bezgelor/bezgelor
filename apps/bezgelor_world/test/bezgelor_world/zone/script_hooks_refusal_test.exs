@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
   @shop BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop
@@ -39,6 +40,43 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
            "another shopper's empty hands were refused"
 
     refute ScriptHooks.use_refused?(state, 1, @chest), "a unit that is not a gift was refused"
+  end
+
+  describe "a map script's refuses_unit?/3 (the Containment Unit's traps)" do
+    @containment BezgelorWorld.Scripts.Housing.ContainmentUnit
+    @key {:map, @containment, 0}
+    @trap 501
+
+    # A home with one Shade Trap that holds nothing.
+    defp home(changes) do
+      scripts = Scripts.add(Scripts.new([]), @key, :map, @containment, nil, nil)
+      %{scripts: Scripts.update(scripts, @key, &Map.merge(&1, changes))}
+    end
+
+    defp empty_trap, do: %{full: %{}, traps: [@trap], units: [], carrying: %{}}
+
+    test "refuses the empty trap and no other unit" do
+      state = home(%{state: empty_trap()})
+
+      assert ScriptHooks.use_refused?(state, 1, 66_014, @trap)
+      refute ScriptHooks.use_refused?(state, 1, 66_014, @trap + 1)
+    end
+
+    test "refuses nothing while the script has no state (its on_load failed) or is disabled" do
+      refute ScriptHooks.use_refused?(home(%{}), 1, 66_014, @trap)
+
+      refute ScriptHooks.use_refused?(
+               home(%{state: empty_trap(), disabled: true}),
+               1,
+               66_014,
+               @trap
+             )
+    end
+  end
+
+  test "a map-wide script started with a key of its own (a quest holdout's run) refuses nothing" do
+    scripts = Scripts.add(Scripts.new([]), {:quest_holdout, 6751}, :map, PathHoldout, nil, nil)
+    refute ScriptHooks.use_refused?(%{scripts: scripts}, 1, 18_341, 501)
   end
 
   test "a zone with no public event refuses nothing" do

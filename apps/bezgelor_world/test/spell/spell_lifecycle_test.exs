@@ -93,6 +93,33 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
       assert {_, []} = Caster.finish_due(caster, cast_id, fn _ -> :none end, 1_000)
     end
 
+    # "Polymorph to splorg" (47545): its Disguise row comes 500 ms late (sent at once: the client takes that long to show
+    # it), and here it is the only aura that lands.
+    test "a cast whose look comes late waits for it to land, and then for the look" do
+      unit = Map.put(@unit, :entity_type, 20)
+      request = %{spell4_id: 47_545, user_initiated: false}
+      {caster, actions} = Caster.cast(Caster.new(), request, unit, 1_000)
+      cast_id = start(actions)
+      {caster, actions} = Caster.execute(caster, cast_id, unit, 1_000)
+
+      assert [{0, %{cast_id: ^cast_id, disguise: 32_327}}] =
+               for({:impact, ms, _, [{:apply_aura, _, aura}], _} <- actions, do: {ms, aura})
+
+      assert {:schedule_finish, 500, ^cast_id} = List.last(actions)
+      assert %{^cast_id => %{aura_targets: targets}} = Caster.finishing(caster)
+      assert targets == [unit.guid]
+    end
+
+    # Clone Blackheart Detonator (32888): the look's row is 4 s late, less the 0.8 s the client takes to show it.
+    test "a look is sent early enough to be there when its row is due" do
+      unit = Map.put(@unit, :entity_type, 20)
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 32_888, user_initiated: false}, unit, 1_000)
+      {_caster, actions} = Caster.execute(caster, start(actions), unit, 1_000)
+
+      assert [{3_200, 28_343}] =
+               for({:impact, ms, _, [{:apply_aura, _, aura}], _} <- actions, do: {ms, aura.disguise})
+    end
+
     test "a cast whose aura is still on a unit waits for it; one until removed is re-checked" do
       caster = %{Caster.new() | finishing: %{9 => %{due: false, held: false, children: 0, parent: nil, aura_targets: [42]}}}
 
@@ -134,6 +161,11 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
       assert Caster.finish_hold(jump) == 700
       assert Caster.finish_hold(press) == 0
       assert Caster.finish_hold(landing) == 0
+    end
+
+    test "Web Slinging ends as the player takes off, not with its flight" do
+      {:ok, web_slinging} = BezgelorData.Store.get(:spells, 61_382)
+      assert Caster.finish_hold(web_slinging) == 0
     end
 
     test "a cast waits for the casts it proxied: Leap's chain finishes after the landing, last first" do

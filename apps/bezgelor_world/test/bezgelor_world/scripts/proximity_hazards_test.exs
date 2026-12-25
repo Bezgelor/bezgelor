@@ -33,20 +33,21 @@ defmodule BezgelorWorld.Scripts.ProximityHazardsTest do
       assert Proximity.for_dig(@dig) == h
     end
 
-    test "it appears within 75 m, fills as the player closes in and shows the dig bar within 25 m" do
+    # The threshold, 50, is a percentage of the meter's 75: its mark is at half of the client's bar.
+    test "it appears within 75 m, fills as the player closes in and shows the dig bar from half of it on, within 37.5 m" do
       entry = Hazard.entry(@hazard)
 
       assert {nil, []} = Proximity.step(entry, nil, 80.0)
       assert {m1, [:enable, :update]} = Proximity.step(entry, nil, 40.0)
       assert m1.value == 35.0 and m1.tier == 0
 
-      assert {m2, [{:start_spell, @dig_bar_spell}, :update]} = Proximity.step(entry, m1, 20.0)
-      assert m2.value == 55.0 and m2.tier == 1
+      assert {m2, [{:start_spell, @dig_bar_spell}, :update]} = Proximity.step(entry, m1, 37.5)
+      assert m2.value == 37.5 and m2.tier == 1
 
       # Standing still: nothing to send.
-      assert {^m2, []} = Proximity.step(entry, m2, 20.0)
+      assert {^m2, []} = Proximity.step(entry, m2, 37.5)
 
-      assert {m3, [{:end_spell, @dig_bar_spell}, :update]} = Proximity.step(entry, m2, 30.0)
+      assert {m3, [{:end_spell, @dig_bar_spell}, :update]} = Proximity.step(entry, m2, 38.0)
       assert m3.tier == 0
 
       # Out of reach, or the step done (no distance): the bar and the meter go.

@@ -102,6 +102,13 @@ PROXY_EFFECTS = {0x13, 0x19, 0x1A, 0x5E, 0x60}
 SPELL_TYPE_PATH_SOLDIER = 43
 
 
+# The targets of a scan mission whose tag also stands on units it does not scan. "Power of the Resonator" (3242, "Scan Tower
+# Controllers and Eldan Generator Consoles", checklistCount 7): four towers, two generator controllers, and the Power Infuser
+# Control Panel, which its own interaction condition (Prerequisite 32902) opens once both controllers are done. The Data
+# Screens and the sparks carry the tag and are not scanned.
+SCAN_TARGETS = {3242: [56558, 56563, 56579, 64849]}
+
+
 def tbl(db, name):
     return TblExtractor(str(Path(db) / f"{name}.tbl")).extract()
 
@@ -245,7 +252,7 @@ def main(db_dir, out_dir):
             l = loc(m)
             world = ep["worldId"] if ep else None
             spawned = {cid for cid, _ in spawns.get(world, [])}
-            targets = [c for c in tagged[mid] if c in spawned]
+            targets = SCAN_TARGETS.get(mid) or [c for c in tagged[mid] if c in spawned]
             basis = "derived"
             if not targets and ep and l:
                 title = t(m["localizedTextIdName"]).split(":", 1)[-1]

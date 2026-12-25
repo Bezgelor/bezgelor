@@ -16,6 +16,8 @@ defmodule BezgelorWorld.TelemetryTest do
   @first_tick_ms 30_000
 
   setup do
+    # A sample lists every running zone: those of earlier tests go first, then their statistics.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     Store.reset()
     :ok
   end

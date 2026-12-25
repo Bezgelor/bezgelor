@@ -25,8 +25,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   completed), or for a player who never took it, the unit's entry for anyone moves them: nothing
   else would (retest A7 step 3, the Navigation Controls 46980 with A Daring Escape achieved).
 
+  An exit unit's entry can name a challenge (`"challenge"`) whose race passes the door. It is read when the unit's
+  activation succeeds: the door carries nobody while that challenge runs for them, and arriving by it is not walking into
+  the challenge's start place (`BezgelorWorld.Zone.PlayerChallenges.by_door/3`). Walking into a door
+  (`BezgelorWorld.Zone.PortalPads`) does not read it. The Secret Doors of Mount Tempest: the race up the mountain has
+  its start marker 28 m from the lower one and its finish 4 m from the upper one.
+
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
-  position and yaw. The destination's zone is information (`world_zone`), not part of the
+  position and yaw; `"loading_screen": false` cuts to it without the client's loading screen, for a place near enough
+  to be loaded already. The destination's zone is information (`world_zone`), not part of the
   teleport, as for the Eldan Teleporters: the client reports the zone it enters
   (ClientZoneChange), which credits EnterZone objectives. In another world that the server has
   no zone map for, it is the zone the player arrives in (`BezgelorProtocol.Teleport`): the
@@ -51,7 +58,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           optional(:creature) => non_neg_integer(),
           quest: non_neg_integer() | nil,
           to: map(),
-          label: String.t() | nil
+          label: String.t() | nil,
+          challenge: non_neg_integer() | nil
         }
 
   @doc """
@@ -75,6 +83,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         done?(new, index, objective),
         not done?(old, index, objective),
         do: entry
+  end
+
+  @doc "The entry that moves a player when objective `objective_id` completes, or nil."
+  @spec for_objective(non_neg_integer(), map()) :: entry() | nil
+  def for_objective(objective_id, table \\ all()) do
+    table.by_quest
+    |> Map.values()
+    |> List.flatten()
+    |> Enum.find(&(&1.objective == objective_id))
   end
 
   @doc """
@@ -189,12 +206,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   def parse(%{"teleports" => list}) when is_list(list) do
     entries =
       for e <- list, to = destination(e["to"]), to != nil do
+        to = if e["to"]["loading_screen"] == false, do: Map.put(to, :loading_screen, false), else: to
+
         %{
           objective: e["objective"],
           creature: e["creature"],
           quest: e["quest"],
           to: to,
-          label: e["label"]
+          label: e["label"],
+          challenge: e["challenge"]
         }
       end
 

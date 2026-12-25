@@ -195,13 +195,14 @@ defmodule BezgelorWorld.Group.Core do
         {state, []}
 
       group_id ->
+        {state, marked} = marker_follows(state, state.groups[group_id], previous[:guid], player[:guid])
         group = state.groups[group_id]
 
         if login? do
           {group, out} = set_member_flags(group, cid, &(&1 &&& bnot(@disconnected)), false, state)
           state = put_group(state, group)
-          # The member itself learns its flags from ServerGroupJoin.
-          out = Enum.reject(out, &match?({:send, ^cid, _}, &1))
+          # The member itself learns its flags and the markers from ServerGroupJoin.
+          out = Enum.reject(out ++ marked, &match?({:send, ^cid, _}, &1))
 
           state = positions_dirty(state, group)
 
@@ -221,7 +222,7 @@ defmodule BezgelorWorld.Group.Core do
           {state,
            to_members(state, group, realm) ++
              association(state, cid, group_id) ++
-             faction_views(state, group, cid, :shown) ++ mentor_level_again(state, group, cid)}
+             faction_views(state, group, cid, :shown) ++ mentor_level_again(state, group, cid) ++ marked}
         end
     end
   end
@@ -1011,6 +1012,23 @@ defmodule BezgelorWorld.Group.Core do
       _ -> {state, [{:send, cid, action_result(group_id, cid, @invalid_group)}]}
     end
   end
+
+  # A member's unit has another id in the next world (`BezgelorCore.EntityId.next_player/1`): the target
+  # marker it carries goes with it.
+  defp marker_follows(state, group, old, new) when old != nil and old != new do
+    case Enum.find(group.markers, fn {_marker, unit_id} -> unit_id == old end) do
+      {marker, _} ->
+        group = %{group | markers: Map.put(group.markers, marker, new)}
+
+        {put_group(state, group),
+         to_members(state, group, %ServerGroupMarkUnit{group_id: group.id, marker: marker, unit_id: new})}
+
+      nil ->
+        {state, []}
+    end
+  end
+
+  defp marker_follows(state, _group, _old, _new), do: {state, []}
 
   @doc "ClientGroupMarkUnit (Group.SetTargetMarkerAsync): mark (unit_id) or clear (0) a target marker 1..8."
   def mark(state, cid, marker, unit_id) do

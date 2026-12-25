@@ -28,6 +28,8 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
   @pad {3717.8, -839.7, -1650.9}
 
   setup do
+    # One test asserts on the whole list of instances; one of an earlier test may still be running empty.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})

@@ -25,7 +25,12 @@ defmodule BezgelorWorld.Zone.LightSearchEqualityTest do
        %{world51: cs} do
     answers =
       for {_guid, c} <- cs.creatures,
-          c <- [c, put_in(c.ai.state, :evade), put_in(c.entity.health, 0)] do
+          c <- [
+            c,
+            put_in(c.ai.state, :evade),
+            put_in(c.entity.health, 0),
+            Map.put(c, :script_flags, %{untargetable: true})
+          ] do
         whole = Unit.from_creature(c)
         fields = Unit.target_fields(c)
         assert fields == Map.take(whole, Map.keys(fields))

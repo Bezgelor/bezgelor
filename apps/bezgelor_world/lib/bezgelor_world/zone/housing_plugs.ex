@@ -21,11 +21,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   ## Units on the cell's props
 
-  A finished plug whose cell draws a prop the player uses stands its unit on
-  it (`Housing.Plugs.prop_unit_spawns/5`), spawned and removed with the plot's
+  A finished plug whose cell draws a prop the player uses stands its units on
+  them (`Housing.Plugs.prop_unit_spawns/6`), spawned and removed with the plot's
   nodes by `sync/1`: the Crafting Kiosk's and the BBQ Pit's crafting stations,
   near which the client offers its crafting windows and the server's craft
-  check (`BezgelorWorld.Crafting`) accepts them.
+  check (`BezgelorWorld.Crafting`) accepts them, the Wishing Well, the Vending
+  Machine's vendor, the Storage Unit's bank and the Training Grounds' dummy.
 
   ## Decay
 
@@ -48,7 +49,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
-  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, Lifts, Platforms, ScriptHooks, VisibilityGates}
 
   require Logger
 
@@ -120,15 +121,35 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       end)
 
     state = put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    # (The Rocket Platform's elevator, the Ferris Wheel's cars.)
+    state =
+      if removed == [] and added == [],
+        do: state,
+        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond)) |> refresh_gates()
+
     sync_challenge_plots(state)
   end
 
   def sync(state), do: state
 
+  # The units only some steps of a quest show (the Corrupted Laboratory's): the zone indexed its creatures
+  # before the plug's came. Its own message then takes them from the view of the players here, or gives them back.
+  # A placed decor's unit has no such rule here (the Shade's Eve candy bowls'): it is seen with its decor.
+  defp refresh_gates(%{zone_creatures: %{creatures: creatures}} = state) do
+    ruled = Map.reject(creatures, fn {_, c} -> match?(%{spawn_def: %{housing: %{decor: _}}}, c) end)
+    gates = VisibilityGates.index(%{creatures: ruled})
+    checklist = VisibilityGates.checklist_index(%{creatures: ruled})
+
+    if gates != Map.get(state, :visibility_gates, %{}) or checklist != Map.get(state, :checklist_gates, %{}),
+      do: send(self(), :housing_plug_gates)
+
+    Map.merge(state, %{visibility_gates: gates, checklist_gates: checklist})
+  end
+
   # plot index => plug id of the plots that should have nodes (or a prop unit) now.
   defp wanted(r, now) do
     for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
-        Plugs.harvest(plug) != nil or Plugs.prop_unit(plug, facing(plot)) != nil,
+        Plugs.harvest(plug) != nil or Plugs.prop_units(plug, facing(plot)) != [],
         not decayed?(plot, now),
         into: %{},
         do: {index, plug}
@@ -184,9 +205,13 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   defp node_spawns(r, index, plug, gen, anchor) do
     socket_id = Plugs.plot_socket_id(r.property_info_id, index)
     nodes = Plugs.node_spawns(r.id, index, plug, anchor, socket_id)
-    units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor)
-    for spawn_def <- nodes ++ units, do: put_in(spawn_def.housing[:gen], gen)
+    units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor, Map.get(r, :owner_level))
+    for spawn_def <- nodes ++ Enum.map(units, &at_socket(&1, socket_id)), do: put_in(spawn_def.housing[:gen], gen)
   end
+
+  # A unit that takes over a prop of its plug's cell: the client knows that prop by the plot's world socket too.
+  defp at_socket(%{active_prop_id: _} = spawn_def, socket_id), do: Map.put(spawn_def, :socket_id, socket_id)
+  defp at_socket(spawn_def, _socket_id), do: spawn_def
 
   defp facing(plot), do: BezgelorWorld.Housing.Rules.facing(Map.get(plot || %{}, :plug_facing))
 

@@ -127,7 +127,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
     {zone, guid, via}
   end
 
-  # Watch the zone's calls of `Caster.cast/4` (the pad's cast, as it returns) and of
+  # Watch the zone's calls of `Caster.cast/5` (the pad's spell) and of
   # `SupportEffects.apply/9` (the rows each cast lists).
   defp trace_spells(via) do
     # A trace pattern on a module not yet loaded matches nothing (the code is loaded on its first call).
@@ -135,12 +135,14 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
     {:module, _} = Code.ensure_loaded(Caster)
     {:module, _} = Code.ensure_loaded(SupportEffects)
     pid = GenServer.whereis(via)
-    :erlang.trace_pattern({Caster, :cast, 4}, [{:_, [], [{:return_trace}]}], [])
+    # Keep the spell id without copying the zone's world into the trace.
+    casts = [{[:_, %{spell4_id: :"$1"}, :_, :_, :_], [], [{:message, :"$1"}]}]
+    :erlang.trace_pattern({Caster, :cast, 5}, casts, [])
     :erlang.trace_pattern({SupportEffects, :apply, 9}, [{:_, [], [{:return_trace}]}], [])
-    :erlang.trace(pid, true, [:call])
+    :erlang.trace(pid, true, [:call, :arity])
 
     on_exit(fn ->
-      :erlang.trace_pattern({Caster, :cast, 4}, false, [])
+      :erlang.trace_pattern({Caster, :cast, 5}, false, [])
       :erlang.trace_pattern({SupportEffects, :apply, 9}, false, [])
     end)
 
@@ -168,11 +170,8 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
 
   defp drain_casts(acc) do
     receive do
-      {:trace, _pid, :call, {Caster, :cast, [_caster, request, _unit, _now]}} ->
-        drain_casts([Map.get(request, :spell4_id) | acc])
-
-      {:trace, _pid, :return_from, {Caster, :cast, 4}, _ret} ->
-        drain_casts(acc)
+      {:trace, _pid, :call, {Caster, :cast, 5}, spell} ->
+        drain_casts([spell | acc])
     after
       0 -> Enum.reverse(acc)
     end

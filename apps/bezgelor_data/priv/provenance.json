@@ -104,6 +104,12 @@
     "spawns"
    ]
   },
+  "crashed_ships.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "sections": [
+    "spawns"
+   ]
+  },
   "designed_scenery.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [
@@ -134,10 +140,22 @@
     "areas"
    ]
   },
+  "designed_object_panels.json": {
+   "area": "Quests: Objects that show a text",
+   "sections": [
+    "panels"
+   ]
+  },
   "designed_quest_holdouts.json": {
    "area": "Quests: Quest holdouts",
    "sections": [
     "holdouts"
+   ]
+  },
+  "designed_quest_companions.json": {
+   "area": "Quests: Quest companions",
+   "sections": [
+    "companions"
    ]
   },
   "designed_calls.json": {
@@ -162,6 +180,12 @@
    "area": "Quests: Collect item drops",
    "sections": [
     "drops"
+   ]
+  },
+  "designed_virtual_kill_drops.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "objectives"
    ]
   },
   "designed_counts_again.json": {
@@ -212,6 +236,12 @@
     "events"
    ]
   },
+  "specimen_survey_objectives.json": {
+   "area": "Quests and paths: Path missions",
+   "sections": [
+    "missions"
+   ]
+  },
   "path_mission_targets.json": {
    "area": "Quests and paths: Path missions",
    "sections": [
@@ -230,6 +260,12 @@
    "area": "Instances and bosses: Talking heads",
    "sections": [
     "triggers"
+   ]
+  },
+  "kill_reputation_zones.json": {
+   "area": "Quests, paths and progression: Kill reputation by zone",
+   "sections": [
+    "places"
    ]
   },
   "speed_pads.json": {
@@ -254,6 +290,12 @@
    "area": "Quests: Escort and tour routes",
    "sections": [
     "escort_routes"
+   ]
+  },
+  "anomaly_chases.json": {
+   "area": "Quests: Anomaly chases",
+   "sections": [
+    "anomaly_chases"
    ]
   },
   "spell_effect_overrides.json": {
@@ -319,6 +361,26 @@
    "provenance": "derived",
    "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
   },
+  "settler_structure_sightings.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "reference",
+   "basis": "The vendors, banks, mailboxes, taxis and guards of Settler improvements whose display spell the client gives no effect or creature: the creatures Jabbithole's users saw within 40 units of each depot, matched to the improvement by kind and name and to Creature2 by name; written by tools/ground_truth/jabbithole_settler_structures.py from the data reloaded users' copy of the database. Its 'display_spells' are derived: the one unit every sighted tier of a display spell was. The 14 units with a 'sighted_at' stand at a corrected point, on the client's floor (derived; 'corrections' in settler_structures.json says why)."
+   },
+  "designed_live_event_plugs.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The plug world of each socket of a capital, by the client's World and WorldSocket rows: the plug's rectangle in the client's plug map has the socket's size; pairs of the same size are told apart by the ground's edges and the floors under the plug's props (each entry says so). Ids, flags and rectangles only."
+  },
+  "designed_live_event_after_spots.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The places where a player can stand on a live event's plug, its ground or its props, that have no floor of the plain capital within 0.3 m or lie inside a prop of the capital that the plug hides, each with the nearest place on the plain capital's floor that has a way on foot to the capital's arrival point: computed from the shapes of the client's props and its ground heights, in cells of 0.5 m. Positions only; that a player is moved there is our rule."
+  },
+  "designed_live_event_safe_spots.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The walkable places of a capital that a live event's plug fills or walls in, each with the nearest place that is free with and without the plug and has a way on foot to the capital's arrival point (that point itself where none is within 60 m): computed from the shapes of the client's props and its ground heights, in cells of 2 m. Positions only; that a player is moved there is our rule."
+  },
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
@@ -327,7 +389,7 @@
   "store_catalog.json": {
     "area": "Economy: Store catalog",
     "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
+    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us. One price is a guess and not from the captures: the 1350 Omnibits of offer 2630, taken from an old private server's price list (NexusForever's store SQL of 2019), while the captures have that offer for Protobucks only."
   },
   "reward_rotations.json": {
    "area": "Economy: Reward rotations",
@@ -357,12 +419,12 @@
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",
    "provenance": "reference",
-   "basis": "Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established."
+   "basis": "Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established, but for uiFlags 0x1, which hides the unit's health, and 0x20, which hides its nameplate unless it is the target (both checked in the client)."
   },
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -378,6 +440,11 @@
    "area": "Economy: Loot",
    "provenance": "guess",
    "basis": "Drop pools per creature family are built by rule from Item2, Creature2 and Quest2Reward rows; which creature drops which pool, and the rates, are designed (docs/design/designed-values.md, Loot). Archived Jabbithole creature pages (crowd-sourced by an addon, 2014-2016) list what a creature dropped, but each percentage is the item's share of that creature's recorded drops (Stormtalon: the shares of 244 rows sum to exactly 629/629), not a per-kill rate, so they can settle which pools a creature draws from and not the rates (http://web.archive.org/web/20140626055410/http://www.jabbithole.com/npcs/stormtalon-19; docs/research/2026-10-12-ground-truth-sources.md)."
+  },
+  "loot/imbuements.json": {
+   "area": "Economy: Loot",
+   "provenance": "reference",
+   "basis": "Who dropped the items that carry an imbuement, as Jabbithole's users recorded it (its archive read through Datacube, https://datacube.nexus): the items many creatures dropped, and the lists of rare and world bosses with the recorded counts. The counts are weights within a list, not chances per kill; how many pieces a kill gives is designed (docs/design/designed-values.md, Loot). Written by tools/loot/imbuement_drops.py."
   },
   "loot/gear.json": {
    "area": "Economy: Loot",

@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest.Spawner do
   def on_signal(:spawn_add, {creature_id, position}, _ctx),
     do: [{:spawn, creature_id, position, tag: :add, level: 35, faction: 219}]
 
+  def on_signal(:free, position, _ctx), do: [{:signal, {:creature_id, 24_507}, :freed, %{position: position}}]
   def on_signal(:move, {creature_id, position, speed}, _ctx), do: [{:move_to, {:creature_id, creature_id}, position, speed}]
   def on_signal(:hurt, {amount, source}, _ctx), do: [{:hurt, :players, amount, source}]
   def on_signal(_name, _data, _ctx), do: :ok
@@ -137,7 +138,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert "Fatal Shot" in names(spec_for(@gruhar_vet)) and "Fatal Shot" not in names(spec_for(@gruhar))
       assert "Chain Scab Stabs" in names(spec_for(@octog_vet)) and "Chain Scab Stabs" not in names(spec_for(@octog))
       assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
-      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
+      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines")), "no mines on normal: they are the veteran fight's"
+      assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [2]))
 
       # Tugga's frenzy at 75%, Octog's ink at 70%, Mordechai's laser phases
       assert Enum.find(spec_for(@tugga).phases, &(&1.id == 2)).health_below == 75.0
@@ -874,7 +876,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
     end
 
     test "the challenges from the bosses: meat eaten (941), a tremor on the ground (942), too few Broken Armor (943), a blinding (944), a Dark Fireball (839)" do
-      zone = dungeon_zone()
+      # (on veteran: 943 is veteran's)
+      zone = dungeon_zone(1)
       player = join(zone, position: {0.0, 0.0, 0.0})
 
       for {signal, data, objective} <- [
@@ -889,7 +892,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       end
 
       # ten stacks keep 943; an overload that did not blind him loses 944 (a second zone)
-      zone = dungeon_zone()
+      zone = dungeon_zone(1)
       Instance.scripts(zone, {:signal_maps, "octog_down", %{"stacks" => 10, "goal" => 10}})
       Process.sleep(300)
       refute lost?(zone, 943)
@@ -906,6 +909,44 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> lost?(zone, 839) end, 3_000), "839 lost"
     end
 
+    # Only the Monkey Mines give Broken Armor, and only the veteran fight has them.
+    test "gold can be had on normal: Bury the Bosun (943) does not open there and gold is its 300 points less; veteran as before" do
+      veteran = public_events(dungeon_zone(1))[148]
+      assert veteran.thresholds == [6300, 8800, 10_600]
+      assert Enum.find(veteran.objective_states, &(&1.id == 943)).status == :active
+
+      zone = dungeon_zone(0)
+      assert eventually(fn -> public_events(zone)[148].thresholds == [6300, 8800, 10_300] end, 3_000)
+      assert status_of(zone, 943) == :inactive
+      for id <- [840, 941, 942, 944], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
+
+      # Every point there is without 943, on either path, is gold; one challenge less is silver, as on veteran.
+      thresholds = public_events(zone)[148].thresholds
+
+      for {path_optional, path_challenge} <- [{337, 839}, {338, 838}] do
+        rest = @bosses ++ @optional ++ [path_optional, path_challenge, 3203]
+        run = fn challenges -> %{event(done(rest ++ challenges)) | thresholds: thresholds} end
+        assert PublicEvent.medal_tier(run.([841, 941, 942, 944]), 0) == 3
+        assert PublicEvent.medal_tier(run.([841, 941, 942]), 0) == 2
+      end
+    end
+
+    test "on normal Octog's death without Broken Armor loses nothing, and the end counts no Bury the Bosun (943)" do
+      Bezgelor.Events.TestHelpers.subscribe([:instance_completed])
+      zone = dungeon_zone(0)
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "octog_down", %{"stacks" => 0, "goal" => 10}})
+      boss_down(zone, "octog")
+      assert eventually(fn -> status_of(zone, 323) == :succeeded end, 3_000)
+      assert status_of(zone, 943) == :inactive
+
+      boss_down(zone, "tugga")
+      boss_down(zone, "mordechai")
+      assert eventually(fn -> public_events(zone)[148].status == :success end, 5_000)
+      assert status_of(zone, 943) == :inactive
+      assert_receive {:event, :instance_completed, %{challenges: 7, outcome: "success"}}, 5_000
+    end
+
     test "every trash kill counts for Kill Enemies (5345); a Jailor frees three prisoners (336)" do
       zone = dungeon_zone(0, [{:creature, [24_510, 24_908], BezgelorWorld.Scripts.Skullcano.Jailor, nil}, {:creature, [24_507, 24_508, 24_509], BezgelorWorld.Scripts.Skullcano.Prisoner, nil}])
       player = join(zone, position: {0.0, 0.0, 0.0})
@@ -920,6 +961,19 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
 
       assert eventually(fn -> count_of(zone, 336) == 3 end, 3_000), "three prisoners freed"
       assert eventually(fn -> count_of(zone, 5345) == 1 end, 3_000), "one trash kill"
+      assert_action(zone, {:set_faction, :self, 219})
+    end
+
+    test "a Prisoner is freed though the Jailor's corpse fell to a floor far below, and not by one of another cell" do
+      zone = dungeon_zone(0, [{:creature, [24_507, 24_508, 24_509], BezgelorWorld.Scripts.Skullcano.Prisoner, nil}])
+      join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn_add, {24_507, {7.0, 0.0, 0.0}}})
+      assert eventually(fn -> creatures_of(zone, 24_507, {7.0, 0.0, 0.0}, 3.0) != [] end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, :free, {40.0, 0.0, 0.0}})
+      assert_action(zone, {:signal, _, :freed, %{position: {40.0, _, _}}})
+      refute Enum.any?(actions(zone), &match?({_, {:set_faction, :self, 219}}, &1))
+      Instance.scripts(zone, {:signal_maps, :free, {5.0, -31.0, 0.0}})
       assert_action(zone, {:set_faction, :self, 219})
     end
 

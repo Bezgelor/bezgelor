@@ -1,5 +1,5 @@
 {
- "_comment": "The in-game store's catalog as retail sold it at the end (the categories and offer groups of ServerStoreCategories and ServerStoreOffers): every price is in a currency (11 Protobucks, 6 Omnibits), after its discount when it has one; list_premium and list_alternative are the prices before discounts; items are [AccountItem id, amount]. BezgelorWorld.Storefront.Catalog reads it.",
+ "_comment": "The in-game store's catalog as retail sold it at the end (the categories and offer groups of ServerStoreCategories and ServerStoreOffers): every price is in a currency (11 Protobucks, 6 Omnibits), after its discount when it has one; list_premium and list_alternative are the prices before discounts; items are [AccountItem id, amount]. One price is not retail's: the 1350 Omnibits of offer 2630 are a guess (docs/design/designed-values.md). BezgelorWorld.Storefront.Catalog reads it.",
  "categories": [
   {
    "id": 27,
@@ -9213,6 +9213,10 @@
      "list_alternative": 0.0,
      "display_flags": 0,
      "prices": [
+      {
+       "currency": 6,
+       "price": 1350.0
+      },
       {
        "currency": 11,
        "price": 2700.0

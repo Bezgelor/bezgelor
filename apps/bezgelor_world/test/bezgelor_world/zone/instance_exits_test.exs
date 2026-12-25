@@ -225,7 +225,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           length(worlds) > 1,
           do: i
 
-    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
+    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() ==
+             [1232, 1319, 3023, 3094, 3180, 3406]
 
     wrong =
       for i <- split,

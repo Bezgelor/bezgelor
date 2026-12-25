@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Progress do
   ## Events
 
       {:kill, creature_id, creature_faction}
+      {:kill, creature_id, creature_faction, {world_id, world_zone_id}}  the kill and its place, whose reputation it pays (Progress.KillZones)
       {:quest_complete, quest_id}
       {:level, level}
       {:zone_entered, [world_zone_id | parents], world_id}
@@ -57,6 +58,7 @@ defmodule BezgelorWorld.Progress do
 
   @registry BezgelorWorld.Progress.Registry
   @supervisor BezgelorWorld.Progress.Supervisor
+  @tracker_timeout 5_000
 
   @doc "Publish an event for a character. Never blocks."
   @spec publish(integer() | nil, tuple()) :: :ok
@@ -94,21 +96,56 @@ defmodule BezgelorWorld.Progress do
   """
   @spec start_tracker(pid(), map()) :: {:ok, pid()} | {:error, term()}
   def start_tracker(connection, character) do
+    with {:ok, pid} <- prepare_tracker(connection, character, @tracker_timeout, :ready) do
+      GenServer.cast(pid, {:connection, connection})
+      {:ok, pid}
+    end
+  end
+
+  @doc "Keep a tracker alive through admission without displacing its current connection."
+  def reserve_login(character, gate, timeout) do
+    prepare_tracker(self(), character, timeout, {:reserve, self(), gate})
+  end
+
+  defp prepare_tracker(connection, character, timeout, request) do
+    deadline = System.monotonic_time(:millisecond) + min(timeout, @tracker_timeout)
+    prepare_tracker(connection, character, deadline, request, true)
+  end
+
+  defp prepare_tracker(connection, character, deadline, request, retry?) do
     args = %{
       connection: connection,
       character: Map.take(character, [:id, :name, :level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id])
     }
 
-    case DynamicSupervisor.start_child(@supervisor, {Tracker, args}) do
+    result =
+      case whereis(character.id) do
+        nil -> DynamicSupervisor.start_child(@supervisor, {Tracker, args})
+        pid -> {:error, {:already_started, pid}}
+      end
+
+    case result do
       {:ok, pid} ->
         initial_tiers(character.id)
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->
-        case follow(pid, connection) do
-          :ok -> {:ok, pid}
-          # It stopped meanwhile (the old connection's logout): start a fresh one.
-          :stopped -> start_tracker(connection, character)
+        try do
+          timeout = max(0, deadline - System.monotonic_time(:millisecond))
+          :ok = GenServer.call(pid, request, timeout)
+          {:ok, pid}
+        catch
+          :exit, _ ->
+            case request do
+              {:reserve, _, gate} -> release_login(pid, gate)
+              :ready -> :ok
+            end
+
+            if retry? and not Process.alive?(pid) and System.monotonic_time(:millisecond) < deadline do
+              prepare_tracker(connection, character, deadline, request, false)
+            else
+              {:error, :tracker_unavailable}
+            end
         end
 
       {:error, reason} = error ->
@@ -128,11 +165,30 @@ defmodule BezgelorWorld.Progress do
       :ok
   end
 
-  defp follow(pid, connection) do
-    GenServer.call(pid, {:connection, connection})
-  catch
-    :exit, _ -> :stopped
+  @doc "Redirect before entry events in sender order. Only the connection waits for the reply."
+  def follow_login(pid, connection, gate), do: GenServer.cast(pid, {:admit, connection, gate})
+
+  @doc false
+  def await_login(pid, gate) do
+    monitor = Process.monitor(pid)
+
+    try do
+      receive do
+        {:following, ^pid, ^gate} ->
+          if Process.alive?(pid), do: :ok, else: {:error, :tracker_unavailable}
+
+        {:DOWN, ^monitor, :process, ^pid, _} ->
+          {:error, :tracker_unavailable}
+      after
+        @tracker_timeout -> {:error, :tracker_unavailable}
+      end
+    after
+      Process.demonitor(monitor, [:flush])
+    end
   end
+
+  @doc false
+  def release_login(pid, gate), do: GenServer.cast(pid, {:release, gate})
 
   @doc "Stop a character's tracker (the player left the world)."
   @spec stop(integer()) :: :ok

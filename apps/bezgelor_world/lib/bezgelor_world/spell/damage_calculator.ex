@@ -184,10 +184,13 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     19_042,
     19_043,
     19_044,
-    # Blade Dance
+    # Blade Dance, and its Tier 8 tick on channel end
     19_166,
-    # Shred, Impale
+    35_491,
+    # Shred (first and second press), Impale (from the front, from behind or stealth)
     23_150,
+    23_799,
+    23_758,
     23_759,
     # Savage Strikes, Flak Cannon
     36_861,
@@ -199,6 +202,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @full_armor_pierce_effects [228_151]
   @full_pierce_bits 0x3F80_0000
 
+  # Damage rows whose tooltip calls dataBits05 a shield pierce: Bolt Caster's Tier 8 in-band row
+  # ("pierces $(eff=179055.data05pct) shields", text 489703). The other rows are unverified.
+  @shield_pierce_effects [179_055]
+
   # CombatResult
   @critical 1
   @hit 2
@@ -209,6 +216,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @type unit :: map()
   @type description :: %{
+          optional(:shield_pierce) => float(),
           damage_type: non_neg_integer(),
           combat_result: non_neg_integer(),
           raw_damage: non_neg_integer(),
@@ -228,6 +236,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   `opts[:defer_shield]` leaves the rolled damage unsplit for a delayed hit.
   Apply `apply_shield/2` to the target's snapshot at impact.
+
+  `opts[:no_deflect]` skips the deflect rolls (the usual one and Preparation's own) and nothing else.
 
   `opts[:exact]` lands the effect's own value (times `opts[:share]`), rounded
   up, and nothing else: no deflect, spread, armor, taken multiplier,
@@ -316,7 +326,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    if success?(max(deflect - strikethrough, 0.0), random) do
+    # (Blunder, on the attacker: `Spell.ForcedAction`)
+    blunder = Map.get(attacker, :deflected_chance, 0.0)
+
+    if not Keyword.get(opts, :no_deflect, false) and
+         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
       :deflect
     else
       base =
@@ -342,22 +356,23 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           else: mitigation(victim, damage_type)
 
       damage = round(damage * (1 - mitigated * (1 - pierce)))
-      damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * taken_multiplier(victim, damage_type) * area_multiplier(victim, effect))
       damage = round(damage * personal_multiplier(attacker, victim, damage_type, &launch_personal_mod?/1))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      from_lethal_stealth? =
-        opts[:lethal_stealth_crit] == true and opts[:periodic] != true and
+      # Lethal's attack from stealth, or a cast that used a "next cast crits" buff (`Spell.ForcedAction`).
+      forced_crit? =
+        (opts[:lethal_stealth_crit] == true or opts[:forced_crit] == true) and opts[:periodic] != true and
           opts[:periodic_origin] != true
 
       # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit).
       {damage, result} =
         if health_share?(effect),
           do: {damage, @hit},
-          else: crit(attacker, victim, damage, random, from_lethal_stealth?)
+          else: crit(attacker, victim, damage, random, forced_crit?)
       {damage, glance} = glance(victim, damage, random)
 
       d = %{
@@ -373,10 +388,21 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       }
 
       d = if multi, do: Map.put(d, :multi_hit, multi), else: d
+      d = put_shield_pierce(d, effect)
       d = if opts[:defer_hit], do: d, else: apply_hit_modifiers(d, attacker, victim, opts)
       {:hit, if(opts[:defer_shield], do: d, else: apply_shield(victim, d))}
     end
   end
+
+  # An Engineer's bot takes a tenth of a hit that is not aimed at it: a damage row whose targetFlags
+  # have no primary target (0x2), as a telegraph's. Creatures' auto-attacks have it (94 of the 95 damage
+  # rows of `creature_auto_attacks`). Designed (docs/design/designed-values.md).
+  @target_primary 0x02
+  @bot_area_damage 0.1
+  defp area_multiplier(%{bot?: true}, effect),
+    do: if(Bitwise.band(field(effect, :targetFlags) || 0, @target_primary) == 0, do: @bot_area_damage, else: 1.0)
+
+  defp area_multiplier(_victim, _effect), do: 1.0
 
   @doc false
   def apply_hit_modifiers(d, attacker, victim, opts) do
@@ -436,7 +462,17 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     end
   end
 
-  @doc "Split an unsplit main roll between the victim's ordinary shield and the remaining damage."
+  # The roll carries its row's shield pierce, for a delayed hit too (`apply_shield/2` at impact).
+  defp put_shield_pierce(d, %{id: id, dataBits05: bits})
+       when id in @shield_pierce_effects and is_integer(bits) and bits > 0,
+       do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0))
+
+  defp put_shield_pierce(d, _effect), do: d
+
+  @doc """
+  Split an unsplit main roll between the victim's ordinary shield and the remaining damage.
+  A roll's `:shield_pierce` takes that part of the shield's share to health instead.
+  """
   @spec apply_shield(unit(), description()) :: description()
   # A temporarily disabled shield does not absorb hits or spend its stored capacity.
   def apply_shield(%{shield_overloaded?: true}, d), do: %{d | shield_absorb_amount: 0}
@@ -445,6 +481,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     # ShieldMitigationMax stays within 0-100% so a debuff cannot add damage or
     # a stacked modifier take more than the hit. Multi-Hit bypasses this shield.
     share = property(victim, @shield_mitigation_max) |> max(0.0) |> min(1.0)
+    share = share * (1.0 - Map.get(d, :shield_pierce, 0.0))
     shielded = min(max(field(victim, :shield), 0), trunc(d.adjusted_damage * share))
 
     %{d | adjusted_damage: d.adjusted_damage - shielded, shield_absorb_amount: shielded}
@@ -992,7 +1029,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if forced? or (rate > 0 and success?(rate, random)) do
+    if forced? or (rate > 0 and success?(rate, random)) or extra_roll?(attacker, :crit, random) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)
@@ -1000,6 +1037,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {round(damage * (1.0 + bonus)), @critical}
     else
       {damage, @hit}
+    end
+  end
+
+  # An "additional opportunity" at a crit or a deflect (the Stalker's Preparation buff,
+  # `Spell.ForcedAction.extra_rolls/2`): a second roll at its own chance when the usual one failed.
+  # Neither Strikethrough nor the victim's crit avoidance lowers it (designed).
+  defp extra_roll?(unit, kind, random) do
+    case unit do
+      %{extra_rolls: %{^kind => chance}} -> success?(chance, random)
+      _ -> false
     end
   end
 

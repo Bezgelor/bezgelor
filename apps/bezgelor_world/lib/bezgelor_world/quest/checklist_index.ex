@@ -20,7 +20,10 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   Demolition or Rescue with a mode: `Path.Missions.driver/1`) reads the same way, and counts
   as an objective here (`{:path, mission_id}`): the four Dead Explorers of "OPERATIONS: Rockridge
   Recovery" (3180) all read 0, so one used showed all four done. The mission sets the used unit's own
-  bit (`Path.Missions.add_check/3`).
+  bit (`Path.Missions.add_check/3`). So does a Scientist ScanChecklist (`{:scan, mission_id}`), whose units
+  are its scan targets (`Path.Scientist.targets/1`): the client offers no scan of a unit whose bit is set
+  (0x140573dc0). In worlds 22 and 1421 every unit reads 0, so the first scan of "Feralplain Security
+  Checkpoints" (1153: 21 units, fifteen needed) would leave none to scan.
 
   `assign/1` gives such spawns distinct indices. For each checklist objective whose target
   units in the world number two or more:
@@ -34,11 +37,12 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       captured 18876, 18878 and 18879 with 1, 2 and 0) read 0 and shared bit 0 with each other
       and with 18879; they get 3 and 4.
 
-  A spawn already numbered for another objective keeps its index; with no bit below 32 free a
-  spawn gets 255, "none". Captured units that share an index keep it: the data says so. Which
-  unit had which bit in retail is not known; any distinct numbering behaves the same (one bit
-  per unit, the count is the number of bits). A derived value (docs/design/designed-values.md,
-  Quests).
+  A spawn already numbered for another objective keeps its index; with no bit below 32 free a spawn
+  gets 255, "none". A spawn only scan checklists count shares a bit instead (the client offers no
+  checklist scan of a unit without one): "Heroes of the Osun" (1745) has more units (262) than bits.
+  Captured units that share an index keep it: the data says so. Which unit had which bit in retail
+  is not known; any distinct numbering behaves the same (one bit per unit, the count is the number
+  of bits). A derived value (docs/design/designed-values.md, Quests).
   """
 
   import Bitwise
@@ -51,6 +55,8 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   @unknown10 10
   @group_checklists [14, 18]
   @none 255
+  # PathMission.pathMissionTypeEnum ScanChecklist.
+  @scan_checklist 14
 
   @doc "The spawn definitions with distinct checklist indices where the data has none (see the moduledoc)."
   @spec assign([map()]) :: [map()]
@@ -84,6 +90,21 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
           {objective_id, Enum.sort_by(positions, &sort_key(by_pos[&1], &1))}
         end)
 
+      # The positions no quest objective and no activation mission counts.
+      scan_only =
+        for {_objective_id, positions} <-
+              Enum.reject(objectives, &match?({{:scan, _}, _}, &1)),
+            reduce: MapSet.new(Map.keys(by_pos)) do
+          acc -> MapSet.difference(acc, MapSet.new(positions))
+        end
+
+      # A datacube or journal object that only a scan counts keeps its index: a pickup unlocks the entry
+      # of that bit (`Lore.Datacubes.pickup/4`), as The Song of Voreth (40012) does.
+      keeps? = fn pos ->
+        MapSet.member?(scan_only, pos) and
+          BezgelorData.Lore.creature_datacube(by_pos[pos].creature_id) != nil
+      end
+
       # The spawns to number: every unit of an objective that the data numbers not at all,
       # and the units without an index of the others.
       unnumbered =
@@ -92,7 +113,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
             uncaptured? = Enum.all?(positions, &(index_of(by_pos[&1]) in [0, nil]))
 
             positions
-            |> Enum.filter(&(uncaptured? or index_of(by_pos[&1]) == nil))
+            |> Enum.filter(&((uncaptured? or index_of(by_pos[&1]) == nil) and not keeps?.(&1)))
             |> MapSet.new()
             |> MapSet.union(acc)
         end
@@ -115,6 +136,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
                   assigned,
                   pos,
                   free_index(neighbours[pos], pos, assigned, unnumbered, by_pos)
+                  |> shared_index(pos, scan_only)
                 )
           end)
         end)
@@ -195,6 +217,11 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end
   end
 
+  defp shared_index(@none, pos, scan_only),
+    do: if(MapSet.member?(scan_only, pos), do: rem(pos, 32), else: @none)
+
+  defp shared_index(index, _pos, _scan_only), do: index
+
   defp free_bit(_taken, 32), do: 32
 
   defp free_bit(taken, bit),
@@ -262,13 +289,29 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
           Map.update(acc, key, [{:path, row.id}], &[{:path, row.id} | &1])
         end)
       else
-        _ -> acc
+        _ -> add_scan_checklist(acc, row)
       end
     end)
   rescue
     # path data that fails to read leaves the quest checklists numbered as before
     _ -> keys
   end
+
+  defp add_scan_checklist(keys, %{pathMissionTypeEnum: @scan_checklist} = row) do
+    row
+    |> BezgelorWorld.Path.Scientist.targets()
+    |> Enum.reduce(keys, fn creature, acc ->
+      key = {:scan, scan_group(row.id, creature)}
+      Map.update(acc, {:creature, creature}, [key], &[key | &1])
+    end)
+  end
+
+  defp add_scan_checklist(keys, _row), do: keys
+
+  # The four Eldan Buttons all read zero. The name search also finds panels with
+  # indices elsewhere in the world. Number the puzzle on its own, keeping all targets.
+  defp scan_group(709, creature) when creature in 19_627..19_630, do: {709, :buttons}
+  defp scan_group(mission, _creature), do: mission
 
   # What a checklist objective's units are (ObjectiveRules.matches?/3 for these types).
   defp keys_of(%{type: type, data: data}) when type in @group_checklists and data > 0,

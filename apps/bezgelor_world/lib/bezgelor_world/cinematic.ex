@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Cinematic do
   `packets/2` follows NF `CinematicBase.StartPlayback`: ServerCinematicNotify
   (flags, cancel mode, duration, id), the start transition, the actors (each
   ServerCinematicActorAdd, ActorAngle, its visual effects and extra packets),
-  the player actor with ServerCinematicStart / ActorVisibility (hide) /
+  the player actor with ServerCinematicStart / ActorVisibility (hide, unless `hide_units: false`) /
   ServerCinematic022B / TransitionPosition, the subtitles, the cameras, then the
   cinematic's own `play_extra` packets (NF's overridden `Play`: the scale
   transition and the keyframes), the end transition, a closing
@@ -70,6 +70,7 @@ defmodule BezgelorWorld.Cinematic do
             duration: 0,
             initial_flags: 0,
             initial_cancel_mode: 0,
+            hide_units: true,
             actors: [],
             player_actor: nil,
             texts: [],
@@ -121,13 +122,17 @@ defmodule BezgelorWorld.Cinematic do
 
   # -- builders (NF CinematicBase / Actor / Camera / Transition / VisualEffect) -------
 
-  @doc "A new cinematic (NF `Setup`'s CinematicId, Duration, InitialFlags, InitialCancelMode)."
+  @doc """
+  A new cinematic (NF `Setup`'s CinematicId, Duration, InitialFlags, InitialCancelMode). `hide_units: false` leaves the
+  world's units and players in view, which are hidden otherwise.
+  """
   def new(opts) do
     struct!(__MODULE__,
       cinematic_id: Keyword.get(opts, :id, 0),
       duration: Keyword.fetch!(opts, :duration),
       initial_flags: Keyword.get(opts, :flags, 0),
-      initial_cancel_mode: Keyword.get(opts, :cancel, 0)
+      initial_cancel_mode: Keyword.get(opts, :cancel, 0),
+      hide_units: Keyword.get(opts, :hide_units, true)
     )
   end
 
@@ -303,6 +308,33 @@ defmodule BezgelorWorld.Cinematic do
 
   def add_camera(c, camera), do: %{c | cameras: c.cameras ++ [camera]}
 
+  @doc """
+  The shots of an older cinematic, `[{spline2_id, at_ms}]`: a Spline2 camera each, cut hard from one to the next.
+
+  Models of that age have no cameras of their own. Their shots are baked into Spline2 rows of a hundred nodes and more:
+  the first node is the scene's origin (where its actors stand), and the last one's `frameTime` is the length of
+  the shot, the same as the model's sequence for it.
+  """
+  def add_spline_shots(c, shots) do
+    Enum.reduce(shots, c, fn {spline, at}, c ->
+      fade = if at == 0, do: 1500, else: 0
+      add_camera(c, spline_camera(spline, 0, at, 1.0) |> camera_transition(at, 0, fade, 0, fade))
+    end)
+  end
+
+  @doc """
+  The shots of a newer cinematic, `[{camera_id, at_ms}]` (the first at 0): one camera on `rig`, an added actor whose
+  model has a camera for each shot, cut hard from one to the next.
+  """
+  def add_rig_shots(c, rig, [{first, 0} | cuts]) do
+    camera =
+      Enum.reduce(cuts, actor_camera(rig, first, 0, true, 0), fn {id, at}, camera ->
+        camera |> camera_attach(rig, at, id) |> camera_transition(at, 0, 0, 0, 0)
+      end)
+
+    add_camera(c, camera)
+  end
+
   defp camera_attach_frame(actor, delay, attach_id, attach_type, use_rotation),
     do: %World.ServerCinematicCameraAttach{
       attach_type: attach_type,
@@ -372,10 +404,8 @@ defmodule BezgelorWorld.Cinematic do
   defp player_actor_packets(c, viewer) do
     own = if c.player_actor, do: actor_packets(c.player_actor), else: []
 
-    common = [
-      %World.ServerCinematicStart{delay: 0, show: true, animate: false},
-      %World.ServerCinematicActorVisibility{delay: 0, unit_id: 0, hide: true}
-    ]
+    hide = if c.hide_units, do: [%World.ServerCinematicActorVisibility{delay: 0, unit_id: 0, hide: true}], else: []
+    common = [%World.ServerCinematicStart{delay: 0, show: true, animate: false} | hide]
 
     tail =
       if c.player_actor,

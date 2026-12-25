@@ -287,13 +287,100 @@ defmodule BezgelorWorld.Housing.Rules do
     end
   end
 
-  # Designed bounds for a placed decor's position (the client sends positions
-  # relative to the property's origin horizontally, NexusForever's commented
-  # IsValidPlotForPosition: world = (1472 + x, y, 1440 + z)).
+  # Designed bounds for a placed decor's position, in the residence's own axes (`world_place/3`).
   @bounds %{x: 1024.0, z: 1024.0, y_min: -4096.0, y_max: 4096.0}
 
   @doc "The designed position bounds of placed decor."
   def bounds, do: @bounds
+
+  # The origin of a residence's own axes in the world: the middle of plot 0, the house's.
+  @origin {1472.0, -715.0, 1440.0}
+  @residence_axes %{origin: @origin, turn: :quarter, scale: 1.0}
+
+  # The house plot, whose decor is in the axes of the house's building.
+  @house_plot 0
+
+  # House plug world (HousingPlugItem worldIdPlug00..03) => where its building's model stands in the sky:
+  # from `@origin`, how it is turned and its scale. The model's place in the plug world's cell (the world's area
+  # props); its height plus the height of plot 0's WorldSocket (10663 / 8 - 2048) less the plug world's own
+  # (World plugAverageHeight / 8 - 2048), as the client puts the cell down (`0x1405af080`).
+  @buildings %{
+    1266 => {{-1.238, -0.28, -1.029}, :quarter, 1.0},
+    1279 => {{-1.781, -0.09, 1.809}, :quarter, 1.0},
+    1281 => {{-0.658, -0.09, 3.496}, :quarter, 1.0},
+    1829 => {{-3.498, -0.44, 4.227}, :quarter, 1.0},
+    1830 => {{-0.74, 0.578, 0.607}, :quarter, 1.0},
+    1919 => {{-2.369, 0.982, -0.453}, :quarter, 1.0},
+    1923 => {{-0.035, 0.864, 0.242}, :quarter, 1.0},
+    1928 => {{-0.676, 0.796, 0.941}, :quarter, 1.0},
+    1937 => {{-0.498, -0.173, 2.586}, :quarter, 1.0},
+    1995 => {{8.25, -0.399, -0.156}, :quarter, 0.9415132},
+    2121 => {{0.301, -0.084, 2.957}, :quarter, 1.0},
+    2131 => {{-2.719, -0.094, -8.518}, :quarter, 1.0},
+    2138 => {{-2.023, 0.793, 2.105}, :quarter, 1.0},
+    3175 => {{-0.057, -1.274, 0.0}, :none, 1.0},
+    3343 => {{-0.055, 9.669, -1.625}, :none, 1.0},
+    3408 => {{-0.006, -0.644, 0.01}, :quarter, 1.0},
+    3461 => {{-0.121, 0.281, 0.141}, :quarter, 1.0},
+    3509 => {{8.25, -0.399, -0.156}, :quarter, 0.9415132}
+  }
+
+  @type axes :: %{origin: {float(), float(), float()}, turn: :quarter | :none, scale: float()}
+
+  @doc """
+  The axes the position and rotation of a decor on plot `plot_index` of residence `r` are in, for `world_place/3`.
+
+  The client (`0x1404c27a0`) reads decor on the house's plot (index 0: around the house, and everything inside it)
+  from the house's building, and any other from the middle of the house's plot. Derived from the client; the two
+  doors clients reported of plugs 80 and 293 are where these places have them. A house plug without an entry (the
+  Construction Yard) has the residence's own axes. Which axes the client uses there is open: without a building it
+  takes the decor's numbers as the place in the world, and whether the yard has a building is not known.
+  """
+  @spec decor_axes(map(), non_neg_integer() | nil) :: axes()
+  def decor_axes(r, @house_plot) do
+    with %{@house_plot => %{plug_item_id: plug_id}} <- Map.get(r, :plots),
+         %{} = plug <- Data.plug(plug_id),
+         {{dx, dy, dz}, turn, scale} <- Map.get(@buildings, Map.get(plug, :"worldIdPlug0#{house_facing(r)}")) do
+      {ox, oy, oz} = @origin
+      %{origin: {ox + dx, oy + dy, oz + dz}, turn: turn, scale: scale}
+    else
+      _ -> @residence_axes
+    end
+  end
+
+  def decor_axes(_r, _plot_index), do: @residence_axes
+
+  # The house stands the way its property faces (`Zone.HousingHooks`).
+  defp house_facing(r) do
+    case Data.property(Map.get(r, :property_info_id)) do
+      %{housingFacingEnum: facing} -> facing(facing)
+      _ -> @facing_east
+    end
+  end
+
+  @doc """
+  Where a placed decor is in the world: `{position, yaw}` from the position and rotation quaternion a decor
+  update carries and the axes those are in (`decor_axes/2`). The residence's own have their origin in the middle
+  of the house's plot #{inspect(@origin)} and are a quarter turn from the world's: `{ox + z, oy + y, oz - x}`,
+  the yaw plus a quarter turn. Derived from a decor the client reported both ways as it was placed
+  (ClientHousingDecorUpdate and ClientHousingPlaceDecor, which carries the place in the world): the two agree to
+  the last bit of the floats.
+  """
+  @spec world_place({number(), number(), number()}, {number(), number(), number(), number()}, axes()) ::
+          {{float(), float(), float()}, float()}
+  def world_place({x, y, z}, {qx, qy, qz, qw}, axes \\ @residence_axes) do
+    %{origin: {ox, oy, oz}, turn: turn, scale: s} = axes
+    yaw = :math.atan2(2 * (qx * qz + qy * qw), 1 - 2 * (qx * qx + qy * qy))
+
+    case turn do
+      :quarter ->
+        yaw = yaw + :math.pi() / 2
+        {{ox + s * z, oy + s * y, oz - s * x}, :math.atan2(:math.sin(yaw), :math.cos(yaw))}
+
+      :none ->
+        {{ox + s * x, oy + s * y, oz + s * z}, yaw}
+    end
+  end
 
   # The client sends a position and rotation only for FreePlace (4),
   # WarplotFreePlace (7), Landscape (6) and Mannequin (8), and a scale only for

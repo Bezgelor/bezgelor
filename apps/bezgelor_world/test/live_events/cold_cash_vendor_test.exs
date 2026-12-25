@@ -32,6 +32,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
     @thayd => {68_652, {3717.6, -837.912, -1638.79}, -0.6743}
   }
 
+  # How much higher the salesbot stands than Papa Phineas: in Illium the plug of the plaza lays a teleporter's disc
+  # there, and the salesbot stands on its top (-884.845) instead of 14 cm deep in its rim.
+  @higher %{@illium => 0.119, @thayd => 0.0}
+
   # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
   # 85109 and 85293 are Winterfest goods with no client buy price; the shop sells them at our own
   # price (`designed_vendor_stock.json`, "prices"), before the 67 (see "the last good"). 85125 (the Sky Remodel, which unlocks
@@ -561,10 +565,12 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
         assert phineas_def.position == Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0))
 
-        # 3 metres to the side, at the same height, facing the same way.
-        assert vendor_def.position |> Enum.at(1) == phineas_def.position |> Enum.at(1)
+        # 3 metres to the side, on the same floor, facing the same way.
+        assert_in_delta Enum.at(vendor_def.position, 1),
+                        Enum.at(phineas_def.position, 1) + @higher[world],
+                        0.001
 
-        assert distance(vendor_def.position, phineas_def.position) |> Float.round(2) == 3.0,
+        assert distance(vendor_def.position, phineas_def.position) |> Float.round(1) == 3.0,
                "world #{world}: #{inspect(vendor_def.position)}"
 
         assert vendor_def.rotation == [yaw, 0.0, 0.0]
@@ -598,7 +604,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         # It is a vendor to the client: the create packet's HasInteractionPrereq.
         assert vendor.spawn_def[:vendor]
 
-        assert elem(vendor.entity.position, 1) == elem(giver.entity.position, 1)
+        assert_in_delta elem(vendor.entity.position, 1),
+                        elem(giver.entity.position, 1) + @higher[world],
+                        0.001
+
         assert vendor.entity.rotation == {yaw, 0.0, 0.0}
         assert vendor.entity.rotation == giver.entity.rotation
       end

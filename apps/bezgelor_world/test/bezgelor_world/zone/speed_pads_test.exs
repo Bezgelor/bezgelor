@@ -122,9 +122,13 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert_in_delta by_property[130], 0.5, 0.001
       assert_in_delta by_property[100], 2.0, 0.001
       assert SpeedPads.cooldown(40_649) == 7_000
+      # It throws the player: whoever falls back on the cap is thrown again, buff or no buff.
+      assert SpeedPads.again_ms(40_649) == 2_500
+      # A boost that throws nobody has the one interval.
+      assert SpeedPads.again_ms(85_424) == SpeedPads.cooldown(85_424)
 
-      # The trigger sits on the cap's top, 2.9 m above the spawn point (the mesh's bounds), 3.2 m round.
-      assert SpeedPads.radius(37_703) == 3.2
+      # The trigger sits on the cap's top, 2.9 m from the spawn point along the unit's own axis (the mesh's bounds); the rim is outside.
+      assert SpeedPads.radius(37_703) == 2.3
       assert SpeedPads.center_height(37_703) == 2.9
     end
 
@@ -151,6 +155,21 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert Enum.map(proxies(85_483), &modifiers/1)
              |> Enum.map(fn [m] -> Float.round(m.percentage, 1) end) ==
                [1.3, 1.5, 1.7, 2.0]
+    end
+
+    test "a pad that throws the player waits longer for one who has not left it, whatever its spell's effects" do
+      spells =
+        Store.list_speed_pads()
+        |> Enum.flat_map(&[&1.spell4_id | Enum.map(Map.get(&1, :spells_at, []), fn at -> at.spell4_id end)])
+        |> Enum.uniq()
+
+      thrown = Enum.filter(spells, &(SpeedPads.again_ms(&1) != SpeedPads.cooldown(&1)))
+      for spell <- [32_685, 63_395, 82_854, 82_607, 38_226, 47_694], do: assert(spell in thrown)
+
+      for spell <- thrown do
+        assert SpeedPads.again_ms(spell) == 2_500
+        assert SpeedPads.cooldown(spell) >= 4_000
+      end
     end
 
     test "the pad radius is the creature's model hit radius times its model scale" do

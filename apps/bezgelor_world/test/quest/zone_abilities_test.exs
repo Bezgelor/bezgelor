@@ -61,24 +61,21 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
     refute Abilities.allowed?(done, @call)
   end
 
-  test "Create Projection (6440) is the ability of the three SucceedCSI projection objectives" do
-    # Dominion Reserves: 9915-9917 are SucceedCSI on units with no activate spell; Spell4 33665's
-    # cast group (TargetGroup 3243) holds exactly their creatures. Reach is its targetMaxRange.
-    for objective <- [9915, 9916, 9917] do
-      assert ZoneAbilities.spell_for(objective) == 33_665
-      assert objective in ZoneAbilities.objectives_of(33_665)
+  test "Create Projection (6440) is on its probe's bar, not on the quest tracker" do
+    for objective <- [9915, 9916, 9917], do: assert(ZoneAbilities.spell_for(objective) == nil)
+    assert BezgelorData.Store.action_bar_shortcut(271, 0) == {7, 33_665}
+
+    {:ok, quest} = BezgelorWorld.Quest.Info.get(6440)
+    ctx = %{members: %{}, effects: MapSet.new(), events: %{}}
+
+    for id <- [9915, 9916, 9917] do
+      refute Registry.owned_objective?(id)
+      objective = Enum.find(quest.objectives, &(&1.id == id))
+      assert BezgelorWorld.Sweep.Semantics.route(objective, ctx) == :quest_script
     end
 
-    assert ZoneAbilities.radius(33_665) == 30.0
-
-    # A SucceedCSI objective on its TargetGroup member counts as an activation of it.
-    for creature <- [29_056, 29_057, 29_058] do
-      assert {:ok, _} = BezgelorData.Store.get_creature_full(creature)
-    end
-
-    # The first objective (9918, boot up the probe) is done; the projections follow.
     log = QuestLog.new([%{id: 6440, state: 1, flags: 2, objectives: [1, 0, 0, 0], reset: nil}])
-    assert Abilities.allowed?(log, 33_665)
+    refute Abilities.allowed?(log, 33_665)
   end
 
   test "the spell's script is bound, and the smash lands in its phase 1" do

@@ -14,8 +14,16 @@ defmodule BezgelorWorld.Spell.AuraPackets do
       0x1405a5aa0 drops the cast's entry for the unit, and with it the buff
       icon). An aura that expires while others of its cast stay is left to
       the client's own timer (the ServerSpellGo entry carried its
-      TimeRemaining);
-    * a stack count: ServerSpellBuffsUpdate (0x1405a5980 sets the count).
+      TimeRemaining). A crowd control whose row lasts until removed in the client's own table but
+      which the server ends by time (`client_holds`: the knocked-down Pugilist, 87571) goes with the
+      full ServerSpellBuffRemove, sent before its ServerEntityCCStateRemove: seen in the client, after
+      the single message, or with the buff still there, the state's removal does nothing and the unit
+      stays down;
+    * a stack count: ServerSpellBuffsUpdate (0x1405a5980 sets the count). A stacked Scale (effect
+      18) is set back to one stack before its cast is removed: the client draws the size once for a
+      cast, but takes it off once for each stack the cast counts (a tester, 2026-12-22, the Protostar
+      Snowfield's ball, drawn smaller and smaller). Only a spell that does more than change the size
+      counts its stacks on one cast; the others keep a cast for each (`BezgelorWorld.Spell.Auras`).
 
   Applied buffs need no packet of their own: the cast's ServerSpellGo lists
   each effect on each target with its TimeRemaining, which is how the client
@@ -36,6 +44,9 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   }
 
   @type outbound :: [{atom(), binary()}]
+
+  # Spell4Effects effectType: the unit's size.
+  @effect_scale 0x12
 
   # CCStateApplyRulesResult, the result of a crowd control combat log entry. 0-9 are the client's
   # enum (registered from 0x140753940; NexusForever's CCStateApplyRulesResult agrees). 10, for a
@@ -67,19 +78,38 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   def for_events(guid, events, auras) do
     remaining = auras |> Map.values() |> MapSet.new(&Map.get(&1, :cast_key))
 
+    sized =
+      for {:removed, %{type: @effect_scale, stacks: n} = aura, _reason} when is_integer(n) and n > 1 <- events,
+          into: MapSet.new(),
+          do: Map.get(aura, :cast_key)
+
+    held =
+      for {:removed, %{client_holds: true} = aura, _reason} <- events,
+          into: MapSet.new(),
+          do: Map.get(aura, :cast_key)
+
     {packets, _gone} =
       Enum.reduce(events, {[], MapSet.new()}, fn
         {:added, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
           {[cc_entry(guid, aura, false), cc_set(guid, aura) | acc], gone}
 
         {:removed, aura, reason}, {acc, gone} ->
-          acc = if is_integer(aura[:cc_state]), do: [cc_entry(guid, aura, true), cc_remove(guid, aura) | acc], else: acc
+          state =
+            if is_integer(aura[:cc_state]), do: [cc_entry(guid, aura, true), cc_remove(guid, aura)], else: []
+
           key = Map.get(aura, :cast_key)
 
-          if MapSet.member?(remaining, key) or MapSet.member?(gone, key) do
-            {acc, gone}
-          else
-            {[buff_remove(guid, aura, reason) | acc], MapSet.put(gone, key)}
+          cond do
+            MapSet.member?(held, key) and not MapSet.member?(gone, key) ->
+              {state ++ [buff_remove(guid, aura, :removed) | acc], MapSet.put(gone, key)}
+
+            MapSet.member?(remaining, key) or MapSet.member?(gone, key) ->
+              {state ++ acc, gone}
+
+            true ->
+              acc = state ++ acc
+              acc = if MapSet.member?(sized, key), do: [stacks(guid, aura, 1) | acc], else: acc
+              {[buff_remove(guid, aura, reason) | acc], MapSet.put(gone, key)}
           end
 
         # An application the stacking rules turned away (Stacking_DoesNotStack).

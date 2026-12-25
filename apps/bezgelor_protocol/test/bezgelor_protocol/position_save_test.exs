@@ -38,4 +38,28 @@ defmodule BezgelorProtocol.PositionSaveTest do
     refute PositionSave.unsafe?(%{relocating: @now - 1}, @now)
     refute PositionSave.unsafe?(%{instance_id: nil}, @now)
   end
+
+  describe "a rider let off in the air" do
+    @from {3350.0, -1025.0, -4302.0}
+    @ground {3350.0, -1046.0, -4302.0}
+
+    setup do
+      # (no character id: nothing is queued)
+      {:ok, session: PositionSave.let_off(%{world_id: 51, entity: %{position: @from}}, @from, @ground, @now)}
+    end
+
+    test "is stored on the ground below while the fall lasts, then where they are", %{session: session} do
+      falling = %{position: {3350.0, -1030.0, -4302.0}}
+      assert PositionSave.place(session, falling, @now + 4_999).position == @ground
+      assert PositionSave.place(session, falling, @now + 5_000) == falling
+      assert PositionSave.place(session, %{position: @from}, @now + 60_000).position == @ground
+    end
+
+    test "is stored where they are once in another world, however soon", %{session: session} do
+      elsewhere = Map.put(session, :world_id, 22)
+      arrived = %{position: {4120.0, -790.0, -2350.0}}
+      refute PositionSave.falling?(elsewhere, arrived.position, @now + 1_000)
+      assert PositionSave.place(elsewhere, arrived, @now + 1_000) == arrived
+    end
+  end
 end

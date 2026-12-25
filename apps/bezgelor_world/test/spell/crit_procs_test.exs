@@ -179,7 +179,8 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
     source = %{spell4_id: 38_767, root_spell4_id: 38_765}
 
     damage = fn actions ->
-      for {:damage, ^target, amount, ^source} <- landed(actions), do: amount
+      # (a damage's source also names its damage type and whether it is periodic)
+      for {:damage, ^target, amount, %{spell4_id: 38_767, root_spell4_id: 38_765}} <- landed(actions), do: amount
     end
 
     assert crits(actions) == List.duplicate({:dealt_crit, me.guid, target, source}, 3)

@@ -73,6 +73,29 @@ defmodule BezgelorWorld.Progress.TrackerTest do
     assert state.reputation == %{260 => 300.0}
   end
 
+  test "an amount above 32,000 survives login, events and relog as it was stored" do
+    MemoryStore.save_reputation(@character_id, 260, 35_529.0)
+    conn = fake_connection()
+
+    {:ok, _} = Progress.start_tracker(conn, character())
+    Progress.publish(@character_id, {:reputation_gain, 260, 300.0, :quest})
+    Progress.publish(@character_id, {:kill, 1, 797, {51, 13}})
+    assert {:ok, %{reputation: %{260 => 35_529.0}}} = Progress.state(@character_id)
+    assert MemoryStore.load(@character_id).reputations == %{260 => 35_529.0}
+
+    # the GM command that adds is a gain like the others, and says so
+    assert BezgelorWorld.Progress.Commands.run("reputation", ["add", "260", "100"], @character_id) =~
+             "only gained up to 32000"
+
+    # a loss is saved from the real amount
+    Progress.publish(@character_id, {:reputation_gain, 260, -29.0, :spell})
+    assert {:ok, %{reputation: %{260 => 35_500.0}}} = Progress.state(@character_id)
+
+    Progress.stop(@character_id)
+    {:ok, _} = Progress.start_tracker(conn, character())
+    assert {:ok, %{reputation: %{260 => 35_500.0}}} = Progress.state(@character_id)
+  end
+
   test "the client gets its list at login" do
     conn = fake_connection()
     {:ok, _} = Progress.start_tracker(conn, character())

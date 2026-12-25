@@ -68,7 +68,15 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   end of its path by the webs and the pumpkins (a **guess**). Shardspire Canyon's Plushie stands at
   the foot of its rocks and its Vind Plushie on the cell's own plushie at the summit; the Magma Flow's
   Crazed Fire Elemental over the lava in the middle; the Strain Maw's Maw in the pit's mouth and its
-  Box of Sweet Kicks outside the rim.
+  Box of Sweet Kicks outside the rim. The Osun Foundry's Book of Elements stands on its pedestal by the
+  southern forge and its TD Endpoint on the top of the tower; the Protostar Snowfield's Translocator and
+  Detonator beside a fir (a **guess**). The Blasted Landscape's two beacons stand at one spot by the north
+  wall of its ruin, where two recordings show them; the Trench Battlefields' Start Control at the challenges'
+  own start locations (the Dominion one in front of the cannon's base its location is inside), and their Turrets,
+  invisible, on the cells' turret props. The Boxing Gym's P.A.P.P.I. stands by the bench at the ring's entrance, where a
+  recording shows it; the Shade's Pyre's two invisible units on its first big ledge and by the skeleton at its top; the
+  Zombie Playground's Shady Skull in the middle of the arena; Ice-Shaper on the open ground of his lair and his three
+  cyclones each on the far side of a pinnacle's throw (**guesses** all three).
   `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
@@ -451,6 +459,95 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     3036 => [
       {62_586, {0.8, -6.0, 1.6}, 0.0},
       {62_670, {0.8, 0.2, 13.0}, 0.0}
+    ],
+    # Osun Foundry (plug 220, facing 2; the worlds of the other facings are placeholders): world 1909,
+    # cell x -22816..-22784, z -30496..-30432, ground -1024.125. Ramps climb from the west side round to
+    # the top of the tower (7 east, 15 north, 23.5 m up), where the TD Endpoint (46758, invisible) runs the
+    # challenge. The Book of Elements (47716) stands on the round pedestal at the north-east corner of
+    # the southern forge, on its ring's top, where a recording shows the book; derived from the
+    # recording and the cell's collision meshes. The portals and the Osun:
+    # `BezgelorWorld.Scripts.Housing.TowerDefender`.
+    1909 => [
+      {46_758, {7.0, 23.5, -15.0}, 0.0},
+      {47_716, {4.0, 1.35, 5.1}, 0.0}
+    ],
+    # Protostar Snowfield (plug 529, every facing): world 3238, cell x -22304..-22272, z
+    # -21792..-21760, ground -1023.25. Snow with rocks and firs. The Ice Crystal Translocator (68906) and
+    # the Detonator (68837) stand on either side of the trunk of the fir at the south (0.7 east, 8.8 south),
+    # where a recording shows them; the exact spots are a **guess**. The piles, the ball and the
+    # Snowblowers: `BezgelorWorld.Scripts.Housing.MakingItSnow`.
+    3238 => [
+      {68_837, {2.2, -0.2, 7.2}, 0.0},
+      {68_906, {-0.9, -0.2, 7.2}, 0.0}
+    ],
+    # Blasted Landscape (plug 313, facing 2; the worlds of the other facings are placeholders): world 1921,
+    # cell x -24352..-24320, z -28960..-28896, ground -1025.625. A ruin on a cratered field. The Dominion
+    # Beacon (40307) and the Exile one (40309), each shown to its own faction alone, stand at one spot at the
+    # edge of the planks by the ruin's north wall; derived from two recordings, one of each faction, and the
+    # cell's collision meshes. The invaders: `BezgelorWorld.Scripts.Housing.BlastedLandscape`.
+    1921 => [
+      {40_307, {0.0, 1.69, -5.5}, 0.0},
+      {40_309, {0.0, 1.69, -5.5}, 0.0}
+    ],
+    # Dominion Trench Battlefield (plug 365, every facing): world 1973, cell x -20256..-20224, z
+    # -31008..-30944, ground -1026.375. Open ground in the north, a trench with a big cannon in the south.
+    # The Start Control (42357), a monitor without a stand, is up against the north side of the cannon's base, facing
+    # north (ours): challenge 746's start location (WorldLocation2 34374), 2.4 m south, is inside the base. The Turrets
+    # (46530), invisible, are on the tops of the cell's three turret props, which draw them, and an invisible unit
+    # (48285) at the muzzle of each shoots (derived; the client's map props cannot turn). The invaders and the
+    # explosives: `BezgelorWorld.Scripts.Housing.TrenchBattlefield`.
+    1973 => [
+      {42_357, {-11.7, 2.5, 20.3}, 0.0},
+      {46_530, {-7.7, 2.39, 1.85}, 0.0, %{display_info: @invisible_display}},
+      {46_530, {11.7, 2.78, 11.9}, 0.0, %{display_info: @invisible_display}},
+      {46_530, {3.0, 3.44, 10.8}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {-7.93, 3.61, 0.54}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {10.99, 4.07, 11.06}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {2.16, 4.92, 9.26}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Exile Trench Battlefield (plug 371, every facing): world 1949, cell x -21280..-21248, z
+    # -29984..-29920, ground -1026.375. As the Dominion one; the Start Control stands at
+    # challenge 978's start location (WorldLocation2 38536), clear of the cannon's base.
+    1949 => [
+      {47_122, {-11.08, 1.93, 22.2}, -0.154},
+      {47_124, {-7.4, 3.03, 1.6}, 0.0, %{display_info: @invisible_display}},
+      {47_124, {11.5, 3.54, 13.35}, 0.0, %{display_info: @invisible_display}},
+      {47_124, {3.0, 4.45, 10.4}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {-7.13, 3.04, -0.05}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {11.02, 3.07, 11.79}, 0.0, %{display_info: @invisible_display}},
+      {48_285, {3.08, 4.87, 8.61}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Boxing Gym (plug 521, every facing): world 3093, 1x2. The ring, 22 m by 37 m, fills the north and the
+    # middle of the plot, its floor 1.3 to 1.5 m up, with a ramp at its south side. P.A.P.P.I. (65096) stands by the bench
+    # and the medical station right of the ramp, facing the way to it, where a recording of the gym shows it.
+    # The opponents, the Center Ring and the Health Powerup: `BezgelorWorld.Scripts.Housing.SuperBrawl`.
+    3093 => [
+      {65_096, {9.3, 0.1, 15.8}, 1.93}
+    ],
+    # Shade's Pyre (plug 527, every facing): world 3177, 1x1. A stack of wood, furniture and straw climbs about 78 m, with
+    # ledges 1 to 2.5 m apart all the way. Two of the client's Invisible Spawn Points: one on the first big ledge above
+    # the base, one by the skeleton on the top (a **guess**: the client has no unit for either).
+    # `BezgelorWorld.Scripts.Housing.ClimbingThePyre`.
+    3177 => [
+      {49_644, {3.2, 2.72, 6.2}, 0.0, %{display_info: @invisible_display}},
+      {50_186, {5.1, 76.5, -2.6}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Ice-Shaper's Lair (plug 551, every facing): world 3445, 1x2. Three pinnacles of ice, 46 m high in the north, 37 m
+    # in the south-west and 22 m in the south-east, and open ground between them. Ice-Shaper (73005) and the three
+    # cyclones (73006) stand on that ground; a cyclone throws a player who comes to it on the side of its pinnacle onto
+    # the pinnacle's top (the northern one, the south-western and the south-eastern, in this order). All **guesses**.
+    # `BezgelorWorld.Scripts.Housing.IceShapersPrize`.
+    3445 => [
+      {73_005, {4.0, 0.0, 5.0}, :math.pi()},
+      {73_006, {-1.0, 0.0, 4.0}, 0.0},
+      {73_006, {-12.5, 0.0, -5.5}, 0.0},
+      {73_006, {10.5, 0.0, -8.0}, 0.0}
+    ],
+    # Zombie Playground (plug 560, every facing): world 3502, 1x2. A fenced arena with a gate in the middle of each side
+    # and an elemental station in each corner. The Shady Skull (75266) in its middle (a **guess**). The zombies, the
+    # stations and the hazards: `BezgelorWorld.Scripts.Housing.SquirgRun`.
+    3502 => [
+      {75_266, {0.5, 0.1, 0.0}, :math.pi()}
     ]
   }
 

@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Quest.ResidenceSteps do
   A home's bit is its residence id modulo 32 (`bit/1`), a designed value
   (docs/design/designed-values.md, Quests): the id is a database sequence, so consecutive homes
   have different bits, the same home has the same bit after a relog or a restart, and two homes
-  32 apart share one (a player who sang at six homes of one neighbourhood never does: the count
-  is 6 of 32 bits).
+  32 apart share one. The server counts both, but the client takes the microphones of the second
+  for used. Six homes taken at random hold such a pair in about 39 of 100 cases, and the player
+  then needs a seventh home (`BezgelorWorld.Zone.HousingMicrophone` says so on entry).
   """
 
   alias BezgelorData.Paths

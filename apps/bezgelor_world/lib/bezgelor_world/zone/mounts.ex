@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Zone.Mounts do
   the pilot included) and `{:others, packet}` (everyone but the pilot); players
   see each other zone-wide, so NexusForever's "visible" is the zone here.
 
-  Summoning (SummonMount effect: dataBits00 Creature2, dataBits01 UnitVehicle
-  (else the creature's), dataBits04 the pilot's ItemDisplay, used by
-  hoverboards):
+  Summoning (SummonMount effect: dataBits00 Creature2, dataBits01 UnitVehicle,
+  used only when the creature names none (`vehicle_id/2`), dataBits04 the
+  pilot's ItemDisplay, used by hoverboards):
 
     1. the mount appears at the pilot (ServerEntityCreate, entity type 7, no
        faction yet, UseDefaultBirthSequence);
@@ -30,35 +30,55 @@ defmodule BezgelorWorld.Zone.Mounts do
   pilot's commands off the mount to everyone, its own client included (no
   platform, the default state and movement, standing where the mount was),
   ServerVehiclePassengerRemove, ServerMovementControl back to the pilot, then
-  the mount's ServerEntityDestroy: off the platform before the platform goes
+  the mount's ServerEntityDestroy (later for a wreck, `dismount/2`): off the platform before the platform goes
   (`Zone.Vehicles`). Sent to the others only, the pilot's own client was still
   on the mount when it went, and the pilot faded out with it until it moved.
 
   While mounted the client moves the mount (ClientEntityCommand, relayed as the
   mount's movement); the pilot's position follows it.
+
+  The flair the player chose for the mount (`BezgelorWorld.Appearance.Pets`) is
+  shown as item visuals in ItemSlots 66 to 69 (NexusForever
+  MountEntity.OnPassengerAdd): the mount's own on a ground mount
+  (`mount_visuals/1`), the pilot's on a hoverboard, whose board is the pilot's
+  visual too (`pilot_visuals/1`).
   """
 
   alias BezgelorData.Store
+  alias BezgelorDb.PetCustomisations
   alias BezgelorProtocol.TaxiFlight
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatLog,
     ServerEntityCommand,
     ServerEntityCreate,
+    ServerEntityDeathState,
     ServerEntityFaction,
+    ServerEntityHealthUpdate,
+    ServerEntityVisualUpdate,
     ServerMovementControl,
-    ServerMovementControlRemove
+    ServerMovementControlRemove,
+    ServerUnitInUse
   }
 
+  alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Zone.Vehicles
+
+  require Logger
 
   # VehicleSeatType.Pilot, seat 0.
   @pilot 0
 
-  # NexusForever MountEntity: UnitVehicle 411 is a hoverboard.
-  @hoverboard_vehicle 411
   # ItemSlot.Mount: the pilot's hoverboard visual.
   @item_slot_mount 65
+  # The ItemSlots of the four flair slots, in the order the client numbers them: MountFront, MountBack,
+  # MountLeft, MountRight. The client's data says the same: the Item2Type of every flair display
+  # (PetFlair.itemDisplayId00 and 01) has one of these slots.
+  @flair_item_slots [66, 67, 68, 69]
+  @item_slot_mount_right 69
+  # PetType: 1 GroundMount, 2 HoverBoard (BezgelorWorld.Appearance.Pets).
+  @pet_type_ground 1
+  @pet_type_board 2
 
   # SummonMount also casts the riding skill and mount sprint (NexusForever
   # "FIXME: also cast"): UnitPropertyModifier effects on MountSpeedMultiplier.
@@ -82,8 +102,47 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Set 249 holds one button, Spell4 31757 "Q5835 - Plushie Cannon", the `data` of "Use the Protostar
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
+  # Sets 265 and 271 are the bars of the two projectionbots (`BezgelorWorld.Quest.RemoteProbes`): set 265 holds the
+  # spells tagged Q6346 (Clone 32888, Detonate 32900) and set 271 the one tagged Q6440 (33665), each with "Sever
+  # Connection" (77161), whose tooltip names the probe; the vehicles 28230 and 29059 carry the same quest tags, and a
+  # recording of the retail quests shows both bars.
+  # Sets 364 and 446 are the bars of the two Flank Tanks (`BezgelorWorld.Quest.FlankTanks`): each holds the Tank Wave
+  # tagged with its quest (40918 "Q7664", 47598 "Q8054") beside Ring of Fire 41118 and Propane Blast 57794, and Spell4 61052 "Tank
+  # Attacks Action Bar - Q7664/8054" has an ActionBarSet row for each. Recordings of both quests show them.
+  # Set 469 is the bar of the two drones (`BezgelorWorld.Quest.PsiDrones`): its three spells are tagged Q9062 and Q9121, and a
+  # recording of 9121 shows it.
   @vehicle_slot 0
-  @vehicle_bars %{22_404 => 320, 26_359 => 249}
+  # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
+  # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469}
+
+  # Vehicles whose pilot idle creatures leave alone until the ride ends. The Securitybot's own spell does it:
+  # "Piloting Security Bot" 49814, an AggroImmune (77) row until removed. The projectionbots have no such spell: a
+  # recording has one among the fighting Blackhearts at Gildgrass Manor's gate and in their village, and none turns to
+  # it (the bot's faction and that of the detonator's look, 219, is nobody's foe).
+  # The drones fly over the swamp's creatures, and in the recording none of them looks up.
+  @aggro_immune_vehicles [48_438, 28_230, 29_059, 54_444, 52_717]
+
+  # Vehicles that fight as a unit of their own, and the spells their quest's script puts on them: what hits the pilot
+  # hits the vehicle until its health is gone, and it fights with its own stats, those of its Creature2 row at its own
+  # level. Recordings of the Flank Tanks show the first: the pilot's own health does not move during the ride. The stats
+  # are derived: the damage of the tank's own spells is a share of the target's health, whoever casts them. Add a vehicle
+  # here with a recording or a table that says so (docs/design/designed-values.md, "Flank Tanks (7664, 8054)").
+  @fighting_vehicles %{38_378 => [42_050, 40_961], 40_233 => [42_050, 40_961]}
+
+  # Spells whose own visuals the client moves to the vehicle of the unit the packets name (Spell4Visual targetTypeFlags 0x20,
+  # which only spells of vehicles, hoverboards and disguises have), so they name the pilot: named itself, the vehicle has
+  # none, and nothing is drawn. Tank Wave's two and Ring of Fire; the drones' Deploy Psi-Pository, Drone
+  # Glide, Self-Destruct and Speed Boost. Propane Blast 57794 is not one: its flames have the plain
+  # flag for the caster (0x1). The server does not load that table, so the spells are listed.
+  @moved_to_vehicle [40_918, 47_598, 41_118, 55_368, 55_659, 55_703, 57_291]
+
+  # Vehicles that fly, and the spell their pilot is under for the ride: "Rocket Surgery" (9121 and 9062), whose rows name it
+  # "Drone Glide" 55659. Its ForcedMove (kind 11, an arc of 10 m) is a jump the client makes with the unit its player
+  # controls, up at 25 m/s, and its GravityMultiplier 0 lets nothing but the air slow it: some 100 m up the drone stays, at
+  # the height a recording shows (docs/design/designed-values.md, "Psi-pository drones (9062, 9121)"). The client counts the
+  # pilot's own GravityMultiplier as well as the vehicle's (WildStar64 0x1403a4658).
+  @flying_vehicles %{54_444 => 55_659, 52_717 => 55_659}
 
   @type mount :: %{
           guid: non_neg_integer(),
@@ -95,8 +154,17 @@ defmodule BezgelorWorld.Zone.Mounts do
           display_info: non_neg_integer(),
           position: {float(), float(), float()},
           rotation: {float(), float(), float()},
-          faction: non_neg_integer()
+          faction: non_neg_integer(),
+          flairs: [non_neg_integer()],
+          return_to: {{float(), float(), float()}, {float(), float(), float()}} | nil,
+          look: {pos_integer(), pos_integer()} | nil,
+          level: pos_integer() | nil,
+          health: non_neg_integer() | nil,
+          max_health: pos_integer() | nil
         }
+
+  @typedoc "An item visual as the packets take it: ItemSlot, ItemDisplay, colour set, dye."
+  @type item_visual :: {non_neg_integer(), non_neg_integer(), 0, 0}
 
   @type outbound :: [{:player | :all | :others, struct()}]
 
@@ -112,17 +180,25 @@ defmodule BezgelorWorld.Zone.Mounts do
   @doc """
   Does `mount`'s sprint follow the movement mode (#1560)? A ground mount's does, as the foot sprint
   does (`Zone.Mobility`); its Mount Sprint - Tier 2 (80530) is then cast by the mode and the sprint
-  key, not with the mount. A hoverboard keeps it with its riding spells (its tests pin that).
+  key, not with the mount. A hoverboard keeps it with its riding spells (its tests pin that). A vehicle that fights
+  or flies has no Mount Sprint (`fights?/1`, `flies?/1`).
   """
-  def sprint_follows_mode?(%{} = mount), do: not trail?(mount)
+  def sprint_follows_mode?(%{} = mount), do: not trail?(mount) and not vehicle?(mount)
 
   def sprint_follows_mode?(_mount), do: false
 
-  @doc "The riding spells cast with the mount: those of `riding_spells/1`, less the mode's own sprint when it follows the mode."
+  @doc """
+  The riding spells cast with the mount: none for a vehicle that fights or flies (`flight_spell/1`), else those of `riding_spells/1`,
+  less the mode's own sprint when it follows the mode.
+  """
   def summon_spells(mount, learned \\ []) do
-    if sprint_follows_mode?(mount),
-      do: riding_spells(learned) -- [@mount_sprint],
-      else: riding_spells(learned)
+    cond do
+      # No riding spells on a vehicle that fights or flies: a fighting one has the pace of its own row, not that of its
+      # pilot's riding skill (a recording: 9 m/s).
+      vehicle?(mount) -> []
+      sprint_follows_mode?(mount) -> riding_spells(learned) -- [@mount_sprint]
+      true -> riding_spells(learned)
+    end
   end
 
   @doc """
@@ -161,7 +237,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   FallingDamageMultiplier modifier on the rider. [] for no mount.
   """
   @spec ride_spells(map() | nil) :: [non_neg_integer()]
-  def ride_spells(%{spell4_id: spell4_id}) when is_integer(spell4_id) do
+  def ride_spells(%{spell4_id: spell4_id}) when is_integer(spell4_id) and spell4_id > 0 do
     for row <- Store.get_spell4_effects(spell4_id),
         Map.get(row, :effectType) == @effect_proxy and Map.get(row, :targetFlags) == 1,
         id = Map.get(row, :dataBits00, 0),
@@ -170,6 +246,118 @@ defmodule BezgelorWorld.Zone.Mounts do
   end
 
   def ride_spells(_mount), do: []
+
+  @doc """
+  The spells on the bar of `mount` (`vehicle_bar/1`), [] for one without. What they left on the pilot ends with the ride:
+  the detonator's look a projectionbot's Clone gives (Spell4 32888) lasts until it is removed.
+  """
+  @spec bar_spells(map() | nil) :: [non_neg_integer()]
+  def bar_spells(mount), do: set_spells(vehicle_bar(mount))
+
+  @doc "Does `mount` fight as a unit of its own (`@fighting_vehicles`)?"
+  @spec fights?(map() | nil) :: boolean()
+  def fights?(%{creature_id: creature_id}), do: is_map_key(@fighting_vehicles, creature_id)
+  def fights?(_mount), do: false
+
+  @doc "Does the pilot of `mount` fly it (`@flying_vehicles`)?"
+  @spec flies?(map() | nil) :: boolean()
+  def flies?(%{creature_id: creature_id}), do: is_map_key(@flying_vehicles, creature_id)
+  def flies?(_mount), do: false
+
+  @doc "The spell the pilot of `mount` flies under (`@flying_vehicles`), or nil."
+  @spec flight_spell(map()) :: pos_integer() | nil
+  def flight_spell(%{creature_id: creature_id}), do: Map.get(@flying_vehicles, creature_id)
+
+  @doc "Is Spell4 `spell4_id` one a pilot is under while they fly (`@flying_vehicles`)?"
+  @spec flight_spell?(non_neg_integer() | nil) :: boolean()
+  def flight_spell?(spell4_id), do: spell4_id in Map.values(@flying_vehicles)
+
+  @doc """
+  Is `mount` its pilot's body for the time: one that fights or flies? The client is told of it as a Vehicle, and as one that
+  is in use, and names it as the target of the spells its pilot casts on themselves.
+  """
+  @spec vehicle?(map() | nil) :: boolean()
+  def vehicle?(mount), do: fights?(mount) or flies?(mount)
+
+  @doc """
+  Can the client leave this ride by disembarking or toggling the mount key?
+  A fighting vehicle keeps its pilot aboard. In the Flank Tank recordings Call in
+  Flank Tank (61038) stays barred where a client free to leave gets out to cast it.
+  """
+  @spec can_disembark?(map() | nil) :: boolean()
+  def can_disembark?(mount), do: not fights?(mount)
+
+  @doc """
+  The spells of `mount` the client is to play on it and not on its pilot, who sits inside and is not drawn
+  (`Spell.Caster` `as_shown/3`): those of its bar and those its script puts on it. nil for a ride whose pilot is seen.
+  """
+  @spec shown_spells(map() | nil) :: [non_neg_integer()] | nil
+  def shown_spells(mount), do: with(spells when is_list(spells) <- vehicle_spells(mount), do: spells -- @moved_to_vehicle)
+
+  # The spells of a vehicle whose pilot is not seen, or nil.
+  defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@fighting_vehicles, creature_id),
+    do: bar_spells(mount) ++ @fighting_vehicles[creature_id]
+
+  defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@flying_vehicles, creature_id),
+    do: [@flying_vehicles[creature_id] | bar_spells(mount)]
+
+  defp vehicle_spells(%{return_to: {_, _}} = mount), do: bar_spells(mount)
+  defp vehicle_spells(_mount), do: nil
+
+  @doc "The spells that end with the ride: those of the bar, what a script put on a fighting vehicle, and the flight's."
+  @spec ending_spells(map() | nil) :: [non_neg_integer()]
+  def ending_spells(mount), do: vehicle_spells(mount) || bar_spells(mount)
+
+  @doc """
+  The pilot's spell unit as it fights in `mount`: with the health, the level and the properties of a fighting vehicle,
+  and without a shield or an absorption, which are the pilot's. Unchanged on any other ride.
+  """
+  @spec as_fighter(map(), map() | nil) :: map()
+  def as_fighter(unit, %{health: health, max_health: max, level: level, creature_id: creature_id})
+      when is_integer(max) do
+    Map.merge(unit, %{
+      level: level,
+      combat_level: nil,
+      health: health,
+      max_health: max,
+      shield: 0,
+      max_shield: 0,
+      absorb: 0,
+      absorb_pools: [],
+      properties: CreatureProperties.properties(creature_id, level)
+    })
+  end
+
+  def as_fighter(unit, _mount), do: unit
+
+  @doc "`mount` after a hit of `amount`: `{:ok, mount}` with what is left, or `:other` for one that is not hit in its pilot's place."
+  @spec hit(map() | nil, non_neg_integer()) :: {:ok, mount()} | :other
+  def hit(%{health: health, max_health: max} = mount, amount) when is_integer(max),
+    do: {:ok, %{mount | health: max(health - amount, 0)}}
+
+  def hit(_mount, _amount), do: :other
+
+  @doc "`mount` after a heal of `amount`, as `hit/2`: a fighting vehicle takes the heals its pilot is given as it takes the hits."
+  @spec heal(map() | nil, non_neg_integer()) :: {:ok, mount()} | :other
+  def heal(%{health: health, max_health: max} = mount, amount) when is_integer(max),
+    do: {:ok, %{mount | health: min(health + amount, max)}}
+
+  def heal(_mount, _amount), do: :other
+
+  @doc "The health and maximum that a share of the pilot's health is taken of: the fighting vehicle's, else `{health, max}`."
+  @spec health(map() | nil, {number(), number()}) :: {number(), number()}
+  def health(%{health: health, max_health: max}, _own) when is_integer(max), do: {health, max}
+  def health(_mount, own), do: own
+
+  @doc "Is `spell4_id` on the bar of some vehicle (`vehicle_bar/1`)?"
+  @spec vehicle_bar_spell?(non_neg_integer()) :: boolean()
+  def vehicle_bar_spell?(spell4_id), do: Enum.any?(Map.values(@vehicle_bars), &(spell4_id in set_spells(&1)))
+
+  defp set_spells(nil), do: []
+
+  defp set_spells(set) do
+    for index <- 0..11, {type, id} when type in [6, 7, 10] <- [Store.action_bar_shortcut(set, index)], id > 0, do: id
+  end
 
   @doc """
   Does a cast the rider starts take them off `mount`? Yes for an ordinary ride (NexusForever
@@ -187,18 +375,35 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec damage_dismounts?(map() | nil) :: boolean()
   def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
 
+  @doc "The set the ride of a player (its `info`: a mount or a taxi) shows in ShortcutSet slot `slot`, or nil."
+  @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
+
+  @doc "The ShortcutSet slots the player's own ride shows a bar in (`ride_bar/2`)."
+  @spec bar_slots(map() | nil) :: [non_neg_integer()]
+  def bar_slots(info), do: if(ride_bar(info, @vehicle_slot), do: [@vehicle_slot], else: [])
+
+  @doc "Do idle creatures leave the pilot of `mount` alone (`@aggro_immune_vehicles`)?"
+  @spec aggro_immune?(map() | nil) :: boolean()
+  def aggro_immune?(%{creature_id: creature_id}), do: creature_id in @aggro_immune_vehicles
+  def aggro_immune?(_mount), do: false
+
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(mount, @vehicle_slot), do: vehicle_bar(mount)
   def shown_bar(_mount, _slot), do: nil
 
-  @doc "The packets that show (or, on `dismount`, hide) the bar of `mount` to its pilot `guid`: `{:to_player, opcode, binary}`."
-  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount) :: [tuple()]
-  def bar_packets(mount, guid, which) do
+  @doc """
+  The packets that show (or, on `dismount`, take away) the bar of `mount` to its pilot `guid`:
+  `{:to_player, opcode, binary}`. `under` is the set the slot goes back to, that of an ActionBarSet aura the
+  pilot still has (a suit's), or nil to hide it.
+  """
+  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount, non_neg_integer() | nil) :: [tuple()]
+  def bar_packets(mount, guid, which, under \\ nil) do
     case vehicle_bar(mount) do
       nil -> []
       set when which == :mount -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, set)]
-      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, 0)]
+      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, under || 0)]
     end
   end
 
@@ -206,9 +411,12 @@ defmodule BezgelorWorld.Zone.Mounts do
   def mount_speed_property, do: @mount_speed_multiplier
 
   @doc """
-  A new mount for `player` (`%{guid, position, rotation, faction}`) from a
-  SummonMount effect (`%{spell4_id, creature_id, vehicle_id, item_display_id}`),
-  and the packets that summon it and seat the pilot.
+  A new mount for `player` (`%{guid, position, rotation, faction}` and, for the
+  flair it chose, `character_id`) from a SummonMount effect (`%{spell4_id,
+  creature_id, vehicle_id, item_display_id}`), and the packets that summon it and
+  seat the pilot. `return_to` in the effect, `{position, rotation}`, is kept with the mount for
+  `return_pilot/4` of the zone (a remote-controlled probe, `BezgelorWorld.Quest.RemoteProbes`); without it they
+  stay where the mount was.
   """
   @spec summon(map(), map(), non_neg_integer()) :: {mount(), outbound()}
   def summon(player, effect, mount_guid) do
@@ -218,29 +426,82 @@ defmodule BezgelorWorld.Zone.Mounts do
         :error -> %{}
       end
 
-    vehicle_id =
-      case Map.get(effect, :vehicle_id, 0) do
-        id when is_integer(id) and id > 0 -> id
-        _ -> Map.get(creature, :unitVehicleId, 0)
-      end
-
     mount = %{
       guid: mount_guid,
       owner: player.guid,
       spell4_id: effect.spell4_id,
       creature_id: effect.creature_id,
-      vehicle_id: vehicle_id,
+      vehicle_id: vehicle_id(creature, effect),
       item_display_id: Map.get(effect, :item_display_id) || 0,
       display_info: Map.get(creature, :displayInfo, 0),
       position: player.position,
       rotation: player.rotation || {0.0, 0.0, 0.0},
-      faction: player.faction
+      faction: player.faction,
+      flairs: [],
+      return_to: Map.get(effect, :return_to),
+      look: nil,
+      level: nil,
+      health: nil,
+      max_health: nil
     }
 
-    # Created before the pilot boards: no faction, no passengers.
-    create = create_packet(%{mount | faction: 0}, [], 0x01)
+    mount = if fights?(mount), do: with_own_health(mount), else: mount
 
-    {mount, [{:all, create} | board(mount)]}
+    mount = %{mount | flairs: chosen_flairs(mount, Map.get(player, :character_id))}
+
+    # Created before the pilot boards: no faction, no passengers.
+    # (one that flies stands where the parked one did, with the same look, and does not fade in)
+    create = create_packet(%{mount | faction: 0}, [], if(flies?(mount), do: 0x02, else: 0x01))
+
+    {mount, [{:all, create} | board(mount)] ++ for(p <- in_use(mount), do: {:all, p})}
+  end
+
+  defp with_own_health(%{creature_id: creature_id} = mount) do
+    level = CreatureProperties.level(creature_id) || 1
+    health = CreatureProperties.max_health(creature_id, level)
+    %{mount | level: level, health: health, max_health: health}
+  end
+
+  # The UnitVehicle of a mount: its creature's, else the summoning effect's. The client poses the rider by the
+  # vehicle's posture (UnitVehicle.pilotPosture00: 3 on a bike, 4 on a board), and the effect's vehicle is
+  # often not this mount's: 53 spells of bikes, hoverbikes and spider-riders (the Grinder's 18990) name
+  # vehicle 1, a saddle with no posture, and three animals' (84083, 84093, 84100) name 167, a bike's, while
+  # the creature names the right one (docs/design/designed-values.md, "A mount's vehicle").
+  defp vehicle_id(creature, effect) do
+    case Map.get(creature, :unitVehicleId, 0) do
+      id when is_integer(id) and id > 0 -> id
+      _ -> Map.get(effect, :vehicle_id, 0) || 0
+    end
+  end
+
+  # The four PetFlair ids the character chose for this mount, kept by its Spell4 id (the object id the client
+  # sends in ClientPetCustomisation); [] when it chose none.
+  defp chosen_flairs(mount, character_id) when is_integer(character_id) do
+    case PetCustomisations.customisation(character_id, pet_type(mount), mount.spell4_id) do
+      %{flairs: flairs} -> flairs
+      nil -> []
+    end
+  rescue
+    error ->
+      Logger.warning("[Mount] flair of character #{character_id} not read: #{Exception.message(error)}")
+      []
+  catch
+    :exit, _ -> []
+  end
+
+  defp chosen_flairs(_mount, _character_id), do: []
+
+  defp pet_type(mount), do: if(trail?(mount), do: @pet_type_board, else: @pet_type_ground)
+
+  @doc """
+  `mount` with the flair of `pet` (a customisation that was just saved, `%{type, object_id, flairs}`), or
+  `:other` when `pet` is not this mount.
+  """
+  @spec put_flairs(mount(), map()) :: {:ok, mount()} | :other
+  def put_flairs(mount, %{type: type, object_id: object_id, flairs: flairs}) do
+    if type == pet_type(mount) and object_id == mount.spell4_id,
+      do: {:ok, Map.put(mount, :flairs, flairs)},
+      else: :other
   end
 
   # NexusForever VehicleEntity.PassengerAdd for the pilot (Zone.Vehicles), with
@@ -260,6 +521,9 @@ defmodule BezgelorWorld.Zone.Mounts do
   VehicleEntity.PassengerRemove: the last passenger leaving removes the
   vehicle). With `dismounted_by_damage: true`, a CombatLogMount (dismounted)
   entry tells everyone.
+
+  With `wreck: true` the vehicle is not removed: it dies where it stands (ServerEntityDeathState), and its model's
+  death, the Flank Tank's explosion and wreck, plays; the zone takes the wreck away later.
 
   With `control_back: false` the pilot is not given its own unit to move: a
   taxi flight has taken movement control (TaxiFlight's
@@ -298,8 +562,16 @@ defmodule BezgelorWorld.Zone.Mounts do
          commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation)
        }}
 
+    vehicle =
+      if Keyword.get(opts, :wreck, false),
+        do: [
+          {:all, %ServerEntityHealthUpdate{unit_id: mount.guid, health: 0}},
+          {:all, %ServerEntityDeathState{unit_id: mount.guid, dead: true, rez_health: 0}}
+        ],
+        else: [Vehicles.destroy(mount.guid)]
+
     Vehicles.off_vehicle(mount.guid, player, off_platform) ++
-      control ++ [Vehicles.destroy(mount.guid)] ++ control_taken ++ log
+      control ++ vehicle ++ control_taken ++ log
   end
 
   @doc """
@@ -314,8 +586,13 @@ defmodule BezgelorWorld.Zone.Mounts do
       # The pilot's own commands (NexusForever's create for the pilot carries
       # them): on the mount.
       on_mount_command(mount)
-    ]
+    ] ++ in_use(mount)
   end
+
+  # The client takes a Flank Tank for something to get into while the quest is on its steps (Creature2
+  # `prerequisiteIdAnimState` 28413), with somebody in it too: it pulsed with the light of a usable object round its own
+  # pilot, and its wreck offered "Activate". One that is in use offers nothing.
+  defp in_use(mount), do: if(vehicle?(mount), do: [%ServerUnitInUse{unit_id: mount.guid, in_use: true}], else: [])
 
   @doc "The mount moved with its pilot."
   @spec moved(mount(), tuple(), tuple() | nil) :: mount()
@@ -323,15 +600,53 @@ defmodule BezgelorWorld.Zone.Mounts do
     do: %{mount | position: position, rotation: rotation || mount.rotation}
 
   @doc """
-  The pilot's item visual while riding, if the effect names one (NexusForever
-  MountEntity.PilotDisplayInfo in ItemSlot.Mount: the board of a hoverboard,
-  UnitVehicle #{@hoverboard_vehicle}).
+  The pilot's item visuals while riding: the display the effect names
+  (NexusForever MountEntity.PilotDisplayInfo in ItemSlot.Mount: the board of a
+  hoverboard) and a hoverboard's flair. [] for a ground mount and for no mount.
   """
-  @spec pilot_visual(mount() | nil) :: {non_neg_integer(), non_neg_integer(), 0, 0} | nil
-  def pilot_visual(%{item_display_id: display}) when is_integer(display) and display > 0,
-    do: {@item_slot_mount, display, 0, 0}
+  @spec pilot_visuals(mount() | nil) :: [item_visual()]
+  def pilot_visuals(%{item_display_id: display} = mount) do
+    board = if is_integer(display) and display > 0, do: [{@item_slot_mount, display, 0, 0}], else: []
+    if trail?(mount), do: board ++ flair_visuals(mount), else: board
+  end
 
-  def pilot_visual(_mount), do: nil
+  def pilot_visuals(_mount), do: []
+
+  @doc "The mount's own item visuals: a ground mount's flair (a hoverboard's is its pilot's, `pilot_visuals/1`)."
+  @spec mount_visuals(mount()) :: [item_visual()]
+  def mount_visuals(mount), do: if(trail?(mount), do: [], else: flair_visuals(mount))
+
+  # The right side has its own model (itemDisplayId01); the other slots take itemDisplayId00.
+  defp flair_visuals(mount) do
+    for {slot, flair_id} <- Enum.zip(@flair_item_slots, Map.get(mount, :flairs, [])),
+        flair_id > 0,
+        {:ok, flair} <- [Store.get_pet_flair(flair_id)],
+        display = if(slot == @item_slot_mount_right, do: flair.itemDisplayId01, else: flair.itemDisplayId00),
+        display > 0,
+        do: {slot, display, 0, 0}
+  end
+
+  @doc """
+  A remote-controlled probe (`Quest.RemoteProbes`) with the look of its pilot's Disguise (`Zone.DisguiseAuras.look/1`), or
+  its own for nil: the pilot is not seen, the probe is, and in a recording it is the probe that becomes the hologram.
+  """
+  @spec dress(mount(), {pos_integer(), pos_integer()} | nil) :: mount()
+  def dress(mount, look), do: Map.put(mount, :look, look)
+
+  @doc "ServerEntityVisualUpdate for a mount that is out: its creature, model and flair as they are now."
+  @spec visual_update(mount()) :: ServerEntityVisualUpdate.t()
+  def visual_update(%{look: {creature_id, display_info}} = mount) do
+    %ServerEntityVisualUpdate{unit_id: mount.guid, creature_id: creature_id, display_info: display_info, item_visuals: []}
+  end
+
+  def visual_update(mount) do
+    %ServerEntityVisualUpdate{
+      unit_id: mount.guid,
+      creature_id: mount.creature_id,
+      display_info: mount.display_info,
+      item_visuals: mount_visuals(mount)
+    }
+  end
 
   @doc """
   The riding spells' MountSpeedMultiplier modifiers, as auras the player's
@@ -369,17 +684,25 @@ defmodule BezgelorWorld.Zone.Mounts do
   end
 
   defp create_packet(mount, passengers, flags) do
+    display_info = with(%{look: {_creature_id, look}} <- mount, do: look, else: (_ -> mount.display_info))
+
     ServerEntityCreate.mount(%{
       guid: mount.guid,
+      # (with a mount the pilot's frame shows the pilot's health, where recordings show the tank's)
+      vehicle: vehicle?(mount),
       creature_id: mount.creature_id,
       vehicle_id: mount.vehicle_id,
       owner_id: mount.owner,
-      display_info: mount.display_info,
+      display_info: display_info,
       position: mount.position,
       rotation: mount.rotation,
       passengers: passengers,
       faction: mount.faction,
-      create_flags: flags
+      visible_items: mount_visuals(mount),
+      create_flags: flags,
+      level: Map.get(mount, :level),
+      health: Map.get(mount, :health),
+      max_health: Map.get(mount, :max_health)
     })
   end
 end

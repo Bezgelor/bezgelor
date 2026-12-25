@@ -132,9 +132,13 @@ defmodule BezgelorDb.DataCase do
   `use BezgelorDb.DataCase` does this for every test; a module that has only some
   database tests can `import BezgelorDb.DataCase` and `setup :checkout_sandbox` in the
   relevant `describe`.
+
+  The sandbox takes the connection away after 120 s, and what the test wrote with it. A test that
+  runs longer says how long it needs it: `@tag ownership_timeout: ms`.
   """
   def checkout_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Repo, shared: not tags[:async])
+    timeout = tags |> Map.take([:ownership_timeout]) |> Map.to_list()
+    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Repo, [shared: not tags[:async]] ++ timeout)
     ExUnit.Callbacks.on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
     :ok
   end

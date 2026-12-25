@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Quest.Foes do
 
   The rule (designed, docs/design/designed-values.md, Quests): while a player has a quest of one
   side (Quest2 `questPlayerFactionEnum` 0 Exile or 1 Dominion) whose kill objective (KillCreature 2
-  and 46, KillTargetGroup(s) 8 and 16, kill named 15) is active (`QuestLog.objective_active?/3`: the
+  and 46, KillTargetGroup(s) 8 and 16, kill cluster 15) is active (`QuestLog.objective_active?/3`: the
   quest is Accepted, the objective unfinished and not waiting on a sequential step), each live unit of
   a creature that objective counts and that the player cannot fight (`turn?/2`) turns to Faction2 218
   "Hates Player" (`turned_faction/0`): the player sees it as neutral (no row of the player factions
@@ -35,6 +35,9 @@ defmodule BezgelorWorld.Quest.Foes do
   reading. Once the scan is done the kill is wanted as any other, and `Zone.QuestFoes` re-evaluates
   the zone on the objective change (a scan credits like any activation).
 
+  A creature a script turns itself (`turns:` of its binding, `BezgelorWorld.Script`) is wanted by no kill here: Agent
+  Lazilo and Agent Zero of "Kill the Double Agent" (5080) talk first (`BezgelorWorld.Scripts.DoubleAgents`).
+
   Faction 218 is the hostile faction Creature2 itself uses for "Hates Player" units, and the
   captures show retail spawning units on a faction other than their Creature2 row (the Air
   Bursterbot 53057, Creature2 218, captured on 170); which faction 6591's script set is not known.
@@ -42,9 +45,10 @@ defmodule BezgelorWorld.Quest.Foes do
 
   alias BezgelorData.{Paths, Store}
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, KillClusters, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Script.Registry
 
-  # QuestObjectiveType: KillCreature, KillTargetGroups, kill named, KillTargetGroup, KillCreature2.
+  # QuestObjectiveType: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup, KillCreature2.
   @kill_types [2, 8, 15, 16, 46]
   # QuestObjectiveTypes an activation, use or scan credits (`ObjectiveRules.matches?/3` with
   # `{:activate, creature}`): ActivateEntity, ActivateEntity2, Unknown10, SucceedCSI, the target-group
@@ -55,7 +59,7 @@ defmodule BezgelorWorld.Quest.Foes do
   # Faction2 "Hates Player" (parent 164 NPC).
   @turned_faction 218
 
-  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill named, KillTargetGroup, KillCreature2."
+  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup, KillCreature2."
   @spec kill_types() :: [non_neg_integer()]
   def kill_types, do: @kill_types
 
@@ -84,6 +88,7 @@ defmodule BezgelorWorld.Quest.Foes do
         QuestLog.objective_active?(log, quest_id, index),
         id <- targets(objective),
         not awaits_activation?(log, quest_id, info, index, id),
+        not Registry.scripted_turn?(id),
         into: MapSet.new(),
         do: id
   end
@@ -130,8 +135,8 @@ defmodule BezgelorWorld.Quest.Foes do
 
   @doc """
   The creatures a kill of which advances `objective` (a `Quest.Info` objective of a kill type):
-  `data` and the members of `data` and of its TargetGroup, as `ObjectiveRules.matches?/3` counts a
-  kill.
+  `data` and the members of `data` and of its TargetGroup, or the units of a kill cluster
+  (`BezgelorWorld.Quest.KillClusters.units/1`), as `ObjectiveRules.matches?/3` counts a kill.
   """
   @spec targets(map()) :: [non_neg_integer()]
   def targets(%{type: type} = objective) when type in @kill_types do
@@ -139,7 +144,8 @@ defmodule BezgelorWorld.Quest.Foes do
     tg = Map.get(objective, :target_group, 0) || 0
 
     ([data | Paths.target_group_creatures(data)] ++
-       Paths.target_group_creatures(tg) ++ faction_group_creatures(objective, data))
+       Paths.target_group_creatures(tg) ++
+       faction_group_creatures(objective, data) ++ KillClusters.units(objective))
     |> Enum.uniq()
     |> Enum.filter(&(is_integer(&1) and &1 > 0))
     |> Enum.filter(&ObjectiveRules.matches?(objective, {:kill, &1}, Relations.target_groups(&1)))
@@ -161,8 +167,8 @@ defmodule BezgelorWorld.Quest.Foes do
   turning one would take it from everyone else's quests. Nor a captive or object the player frees
   or uses (`Faction.freed_by_use?/1`): a kill objective that names one, which is then no kill target,
   reaches it by a stray group ("Securing the Area", 3797, and the Captive Exile Soldier 12537). Nor a
-  unit a Soldier holdout asks the player to protect (`Faction.protected_defender?/1`): Northern
-  Wilds' Injured Survivors are named by a kill-or-use objective of 3928.
+  unit a holdout asks the player to protect, a Soldier's or a quest's (`Faction.protected_defender?/1`):
+  Northern Wilds' Injured Survivors are named by a kill-or-use objective of 3928.
   """
   @spec turn?(map(), map()) :: boolean()
   def turn?(player, creature) do

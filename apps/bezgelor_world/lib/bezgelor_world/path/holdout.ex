@@ -35,10 +35,19 @@ defmodule BezgelorWorld.Path.Holdout do
     * it fails when every participant died or left (#{80} units from the
       holdout's place).
 
+  A quest's timed holdout runs its waves as the kill kinds do, the next one `clear_pause_ms` after the last attacker
+  dies (or `maxTimeBetweenWaves` after the last wave, whichever is sooner), and once the last has come runs them again
+  from the first until its time is up (`repeats?/1`): the recording of "Striking Morale" (4805, event 107) shows six
+  waves in its 90 s, the four rows of the event and then the first two again, each half a second to a few seconds
+  after the last attacker of the one before died.
+
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings, and its
   attackers come in close together, as recorded: their ring has a radius of 3 units, not 20. Where a recording
   shows them running in from far off, its record has the points they come from (`attackers/2`), and a wave can
-  come a while after it is announced (`wave_delay_ms/2`).
+  come a while after it is announced (`wave_delay_ms/2`). Several attackers of a wave from one point stand side by side
+  there, across their way (`abreast/2`). Its attackers can give up instead of dying (`yields` of the
+  record); one that did counts as beaten at the end of its scene. Once the last wave has come and every attacker has
+  given up, `maxEventTime` no longer ends the holdout as lost.
   """
 
   @leave_range 80.0
@@ -47,8 +56,8 @@ defmodule BezgelorWorld.Path.Holdout do
   @default_initial_ms 10_000
   @default_between_ms 30_000
   @spawn_radius 20.0
-  # A quest's attackers with no point of their own come in at the marker, in a group ("Defend the Gate": out from under
-  # its icon on the recording's minimap).
+  # A quest's attackers with no point of their own come in as a group round one point, `entrance/3` ("Defend the Gate":
+  # out from under the marker's icon on the recording's minimap).
   @quest_spawn_radius 3.0
 
   @timed [2, 3, 6, 8]
@@ -74,6 +83,12 @@ defmodule BezgelorWorld.Path.Holdout do
   @doc "Is the event won by lasting its time (the timed kinds)?"
   def timed?(%{type: type}), do: type in @timed
 
+  @doc "Does a timed holdout run its waves again once the last has come, the next one on a clear (a quest's)?"
+  def repeats?(plan), do: quest?(plan) and timed?(plan)
+
+  @doc "The wave row of the `n`-th wave released (from 0): a holdout that `repeats?/1` starts its rows again."
+  def row(plan, n), do: if(repeats?(plan), do: rem(n, max(wave_count(plan), 1)), else: n)
+
   @doc "Does the event have units to defend?"
   def defend?(%{type: type, defend: defend}), do: type in @defend and defend != []
 
@@ -92,8 +107,12 @@ defmodule BezgelorWorld.Path.Holdout do
   def scale(ms),
     do: max(round(ms * Application.get_env(:bezgelor_world, :holdout_time_scale, 1.0)), 1)
 
-  @doc "Delay before the first wave (initialSpawnTime, else designed)."
+  @doc """
+  Delay before the first wave: initialSpawnTime, else designed. A quest's holdout takes a 0 in the row as it is: the
+  first wave of "Rowsdower at Stake" (event 316) comes a second or two after the post is used in its recording.
+  """
   def initial_delay_ms(%{initial_spawn_time: ms}) when is_integer(ms) and ms > 0, do: scale(ms)
+  def initial_delay_ms(%{initial_spawn_time: 0} = plan) when is_map_key(plan, :quest_id), do: scale(0)
   def initial_delay_ms(_), do: scale(@default_initial_ms)
 
   @doc "Time between waves (maxTimeBetweenWaves, else designed)."
@@ -108,7 +127,7 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc """
   Where wave `wave`'s `count` attackers appear: on a ring `radius` units
-  around the holdout (`spawn_radius/1`), each wave turned a little so they
+  (`spawn_radius/1`) around the point given, each wave turned a little so they
   don't stack.
   """
   @spec positions({number(), number(), number()}, non_neg_integer(), pos_integer(), number()) ::
@@ -133,17 +152,92 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc """
   The creatures of a wave, one `{creature, point}` per creature to spawn: the `{x, z}` or `{x, y, z}` a quest's record
-  gives it, or nil for a place on the ring (`positions/4`).
+  gives it, `{:any, points}` for one of several (`draw_points/1`), or nil for a place on the ring (`positions/4`).
   """
   @spec attackers(map(), non_neg_integer()) :: [
-          {non_neg_integer(), {float(), float()} | {float(), float(), float()} | nil}
+          {non_neg_integer(), BezgelorData.QuestHoldouts.point() | {:any, [BezgelorData.QuestHoldouts.point()]} | nil}
         ]
   def attackers(plan, wave_index) do
     from = Map.get(Enum.at(plan.waves, wave_index) || %{}, :from, [])
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
   end
 
-  @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
+  @abreast_m 2.5
+
+  @doc """
+  A wave's attackers with those from one point side by side there, #{@abreast_m} m apart, across their way to the
+  holdout's place (the second argument): the canimid of "Hazard Pay" come as a pack. (Ours, as is the distance: at one
+  point they would stand in each other.)
+  """
+  @spec abreast([{pos_integer(), tuple() | nil}], {number(), number(), number()}) :: [
+          {pos_integer(), tuple() | nil}
+        ]
+  def abreast(attackers, {cx, _, cz}) do
+    count = attackers |> Enum.map(&elem(&1, 1)) |> Enum.frequencies()
+
+    {placed, _seen} =
+      Enum.map_reduce(attackers, %{}, fn {creature, point}, seen ->
+        nth = Map.get(seen, point, 0)
+        side = (nth - (count[point] - 1) / 2) * @abreast_m
+
+        {{creature, if(point && count[point] > 1, do: beside(point, side, cx, cz), else: point)},
+         Map.put(seen, point, nth + 1)}
+      end)
+
+    placed
+  end
+
+  defp beside(point, side, cx, cz) do
+    {x, z} = {elem(point, 0), elem(point, tuple_size(point) - 1)}
+    way = max(:math.sqrt((cx - x) ** 2 + (cz - z) ** 2), 0.1)
+    {x, z} = {x - (cz - z) / way * side, z + (cx - x) / way * side}
+    if tuple_size(point) == 2, do: {x, z}, else: {x, elem(point, 1), z}
+  end
+
+  @doc """
+  Where a wave's attackers without a point of their own come in round (`positions/4`): one of the points its record
+  names for the whole wave, drawn each time it is asked, else the holdout's place.
+  """
+  @spec entrance(map(), non_neg_integer(), {number(), number(), number()}) :: {number(), number(), number()}
+  def entrance(plan, wave_index, place) do
+    case Enum.at(plan.waves, wave_index) do
+      %{one_of: [_ | _] = points} -> Enum.random(points)
+      _ -> place
+    end
+  end
+
+  @doc """
+  A wave's attackers with a point drawn for each that can come from several: no two from the same one while there are
+  enough of them.
+  """
+  def draw_points(attackers) do
+    {drawn, _taken} =
+      Enum.map_reduce(attackers, [], fn
+        {creature, {:any, points}}, taken ->
+          point = Enum.random(if points -- taken == [], do: points, else: points -- taken)
+          {{creature, point}, [point | taken]}
+
+        attacker, taken ->
+          {attacker, taken}
+      end)
+
+    drawn
+  end
+
+  @doc "How long after the others of its wave each attacker comes (a quest's record), in the order of `attackers/2`."
+  @spec late_ms(map(), non_neg_integer()) :: [non_neg_integer()]
+  def late_ms(plan, wave_index) do
+    late = Map.get(Enum.at(plan.waves, wave_index) || %{}, :late_ms, [])
+
+    for {_creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index() do
+      case Enum.at(late, i, 0) do
+        0 -> 0
+        ms -> scale(ms)
+      end
+    end
+  end
+
+  @doc "How long after a wave is announced its attackers come (a quest's record), or 0; a late one comes `late_ms/2` after that."
   def wave_delay_ms(plan, wave_index) do
     case Enum.at(plan.waves, wave_index) do
       %{delay_ms: ms} when ms > 0 -> scale(ms)
@@ -155,18 +249,19 @@ defmodule BezgelorWorld.Path.Holdout do
   The client's number of the last wave released, `wave` of them in all: the `waveIndex` of its PathSoldierEventWave row.
   Most events number theirs 0, 1, 2 and on; 28 do not ("Gallow's Departed": 1, 2, 3, each three times over; the Soldier
   missions 1336, 1536, 1604 and 2279: from 1). The client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the
-  different numbers up to the one it was sent, so the position in the list would leave that count behind.
+  different numbers up to the one it was sent, so the position in the list would leave that count behind. A holdout
+  that runs its waves again (`repeats?/1`) sends its row's number again.
   """
   @spec wave_number(map(), non_neg_integer()) :: non_neg_integer()
   def wave_number(plan, wave) do
-    index = max(wave - 1, 0)
+    index = row(plan, max(wave - 1, 0))
     plan.event |> BezgelorData.Paths.event_waves() |> Enum.map(& &1.waveIndex) |> Enum.dedup() |> Enum.at(index, index)
   end
 
   @doc "Is wave `wave_index` the boss wave?"
   def boss_wave?(plan, wave_index), do: match?(%{boss: true}, Enum.at(plan.waves, wave_index))
 
-  @doc "How far from the holdout's place its attackers appear."
+  @doc "The radius of the ring on which attackers without a point of their own appear (`positions/4`)."
   def spawn_radius(plan), do: if(quest?(plan), do: @quest_spawn_radius, else: @spawn_radius)
 
   @doc "Is the plan a quest step's holdout (`BezgelorData.QuestHoldouts`), not a Soldier mission's?"

@@ -343,13 +343,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
       end
     end
 
-    test "the units stand in each capital while winterfest is on, and none while it is off" do
-      for world <- [@illium, @thayd] do
+    # The plug on the district of Papa Phineas brings the client's own decoration, and its props stand
+    # where the trial does: while the plug's row is there its trial units are not (`Plugs.place/2`).
+    test "the units stand in each capital while winterfest is on, unless the district has its plug, and none while it is off" do
+      for plugs? <- [true, false], {world, socket} <- [{@illium, 2293}, {@thayd, 1976}] do
+        unless plugs?, do: BezgelorWorld.LivePlugWire.put_rows(%{})
         LiveEvents.override("winterfest", :on)
+        plug? = Enum.any?(LiveEvents.plugs(world), &(&1.socket_id == socket))
+        want = if plug?, do: 0, else: @per_city
+        unless plugs?, do: refute(plug?)
         on = for def <- LiveEvents.spawn_defs(world), def.creature_id in @trial_creatures, do: def
 
-        assert length(on) == @per_city,
-               "world #{world}: #{length(on)} trial units while winterfest is on, want #{@per_city}"
+        assert length(on) == want,
+               "world #{world}: #{length(on)} trial units while winterfest is on, want #{want}"
 
         LiveEvents.override("winterfest", :off)
 

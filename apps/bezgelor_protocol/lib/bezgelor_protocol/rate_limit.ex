@@ -11,6 +11,18 @@ defmodule BezgelorProtocol.RateLimit do
   The wrappers (ClientEncrypted, ClientPackedWorld) are not counted; the message
   inside them is.
 
+  ClientHousingPlaceDecor, the client's report of the decor it attached itself (the
+  house's door, outside and inside, and the Remodel panel's preview), has its own
+  allowance in `:reject` (`decor/3`) and is counted in no family there: a report that
+  only repeats the last one passed on, at the same place and with the same decor info
+  and operation, is skipped before the soft allowance; the first report of every decor
+  id always reaches the handler; a report that changes the decor info or the operation,
+  or comes from another elevation, passes whatever the allowance has left, since the
+  soft allowance is for motion over one floor only; and a hard bound counts the raw
+  reports, repeats and id churn included. Over the soft allowance a move over the same
+  floor is dropped quietly, over the hard bound as the families' over-limit messages
+  are. `:off` and `:log` count it in its family, as before.
+
   Over a family's limit:
 
     * `:log`: logged (the first time, then a summary per period), nothing else;
@@ -25,9 +37,25 @@ defmodule BezgelorProtocol.RateLimit do
   require Logger
 
   alias BezgelorCore.TokenBucket
+  alias BezgelorProtocol.Packets.World.ClientHousing
   alias BezgelorProtocol.TrustChecks
 
   @wrappers [:client_encrypted, :client_packed_world]
+
+  # The decor report's own allowance, apart from the families. A report within 0.5 m
+  # of the last one passed on, with the same decor info and operation, is that decor
+  # still there: skipped before the soft allowance (`:reject`). The soft allowance
+  # holds motion over one floor only; another decor info or operation, or another
+  # elevation, passes. The hard bound counts every raw report, repeats and id churn
+  # included. Both are per connection, on the monotonic clock.
+  @decor_same_m 0.5
+  @decor_soft_rate 60
+  @decor_soft_burst 300
+  @decor_hard_rate 120
+  @decor_hard_burst 1_200
+  # The last forwarded report per residence and decor id; a client naming ever new
+  # ids starts the memory again rather than growing it (as LootHandler's does).
+  @decor_last_max 256
 
   @movement [
     :client_entity_command,
@@ -80,12 +108,23 @@ defmodule BezgelorProtocol.RateLimit do
   @doc """
   Give a message to its handler through `guard/3`. A repeat the handler knows
   (`BezgelorProtocol.Handler.repeat?/2`) is dropped first, so it is not counted.
+  A decor report takes the decor allowance (`decor/3`), and a world entry forgets
+  the decor reports passed on before it (`forget_decor/1`).
   """
   @spec dispatch(map(), atom(), binary(), module()) :: term()
   def dispatch(state, opcode, payload, handler) do
-    if function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state),
-      do: {:ok, state},
-      else: guard(state, opcode, &handler.handle(payload, &1))
+    state = if opcode == :client_entered_world, do: forget_decor(state), else: state
+
+    cond do
+      opcode == :client_housing_place_decor ->
+        decor(state, payload, handler)
+
+      function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state) ->
+        {:ok, state}
+
+      true ->
+        guard(state, opcode, &handler.handle(payload, &1))
+    end
   end
 
   @doc """
@@ -140,6 +179,211 @@ defmodule BezgelorProtocol.RateLimit do
   end
 
   defp put_limits(state, limits), do: put_in(state.session_data[:rate_limit], limits)
+
+  # A decor report (ClientHousingPlaceDecor). `:off` and `:log` take the families'
+  # path unchanged (nothing is dropped there). In `:reject` it is in no family: a
+  # repeat of the last forwarded report is skipped before the soft allowance, every
+  # decor id's first report reaches the handler, a report beyond motion over the last
+  # floor passes without a token, and the raw reports are held to the hard bound. A
+  # report the decoder refuses takes the families' path, as before.
+  defp decor(state, payload, handler) do
+    config = TrustChecks.rate_limit()
+    session = state.session_data || %{}
+
+    cond do
+      config.mode != :reject ->
+        guard(state, :client_housing_place_decor, &handler.handle(payload, &1))
+
+      session[:packet_flood] ->
+        {:ok, state}
+
+      true ->
+        now = System.monotonic_time(:millisecond)
+
+        case ClientHousing.read(:client_housing_place_decor, payload) do
+          {:ok, report} ->
+            case decor_verdict(state, config, report, now) do
+              {:forward, state} ->
+                handler.handle(payload, state)
+
+              {:drop, state} ->
+                {:ok, state}
+
+              {:disconnect, state} ->
+                send(self(), {:disconnect, :packet_flood})
+                {:ok, state}
+            end
+
+          # Nothing to compare or remember: the families' path it took before (the
+          # handler logs the read failure as it always has).
+          {:error, _reason} ->
+            guard(state, :client_housing_place_decor, &handler.handle(payload, &1))
+        end
+    end
+  end
+
+  defp decor_verdict(state, config, report, now) do
+    session = state.session_data || %{}
+    hard = bucket(session[:decor_hard], now, @decor_hard_burst)
+    soft = bucket(session[:decor_soft], now, @decor_soft_burst)
+
+    # Raw input only: repeats and id churn count here too.
+    case TokenBucket.take(hard, now, @decor_hard_rate, @decor_hard_burst) do
+      {:empty, hard} ->
+        state = put_in(state.session_data[:decor_hard], hard)
+        decor_over(state, config, now)
+
+      {:ok, hard} ->
+        state = put_in(state.session_data[:decor_hard], hard)
+
+        last =
+          last_forwarded(
+            session[:decor_last],
+            {report.residence, report.decor_id},
+            session[:map_entry_ref]
+          )
+
+        cond do
+          repeat?(last, report) ->
+            {:drop, state}
+
+          # Every id's first report, and the first report after a world entry, reaches
+          # the handler whatever the soft allowance has left.
+          is_nil(last) ->
+            {:forward, remember(state, report)}
+
+          # Another decor info or operation, or another floor: not motion over this one,
+          # so it does not spend the soft allowance. Without this a move on this floor
+          # spends the tokens and the only report of the other door is dropped.
+          beyond_motion?(last, report) ->
+            {:forward, remember(state, report)}
+
+          true ->
+            case TokenBucket.take(soft, now, @decor_soft_rate, @decor_soft_burst) do
+              {:ok, soft} ->
+                {:forward, remember(put_in(state.session_data[:decor_soft], soft), report)}
+
+              {:empty, soft} ->
+                {:drop, put_in(state.session_data[:decor_soft], soft)}
+            end
+        end
+    end
+  end
+
+  # The report last passed on for this residence and decor id, when it was passed on
+  # for this map entry: a report after a world entry (a new map entry) is never
+  # taken for a repeat of the one before it.
+  defp last_forwarded(last, key, ref) when is_map(last) do
+    case Map.get(last, key) do
+      {^ref, info, operation, position} -> {info, operation, position}
+      _ -> nil
+    end
+  end
+
+  defp last_forwarded(_last, _key, _ref), do: nil
+
+  # The same decor info and operation, and all three axis deltas strictly under
+  # @decor_same_m: the decor still there. An operation change (back to 0 included),
+  # and a move to the other side of the house, are not repeats.
+  defp repeat?({info, operation, {x, y, z}}, %{
+         decor_info_id: info,
+         operation: operation,
+         floats: [rx, ry, rz | _]
+       }) do
+    near?(x, rx) and near?(y, ry) and near?(z, rz)
+  end
+
+  defp repeat?(_last, _report), do: false
+
+  # A report the soft allowance does not hold: another decor info or operation (a turn, a
+  # placement back to 0, a door put down again), or another elevation. The same elevation
+  # is the existing vertical tolerance, @decor_same_m, around the last forwarded height:
+  # the ground varies, so a fixed height would not do, and the other side of a house is
+  # hundreds of metres away. No zone geometry is read here.
+  defp beyond_motion?({info, operation, {_x, y, _z}}, %{
+         decor_info_id: info,
+         operation: operation,
+         floats: [_rx, ry, _rz | _]
+       }),
+       do: not near?(y, ry)
+
+  defp beyond_motion?(_last, _report), do: true
+
+  defp near?(a, b) when is_number(a) and is_number(b), do: abs(a - b) < @decor_same_m
+  defp near?(_a, _b), do: false
+
+  # Only a report that was passed on is remembered, so a dropped one is never compared
+  # against. A client naming ever new ids starts the memory again rather than growing
+  # it past @decor_last_max; a report for a key already there updates it in place, so a
+  # last place at the cap never throws the other keys away.
+  defp remember(state, report) do
+    session = state.session_data || %{}
+    key = {report.residence, report.decor_id}
+    entry = {session[:map_entry_ref], report.decor_info_id, report.operation, position(report)}
+    last = if is_map(session[:decor_last]), do: session[:decor_last], else: %{}
+
+    last =
+      cond do
+        Map.has_key?(last, key) -> Map.put(last, key, entry)
+        map_size(last) >= @decor_last_max -> %{key => entry}
+        true -> Map.put(last, key, entry)
+      end
+
+    put_in(state.session_data[:decor_last], last)
+  end
+
+  defp position(%{floats: [x, y, z | _]}), do: {x, y, z}
+  defp position(_report), do: nil
+
+  # A bucket left by an earlier session (or none): a full one at `now`.
+  defp bucket(%{tokens: tokens, at: at} = bucket, _now, _burst)
+       when is_number(tokens) and is_integer(at),
+       do: bucket
+
+  defp bucket(_missing, now, burst), do: TokenBucket.new(now, burst)
+
+  # Over the hard bound: dropped as a family's over-limit message is, and the same
+  # flood count disconnects. Nothing of the report (residence, decor id) is logged.
+  defp decor_over(state, config, now) do
+    stats = state.session_data[:decor_stats] || %{total: 0, window_at: now, window: 0}
+
+    s =
+      if now - stats.window_at >= config.flood_window_ms,
+        do: %{stats | window_at: now, window: 1},
+        else: %{stats | window: stats.window + 1}
+
+    s = %{s | total: s.total + 1}
+    state = put_in(state.session_data[:decor_stats], s)
+
+    :telemetry.execute([:bezgelor, :trust, :rate_limited], %{count: 1}, %{
+      family: :decor,
+      opcode: :client_housing_place_decor,
+      mode: config.mode,
+      dropped: true
+    })
+
+    if s.window >= config.flood_drops do
+      Logger.warning(
+        "[RateLimit] #{who(state)}: #{s.window} decor reports dropped within " <>
+          "#{config.flood_window_ms} ms; disconnecting (packet flood)"
+      )
+
+      {:disconnect, put_in(state.session_data[:packet_flood], true)}
+    else
+      {:drop, state}
+    end
+  end
+
+  @doc """
+  Forget the last forwarded decor report of every residence. A world entry or a
+  residence update (`ServerHousingResidences`) can move the house's door: a report
+  after it must reach the handler even where the last one was.
+  """
+  @spec forget_decor(map()) :: map()
+  def forget_decor(%{session_data: session} = state) when is_map(session),
+    do: %{state | session_data: Map.delete(session, :decor_last)}
+
+  def forget_decor(state), do: state
 
   defp over(state, config, family, opcode, now) do
     reject? = config.mode == :reject

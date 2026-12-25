@@ -11,11 +11,13 @@ defmodule BezgelorWorld.Quest.Info do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.DesignedCalls
+  alias BezgelorWorld.Quest.{DesignedCalls, Relations}
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   @type objective :: %{
           optional(:quest_worlds) => [non_neg_integer()],
           optional(:zones) => [non_neg_integer()],
+          optional(:set_items) => [non_neg_integer()],
           id: non_neg_integer(),
           type: non_neg_integer(),
           data: non_neg_integer(),
@@ -149,11 +151,12 @@ defmodule BezgelorWorld.Quest.Info do
             # creatures the objective is about (when `data` doesn't name them).
             target_group: Map.get(o, :targetGroupIdRewardPane, 0),
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
-            locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
+            locations: indicators(o)
           }
-          |> put_dark_moodie_magic_fight()
+          |> WorkOrders.put_set()
           |> put_direction(o)
           |> put_designed_area()
+          |> put_skipped_at()
           |> put_exit_zones()
           |> put_reputation_faction(entry)
         end
@@ -177,15 +180,9 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
-  # Dark Moodie Magic (5501) names the unrelated Skullcano event 148. Its own TargetGroup 7690
-  # names the two Ancient Skeletons in the catacombs. Credit the final skeleton from the local
-  # script instead. Keep the client objective ID, marker, flags, and count.
-  defp put_dark_moodie_magic_fight(
-         %{quest_id: 5501, id: 16_341, type: 25, data: 148} = objective
-       ),
-       do: %{objective | type: 2, data: 23_790, target_group: 0}
-
-  defp put_dark_moodie_magic_fight(objective), do: objective
+  @doc "The map markers (WorldLocation2 ids) of a QuestObjective row."
+  @spec indicators(map()) :: [non_neg_integer()]
+  def indicators(row), do: for(k <- @indicator_keys, l = Map.get(row, k, 0), l != 0, do: l)
 
   # QuestObjective questDirectionId: the client's direction arrow for the objective, a QuestDirection of
   # QuestDirectionEntry rows, each a WorldLocation2 in a WorldZone (zone 0 = anywhere else). While the
@@ -244,19 +241,25 @@ defmodule BezgelorWorld.Quest.Info do
   # A designed place added to an objective that has markers of its own (`"also": true`).
   defp put_designed_area(%{type: @enter_area, locations: locations} = o) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
-      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
-      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player. A record
+      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers the
+      # player cannot reach, whichever is nearer to the player. A record
       # that adds only zones (Metal Maw Prime 5827, #1609) leaves it to the objective's own markers.
       %{also: true} = area ->
         o
         |> Map.put(:locations, area.world_locations ++ locations)
         |> put_travel_locations(area.world_locations)
-        |> Map.put(:columns, area.columns)
         |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.
+      # `"height"` and `"radius"`: how far they reach (`ObjectiveRules.at_location?/3`).
       %{replace: true} = area ->
-        Map.put(o, :locations, area.world_locations)
+        reach =
+          for {key, m} <- [area_height: area.height, area_radius: area.radius],
+              m,
+              into: %{},
+              do: {key, m}
+
+        o |> Map.put(:locations, area.world_locations) |> Map.merge(reach)
 
       _ ->
         o
@@ -295,6 +298,15 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   defp put_designed_area(o), do: o
+
+  # The places that complete an optional step the player skipped (`"skipped": true`). Beside `locations`, not in
+  # it: the step's own markers show where it is done.
+  defp put_skipped_at(o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{skipped: true} = area -> Map.put(o, :skipped_at, area.world_locations)
+      _ -> o
+    end
+  end
 
   # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
   # in that zone too, as a designed zone is (`ObjectiveRules.zone_area?/2`): the marker is the zone's
@@ -354,7 +366,7 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests). 6751 and 6852 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
+  # Quests). 6751, 6852 and 14619 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
   # they get here is only where the tracker points.
   @complete_event 25
 
@@ -466,6 +478,22 @@ defmodule BezgelorWorld.Quest.Info do
   3168), and only 4 of them also have flag 0x8.
   """
   def call_turn_in?(info), do: flag?(info, @flag_call_turn_in)
+
+  @doc """
+  A quest an NPC or object gives, handed in over the datachron (flag 0x8), that no creature receives.
+  The client's hand-in button (quest tracker, quest log, alert) needs a contact: `Quest:GetContactInfo`
+  (0x140663eb0) looks for one among the creatures with the quest in `questIdReceive` and returns nothing
+  for a quest without any, and all three then show no button. One quest is such: "Torine Battlecall"
+  (6558, #2342), "Speak to Dorian via the datachron", which no Dorian Walker receives. The server hands it
+  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`) for who still holds it: no giver of it is placed
+  any more (#3001).
+  """
+  @spec unreceived?(t()) :: boolean()
+  def unreceived?(%__MODULE__{id: id} = info) do
+    communicator_received?(info) and not call_turn_in?(info) and Relations.receivers(id) == [] and
+      Relations.givers(id) != []
+  end
+
   def cannot_abandon?(info), do: flag?(info, @flag_cannot_abandon)
   def cannot_abandon_when_achieved?(info), do: flag?(info, @flag_cannot_abandon_when_achieved)
   def contract?(info), do: flag?(info, @flag_contract)
@@ -490,7 +518,7 @@ defmodule BezgelorWorld.Quest.Info do
   (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
   and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
   Ignored). An alternative only set aside that way does not shut the quest out, which is
-  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  `BezgelorWorld.Quest.QuestLog.shut_out_by/3`'s rule for the accept as well.
   """
   @spec exclusions(t()) :: [non_neg_integer()]
   def exclusions(info),
@@ -566,7 +594,9 @@ defmodule BezgelorWorld.Quest.Info do
   @doc """
   Money (credits) rewarded on completion (NexusForever `GetRewardMoney`):
   RewardCashOverride, else ConLevel ^ GameFormula[530].Datafloat0 x
-  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF).
+  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF), to the
+  nearest credit: the retail servers' chat says 7,484 for 7,483.68 and 4,989
+  for 4,989.12, and the client's reward window shows 7,484 for the first.
   """
   @spec reward_money(t()) :: non_neg_integer()
   def reward_money(info) do
@@ -575,7 +605,7 @@ defmodule BezgelorWorld.Quest.Info do
         with {:ok, difficulty} <- Store.get_quest2_difficulty(field(info, :quest2DifficultyId)),
              {:ok, formula} <- Store.get_game_formula(530) do
           base = f32(:math.pow(field(info, :conLevel), f32(formula.datafloat0)))
-          trunc(f32(base * f32(difficulty.cashRewardMultiplier)))
+          round(f32(base * f32(difficulty.cashRewardMultiplier)))
         else
           _ -> 0
         end
@@ -783,6 +813,14 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   def collect_item(_), do: nil
+
+  @doc """
+  The items the objective can ask for: `collect_item/1`'s, or the six of a work order's set, of which an
+  order in the log asks for one (`BezgelorWorld.Tradeskills.WorkOrders.item/2`). [] when it counts no item.
+  """
+  @spec collect_items(objective()) :: [non_neg_integer()]
+  def collect_items(%{set_items: items}), do: items
+  def collect_items(objective), do: objective |> collect_item() |> List.wrap()
 
   @doc "The progress at which the objective is complete."
   def max_progress(objective), do: if(dynamic?(objective), do: 1000, else: objective.count)

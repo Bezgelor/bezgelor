@@ -40,12 +40,14 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   # group sets the cap, not the modifier rule (docs/design/designed-values.md).
   @verified_stack_flats [
     91_462,
+    96_025,
     138_554,
     138_560,
     138_561,
     145_187,
     147_730,
     147_783,
+    148_125,
     148_057,
     148_058,
     148_059,
@@ -60,7 +62,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     229_866,
     229_930
   ]
-  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 221_395]
+  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
 
   # Siege Morale's six auras write their one outgoing damage penalty to both
   # attack categories and damage types. Keep the category auras but count
@@ -86,11 +88,14 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     126_484
   ]
 
+  @threat_multiplier 132
+  @hyper_wave_threat_rows 178_272..178_280
+
   @doc "The modifier fields an aura needs, from its Spell4Effects row and the caster's current properties."
   @spec from_effect(map()) :: map()
   @spec from_effect(map(), map()) :: map()
   def from_effect(effect, caster \\ %{}) do
-    property = Map.get(effect, :dataBits00, 0)
+    property = property(effect)
 
     %{
       property: property,
@@ -100,7 +105,15 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
+    |> then(&if(weightless?(effect), do: Map.put(&1, :zero, true), else: &1))
   end
+
+  # A row that multiplies GravityMultiplier by nothing: Drone Glide 55659 (row 132815), whose drone hangs in the air in a
+  # recording. In the rows of other properties a multiplier of 0 is read as none.
+  defp weightless?(%{dataBits00: 130, dataBits01: 1} = effect),
+    do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
+
+  defp weightless?(_effect), do: false
 
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
@@ -131,6 +144,12 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   end
 
   def conversion_from_effect(_effect), do: nil
+
+  # Hyper Wave's "Threat Generation buff" (70333-70341, one row per tier) names property 135, the Focus cost, and
+  # an Engineer has no Focus. Its tooltip says "increase Threat generation by N%" and prints the row's own amount
+  # (dataBits03: 1% at tier 1, 9% at tier 9), and every other threat buff names 132.
+  defp property(%{id: id}) when id in @hyper_wave_threat_rows, do: @threat_multiplier
+  defp property(effect), do: Map.get(effect, :dataBits00, 0)
 
   defp percentage(%{id: id}) when id in @redundant_morale_category_rows, do: 0.0
   defp percentage(effect), do: float(Map.get(effect, :dataBits02, 0))
@@ -190,6 +209,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
       value =
         cond do
+          Map.get(m, :zero, false) -> 0.0
           flat != 0.0 -> value + flat
           m.percentage != 0.0 -> value * m.percentage
           true -> value

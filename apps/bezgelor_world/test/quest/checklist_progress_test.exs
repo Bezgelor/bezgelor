@@ -99,6 +99,24 @@ defmodule BezgelorWorld.Quest.ChecklistProgressTest do
       assert QuestLog.wire_progress(quest, hd(elem(flares_objective(), 0).objectives), 0) == 0
     end
 
+    test "a step done without its units has the units' bits set, from 0 up" do
+      {_info, index, objective} = flares_objective()
+      quest = %{id: @quest, objectives: List.replace_at([0, 0], index, 5)}
+      assert QuestLog.wire_progress(quest, objective, index) == 0b11111
+      assert QuestLog.checklist_bit?(quest, objective, index, 4)
+
+      # (the bits of the units that did it stay as they are, and only what is missing is added)
+      quest = Map.put(quest, :checklist, %{index => 0b1101000})
+      assert QuestLog.wire_progress(quest, objective, index) == 0b1101011
+      quest = Map.put(quest, :checklist, %{index => 0b1111100})
+      assert QuestLog.wire_progress(quest, objective, index) == 0b1111100
+
+      # (an optional one can be done with the quest, nobody having used its units)
+      quest = Map.delete(quest, :checklist)
+      optional = Map.update!(objective, :flags, &Bitwise.bor(&1, 0x20))
+      assert QuestLog.wire_progress(quest, optional, index) == Bitwise.bsl(0b11111, 27)
+    end
+
     test "the quest list at login carries the mask" do
       {_info, index, _objective} = flares_objective()
       {log, _} = light(log_with_quest(), [1.0, 2.0, 3.0, 1], 4)

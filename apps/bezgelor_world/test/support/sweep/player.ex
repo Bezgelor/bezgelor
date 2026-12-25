@@ -816,8 +816,8 @@ defmodule BezgelorWorld.Sweep.Player do
   end
 
   # VirtualCollect whose group holds both objects to use and creatures to fight: the usable ones are
-  # activated, the rest fought, until the objective is full. The server credits {:kill, _} or
-  # {:activate, _} for type 32 alike, so a mixed group works in either order.
+  # activated, the rest fought, until the objective is full. A use counts at once, a kill
+  # when the loot it left is taken (for a hidden step: at once too), so a mixed group works in either order.
   defp drive(p, o, idx, {:mixed, use, fight}, max) do
     {p, use_checks} = if use == [], do: {p, []}, else: drive(p, o, idx, {:activate, use}, max)
 
@@ -1224,8 +1224,15 @@ defmodule BezgelorWorld.Sweep.Player do
   defp act(p, :kill, unit) do
     zone = {p.s.world, p.s.instance}
     _ = Instance.damage_creature(zone, unit.entity.guid, p.s.guid, 10_000_000)
-    pump(p, 900)
+    p |> pump(900) |> take_loot()
   end
+
+  # What the kill left is picked up, as a player's Vacuum key does: a step can count at the pickup
+  # (BezgelorWorld.Quest.KillDrops).
+  defp take_loot(%{s: %{loot: []}} = p), do: p
+
+  defp take_loot(p),
+    do: pump(%{p | s: Bot.sweep_send(%{p.s | loot: []}, :client_loot_vacuum, <<>>)}, 300)
 
   # Pump until the server's cast result for the activation: a ServerSpellGo/Finish (it ran) or a
   # ServerSpellCastResult (refused, e.g. 0x0F cooldown). Bounded, so a unit whose activate spell has no

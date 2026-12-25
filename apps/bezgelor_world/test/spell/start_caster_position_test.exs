@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Spell.StartCasterPositionTest do
   @moduledoc """
-  A player's ServerSpellStart and ServerSpellConfirmCast name the caster's InitialPosition as
-  primary target (0x2), not as caster (0x1) (`Caster.start_initial_position/1`).
+  The ServerSpellStart and ServerSpellConfirmCast of a pressed Telekinetic Strike name the caster's
+  InitialPosition as primary target (0x2), not as caster (0x1) (`Caster.start_initial_positions/2`).
 
   The client draws a TelegraphDamage row with 0x1000 (not 0x4000) at each InitialPosition whose
   TargetFlags share a bit with the row's targetTypeFlags, fixed there, and its other caster rows on

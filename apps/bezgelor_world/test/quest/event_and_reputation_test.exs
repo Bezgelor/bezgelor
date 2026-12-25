@@ -104,6 +104,15 @@ defmodule BezgelorWorld.Quest.EventAndReputationTest do
       refute ObjectiveRules.paired_event?(Map.delete(o, :quest_worlds))
     end
 
+    test "a holdout without a marker is not done with the step before" do
+      {:ok, q} = Info.get(5696)
+      assert [_, %{id: 8494, type: 25, data: 172, locations: []} = holdout, _] = q.objectives
+      refute ObjectiveRules.paired_event?(holdout)
+      refute ObjectiveRules.event_stand_in?(holdout)
+      # (without its record it would be, as before)
+      assert ObjectiveRules.paired_event?(%{holdout | id: 0})
+    end
+
     test "an event with a definition credits through the event, not the marker" do
       {:ok, q} = Info.get(8914)
       o = Enum.find(q.objectives, &(&1.data == 553))

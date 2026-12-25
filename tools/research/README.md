@@ -29,6 +29,9 @@ Helpers:
 
 `challenge_kill_scales.py` fits the kill scales of Combat challenges to retail recordings
 (`designed_challenge_kill_scales.json`); it needs no client tables, and `--check` compares the file with the runs.
+`virtual_kill_draw.py` holds the readings of what a kill leaves for a collecting quest step, fits the general draw of
+`BezgelorWorld.Quest.KillDrops` to them and tells its error; `--check` compares the three fitted numbers in
+`kill_drops.ex`, not the rows of `designed_virtual_kill_drops.json`.
 
 The 5-player dungeons and adventures (`docs/dungeons/`) use their own
 generators in `dungeons/` (see `dungeons/README.md`).

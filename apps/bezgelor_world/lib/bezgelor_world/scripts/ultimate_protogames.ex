@@ -7,9 +7,9 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
     * the group starts in the **lobby** with a Start Button (Creature2 65900, objective 3250); activating it begins the run
       (the signal `"start"` does too: GM, tests);
-    * a **run** is six rooms. Rooms 2, 4 and 6 are the boss rooms Bev-O-Rage, Slimy Feast and Hut-Hut; rooms 1, 3 and 5 are
-      drawn from the seven event rooms that are built (`routes.order`; `Application` env `:protogames_event_rooms` fixes
-      the draw, for tests and GMs);
+    * a **run** is six rooms. Rooms 2, 4 and 6 are the boss rooms: Slimy Feast, Bev-O-Rage, then Hut-Hut (`routes.order`'s
+      order); rooms 1, 3 and 5 are drawn one from each of three groups of the event rooms that are built (`routes.order`; `Application` env
+      `:protogames_event_rooms` fixes the draw, the boss rooms then in the data's order, for tests and GMs);
     * a **room** (`Rooms`' data) is a start position, waves of creatures (timed, or each after the one before is down),
       bosses (the phase of the instance spawns), a way to be done (the boss down, the waves cleared, a timer, a kill count)
       and the **rules** that the client's optional and challenge objectives become: `within` (a clock between two moments),
@@ -17,7 +17,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       (something a boss or the room reports, counted or forbidden), `lifetime` (a creature of a wave must not outlive `ms`
       from its wave's arrival) and `unbuilt` (failed when the room begins, so that no
       points are given for what is not built);
-    * between rooms the group is put at the next start after the loot time (20 s), the room begins 6 s later; the turnstile
+    * between rooms the group is put at the next start after the loot time (20 s); the room begins when a living player
+      steps out of the starter ring (`routes.transfer.ring_m` around the start), checked from 6 s after arrival; the turnstile
       objectives ("Go to the Next Event!") count the transfers;
     * the **score** is the medal points of event 594 (`points` of its definition: a room 1000, a boss room 1500, an optional
       500, a challenge 250; all designed); the last room's end completes the event and puts an exit portal beside its start.
@@ -36,7 +37,10 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   @start_button 65_900
   @level 50
   @hostile 1322
+  @catch_up_m 300.0
+  @catch_up_looks_ms [2_000, 6_000]
   @regroup_ms 15_000
+  @ring_check_ms 1_000
   @boss_gap_ms 4_000
   @fast_wave_ms 30_000
   @big_crate 62_549
@@ -53,8 +57,9 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def routes, do: (Instances.for_world(@world) || %{})["routes"] || %{}
 
   @doc """
-  The six rooms of a run: three event rooms drawn from the pool (or fixed by the `:protogames_event_rooms` env), between
-  the boss rooms.
+  The six rooms of a run: three event rooms, one drawn from each of `routes.order.event_groups` in turn (a pool given
+  draws three from it instead), between the boss rooms, which come in the data's order (Slimy Feast, Bev-O-Rage,
+  Hut-Hut). The `:protogames_event_rooms` env fixes the event rooms.
   """
   def plan(pool \\ nil) do
     order = routes()["order"]
@@ -63,12 +68,21 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
     events =
       case Application.get_env(:bezgelor_world, :protogames_event_rooms) do
         keys when is_list(keys) and keys != [] -> Enum.map(keys, &to_string/1)
-        _ -> Enum.take_random(pool || order["event_pool"], 3)
+        _ when is_list(pool) -> Enum.take_random(pool, 3)
+        _ -> draw(order)
       end
 
     [e1, e2, e3] = Enum.take(events ++ events, 3)
     [e1, Enum.at(bosses, 0), e2, Enum.at(bosses, 1), e3, Enum.at(bosses, 2)]
   end
+
+  # One event room from each group, the built ones only; without groups, three from the pool.
+  defp draw(%{"event_groups" => [_, _, _] = groups} = order) do
+    pool = order["event_pool"] || []
+    Enum.map(groups, fn group -> group |> Enum.filter(&(&1 in pool)) |> Enum.random() end)
+  end
+
+  defp draw(order), do: Enum.take_random(order["event_pool"] || [], 3)
 
   # -- load ------------------------------------------------------------------------------------
 
@@ -109,6 +123,45 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # -- coming back -----------------------------------------------------------------------------------
+
+  # Whoever enters once the run has begun is put where the group is: at the start of the room under way. The portal puts
+  # them in the lobby and a login where they left, which can be a room that the group has moved on from. The rooms are
+  # islands kilometers apart that only the script's transfers reach, and the Start Button is gone, so neither leads on.
+  # After the end it is still the last room: its drops and the exit portal are there.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: guid, name: name, position: position}, ctx) do
+    s = state(ctx)
+
+    case catch_up(s, position) do
+      nil ->
+        :ok
+
+      start ->
+        Logger.info("[Dungeon] Ultimate Protogames: #{name} is put in the group's room, #{s.room.key}", zone_id: @world)
+        [{:push, guid, start} | for(ms <- @catch_up_looks_ms, do: {:timer, {:catch_up, guid, ms}, ms})]
+    end
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # The start of the room under way for a player who is far from it, nil for one who is in that room (its bosses
+  # stand up to 186 m from the start).
+  defp catch_up(%{room: %{cfg: %{"start" => [x, y, z]}}}, position) do
+    start = {x / 1, y / 1, z / 1}
+    if Context.distance(position, start) > @catch_up_m, do: start
+  end
+
+  defp catch_up(_state, _position), do: nil
+
+  # What a room that is left half-way takes with it.
+  defp leave_room(%{done: false, cfg: cfg, waves_spawned: waves}) do
+    tags = for(n <- 1..waves//1, do: wave_tag(n - 1)) ++ for %{"phase" => phase} <- cfg["bosses"] || [], do: :"phase_#{phase}"
+    for tag <- tags, do: {:despawn, {:spawned, tag}}
+  end
+
+  defp leave_room(_room), do: []
+
   # -- signals ---------------------------------------------------------------------------------------
 
   @impl true
@@ -119,6 +172,24 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   defp boss(_), do: nil
 
   defp signal("start", _data, %{index: -1, complete: false} = s, ctx), do: begin_run(s, ctx)
+
+  # A tester's way to any room, since a run draws only some of them: `/c script signal room hms_phineas` (GM). The room
+  # takes the place of the one under way, Hut-Hut's that of the last one; without a run, one begins there.
+  defp signal("room", data, %{complete: false} = s, ctx) do
+    key = boss(data)
+
+    if key && room_cfg(key) do
+      rooms = if s.rooms == [], do: plan(), else: s.rooms
+      index = if key == List.last(rooms), do: length(rooms) - 1, else: max(s.index, 0)
+      Logger.info("[Dungeon] Ultimate Protogames: a tester goes to #{key}", zone_id: @world)
+      left = leave_room(s.room)
+      s = %{s | rooms: List.replace_at(rooms, index, key), run_at: s.run_at || now(ctx)}
+      {actions, s} = go_to(s, ctx, index)
+      {[{:cancel_timers} | left] ++ actions, s}
+    else
+      {[], s}
+    end
+  end
 
   defp signal("boss_engaged", data, %{room: %{done: false} = room} = s, ctx) do
     id = boss(data)
@@ -151,8 +222,15 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   @impl true
   def on_timer({:arrive, index}, _data, ctx) do
     case state(ctx) do
-      %{index: ^index, complete: false, room: %{done: true} = room} = s -> if Map.has_key?(room, :rules), do: :ok, else: begin_room(s, ctx)
-      _ -> :ok
+      %{index: ^index, complete: false, room: %{done: true} = room} = s ->
+        cond do
+          Map.has_key?(room, :rules) -> :ok
+          left_ring?(room.cfg, ctx) -> begin_room(s, ctx)
+          true -> {[{:timer, {:arrive, index}, @ring_check_ms}], s}
+        end
+
+      _ ->
+        :ok
     end
   end
 
@@ -164,7 +242,33 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def on_timer({:room_time, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, true))
   def on_timer({:room_fail, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, false))
   def on_timer({:regroup, index}, _data, ctx), do: guard(state(ctx), index, &regroup(&1, ctx))
+
+  # The move of `on_add_to_map/2` goes out as the client's loading screen ends, and a client can lose it there. So two
+  # looks: at 2 s for a client that has acknowledged the move and walks elsewhere, at 6 s for one that has not (until
+  # then the server holds its movement, `Teleport.relocate_hold_ms/0`, and sees the player where it was put).
+  def on_timer({:catch_up, guid, _ms}, _data, ctx) do
+    with %{position: position} <- Context.player(ctx, guid),
+         start when start != nil <- catch_up(state(ctx), position) do
+      [{:push, guid, start, loading_screen: true}]
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @doc """
+  Whether the room can begin: a living player stands outside the starter ring (`routes.transfer.ring_m` around the room's
+  start), or no living player is in the zone. "Someone ran out of the circle and started it" (a 2016 run of Hut-Hut,
+  https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44).
+  """
+  def left_ring?(%{"start" => [x, y, z]}, ctx) do
+    ring = routes()["transfer"]["ring_m"] || 10
+    living = ctx |> Context.players() |> Enum.filter(& &1.alive?)
+    living == [] or Enum.any?(living, &(Context.distance(&1.position, {x / 1, y / 1, z / 1}) > ring))
+  end
+
+  def left_ring?(_cfg, _ctx), do: true
 
   # A timer of a room that is over does nothing.
   defp guard(%{index: i, room: %{done: false}} = s, i, fun), do: fun.(s)
@@ -185,7 +289,19 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   defp room_cfg(key), do: routes()["rooms"][key]
 
-  # Put the group at the room's start; the room begins `arrive_ms` later.
+  @doc """
+  Where /c stuck and the Holo-Crypt put a player of a run under way (`Zone.TeleporterHooks.escape_checkpoint/2`):
+  the start of the room the group is in, or nil before the run and after it. The rooms are islands that only the
+  transfers reach, so the lobby (the instance's start) left a player outside the run (GitHub #2640).
+  """
+  @spec checkpoint(map()) :: {:ok, map(), String.t()} | nil
+  def checkpoint(%{index: index, complete: false, room: %{cfg: %{"start" => [x, y, z]} = cfg}}) when index >= 0 do
+    {:ok, %{world_id: @world, position: {x / 1, y / 1, z / 1}, rotation: {0.0, 0.0, 0.0}}, cfg["name"] || "this room"}
+  end
+
+  def checkpoint(_state), do: nil
+
+  # Put the group at the room's start; from `arrive_ms` later the room begins once a player steps out of the starter ring.
   defp go_to(s, ctx, index) do
     key = Enum.at(s.rooms, index)
     cfg = room_cfg(key)

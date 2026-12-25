@@ -61,6 +61,12 @@
       "basis": "Our choice of vendor: the Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Cores (Item2Category 143) carry a vendor price in the client (Item2VendorPrice) and are the only cores the crafting window lists (CraftingLib.GetAvailablePowerCores, native 0x14059c630, accepts category 143 alone); this vendor's archived list sells the Weak Quartz to Weak Starshard cores (31461-31465, category 109), which Item2 flags deprecated and the window never lists. No source lists which vendors sold the new cores."
     },
     {
+      "creature_id": 67549,
+      "item_ids": [84106, 84107, 84108, 84109, 84110],
+      "provenance": "derived",
+      "basis": "Our choice of vendor: the Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Cores (Item2Category 143) carry a vendor price in the client (Item2VendorPrice) and are the only cores the crafting window lists (CraftingLib.GetAvailablePowerCores accepts category 143 alone); this vendor's archived list sells the Weak Quartz to Weak Starshard cores (31461-31465, category 109), which Item2 flags deprecated and the window never lists. No source lists which vendors sold the new cores."
+    },
+    {
       "creature_id": 36411,
       "item_ids": [84106, 84107, 84108, 84109, 84110],
       "provenance": "derived",

@@ -162,6 +162,14 @@ defmodule BezgelorProtocol.ClientOracle.HousingPacketsTest do
       check(%P.ServerHousingRandomResidenceList{residences: []})
     end
 
+    test "ServerHousingRandomCommunityList (0x0526)" do
+      check(%P.ServerHousingRandomCommunityList{communities: []})
+
+      check(%P.ServerHousingRandomCommunityList{
+        communities: [%{id: 9, name: "Thayd Gardens", leader: "Tester"}]
+      })
+    end
+
     test "ServerHousingVendorList (0x0508): plug items, ListType 0" do
       check(%P.ServerHousingVendorList{
         plugs: [%{plug_item_id: 80, cost: 0, flags: 0}, %{plug_item_id: 4, cost: 100, flags: 0}],
@@ -465,8 +473,9 @@ defmodule BezgelorProtocol.ClientOracle.HousingPacketsTest do
                ClientHousing.read(:client_housing_visit, payload)
     end
 
-    test "empty messages: the random list, take me home" do
+    test "empty messages: the random lists, take me home" do
       assert {:ok, %{}} = ClientHousing.read(:client_housing_request_random_residence_list, <<>>)
+      assert {:ok, %{}} = ClientHousing.read(:client_housing_request_random_community_list, <<>>)
       assert {:ok, %{}} = ClientHousing.read(:client_housing_take_me_home, <<>>)
     end
   end

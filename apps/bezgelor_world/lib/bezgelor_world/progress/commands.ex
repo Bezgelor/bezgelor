@@ -116,6 +116,12 @@ defmodule BezgelorWorld.Progress.Commands do
   defp reason_text(:unknown_title), do: "no such title"
   defp reason_text(:not_owned), do: "the character doesn't own that title"
   defp reason_text(:not_found), do: "nothing to remove"
-  defp reason_text(:untracked_faction), do: "the client doesn't track that faction (Faction2 flag or no name)"
+
+  defp reason_text(:reputation_cap),
+    do: "reputation is only gained up to 32000 (Beloved); use set for more"
+
+  defp reason_text(:untracked_faction),
+    do: "the client doesn't track that faction (Faction2 flag or no name)"
+
   defp reason_text(other), do: inspect(other)
 end

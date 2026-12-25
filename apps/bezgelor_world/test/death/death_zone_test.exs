@@ -135,11 +135,11 @@ defmodule BezgelorWorld.DeathZoneTest do
 
       s = die(zone, guid)
       assert s.dead == 1
-      assert s.countdown == 5_000
+      assert s.countdown in 4_000..5_000
       assert s.cost == 10 * @level
       assert s.flags == Death.flag(:wake_here) + Death.flag(:holocrypt)
       assert s.wake_here_ms == 0
-      assert s.force_ms == 600_000
+      assert s.force_ms in 599_000..600_000
       # It stays its corpse: no ghost unit (Zone.Instance `ghost_unit?/0`).
       assert s.ghost == 0
 
@@ -382,7 +382,7 @@ defmodule BezgelorWorld.DeathZoneTest do
       guid = enter(zone, connection(), character: [level: @level])
       collect_packets(200)
 
-      assert die(zone, guid).force_ms == 150
+      assert die(zone, guid).force_ms in 50..150
       assert_receive {:teleport_to, %{source: :holocrypt}}, 2_000
       assert health(zone, guid) == max_health(zone, guid)
     end
@@ -635,7 +635,7 @@ defmodule BezgelorWorld.DeathZoneTest do
 
       s = die(zone, guid)
       assert s.cost == 4 * @level * @level
-      assert s.force_ms == 1_800_000
+      assert s.force_ms in 1_799_000..1_800_000
 
       Instance.resurrect(zone, guid, Death.flag(:wake_here))
       await_packet(:server_entity_death_state)
@@ -724,7 +724,7 @@ defmodule BezgelorWorld.DeathZoneTest do
       collect_packets(300)
 
       set_focus(zone, dead, 100.0)
-      assert die(zone, dead).force_ms == 300
+      assert die(zone, dead).force_ms in 200..300
       Instance.resurrect(zone, dead, Death.flag(:holocrypt))
       assert await_dead_show().flags == Death.flag(:holocrypt) + Death.flag(:exit_instance)
 

@@ -29,7 +29,8 @@ defmodule BezgelorWorld.LevelScaling do
   portal dialog's "Rally to Group Level", and every normal dungeon and
   adventure the Group Finder makes, as retail is remembered to have done; no
   patch note says so) scales each player above
-  its level down to it on entry (`rally_level/2`).
+  its level down to it on entry (`rally_level/2`). A normal expedition is always
+  rallied, however it is entered (`expedition_rally?/3`): its portal has no dialog to choose it in.
 
   Mentoring: a group member mentoring a lower-level one (`GroupLib.AcceptMentoring`,
   BezgelorWorld.Group.Core.mentor/4) plays at the mentee's level until either ends it,
@@ -159,6 +160,17 @@ defmodule BezgelorWorld.LevelScaling do
   @doc "Whether the Group Finder rallies a run: normal dungeons and adventures (retail)."
   @spec group_finder_rally?(atom(), non_neg_integer()) :: boolean()
   def group_finder_rally?(kind, difficulty), do: difficulty == 0 and kind in [:dungeon, :adventure]
+
+  @doc """
+  Whether a run is rallied without anyone choosing it: every normal expedition with a level of its
+  own, from its portal, the Group Finder or a GM (the patch notes of 2014-07-01 give
+  shiphands the rallying system).
+  """
+  @spec expedition_rally?(atom(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def expedition_rally?(:expedition, 0, world_id),
+    do: BezgelorWorld.Instances.Rules.scaling_level(world_id) > 0
+
+  def expedition_rally?(_kind, _difficulty, _world_id), do: false
 
   defp real_level(info), do: max(info |> Map.get(:character, %{}) |> Map.get(:level) || 1, 1)
 end
