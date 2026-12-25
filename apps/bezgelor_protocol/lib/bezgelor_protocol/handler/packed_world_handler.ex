@@ -32,7 +32,7 @@ defmodule BezgelorProtocol.Handler.PackedWorldHandler do
 
       {:error, reason} ->
         Logger.warning("PackedWorldHandler: failed to process - #{inspect(reason)}")
-        {:ok, state}
+        BezgelorProtocol.RateLimit.failed(state, reason)
 
       # {:ok, _} and every reply shape go back to the Connection unchanged.
       result ->

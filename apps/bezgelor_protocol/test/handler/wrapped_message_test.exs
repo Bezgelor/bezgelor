@@ -14,6 +14,8 @@ defmodule BezgelorProtocol.Handler.WrappedMessageTest do
 
   # A client opcode no protocol handler uses.
   @other :client_housing_residence_privacy_level
+  # A message of another family than the one an unknown message is in.
+  @chat :client_chat
 
   defmodule Refusing do
     @behaviour BezgelorProtocol.Handler
@@ -59,7 +61,11 @@ defmodule BezgelorProtocol.Handler.WrappedMessageTest do
     |> PacketWriter.to_binary()
   end
 
-  for wrapper <- [EncryptedHandler, PackedHandler, PackedWorldHandler] do
+  for {opcode, wrapper} <- [
+        client_encrypted: EncryptedHandler,
+        client_packed: PackedHandler,
+        client_packed_world: PackedWorldHandler
+      ] do
     test "#{inspect(wrapper)}: a ClientHelloRealm that is refused is handed on as an error" do
       # Too short to be read, so no database is asked.
       payload = wrap(unquote(wrapper), message(:client_hello_realm, <<1>>))
@@ -74,11 +80,27 @@ defmodule BezgelorProtocol.Handler.WrappedMessageTest do
 
     test "#{inspect(wrapper)}: the message inside counts in its own family, the wrapper in none" do
       Application.put_env(:bezgelor_protocol, :trust_checks, rate_limit: [mode: :reject])
-      :ok = PacketRegistry.register(@other, Accepting)
+      assert RateLimit.family(@chat) == :chat
+      handler = PacketRegistry.lookup(@chat)
+      on_exit(fn -> if handler, do: PacketRegistry.register(@chat, handler), else: PacketRegistry.unregister(@chat) end)
+      :ok = PacketRegistry.register(@chat, Accepting)
+      payload = wrap(unquote(wrapper), message(@chat, <<1>>))
+
+      {:ok, once} = RateLimit.dispatch(state(), unquote(opcode), payload, unquote(wrapper))
+      assert Map.keys(once.session_data.rate_limit) == [:chat]
+    end
+
+    test "#{inspect(wrapper)}: messages that end in an error are counted, and too many end the connection" do
+      Application.put_env(:bezgelor_protocol, :trust_checks, rate_limit: [mode: :reject])
+      :ok = PacketRegistry.register(@other, Refusing)
       payload = wrap(unquote(wrapper), message(@other, <<1>>))
 
-      {:ok, once} = unquote(wrapper).handle(payload, state())
-      assert Map.keys(once.session_data.rate_limit) == [RateLimit.family(@other)]
+      Enum.reduce(1..1_000, state(), fn _, state ->
+        {:ok, state} = RateLimit.dispatch(state, unquote(opcode), payload, unquote(wrapper))
+        state
+      end)
+
+      assert_received {:disconnect, :packet_flood}
     end
   end
 

@@ -164,6 +164,16 @@ defmodule BezgelorProtocol.RateLimit do
   end
 
   @doc """
+  What a wrapper answers for the message inside it when that ended in an error: the
+  connection stays open, and the message is counted in **other**. (Its own count is in
+  the state its handler did not return.) A message nobody handles is not counted, as
+  without a wrapper.
+  """
+  @spec failed(map(), term()) :: {:ok, map()}
+  def failed(state, {kind, _opcode}) when kind in [:no_handler, :unknown_opcode], do: {:ok, state}
+  def failed(state, _reason), do: guard(state, :wrapped_message_failed, &{:ok, &1})
+
+  @doc """
   Run `fun`, a wrapper's handler opening its wrapper and handing on the message inside
   (ClientEncrypted, ClientPacked, ClientPackedWorld), unless that message would be more
   than eight wrappers deep: then the wrapper is dropped unread and answers

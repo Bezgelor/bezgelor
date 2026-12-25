@@ -41,7 +41,7 @@ defmodule BezgelorProtocol.Handler.EncryptedHandler do
 
       {:error, reason} ->
         Logger.warning("EncryptedHandler: failed to process - #{inspect(reason)}")
-        {:ok, state}
+        BezgelorProtocol.RateLimit.failed(state, reason)
 
       # {:ok, _} and every reply shape go back to the Connection unchanged.
       result ->
