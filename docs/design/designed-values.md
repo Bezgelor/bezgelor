@@ -886,6 +886,16 @@ Within each area the most gameplay-relevant entries come first.
   Other kind 3 pulls still move nothing, but for Collapse's (next entry). See `Spell.DesignedLinks.on_cast/1`,
   `Spell.AuraEffects.cc_move/6` and `Spell.SupportEffects.pull/3`. The spells, amounts, count and distance come from
   the client. The link, timing, direction and stop are designed and have not been checked in a client.
+- **Whirlwind's Swiftness lasts as long as its channel** (2026-12-25, issue 2911). The text of every tier (251682,
+  452850 to 452860) promises the Swiftness of Spell4 79695, "Warrior - Whirlwind - Swiftness", while it channels. Its
+  one row (210042) multiplies the caster's movement speed by 1.25 for 3 s. No client row casts it, nor 79696, "Remove
+  Swiftness", whose row 210043 force-removes it. Ours: a player's own press casts 79695 on them as the channel starts,
+  which is when its first pulse goes off, hit or not. It is taken off at the last pulse, 2.5 s later, or as soon as the
+  channel is stopped, interrupted or dropped: the row's 3 s would outlast it. One still waiting to land when its channel
+  ends never lands. It is taken off directly, without a cast of 79696. Where: `Spell.DesignedLinks` `on_start/1` and
+  `while_channeling/1`, `Spell.Caster` `tier_passives/5` and `channel_passives_gone/2`, as for Meditate and Quantum
+  Cascade. Status: client (the spell, the amount, "while channeling"), designed
+  (the link, the exact start and end), not checked in a client.
 - **Collapse pulls its foes to the Stalker, and a Root that follows a Pull lands at its own delay** (2026-12-23, issue
   2911). Texts 320951 and 514611 to 514618 say Collapse pulls the furthest foes. Its Pull row (no delay) names Spell4
   72356 "Generic Pull - 10m", the same ForcedMove of kind 3 as Whirlwind's 53596 but for `dataBits05`; it moved no one.
