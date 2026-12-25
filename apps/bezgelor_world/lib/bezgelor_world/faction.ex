@@ -210,9 +210,7 @@ defmodule BezgelorWorld.Faction do
   # A Friendly To All unit that an escort walks (escort_routes.json): the player escorting it
   # could kill it, since nothing makes it a service NPC or a local faction ("Fair Trade" 6588,
   # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
-  # objective counts the kill of such a walker (`kill_target?/1` still names 31223 and 19720: its
-  # reading of the objective rows leaves out that an escort is done on arrival), so that is not
-  # asked. Walkers of other factions keep their faction's answer. Designed.
+  # objective counts the kill of such a walker, so `kill_target?/1` is not asked. Walkers of other factions keep their faction's answer. Designed.
   @doc false
   def protected_escort?(creature) do
     creature_id = Map.get(creature, :creature_id)
@@ -300,12 +298,13 @@ defmodule BezgelorWorld.Faction do
   @doc """
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
-  KillCreature, KillTargetGroup(s), the "kill named" type, VirtualCollect, a
+  KillCreature, KillTargetGroup(s), the kill cluster type, VirtualCollect, a
   kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
   activate spell that an ActivateEntity objective names, which the player frees
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
-  public event's kill objective (KillTargetGroup, KillClusterTargetGroup), or
+  public event's kill objective (KillTargetGroup, KillClusterTargetGroup, or a unit of the event our
+  definition of it credits for one), or
   that a Soldier holdout or a quest's sends at the player (its waves and bosses). Not a Friendly
   To All unit a quest has the player free from an object before the kill (Firewalker
   Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
@@ -321,8 +320,10 @@ defmodule BezgelorWorld.Faction do
         set =
           quest_kill_targets()
           |> MapSet.union(BezgelorWorld.Quest.ObjectiveRules.designed_kill_units())
+          |> MapSet.union(BezgelorWorld.Quest.KillClusters.all_units())
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
+          |> MapSet.union(event_kill_units())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
           |> MapSet.union(BezgelorData.QuestHoldouts.attackers())
           |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
@@ -339,16 +340,18 @@ defmodule BezgelorWorld.Faction do
   @activate_entity 5
 
   defp quest_kill_targets do
+    # (the id: rules that go by the step, `Quest.ObjectiveRules`: one its script does, a talked-to unit)
     hits =
       for o <- Store.list(:quest_objectives),
           objective = %{
+            id: Map.get(o, :id) || Map.get(o, :ID),
             type: Map.get(o, :type, 0),
             data: Map.get(o, :data, 0) || 0,
             target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
           },
           id <- objective_candidates(objective),
           BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
-          do: {id, objective.type, Map.get(o, :id) || Map.get(o, :ID)}
+          do: {id, objective.type, objective.id}
 
     used =
       for {id, @activate_entity, _} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
@@ -452,6 +455,32 @@ defmodule BezgelorWorld.Faction do
         id = Map.get(c, :id),
         is_integer(id),
         BezgelorWorld.Challenge.creature_groups(id) != [],
+        into: MapSet.new(),
+        do: id
+  end
+
+  # The units of an event itself that its objective of a kill names in no table: our definitions of the events do
+  # (`credit`). The Overbot of "Loose Ends (Protostar)" (23809, veteran 52097; objective 1400) is spawned Friendly To
+  # All, and the group could not have won Crimelords of Whitevale without a hit on him.
+  @event_unit_kill_types [
+    :kill_event_unit,
+    :kill_event_objective_unit,
+    :kill_cluster_event_unit,
+    :kill_cluster_event_objective_unit
+  ]
+
+  defp event_kill_units do
+    types =
+      for o <- Store.list(:public_event_objectives), into: %{} do
+        {Map.get(o, :id) || Map.get(o, :ID),
+         BezgelorData.PublicEvents.objective_type(Map.get(o, :publicEventObjectiveTypeEnum, 0))}
+      end
+
+    for {_event, definition} <- BezgelorWorld.PublicEvent.Definitions.all(),
+        {objective_id, credit} <- Map.get(definition, :credit) || %{},
+        types[objective_id] in @event_unit_kill_types,
+        id <- Map.get(credit, :kill) || [],
+        not freed_by_use?(id),
         into: MapSet.new(),
         do: id
   end

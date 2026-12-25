@@ -108,6 +108,15 @@
       },
       "provenance": "guess",
       "basis": "The Hycrest Insurrection's rocket pack (Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\": GravityMultiplier 0.1 and FallingDamageMultiplier 0), which the server casts on a player jumping out of the intro's drop ship 100 m above the barn, lasts 3000 ms in the client row; a client test found it ending about 2 s before the landing. 5000 ms carries the player to the ground (the Farside adventure's copy, Spell4 73007, lasts 4000 ms). See docs/design/designed-values.md, 'The Hycrest Insurrection'."
+    },
+    {
+      "effect_id": 188874,
+      "spell4_id": 72998,
+      "fields": {
+        "dataBits00": 75430
+      },
+      "provenance": "derived",
+      "basis": "Amplified Augmentation's Proxy row has no dataBits00 and names its spell, Augmented Strength (75430), in dataBits02; the server reads a Proxy's spell from dataBits00. See docs/design/designed-values.md, 'Power of the Resonator'."
     }
   ]
 }

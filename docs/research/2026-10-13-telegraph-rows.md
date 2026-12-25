@@ -68,9 +68,9 @@ after the Go. Where a row goes:
 
 The Esper's Telekinetic Strike (32893) draws 125 (0x620) on the caster and 133 (0x1220, the same
 cone) at the caster's InitialPosition, both while casting. With the caster's InitialPosition in the
-start flagged 0x1, a player who moved during the 1.25 s cast saw 133 stay where it began. A player's
-start now flags the caster 0x2 only (`Caster.start_initial_position/1`); the Go's 0x3 draws 133
-where the strike went off. Of the player cast-time spells, it is the only one with a 0x1000 row
+start flagged 0x1, a player who moved during the 1.25 s cast saw 133 stay where it began. The
+start of a pressed Telekinetic Strike now flags the caster 0x2 only
+(`Caster.start_initial_positions/2`); the Go's 0x3 draws 133 where the strike went off. Of the player cast-time spells, it is the only one with a 0x1000 row
 beside a caster row of the same shape (a deprecated variant, 32894, aside).
 
 ## Evidence from the data

@@ -524,8 +524,10 @@ defmodule BezgelorWorld.Zone.Loot do
     place_drops(state, party, drops, unit, Config.get(), profile)
   end
 
+  defp looter(state, guid), do: Roller.looter(%{class: char_field(state, guid, :class), faction_id: char_field(state, guid, :faction_id)})
+
   defp drop_for_party(state, party, profile, creature, config) do
-    classes = for g <- party.members, c = char_field(state, g, :class), do: c
+    classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
     place_drops(state, party, drops, creature, config, profile)
@@ -783,8 +785,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp identity(guid), do: {BezgelorCore.Realm.id(), character_id(guid)}
 
-  # A player's unit id is 0x2000_0000 + its character id (BezgelorCore.EntityId).
-  defp character_id(guid), do: if(EntityId.player?(guid), do: guid - EntityId.player(1) + 1, else: 0)
+  defp character_id(guid), do: EntityId.character_id(guid) || 0
 
   # ---------------------------------------------------------------------------
   # Requests
@@ -909,11 +910,9 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp need_allowed?(state, guid, %{drop: %{kind: :item, item_id: item_id}}) do
-    class = char_field(state, guid, :class)
-
     case BezgelorData.Loot.gear_item(item_id) do
       nil -> true
-      item -> BezgelorData.Loot.usable_by?(item, class)
+      item -> BezgelorData.Loot.usable_by?(item, looter(state, guid))
     end
   end
 

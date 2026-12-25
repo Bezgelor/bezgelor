@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Challenge do
       labelled with it (Dig Site Security's lights; `labelled_creatures/1`) or chosen for it (Chasing Fireflies'
       swarms; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
       uses (activations) of the
-      units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
+      units in the group of `targetGroupIdRewardPane` (`creature_groups/1`; designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
       and never killed) and 18 only creatures ("by killing Slateface Gronyx");
@@ -102,6 +102,8 @@ defmodule BezgelorWorld.Challenge do
 
   # Challenge 415's client objective text requires reaching the Canopy Tree base without falling damage.
   @careful_descent 415
+  # "IMBUEMENT: An Urnest Request" (quest 9306)
+  @urnest_request 1054
   @careful_descent_objective 250_553
 
   # `inside`: the challenges whose start place the player stood in at the last check, by position
@@ -329,10 +331,19 @@ defmodule BezgelorWorld.Challenge do
   virtual item's name, else none. "Grim Cargo" (1047) collects virtual item 970 "Grimvoid Shipping
   Manifest", the name of Creature2 54220 alone (reports 1021, 1466, 1697, 1745); Scrap Yard (80)
   and Roan Skulls (576) likewise. A name shared by several collectables (996 "Eldan Artifact")
-  takes none. Designed (the tables give no source for the item).
+  takes none. Designed (the tables give no source for the item). The virtual item of a quest step whose units
+  `ObjectiveRules.named_units/1` lists takes those: "What's that doing here?" (1027) collects the item 951 of "Incongruous
+  Implications" (9276), and the four objects have "c1027" in their Creature2 description.
   """
   @spec collect_creatures(non_neg_integer()) :: [non_neg_integer()]
   def collect_creatures(virtual_item_id) do
+    case BezgelorWorld.Quest.ObjectiveRules.named_units(virtual_item_id) do
+      [] -> collectable_named(virtual_item_id)
+      units -> units
+    end
+  end
+
+  defp collectable_named(virtual_item_id) do
     index =
       case :persistent_term.get({__MODULE__, :collect_names}, nil) do
         nil ->
@@ -653,21 +664,21 @@ defmodule BezgelorWorld.Challenge do
   The challenge TargetGroups (targets of Combat, ChecklistActivate and
   General challenges, reward panes) a creature belongs to. Challenge groups
   use types the quest index doesn't (9: Creature2 ids as type 1; 11: groups of
-  groups), so they get their own reverse index.
+  groups), so they get their own reverse index. A unit that a reward pane does not name
+  can be in its group too (`own_objects/1`).
   """
-  def creature_groups(creature_id) do
-    index =
-      case :persistent_term.get({__MODULE__, :groups}, nil) do
-        nil ->
-          index = build_groups()
-          if map_size(index) > 0, do: :persistent_term.put({__MODULE__, :groups}, index)
-          index
+  def creature_groups(creature_id), do: Map.get(group_index().groups, creature_id, [])
 
-        index ->
-          index
-      end
+  defp group_index do
+    case :persistent_term.get({__MODULE__, :group_index}, nil) do
+      nil ->
+        index = build_groups()
+        if map_size(index.groups) > 0, do: :persistent_term.put({__MODULE__, :group_index}, index)
+        index
 
-    Map.get(index, creature_id, [])
+      index ->
+        index
+    end
   end
 
   defp build_groups do
@@ -698,12 +709,53 @@ defmodule BezgelorWorld.Challenge do
       end)
       |> Enum.uniq()
 
-    Enum.reduce(wanted, %{}, fn tg, acc ->
-      tg
-      |> group_members(groups, MapSet.new())
-      |> Enum.reduce(acc, fn cid, acc -> Map.update(acc, cid, [tg], &[tg | &1]) end)
-    end)
+    members = for tg <- wanted, cid <- group_members(tg, groups, MapSet.new()), do: {cid, tg}
+
+    owners = own_objects(members)
+    added = Map.keys(owners) -- members
+
+    index =
+      Enum.reduce(members ++ added, %{}, fn {cid, tg}, acc ->
+        Map.update(acc, cid, [tg], &[tg | &1])
+      end)
+
+    %{groups: index, owners: owners}
   end
+
+  # A unit belongs to an Item or Collect challenge when it has the activate spells of a pane member and its
+  # `prerequisiteIdAnimState` reads that the challenge is active. Two such units are missing from their panes,
+  # both for the second challenge of a pane two challenges share: the Elemental
+  # Heart 39656 of 661 (pane 5013 names 659's, 39638) and the Razorbeak Feathers 57150 of "Feather in Your Cap" (1084;
+  # pane 8712 names the camera 57145 of 1083). Keep the challenge ids for the listed objects too: a successful
+  # activation of the camera says nothing about whether it was offered for the running challenge.
+  defp own_objects(members) do
+    challenges =
+      for c <- Store.list(:challenges),
+          c.challengeTypeEnum in [@type_item, @type_collect],
+          c.targetGroupIdRewardPane > 0,
+          reduce: %{} do
+        acc -> Map.update(acc, c.targetGroupIdRewardPane, [c.id], &[c.id | &1])
+      end
+
+    uses =
+      for {cid, tg} <- members,
+          Map.has_key?(challenges, tg),
+          {:ok, c} <- [Store.get_creature_full(cid)],
+          offered_when(c) > 0,
+          [_ | _] = spells <- [activate_spells(c)],
+          reduce: %{} do
+        acc -> Map.update(acc, spells, [tg], &Enum.uniq([tg | &1]))
+      end
+
+    for c <- Store.list(:creatures_full),
+        offered_when(c) > 0,
+        tg <- Map.get(uses, activate_spells(c), []),
+        [_ | _] = ids <- [Enum.filter(challenges[tg], &offered_for?(offered_when(c), &1))],
+        into: %{},
+        do: {{row_id(c), tg}, ids}
+  end
+
+  defp offered_when(c), do: Map.get(c, :prerequisiteIdAnimState) || 0
 
   # A General target that is also a Spell4 id is read as the group when it is a list of creatures
   # (TargetGroup types 1, 9, 11 with a member): the nine challenges that never counted (253, 442,
@@ -975,13 +1027,16 @@ defmodule BezgelorWorld.Challenge do
   defp put_record(s, id, changes),
     do: %{s | records: Map.put(s.records, id, Map.merge(record(s, id), changes))}
 
+  # Challenge => the spell that bars it (`barred?/2`).
+  @barred_by %{979 => 44_437, 981 => 44_437}
+
   # -- starting -------------------------------------------------------------------------------
 
   @doc """
   ClientChallengeChoice Activate (or a GM): `ctx` = `%{position, zones}`
   (`force: true` skips the start location and area checks). Refusals: cooldown
   (Result 11), outside the start location or area (Result 7), the completion
-  limit (GenericFail). Another challenge of the type is abandoned first
+  limit or a spell the challenge forbids (GenericFail). Another challenge of the type is abandoned first
   (Result 10).
   """
   def activate(%__MODULE__{} = s, id, now, ctx \\ %{}) do
@@ -998,6 +1053,11 @@ defmodule BezgelorWorld.Challenge do
 
       not r.unlocked and not force and not Map.get(ctx, :shared, false) ->
         {s, [result(id, :generic_fail), {:log, :warning, "activate #{id} refused: not unlocked"}]}
+
+      # (before another challenge is given up for it)
+      barred?(id, ctx) and not force ->
+        {s,
+         [result(id, :generic_fail), {:log, :warning, "activate #{id} refused: under spell #{@barred_by[id]}"}]}
 
       is_integer(r.cooldown_until) and r.cooldown_until > now and not force ->
         {s, [result(id, :cooldown_active), {:log, :warning, "activate #{id} refused: cooldown"}]}
@@ -1186,7 +1246,7 @@ defmodule BezgelorWorld.Challenge do
           not Map.has_key?(s.active, id),
           info = info(id),
           info != nil,
-          takes_use?(info, groups) or cid in info.labelled,
+          takes_use?(info, cid, groups) or cid in info.labelled,
           do: id
 
     cond do
@@ -1206,13 +1266,14 @@ defmodule BezgelorWorld.Challenge do
 
   defp use_log(_s, _what, _counted), do: []
 
-  defp takes_use?(%{type: t, reward_pane: tg}, groups)
+  # Without a challenge-specific prerequisite, membership in the pane suffices.
+  defp takes_use?(%{id: id, type: t, reward_pane: tg}, cid, groups)
        when t in [@type_item, @type_collect] and tg > 0,
-       do: tg in groups
+       do: tg in groups and id in Map.get(group_index().owners, {cid, tg}, [id])
 
-  defp takes_use?(%{type: @type_checklist, target: tg}, groups), do: tg in groups
-  defp takes_use?(%{type: @type_general} = info, groups), do: general_use?(info, groups)
-  defp takes_use?(_info, _groups), do: false
+  defp takes_use?(%{type: @type_checklist, target: tg}, _cid, groups), do: tg in groups
+  defp takes_use?(%{type: @type_general} = info, _cid, groups), do: general_use?(info, groups)
+  defp takes_use?(_info, _cid, _groups), do: false
 
   # Trench Battlefield: an invader counts whoever kills it, a turret too, which the plug's script counts
   # (Scripts.Housing.TrenchBattlefield).
@@ -1238,8 +1299,8 @@ defmodule BezgelorWorld.Challenge do
        when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
 
   # A challenge object is used, not killed (Pilfering Pearls: the Seaspine Mollusk, bez-8brj).
-  defp counts?(%{type: t, reward_pane: tg}, {:activate, _cid, groups})
-       when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
+  defp counts?(%{type: t, reward_pane: tg} = info, {:activate, cid, groups})
+       when t in [@type_item, @type_collect] and tg > 0, do: takes_use?(info, cid, groups)
 
   # A pane-less Collect challenge: the use of its collectable (`collect_creatures/1`).
   defp counts?(%{type: @type_collect, collect: [_ | _] = creatures}, {:activate, cid, _groups}),
@@ -1436,7 +1497,8 @@ defmodule BezgelorWorld.Challenge do
   locate arrow point at), within the location's radius (at least #{@start_radius} units). It
   starts on the way in only (the first check after a login or zone entry only records where
   the player stands, so standing inside at login is not a walk in), and only when it could be started from the log without a refusal:
-  not active, no other challenge of its type running, off cooldown, under its completion limit.
+  not active, no other challenge of its type running, off cooldown, under its completion limit,
+  the player not under a spell it forbids.
   Only for a challenge with flag 0x04: one without it starts on its first counted event
   (`event/5`).
 
@@ -1492,7 +1554,7 @@ defmodule BezgelorWorld.Challenge do
         |> MapSet.intersection(in_area)
         |> Enum.sort()
         |> Enum.reduce({s, []}, fn id, {s, out} ->
-          if startable?(s, id, now) do
+          if startable?(s, id, now) and not barred?(id, ctx) do
             {s, more} = activate(s, id, now, Map.put(ctx, :auto, true))
             {s, out ++ more}
           else
@@ -1669,8 +1731,8 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Once a second: timers (expiry: TimerExpired, completed with the tiers
   reached or failed), the area (leaving: LeftAreaWarning and the area timer;
-  its end: LeftArea), reaching a General challenge's indicator, share offers
-  that timed out. `ctx` = `%{position, zones, fall_pending?}`.
+  its end: LeftArea), a spell the challenge forbids, reaching a General challenge's indicator, share offers
+  that timed out. `ctx` = `%{position, zones, spells, fall_pending?}`.
   """
   def tick(%__MODULE__{} = s, now, ctx) do
     {s, out} =
@@ -1678,6 +1740,10 @@ defmodule BezgelorWorld.Challenge do
         info = info(run.id)
 
         cond do
+          barred?(run.id, ctx) ->
+            {s, more} = fail(s, run.id, :generic_fail, now)
+            {s, out ++ more}
+
           now >= run.deadline ->
             {s, more} =
               if run.tier >= 1 and not info.time_tiered do
@@ -1722,8 +1788,24 @@ defmodule BezgelorWorld.Challenge do
     end)
   end
 
+  # "Doing Things The Hard Way" (979 Dominion, 981 Exile): "Reach the Terraformer platform without using a Jetpack". The
+  # jetpack of Mutually Assured Destruction puts its wearer under Spell4 44437, and three of the client's prerequisites
+  # (19313, 19316, 19317: not under 44437 and in a trigger volume) fit its start and its goal, though no table we have
+  # names them. That the pack bars the start is our reading of that text: a recording of the quest passes beside the
+  # start place with the pack, and no challenge shows. That a pack taken during the run ends it is ours, from the
+  # text (docs/design/designed-values.md, "Mutually Assured Destruction").
+
+  defp barred?(id, ctx) when is_map_key(@barred_by, id),
+    do: Map.fetch!(@barred_by, id) in Map.get(ctx, :spells, [])
+
+  defp barred?(_id, _ctx), do: false
+
   # The finish radius can be entered before the fall detector sees the landing.
   defp reached?(%{id: @careful_descent}, %{fall_pending?: true}), do: false
+
+  # "Carry the Cassian Urn to the graveyard before time runs out": its indicator is its own start, the urn. The end of
+  # the walk completes it (`challenge_id` of the route, `BezgelorWorld.Scripts.Escorts`).
+  defp reached?(%{id: @urnest_request}, _ctx), do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a

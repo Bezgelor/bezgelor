@@ -31,6 +31,9 @@ defmodule BezgelorWorld.Housing.Plugs do
       tradeskill) on the kiosk's table, the Cooking Grill 6999 (Cooking) on the
       pit's grill, both Simple objects (entity type 10, as the cities' stations
       are) drawn as the invisible man.
+    * **The Crafting Kiosk's vending machine** (92): the U-Craft Ultimate Vendbot
+      67549 in front of the machine, a vendor of crafting supplies with its own
+      stock (`vendor_stock.json`).
     * **The Wishing Well** (213) draws a fountain 17 m across in its cell, with
       a column 15 m high in its middle. The Wishing Well unit 39042, a
       NonPlayer unit whose use shows the wish bar
@@ -176,7 +179,10 @@ defmodule BezgelorWorld.Housing.Plugs do
   # the home owner's level within its Creature2's range.
   @prop_units %{
     # Crafting Kiosk: "Crafting Station - Non-Hub - PHC" (tradeSkillIdStation any) on
-    # PRP_Tradeskill_GenericTable_000 (prop 1222399).
+    # PRP_Tradeskill_GenericTable_000 (prop 1222399); and "U-Craft Ultimate Vendbot - Tier 5 - Housing - MBC" 0.6 m in
+    # front of prp_playerpaths_settler_vendingmachine_001 (prop 6133225, at 3.98, -0.09, -2.79, its front to the
+    # plot's middle), which is the model of its own display. Recorded at 3..4, -3, the machine itself, where a client
+    # would not offer it.
     1366 => [
       %{
         kind: :station,
@@ -184,6 +190,14 @@ defmodule BezgelorWorld.Housing.Plugs do
         offset: {2.09, 0.0, 2.71},
         yaw: 0.491,
         entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :vendor,
+        creature_id: 67_549,
+        offset: {2.8, 0.0, -2.68},
+        yaw: -1.482,
+        entity_type: 0,
         display_info: @invisible_display
       }
     ],

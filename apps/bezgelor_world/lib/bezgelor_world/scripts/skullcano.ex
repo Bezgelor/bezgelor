@@ -563,9 +563,10 @@ defmodule BezgelorWorld.Scripts.Skullcano.Prisoner do
   def on_timer(:go, _data, _ctx), do: [{:despawn, :self}]
   def on_timer(_name, _data, _ctx), do: :ok
 
-  defp near?(ctx, position) do
+  # Seen from above: a Jailor hovers, and his corpse comes to rest on the floor under him (Zone.CorpseFall).
+  defp near?(ctx, {x, _, z}) do
     case owner(ctx) do
-      %{position: mine, alive?: true} -> Context.distance(mine, position) <= @near
+      %{position: {mx, _, mz}, alive?: true} -> Context.distance({mx, 0.0, mz}, {x, 0.0, z}) <= @near
       _ -> false
     end
   end

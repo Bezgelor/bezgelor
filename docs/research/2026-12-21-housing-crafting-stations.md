@@ -16,7 +16,7 @@ now. The values chosen are also in `docs/design/designed-values.md` (Housing).
 A plug world is one 32 m cell of `Map\HousingPlugs00` (World `chunkBounds`), and its area files place only
 props. World 1366's cell holds an awning (PRP_Canopy_AwningWoodPegs_Brown_001), under it the crafting table
 PRP_Tradeskill_GenericTable_000 (prop 1222399, 2.09 m and 2.71 m from the cell's centre along x and z, on the
-ground, yaw 0.491), a Settler vending machine, bags and rocks. World 589's cell holds the grill
+ground, yaw 0.491), a Settler vending machine (its own section below), bags and rocks. World 589's cell holds the grill
 PRP_Marauder_BBQ_000 (prop 1100826, at 0.89 m and 2.73 m, yaw 1.842), chairs, a table and food. No unit is
 placed by the cell: on our server the plot showed the table and nothing on it was a station.
 
@@ -66,12 +66,41 @@ ground. The offset is not turned: both plugs draw the same world at every facing
 the facing (as found for the plug challenges). The unit comes and goes with the plug, as the harvest plugs' nodes
 do (`Zone.HousingPlugs.sync/1`). Neither plug has upkeep (`housingUpkeepTypeEnum` 0).
 
+## The kiosk's vending machine
+
+World 1366's cell also draws `prp_playerpaths_settler_vendingmachine_001` (prop 6133225, at 3.98 m and -2.79 m
+from the cell's centre along x and z, three quarters of its size, its front towards the plot's middle). It is a
+vendor of its own:
+
+* Creature2 67549, "U-Craft Ultimate Vendbot - Tier 5 - Housing - MBC" (faction 219, NonPlayer), draws that model
+  (display group 28391, display 25960), as the open world's vendbot of tier 5, 36133, does.
+* Jabbithole has a page of it in the housing zone, "u-craft-ultimate-vendbot-60" (Housing Skymap, archived
+  2017-09-02, last seen in Drop 5:
+  https://web.archive.org/web/20170902121208/http://www.jabbithole.com/npcs/u-craft-ultimate-vendbot-60). All 36
+  places it recorded are, less the centre of a 1x1 plot, 4, -3 (20 of them) or 3, -3 (16): the machine.
+* The page lists the 116 items it sold, with their prices. 115 of them are on the page of 36133 too (121 items);
+  "Crossed Wires, Loose Bolts: The Lovebot Chronicles Vol. 4" (42478) is on this one only. The server had a list
+  chosen by the vendor's type here, which shared no item with the page.
+
+A finished Crafting Kiosk therefore stands 67549 as well, 0.6 m before the machine's front, on the plot's ground,
+drawn as the invisible man (21780), as the cell draws the machine. Inside the machine no camera sees the unit, and a
+client offers only a unit its camera sees (as found for the Vending Machine,
+[housing-useful-plugs](2026-12-23-housing-useful-plugs.md)). Its stock is the archived list and, as at the other vendbots,
+the reagents and Weak power cores of `designed_vendor_stock.json`. 90 of the 116 items are retired in the client
+(Item2 flag 0x4000: the old pelts, cloths, chunks, runes and power cores), which no vendor of ours offers, so the
+window shows 26 of the list (gathering tools, design books, Eldan parts and Omni-Plasms) and the 30 additions.
+
 ## Client test
 
 On a test server, with the Crafting Kiosk built on a 1x1 plot, the Tradeskills window's Craft button worked at the
 table: a Technologist schematic (Yellowbell Serum) was crafted. With the BBQ Pit built in its place, a Cooking
 schematic (Shellark Steak) was crafted at the grill, and the server refused a Technologist schematic there, as the
 Cooking Grill serves Cooking only.
+
+At the kiosk's vending machine the interact key opened the vendor's window and a purchase went through; one machine
+was drawn, the table beside it still showed its "Crafting Station" name, and unplugging the kiosk and building it again
+took the vendor away and brought it back. A right click on the machine did nothing: the machine is the cell's prop, and
+the unit stands before it.
 
 ## Open questions
 

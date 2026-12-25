@@ -210,5 +210,44 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       assert Bitwise.bsr(changed, at) == 1159
       assert map_prop |> Bitwise.bsr(at - 64) |> Bitwise.band(0xFFFF_FFFF_FFFF_FFFF) == 2_368_695
     end
+
+    test "a unit on a housing plot writes WorldPlacement type 1 with its WorldSocket and no prop" do
+      bits = fn spawn ->
+        # At one time: two packets made a millisecond apart also differ in it.
+        packet = %{ServerEntityCreate.from_creature(creature_state(spawn)) | time: 0}
+        {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
+        bytes = writer |> PacketWriter.flush_bits() |> PacketWriter.to_binary()
+        # The wire's order: each byte from its lowest bit.
+        for <<b <- bytes>>, i <- 0..7, into: "", do: if(Bitwise.band(Bitwise.bsr(b, i), 1) == 1, do: "1", else: "0")
+      end
+
+      placed = fn socket ->
+        for v <- [{1, 2}, {0, 64}, {socket, 14}], into: "" do
+          {value, size} = v
+          value |> Integer.to_string(2) |> String.pad_leading(size, "0") |> String.reverse()
+        end
+      end
+
+      plain = bits.(%{entity_type: 0})
+      on_plot = bits.(%{entity_type: 0, socket_id: 1159})
+
+      # The two are one message up to the placement: type 1, prop 0, socket 1159 in the place of type 0's three bits.
+      same = Enum.find(0..String.length(plain), &(String.at(plain, &1) != String.at(on_plot, &1)))
+      assert same, "the plot is nowhere in the message"
+      assert String.slice(on_plot, same, 80) == placed.(1159)
+      assert String.slice(on_plot, same + 80, 40) == String.slice(plain, same + 3, 40)
+    end
+
+    test "a plug's or a housing plant's socket is in its model, not in its WorldPlacement" do
+      size = fn packet ->
+        {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
+        writer |> PacketWriter.flush_bits() |> PacketWriter.to_binary() |> byte_size()
+      end
+
+      for type <- [ServerEntityCreate.plug_type(), 34, 35] do
+        packet = %{ServerEntityCreate.from_creature(creature_state(%{})) | entity_type: type}
+        assert size.(%{packet | socket_id: 1159}) == size.(packet)
+      end
+    end
   end
 end

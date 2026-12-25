@@ -445,8 +445,8 @@ defmodule BezgelorWorld.Storefront do
   end
 
   # `ClientStorefrontPurchaseCharacter`: the item is bound to one of the buyer's characters. The
-  # identity the client names is the character's id, or its unit id in the world (0x2000_0000 +
-  # the character id, `BezgelorCore.EntityId.player/1`); one that is neither of this account's
+  # identity the client names is the character's id, or its unit id in the world
+  # (`BezgelorCore.EntityId.player/1`); one that is neither of this account's
   # characters is the character in play when there is one (a buyer cannot bind to anyone else's,
   # and the purchase is the buyer's own), else it is refused with the id in the log.
   defp bound_character(_ctx, _request, gift) when not is_nil(gift), do: {:ok, nil}
@@ -470,7 +470,7 @@ defmodule BezgelorWorld.Storefront do
   defp bound_character(_ctx, _request, _gift), do: {:ok, nil}
 
   defp unit_id_character(id) do
-    if BezgelorCore.EntityId.type(id) == :player, do: id - 0x2000_0000
+    BezgelorCore.EntityId.character_id(id)
   end
 
   defp bound_in_play(%{character_id: in_play} = ctx, named) when is_integer(in_play) do

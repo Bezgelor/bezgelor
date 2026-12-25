@@ -181,11 +181,11 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
 
     test "the rooms: six per run (boss rooms 2, 4 and 6), every rule's objective is in the event and scored, unbuilt ones are listed" do
       routes = doc()["routes"]
-      assert routes["order"]["boss_rooms"] == ~w(bev_o_rage slimy_feast hut_hut)
+      assert routes["order"]["boss_rooms"] == ~w(slimy_feast bev_o_rage hut_hut)
       assert Enum.sort(routes["order"]["boss_rooms"] ++ routes["order"]["event_pool"] ++ routes["order"]["not_built"]) == Enum.sort(Map.keys(routes["rooms"]) ++ ["proto_plunge"])
 
       plan = Dungeon.plan()
-      assert length(plan) == 6 and Enum.sort([Enum.at(plan, 1), Enum.at(plan, 3)]) == ~w(bev_o_rage slimy_feast) and Enum.at(plan, 5) == "hut_hut"
+      assert length(plan) == 6 and [Enum.at(plan, 1), Enum.at(plan, 3), Enum.at(plan, 5)] == ~w(slimy_feast bev_o_rage hut_hut)
       events = [Enum.at(plan, 0), Enum.at(plan, 2), Enum.at(plan, 4)]
       assert length(Enum.uniq(events)) == 3 and Enum.all?(events, &(&1 in routes["order"]["event_pool"]))
 
@@ -837,14 +837,17 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   defp creature_died(zone, id), do: dungeon(zone, :on_unit_death, [%{type: :creature, creature_id: id, guid: 1}, nil])
 
   describe "the run" do
-    test "the plan: three event rooms between the boss rooms, Bev-O-Rage and Slimy Feast in either order, Hut-Hut last; the env fixes the draw" do
+    test "the plan: one event room from each group between the boss rooms, Slimy Feast, Bev-O-Rage then Hut-Hut; the env fixes the draw" do
       Application.put_env(:bezgelor_world, :protogames_event_rooms, ["petting_zoo", "squirgnasium", "hms_phineas"])
       on_exit(fn -> Application.delete_env(:bezgelor_world, :protogames_event_rooms) end)
-      assert Dungeon.plan() == ~w(petting_zoo bev_o_rage squirgnasium slimy_feast hms_phineas hut_hut)
+      assert Dungeon.plan() == ~w(petting_zoo slimy_feast squirgnasium bev_o_rage hms_phineas hut_hut)
       Application.delete_env(:bezgelor_world, :protogames_event_rooms)
       drawn = for _ <- 1..30, do: Dungeon.plan()
-      assert Enum.all?(drawn, &(length(&1) == 6 and Enum.sort([Enum.at(&1, 1), Enum.at(&1, 3)]) == ~w(bev_o_rage slimy_feast) and Enum.at(&1, 5) == "hut_hut"))
-      assert drawn |> Enum.map(&Enum.at(&1, 1)) |> Enum.uniq() |> Enum.sort() == ~w(bev_o_rage slimy_feast), "either boss comes second"
+      assert Enum.all?(drawn, &(length(&1) == 6 and [Enum.at(&1, 1), Enum.at(&1, 3), Enum.at(&1, 5)] == ~w(slimy_feast bev_o_rage hut_hut))), "Bev-O-Rage always after Slimy Feast"
+      # each event slot draws from its own group (Proto-Plunge, group 3's other room, is not built)
+      [g1, g2, g3] = Dungeon.routes()["order"]["event_groups"]
+      assert g1 == ~w(hms_phineas squirgnasium elemental_hospital) and g2 == ~w(lost_and_found prototentiary destruct_o_derby) and g3 == ~w(petting_zoo)
+      assert Enum.all?(drawn, &(Enum.at(&1, 0) in g1 and Enum.at(&1, 2) in g2 and Enum.at(&1, 4) in g3)), "a room of group 1 is only ever the first event room"
       assert drawn |> Enum.flat_map(&[Enum.at(&1, 0), Enum.at(&1, 2), Enum.at(&1, 4)]) |> Enum.uniq() |> length() > 3, "the draw varies"
     end
 
@@ -872,7 +875,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       dungeon(zone, :on_activate, [%{name: "Scripted", guid: 1}, %{creature_id: 65_900, guid: 2}, :activate])
       assert eventually(fn -> run_state(zone).index == 0 end, 2_000)
       assert eventually(fn -> status_of(zone, 3250) == :succeeded end, 2_000)
-      assert run_state(zone).rooms == ~w(petting_zoo bev_o_rage squirgnasium slimy_feast hms_phineas hut_hut)
+      assert run_state(zone).rooms == ~w(petting_zoo slimy_feast squirgnasium bev_o_rage hms_phineas hut_hut)
       assert_action(zone, {:push, :players, {_, _, _}})
       assert_action(zone, {:despawn, {:creature_id, 65_900}})
       # (a second press starts nothing new)
@@ -890,7 +893,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1) == nil
 
       room(zone, 1)
-      [x, y, z] = doc()["routes"]["rooms"]["bev_o_rage"]["start"]
+      [x, y, z] = doc()["routes"]["rooms"]["slimy_feast"]["start"]
 
       assert {:ok, %{world_id: 2980, position: {^x, ^y, ^z}}, _label} =
                BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1)
@@ -947,7 +950,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
     test "a boss room: Bev-O-Rage appears, his events are the challenges, a Spark hit more than four times loses Coordination" do
       zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
       player = join(zone, position: {0.0, 0.0, 0.0})
-      room = room(zone, 1)
+      room = room(zone, 3)
       assert room.key == "bev_o_rage"
       assert eventually(fn -> creatures_of(zone, @bev, {-12_737.13, -797.09, 1_326.35}, 5.0) != [] end, 3_000), "Bev-O-Rage at his anchor"
       assert status_of(zone, 4669) in [:succeeded, :active]
@@ -972,7 +975,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert status_of(zone, 3206) == :succeeded, "Caffeinated: well within seven minutes"
       assert points(zone) == 1500 + 500 + 500 + 250 and Enum.all?([2680, 3206, 3207, 3210], &(status_of(zone, &1) == :succeeded)), inspect(statuses(zone))
       # a boss room gives the loot time before the next room
-      assert_action(zone, {:timer, {:next, 2}, 20_000})
+      assert_action(zone, {:timer, {:next, 4}, 20_000})
     end
 
     test "a death loses No Deaths (an optional of the Prototentiary and the Derby) once; a wipe puts the group back at the room's start" do
@@ -1152,8 +1155,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> status_of(zone, 2677) == :succeeded end, 3_000)
 
       room(zone, 1)
-      signal(zone, "boss_down", %{"boss" => "bev_o_rage"})
-      assert eventually(fn -> status_of(zone, 2680) == :succeeded end, 3_000)
+      signal(zone, "boss_down", %{"boss" => "slimy_feast"})
+      assert eventually(fn -> status_of(zone, 2671) == :succeeded end, 3_000)
 
       room(zone, 2)
       timer(zone, {:wave, 2, 0})
@@ -1161,8 +1164,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> length(run_state(zone).results) == 3 end, 3_000)
 
       room(zone, 3)
-      signal(zone, "boss_down", %{"boss" => "slimy_feast"})
-      assert eventually(fn -> status_of(zone, 2671) == :succeeded end, 3_000)
+      signal(zone, "boss_down", %{"boss" => "bev_o_rage"})
+      assert eventually(fn -> status_of(zone, 2680) == :succeeded end, 3_000)
 
       room(zone, 4)
       timer(zone, {:room_time, 4})

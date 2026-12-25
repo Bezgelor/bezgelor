@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
   use BezgelorWorld.ScriptCase, async: false
   @moduletag :no_client_data
 
+  alias BezgelorCore.EntityId
   alias BezgelorData.{PublicEvents, Store}
   alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World
@@ -238,7 +239,7 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
     clear_wave(zone, player, [48_130], 5)
     assert_wave(zone, [48_131, 48_132])
 
-    transfer_within(zone, player, conn, position(@arena), 2597)
+    player = transfer_within(zone, player, conn, position(@arena), 2597)
     assert_event_started()
     assert module_count(zone, player) == 5
     [first, _] = assert_wave(zone, [48_131, 48_132])
@@ -265,6 +266,60 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
     enter_lab(zone, @player, conn)
     assert_event_started()
     assert script_state(zone, "OpeningDoors")[player].objectives[1769].status == :active
+    assert_pending(@player)
+    assert script_errors(zone) == []
+  end
+
+  # The wake at a Holo-Crypt is a change of world into the same instance: the player's unit has its other id
+  # (`BezgelorCore.EntityId.next_player/1`), and the run is still theirs (`BezgelorWorld.Zone.ReturningPlayer`).
+  test "the current wave and the modules survive a wake that gives the player their other unit id",
+       %{zone: zone} do
+    on_exit(fn ->
+      if EntityId.player(@player) != 0x2000_0000 + @player, do: EntityId.next_player(@player)
+    end)
+
+    seed(@player)
+    conn = connection()
+    player = enter_lab(zone, @player, conn)
+    assert_event_started()
+    start_combat(zone, player)
+    clear_wave(zone, player, [48_130], 5)
+    assert_wave(zone, [48_131, 48_132])
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    assert {:ok, entity, cooldowns} = Instance.transfer_out(zone, player, true)
+    woken = EntityId.next_player(@player)
+    assert woken != player
+
+    character = %{
+      id: @player,
+      name: "Scripted",
+      race: 1,
+      sex: 0,
+      class: 1,
+      level: 24,
+      faction_id: @factions[@quest],
+      login: false
+    }
+
+    assert :ok =
+             Instance.enter(
+               zone,
+               %{entity | guid: woken, position: position(@arena)},
+               character,
+               conn,
+               cooldowns
+             )
+
+    Instance.zone_entered(zone, woken, 2597)
+    assert_event_started()
+    runs = script_state(zone, "OpeningDoors")
+    refute Map.has_key?(runs, player)
+    assert %PublicEvent{} = runs[woken]
+    assert module_count(zone, woken) == 5
+    [first, _] = assert_wave(zone, [48_131, 48_132])
+    kill(zone, woken, first)
     assert_pending(@player)
     assert script_errors(zone) == []
   end
@@ -362,14 +417,14 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
 
     assert_pending(@other_player)
 
-    through_pad(zone, player, conn, "in", @chamber_pad, quest)
+    player = through_pad(zone, player, conn, "in", @chamber_pad, quest)
     assert_event_started()
     assert_objective(1756, 1)
 
     # Leaving before the conversation must let the player re-enter at the same step.
-    through_pad(zone, player, conn, "out", @lab_pad, quest)
+    player = through_pad(zone, player, conn, "out", @lab_pad, quest)
     assert_event_started()
-    through_pad(zone, player, conn, "in", @chamber_pad, quest)
+    player = through_pad(zone, player, conn, "in", @chamber_pad, quest)
     assert_event_started()
     assert script_state(zone, "OpeningDoors")[player].objectives[1756].status == :active
     drusera = find_actor(zone, @drusera, @drusera_place)
@@ -443,7 +498,7 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
     assert script_state(zone, "OpeningDoors")[player].objectives[1759].status == :active
 
     # Simply returning to the lab is not the escape and awards nothing.
-    through_pad(zone, player, conn, "out", @lab_pad, quest)
+    player = through_pad(zone, player, conn, "out", @lab_pad, quest)
     assert_event_started()
     assert_objective(1770, 1)
     assert_action(zone, {:apply_aura, ^player, 72_924})
@@ -516,7 +571,7 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
     assert_action(zone, {:cancel_timer, {:lab_hazard, :escape, ^player}})
     assert creatures_of(zone, 48_756, @report_position, 2.0) == []
     assert_pending(@player, quest)
-    transfer_within(zone, player, conn, @report_position, 2597, quest)
+    player = transfer_within(zone, player, conn, @report_position, 2597, quest)
     assert_event_started()
     Instance.cinematic_state(zone, player, 3)
     trigger(zone, "OpeningDoors", :on_timer, [{:evacuate, player}, nil])
@@ -1113,7 +1168,12 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
       assert script_state(zone, "OpeningDoors")[player].objectives[objective].count == count
 
       if id == 48_370 and before == 0 do
-        transfer_within(zone, player, connection(), position(@earth_room), 2594, quest)
+        # (There and back: two reloads give the player the unit id they had.)
+        away = transfer_within(zone, player, connection(), position(@earth_room), 2594, quest)
+
+        assert ^player =
+                 transfer_within(zone, away, connection(), position(@earth_room), 2594, quest)
+
         assert_event_started()
         refute second.entity.guid in Instance.hidden_units(zone, player)
       end
@@ -1224,8 +1284,12 @@ defmodule BezgelorWorld.Quest.OpeningDoorsTest do
       login: false
     }
 
-    assert :ok = Instance.enter(zone, %{entity | position: landing}, character, conn, cooldowns)
+    # A reload of the instance is a change of world: the player's unit has its other id, which this answers.
+    guid = change_unit_id(@player)
+    entity = %{entity | guid: guid, position: landing}
+    assert :ok = Instance.enter(zone, entity, character, conn, cooldowns)
     Instance.zone_entered(zone, guid, subzone)
+    guid
   end
 
   defp find_actor(zone, creature_id, location, viewer \\ nil) do

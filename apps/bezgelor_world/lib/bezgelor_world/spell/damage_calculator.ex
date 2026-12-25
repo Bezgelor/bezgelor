@@ -184,10 +184,13 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     19_042,
     19_043,
     19_044,
-    # Blade Dance
+    # Blade Dance, and its Tier 8 tick on channel end
     19_166,
-    # Shred, Impale
+    35_491,
+    # Shred (first and second press), Impale (from the front, from behind or stealth)
     23_150,
+    23_799,
+    23_758,
     23_759,
     # Savage Strikes, Flak Cannon
     36_861,
@@ -199,6 +202,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @full_armor_pierce_effects [228_151]
   @full_pierce_bits 0x3F80_0000
 
+  # Damage rows whose tooltip calls dataBits05 a shield pierce: Bolt Caster's Tier 8 in-band row
+  # ("pierces $(eff=179055.data05pct) shields", text 489703). The other rows are unverified.
+  @shield_pierce_effects [179_055]
+
   # CombatResult
   @critical 1
   @hit 2
@@ -209,6 +216,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @type unit :: map()
   @type description :: %{
+          optional(:shield_pierce) => float(),
           damage_type: non_neg_integer(),
           combat_result: non_neg_integer(),
           raw_damage: non_neg_integer(),
@@ -355,15 +363,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      from_lethal_stealth? =
-        opts[:lethal_stealth_crit] == true and opts[:periodic] != true and
+      # Lethal's attack from stealth, or a cast that used a "next cast crits" buff (`Spell.ForcedAction`).
+      forced_crit? =
+        (opts[:lethal_stealth_crit] == true or opts[:forced_crit] == true) and opts[:periodic] != true and
           opts[:periodic_origin] != true
 
       # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit).
       {damage, result} =
         if health_share?(effect),
           do: {damage, @hit},
-          else: crit(attacker, victim, damage, random, from_lethal_stealth?)
+          else: crit(attacker, victim, damage, random, forced_crit?)
       {damage, glance} = glance(victim, damage, random)
 
       d = %{
@@ -379,6 +388,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       }
 
       d = if multi, do: Map.put(d, :multi_hit, multi), else: d
+      d = put_shield_pierce(d, effect)
       d = if opts[:defer_hit], do: d, else: apply_hit_modifiers(d, attacker, victim, opts)
       {:hit, if(opts[:defer_shield], do: d, else: apply_shield(victim, d))}
     end
@@ -452,7 +462,17 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     end
   end
 
-  @doc "Split an unsplit main roll between the victim's ordinary shield and the remaining damage."
+  # The roll carries its row's shield pierce, for a delayed hit too (`apply_shield/2` at impact).
+  defp put_shield_pierce(d, %{id: id, dataBits05: bits})
+       when id in @shield_pierce_effects and is_integer(bits) and bits > 0,
+       do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0))
+
+  defp put_shield_pierce(d, _effect), do: d
+
+  @doc """
+  Split an unsplit main roll between the victim's ordinary shield and the remaining damage.
+  A roll's `:shield_pierce` takes that part of the shield's share to health instead.
+  """
   @spec apply_shield(unit(), description()) :: description()
   # A temporarily disabled shield does not absorb hits or spend its stored capacity.
   def apply_shield(%{shield_overloaded?: true}, d), do: %{d | shield_absorb_amount: 0}
@@ -461,6 +481,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     # ShieldMitigationMax stays within 0-100% so a debuff cannot add damage or
     # a stacked modifier take more than the hit. Multi-Hit bypasses this shield.
     share = property(victim, @shield_mitigation_max) |> max(0.0) |> min(1.0)
+    share = share * (1.0 - Map.get(d, :shield_pierce, 0.0))
     shielded = min(max(field(victim, :shield), 0), trunc(d.adjusted_damage * share))
 
     %{d | adjusted_damage: d.adjusted_damage - shielded, shield_absorb_amount: shielded}

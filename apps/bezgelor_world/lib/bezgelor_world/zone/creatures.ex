@@ -402,8 +402,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Other object-only types (portals) have models of their own and stay unspawned.
   # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
   # with a captured path, BezgelorWorld.Zone.Platforms), except the
-  # open-state props (`@open_state_props`), the exit pads (`@exit_pads`) and the ones that stand still
-  # (`@standing_platforms`).
+  # open-state props (`@open_state_props`), the exit pads (`@exit_pads`), the ones that stand still
+  # (`@standing_platforms`) and those with a record in `speed_pads.json`.
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -440,7 +440,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
   # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), and eight kinds of doors a
   # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
-  # BezgelorWorld.Scripts.PanelDoors).
+  # BezgelorWorld.Scripts.PanelDoors), and the force fields of Western Grimvault (51768 and 51770, "Power Corrupts"
+  # 8600; 51713 and 51827 to 51829, "Big Game Hunters" 8583), lowered by their switches (BezgelorWorld.Scripts.ContainmentFields).
+  # The switches in the ships also control the paddock fields (42455, 46982, BezgelorWorld.Scripts.ShipDepartments).
   @scripted_doors [
     10_772,
     11_276,
@@ -463,7 +465,15 @@ defmodule BezgelorWorld.Zone.Creatures do
     36_236,
     36_981,
     39_765,
+    42_455,
+    46_982,
     48_216,
+    51_713,
+    51_768,
+    51_770,
+    51_827,
+    51_828,
+    51_829,
     54_035,
     59_086,
     65_769
@@ -524,6 +534,14 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
+  @doc """
+  The captured Platform units of a world's spawns (`zone_data`) that the zone places by name (`placed_platform?/1`),
+  for whoever asks where a creature stands (`BezgelorWorld.TeleportShortcuts`).
+  """
+  @spec placed_platforms(map()) :: [map()]
+  def placed_platforms(zone_data),
+    do: Enum.filter(Map.get(zone_data, :object_spawns, []), &placed_platform?/1)
+
   defp collectables(zone_data) do
     known =
       MapSet.new(zone_data.creature_spawns, fn s -> {s.creature_id, rounded(s.position)} end)
@@ -573,8 +591,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
   defp portal_door?(_), do: false
 
+  # One with a record in `speed_pads.json` too: the Airshrooms of Wilderrun (28047, 28417), which launch whoever
+  # jumps on them (`Zone.SpeedPads`).
   defp placed_platform?(%{entity_type: @platform, creature_id: id}),
-    do: id in @open_state_props or id in @exit_pads or id in @standing_platforms
+    do:
+      id in @open_state_props or id in @exit_pads or id in @standing_platforms or
+        match?({:ok, _}, Store.get_speed_pad(id))
 
   defp placed_platform?(_), do: false
 
@@ -1333,6 +1355,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     # CreatureCombat.touch/3).
     creature_state =
       cond do
+        # (a script's unit that does not fight back but whose kill is shared: a running Blackheart Detonator)
+        match?(%{script_flags: %{never_fights: true, shared_kill: true}}, creature_state) ->
+          hitters = Enum.reject([attacker_guid, pet_owner(cs, attacker_guid)], &is_nil/1)
+          update_in(creature_state.ai.combat_participants, &MapSet.union(&1, MapSet.new(hitters)))
+
         not fights?(creature_state) ->
           creature_state
 
@@ -1499,7 +1526,8 @@ defmodule BezgelorWorld.Zone.Creatures do
         new_entity = %{
           creature_state.entity
           | health: BezgelorWorld.Zone.WoundedUnits.rest_health(creature_state),
-            position: creature_state.spawn_position
+            position: creature_state.spawn_position,
+            rotation: respawn_rotation(creature_state)
         }
 
         # One that walks about comes back facing as it was captured, not along its last walk.
@@ -1561,6 +1589,12 @@ defmodule BezgelorWorld.Zone.Creatures do
     {:ok, creature_state} = spawn_creature_from_def(Map.put(place, :guid, guid), cs.world_id)
     cs |> despawn_corpse(guid) |> put(creature_state)
   end
+
+  # It stands as it was placed, not as its last fight or a script's `{:face, ...}` left it.
+  defp respawn_rotation(%{spawn_def: %{rotation: rotation}}) when rotation != nil,
+    do: spawn_rotation(rotation)
+
+  defp respawn_rotation(creature_state), do: creature_state.entity.rotation
 
   @doc """
   A DespawnUnit effect (`Spell.UnitEffects`): a living creature leaves. Its viewers are sent
@@ -1653,7 +1687,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # A creature killed: dead AI (no more patrol or wandering), stopped where it
-  # is (a flyer falls to the terrain below, Zone.CorpseFall),
+  # is (a flyer falls to the floor or the terrain below, Zone.CorpseFall),
   # ServerEntityDeathState to its viewers, respawn timer.
   defp kill(creature_state, world_id, now) do
     guid = creature_state.entity.guid
@@ -1671,8 +1705,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     position =
       case landing do
-        {:fall, landing, fall_ms} ->
-          fall_corpse(creature_state, world_id, died_at, landing, fall_ms)
+        {:fall, landing, fall_ms, surface} ->
+          fall_corpse(creature_state, world_id, died_at, landing, fall_ms, surface)
 
         :stay ->
           # Stop it, and stop it turning to face its target (a corpse would keep following the player round): it
@@ -1754,12 +1788,12 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # The floor its script spawned it on (`floor`), where the terrain lies under a building.
-  defp own_floor(%{spawn_def: %{floor: y}}) when is_number(y), do: fn _x, _z -> y end
+  # The floor its script spawned it on (`floor`), for a place the floors' files do not know.
+  defp own_floor(%{spawn_def: %{floor: y}}) when is_number(y), do: y
   defp own_floor(_creature_state), do: nil
 
-  # A flyer's corpse comes down to the terrain (Zone.CorpseFall); returns where it lands.
-  defp fall_corpse(%{entity: entity} = creature_state, world_id, died_at, landing, fall_ms) do
+  # A flyer's corpse comes down to the surface below (Zone.CorpseFall); returns where it lands.
+  defp fall_corpse(%{entity: entity} = creature_state, world_id, died_at, landing, fall_ms, surface) do
     drop = elem(died_at, 1) - elem(landing, 1)
 
     broadcast_entity_commands(
@@ -1769,6 +1803,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         landing,
         fall_ms,
         CreatureCombat.death_rotation(creature_state, died_at),
+        surface,
         mode(creature_state)
       )
     )
@@ -2718,8 +2753,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # A creature out of combat plays its ambient emotes (BezgelorData.AmbientEmotes, scheduled by
-  # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted or busy unit, one under crowd
-  # control, or a quest scene's (its pose is the scene).
+  # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted unit without the
+  # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's (its pose is the scene).
   defp ambient_emote(cs, guid, now) do
     cs |> end_emote(guid, now) |> play_ambient_emote(guid, now)
   end
@@ -2801,7 +2836,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc false
   # Public for the tests.
   def may_emote?(c, now) do
-    not Map.has_key?(c, :script_flags) and Map.get(c, :busy) != true and
+    match?(%{ambient_emotes: true}, Map.get(c, :script_flags, %{ambient_emotes: true})) and Map.get(c, :busy) != true and
       not CreatureCombat.incapacitated?(c, now) and not CreatureCombat.scene_creature?(c)
   end
 
@@ -3488,9 +3523,13 @@ defmodule BezgelorWorld.Zone.Creatures do
     }
   end
 
+  # Without the client's plural markup ("Lopp Groomsman{p:Lopp Groomsmen}"): the name goes out as text as the speaker of
+  # a chat line. An empty name stays empty.
   defp get_creature_name(creature_data) do
-    case BezgelorData.get_text(Map.get(creature_data, :name_text_id, 0)) do
-      {:ok, text} -> text
+    text_id = Map.get(creature_data, :name_text_id, 0)
+
+    case BezgelorData.get_text(text_id) do
+      {:ok, text} -> BezgelorData.Names.text(text_id) || text
       :error -> "Creature #{Map.get(creature_data, :id, 0)}"
     end
   end
@@ -4014,6 +4053,35 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc """
+  Give a unit other visuals (`{item_slot, display_id, colour_set_id, dye_data}`, the whole set) and show them to
+  everyone who sees it (ServerEntityVisualUpdate, which names the model's `race` and `sex` too); its spawn keeps
+  them, for whoever sees it later. Does nothing for an unknown unit.
+  """
+  @spec show_visuals(t(), non_neg_integer(), {non_neg_integer(), 0..1}, [tuple()]) :: t()
+  def show_visuals(%__MODULE__{} = cs, guid, {race, sex}, visuals) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        cs
+
+      %{entity: entity, spawn_def: spawn_def} = creature_state ->
+        broadcast_to_viewers(
+          guid,
+          {:server_entity_visual_update,
+           encode_packet(%BezgelorProtocol.Packets.World.ServerEntityVisualUpdate{
+             unit_id: guid,
+             race: race,
+             sex: sex,
+             creature_id: entity.creature_id,
+             display_info: spawn_def[:display_info] || 0,
+             item_visuals: visuals
+           })}
+        )
+
+        put(cs, %{creature_state | spawn_def: Map.put(spawn_def, :visible_items, visuals)})
+    end
+  end
+
   @doc "Tell everyone who sees unit `guid` its StandState and emote (ServerEntityStandState)."
   @spec show_stand_state(t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: t()
   def show_stand_state(%__MODULE__{} = cs, guid, stand_state, emote) do
@@ -4189,8 +4257,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   Where a crab at `from` in world `world_id` runs, away from `away` (or in a direction set by `jitter`,
   -0.5..0.5 of a turn, without one): `{:ok, to}` on the terrain, or `:stay`.
 
-  The server knows only the terrain (`BezgelorData.Terrain`, the client's heightmaps), not buildings,
-  props or rocks placed on it. A way is clear when every #{@scurry_sample} m of it rises or drops no more
+  The way is tried on the terrain only (`BezgelorData.Terrain`, the client's heightmaps), not against
+  buildings, props or rocks placed on it. A way is clear when every #{@scurry_sample} m of it rises or drops no more
   than #{@scurry_step} m (a wall of rock, a cliff) and the ground keeps within #{@scurry_bump} m of the
   straight line run. The directions are tried the nearest to straight away first (a turn in
   #{@scurry_directions} steps), each #{inspect(@scurry_distances)} m far. `:stay` with no terrain file,

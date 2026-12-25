@@ -123,9 +123,9 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   end
 
   # A player standing on a platform unit sends SetPlatform(unit) and then positions relative to
-  # it (docs/research/2026-10-10-taxis.md). The platforms the zone moves are its lifts
-  # (`BezgelorWorld.Zone.Lifts`): for one, the position is turned into the zone's before the
-  # server checks and keeps it (`session_data.platform`: `{unit, :lift | :other}` or nil, what the
+  # it (docs/research/2026-10-10-taxis.md). For a lift (`BezgelorWorld.Zone.Lifts`) or
+  # a Platform unit of the zone, moving or not (`BezgelorWorld.Zone.Platforms`), the position is turned into the
+  # zone's before the server checks and keeps it (`session_data.platform`: `{unit, :lift | :other}` or nil, what the
   # client last said). Any other platform (a mount, a vehicle) is left as it was.
   defp on_platform(packet, state) do
     state = note_platform(ClientEntityCommand.platform(packet), packet, state)

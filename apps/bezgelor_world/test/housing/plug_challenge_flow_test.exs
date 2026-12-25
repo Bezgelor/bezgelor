@@ -2058,7 +2058,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     :ok = Instance.activity(key, {:challenge, guid, :advance, @flurry, 30 - shot})
     assert wait_until(fn -> running(key, guid, @flurry) == nil end, 2_000)
     assert wait_until(fn -> not has_aura?(key, guid, SteamgliderFlurry.equipped()) end, 2_000)
-    assert {7, 0, _} = action_bar_shown(7, 2_000)
+    # The slot goes back to the house's own bar (#3387).
+    assert {7, 1553, ^guid} = action_bar_shown(7, 2_000)
   end
 
   # The next ServerShowActionBar for bar slot `slot` within `timeout` ms: `{slot, set, unit}`.

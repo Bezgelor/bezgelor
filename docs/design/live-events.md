@@ -16,8 +16,7 @@ and everything of an event asks it.
 
 A change applies at once. The open worlds put up or take down the event's units (all but the characters that take in a
 quest, see "After the end") and plugs; players are sent
-ServerPublicEventTriggerUiUpdates (also at login); the units' scripts and speed pads come and go with them; the instances
-of a closed event's worlds send their players back to
+ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
 
 ## An event's quests
@@ -31,17 +30,17 @@ the event's (`quest_category_ids`), or when a step needs a decoration that only 
 | `shades_eve` | 26: category 68, and "Trick or Treat" (9732, 9772) | 9586, 9588, 9590, 9592, 9645, 9686, 9688, 9705, 9744, 9772 in Thayd; 9587 and 9687 in Illium |
 | `winterfest` | 20: category 69 without the SuperMall's two, and "Commercial Caroling" (10459, 10460) | none by a giver; 9752 to 9757 could be taken by a client that asked for them |
 | `supermall` | 9829, 9830 | none |
-| `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stood, or the client's own prerequisite holds them back |
+| `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stands, or the client's own prerequisite holds them back |
 
 While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
 the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
 who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
 in. Where the event puts the giver up, it leaves with the event, except for a player who has a finished quest to hand in
 to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 9759, 10034, 10035, 10414 to 10418, 10432,
-10447, 10448, 10459, 10460), the SuperMall's two (9829, 9830) and the zPrix's three (10115 to 10117). `/c quest add` is
-a tester command and still gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
+10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
+gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
 
-Starfall and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
+Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
 Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
 
 ## The calendar
@@ -60,7 +59,6 @@ ends within a minute of its time, with no restart.
 | Event | Dates | |
 |---|---|---|
 | Winterfest | 16 December to 1 January, every year, midnight Pacific (UTC-8) | a chosen date: the 2015 retail run |
-| The Hoverboard zPrix Invitational | 21 to 25 October, every year, midnight Pacific in summer (UTC-7) | a chosen date: the 2015 retail run |
 
 An event is on when the calendar or the configuration has it, unless a GM override says otherwise. The client holds no
 retail calendar, so every date is chosen.
@@ -98,9 +96,8 @@ They give nothing new: a quest of an event that is off is refused (`BezgelorWorl
 same character gives another quest than the finished one. When the event returns the same units stand on, seen by all.
 
 The rule is read from the data and holds for every event whose units are in `designed_live_event_spawns.json`: today the
-14 quests of Winterfest with a giver here, the SuperMall's two, which Papa Phineas takes in in the cities, outside the
-mall (the client's receiver markers are WorldLocation2 49200 in Illium and 49202 in Thayd), and the zPrix's three, which
-Doc takes in. Where:
+14 quests of Winterfest with a giver here and the SuperMall's two, which Papa Phineas takes in in the cities, outside the
+mall (the client's receiver markers are WorldLocation2 49200 in Illium and 49202 in Thayd). Where:
 `BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1` (which units stay) and
 `BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2` (who sees them). The rule is ours: how retail treated a finished
 holiday quest after the holiday is not known (docs/design/designed-values.md).
@@ -122,7 +119,7 @@ holiday quest after the holiday is not known (docs/design/designed-values.md).
 
 Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own worlds. A server needs
 `ProtostarWinterfest.bzt` and `.bzz` beside its other terrain files. Upper floors of the mall are partly props, which
-the server cannot see.
+are not in these files.
 
 ColdCash is CurrencyType 9, a character currency capped at the client's 5,000 (`character_currencies.cold_cash`),
 sent with the character's money at login and with each change. `/c currency character add coldcash <amount>` grants
@@ -417,39 +414,6 @@ held amount (a surplus past the objective's count is lost), that the hold is not
 logout, and that a pickup sends the members nothing (it moves no count) are our readings; they,
 with their bases, are in `docs/design/designed-values.md` under Public events. The
 registry's rows are `public_event_objectives.json` `values[2]`, `values[22]` and `values[28]`.
-
-## The Hoverboard zPrix Invitational
-
-| | |
-|---|---|
-| Id | `hoverboard_zprix` (`LIVE_EVENTS=hoverboard_zprix`, `/c holiday hoverboard_zprix on`) |
-| Client rows | LiveEvent 52, PublicEvent 822 (type 16, no world of its own) |
-| Quests | three dailies from level 10 for both factions: Celestial River Rush (10115, Celestion), Savannah Speedway (10116, Deradune) and Whitevale Wipeout (10117) |
-| Giver and receiver | Doc (Creature2 71683) at the start and the finish of each track, in Illium and in Thayd |
-| Scripts | `scripts/hoverboard_race.ex` |
-
-Each quest asks for a member of public event 822 (Prerequisite 39049, type 117), and so does the client before it
-offers one. The event therefore runs, as a public event of start kind `live_event`, in the two worlds the tracks are
-in for as long as the live event is on, and everyone there is a member.
-
-A run: ride a hoverboard to the starting line, wait for the count (3, 2, 1, GO!), ride through the four checkpoints in
-order and over the finish line, and hand the quest in to Doc there. There is no time limit. The holorings and the
-boost platforms on the way speed the hoverboard up.
-
-Savannah Speedway stands in the captured world data, complete, and so it stands all year; its quest is offered only while the
-event is on. The other two tracks, and Doc in Thayd, stand only while it is on (`designed_live_event_spawns.json`,
-`events.hoverboard_zprix`). Their start, checkpoints, finish and givers are at the client's own markers; the rings, boosts, jumps
-and Teleport Panels between them are placed by us ([designed-values](designed-values.md), "The Hoverboard zPrix
-Invitational").
-
-After the event Doc stays at his five places in Thayd, Celestion and Whitevale for a player who has one of the three quests
-finished, and for nobody else ("After the end"). In Illium and Deradune he stands all year for everybody and offers nothing
-while the event is off. An unfinished quest stays in the log. Savannah Speedway can still be ridden then; the other two
-go on when the event returns, or are abandoned.
-
-Not built: Celestion's mega jumps over the canyons and Deradune's return jumps (the places they throw a rider to are not
-in the client data), the spell that sends a rider back to the last checkpoint, and Dealer Dex's shop (74814: no capture
-and no client row holds his goods).
 
 ## Not Winterfest
 

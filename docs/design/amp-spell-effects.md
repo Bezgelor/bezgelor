@@ -34,8 +34,10 @@ say what it is. The client shows 135 as a percentage in its Character window (`C
 
 * **Cooldown (136).** When a cast starts a spell's own cooldown, the table's `Spell4.cooldown` is multiplied by the caster's
   property 136 and rounded. Three ranks (AMPs 95, 96, 97) leave 0.85: Warrior Atomic Surge's 20 s becomes 17 s, and
-  `ServerSpellCooldownStart` carries 17000. A result of 0 starts no cooldown. The global cooldown, ability charge
-  recharge and `ModifySpellCooldown` effects are not scaled. A charge-release spell (Charged Shot) whose window is closed by
+  `ServerSpellCooldownStart` carries 17000. A result of 0 starts no cooldown. An ability charge's recharge is
+  scaled too, each time one starts, with a floor of 1 s: the client multiplies its recharge bar by the same property
+  (WildStar64.exe 0x1405a6e32 and 0x1405a7160), so Punish's 15 s becomes 12.75 s at 0.85. The global cooldown and
+  `ModifySpellCooldown` effects are not scaled. A charge-release spell (Charged Shot) whose window is closed by
   the clock rather than a release keeps the table's cooldown (the close has no caster unit to read the property from).
 * **Focus cost (135).** A Focus cost is multiplied by the property when the cast is checked and when it is paid. Other
   vitals are not scaled: the property's name says Focus and no table says it reaches the class resources.

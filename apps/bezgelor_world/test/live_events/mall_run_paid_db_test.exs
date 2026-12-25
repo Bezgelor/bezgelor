@@ -1293,6 +1293,56 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  # The other connection is a second client that has changed worlds on its way here, so the unit it brings has
+  # the character's other id (`BezgelorCore.EntityId.next_player/1`): still one unit of the character, one pay.
+  test "a character who enters on a second connection under the other unit id is paid once",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+
+    old =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_until_showroom(zone, old)
+    seed = running(zone).run.seed
+
+    # The zone drops the unit of the first connection. The client
+    # is in the same instance, so the run stays: a re-entry must not reset it (the map script's stop `:reset`).
+    other = change_unit_id(id)
+
+    again =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    case running(zone) do
+      nil ->
+        flunk("the re-entry reset the run: the event stopped")
+
+      e ->
+        assert e.run.seed == seed,
+               "the re-entry reset the run: its seed changed from #{seed} to #{e.run.seed}"
+    end
+
+    assert again == other
+    assert Instance.get_entity(zone, old) == :error
+    play_main_event(zone, again)
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the reconnected member was paid #{cold_cash(id)} ColdCash, not #{pay}")
+
+    Process.sleep(@two_ticks)
+    assert cold_cash(id) == pay, "the reconnected member was paid twice: #{cold_cash(id)}"
+    assert script_errors(zone) == []
+  end
+
   test "a member who walks out at the showroom resets the run, and the next arrival starts a fresh one",
        %{character: character} do
     id = character.id

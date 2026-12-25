@@ -4,15 +4,15 @@ defmodule BezgelorPortalWeb.Admin.InstancesLiveTest do
 
   alias BezgelorDb.Authorization
   alias BezgelorWorld.{Instances, WorldManager}
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-  # A world id with no creature spawns, so the instance starts empty and fast.
+  # A world with no creature spawns.
   @world_id 59_999
 
   @moduletag permissions: ["server.view_logs", "instances.close", "characters.teleport"]
 
   setup do
-    {:ok, _pid} =
+    {:ok, pid} =
       InstanceSupervisor.start_instance(@world_id, 1, %{id: @world_id, name: "Portal Test Zone"})
 
     on_exit(fn ->
@@ -20,6 +20,9 @@ defmodule BezgelorPortalWeb.Admin.InstancesLiveTest do
       for i <- Instances.list(), do: Instances.force_reset(i.key)
     end)
 
+    # Starting the process returns before its spawn continuation finishes. The portal
+    # omits busy zones, so confirm this fixture is ready before mounting the page.
+    assert %{zone_id: @world_id, instance_id: 1} = Instance.info(pid)
     :ok
   end
 

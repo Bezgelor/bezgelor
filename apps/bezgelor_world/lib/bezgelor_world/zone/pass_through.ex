@@ -29,6 +29,12 @@ defmodule BezgelorWorld.Zone.PassThrough do
   player further up; the stasis-field soldiers float 3 to 6 m above the ground. Both
   numbers are designed (docs/design/designed-values.md, Quests).
 
+  A target that an objective's means reaches (`BezgelorWorld.Quest.ObjectiveRules.means_target?/1`:
+  the Ripe Bingberries of "Bringing in the Harvest", 2581) is a sphere of the same radius about its
+  spawn point instead. The berries hang one above another in a tree, and on a recording of the live
+  game (2016-06-04, https://www.youtube.com/watch?v=SmNwsCNnzAQ, 25:47 to 25:50) a player hanging
+  above one gets nothing until the fall takes them into it.
+
   A step longer than 20 m in one update is a relocation (a teleport, a projector),
   not a run: only where it ends counts.
 
@@ -133,7 +139,7 @@ defmodule BezgelorWorld.Zone.PassThrough do
       end
   end
 
-  @doc "The radius of the column of pass-through creature `creature_id` (see the moduledoc)."
+  @doc "The hit radius of `creature_id` plus `reach/0`: the radius of a column, and of a means target's sphere (see the moduledoc)."
   @spec radius(non_neg_integer()) :: float()
   def radius(creature_id), do: hit_radius(creature_id) + @reach
 

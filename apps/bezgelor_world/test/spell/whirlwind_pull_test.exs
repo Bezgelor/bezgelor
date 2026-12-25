@@ -147,9 +147,9 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
       assert rows == [{210_012, @opening}]
     end
 
-    test "another kind 3 pull (Generic Pull - 10m) still moves no one" do
+    test "another kind 3 pull (Generic Pull - 15m) still moves no one" do
       foe = foe(1, 6.0)
-      assert moves(run(72_356, [foe], foe.guid), foe.guid) == []
+      assert moves(run(36_225, [foe], foe.guid), foe.guid) == []
       assert [_] = moves(run(@pull, [foe], foe.guid), foe.guid)
     end
   end

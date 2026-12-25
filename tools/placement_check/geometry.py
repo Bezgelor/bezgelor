@@ -154,6 +154,10 @@ class Geometry(WorldGeometry):
         own = self._plug_tile(path).get(cz % 16 * 16 + cx % 16) if path else None
         return own if own and own[1] is not None else None
 
+    def _mesh(self, mesh, transforms, lower, upper):
+        """A piece's triangles in the box. (tools/terrain/extract_floors.py takes more of them.)"""
+        return _nearby_mesh(mesh, transforms, lower, upper)
+
     def _props(self, world_id, lower, upper, wanted, origins=None):
         """As `_pieces`, of the placed props and layouts that are `wanted`. Their places go into `origins`, if given
         (not a plug's: the two maps number their props apart)."""
@@ -184,7 +188,7 @@ class Geometry(WorldGeometry):
             try:
                 states = self._asset(name)
                 if len(states) == 1 or 'door' not in name:
-                    add(_nearby_mesh(states[0], transforms, lower, upper), uid)
+                    add(self._mesh(states[0], transforms, lower, upper), uid)
             except _BAD_DATA as e:
                 unread(name, e)
 
@@ -198,7 +202,7 @@ class Geometry(WorldGeometry):
                 for sp in sectors:
                     try:
                         sector, = self._asset(sp)
-                        add(_nearby_mesh(sector, p.transforms, lower, upper), -p.uid)
+                        add(self._mesh(sector, p.transforms, lower, upper), -p.uid)
                     except _BAD_DATA as e:
                         unread(sp, e)
                 for uid, name, scale, pos, quat in dressing:

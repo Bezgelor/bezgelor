@@ -485,6 +485,21 @@ defmodule BezgelorData.Store do
     |> Enum.map(fn {_id, data} -> data end)
   end
 
+  @doc """
+  The rows of `table` whose `field` is a number above 0 (a reference to another row; 0 is "none").
+
+  The table picks the rows, so only those are copied to the caller. `list/1` copies every row first: for
+  `:creatures_full` that is hundreds of megabytes, in each process that builds something from it at once.
+  """
+  @spec list_referencing(atom(), atom()) :: [map()]
+  def list_referencing(table, field) do
+    value = {:map_get, field, :"$1"}
+
+    :ets.select(table_name(table), [
+      {{:_, :"$1"}, [{:is_map_key, field, :"$1"}, {:is_number, value}, {:>, value, 0}], [:"$1"]}
+    ])
+  end
+
   @default_page_size 100
 
   @doc """

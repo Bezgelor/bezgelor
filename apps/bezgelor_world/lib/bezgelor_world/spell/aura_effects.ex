@@ -487,6 +487,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         |> listed(t, index, effect, effect_id)
         |> add_action({:interrupt_cast, t.unit.guid})
         |> cc_move(cc, effect, effect_id, t, spell4)
+        |> position_switch(cc, effect, t, caster)
 
       true ->
         acc |> listed(t, index, effect, effect_id) |> cc_move(cc, effect, effect_id, t, spell4)
@@ -719,6 +720,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       lasting(effect, effect_id, t, index, spell4, caster, acc, %{planes: planes})
     end
   end
+
+  # Tank Stomp (42050) belongs to the Flank Tank: cast for a pilot whose tank was destroyed since, it leaves nothing on them.
+  @tank_stomp 42_050
+  defp run(type, _effect, _effect_id, %{unit: %{type: :player}}, _index, %{id: @tank_stomp}, %{shown_as: nil}, acc)
+       when type in [@effect_fluff, @effect_reward_property_modifier],
+       do: acc
 
   # (These Kicks 72268, a Fluff row alone, brings a bar: `weapon_bar/1`)
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
@@ -998,6 +1005,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # second" (text 640364).
   defp force_remove_opts(%{id: 203_763}, _caster), do: [stacks: 1]
 
+  # Affinity's removal (79085, effect 207532) takes one stack: "Remove a stack from yourself and the
+  # ally with each heal" (text 316675). The Spellslinger casts both removals. Another Spellslinger's
+  # stacks on the same ally are a separate application (stack groups 1463 and 1865, both type 0).
+  defp force_remove_opts(%{id: 207_532}, caster), do: [stacks: 1, caster_guid: caster.guid]
+
   defp force_remove_opts(effect, caster) do
     case force_remove_prerequisite(effect) do
       nil -> []
@@ -1124,6 +1136,28 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp cc_move(acc, _cc, _effect, _effect_id, _t, _spell4), do: acc
 
+  # A PositionSwitch (19) of a player's spell on its primary target (Spatial Shift, "Position Swap a
+  # foe", text 196088): the two change places. The row holds no place, so the zone reads both when the
+  # swap lands. Not a gathering node (entity type 5, a fixed object). Creatures' rows are left alone:
+  # some take every unit of a telegraph (Face in the Crowd 44447), and which one changes places is not
+  # known. Designed (docs/design/designed-values.md, "Spatial Shift").
+  @cc_position_switch 19
+  @primary_target 0x02
+
+  defp position_switch(
+         acc,
+         @cc_position_switch,
+         %{targetFlags: @primary_target},
+         %{unit: unit},
+         %{type: :player} = caster
+       ) do
+    if Map.get(unit, :alive?, true) and Map.get(unit, :entity_type) != 5,
+      do: add_action(acc, {:swap_positions, caster.guid, unit.guid}),
+      else: acc
+  end
+
+  defp position_switch(acc, _cc, _effect, _t, _caster), do: acc
+
   defp moves_targets_itself?(spell_id) when is_integer(spell_id) do
     spell_id
     |> BezgelorData.Store.get_spell4_effects()
@@ -1154,7 +1188,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row names its state (`dataBits00`) and it is timed (`durationTime` > 0: an until-removed row
   # would hold the player until something removed it). The other 408 spells with such a row are
   # class abilities (Savage Strike's Grounded), action bar sets (gourds, Disable 60 s), toys,
-  # disguises and titles: those stay as before, but for Acerbic Injection's Root (`own_root?/4`).
+  # disguises and titles: those stay as before, but for those with a rule of their own (`own_root?/4`,
+  # `plug_cc?/3`, `polymorph_cc?/4`, and the ride spells below).
   # Such a row lands also when the spell is one its ride's summoning spell casts on the player
   # (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`), timed or until removed: the ride's
   # end removes it. The tutorial hoverboard's "Ability Disable" (85563) holds its rider's abilities
@@ -1162,8 +1197,61 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp own_cc?(t, effect, spell4, caster),
     do:
       own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
-      own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster) or
-        quest_cc?(t, effect, spell4, caster)
+        own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster) or
+        tank_root?(t, spell4, caster) or
+        polymorph_cc?(t, effect, spell4, caster) or quest_cc?(t, effect, spell4, caster)
+
+  # A player turned into a creature cannot use their abilities: the AbilityRestriction (27) row aimed at the caster of
+  # a spell with a Disguise row, both until removed, lands only if the spell itself ends when its holder
+  # enters combat (its Spell4 `prerequisiteIdTargetPersistence` asks for no combat), so it never leaves a player
+  # unable to fight back. Two spells have all of it, the splorg 47545 and the rowsdower 47578 of "Crafty Critter"
+  # (8910), whose recording shows the action bar grey for as long as the player is one. The Veggie
+  # Disguise 34861 and the Hobo Disguise 47019 have such a row and do not end in combat: they stay out as before.
+  @cc_ability_restriction 27
+  @type_in_combat 28
+  @not_equal 2
+  defp polymorph_cc?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        ability_restriction?(effect) and combat_disguise?(Map.get(spell4, :id))
+
+  @doc "Whether a disguise locks the player's abilities until combat removes it."
+  @spec combat_polymorph?(integer()) :: boolean()
+  def combat_polymorph?(spell4_id) do
+    combat_disguise?(spell4_id) and
+      Enum.any?(BezgelorData.Store.get_spell4_effects(spell4_id), &ability_restriction?/1)
+  end
+
+  defp ability_restriction?(effect),
+    do:
+      Map.get(effect, :effectType) == @effect_cc_state_set and
+        Map.get(effect, :dataBits00) == @cc_ability_restriction and
+        Map.get(effect, :targetFlags) == 1 and
+        (Map.get(effect, :durationTime) || 0) == 0
+
+  defp combat_disguise?(spell4_id),
+    do: until_removed_disguise?(spell4_id) and ends_in_combat?(spell4_id)
+
+  defp until_removed_disguise?(spell4_id),
+    do:
+      Enum.any?(
+        BezgelorData.Store.get_spell4_effects(spell4_id),
+        &(Map.get(&1, :effectType) == @effect_disguise and (Map.get(&1, :durationTime) || 0) == 0 and lasting?(&1))
+      )
+
+  defp ends_in_combat?(spell4_id) do
+    with %{prerequisiteIdTargetPersistence: id} when is_integer(id) and id > 0 <-
+           BezgelorData.Store.get_spell4_aura(spell4_id),
+         {:ok, row} <- BezgelorData.Store.get_prerequisite(id) do
+      Enum.any?(
+        0..2,
+        &(Map.get(row, :"prerequisiteTypeId#{&1}") == @type_in_combat and
+            Map.get(row, :"prerequisiteComparisonId#{&1}") == @not_equal)
+      )
+    else
+      _ -> false
+    end
+  end
 
   # The Root of the Medic's Acerbic Injection (AMP 767; 60841, row 147526, 2 s) lands on the Medic: "When
   # dropping below 30% health you become Rooted and restore ... health" (text 532905). Its row has the same
@@ -1177,6 +1265,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         Map.get(spell4, :id) == @acerbic_injection and
         Map.get(effect, :id) == @acerbic_injection_root and
         Map.get(effect, :dataBits00) == @cc_root
+
+  # Tank Root (40961, "Q7664": a Root of 15 s on its target) holds the Flank Tank its pilot sits in: the quest's script has
+  # the pilot cast it on themselves (`Scripts.FlankTanks`). Off the tank it lands on nobody.
+  @tank_root 40_961
+  defp tank_root?(t, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) == @tank_root and
+        match?(%{shown_as: {_, _}}, caster)
 
   # What the units of three housing plugs do to the player who uses them, each one row aimed at the target: the drinks
   # of the Tiki Lounge, Spell4 45013 "Packs a Punch" (Knockdown), 45014 "Blackout" (Blind) and 45015 "Disorient", 8 s

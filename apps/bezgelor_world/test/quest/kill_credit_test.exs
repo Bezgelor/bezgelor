@@ -34,10 +34,11 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
   # Algoroc (Emergency Extraction 4785): Superior (1.75).
   @devastator 17_693
 
-  # QuestObjectiveTypes a kill advances and `Info.dynamic?/1` counts in per mille.
-  @kill_types [2, 8, 15, 16, 46]
-  # Of those, the ones whose `data` may be a creature (KillCreature, Unknown15, KillCreature2).
-  @creature_types [2, 15, 46]
+  # QuestObjectiveTypes a kill advances and `Info.dynamic?/1` counts in per mille (a kill cluster, 15, too, but its
+  # `data` names no unit and none of its rows that count more than one has any).
+  @kill_types [2, 8, 16, 46]
+  # Of those, the ones whose `data` is a creature (KillCreature, KillCreature2).
+  @creature_types [2, 46]
 
   defp player(quest_id) do
     {:ok, info} = Info.get(quest_id)

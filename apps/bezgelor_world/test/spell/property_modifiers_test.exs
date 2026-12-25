@@ -127,6 +127,7 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     {137_162, 42, 0.025},
     {137_224, 35, 0.015},
     {137_226, 36, 0.015},
+    {219_304, 138, 0.01},
     {221_395, 36, 0.15}
   ]
 

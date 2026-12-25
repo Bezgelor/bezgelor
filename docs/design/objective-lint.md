@@ -14,7 +14,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 64 blocker, 4 note | 68 | 51 | No creature of the objective has a spawn |
+| `no-spawn` | 63 blocker, 4 note | 67 | 51 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
 | `marker-world` | 5 warning | 5 | 4 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 251 | 214 | |
+| **Total** | | 250 | 214 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -69,7 +69,6 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 9165 The Amenities of Lightreach | 16585 | blocker | creatures 7029: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9165 The Amenities of Lightreach | 16587 | blocker | creatures 7031: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9170 Touring Bloodfire Village | 16591 | note | creatures 54707: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 9306 An Earnest Request | 17790 | blocker | creatures 54885: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9306 An Earnest Request | 17791 | blocker | creatures 7052, 54896: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9310 Coming Up Roses | 17796 | blocker | creatures 54653: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9311 The Windswept Precipice of Galeras | 17798 | blocker | creatures 54653: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |

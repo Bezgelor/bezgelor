@@ -19,9 +19,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       the player's properties with its aura modifiers
       (`effective_properties/1`: a Walatiki carrier's -200 Dash maximum), and
       `clamp/2` lowers a resource whose maximum dropped.
-    * Absorb shields (`add_absorb/3`, `consume_absorb/3`, `absorb_left/2`):
-      one active pool at a time. Each surviving aura keeps its own remainder
-      and deadline if another grant takes over.
+    * Absorb shields (`add_absorb/3`, `stack_absorb/5`, `consume_absorb/3`,
+      `absorb_left/2`): one active pool at a time. Each surviving aura keeps
+      its own remainder and deadline if another grant takes over.
   """
 
   alias BezgelorData.Store
@@ -323,13 +323,35 @@ defmodule BezgelorWorld.Zone.PlayerResources do
         _ -> %{amount: amount, expires_at: expires_at, effect_unique_id: id}
       end
 
+    hold_absorb(info, grant, now)
+  end
+
+  @doc """
+  Add a stacking absorb's grant to what its earlier stacks have left (already carried to its effect id,
+  `rebind_absorb/3`), for the new aura's whole duration. `stacks` is the count before this grant. At `cap`
+  the pool grows to `cap` grants of this size at most, and never shrinks.
+  """
+  @spec stack_absorb(map(), map(), pos_integer(), pos_integer(), integer()) :: map()
+  def stack_absorb(info, %{absorb: amount, effect_unique_id: id} = aura, stacks, cap, now) do
+    left =
+      case live_absorb(absorbs(info)[id], now) do
+        %{amount: left} -> left
+        nil -> 0
+      end
+
+    total = if stacks < cap, do: left + amount, else: max(left, min(left + amount, cap * amount))
+    hold_absorb(info, %{amount: total, expires_at: aura.expires_at, effect_unique_id: id}, now)
+  end
+
+  # The grant becomes the active pool unless another one has as much left.
+  defp hold_absorb(info, %{effect_unique_id: id} = grant, now) do
     owner =
       case active_absorb(info, now) do
         %{amount: left, effect_unique_id: owner} when left >= grant.amount -> owner
         _ -> id
       end
 
-    put_absorbs(info, Map.put(pools, id, grant), owner)
+    put_absorbs(info, Map.put(absorbs(info), id, grant), owner)
   end
 
   @doc "Carry a recast aura's existing remainder and deadline to the new effect id."

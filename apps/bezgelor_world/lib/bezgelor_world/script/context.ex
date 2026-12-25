@@ -83,6 +83,14 @@ defmodule BezgelorWorld.Script.Context do
 
   # -- players ---------------------------------------------------------------------
 
+  @doc "Is `unit_id` a unit the player's client is not sent: used up, hidden by a script or by its own visibility gate?"
+  def unseen?(%__MODULE__{z: z}, player_guid, unit_id),
+    do: BezgelorWorld.Zone.Instance.unseen?(z.player_info[player_guid] || %{}, unit_id)
+
+  @doc "Is the player still in this script's range since its last on_enter_range, on the same visit?"
+  def in_range?(%__MODULE__{z: z, key: key}, guid),
+    do: MapSet.member?(z.scripts.instances[key].in_range, guid)
+
   @doc "Every player in the zone."
   def players(%__MODULE__{z: z}) do
     for {guid, info} <- z.player_info, %Entity{} = e <- [z.entities[guid]], do: player_view(e, info)
@@ -195,14 +203,26 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
-  @doc "Does player `guid` ride a hoverboard (any other mount, or none: false)?"
-  def on_hoverboard?(%__MODULE__{z: z}, guid),
-    do: BezgelorWorld.Zone.Mounts.trail?(get_in(z.player_info, [guid, :mount]))
-
   @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
   def mounted(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do
       %{mount: %{creature_id: creature_id}} -> creature_id
+      _ -> nil
+    end
+  end
+
+  @doc "The unit id of this ride on `creature_id`, or nil if the player is not riding one."
+  def mount_guid(%__MODULE__{z: z}, guid, creature_id) do
+    case z.player_info[guid] do
+      %{mount: %{creature_id: ^creature_id, guid: ride}} -> ride
+      _ -> nil
+    end
+  end
+
+  @doc "The guid of the mount player `guid` rides, which is another for each ride, or nil."
+  def mount_guid(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{mount: %{guid: mount}} -> mount
       _ -> nil
     end
   end
@@ -399,6 +419,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
         c.ai.state == :dead,
         not Map.get(c, :despawned, false),
         do: creature_view(c)
+  end
+
+  @doc """
+  The units (guids) of a Creature2 id that were placed within `range` metres of `{x, z}`, wherever they are now: one that
+  fights elsewhere, a body and one waiting to come back count as well.
+  """
+  def placed_at(%__MODULE__{z: z}, creature_id, {px, pz}, range) do
+    for {guid, true} <- Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{}),
+        %{spawn_position: {x, _y, z}} <- [z.zone_creatures.creatures[guid]],
+        :math.sqrt((x - px) ** 2 + (z - pz) ** 2) <= range,
+        do: guid
   end
 
   @doc "Live creatures within range of a position."

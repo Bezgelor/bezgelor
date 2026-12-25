@@ -642,6 +642,9 @@ TABLE_CONFIG = {
     # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
     # cast queue reads, kept as before; bits 0x10 and 0x1, which let the spell
     # be cast while another cast runs, Spell.CastMethod.cast_while_casting?).
+    # Keep the damage interruption bit (0x8) and the persistent effect bit
+    # (0x08000000) even when no other field selects the spell. Both are
+    # present in the casting data used by the 1.2.10 release.
     # A Healing Hand's medkit 34519 needs its target below 100% health, which the
     # client checks before sending the cast (Zone.WoundedUnits). Retain rows with
     # a caster or target cast prerequisite, vital requirement, cost, cast-event
@@ -2076,7 +2079,7 @@ def transform_spell_casting(records: list) -> list:
         has_vital_requirement = (record.get('casterInnateRequirement0')
                                  or record.get('casterInnateRequirement1'))
         has_casting_data = (has_vital_requirement or record.get('innateCostType0')
-                            or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x251)
+                            or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x08000259)
                             or record.get('prerequisiteIdCasterCast') or record.get('prerequisiteIdTargetCast')
                             or record.get('targetBeginInnateRequirement'))
         if not (has_casting_data or cast_events):

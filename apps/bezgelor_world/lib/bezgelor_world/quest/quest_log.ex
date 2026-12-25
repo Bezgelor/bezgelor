@@ -778,9 +778,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @typedoc """
   What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
   except on a dynamic kill objective, where the creature's difficulty sets its per mille
-  (`BezgelorWorld.Quest.KillCredit`).
+  (`BezgelorWorld.Quest.KillCredit`), or `{:pieces, n}`, a use that gives `n` of a virtual item, which is
+  one unit for any other objective (`ObjectiveRules.pieces/1`).
   """
-  @type progress :: integer() | {:kill, non_neg_integer()}
+  @type progress :: integer() | {:kill, non_neg_integer()} | {:pieces, pos_integer()}
 
   @doc """
   Progress every active quest objective for which `match?.(quest_id, objective)`
@@ -1257,6 +1258,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
       _ -> apply_progress(objective, current, 1)
     end
   end
+
+  # (type 32: VirtualCollect)
+  defp apply_progress(objective, current, {:pieces, n}),
+    do: apply_progress(objective, current, if(objective.type == 32, do: n, else: 1))
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do

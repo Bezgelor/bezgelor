@@ -72,9 +72,33 @@ units per captured spawn there):
        c. a quest giver or receiver of one faction, when the other unit serves the other faction: the sighting with
           the most units of its faction (and the fewest of the other) round it, its camp.
 
-  6. Step 2 takes one place for all sightings within 25 m, so objects that stand closer together than that lost some of
-     theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists the places of the units whose
-     mission needs more of them than step 2 left; `add_close_units` puts a spawn on each that has none.
+  6. Step 2 takes one place for all sightings within 25 m (collectables: 35 m), so objects that stand closer together
+     lost some of theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists lost places of
+     objects a quest, path mission or challenge counts; `add_close_units` puts a spawn on each that has none. Only of
+     objects that stand still: their sightings are single cells, where a walker leaves a chain of them a metre apart. In
+     seven captured worlds (3,866 sightings of such objects 3 to 25 m from the next one) eight in ten lie on a captured
+     spawn of the object, as many as of those 25 to 35 m apart (collectables alone: 73 and 75 %), so a near sighting is
+     as good a place as a further one. Sightings within 2.5 m of each other are one object, unless each has a map prop
+     of its own. Looked at and left out:
+       * walkers and what lands or is thrown anywhere, chains of cells: Spybot (34020), Surveillancebot (34021), Daily
+         Rations (36403), Eldan Salvage (58604), Dreg Mutagen (36080), Vicious Vlogg's Ship (27759), Eldan Test Subject
+         (34147, 34178); on the moon also Meteorite Fall (45161), whose cells lie 1 to 5 m apart in small groups. In
+         Bio-Dome 4 it is another unit (45961, step 7), which no step counts;
+       * Loftite Crystal (28229), 69 places: Datacube gives no height, and the floor does not tell it: those that
+         stand hang up to 23 m over it;
+       * Flamewalker Relic (38702), 9 places on the cliffs of Flamewalker Hold, and Damaged Scanbot (38555), 1 place in
+         a tree: several floors lie over one another and nothing tells which it was;
+       * Damaged Scanbot at (1252, -1806), (1257, -1838) and (1321, -1775): in the area of the Dominion's quest 8001,
+         whose unit is 39961; Dirt Mound (45516) at (3848, -1334): most likely the second clue, 45667, 5.5 m away;
+       * Valo Alera (38682) and Prickly Cactus (38681), harvest nodes: only part of their places has one at a time (in
+         the captures both of two near sightings have a node in 3 cases of 10, against 7 of 10 for objects);
+       * Water Bottle (39523) and Farside Triangulation Part (40748): a Settler's project counts only the units the
+         server places itself; Aquaplasm Sample (59003): the use of an Ikthian Vent brings it;
+       * Exit Tunnel (39529): its second sighting may be the tunnel of another mission (43995).
+
+  7. Of several rows with one name step 3 takes the lowest id when nothing else tells them apart, and that is wrong
+     for some names. `WRONG_ROWS` has five of them with the evidence; `right_rows` gives their spawns the right row,
+     puts the right units on the places the archive saw them at, or leaves them out. It runs before step 6.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -86,7 +110,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with step 6 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 and 7 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -490,10 +514,9 @@ def share_sightings(zone, tables, designed=frozenset()):
     return done
 
 
-# Step 6: every place the archive has of a unit whose mission needs more of them than step 2 leaves, by (world,
-# Creature2). x and z are the archive's whole metres (Datacube, https://datacube.nexus, creatures 3639 and 15957); each
-# list is as long as the mission's count (PathSoldierActivate). y is the client's own terrain there: Datacube gives no
-# height. It is used only for a place step 2 dropped.
+# Step 6: places the archive saw objects a step counts at, by (world, Creature2). x and z are the archive's whole
+# metres (Datacube, https://datacube.nexus). y is the client's own floor there: Datacube gives no height. It is used
+# only for a place step 2 dropped. The first two list every place, as many as the mission's count (PathSoldierActivate).
 CLOSE_UNITS = {
     # Dustrunner Transit Cage, "RESCUE OP: Exotic Extraterrestrials" (PathMission 1563 and 1676), count 8.
     (1421, 28868): [(3282.0, -738.8, -5709.0), (3295.0, -739.5, -5753.0), (3298.0, -739.6, -5700.0),
@@ -502,24 +525,278 @@ CLOSE_UNITS = {
     # Meteor Masher, "DEMOLITION: Meteor Demolisher" (PathMission 1533 and 1603), count 6.
     (1421, 28729): [(3862.0, -723.8, -5663.0), (3876.0, -727.3, -5660.0), (3924.0, -738.0, -5663.0),
                     (3944.0, -739.4, -5672.0), (3966.0, -743.8, -5709.0), (3976.0, -746.9, -5729.0)],
+    # From here on only the places step 2 dropped. A unit that stands on a prop of the map has the prop's height
+    # (tools/research/npe/prop_bindings.py then binds it), any other the client's floor.
+    # Dustrunner Debris, quests 6178 and 6516.
+    (1421, 27950): [(3995.0, -737.5, -5440.0)],
+    # Farside Target Dummy, challenge 442.
+    (1421, 30002): [(2204.0, -603.9, -5859.0), (2259.0, -553.5, -6010.0), (2361.0, -613.0, -5303.0),
+                    (2397.0, -478.0, -5215.0), (2474.0, -623.5, -5224.0), (2626.0, -468.2, -5870.0),
+                    (2631.0, -467.8, -5869.0), (2682.0, -625.6, -5179.0), (2730.0, -625.9, -5217.0),
+                    (2739.0, -625.9, -5200.0), (2742.0, -398.8, -5988.0), (2745.0, -391.5, -5887.0),
+                    (2747.0, -395.8, -5906.0), (2844.0, -563.5, -5301.0), (2892.0, -529.5, -5285.0),
+                    (2944.0, -456.0, -5332.0), (2957.0, -458.5, -5306.0), (3918.0, -622.2, -5710.0),
+                    (3931.0, -619.9, -5727.0), (3931.0, -615.5, -5710.0), (3952.0, -598.2, -5671.0),
+                    (3969.0, -605.2, -5713.0)],
+    # Tanglevine Cage Door, quests 7732 and 7733.
+    (1421, 38508): [(1064.0, -957.4, -1490.0), (1064.0, -955.7, -1566.0), (1083.0, -956.2, -1596.0)],
+    # Bio-Analysis Conduit, quest 7920.
+    (1421, 38539): [(1546.0, -933.7, -1113.0)],
+    # Hydro-Analysis Conduit, quest 7921.
+    (1421, 38540): [(1432.0, -931.6, -1119.0), (1443.0, -934.0, -1112.0)],
+    # Geo-Analysis Conduit, quest 7918.
+    (1421, 38541): [(1632.0, -935.0, -1074.0), (1646.0, -931.9, -1079.0)],
+    # Rogue Caretaker Node, quests 7939 and 8005.
+    (1421, 38620): [(4808.0, -981.2, -1255.0)],
+    # Dried Mud, quests 7740 and 7741.
+    (1421, 38665): [(4003.0, -940.2, -1359.0), (4150.0, -932.6, -1500.0), (4190.0, -931.6, -1617.0)],
+    # Pell Control Point, quests 7941 and 8007.
+    (1421, 38667): [(4396.0, -741.6, -1540.0), (4403.0, -741.6, -1568.0), (4411.0, -765.1, -1531.0),
+                    (4413.0, -744.9, -1593.0), (4432.0, -776.9, -1582.0), (4434.0, -764.5, -1536.0),
+                    (4438.0, -742.8, -1556.0), (4443.0, -767.0, -1508.0), (4448.0, -750.6, -1541.0),
+                    (4471.0, -752.8, -1539.0)],
+    # Fresh Crystal, quest 7874.
+    (1421, 38816): [(4422.0, -944.4, -1191.0)],
+    # Lopp Dirt Mound, path mission 2277.
+    (1421, 39437): [(3906.0, -929.1, -1443.0), (4218.0, -916.9, -1346.0)],
+    # Elemental Heart, challenge 659 (the Exiles' lab).
+    (1421, 39638): [(1308.0, -929.1, -1129.0), (1319.0, -924.7, -1159.0), (1688.0, -925.9, -1009.0),
+                    (1700.0, -930.6, -1053.0)],
+    # Elemental Heart, challenge 661 (the Dominion's lab).
+    (1421, 39656): [(1602.0, -928.1, -2004.0)],
+    # Infused Willoweep, challenge 673.
+    (1421, 39767): [(1799.0, -914.1, -1342.0), (1867.0, -932.1, -1287.0), (1886.0, -924.0, -1666.0),
+                    (1923.0, -932.6, -1278.0)],
+    # Vita-Injection Conduit, quest 7995.
+    (1421, 39897): [(1569.0, -936.8, -1942.0)],
+    # Aqua-Injection Conduit, quest 7996.
+    (1421, 39898): [(1446.0, -939.7, -1975.0), (1455.0, -938.6, -1987.0)],
+    # Terra-Injection Conduit, quest 7993.
+    (1421, 39899): [(1638.0, -931.5, -1966.0), (1652.0, -927.6, -1960.0)],
+    # Exile Mine, quest 7079.
+    (1658, 34017): [(-28310.0, -742.9, -29019.0), (-28300.0, -743.0, -29112.0), (-28297.0, -742.2, -29137.0),
+                    (-28272.0, -744.2, -29013.0), (-28261.0, -739.1, -29146.0), (-28257.0, -735.9, -28976.0),
+                    (-28235.0, -740.8, -29097.0), (-28228.0, -741.4, -29057.0), (-28206.0, -736.1, -29123.0),
+                    (-28189.0, -738.0, -29058.0), (-28173.0, -732.6, -29112.0)],
+    # Dominion Mine, quest 7080.
+    (1658, 34018): [(-28687.0, -741.5, -29102.0), (-28603.0, -739.4, -29177.0), (-28566.0, -738.6, -29048.0),
+                    (-28540.0, -746.6, -29102.0), (-28534.0, -747.1, -29126.0)],
+    # Strain Growth, challenge 1090.
+    (2979, 59683): [(141.0, -1091.0, 17.0), (142.0, -1076.7, -125.0), (167.0, -1080.9, 101.0),
+                    (170.0, -1073.1, -17.0), (232.0, -1079.0, 91.0), (239.0, -1078.2, 122.0),
+                    (311.0, -1052.0, 48.0)],
+    # Ikthian Incubator Controls, quest 9387.
+    (2979, 64950): [(-74.0, -1069.8, 290.0)],
+    # Toxic Egg, quests 7453 and 7456.
+    (2997, 36128): [(-22152.0, -986.9, -27649.0), (-22144.0, -988.2, -27617.0), (-22138.0, -990.8, -27533.0),
+                    (-22137.0, -988.6, -27588.0), (-22111.0, -965.8, -27607.0), (-22107.0, -989.8, -27635.0),
+                    (-22106.0, -965.6, -27617.0), (-22105.0, -990.8, -27576.0), (-22104.0, -990.9, -27663.0),
+                    (-22071.0, -993.6, -27553.0), (-22063.0, -993.9, -27621.0)],
+    # Marked Location, quests 7465 and 7469.
+    (2997, 36152): [(-22098.0, -990.6, -28003.0), (-22047.0, -990.3, -27906.0), (-21955.0, -995.4, -28109.0),
+                    (-21922.0, -995.2, -28155.0), (-21887.0, -996.2, -28126.0), (-21874.0, -993.4, -28105.0),
+                    (-21868.0, -994.2, -28172.0)],
+    # Dreg Grill, quests 7446 and 7447.
+    (2997, 36237): [(-22137.0, -990.2, -27969.0), (-22101.0, -991.6, -27990.0), (-22098.0, -991.9, -27947.0),
+                    (-22063.0, -993.0, -27953.0), (-21927.0, -995.4, -28130.0), (-21806.0, -992.6, -28162.0)],
+    # Waterlogged Victim, quests 7455 and 7458.
+    (2997, 36526): [(-21869.0, -999.0, -27565.0), (-21866.0, -999.4, -27662.0), (-21809.0, -998.6, -28347.0),
+                    (-21779.0, -998.4, -27489.0), (-21773.0, -999.0, -27455.0), (-21757.0, -998.8, -28301.0),
+                    (-21755.0, -997.9, -28133.0), (-21752.0, -997.9, -28262.0), (-21739.0, -998.4, -28101.0),
+                    (-21727.0, -998.2, -27987.0), (-21724.0, -999.5, -28227.0)],
+    # Sticky Supplies, challenge 601.
+    (2997, 36865): [(-22239.0, -986.9, -27670.0), (-22237.0, -985.4, -27702.0), (-22209.0, -989.0, -27661.0),
+                    (-22198.0, -983.2, -27600.0), (-22196.0, -988.1, -27656.0), (-22183.0, -988.3, -27670.0),
+                    (-22159.0, -986.4, -27690.0), (-22148.0, -989.8, -27537.0), (-22146.0, -984.4, -27648.0),
+                    (-22132.0, -990.2, -27538.0), (-22127.0, -988.1, -27623.0), (-22114.0, -965.8, -27613.0),
+                    (-22090.0, -992.9, -27642.0), (-22083.0, -993.0, -27562.0), (-22058.0, -991.7, -27605.0),
+                    (-22018.0, -995.1, -27632.0)],
+    # Derelict Silo Egg, quests 6157 and 6461.
+    (1421, 27378): [(5338.0, -459.2, -11956.0), (5343.0, -459.4, -11950.0), (5344.0, -459.2, -11957.0),
+                    (5350.0, -459.2, -11958.0), (5350.0, -459.1, -11952.0), (5354.0, -457.9, -11946.0),
+                    (5355.0, -458.6, -11952.0), (5359.0, -459.0, -11960.0), (5360.0, -458.2, -11954.0),
+                    (5361.0, -459.2, -11981.0), (5361.0, -459.2, -11976.0), (5363.0, -458.9, -11964.0),
+                    (5364.0, -459.1, -11970.0), (5366.0, -459.2, -11976.0), (5367.0, -459.2, -11981.0),
+                    (5367.0, -457.9, -11951.0), (5368.0, -458.4, -11963.0), (5370.0, -459.0, -11970.0),
+                    (5374.0, -459.2, -11995.0), (5374.0, -459.2, -11975.0), (5374.0, -458.2, -11961.0),
+                    (5378.0, -459.2, -11984.0), (5382.0, -459.2, -11992.0), (5382.0, -458.4, -12006.0),
+                    (5386.0, -459.2, -11998.0), (5387.0, -458.5, -12010.0), (5388.0, -459.2, -11986.0),
+                    (5393.0, -459.2, -12009.0), (5399.0, -459.2, -12014.0), (5400.0, -459.2, -11984.0),
+                    (5403.0, -459.2, -12005.0), (5405.0, -459.2, -11994.0), (5406.0, -459.2, -12018.0),
+                    (5406.0, -459.2, -11999.0), (5406.0, -459.2, -11988.0), (5409.0, -459.2, -12006.0),
+                    (5410.0, -459.2, -11992.0), (5410.0, -459.2, -11983.0), (5411.0, -459.2, -11999.0),
+                    (5415.0, -459.2, -12005.0), (5433.0, -459.2, -11962.0), (5451.0, -459.2, -11970.0),
+                    (5452.0, -459.2, -11963.0), (5454.0, -459.2, -11955.0), (5588.0, -458.9, -11955.0),
+                    (5596.0, -459.2, -11973.0), (5596.0, -459.1, -11948.0), (5603.0, -459.2, -11949.0),
+                    (5694.0, -459.2, -11965.0), (5964.0, -459.2, -11638.0), (5974.0, -459.2, -11729.0),
+                    (5977.0, -459.2, -11733.0), (5979.0, -459.2, -11724.0), (5982.0, -459.2, -11736.0),
+                    (5982.0, -459.2, -11730.0), (5987.0, -459.2, -11734.0), (5987.0, -459.2, -11725.0),
+                    (5988.0, -459.2, -11749.0), (5989.0, -459.2, -11742.0), (5992.0, -459.2, -11736.0),
+                    (5993.0, -459.2, -11746.0), (5995.0, -458.9, -11684.0), (5996.0, -459.2, -11702.0),
+                    (5999.0, -459.2, -11698.0), (5999.0, -459.1, -11691.0), (6000.0, -459.2, -11677.0),
+                    (6002.0, -459.2, -11704.0), (6002.0, -459.2, -11684.0), (6003.0, -459.2, -11694.0),
+                    (6004.0, -459.2, -11699.0), (6006.0, -459.2, -11686.0), (6008.0, -459.2, -11707.0),
+                    (6008.0, -459.2, -11680.0), (6009.0, -459.2, -11702.0), (6009.0, -459.2, -11675.0),
+                    (6011.0, -459.2, -11713.0), (6011.0, -459.2, -11685.0), (6014.0, -459.2, -11707.0),
+                    (6014.0, -459.2, -11702.0), (6014.0, -459.2, -11680.0), (6016.0, -459.2, -11685.0),
+                    (6018.0, -459.2, -11700.0), (6018.0, -459.2, -11677.0), (6020.0, -459.2, -11704.0),
+                    (6020.0, -459.2, -11689.0), (6021.0, -459.2, -11683.0), (6025.0, -459.2, -11699.0),
+                    (6025.0, -459.2, -11690.0), (6026.0, -459.2, -11684.0), (6028.0, -459.2, -11705.0),
+                    (6029.0, -459.2, -11694.0)],
+    # Datacube Fragment, quests 7718 and 7719.
+    (1421, 38409): [(1076.0, -956.8, -1638.0), (1084.0, -962.8, -1447.0), (1102.0, -958.0, -1682.0),
+                    (1106.0, -963.0, -1534.0), (1131.0, -965.1, -1693.0), (1147.0, -961.9, -1797.0),
+                    (1148.0, -967.6, -1559.0), (1157.0, -967.9, -1551.0), (1166.0, -965.1, -1610.0),
+                    (1175.0, -964.7, -1404.0), (1179.0, -964.1, -1626.0), (1189.0, -962.6, -1754.0),
+                    (1194.0, -968.9, -1536.0), (1204.0, -964.0, -1564.0), (1245.0, -963.3, -1402.0),
+                    (1248.0, -960.5, -1692.0)],
+    # Skeech Remains, quests 7720 and 7721.
+    (1421, 38413): [(1049.0, -957.3, -1468.0), (1083.0, -958.1, -1631.0)],
+    # Damaged Scanbot, quest 7926.
+    (1421, 38555): [(1265.0, -919.9, -1092.0), (1326.0, -921.4, -1010.0), (1365.0, -932.6, -1046.0)],
+    # Concentrated Primal Life, quests 7856 and 7857.
+    (1421, 38626): [(1857.0, -911.5, -1551.0), (1896.0, -924.9, -1670.0), (1928.0, -925.6, -1771.0),
+                    (1928.0, -925.4, -1615.0), (1999.0, -918.2, -1333.0)],
+    # Flamewalker Relic, quests 7947 and 8013.
+    (1421, 38702): [(4767.0, -934.2, -1576.0), (4849.0, -903.0, -1538.0), (4933.0, -854.2, -1492.0),
+                    (4937.0, -870.2, -1537.0), (4937.0, -859.3, -1510.0), (4954.0, -862.1, -1475.0),
+                    (4963.0, -859.0, -1471.0), (4963.0, -857.4, -1491.0), (4983.0, -768.7, -1515.0),
+                    (4984.0, -851.6, -1494.5), (5001.0, -765.7, -1535.0), (5004.0, -757.4, -1554.0)],
+    # Lost Relic, quests 7878 and 7879.
+    (1421, 38862): [(4187.0, -934.3, -1134.0), (4210.0, -920.8, -1292.0), (4260.0, -940.4, -1202.0),
+                    (4263.0, -928.8, -1274.0), (4409.0, -941.2, -1091.0), (4452.0, -957.6, -1962.0),
+                    (4494.0, -939.2, -1115.0), (4502.0, -943.7, -1235.0), (4507.0, -942.9, -1140.0),
+                    (4522.0, -943.1, -1247.0), (4559.0, -951.2, -1838.0)],
+    # Abandoned Supplies, path mission 2310.
+    (1421, 39632): [(3950.0, -928.4, -1377.0), (3998.0, -940.4, -1371.0)],
+    # Primal Ragethorn, quests 7858 and 7859.
+    (1421, 44283): [(1842.0, -918.5, -1664.0), (2050.0, -896.2, -1592.0)],
+    # Dirt Mound, quest 8778.
+    (1421, 45516): [(3822.0, -1304.7, -1359.0), (3830.0, -1305.9, -1312.0), (3831.0, -1305.3, -1335.0),
+                    (3843.0, -1305.8, -1318.0), (3853.0, -1303.8, -1353.0), (3867.0, -1303.7, -1359.0),
+                    (3872.0, -1304.0, -1340.0), (3873.0, -1307.7, -1320.0), (3897.0, -1304.6, -1356.0),
+                    (3951.0, -1288.2, -1447.0), (3982.0, -1282.6, -1393.0), (3983.0, -1288.5, -1430.0),
+                    (3997.0, -1287.8, -1419.0), (4000.0, -1287.1, -1442.0), (4003.0, -1277.8, -1376.0),
+                    (4011.0, -1286.0, -1449.0), (4015.0, -1277.6, -1361.0), (4016.0, -1277.2, -1391.0),
+                    (4026.0, -1285.5, -1416.0), (4027.0, -1287.1, -1401.0), (4033.0, -1283.0, -1445.0),
+                    (4039.0, -1284.0, -1426.0), (4042.0, -1287.3, -1387.0), (4049.0, -1280.8, -1443.0),
+                    (4053.0, -1287.9, -1379.0), (4065.0, -1288.3, -1321.0), (4074.0, -1288.6, -1328.0),
+                    (4074.0, -1287.8, -1396.0), (4074.0, -1279.2, -1432.0), (4075.0, -1283.8, -1419.0),
+                    (4076.0, -1288.2, -1380.0), (4112.0, -1288.4, -1336.0)],
+    # Spigo's Datachron, path missions 1650 and 1655.
+    (1421, 46043): [(3392.0, -841.8, -5823.0), (3399.0, -842.0, -5829.0)],
+    # Cold Survival Kit, quests 7087 and 7089.
+    (1658, 34078): [(-28887.0, -685.1, -28815.0), (-28842.0, -700.4, -28862.0), (-28831.0, -688.6, -28805.0),
+                    (-28709.0, -687.5, -28882.0), (-28611.0, -736.3, -29024.0), (-28331.0, -705.9, -28761.0),
+                    (-28326.0, -723.3, -28889.0), (-28326.0, -717.4, -28803.0), (-28319.0, -714.4, -28845.0),
+                    (-28276.0, -724.1, -28869.0), (-28198.0, -724.6, -28864.0)],
+    # Eldan Pylon, quests 7070 and 7071.
+    (1658, 34079): [(-27771.0, -720.0, -29269.0), (-27763.0, -707.1, -29254.0)],
+    # Ammunition Crate, quests 7093 and 7094.
+    (1658, 34101): [(-28859.0, -699.2, -28888.0), (-28856.0, -695.1, -28901.0), (-28822.0, -710.8, -28969.0),
+                    (-28820.0, -705.8, -28887.0), (-28811.0, -697.9, -28846.0), (-28767.0, -720.1, -28962.0),
+                    (-28738.0, -729.2, -29004.0), (-28712.0, -734.1, -29006.0), (-28702.0, -738.0, -29030.0),
+                    (-28674.0, -735.6, -28993.0), (-28388.0, -717.5, -28864.0), (-28371.0, -718.2, -28830.0),
+                    (-28345.0, -719.2, -28841.0), (-28313.0, -721.6, -28869.0), (-28292.0, -714.5, -28858.0),
+                    (-28283.0, -720.5, -28787.0), (-28281.0, -720.6, -28846.0), (-28275.0, -722.4, -28892.0),
+                    (-28261.0, -724.7, -28882.0), (-28254.0, -723.9, -28843.0), (-28240.0, -720.1, -28812.0),
+                    (-28196.0, -724.9, -28846.0)],
+    # Medical Supplies, quests 7093 and 7094.
+    (1658, 34102): [(-28645.0, -745.0, -29144.0), (-28581.0, -737.6, -29031.0), (-28570.0, -745.5, -29100.0),
+                    (-28465.0, -751.5, -29272.0), (-28428.0, -750.7, -29223.0), (-28394.0, -751.3, -29249.0),
+                    (-28296.0, -741.1, -29279.0), (-28277.0, -742.8, -29116.0), (-28163.0, -732.6, -29070.0)],
+    # Landing Site Security Cam, quest 7085.
+    (1658, 34177): [(-28633.0, -722.1, -28931.0)],
+    # Ikthian Vent, quest 9374.
+    (2979, 59001): [(-198.0, -1076.9, 213.0), (-118.0, -1069.9, 303.0), (-114.0, -1078.2, 260.0),
+                    (-97.0, -1089.1, 151.0), (-75.0, -1068.4, 276.0), (-74.0, -1089.6, 180.0),
+                    (-40.0, -1079.4, 259.0), (-32.0, -1079.4, 279.0), (-16.0, -1085.0, 162.0),
+                    (8.0, -1070.4, 297.0)],
+    # Blighted Corruption, quest 9951.
+    (2979, 59038): [(-63.0, -1082.0, -61.0)],
+    # Tainted Stalk, quest 9951.
+    (2979, 59329): [(-148.0, -1086.6, -111.0), (-89.0, -1077.1, -82.0)],
+    # Salvaged Tech, quest 7498.
+    (2997, 36516): [(-22969.0, -995.1, -27326.0)],
 }
 SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place
 
 
-def add_close_units(zone, close=CLOSE_UNITS):
+# Step 7: the units step 3 took the wrong Creature2 row of the archive's name for: (world, wrong row, the right one or
+# None when it is no standing unit or [(unit, place)] when several share the name, the part of the world as (min z,
+# max z), why).
+WRONG_ROWS = [
+    (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
+    (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
+    (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
+    (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
+                   (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
+                   (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
+     "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
+     "archive saw in each camp; which of the three stands on which place is a guess"),
+    (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
+                              "markers, where the archive saw them; 53480 is the Thayd sim core's"),
+]
+
+
+def right_rows(zone, tables, wrong=WRONG_ROWS):
+    """Step 7 on `zone` (changed in place). Returns [(wrong unit, right unit or None, how many)]."""
+    done = []
+    for world, old, new, part, _why in wrong:
+        if world != zone["world_id"]:
+            continue
+        count = 0
+        for listed in (zone["creature_spawns"], zone["object_spawns"]):
+            hit = [s for s in listed if s["creature_id"] == old
+                   and (part is None or part[0] <= s["position"][2] <= part[1])]
+            if isinstance(new, list):
+                rows = [u for u in listed if u["creature_id"] in {unit for unit, _ in new}]
+                if not hit or len(rows) == len(new):
+                    continue
+                listed[:] = [s for s in listed if s not in rows and s not in hit]
+                hit = [dict(hit[0], position=list(place), creature_id=unit) for unit, place in new]
+                for s in hit:
+                    if "id" in s:
+                        s["id"] = max(u["id"] for u in listed) + 1
+                    listed.append(s)
+            count += len(hit)
+            if new is None:
+                listed[:] = [s for s in listed if s not in hit]
+                continue
+            for s in hit:
+                unit = s["creature_id"] if isinstance(new, list) else new
+                s["creature_id"] = unit
+                s["display_info"] = display({"display_infos": tables["displays"](unit)}, s["position"])
+                if "faction1" in s:
+                    s["faction1"] = s["faction2"] = tables["creatures"][unit].get("factionId") or 0
+        if count:
+            done.append((old, new, count))
+    return done
+
+
+def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     """Step 6 on `zone` (changed in place): a spawn on each place of CLOSE_UNITS that has none, a copy of the unit's
-    first one. Returns [(unit, how many)]."""
+    first one. `displays` gives a unit's display group entries (without it the copy keeps the first one's display).
+    Returns [(unit, how many)]."""
     done = []
     for (world, unit), spots in sorted(close.items()):
-        spawns = [s for s in zone["creature_spawns"] if s["creature_id"] == unit]
-        if world != zone["world_id"] or not spawns:
+        if world != zone["world_id"]:
             continue
-        free = [p for p in spots
-                if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE for s in spawns)]
-        last = max(s["id"] for s in zone["creature_spawns"])
-        zone["creature_spawns"] += [dict(spawns[0], id=last + 1 + i, position=list(p)) for i, p in enumerate(free)]
-        if free:
-            done.append((unit, len(free)))
+        for listed in (zone["creature_spawns"], zone["object_spawns"]):
+            spawns = [s for s in listed if s["creature_id"] == unit]
+            if not spawns:
+                continue
+            free = [p for p in spots
+                    if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE for s in spawns)]
+            for p in free:
+                new = dict(spawns[0], position=list(p))
+                if "id" in new:
+                    new["id"] = max(s["id"] for s in listed) + 1
+                if displays:
+                    new["display_info"] = display({"display_infos": displays(unit)}, p)
+                listed.append(new)
+            if free:
+                done.append((unit, len(free)))
     return done
 
 
@@ -570,18 +847,21 @@ def designed_units(world_id):
 
 
 def finish(zone, tables):
-    """Steps 5 and 6 on `zone`, with a line for each change."""
+    """Steps 5, 7 and 6 on `zone`, with a line for each change."""
     for unit, other, rule, n in share_sightings(zone, tables, designed_units(zone["world_id"])):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
-    for unit, n in add_close_units(zone):
+    for old, new, n in right_rows(zone, tables):
+        what = "left out" if new is None else "now %s" % (new if isinstance(new, int) else [u for u, _ in new])
+        print("world %d: %d spawn(s) of %d %s" % (zone["world_id"], n, old, what))
+    for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 and 6, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 7, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

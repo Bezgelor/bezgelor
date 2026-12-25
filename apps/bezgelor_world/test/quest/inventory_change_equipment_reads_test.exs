@@ -50,6 +50,25 @@ defmodule BezgelorWorld.Quest.InventoryChangeEquipmentReadsTest do
     assert Map.get(queries, "inventory_items", 0) == 0
   end
 
+  test "loot reads no equipment while the imbuement is under way, nor when it is done", %{character: character, info: info} do
+    # A shield of "Waste Not, Want Not" (9281), its only imbuement.
+    item = wear(character, 40_299)
+    {info, _} = looted(info)
+    assert QuestLog.quest_state(PlayerQuests.quest_log(info), 9281) == QuestLog.state(:accepted)
+    ten = fn info -> Enum.reduce(1..10, info, fn _, info -> elem(looted(info), 0) end) end
+
+    {_, queries} = count_queries(fn -> ten.(info) end)
+    assert Map.get(queries, "inventory_items", 0) == 0
+
+    {:ok, _} = Inventory.set_imbuement_progress(item.id, 1)
+    fresh = %{info | quests: QuestLog.new()}
+    {fresh, _} = looted(fresh)
+    assert QuestLog.quest_state(PlayerQuests.quest_log(fresh), 9281) == nil
+
+    {_, queries} = count_queries(fn -> ten.(fresh) end)
+    assert Map.get(queries, "inventory_items", 0) == 0
+  end
+
   test "loot does not wait for the queued write of the loot", %{character: character, info: info} do
     wear(character, @plain)
     {info, _} = looted(info)

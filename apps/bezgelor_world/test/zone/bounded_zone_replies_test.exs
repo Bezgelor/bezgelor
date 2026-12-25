@@ -159,7 +159,11 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
       # (each of the last two is told differently, so a field the view state leaves out shows below)
       for told <- Enum.take(variants, -2) do
-        {more, plain} = same_millisecond(fn -> {CreatureView.packets_for(told), CreatureView.packets_for(creature)} end)
+        {more, plain} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(told), CreatureView.packets_for(creature)}
+          end)
+
         assert more != plain
       end
 
@@ -288,6 +292,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     # a death record, threat, effects on its entity): none of it is read by the packets of its view (#2551).
     defp played(creature) do
       caster = %{creature | auras: Enum.to_list(1..50), scripts: %{ctx: Enum.to_list(1..2_000)}}
+
       deep =
         Enum.reduce(1..8, caster, fn _, acc ->
           %{creature | auras: [%{caster: acc, id: 1}], pvp: acc}

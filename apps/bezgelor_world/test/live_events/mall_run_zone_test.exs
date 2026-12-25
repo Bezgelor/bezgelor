@@ -309,14 +309,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
       enter(zone, connection(), id: fallen_id, position: wl(@entry), character: [level: 20])
     end
 
-    assert come_back.() == fallen
+    woken = change_unit_id(fallen_id)
+    assert come_back.() == woken
 
     refute eventually(fn -> running(zone) != nil end, 3_000),
            "the one who came back started a new run: #{inspect(running(zone))}"
 
     # The other leaves for good; the one who stayed loads the mall again and finds a run.
     assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, winner)
-    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, fallen, true)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, woken, true)
+    assert change_unit_id(fallen_id) == fallen
     assert come_back.() == fallen
 
     assert eventually(fn -> running(zone) != nil end, 5_000) ||

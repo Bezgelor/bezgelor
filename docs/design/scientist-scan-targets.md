@@ -11,7 +11,8 @@ had no driver; 17 to 18 per lane were Scan missions.
 * `Zone.PathHooks` summons the scanbot on `ClientPathScientistRequestScanbot`. With it out, the Scan
   key or button scans the player's current target when it is a target of an open scan mission and within the profile's
   `maxSeekDistance`; the scan takes `scanTimeMS`, then the scanbot cools down. A unit is scanned once per player and session.
-* A Scan mission gains 20 percent a scan (five scans); the checklist kinds set one bit per scanned unit and need
+* A Scan mission gains 20 percent a scan (five scans); a ScanChecklist and a FieldStudy set one bit per scanned unit,
+  a SpecimenSurvey one per objective, and, where the mission's episode has the units, they need
   `Missions.needed_for/1` of them. Measured over the wire by the bot: missions 710 (five sprouts) and 709 (four Eldan
   Buttons) complete.
 
@@ -26,7 +27,8 @@ had no driver; 17 to 18 per lane were Scan missions.
    it scans what the server says and is credited, or is not.
 2. **Mission 778** (Exile, Whitevale 121): no creature is derived at all. Reported as a gap.
 3. **Checklists longer than the world.** Mission 3156 (Exile, ScanChecklist) needs 8 bits and its two derived
-   creatures spawn twice in all, so it cannot complete. Reported as a gap with both numbers. A mission is only
+   creatures spawn twice in all: the server completes it with those two (designed-values "Scan markers and bits"), the
+   bot reports a gap with both numbers. A mission is only
    called a gap when the live units in the world are fewer than the scans it still needs.
 
 ## Not verified over the wire

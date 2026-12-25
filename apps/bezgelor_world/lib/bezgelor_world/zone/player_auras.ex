@@ -44,6 +44,10 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   # GameFormula 1108 in client build 16042. The zone samples at the same 250 ms cadence.
   @stun_tick_ms 250
   @stun_breakout_percent 65
+  # Absorbs whose tooltip grants an amount "per tick" that "stacks up to" the spell's own cap: Tier 8
+  # Bolster (87531, text 507879, 25 stacks) and Tier 8 Warden (56072, text 507952, 5 stacks). The other
+  # absorbs in a stack group with a cap above 1 have no such text.
+  @adding_absorbs [87_531, 56_072]
 
   @type outbound :: [{:to_all | :to_others | :to_player, atom(), binary()}]
 
@@ -76,10 +80,12 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     info =
       case List.keyfind(events, :added, 0) do
         {:added, %{absorb: _} = added} ->
+          previous = replaced_absorb(events, added)
+
           info
-          |> rebind_recast_absorb(events, added)
+          |> rebind_recast_absorb(previous, added)
           |> PlayerResources.retain_absorbs(after_auras)
-          |> PlayerResources.add_absorb(added, now)
+          |> grant_absorb(previous, added, now)
 
         _ ->
           info
@@ -216,27 +222,29 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp auras(info), do: Map.get(info, :auras) || %{}
 
-  # A weaker recast keeps its existing remainder and deadline under the new id.
-  defp rebind_recast_absorb(
-         info,
-         events,
-         %{spell4_id: spell, caster_guid: caster, effect_id: row} = added
-       ) do
-    previous =
-      Enum.find_value(events, fn
-        {:removed,
-         %{spell4_id: ^spell, caster_guid: ^caster, effect_id: ^row, effect_unique_id: id},
-         :replaced} ->
-          id
+  # The same caster's earlier aura of the same absorb row, which `added` replaced, or nil.
+  defp replaced_absorb(events, %{spell4_id: spell, caster_guid: caster, effect_id: row}) do
+    Enum.find_value(events, fn
+      {:removed, %{spell4_id: ^spell, caster_guid: ^caster, effect_id: ^row} = aura, :replaced} ->
+        aura
 
-        _ ->
-          nil
-      end)
-
-    if previous,
-      do: PlayerResources.rebind_absorb(info, previous, added.effect_unique_id),
-      else: info
+      _ ->
+        nil
+    end)
   end
+
+  # A recast keeps its existing remainder and deadline under the new id.
+  defp rebind_recast_absorb(info, nil, _added), do: info
+
+  defp rebind_recast_absorb(info, previous, added),
+    do: PlayerResources.rebind_absorb(info, previous.effect_unique_id, added.effect_unique_id)
+
+  # A stack of an adding absorb goes on top of the remainder. Any other recast keeps the larger of the two.
+  defp grant_absorb(info, %{stacks: stacks}, %{spell4_id: spell} = added, now)
+       when spell in @adding_absorbs,
+       do: PlayerResources.stack_absorb(info, added, stacks, Auras.rule(spell).cap, now)
+
+  defp grant_absorb(info, _previous, added, now), do: PlayerResources.add_absorb(info, added, now)
 
   defp finish(info, guid, before, after_auras, events, now) do
     info = info |> PlayerResources.retain_absorbs(after_auras) |> Map.put(:auras, after_auras)
@@ -577,6 +585,18 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     {:to_all, :server_unit_stealth, PacketWriter.to_binary(writer)}
   end
 
+  @doc """
+  The spells whose last aura on the player `events` took away, `held` being the auras now on it. A spell
+  recast or refreshed (its old aura `:replaced`) is still held, so it has not ended.
+  """
+  @spec ended_spells([Auras.event()], map()) :: [non_neg_integer()]
+  def ended_spells(events, held) do
+    for {:removed, %{spell4_id: spell4_id}, _reason} <- events,
+        not Enum.any?(held, fn {_id, aura} -> aura.spell4_id == spell4_id end),
+        uniq: true,
+        do: spell4_id
+  end
+
   @doc "What `events` changed (see the module doc)."
   @spec changes(map(), map(), [Auras.event()]) :: map()
   def changes(before, after_auras, events) do
@@ -689,13 +709,13 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     do: action_bar(guid, slot, BezgelorWorld.Zone.Mounts.ride_bar(info, slot) || bar.set_id)
 
   # The slot goes back to a bar another source still shows there (the ride's, another aura's, the bots',
-  # which names the bot), else it is hidden.
+  # which names the bot), else to the house's own in a residence, else it is hidden.
   defp action_bar_event(info, guid, {:removed, %{action_bar: %{shortcut_set: slot}}, _}) do
     alias BezgelorWorld.Zone.Pets
 
     case {BezgelorWorld.Zone.Mounts.ride_bar(info, slot) || shown_bar(info, slot), Pets.bar_unit(info, slot)} do
       {nil, bot} when bot != nil -> action_bar(bot, slot, Pets.shown_bar(info, slot))
-      {set, _} -> action_bar(guid, slot, set || 0)
+      {set, _} -> action_bar(guid, slot, set || BezgelorWorld.Zone.HouseBar.under(info, slot))
     end
   end
 

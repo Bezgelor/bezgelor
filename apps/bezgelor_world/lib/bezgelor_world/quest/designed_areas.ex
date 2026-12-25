@@ -25,6 +25,15 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
   creature, or one that stands elsewhere): the step is done at the record's places only, as one without `data` is.
   "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874, #2742) names "[PH] Warmaster Vek".
 
+  A record with `"skipped": true` is for an optional step of the way to a place, of any type: being at the record's
+  places completes it without it being done, as retail did as a player who had not taken it came in. The step keeps
+  its own markers and is still done its own way too: "Take the Protostar Tram" to the Housing of the Future (17643,
+  17644; `ObjectiveRules.skipped_at?/3`).
+
+  A record with `"replace": true` may give a `"height"` (metres): how far above and below its places a player may be, in
+  place of the markers' own height; and a `"radius"` (metres) in place of the markers' own and its floor of 15 m. "Get to
+  the top of the Terraformer" (13414, 13421) is done on landing on the platform, not in flight over it or past it.
+
   A record may name a `"switch"` (one of `@switches`): `config :bezgelor_world, <switch>: false` leaves it
   out. Quest infos are built at boot (`Quest.Info.warm/0`), so a switch is read then.
 
@@ -79,6 +88,9 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
          replace: a["replace"] == true,
          stand_in: a["stand_in"] == true,
          place: a["place"] == true,
+         skipped: a["skipped"] == true,
+         height: a["height"],
+         radius: a["radius"],
          switch: switch(a["switch"], a["objective_id"]),
          provenance: a["provenance"],
          basis: a["basis"]

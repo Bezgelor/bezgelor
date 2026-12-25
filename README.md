@@ -114,7 +114,8 @@ http://localhost:4000/dev/mailbox (signing in needs a verified email). If client
 `WORLD_PUBLIC_ADDRESS` to this machine's IPv4 address before `setup.sh`; the realm list is seeded with it. The server
 reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. Add `--terrain` to the
 extraction to write the terrain heights and zone maps as well (read from `~/.local/share/bezgelor/terrain`, or from
-`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The output is
+`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The floors of buildings are a
+further, optional step ([tools/extract](tools/extract/README.md#floors-of-buildings)). The output is
 the game's own data, so keep it as you keep the client. The extractor's options are in
 [tools/extract](tools/extract/README.md).
 

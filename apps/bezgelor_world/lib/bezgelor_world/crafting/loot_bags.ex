@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
   @gear_upgrade 0.10
 
-  # The world-drop pool has no accessories. In each Item2 set they precede the class weapon
+  # The accessory bags take none from the world-drop pool. In each Item2 set the accessories precede the class weapon
   # by these offsets. Level six has only shield and implant there, with the other two in
   # separate blocks in the same order as the weapons, keyed by {slot, quality}.
   @accessory_offsets %{43 => 4, 57 => 3, 58 => 2, 60 => 1}

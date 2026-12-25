@@ -996,6 +996,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
                     profile: profile,
                     scan: nil,
                     ready_at: nil,
+                    settled: false,
                     marked: MapSet.new()
                   })
             })
@@ -1057,7 +1058,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # handler case 0x1403edbae drops it when its unit lookup 0x3d90d0 fails). So at the summon
   # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
   # has been sent (`CreatureViewers`) and was not marked since is: one that came into view, came
-  # back into it, or that a mission opened since counts.
+  # back into it, or that a mission opened since counts. A unit can carry several markers (a survey's
+  # objective and a raw scan), so what was sent is kept as `{unit, marker}`.
   #
   # Each marked unit is then made scannable (ServerPathScientistUnitScanParameters: the client's
   # 0x1403ded30 sets the unit's scannable word +0x3754 and flags it for the activation rebuild). The
@@ -1071,19 +1073,44 @@ defmodule BezgelorWorld.Zone.PathHooks do
          %Entity{position: pos} <- state.entities[guid],
          %{marked: marked} = bot <- Map.get(hooks(state).scanbots, guid) do
       known? = fn unit -> connection in BezgelorWorld.CreatureViewers.viewers(unit) end
-      marked = if mode == :all, do: MapSet.new(), else: MapSet.filter(marked, known?)
+
+      marked =
+        if mode == :all, do: MapSet.new(), else: MapSet.filter(marked, &known?.(elem(&1, 0)))
+
+      in_view = Creatures.in_range(state.zone_creatures, pos, 200.0, false, now())
+      scannable = scannable_units(state, guid, info, in_view)
+
+      # A unit no scan counts any more (its objective was done with another unit, the mission is
+      # complete) is scannable no longer. One that is not among the living in view keeps its mark: a
+      # corpse can be scanned.
+      living = MapSet.new(in_view, & &1.entity.guid)
+      wanted = MapSet.new(scannable)
+
+      done =
+        MapSet.filter(marked, fn {unit, _marker} = entry ->
+          MapSet.member?(living, unit) and not MapSet.member?(wanted, entry)
+        end)
+
+      wanted = MapSet.new(scannable, &elem(&1, 0))
+
+      for unit <- done |> MapSet.new(&elem(&1, 0)) |> MapSet.difference(wanted) do
+        send_to(info, %W.ServerPathScientistUnitScanParameters{
+          unit_id: unit,
+          scan_reward_flags: 0,
+          scannable: false
+        })
+      end
+
+      marked = MapSet.difference(marked, done)
 
       to_mark =
-        for {unit, _info_id} = marker <- scannable_units(state, guid, info, pos),
-            not MapSet.member?(marked, unit),
+        for {unit, _marker} = entry <- scannable,
+            not MapSet.member?(marked, entry),
             mode == :all or known?.(unit),
-            do: marker
+            do: entry
 
-      for {unit, info_id} <- to_mark do
-        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
-          unit_id: unit,
-          path_scientist_creature_info_id: info_id
-        })
+      for {unit, marker} <- to_mark do
+        send_to(info, marker_packet(unit, marker))
 
         send_to(info, %W.ServerPathScientistUnitScanParameters{
           unit_id: unit,
@@ -1092,7 +1119,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         })
       end
 
-      marked = Enum.reduce(to_mark, marked, fn {unit, _}, acc -> MapSet.put(acc, unit) end)
+      marked = Enum.into(to_mark, marked)
       h = hooks(state)
       put(state, %{h | scanbots: Map.put(h.scanbots, guid, %{bot | marked: marked})})
     else
@@ -1100,33 +1127,126 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # `{unit, PathScientistCreatureInfo id}` of the units in view range a scan would count.
-  defp scannable_units(state, guid, info, pos) do
+  defp marker_packet(unit, {:creature_info, id}),
+    do: %W.ServerPathScientistAddCreatureInfoToCreature{
+      unit_id: unit,
+      path_scientist_creature_info_id: id
+    }
+
+  defp marker_packet(unit, {:field_study, id}),
+    do: %W.ServerPathScientistAddFieldStudyToCreature{
+      unit_id: unit,
+      path_scientist_field_study_id: id
+    }
+
+  defp marker_packet(unit, {:specimen_survey, id, index}),
+    do: %W.ServerPathScientistAddSpecimenSurveyToCreature{
+      unit_id: unit,
+      path_scientist_specimen_survey_id: id,
+      objective_index: index
+    }
+
+  # `{unit, marker}` of the units `in_view` a scan would count (`Scientist.marker/2`). What a mission asks of
+  # a creature is worked out once for all its units: each asks for the whole Creature2 row.
+  defp scannable_units(state, guid, info, in_view) do
     scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
-    in_view = Creatures.in_range(state.zone_creatures, pos, 200.0, false, now())
+    by_creature = Enum.group_by(in_view, & &1.entity.creature_id)
 
     missions =
-      for {row, _} <- PlayerPaths.open_missions(info, @scan_types),
-          info_id = Scientist.creature_info(row) || 0,
-          targets = Scientist.targets(row),
-          c <- in_view,
-          c.entity.creature_id in targets,
+      for {row, progress} <- PlayerPaths.open_missions(info, @scan_types),
+          full? <- [Scientist.full?(row, progress)],
+          creature_id <- Scientist.targets(row),
+          units = Map.get(by_creature, creature_id, []),
+          units != [],
+          Scientist.open_creature?(row, progress, creature_id, full?),
+          marker = Scientist.marker(row, creature_id),
+          c <- units,
+          Scientist.open_unit?(row, progress, checklist_bit(c), full?),
           not MapSet.member?(scanned, c.entity.guid),
-          do: {c.entity.guid, info_id}
+          do: {c.entity.guid, marker}
 
     lore =
       for c <- in_view,
           %{creature_info: info_id} <- [LoreScans.target(state.zone_id, c.entity.creature_id)],
           not MapSet.member?(scanned, c.entity.guid),
-          do: {c.entity.guid, info_id}
+          do: {c.entity.guid, {:creature_info, info_id}}
 
     quests =
       for c <- in_view,
           info_id = quest_scan(info, c),
-          do: {c.entity.guid, info_id}
+          do: {c.entity.guid, {:creature_info, info_id}}
 
-    missions ++ lore ++ quests
+    Enum.uniq(missions ++ lore ++ quests)
   end
+
+  defp settle(state, guid, effect) do
+    state = settle_missions(state, guid, effect)
+    h = hooks(state)
+
+    case h.scanbots do
+      %{^guid => bot} ->
+        put(state, %{h | scanbots: Map.put(h.scanbots, guid, %{bot | settled: true})})
+
+      _ ->
+        state
+    end
+  end
+
+  # Complete the player's missions that have every bit the units of their episode can give
+  # (`Scientist.all_held?/3`). Looked at once after the scanbot came out and once after each scan.
+  defp settle_missions(state, guid, effect) do
+    case state.player_info[guid] do
+      %{} = info ->
+        for {row, progress} <- PlayerPaths.open_missions(info, Scientist.bit_types()),
+            progress.objective_flags != 0,
+            Scientist.all_held?(row, progress, episode_units(state, row)),
+            reduce: state do
+          state ->
+            Logger.info("[Path] #{guid} has every bit of mission #{row.id} the world holds")
+            effect.(state, {:path_mission, guid, row.id, :complete})
+        end
+
+      _ ->
+        state
+    end
+  end
+
+  # The targets of mission `row` that stand in its episode, dead and hidden ones included: `{creature_id,
+  # checklist index}`. A unit belongs to the episode of its zone, the one of its spawn or the interior the
+  # server puts a player in at its place; one whose zone is not known counts.
+  defp episode_units(state, row) do
+    units = Creatures.units_by_creature(state.zone_creatures)
+
+    for creature_id <- Scientist.targets(row),
+        unit <- Map.keys(Map.get(units, creature_id, %{})),
+        %{} = c <- [state.zone_creatures.creatures[unit]],
+        in_episode?(state.zone_id, c, row.pathEpisodeId),
+        do: {creature_id, checklist_bit(c)}
+  end
+
+  defp in_episode?(world_id, creature, episode) do
+    case Map.get(Map.get(creature, :spawn_def) || %{}, :area_id) do
+      area when is_integer(area) and area > 0 ->
+        zone_in_episode?(area, episode) or
+          zone_in_episode?(interior(world_id, creature.entity.position), episode)
+
+      _ ->
+        true
+    end
+  end
+
+  # (The interior is told from the zone of the client's map, which is not always the capture's area.)
+  defp interior(world_id, position) do
+    with {:ok, map_zone} <- BezgelorData.ZoneMap.zone_at(world_id, position),
+         {:ok, zone} <- BezgelorProtocol.WorldZone.interior_at(world_id, position, map_zone) do
+      zone
+    else
+      _ -> nil
+    end
+  end
+
+  defp zone_in_episode?(zone, episode),
+    do: match?(%{id: ^episode}, PathData.episode_for_zone(2, zone))
 
   # The scan info unit `creature` carries for an open quest step of the player that has not counted
   # it, or nil (the quest log says what is scanned: a quest taken again scans its units again).
@@ -1135,13 +1255,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
       ScanSteps.open_info(
         Map.get(info, :quests),
         creature_id,
-        Map.get(Map.get(creature, :spawn_def) || %{}, :quest_checklist_idx) || 0
+        checklist_bit(creature) || 0
       )
   end
+
+  # The unit's QuestChecklistIdx, as ServerEntityCreate sends it, or nil.
+  defp checklist_bit(creature),
+    do: Map.get(Map.get(creature, :spawn_def) || %{}, :quest_checklist_idx)
 
   # A scanbot's tick: mark scannables, start a running scan's beam, finish a scan.
   defp scanbot_tick(state, now, effect) do
     Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      state = if bot.settled, do: state, else: settle(state, guid, effect)
       state = mark_scannables(state, guid, :new)
       bot = Map.get(hooks(state).scanbots, guid, bot)
 
@@ -1167,6 +1292,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       scan = %{
         target: target,
         creature: creature_id,
+        bit: checklist_bit(creature),
         done_at: now + Scientist.scan_ms(bot.profile),
         beam: nil
       }
@@ -1251,14 +1377,20 @@ defmodule BezgelorWorld.Zone.PathHooks do
   end
 
   # A unit this visit has not scanned that an open scan mission counts, or a lore target.
-  defp first_scan?(state, guid, info, %{entity: %{guid: unit, creature_id: creature_id}}) do
+  defp first_scan?(
+         state,
+         guid,
+         info,
+         %{entity: %{guid: unit, creature_id: creature_id}} = creature
+       ) do
     not MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), unit) and
-      (scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id))
+      (scan_missions(info, creature_id, checklist_bit(creature)) != [] or
+         LoreScans.target?(state.zone_id, creature_id))
   end
 
-  defp scan_missions(info, creature_id) do
+  defp scan_missions(info, creature_id, unit_bit) do
     for {row, progress} <- PlayerPaths.open_missions(info, @scan_types),
-        step = Scientist.scan_step(row, progress, creature_id),
+        step = Scientist.scan_step(row, progress, creature_id, unit_bit),
         do: {row, step}
   end
 
@@ -1283,14 +1415,23 @@ defmodule BezgelorWorld.Zone.PathHooks do
     cooldown = Scientist.cooldown_ms(bot.profile)
 
     # Scanned, it is no longer scannable: a later step that scans it marks it again.
-    marked = if repeatable?, do: bot.marked, else: MapSet.delete(bot.marked, bot.scan.target)
+    marked =
+      if repeatable?,
+        do: bot.marked,
+        else: MapSet.reject(bot.marked, fn {unit, _marker} -> unit == bot.scan.target end)
 
     state =
       put(state, %{
         h
         | scanned: scanned,
           scanbots:
-            Map.put(h.scanbots, guid, %{bot | scan: nil, ready_at: now + cooldown, marked: marked})
+            Map.put(h.scanbots, guid, %{
+              bot
+              | scan: nil,
+                ready_at: now + cooldown,
+                settled: false,
+                marked: marked
+            })
       })
 
     case state.player_info[guid] do
@@ -1313,7 +1454,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
         })
 
         state =
-          Enum.reduce(scan_missions(info, bot.scan.creature), state, fn {row, step}, state ->
+          Enum.reduce(scan_missions(info, bot.scan.creature, bot.scan.bit), state, fn {row, step},
+                                                                                      state ->
             state = effect.(state, {:path_mission, guid, row.id, step})
 
             case Scientist.scan_buff(row) do
@@ -1742,6 +1884,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
       state = put(state, %{h | settler: %{h.settler | next_pulse: now + Settler.buff_pulse_ms()}})
+
       depots =
         depot_positions(state, for({id, _} <- standing, group = PathData.row(:improvement_group, id), do: group.creature2IdDepot))
 

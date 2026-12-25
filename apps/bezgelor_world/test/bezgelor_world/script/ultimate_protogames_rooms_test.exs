@@ -177,7 +177,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     keys = for i <- 0..5, do: go(zone, player, i)
 
     assert keys ==
-             ~w(prototentiary bev_o_rage squirgnasium slimy_feast hms_phineas hut_hut)
+             ~w(prototentiary slimy_feast squirgnasium bev_o_rage hms_phineas hut_hut)
 
     # Hut-Hut stands in the middle of the field, 74 m from where the group arrives, and faces it.
     at = {-12_503.82, -788.21, -6_876.03}
@@ -201,12 +201,12 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     for i <- 0..1, do: go(zone, player, i)
 
     assert eventually(
-             fn -> away(position(zone, player), start_of("bev_o_rage")) > 10.0 end,
+             fn -> away(position(zone, player), start_of("slimy_feast")) > 10.0 end,
              3_000
            )
 
     timer(zone, {:regroup, 1})
-    assert_at(zone, player, start_of("bev_o_rage"), "after a wipe")
+    assert_at(zone, player, start_of("slimy_feast"), "after a wipe")
   end
 
   # What an entry finds: a login the place where the player left, the portal the lobby (`Instances.login_spawn/2`).
@@ -214,7 +214,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     zone = run_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
     first = enter(zone, connection(), position: @lobby, health: 100_000_000)
     for i <- 0..1, do: go(zone, first, i)
-    second_room = start_of("bev_o_rage")
+    second_room = start_of("slimy_feast")
 
     # They left in the first room, and the group has moved on since.
     back = enter(zone, connection(), id: 7_702, login: true, position: start_of("petting_zoo"))
@@ -236,7 +236,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     zone = run_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
     first = enter(zone, connection(), position: @lobby, health: 100_000_000)
     for i <- 0..1, do: go(zone, first, i)
-    second_room = start_of("bev_o_rage")
+    second_room = start_of("slimy_feast")
 
     late = enter(zone, connection(), id: 7_703, login: false, position: @lobby)
     assert_at(zone, late, second_room, "in by the portal")

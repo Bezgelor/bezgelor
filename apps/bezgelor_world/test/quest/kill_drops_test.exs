@@ -354,10 +354,12 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       for drop <- drops(zone), do: assert_in_delta(elem(drop.position, 1), elem(up, 1), 2.0)
     end
 
-    # A Corrupted Probe of "Techno-Phobia" (7897) hovers on an upper floor; it comes to rest on the terrain 56 m below.
+    # A Corrupted Probe of "Techno-Phobia" (7897) hovers on an upper floor. On a server without the generated floors'
+    # files (`BezgelorData.Floors`) it comes to rest on the terrain 56 m below.
     @tag :terrain
     test "a hovering unit killed on an upper floor: its bag and its other loot lie on the floor of the killer",
          %{id: id} do
+      terrain_files(nil)
       floor = {2422.7, -950.3, -1295.8}
       {zone, guid, at} = probe_killed(id, floor, floor)
 
@@ -374,11 +376,50 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
     @tag :terrain
     test "killed from beyond the pickup range on that floor, it gives the quest pieces at once",
          %{id: id} do
+      terrain_files(nil)
       {x, y, z} = floor = {2422.7, -950.3, -1295.8}
       {zone, _guid, at} = probe_killed(id, floor, {x + 45.0, y, z})
 
       assert bags(zone) == []
       assert progress_7897(at) > 0
+    end
+
+    @tag :terrain
+    test "where the floors' file knows that floor, the probe and its bag lie on it, to be fetched as any other",
+         %{id: id} do
+      {x, y, z} = floor = {2422.7, -950.3, -1295.8}
+      terrain_files({"NewCentral", {x, z}, [-950.25]})
+      {zone, _guid, at} = probe_killed(id, floor, {x + 45.0, y, z})
+
+      assert bags(zone) != []
+      for drop <- drops(zone), do: assert_in_delta(elem(drop.position, 1), y, 0.5)
+      assert progress_7897(at) == 0
+    end
+
+    # The machine's terrain files without its floors' files, and the floors given instead.
+    defp terrain_files(floors) do
+      dir =
+        Path.join(System.tmp_dir!(), "bezgelor_kill_drops_#{System.unique_integer([:positive])}")
+
+      previous = Application.get_env(:bezgelor_data, :terrain_dir)
+      real = BezgelorData.Terrain.dir()
+      File.mkdir_p!(dir)
+
+      for file <- File.ls!(real), Path.extname(file) in ~w(.bzt .bzz .bzw),
+          do: File.ln_s!(Path.join(real, file), Path.join(dir, file))
+
+      with {map, at, heights} <- floors,
+           do: BezgelorWorld.FloorsFixture.write(dir, map, at, heights)
+
+      Application.put_env(:bezgelor_data, :terrain_dir, dir)
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
+          else: Application.delete_env(:bezgelor_data, :terrain_dir)
+
+        File.rm_rf!(dir)
+      end)
     end
 
     # Kills the probe at `floor` with the player at `from`, in a new zone each time until it leaves something (a draw can
@@ -396,6 +437,24 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
           )
 
         assert [probe | _] = creatures_of(zone, 38_582, floor, 3.0)
+
+        # The probe patrols across a steep change in terrain on spline 15520. Keep the kill
+        # over the same square, with and without the floor above it.
+        :ok =
+          Instance.update_creature(zone, probe.entity.guid, fn c ->
+            ai = %{
+              c.ai
+              | state: :idle,
+                patrol_enabled: false,
+                patrol_spline: nil,
+                wander_enabled: false,
+                movement_path: [],
+                movement_start_time: nil
+            }
+
+            %{c | ai: ai, entity: %{c.entity | position: c.spawn_position}}
+            |> Map.delete(:move)
+          end)
 
         guid =
           enter(zone, connection(),

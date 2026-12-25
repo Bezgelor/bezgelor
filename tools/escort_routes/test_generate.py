@@ -97,6 +97,7 @@ class RealData(unittest.TestCase):
             16591: (9170, 'escort', 54707, [17712]),  # Demydra's tour of Bloodfire Village
             # "Truffle Sniffer" (5064): Mr. Wiggles' "Pathing" unit walks a loop out of the camp.
             7237: (5064, 'escort', 20357, [5502]),
+            17791: (9306, 'escort', 54896, [17765]),  # the Ghost of Lady Maxia, to the graveyard
         })
         for o, r in self.records.items():
             if r.get('spline_ids'):

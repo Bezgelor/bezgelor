@@ -242,6 +242,7 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
     target = eventually(fn -> target(zone, guid, side, used) end, 15_000)
     assert target, "use #{n}: no unit left to use it on"
     press(zone, guid, side, target.entity.guid)
+    remember_use(guid, target.entity.guid)
     target.entity.guid
   end
 
@@ -285,8 +286,21 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
+  # The trooper stays in view after its use (`Zone.Instance` `foe?/4`) and counts again after its respawn period, 10 s
+  # here (300 s / 30) from the credit, which comes up to 2 s after the press.
+  @used_again_ms 13_000
+  defp remember_use(guid, unit) do
+    uses = Process.get({:uses, guid}, [])
+    Process.put({:uses, guid}, [{unit, System.monotonic_time(:millisecond)} | uses])
+  end
+
+  defp just_used(guid) do
+    since = System.monotonic_time(:millisecond) - @used_again_ms
+    for {unit, at} <- Process.get({:uses, guid}, []), at > since, do: unit
+  end
+
   defp target(zone, guid, side, used) do
-    hidden = MapSet.union(Instance.hidden_units(zone, guid), MapSet.new(used))
+    hidden = MapSet.union(Instance.hidden_units(zone, guid), MapSet.new(used ++ just_used(guid)))
     Enum.find(units(zone, side), &(not MapSet.member?(hidden, &1.entity.guid)))
   end
 

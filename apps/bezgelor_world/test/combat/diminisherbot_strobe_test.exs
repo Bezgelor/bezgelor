@@ -1,0 +1,182 @@
+defmodule BezgelorWorld.Combat.DiminisherbotStrobeTest do
+  @moduledoc """
+  The Diminisherbot's Strobe against its tooltip (text 390920 and one per tier): technology damage to 5 foes
+  every 1 s for 4 s, and a 10 m field that Snares the foes in it, from where the bot has gone.
+  """
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.CombatCase
+
+  alias BezgelorWorld.Spell.DesignedLinks
+  alias BezgelorWorld.Zone.Instance
+
+  @pos {1000.0, 10.0, 1000.0}
+  @diminisherbot 27_021
+  # "Strobe - Move", "Strobe - Base" and "Strobe - Aura" (Spell4Base).
+  @move 47_622
+  @strobe_base 27_143
+  @field 35_782
+  @snare 21
+  # The client's count for a 4 s channel with a pulse every 1 s (`Spell.CastMethod`): at 0, 1, 2, 3 and 4 s.
+  @pulses 5
+  @health 1_000_000_000
+
+  setup do
+    {zone, world_id} = start_zone()
+
+    engineer =
+      enter_player(zone, 1,
+        class: 2,
+        position: @pos,
+        level: 50,
+        health: 100_000_000,
+        report: false
+      )
+
+    %{zone: zone, world_id: world_id, engineer: engineer}
+  end
+
+  # The foes stand where they are put, so that only the distances decide who is hit.
+  defp foe(world_id, distance) do
+    guid = spawn_creature(world_id, ahead(@pos, 0.0, distance), level: 50, health: @health)
+
+    :ok =
+      Instance.update_creature(
+        {world_id, 1},
+        guid,
+        &Map.put(&1, :script_flags, %{stationary: true})
+      )
+
+    guid
+  end
+
+  defp at_tier({world, instance}, engineer, tier) do
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      update_in(state.player_info[engineer].spec, fn spec ->
+        %{
+          spec
+          | sets: Map.update!(spec.sets, spec.active, &%{&1 | tiers: %{@diminisherbot => tier}})
+        }
+      end)
+    end)
+  end
+
+  defp summon(zone, engineer) do
+    cast(zone, engineer, @diminisherbot, engineer)
+
+    bot =
+      eventually(fn ->
+        case Map.keys(zone_state(zone).player_info[engineer][:pets] || %{}) do
+          [bot] -> bot
+          _ -> nil
+        end
+      end)
+
+    # The button is Strobe while the bot is out; past the summon's 1 s cooldown.
+    Process.sleep(1200)
+    bot
+  end
+
+  defp strobe(zone, engineer, target) do
+    Instance.set_target(zone, engineer, target)
+    cast(zone, engineer, @diminisherbot, target, 2)
+  end
+
+  defp lost(zone, guid), do: @health - creature(zone, guid).entity.health
+
+  # Each distinct health seen on the way down is one hit.
+  defp hits(zone, guid, ms) do
+    stop = System.monotonic_time(:millisecond) + ms
+
+    Stream.repeatedly(fn ->
+      Process.sleep(20)
+      lost(zone, guid)
+    end)
+    |> Stream.take_while(fn _ -> System.monotonic_time(:millisecond) < stop end)
+    |> Enum.uniq()
+    |> Enum.count(&(&1 > 0))
+  end
+
+  defp snare(zone, guid) do
+    zone
+    |> creature(guid)
+    |> Map.get(:auras, %{})
+    |> Map.values()
+    |> Enum.find(&(&1[:cc_state] == @snare))
+  end
+
+  test "each tier of the bot's move casts the same tier of Strobe and of its field" do
+    links = fn base ->
+      Enum.flat_map(1..9, &DesignedLinks.on_finish(%{base_spell_id: base, tier_index: &1}))
+    end
+
+    assert links.(@move) == [42_958 | Enum.to_list(56_039..56_046)]
+    assert links.(@strobe_base) == [55_049 | Enum.to_list(56_064..56_071)]
+    assert links.(@field) == []
+  end
+
+  test "the bot goes to the target, hits the foes round it every 1 s and Snares them for 4 s", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    npc = foe(world_id, 15.0)
+    near = foe(world_id, 21.0)
+    far = foe(world_id, 32.0)
+    bot = summon(zone, engineer)
+    assert lost(zone, near) == 0, "the bot hurt the foe beside its target before Strobe"
+    strobe(zone, engineer, npc)
+
+    assert %{spell4_id: 55_049, caster_guid: ^bot} =
+             eventually(
+               fn -> snare(zone, near) end,
+               5_000,
+               "Strobe did not Snare the foe beside its target"
+             )
+
+    assert %{spell4_id: 55_049} = snare(zone, npc)
+
+    # Only Strobe reaches the foe beside the target: the bot's own attack hits one.
+    count = hits(zone, near, 5_500)
+    assert count == @pulses, "Strobe hit the foe beside its target #{count} times"
+    assert lost(zone, npc) > 0, "Strobe did not hit its target"
+    refute snare(zone, near), "the Snare outlasts its 4 s"
+    assert lost(zone, far) == 0, "Strobe hit a foe 17 m from its target"
+    refute snare(zone, far), "a foe 17 m from the target is Snared"
+  end
+
+  test "at the last tier Strobe is the summoned bot's rank", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    at_tier(zone, engineer, 9)
+    npc = foe(world_id, 15.0)
+    near = foe(world_id, 21.0)
+    summon(zone, engineer)
+    strobe(zone, engineer, npc)
+
+    assert %{spell4_id: 56_071} =
+             eventually(
+               fn -> snare(zone, near) end,
+               5_000,
+               "Strobe did not Snare the foe beside its target"
+             )
+
+    assert hits(zone, near, 5_500) == @pulses
+  end
+
+  test "with no foe to go to, the bot does not Strobe", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    # Out of the button's 25 m, but inside a 10 m circle round nobody the bot goes to.
+    behind = foe(world_id, -8.0)
+    summon(zone, engineer)
+    strobe(zone, engineer, 0)
+
+    assert hits(zone, behind, 3_000) == 0, "Strobe hit a foe the button did not find"
+    refute snare(zone, behind)
+  end
+end

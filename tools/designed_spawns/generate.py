@@ -235,11 +235,43 @@ ON_UNIT_OBJECTIVES = {
     14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
 }
 # Targets an objective's text speaks of and no column of it names, so no rule above finds them: quest -> (unit, objective,
-# why). One goes on the objective's marker.
+# why). Each unit goes on its objective's marker.
 # "No Refunds" (6779, Ellevar; #2807), objectives 10594-10597: "Use Prototype Veggie Cannon N.0 to shoot veggies at the
 # target near Glitterfur Caravan". The rows have no `data` and no TargetGroup; the target is 31716 ("Veggie Cannon Marker -
 # Personal Phase - Q6779" in its description), never captured. All four mark WorldLocation2 24474 (radius 1).
-TEXT_TARGETS = {6779: (31716, 10594, 'the target of the four Veggie Cannon steps (#2807)')}
+# "Detonator Duplicates" (6346, Auroria; #3209), objective 9724 "Use the Blackheart Detonator at the Skeech huts": the
+# blast (Spell4 32900) is for TargetGroup 3138, the Blackheart Hut 28280 ("Q6346_InvisTarget_PlacedatHuts", shown while
+# the step is open), whose turquoise ring a recording shows at the one marker; and the "Q6346 - Fire Unit" 28337, shown
+# once the quest is achieved, is the hut that burns there afterwards.
+# "Mutually Assured Destruction" (5707, 5727; #3349): "Find the fallen trooper and use his jetpack, or find another way to get
+# to the top of the Terraformer" is an EnterArea; the soldier with the jetpack (45445 for the Exiles, 45446 for the Dominion,
+# never captured) lies at its marker.
+FALLEN_JETPACK = 'the fallen soldier whose jetpack the step tells the player to use (#3349)'
+TEXT_TARGETS = [
+    (5707, 45445, 13421, FALLEN_JETPACK),
+    (5727, 45446, 13414, FALLEN_JETPACK),
+    (6779, 31716, 10594, 'the target of the four Veggie Cannon steps (#2807)'),
+    (6346, 28280, 9724, 'the hut the detonator is set off at (#3209)'),
+    (6346, 28337, 9724, 'the fire at the hut once it has gone off (#3209)'),
+]
+# Checklist objectives (type 10) whose units stand at every place their QuestDirection lists, of which the player needs
+# `count`: objective -> (quest, the units of one place, why). The units of a place share its number as their
+# QuestChecklistIdx: their visibility prerequisites read that bit, so both go once the place is done.
+# "Gates of Fire" (7664, 8054; #963) "Secure the Flank Points": QuestDirections 352 and 406 list the three markers and three
+# places more. In two recordings the third point the player secures is one of the latter (WorldLocation2 43083). At
+# each stand the Flank Point and the "Flank Point Arrow - Q7664/8054" 54696, the red arrow and beam the recordings show.
+# "Rocket Surgery" (9062, 9121; #1256) "Drop psi-positories into Globellum spawns": QuestDirection 905, of both quests, lists
+# sixteen Globellum Spawns, of which eight are needed. Both quests share the target 52686 ("Q9062 Q9121 - Psi-Pository
+# Deployment Target").
+POINTS_OF_DIRECTION = {
+    14042: (7664, (38456, 54696), 'a Flank Point and its arrow (#963)'),
+    14573: (8054, (40419, 54696), 'a Flank Point and its arrow (#963)'),
+    16337: (9062, (52686,), 'a Psi-Pository Deployment Target (#1256)'),
+}
+# The arrow is the client's path indicator (display group 26758, "Path Indicator - Malgrave Adventure"), whose model points
+# level. In a recording of 7664 (nKEc9a2ni2E, 14:44 to 14:47) it points down at the point from the air, a chevron some
+# three times its own width above it: pitched down and 15 m over the point it looks the same (measured in the client).
+POINTED_DOWN = {54696: 15.0}
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
@@ -266,8 +298,19 @@ PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_g
                       "drawn with), lying on its side as that prop does")
 LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
              "client's collision mesh; turned to the camp's stage, a guess")
+CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 CORRECTED_PLACES = {
+    # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
+    # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
+    (1061, 39135, 7964): ((1975.69, -1014.469, -552.666), CAMP_FACING % 32754, 1.145569),
+    (1061, 39136, 7966): ((1973.323, -1014.469, -555.253), CAMP_FACING % 32749, 2.236973),
+    (1061, 40081, 8044): ((1959.645, -1014.205, -556.51), CAMP_FACING % 32755, -2.160704),
+    (1061, 40080, 8046): ((1961.359, -1014.402, -553.4), CAMP_FACING % 32750, -1.944229),
+    (22, 28337, 6346): ((-2064.666, -929.931, -735.962),
+                        "on the step's marker (WorldLocation2 21653), where a recording has the fire after the hand-in: the "
+                        "camera of two of its frames, solved from the map's props in view, puts it there and not on one of "
+                        "the three huts round it"),
     # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
     # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
     # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
@@ -571,10 +614,25 @@ SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
 # (a client test).
 PLACED_ELSEWHERE = {(51, 18409, 4899)}
+# The quests aboard the two crashed ships of Western Grimvault (GitHub #3267, #2536) have map markers that show the ship's
+# door (WorldLocation2 32779, 38258), or a place aboard the other faction's ship (the Exiles' 8096 and 8831 are marked in the
+# Fist of Azrion): the rules stood their units in the open or in the wrong ship. They stand aboard, in `crashed_ships.json`.
+PLACED_ELSEWHERE |= {(1061, creature, quest) for quest, creatures in {
+    7681: (38200,), 7682: (37853, 38120, 38149, 39985, 39993, 39996),
+    7683: (37856, 50579, 50494, 50495, 50496, 50497, 62236),
+    8095: (40389,), 8096: (37853, 40392, 46859), 8097: (40491, 58526), 8098: (46817,), 8099: (40731, 46952),
+    8831: (47678, 47682), 8848: (51319,),
+}.items() for creature in creatures}
+# Ashella Sunfell "COMM ONLY" calls to offer Cryoship Down (8094; CommunicatorMessages 5017 delivers it): nobody stands there.
+PLACED_ELSEWHERE |= {(1061, 59879, 8094)}
+# The same for one of several units a quest's rules placed: (world, creature, quest, (x, z)). "An Ooze Ate My Lover!"
+# (8044): Vessa Farwander 40081 was captured at (1720.9, -649.6), where Jabbithole's users saw her too (Datacube
+# creatures/12894); its alternate receiver location 32167 is 78 m from there, and nobody saw her on it.
+PLACED_ELSEWHERE_AT = {(1061, 40081, 8044, (1660.714, -698.906))}
 
 # People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
-# Stars" (9618, 9621). A player of the other faction's quest sees them too, and can kill them.
-RESPAWNING_NPCS = {63620, 64909, 64914, 65070, 65072, 65074}
+# Stars" (9618, 9621), and the camps of the ooze quests (7964, 8044), where Furlo Gre and Vessa take the quest in. A player of the other faction's quest sees them too, and can kill them.
+RESPAWNING_NPCS = {63620, 64909, 64914, 65070, 65072, 65074, 39135, 39136, 40080, 40081}
 
 # Units that walk a spline of the client's (Spline2), as captured spawns do: (world, creature, quest) -> (spline, client
 # spline mode, pace in m/s, why).
@@ -639,6 +697,23 @@ CACHE_CLUES = {
          "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
         (1061, 63736, (3345.23, -916.2, -6711.12), 2953, True,
          "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+    ],
+}
+# Units of a path mission the captures lack whose place the client's map gives: mission -> (world, creature, position, yaw,
+# zone, checklist index, provenance, why). "Power of the Resonator" (3242, Scientist, The Defile) scans four towers (indices
+# 0 to 3, captured), then two Eldan Generator Controllers (5 west, 4 east: Prerequisite 33679 and 33680 of the two), which the
+# capture, taken before a tower was scanned, does not have. A spawn on a console of the map faces half round from the prop, as
+# the captured Power Infuser Control Panel (56579) does on its own.
+MISSION_UNITS = {
+    3242: [
+        (1061, 56563, (4214.28, -985.929, -4738.605), -1.508, 4181, 5, 'derived',
+         "on the console prop (prp_controlpanel_eldan_towermonitor_000) 0.6 m from Jabbithole's sighting (4214, -4738)"),
+        (1061, 64849, (4261.244, -985.93, -4788.777), -3.0915, 4181, 4, 'derived',
+         "on the console prop (prp_controlpanel_eldan_towermonitor_000) 0.8 m from Jabbithole's sighting (4261, -4788)"),
+        (1061, 65757, (4212.79, -984.28, -4734.71), 0.0, 4181, None, 'guess',
+         'on the loose wire of the map nearest to the western controller (prp_wire_eldanwireparts_002): guess'),
+        (1061, 63785, (4265.67, -984.29, -4793.95), 0.0, 4181, None, 'guess',
+         'on the loose wire of the map nearest to the eastern controller (prp_wire_eldanwireparts_008): guess'),
     ],
 }
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
@@ -778,6 +853,8 @@ FACTION_GATES = (18, 19)
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
+# How near a WorldLocation2 row a unit stands on it (`face_as_markers`); the tool puts a unit exactly there.
+ON_MARKER = 0.15
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
@@ -917,6 +994,9 @@ def entity_type(creature):
 
 KILL = (2, 46)
 KILL_GROUP = (8, 16)
+# Kill cluster steps (type 15) whose units the text names in plain words only: objective id => creature ids.
+# "Kill Gorash and Borash atop the tower at Zogg's Slip" (Bringing Down the Hammer 8181).
+KILL_CLUSTERS = {15167: [41565, 41572]}
 ACTIVATE = (5, 9, 12)
 ACTIVATE_GROUP = (14, 23)
 
@@ -930,7 +1010,10 @@ ACTIVATE_GROUP = (14, 23)
 # Production Unit, which stood between the Caretakers (#2744; the questions are `Scripts.LogicalSecurity`).
 # "The Game's Afoot" (9185, GitHub #2742): "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874) has `data`
 # 8701, the placeholder "[PH] Warmaster Vek"; the step is done in the tower (designed_quest_areas.json).
-NOT_UNIT_DATA = {16585, 16586, 16587, 17753, 17874, 18821}
+# "Jump on the Airshroom" (Gotta Bounce 6385 and 8027: 9811, 14506; #3227): `data` 32685 is the Airshroom's launch spell;
+# the Creature2 of that number is a Glitchbyte Leecher of Celestion, a foe, which stood beside the mushroom. The
+# Airshrooms (28417) themselves are captured Platform units, which the zone places (speed_pads.json).
+NOT_UNIT_DATA = {9811, 14506, 16585, 16586, 16587, 17753, 17874, 18821}
 
 # The same for ActivateEntity and type 10 objectives whose `data` is the number of a nameless "[PH]" creature or a test unit:
 # objective -> the TargetGroup of its units, or None when nothing is to be placed.
@@ -1036,6 +1119,31 @@ def load(name):
     return d[ks[0]] if len(ks) == 1 else d
 
 
+def face_as_markers(out, wl, creatures):
+    """A unit that stands on a WorldLocation2 row faces as the row does, unless the tool gave it a facing of its own
+    (`faced`, taken off here). Of the captured units that stand on a row with a facing (within 5 mm; visible ones that
+    are turned at all), 600 of 635 face exactly as it does: 103 of 108 NPCs, 337 of 354 objects, 160 of 173 other
+    creatures. A row that faces 0 says nothing (177 of 459), and nor does one for a datacube, which spins (6 of 54). Of
+    several rows in one place the nearest counts."""
+    rows = collections.defaultdict(list)
+    for w in wl.values():
+        rows[w['worldId'], round(w['position0']), round(w['position2'])].append(w)
+    for e in out:
+        x, y, z = e['position']
+        if e.pop('faced', False) or 'datacube' in (creatures[e['creature_id']].get('description') or '').lower():
+            continue
+        near = [(math.dist((w['position0'], w['position1'], w['position2']), (x, y, z)), w['ID'], w)
+                for dx in (-1, 0, 1) for dz in (-1, 0, 1)
+                for w in rows[e['world_id'], round(x) + dx, round(z) + dz]]
+        near = [n for n in near if n[0] <= ON_MARKER]
+        if near:
+            w = min(near)[2]
+            yaw = 2 * math.atan2(w['facing1'], w['facing3'])
+            yaw = math.atan2(math.sin(yaw), math.cos(yaw))
+            if abs(yaw) > 0.02:
+                e['rotation'] = [round(yaw, 6), 0.0, 0.0]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--client-db', default=os.path.join(DATA_HOME, 'client-data', 'DB'))
@@ -1069,6 +1177,13 @@ def main():
     # spawns (8, 12, 19, 14, and HarvestUnits quests are about, which count as
     # spawned here when any exists).
     # (per world: a creature the capture put on another continent is still missing here)
+    # A captured Platform unit (11) with a pad record stands too (`Zone.Creatures`, `placed_platform?`): the Airshrooms.
+    pads = {p['creature_id'] for p in json.load(open(DATA + 'speed_pads.json'))['speed_pads']}
+
+    def stands(kind, s):
+        return (kind == 'creature_spawns' or s.get('entity_type') in (8, 12, 19, 14, 5)
+                or s.get('entity_type') == 11 and s['creature_id'] in pads)
+
     spawned_ids = collections.defaultdict(set)
     in_world = collections.defaultdict(lambda: collections.defaultdict(list))
     live_in_world = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -1084,7 +1199,7 @@ def main():
                 cid = s['creature_id']
                 in_world[z['world_id']][cid].append(s['position'])
                 spawn_areas[cid].append((z['world_id'], s.get('area_id', 0)))
-                if kind == 'creature_spawns' or s.get('entity_type') in (8, 12, 19, 14, 5):
+                if stands(kind, s):
                     spawned_ids[z['world_id']].add(cid)
                     live_in_world[z['world_id']][cid].append(s['position'])
                     live_all[z['world_id']].append(s['position'])
@@ -1097,7 +1212,8 @@ def main():
 
     # How many live units the world data already has (captured live spawns), per creature:
     # the audit's `too_few_spawns` counts a creature's spawn places the same way, one per
-    # captured live spawn plus one per designed spawn (the counter below).
+    # captured live spawn plus one per designed spawn (the counter below), but without the
+    # Platform units that `stands` adds.
     captured_live_count = collections.Counter()
     for _w in live_in_world:
         for _cid, _ps in live_in_world[_w].items():
@@ -1152,6 +1268,17 @@ def main():
             ids = [i for i in ids if not after_hand_in(i)] or ids
         return role, ids
 
+    def cluster_units(o):
+        """The units of a kill cluster step (type 15), as the server counts them (BezgelorWorld.Quest.KillClusters.units/1):
+        `data` is the number of a cluster of the retail server, not a creature, so a Creature2 of that number is another
+        unit (17173 of "Double Trouble", 7396, a Thundercall Channeler). The TargetGroup's members, of these only the ones
+        the text names when it names one of them; without a TargetGroup those the text names, or KILL_CLUSTERS."""
+        text = ' '.join(texts.get(str(o.get(k) or 0)) or '' for k in ('localizedTextIdFull', 'localizedTextIdShort'))
+        named_in_text = [int(c) for c in re.findall(r'\$[mp]?\(?creature=(\d+)', text)]
+        group = members(o.get('targetGroupIdRewardPane', 0))
+        units = [m for m in group if m in named_in_text] or group or named_in_text or KILL_CLUSTERS.get(o['ID'], [])
+        return list(dict.fromkeys(units))
+
     def objective_targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
@@ -1164,9 +1291,7 @@ def main():
         if t in KILL_GROUP:
             return 'kill', members(data)
         if t == 15:
-            # data can be a deleted or "[TEMPLATE]" creature; the objective's TargetGroup then names the targets
-            real = data in creatures and not (name(data) or '').startswith('[TEMPLATE]')
-            return 'kill', list(dict.fromkeys(([data] if real else members(data)) + members(tg)))
+            return 'kill', cluster_units(o)
         if t == 5 and tg != 0 and (linked_vehicles(o) or tour_groups().get(tg)):
             # Boarding the vehicle the text names is how it is done, and the ride objective after it
             # with the same TargetGroup is done when the ride ends (escort_routes.json `ride`): the
@@ -2399,7 +2524,7 @@ def main():
     place_gated_alternate_receivers()
 
     # TEXT_TARGETS: one unit each, on its objective's marker.
-    for qid, (cid, oid, why) in sorted(TEXT_TARGETS.items()):
+    for qid, cid, oid, why in sorted(TEXT_TARGETS):
         w = wl[objectives[oid]['worldLocationsIdIndicator00']]
         if cid not in spawned_ids[w['worldId']]:
             place_on(w['worldId'], cid, [w], 0, 1, qid, 'cast',
@@ -2853,7 +2978,7 @@ def main():
                                         "on the map's own prop there" if prop else "the height is the client's floor"),
                          MISSION_UNIT_RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('path mission %d: the unit %d at %s stands on another one' % (mid, cid, pos))
-            out[-1]['rotation'] = [yaw, 0.0, 0.0]
+            out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True)
             if prop:
                 out[-1]['active_prop_id'] = prop
 
@@ -2884,7 +3009,7 @@ def main():
                              "path mission %s: the other faction's beacon, on the spot of beacon %d (each is shown to "
                              'its own faction only)' % (mid, there[0]), 0, twin=True):
                     sys.exit('path mission %s: no place for the beacon %d at %s' % (mid, missing, pos))
-                out[-1]['rotation'] = [round(v, 6) for v in rotation]
+                out[-1].update(rotation=[round(v, 6) for v in rotation], faced=True)
 
     place_faction_twins()
 
@@ -2907,7 +3032,7 @@ def main():
                      % (mid, loc_id), 0)
             for e in out[before:]:
                 yaw = 2 * math.atan2(w['facing1'], w['facing3']) + math.pi
-                e['rotation'] = [round(math.atan2(math.sin(yaw), math.cos(yaw)), 6), 0.0, 0.0]
+                e.update(rotation=[round(math.atan2(math.sin(yaw), math.cos(yaw)), 6), 0.0, 0.0], faced=True)
 
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
@@ -3241,7 +3366,7 @@ def main():
                      'by where the console of the room it leads to (Creature2 %d) sets a player down (WorldLocation2 %d), as '
                      'the captured one stands by where a player arrives (%d); %s' % (far, here['ID'], there['ID'], why), 0):
                 was = seen[0]['rotation']
-                out[-1]['rotation'] = [round(was[0] + turn, 6), round(was[1], 6), round(was[2], 6)]
+                out[-1].update(rotation=[round(was[0] + turn, 6), round(was[1], 6), round(was[2], 6)], faced=True)
                 out[-1]['keep_height'] = True
 
     place_teleport_consoles()
@@ -3255,6 +3380,19 @@ def main():
                     out[-1]['keep_height'] = True
 
     place_cache_clues()
+
+    def place_mission_units():
+        for mid, units in sorted(MISSION_UNITS.items()):
+            for world, cid, pos, yaw, zone, index, provenance, why in units:
+                if not place(world, cid, pos, zone, 0, 'activate', 'path mission %d: %s' % (mid, why), 0, repeat=True,
+                             provenance=provenance):
+                    sys.exit('MISSION_UNITS: creature %d of mission %d has no room at its place' % (cid, mid))
+                out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True)
+                out[-1]['keep_height'] = True
+                if index is not None:
+                    out[-1]['quest_checklist_idx'] = index
+
+    place_mission_units()
 
     # A creature none of the client's rows places, where Jabbithole's users saw it for that quest
     # (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py: the median of its
@@ -3375,7 +3513,7 @@ def main():
                 if area:
                     e['area_id'] = area
                 if rotation:
-                    e['rotation'] = [round(v, 6) for v in rotation]
+                    e.update(rotation=[round(v, 6) for v in rotation], faced=True)
                 if (world, cid, qid) in ACTIVE_PROPS:
                     e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
                 if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
@@ -3385,7 +3523,13 @@ def main():
                 # correction says so ('reference').
                 e['provenance'] = how[0] if how else 'derived'
 
-    out = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) not in SCRIPTED_UNITS | PLACED_ELSEWHERE]
+    def placed_elsewhere(e):
+        unit = (e['world_id'], e['creature_id'], e['quest_id'])
+        return unit in SCRIPTED_UNITS | PLACED_ELSEWHERE or any(
+            unit == key[:3] and math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0
+            for key in PLACED_ELSEWHERE_AT)
+
+    out = [e for e in out if not placed_elsewhere(e)]
     correct_places()
 
     def leave_to_scripts():
@@ -3486,7 +3630,7 @@ def main():
                     on_checklist_units.append({
                         'world_id': world, 'creature_id': cid, 'entity_type': entity_type(c),
                         'quest_checklist_idx': idx, 'position': [round(v, 3) for v in pos],
-                        'rotation': [round(v, 7) for v in rot], 'area_id': area, 'display_info': display_info(cid),
+                        'rotation': [round(v, 7) for v in rot], 'faced': True, 'area_id': area, 'display_info': display_info(cid),
                         'faction1': c.get('factionId', 0), 'faction2': c.get('factionId', 0),
                         'level': c.get('maxLevel') or c.get('minLevel') or 1, 'respawn_time_ms': RESPAWN_MS,
                         'quest_id': qid, 'role': 'activate',
@@ -3496,6 +3640,28 @@ def main():
                                      ' (reward pane TargetGroup %d)' % o['targetGroupIdRewardPane'])),
                         'provenance': 'derived',
                     })
+    # Units of a checklist at every place its quest's direction lists (POINTS_OF_DIRECTION).
+    for oid, (qid, cids, why) in sorted(POINTS_OF_DIRECTION.items()):
+        d = directions[objectives[oid]['questDirectionId']]
+        entries_of = [d.get('questDirectionEntryId%02d' % i, 0) for i in range(16)]
+        locs = [wl[direction_entries[e]['worldLocation2Id']] for e in entries_of if e in direction_entries]
+        for idx, w in enumerate(locs):
+            for cid in cids:
+                c = creatures[cid]
+                on_checklist_units.append({
+                    'world_id': w['worldId'], 'creature_id': cid, 'entity_type': entity_type(c),
+                    'quest_checklist_idx': idx,
+                    'position': [round(w['position%d' % i] + (POINTED_DOWN.get(cid, 0.0) if i == 1 else 0.0), 3)
+                                 for i in range(3)],
+                    'rotation': [0.0, round(-math.pi / 2, 6) if cid in POINTED_DOWN else 0.0, 0.0],
+                    'area_id': w.get('worldZoneId', 0), 'display_info': display_info(cid),
+                    'faction1': c.get('factionId', 0), 'faction2': c.get('factionId', 0),
+                    'level': c.get('maxLevel') or c.get('minLevel') or 1, 'respawn_time_ms': RESPAWN_MS,
+                    'quest_id': qid, 'role': 'activate',
+                    'basis': 'objective %d QuestDirection %d entry %d of %d (WorldLocation2 %d): %s'
+                             % (oid, d['ID'], idx + 1, len(locs), w['ID'], why),
+                    'provenance': 'derived',
+                })
     replaced = {(e['world_id'], e['creature_id']) for e in on_checklist_units}
     out = [e for e in out if (e['world_id'], e['creature_id']) not in replaced] + on_checklist_units
     unplaced = [u for u in unplaced if u.get('creature_id') not in {cid for _, cid in replaced}]
@@ -3516,6 +3682,10 @@ def main():
                    or r.get('attackers') or r.get('truffles'))
     scenery.update((r['world_id'], r['truffles']['creature_id'], r['quest_id']) for r in escort_routes
                    if (r.get('truffles') or {}).get('creature_id'))
+    # The groomsmen of Where Have All the Groomsmen Gone? (5539, GitHub #2905) and the snoglug on the first of them are
+    # each player's own ("Personal" in their descriptions): the quest's script (BezgelorWorld.Scripts.LoppGroomsmen)
+    # spawns them. A standing copy for everyone could be talked to beside them and would never run off.
+    scenery.update((51, cid, 5539) for cid in (24119, 24120, 24121, 24122, 24218, 25644))
     out = [e for e in out if not (e['role'] == 'activate' and (e['world_id'], e['creature_id'], e['quest_id']) in scenery)]
 
     # A point unit that stands in a designed scenery unit of its quest takes that unit's hit radius (`hit_radius`, read
@@ -3673,6 +3843,7 @@ def main():
     for e in out:
         if e['quest_id'] in SWITCHED_QUESTS:
             e['switch'] = SWITCHED_QUESTS[e['quest_id']]
+    face_as_markers(out, wl, creatures)
     out.sort(key=lambda e: (e['world_id'], e['quest_id'], e['creature_id'], e['position']))
     unplaced.sort(key=lambda e: (e['creature_id'], e['role'], e['quest_id']))
     doc = {

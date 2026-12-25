@@ -137,7 +137,10 @@ defmodule BezgelorWorld.Zone.HoverHeightTest do
   test "a corpse that falls lies on the terrain: the ground bit only for one that walked" do
     fall = fn mode ->
       {x, y, z} = @start
-      [first | _] = CorpseFall.commands({x, y + 20.0, z}, @start, 2_000, {0.0, 0.0, 0.0}, mode)
+
+      [first | _] =
+        CorpseFall.commands({x, y + 20.0, z}, @start, 2_000, {0.0, 0.0, 0.0}, :terrain, mode)
+
       first
     end
 

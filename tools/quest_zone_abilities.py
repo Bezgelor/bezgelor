@@ -32,7 +32,8 @@ tooltip, no table grants it). Its Spell4Base `targetGroupIdCastGroup` is TargetG
 creatures of the three objectives. The rule: a quest-tagged, tooltip-bearing, ungranted Spell4 whose
 cast group holds the creatures of a SucceedCSI objective of that quest (the objective's own
 `targetGroupIdRewardPane` group, or its `data` creature) is the ability of that objective; the reach
-is the spell's `targetMaxRange` (the client lets the player target a unit that far away).
+is the spell's `targetMaxRange` (the client lets the player target a unit that far away). 6440's own spell is
+no longer linked: the probe's bar holds it (`VEHICLE_BARS`).
 
 A third rule links a spell to the ActivateTargetGroup objective whose TargetGroup is its cast group.
 "Round up some Rowsdowers" (Rowsdower at Stake 7000, QuestObjective 12751) is ActivateTargetGroup
@@ -186,6 +187,9 @@ SUCCEED_CSI = 12
 ACTIVATE_ENTITY = 5
 ACTIVATE_TARGET_GROUP = 23
 SPELL_SUCCESS = {11, 13, 35, 36}
+# Action bars the server shows on a quest's vehicle (Zone.Mounts, the projectionbots of 6346 and 6440): their spells
+# are cast from there, as a recording shows, and need no button on the quest tracker.
+VEHICLE_BARS = (265, 271)
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 
 # Rings the designers drew around a quest unit: the model's radius in metres at scale 1, measured
@@ -682,10 +686,10 @@ def build(db):
     for e in effects:
         effects_of.setdefault(e['spellId'], []).append(e)
     granted = granted_spells(db, effects)
-    # An action bar set is no player grant for the cast-group rule: Create Projection (6440) sits in
-    # ActionBarShortcutSet 271 with its Dismount, the bar of the probe the player rides, which no
-    # table sets on the player and the server does not model.
+    # An action bar set is no player grant for the cast-group rule.
     granted_off_bar = granted_spells(db, effects, action_bars=False)
+    bars = by_id(load(db, 'ActionBarShortcutSet'))
+    on_vehicle_bars = {bars[b].get('objectId%02d' % i) for b in VEHICLE_BARS for i in range(12)} - {0, None}
     quests = by_id(load(db, 'Quest2'))
     objectives = by_id(load(db, 'QuestObjective'))
     prerequisites = by_id(load(db, 'Prerequisite'))
@@ -702,7 +706,7 @@ def build(db):
     for spell in load(db, 'Spell4'):
         m = QUEST_TAG.match(spell.get('description') or '')
         quest = quests.get(int(m.group(1))) if m else None
-        if not quest or not spell.get('localizedTextIdActionBarTooltip'):
+        if not quest or not spell.get('localizedTextIdActionBarTooltip') or spell['ID'] in on_vehicle_bars:
             continue
         base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
         if spell['ID'] in (granted_off_bar if base.get('targetGroupIdCastGroup') else granted):

@@ -127,6 +127,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:settle, who, :idle}` - the same, but it attacks no one: it starts a fight only by the usual rules (a player
       within its notice range, or one who hits it)
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
+    * `{:turn_foes, who, player}` - quest foes turn on the player as `BezgelorWorld.Zone.QuestFoes` turns them for a
+      kill step: Faction2 218 "Hates Player" and, within 30 m, the fight. They take their own faction back at their
+      respawn, or with `{:turn_back, who}`. The script names them in its binding (`turns:`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
       `never_fights` (`true`: a hit does not put it in combat either, so it goes on with what its script has it do: an
@@ -134,9 +137,13 @@ defmodule BezgelorWorld.Script.Actions do
       `stationary` (never chases), `aggro_range` (units), `attack_range` (units: the most its swings reach,
       whatever their spells' range), `armor_recharge`
       (`false`: interrupt armor that was taken does not come back),
+      `ambient_emotes` (`true`: it plays its ambient emotes and rests, as no other unit with flags does,
+      `Zone.Creatures.may_emote?/2`),
       `fixed_facing` (`true`: never turns to its target, keeps the facing it has), `turns_while_held` (`true`: keeps
       turning to its target under a crowd control that stops it acting; every other creature
       holds its facing then, a Moment of Opportunity included),
+      `shared_kill` (`true`, with `never_fights`: everyone who hit it has a share in its kill, as with a creature that
+      fights; without it the last hit alone),
       `untargetable` (`true`: no spell takes it as a target, `Spell.Unit.attackable?/1`),
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
       spell's WorldLocation or to the point; no other Teleport moves a creature),
@@ -146,6 +153,8 @@ defmodule BezgelorWorld.Script.Actions do
       creature whose script set any flag otherwise gives up: a unit a script only walks out and turns hostile)
       `vanished` (`true`: it keeps the players it fights while hidden from them, `{:hide_from, ...}`; without it a
       creature its players no longer see drops them and resets, `Zone.CreatureCombat`)
+    * `{:clear_flags, who, [name]}` - take flags of `:set_flags` off again; a unit left with none is an ordinary
+      creature once more (one with any flag, even a `false` one, has no threat timeout and is ticked with nobody near)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
@@ -233,7 +242,11 @@ defmodule BezgelorWorld.Script.Actions do
       (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
     * `{:mount, player, creature_id}`, `{:dismount, player}` - the player rides a mount of that
       vehicle Creature2, out of any world vehicle it sits in (nothing for one who is dead or
-      mounted already); the player gets off its mount or world vehicle
+      mounted already); the player gets off its mount or world vehicle.
+      `{:mount, player, creature_id, returns: true}` puts them back where they were when they get off it, or are taken
+      off it alive and stay in the zone, but for a taxi or a seat in a world vehicle (a remote-controlled probe,
+      `Quest.RemoteProbes`); `at: {x, y, z}` starts the ride there. `{:dismount, player, wreck: true}` leaves the vehicle behind as it dies, with its model's
+      death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`)
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -241,8 +254,6 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:tutorial, player, tutorial_id}` - show a Tutorial.tbl popup
       (ServerTutorial, recorded by the progress tracker)
     * `{:leave_instance, player}` - out of the instance, to where the player came in from
-    * `{:go_home, player}` - to the player's residence, as Recall - House takes them there
-      (`Zone.HousingHooks.recall/2`)
     * `{:teleport, player, location}` - `%{world_id, position, rotation}` or
       `{:world_location, id}` (WorldLocation2)
     * `{:objective_teleport, player, objective_id}` - the move of a quest step
@@ -329,6 +340,9 @@ defmodule BezgelorWorld.Script.Actions do
       black shutter, 19 the black vignette, 7 the white shutter; the UI stays), until
       `{:screen_effect_end, who, id}`
     * `{:visual_effect_end, who, visual_effect_id}` - end one that lasts until it is ended (a sky)
+    * `{:creation_effects_end, who}` - end the lasting effects a creature is created with
+      (`BezgelorData.CreatureVisualEffects`: it lies, cowers, has hearts over it), for those who see it now; a
+      player who comes into view later sees it as created
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
       (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
       also lists each player as the cast's target, with no effect, so the spell's target visuals (a
@@ -370,10 +384,10 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
-            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
+            set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
-            path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
+            path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item take_item give_credits mail stand_state
             keep_stand_state keep_scale
             award touch settle pose face turn mount dismount halt_platform launch_platform)a
@@ -390,5 +404,6 @@ defmodule BezgelorWorld.Script.Actions do
   def verb(_), do: nil
 
   @doc "A short description for logs and the portal."
-  def describe(action), do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
+  def describe(action),
+    do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
 end

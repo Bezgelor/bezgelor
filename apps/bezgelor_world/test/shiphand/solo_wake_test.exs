@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Shiphand.SoloWakeTest do
 
     # What the player does next counts.
     [c | _] = skeech(zone)
-    damage(zone, c.entity.guid, player_guid(), 100_000_000)
+    damage(zone, c.entity.guid, player, 100_000_000)
     assert eventually(fn -> objective(zone, @event, 4416).count == 4 end, 5_000)
     assert script_errors(zone) == []
   end
@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Shiphand.SoloWakeTest do
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
     assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
     assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
-    comes_back(zone, player, before)
+    comes_back(zone, change_unit_id(7_701), before)
   end
 
   test "a player alone who loses the connection" do

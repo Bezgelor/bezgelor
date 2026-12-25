@@ -1,0 +1,484 @@
+{
+ "_comment": [
+  "What an object of the world tells the player who uses it, in a story panel (BezgelorWorld.ObjectPanels).",
+  "The panels are rows of the client's StoryPanel table (story_panel: text_id, window, duration_ms and style are that row's).",
+  "No client table says which object opens which row: the pairing is ours, and only pairs the text itself settles are here.",
+  "An object that fits several rows, or a row that names no object, is left out (docs/design/designed-values.md, \"Objects that show a text\")."
+ ],
+ "panels": [
+  {
+   "creature_id": 54400,
+   "name": "Zen Pond",
+   "quests": [
+    9160
+   ],
+   "story_panel": 2291,
+   "text_id": 518808,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:24): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 54401,
+   "name": "Windmill",
+   "quests": [
+    9160
+   ],
+   "story_panel": 2294,
+   "text_id": 519129,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:36): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 54403,
+   "name": "Power Generator",
+   "quests": [
+    9160
+   ],
+   "story_panel": 2292,
+   "text_id": 518820,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:30): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 54404,
+   "name": "Storage Unit",
+   "quests": [
+    9160
+   ],
+   "story_panel": 2293,
+   "text_id": 518830,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:42): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 65296,
+   "name": "Zen Pond",
+   "quests": [
+    9159
+   ],
+   "story_panel": 2291,
+   "text_id": 518808,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 13:13): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 65297,
+   "name": "Windmill",
+   "quests": [
+    9159
+   ],
+   "story_panel": 2294,
+   "text_id": 519129,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 13:32): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 65298,
+   "name": "Power Generator",
+   "quests": [
+    9159
+   ],
+   "story_panel": 2292,
+   "text_id": 518820,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 13:39): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 65299,
+   "name": "Storage Unit",
+   "quests": [
+    9159
+   ],
+   "story_panel": 2293,
+   "text_id": 518830,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 13:24): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 30612,
+   "name": "Toric's Schedule",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1866,
+   "text_id": 269666,
+   "window": 1,
+   "duration_ms": 5000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text says what Toric's schedule shows, and the object is Toric's Schedule."
+  },
+  {
+   "creature_id": 31123,
+   "name": "50 Shades of Green",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1926,
+   "text_id": 285691,
+   "window": 1,
+   "duration_ms": 7000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32124,
+   "name": "Blood and Sweat",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1927,
+   "text_id": 285692,
+   "window": 1,
+   "duration_ms": 7000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32125,
+   "name": "From Behind",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1928,
+   "text_id": 285695,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32126,
+   "name": "In Bondage",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1929,
+   "text_id": 285696,
+   "window": 1,
+   "duration_ms": 6000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32128,
+   "name": "Forsaken Love",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1931,
+   "text_id": 285698,
+   "window": 1,
+   "duration_ms": 6000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32129,
+   "name": "Rock Hard",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1932,
+   "text_id": 285699,
+   "window": 1,
+   "duration_ms": 6000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 32131,
+   "name": "Unstoppable Passion",
+   "quests": [
+    6604
+   ],
+   "story_panel": 1934,
+   "text_id": 285702,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 1,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the book's title, which is the object's name."
+  },
+  {
+   "creature_id": 30767,
+   "name": "Radiant Scout Callidan",
+   "quests": [
+    6649
+   ],
+   "story_panel": 1859,
+   "text_id": 265404,
+   "window": 1,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text names the scout the unit is."
+  },
+  {
+   "creature_id": 30770,
+   "name": "Radiant Guard Maxima",
+   "quests": [
+    6649
+   ],
+   "story_panel": 1860,
+   "text_id": 265405,
+   "window": 1,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text names the guard the unit is."
+  },
+  {
+   "creature_id": 30779,
+   "name": "Radiant Scout Bagum",
+   "quests": [
+    6649
+   ],
+   "story_panel": 1861,
+   "text_id": 265407,
+   "window": 1,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text names the scout the unit is."
+  },
+  {
+   "creature_id": 33732,
+   "name": "Dominion Medical Kit",
+   "quests": [
+    6045
+   ],
+   "story_panel": 1965,
+   "text_id": 301481,
+   "window": 1,
+   "duration_ms": 8000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text says that a used Dominion medical kit was found, and the object is the Dominion Medical Kit of the search for Arkos."
+  },
+  {
+   "creature_id": 26978,
+   "name": "Stolen ICI Speeder",
+   "quests": [
+    6045
+   ],
+   "story_panel": 1967,
+   "text_id": 301524,
+   "window": 1,
+   "duration_ms": 8000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text says that the abandoned speeder's engine is still warm, and the object is the Stolen ICI Speeder of the search for Arkos."
+  },
+  {
+   "creature_id": 40639,
+   "name": "Indominar",
+   "quests": [],
+   "story_panel": 2066,
+   "text_id": 377625,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the emperors' blade); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40640,
+   "name": "Mechari Head",
+   "quests": [],
+   "story_panel": 2067,
+   "text_id": 377626,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the Mechari); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40641,
+   "name": "Helm of Azrion",
+   "quests": [],
+   "story_panel": 2065,
+   "text_id": 377410,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the helm Emperor Azrion wore); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40642,
+   "name": "Exanite Ore",
+   "quests": [],
+   "story_panel": 2068,
+   "text_id": 377627,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (exanite and its ore); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40643,
+   "name": "The Cozmotron",
+   "quests": [],
+   "story_panel": 2069,
+   "text_id": 377628,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the Cozmotron); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40644,
+   "name": "The Illium Scroll",
+   "quests": [],
+   "story_panel": 2070,
+   "text_id": 377629,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the Illium Scroll); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40645,
+   "name": "The Nomad Beacon",
+   "quests": [],
+   "story_panel": 2071,
+   "text_id": 377630,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the beacon of the starship Nomad); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 40646,
+   "name": "The God-Bone",
+   "quests": [],
+   "story_panel": 2072,
+   "text_id": 377631,
+   "window": 1,
+   "duration_ms": 10000,
+   "style": 7,
+   "provenance": "derived",
+   "basis": "The panel's text describes the statue the object is named after (the only Eldan bone known); the eight rows are the eight statues'."
+  },
+  {
+   "creature_id": 47944,
+   "name": "Eldan Tech Fragments",
+   "quests": [],
+   "story_panel": 2164,
+   "text_id": 438324,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47951,
+   "name": "The Arm of the Blademother",
+   "quests": [],
+   "story_panel": 2165,
+   "text_id": 438327,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47952,
+   "name": "Eldan Lockbox",
+   "quests": [],
+   "story_panel": 2166,
+   "text_id": 438338,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47953,
+   "name": "Pre-Ascension Eldan Sword",
+   "quests": [],
+   "story_panel": 2167,
+   "text_id": 438343,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47954,
+   "name": "Scroll of the Masters",
+   "quests": [],
+   "story_panel": 2168,
+   "text_id": 438344,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47955,
+   "name": "Eldan Datachron",
+   "quests": [],
+   "story_panel": 2169,
+   "text_id": 438346,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 47956,
+   "name": "Shrine Maiden Statue",
+   "quests": [],
+   "story_panel": 2170,
+   "text_id": 438347,
+   "window": 1,
+   "duration_ms": 15000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  }
+ ]
+}

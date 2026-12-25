@@ -1098,7 +1098,7 @@ defmodule BezgelorDb.Inventory do
         item
         |> Ecto.Changeset.change(imbuement_progress: progress)
         |> Repo.update()
-        |> worn_changed(item.character_id, [])
+        |> worn_changed(item.character_id, [item.container_type])
     end
   end
 end

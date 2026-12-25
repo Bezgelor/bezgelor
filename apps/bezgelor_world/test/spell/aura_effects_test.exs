@@ -490,7 +490,8 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
       aura = dot_on(mob)
       sleeper = player(2, guid: 0x2000_0009) |> Map.put(:cc_states, [1]) |> Map.put(:faction, 171)
 
-      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper))
+      # (a player deflects about one hit in twenty, and a deflected tick wakes nobody)
+      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper, no_deflect: true))
     end
 
     test "a tick an absorb takes whole wakes no one (designed)" do

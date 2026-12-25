@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Scripts.Housing.PlugUnits do
   @moduledoc """
   What the residence's scripts share when a plug's unit (`BezgelorWorld.Housing.Plugs.prop_units/2`) brings others
-  onto its plot: which unit of a plot is meant, where a place of its cell is in the zone, and taking them away again
-  with the plug.
+  onto its plot: which unit of a plot is meant, where a place of its cell is in the zone, and taking them, and the
+  bars it shows, away again with the plug.
   """
 
   alias BezgelorWorld.Housing.Plugs
@@ -78,6 +78,26 @@ defmodule BezgelorWorld.Scripts.Housing.PlugUnits do
       Enum.all?(tags, &(Context.spawned(ctx, &1) == [])) -> []
       Context.creature(ctx, unit) -> [watch(unit)]
       true -> Enum.flat_map(tags, &despawn(ctx, &1))
+    end
+  end
+
+  @doc """
+  `player` has put up `bar` (the Spell4 of its aura) at plug unit `unit`: look every two seconds whether the unit still
+  stands (`bar_watched/4` answers the timer).
+  """
+  @spec watch_bar(pos_integer(), pos_integer(), pos_integer()) :: tuple()
+  def watch_bar(player, bar, unit), do: {:timer, {:bar, player, bar}, @watch_ms, unit}
+
+  @doc """
+  The answer to `watch_bar/3`'s timer: while the player has the bar up and the unit stands, look again; once the unit is
+  gone with its plug, so is the bar, whose buttons have nothing left to act on.
+  """
+  @spec bar_watched(Context.t(), pos_integer(), pos_integer(), pos_integer()) :: [tuple()]
+  def bar_watched(ctx, player, bar, unit) do
+    cond do
+      not Context.has_aura?(ctx, player, bar) -> []
+      Context.creature(ctx, unit) -> [watch_bar(player, bar, unit)]
+      true -> put_away(ctx, player, [bar])
     end
   end
 end

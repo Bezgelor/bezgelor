@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Handler.NpcHandler do
       is a banker within reach (`BezgelorWorld.Bank.Access`), which item moves
       into and out of the bank need. Any other interaction, including the
       client's close (type 0x65), closes the bank;
+    * HousingMannequin (0x50) opens the client's mannequin window by itself, with the
+      costume the home's zone sent for it; the save goes to that zone
+      (`BezgelorWorld.Housing.Mannequins`);
     * GuildBank (0x48) opens the client's guild bank window by itself; the server
       records the unit as the session's `:guild_bank_unit`, which the guild bank
       messages need. Any other interaction closes it. The guild registrar (0x46)

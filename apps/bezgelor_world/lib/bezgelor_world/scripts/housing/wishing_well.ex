@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   **Designed** (docs/design/designed-values.md, "Wishing Well"): a wish brings one of its three outcomes, the
   first two 40% each and the last 20% (`outcome/2`); one wish a day for each character (`Housing.Wishes`);
-  the bar goes once a wish is made. Love: the Skug follows the player while they stay in the residence, or a
+  the bar goes once a wish is made, or with the plug. Love: the Skug follows the player while they stay in the residence, or a
   letter (the Old Flame's is the 20%). Fame: the Fan's letter, a Groupie who follows for three minutes and
   says a line every 20 s, or the Stalker (20%), who comes at the player at their level for two minutes. Riches:
   the Credit Bureau's letter with the 75 copper, a gold pile (1 silver, or 2 silver 50 copper for the large
@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   alias BezgelorWorld.Housing.Wishes
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.PlugUnits
 
   @well 39_042
   @bar 41_219
@@ -136,7 +137,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   # -- the well -------------------------------------------------------------------------------------------
 
-  # A use of the well shows the wish bar, unless the day's wish is made.
+  # A use of the well shows the wish bar, unless the day's wish is made. The bar goes with the well.
   @impl true
   def on_activate(
         %{guid: player, character_id: cid},
@@ -147,7 +148,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
       when kind in [:activate, :plain] do
     if is_integer(cid) and Wishes.wished?(cid),
       do: [{:whisper, well, player, @refusal}],
-      else: [{:apply_aura, player, @bar}]
+      else: [{:apply_aura, player, @bar}, PlugUnits.watch_bar(player, @bar, well)]
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
@@ -271,6 +272,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   def on_timer({:stalker_leaves, player}, _data, ctx), do: despawn(ctx, {:stalker, player})
   def on_timer({:treasure_gone, player}, _data, ctx), do: despawn(ctx, {:treasure, player})
+  def on_timer({:bar, player, bar}, well, ctx), do: PlugUnits.bar_watched(ctx, player, bar, well)
   def on_timer(_name, _data, _ctx), do: :ok
 
   # -- the Stalker's end, the player's leaving ------------------------------------------------------------

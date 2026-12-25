@@ -147,7 +147,6 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
 
   test "enter, skip the briefing, vote The Science of Revenge, kill the scientists, pull Groo, regroup and reach the second vote", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     Bezgelor.Events.TestHelpers.subscribe([:instance_entered])
 
     client = enter(ctx.port, p)
@@ -155,6 +154,7 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @world
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @world}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @world))

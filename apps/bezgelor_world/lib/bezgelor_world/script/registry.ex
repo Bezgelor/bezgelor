@@ -63,6 +63,13 @@ defmodule BezgelorWorld.Script.Registry do
   @spec owned_objective?(term()) :: boolean()
   def owned_objective?(objective_id), do: MapSet.member?(index().owned_objectives, objective_id)
 
+  @doc """
+  Is Creature2 `creature_id` a quest foe a script turns hostile itself (its `use` option `turns:`)? The general
+  rule then leaves it as it is (`BezgelorWorld.Quest.Foes`).
+  """
+  @spec scripted_turn?(term()) :: boolean()
+  def scripted_turn?(creature_id), do: MapSet.member?(index().scripted_turns, creature_id)
+
   @doc "Every binding, for the portal."
   @spec all() :: [binding()]
   def all, do: index().all
@@ -108,13 +115,20 @@ defmodule BezgelorWorld.Script.Registry do
           into: MapSet.new(),
           do: id
 
+    scripted_turns =
+      for module <- script_modules(),
+          id <- Map.get(module.__script__(), :turns, []),
+          into: MapSet.new(),
+          do: id
+
     %{
       all: all,
       by_key: Enum.group_by(all, &{&1.type, &1.id}),
       types: MapSet.new(all, & &1.type),
       ids: all |> Enum.group_by(& &1.type, & &1.id) |> Map.new(fn {t, ids} -> {t, MapSet.new(ids)} end),
       world_bosses: world_bosses,
-      owned_objectives: owned_objectives
+      owned_objectives: owned_objectives,
+      scripted_turns: scripted_turns
     }
   end
 
@@ -207,8 +221,22 @@ defmodule BezgelorWorld.Script.Registry do
             kind: :map
           }
 
+    # The objects that show a story panel when used (designed_object_panels.json, BezgelorWorld.ObjectPanels).
+    panel_bindings =
+      for %{creature_id: creature_id} = panel <- BezgelorWorld.ObjectPanels.all(),
+          do: %{
+            type: :creature,
+            id: creature_id,
+            module: BezgelorWorld.Scripts.ObjectPanels,
+            args: panel,
+            source: "designed_object_panels.json",
+            name: "ObjectPanels(#{creature_id})",
+            kind: :creature
+          }
+
     {boss_bindings ++
-       encounter_bindings ++ talking_head_bindings ++ escort_bindings ++ chase_bindings, world_bosses}
+       encounter_bindings ++
+       talking_head_bindings ++ escort_bindings ++ chase_bindings ++ panel_bindings, world_bosses}
   end
 
   defp boss_binding(slug, boss) do

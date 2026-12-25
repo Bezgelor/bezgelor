@@ -156,6 +156,7 @@ defmodule BezgelorWorld.Quest.Info do
           |> WorkOrders.put_set()
           |> put_direction(o)
           |> put_designed_area()
+          |> put_skipped_at()
           |> put_exit_zones()
           |> put_reputation_faction(entry)
         end
@@ -250,8 +251,15 @@ defmodule BezgelorWorld.Quest.Info do
         |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.
+      # `"height"` and `"radius"`: how far they reach (`ObjectiveRules.at_location?/3`).
       %{replace: true} = area ->
-        Map.put(o, :locations, area.world_locations)
+        reach =
+          for {key, m} <- [area_height: area.height, area_radius: area.radius],
+              m,
+              into: %{},
+              do: {key, m}
+
+        o |> Map.put(:locations, area.world_locations) |> Map.merge(reach)
 
       _ ->
         o
@@ -290,6 +298,15 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   defp put_designed_area(o), do: o
+
+  # The places that complete an optional step the player skipped (`"skipped": true`). Beside `locations`, not in
+  # it: the step's own markers show where it is done.
+  defp put_skipped_at(o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{skipped: true} = area -> Map.put(o, :skipped_at, area.world_locations)
+      _ -> o
+    end
+  end
 
   # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
   # in that zone too, as a designed zone is (`ObjectiveRules.zone_area?/2`): the marker is the zone's
@@ -349,7 +366,7 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests). 6751 and 6852 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
+  # Quests). 6751, 6852 and 14619 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
   # they get here is only where the tracker points.
   @complete_event 25
 

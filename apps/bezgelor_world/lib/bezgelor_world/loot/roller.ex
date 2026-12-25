@@ -17,10 +17,14 @@ defmodule BezgelorWorld.Loot.Roller do
       body type (leather, pelt, bone, meat; poultry; bug meat; fish), the
       highest tier at or below the level, or a meat named after the family;
     * **a sign** (tier chance): a runecrafting elemental sign of the level's tier;
-    * **gear**: open-world drops (Item2.itemSourceId 77) of the rolled quality
+    * **gear**: pieces of the world gear pool (`Loot.gear/3`) of the rolled quality
       whose required level is within the band below the creature's level,
-      usable by the looter's class (`:classes`) - armor weight and weapon by
-      ItemProficiency - for the `smart_loot` share of rolls;
+      usable by the looter (`:classes`) - armor weight and weapon by
+      ItemProficiency, and the faction an item asks for - for the `smart_loot`
+      share of rolls. A rare or world boss with a list of its own
+      (`Loot.boss_items/1`) gives as many pieces as its tier does, and when that
+      is none, one with the realm gear multiplier as its chance, from that list
+      by the recorded counts;
     * **path resources**: the Settler hub resource items (PathSettlerHub
       item2IdResource00-02) an archived Jabbithole page lists for this
       creature, each at that page's recorded share (count / of). These are
@@ -43,7 +47,7 @@ defmodule BezgelorWorld.Loot.Roller do
 
   @doc """
   The drops of one kill. Options: `:config` (default `Config.get/0`),
-  `:classes` (class ids of the looters, for smart loot; one is picked per gear
+  `:classes` (the looters, `looter/1` or a class id, for smart loot; one is picked per gear
   roll), `:rand` (a 0-arity function returning a float in [0, 1)).
   """
   @spec roll(Profile.t() | nil, keyword()) :: [drop()]
@@ -197,9 +201,14 @@ defmodule BezgelorWorld.Loot.Roller do
       for _ <- List.duplicate(nil, Map.get(tier, :gear_guaranteed, 0)),
           do: weighted(Map.get(tier, :gear_weights, []), rand)
 
-    for quality <- rolled ++ guaranteed,
-        quality != nil,
-        item = gear_item(profile, quality, config, classes, rand),
+    list = Loot.boss_items(profile.creature_id)
+    pieces = Enum.reject(rolled ++ guaranteed, &is_nil/1)
+    # (a boss with a list of its own: when the tier gives no piece, one with the realm gear multiplier as its chance; the
+    # quality stands for a looter who can use none of the list)
+    pieces = if pieces == [] and list != [] and chance?(gm, rand), do: [3], else: pieces
+
+    for quality <- pieces,
+        item = piece(list, profile, quality, config, classes, rand),
         item != nil,
         do: item_drop(item, 1, :gear)
   end
@@ -224,11 +233,34 @@ defmodule BezgelorWorld.Loot.Roller do
     end
   end
 
-  @doc "A gear item of `quality` for a profile and its looters' classes, or nil."
-  @spec gear_item(Profile.t(), pos_integer(), map(), [non_neg_integer()], (-> float())) :: map() | nil
-  def gear_item(%Profile{level: level}, quality, config, classes, rand) do
+  # One piece: of the world pool, or of the boss's own list. One looter is drawn for it, who gets world gear when the list
+  # has nothing for them.
+  defp piece([], profile, quality, config, classes, rand), do: gear_item(profile, quality, config, classes, rand)
+
+  defp piece(list, profile, quality, config, classes, rand) do
+    looter = if classes != [] and chance?(config.smart_loot, rand), do: pick(classes, rand)
+
+    case Enum.filter(list, &(looter == nil or Loot.usable_by?(&1, looter))) do
+      [] -> world_piece(profile, quality, config, looter, rand)
+      items -> weighted(Enum.map(items, &{&1, &1.n}), rand)
+    end
+  end
+
+  @doc "The looter a character is for `:classes`: its class with its faction, or nil without a class."
+  @spec looter(map() | nil) :: Loot.looter()
+  def looter(%{class: class, faction_id: faction}) when is_integer(class) and is_integer(faction), do: {class, faction}
+  def looter(%{class: class}), do: class
+  def looter(_character), do: nil
+
+  @doc "A gear item of `quality` for a profile and its looters (`looter/1` or a class id), or nil."
+  @spec gear_item(Profile.t(), pos_integer(), map(), [Loot.looter()], (-> float())) :: map() | nil
+  def gear_item(%Profile{} = profile, quality, config, classes, rand) do
+    looter = if classes != [] and chance?(config.smart_loot, rand), do: pick(classes, rand)
+    world_piece(profile, quality, config, looter, rand)
+  end
+
+  defp world_piece(%Profile{level: level}, quality, config, class, rand) do
     band = config.gear_level_band
-    class = if classes != [] and chance?(config.smart_loot, rand), do: pick(classes, rand)
     usable = fn items -> if class, do: Enum.filter(items, &Loot.usable_by?(&1, class)), else: items end
 
     candidates =

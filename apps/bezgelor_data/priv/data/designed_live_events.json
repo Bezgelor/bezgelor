@@ -80,7 +80,7 @@
     78
    ],
    "provenance": "derived",
-   "basis": "LiveEvent 52; PublicEvent 822 (type 16, LiveEvent; liveEventIdLifetime 52), which Prerequisite 39049 (type 117) of its three quests reads; it runs as long as this event is on (public_event_definitions.json). quest_category_ids: QuestCategory 78 \"Live Events - HA15 - Hoverboard Appreciation 2015\": Celestial River Rush, Savannah Speedway and Whitevale Wipeout. No world of its own: the tracks are in Celestion, Deradune and Whitevale. Dates: designed_event_calendar.json."
+   "basis": "LiveEvent 52; PublicEvent 822 (liveEventIdLifetime 52), which Prerequisite 39049 of its three quests reads. quest_category_ids: QuestCategory 78 \"Live Events - HA15 - Hoverboard Appreciation 2015\". No dates: off unless LIVE_EVENTS or a GM's /c holiday hoverboard_zprix on names it. Only its quests follow the switch; it has no units, vendors or stages of its own here."
   },
   {
    "id": "residence_renovation",

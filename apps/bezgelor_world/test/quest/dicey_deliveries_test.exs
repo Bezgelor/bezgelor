@@ -365,8 +365,8 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       take_off.(guid)
       assert bar_payload(bar, guid) in wear.(guid)
 
-      # A player who leaves with the uniform on comes back without it (an aura is not carried from a
-      # zone), with the deliveries kept; the uniform puts the bar back without taking the quest again.
+      # A player who leaves with the uniform on comes back without it (its aura is not persistent, so it
+      # is not carried from a zone), with the deliveries kept; the uniform puts the bar back without taking the quest again.
       {:ok, _} = Instance.leave(zone, guid)
 
       assert bar_payload(0, guid) in bars(collect_packets(300)),

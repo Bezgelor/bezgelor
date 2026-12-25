@@ -319,6 +319,8 @@ defmodule BezgelorWorld.Spell.Auras do
   selected aura belongs to goes too, so the client's buff (one per cast)
   goes away cleanly.
 
+  `caster_guid: guid` restricts selection to applications from that caster.
+
   `stacks: n` subtracts that many stacks per selected application, removing
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
 
@@ -327,7 +329,14 @@ defmodule BezgelorWorld.Spell.Auras do
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
-    selected = auras |> Map.values() |> Enum.filter(selector(fun))
+    matches? = selector(fun)
+    caster = opts[:caster_guid]
+
+    selected =
+      Enum.filter(Map.values(auras), fn aura ->
+        (is_nil(caster) or aura.caster_guid == caster) and matches?.(aura)
+      end)
+
     keep = Keyword.get(opts, :keep, [])
     {auras, kept_events} = fresh_stack(auras, Enum.filter(selected, &(&1.effect_unique_id in keep)))
 
@@ -528,6 +537,13 @@ defmodule BezgelorWorld.Spell.Auras do
 
   @doc "Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`."
   @spec first_tick(aura(), integer()) :: aura()
+  def first_tick(%{carried_tick: at, periodic: %{tick_ms: tick}} = aura, now)
+      when is_integer(at) and is_integer(tick) and tick > 0 do
+    # Skip the ticks spent loading without resetting the interval or repeating a landing tick.
+    next = if at >= now, do: at, else: now + Integer.mod(at - now, tick)
+    aura |> Map.delete(:carried_tick) |> Map.put(:next_tick_at, next)
+  end
+
   def first_tick(%{periodic: %{tick_ms: tick}, spell4_id: spell4_id} = aura, now)
       when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
       do: Map.put(aura, :next_tick_at, now)
@@ -536,6 +552,9 @@ defmodule BezgelorWorld.Spell.Auras do
     do: Map.put(aura, :next_tick_at, now + tick)
 
   def first_tick(aura, _now), do: aura
+
+  # Loading and applying a carried buff both count against its original duration.
+  defp expires_at(%{carried_until: deadline}, _now), do: deadline
 
   defp expires_at(aura, now) do
     case Map.get(aura, :duration, 0) do

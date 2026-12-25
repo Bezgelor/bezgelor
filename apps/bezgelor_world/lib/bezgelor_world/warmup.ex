@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Warmup do
 
   `run/0` is called from `BezgelorWorld.Application`'s start-up task, after the tables it needs
   are loaded. A step that raises is logged and skipped (its table is then built lazily, as
-  before); it never stops the others. The objective rules, the faction table and the live
-  events' quests are built before the zones start (`BezgelorWorld.StartUp`) and are steps here too, so
-  a run without it builds them; after it they are kept and a step costs nothing.
+  before); it never stops the others. The objective rules, the faction table, the live
+  events' quests, challenges, quest step forms and quest tags are built before the zones start
+  (`BezgelorWorld.StartUp`) and are steps here too, so a run without it builds them; after it they are kept
+  and a step costs nothing.
   """
 
   require Logger
@@ -31,6 +32,7 @@ defmodule BezgelorWorld.Warmup do
     {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
     {:live_event_auras, &BezgelorWorld.Zone.LiveEventAuras.spells/0},
     {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
+    {:kill_clusters, &BezgelorWorld.Quest.KillClusters.warm/0},
     {:checklist_index, &BezgelorWorld.Quest.ChecklistIndex.objective_keys/0},
     {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0},
     {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
@@ -46,7 +48,8 @@ defmodule BezgelorWorld.Warmup do
     {:settler_structures, &BezgelorWorld.Path.SettlerStructures.warm/0},
     {:loot, &BezgelorData.Loot.families/0},
     {:creature_abilities, &BezgelorData.CreatureAbilities.index/0},
-    {:creature_data, &__MODULE__.creature_data/0}
+    {:creature_data, &__MODULE__.creature_data/0},
+    {:persistent_buffs, &BezgelorWorld.Spell.CarriedBuffs.check_data/0}
   ]
 
   @doc false
@@ -58,6 +61,7 @@ defmodule BezgelorWorld.Warmup do
     BezgelorData.CreatureRespawns.all()
     BezgelorData.UnitFlags.all()
     BezgelorData.UnitNameGroups.members()
+    BezgelorData.UnitNameGroups.stand_ins()
     :ok
   end
 

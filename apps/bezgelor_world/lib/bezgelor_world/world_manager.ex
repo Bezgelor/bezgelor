@@ -53,6 +53,10 @@ defmodule BezgelorWorld.WorldManager do
           bot: boolean()
         }
 
+  @type entry_kind :: :selection | :visit
+  @type entry_key :: {entry_kind(), non_neg_integer(), non_neg_integer()}
+  @type zone_key :: {non_neg_integer(), non_neg_integer()}
+
   @type state :: %{
           sessions: %{non_neg_integer() => session()},
           name_to_account: %{String.t() => non_neg_integer()},
@@ -70,10 +74,18 @@ defmodule BezgelorWorld.WorldManager do
   @guid_index Module.concat(__MODULE__, SessionsByGuid)
   @character_index Module.concat(__MODULE__, SessionsByCharacter)
 
+  # A visit outlives a WorldManager restart along with its zone and connection.
+  # The supervisor owns the table. Only WorldManager registers owners.
+  # During an outage a connection can retire its own exact entry.
+  @entries_table Module.concat(__MODULE__, MapEntries)
+
   ## Client API
 
   @doc "Start the WorldManager."
   def start_link(opts \\ []) do
+    if :ets.whereis(@entries_table) == :undefined,
+      do: :ets.new(@entries_table, [:set, :public, :named_table])
+
     GenServer.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
@@ -101,6 +113,74 @@ defmodule BezgelorWorld.WorldManager do
         ref
     end
   end
+
+  @doc """
+  Remember the map announced by this connection under the account lock.
+  Selection leaves the incumbent in charge. Admission or a world change replaces
+  the character's visit and invalidates any selection made on the previous map.
+  Return the displaced visit so a login can retire it in another zone. The
+  account's chat session can move to another character independently.
+  """
+  @spec track_entry(entry_kind(), map()) :: :ok | {:replaced, zone_key(), pid(), reference()}
+  def track_entry(
+        kind,
+        %{account_id: account, character_id: id, character: %{id: id}, map_entry_ref: ref} = session
+      )
+      when is_reference(ref) do
+    zone_key = {session.spawn_location.world_id, session.instance_id}
+    GenServer.call(__MODULE__, {:track_entry, {kind, account, id}, ref, zone_key})
+  end
+
+  @doc "The same character's visit in another zone, read under the account lock before admission."
+  @spec other_visit(map(), zone_key()) :: {zone_key(), pid(), reference()} | nil
+  def other_visit(%{account_id: account, character_id: id}, zone_key) do
+    case :ets.lookup(@entries_table, {:visit, account, id}) do
+      [{_, pid, ref, _, old_zone}] when old_zone != zone_key -> {old_zone, pid, ref}
+      _ -> nil
+    end
+  end
+
+  @doc "Does this connection own the exact selection, visit or active account visit?"
+  @spec owns_entry?(entry_kind() | :active, map()) :: boolean()
+  def owns_entry?(kind, %{account_id: account, character_id: id, character: %{id: id}, map_entry_ref: ref})
+      when is_reference(ref) do
+    GenServer.call(__MODULE__, {:owns_entry, {kind, account, id}, ref})
+  catch
+    :exit, {reason, _} when reason in [:noproc, :shutdown] ->
+      # A connection can leave for character select while the worker is down.
+      # Only finalization can use this fallback. Admission and travel wait for
+      # the manager to check the selection or the active account as well.
+      kind == :visit and owns_entry?({:visit, account, id}, self(), ref)
+  end
+
+  def owns_entry?(_kind, _session), do: false
+
+  @doc "Release only the entry that ended, including a cancelled selection."
+  @spec release_entry(entry_kind(), map()) :: :ok
+  def release_entry(kind, %{account_id: account, character_id: id, character: %{id: id}, map_entry_ref: ref}) do
+    key = {kind, account, id}
+
+    case Process.whereis(__MODULE__) do
+      nil ->
+        # No worker can receive a cast. Logout holds the account lock and
+        # may only retire the visit that the connection actually finished.
+        ended = :ets.select_delete(@entries_table, [{{key, self(), ref, :_, :_}, [], [true]}])
+
+        if kind == :visit and ended == 1 do
+          :ets.match_delete(@entries_table, {{:account, account}, self(), id, :_, :_})
+        end
+
+        :ok
+
+      pid ->
+        GenServer.cast(pid, {:release_entry, key, self(), ref})
+    end
+  rescue
+    # The supervisor itself stopped and took the table with it.
+    ArgumentError -> :ok
+  end
+
+  def release_entry(_kind, _session), do: :ok
 
   @doc "Register a player session."
   @spec register_session(non_neg_integer(), non_neg_integer(), String.t() | nil, pid()) :: :ok
@@ -222,8 +302,50 @@ defmodule BezgelorWorld.WorldManager do
     :ets.new(@guid_index, [:bag, :protected, :named_table, read_concurrency: true])
     :ets.new(@character_index, [:bag, :protected, :named_table, read_concurrency: true])
 
+    # The old monitors died with the manager. Monitoring an owner that died
+    # during the restart delivers a DOWN just like a later disconnect.
+    for {key, pid, _, _, _} <- :ets.tab2list(@entries_table) do
+      # An outage logout can race this snapshot. Replace just the monitor,
+      # without recreating an entry that has since been retired.
+      monitor = :erlang.monitor(:process, pid, [{:tag, {:entry_down, key}}])
+
+      unless :ets.update_element(@entries_table, key, {4, monitor}) do
+        Process.demonitor(monitor, [:flush])
+      end
+    end
+
     Logger.info("WorldManager started")
     {:ok, state}
+  end
+
+  @impl true
+  def handle_call({:track_entry, {kind, account, id} = key, ref, zone_key}, {pid, _}, state) do
+    previous = :ets.lookup(@entries_table, key)
+    if kind == :visit, do: drop_entry({:selection, account, id})
+
+    # Replace the row in one write so a restart cannot lose both visits.
+    demonitor_entry(previous)
+    monitor_entry(key, pid, ref, zone_key)
+
+    reply =
+      case previous do
+        [{_, old_pid, old_ref, _, old_zone}] when kind == :visit and old_zone != zone_key ->
+          {:replaced, old_zone, old_pid, old_ref}
+
+        _ ->
+          :ok
+      end
+
+    {:reply, reply, state}
+  end
+
+  def handle_call({:owns_entry, {:active, account, id}, ref}, {pid, _}, state) do
+    active = owns_entry?({:account, account}, pid, id) and owns_entry?({:visit, account, id}, pid, ref)
+    {:reply, active, state}
+  end
+
+  def handle_call({:owns_entry, key, ref}, {pid, _}, state) do
+    {:reply, owns_entry?(key, pid, ref), state}
   end
 
   @impl true
@@ -242,6 +364,12 @@ defmodule BezgelorWorld.WorldManager do
       bot: character_name != nil and BezgelorDb.BotNames.bot?(character_name)
     }
 
+    # Several characters on one account can still have visits to close.
+    # Only the last registered character can travel, even after a restart
+    # clears the chat indexes. The account row holds its id and connection.
+    key = {:account, account_id}
+    demonitor_entry(:ets.lookup(@entries_table, key))
+    monitor_entry(key, connection_pid, character_id, nil)
     state = put_session(state, account_id, session)
 
     # Maintain name index for O(1) lookup
@@ -345,6 +473,12 @@ defmodule BezgelorWorld.WorldManager do
   end
 
   @impl true
+  def handle_cast({:release_entry, key, pid, ref}, state) do
+    if owns_entry?(key, pid, ref), do: drop_entry(key)
+    {:noreply, state}
+  end
+
+  @impl true
   def handle_cast({:unregister_session, account_id, connection_pid}, state) do
     case Map.get(state.sessions, account_id) do
       %{connection_pid: owner} when is_pid(connection_pid) and owner != connection_pid ->
@@ -352,9 +486,40 @@ defmodule BezgelorWorld.WorldManager do
         {:noreply, state}
 
       session ->
+        # After a restart the owner can survive without a chat session.
+        key = {:account, account_id}
+
+        case :ets.lookup(@entries_table, key) do
+          [{_, owner, _, _, _}] when is_nil(connection_pid) or connection_pid == owner -> drop_entry(key)
+          _ -> :ok
+        end
+
         {:noreply, drop_session(state, account_id, session)}
     end
   end
+
+  # A connection may die without logging out. A late DOWN cannot remove its successor.
+  @impl true
+  def handle_info({{:entry_down, key}, monitor, :process, pid, _reason}, state) do
+    :ets.match_delete(@entries_table, {key, pid, :_, monitor, :_})
+    {:noreply, state}
+  end
+
+  defp owns_entry?(key, pid, ref) do
+    match?([{_, ^pid, ^ref, _, _}], :ets.lookup(@entries_table, key))
+  rescue
+    ArgumentError -> false
+  end
+
+  defp monitor_entry(key, pid, ref, zone_key) do
+    monitor = :erlang.monitor(:process, pid, [{:tag, {:entry_down, key}}])
+    :ets.insert(@entries_table, {key, pid, ref, monitor, zone_key})
+  end
+
+  defp drop_entry(key), do: demonitor_entry(:ets.take(@entries_table, key))
+
+  defp demonitor_entry([]), do: :ok
+  defp demonitor_entry([{_, _, _, monitor, _}]), do: Process.demonitor(monitor, [:flush])
 
   # Private
 

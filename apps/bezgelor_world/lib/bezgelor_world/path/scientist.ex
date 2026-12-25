@@ -8,18 +8,24 @@ defmodule BezgelorWorld.Path.Scientist do
   creature, scanTimeMS, maxSeekDistance, cooldowns), the scan data of a mission
   (PathScientistCreatureInfo: checklistCount, the buff spell4IdBuff00 a scan
   gives), the messages (ServerPathScientistScanbotState,
-  ...AddCreatureInfoToCreature). Designed (docs/design/designed-values.md,
+  ...AddCreatureInfoToCreature, ...AddFieldStudyToCreature,
+  ...AddSpecimenSurveyToCreature). Designed (docs/design/designed-values.md,
   "Paths"):
 
     * **what can be scanned** for a mission: `BezgelorData.Paths.scan_targets/1`
-      (derived from the creature data; see the tool's notes);
+      (derived from the creature data; see the tool's notes), for a SpecimenSurvey the
+      creatures of `BezgelorData.Paths.survey_objectives/1`;
     * **how a scan happens**: with the scanbot out, the player's current
       target is scanned when it is a scan target within the profile's
       maxSeekDistance (live: target, then the path action); the scan takes the
       profile's scanTimeMS and the scanbot then cools down for
       minCooldownTimeMs. Each unit is scanned once per player;
-    * **what a scan is worth**: Scan missions #{20}% (five scans), checklist
-      kinds one bit per scanned unit;
+    * **what a scan is worth**: Scan missions #{20}% (five scans); a
+      ScanChecklist the scanned unit's own bit (its spawn's QuestChecklistIdx) and
+      a SpecimenSurvey the bit of the objective the creature belongs to, the
+      bits the client itself asks for before it offers a scan (0x140573dc0,
+      0x140574160); a FieldStudy the lowest free bit (what the subject does
+      while it is scanned is not looked at);
     * a datacube discovery counts each distinct datacube creature of the
       zone (Creature2.datacubeId, Datacube type 0) the player activates;
     * an experiment's code is four of its patterns drawn at random (a pattern
@@ -31,6 +37,8 @@ defmodule BezgelorWorld.Path.Scientist do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
+  alias BezgelorWorld.Path.Missions
+  alias BezgelorWorld.Spell.Prerequisite
 
   @scan 2
   @scan_checklist 14
@@ -122,21 +130,156 @@ defmodule BezgelorWorld.Path.Scientist do
   end
 
   @doc """
-  The step a scan of creature `creature_id` makes on mission `row`, or nil when
-  the creature isn't one of its targets. Checklist kinds take the lowest
-  free bit (each unit is scanned once, so each scan is a new bit).
+  The step a scan of a unit of creature `creature_id`, whose spawn has checklist index `unit_bit`, makes
+  on mission `row`, or nil when it makes none: the creature isn't one of its targets, or what it stands
+  for is done. A ScanChecklist takes the unit's own bit (the lowest free one for a unit whose index is
+  not 0 to 31), a SpecimenSurvey the bit of the creature's objective: the client asks for that bit
+  before it offers the scan, so another bit would show a unit done that is not and leave this one open.
   """
-  @spec scan_step(map(), map(), non_neg_integer()) :: tuple() | nil
-  def scan_step(%{pathMissionTypeEnum: type} = row, progress, creature_id) do
-    if creature_id in targets(row) do
-      case type do
-        @scan -> {:add, @scan_percent}
-        _ -> {:bit, next_bit(progress.objective_flags)}
+  @spec scan_step(map(), map(), non_neg_integer(), non_neg_integer() | nil) :: tuple() | nil
+  def scan_step(%{pathMissionTypeEnum: type} = row, progress, creature_id, unit_bit \\ nil) do
+    full? = full?(row, progress)
+
+    if creature_id in targets(row) and open_creature?(row, progress, creature_id, full?) and
+         open_unit?(row, progress, unit_bit, full?) do
+      cond do
+        type == @scan -> {:add, @scan_percent}
+        type == @specimen_survey -> {:bit, objective_index(row, creature_id)}
+        type == @scan_checklist and Missions.own_bit?(unit_bit) -> {:check, unit_bit}
+        true -> {:bit, next_bit(progress.objective_flags)}
       end
     end
   end
 
-  @doc "Creature2 ids a scan mission counts (derived targets, plus a field study's own creature)."
+  @doc """
+  Has a mission every bit it needs without being completed (its need was once counted too high)? It then
+  takes one more scan of any target, which completes it.
+  """
+  @spec full?(map(), map()) :: boolean()
+  def full?(%{pathMissionTypeEnum: @scan}, _progress), do: false
+  def full?(_row, %{objective_flags: 0}), do: false
+
+  def full?(row, progress),
+    do: Missions.popcount(progress.objective_flags) >= Missions.needed_for(row)
+
+  @doc """
+  Does mission `row` still want a scan of target creature `creature_id`: it can be used by now
+  (`ready?/3`) and, for a SpecimenSurvey, its objective is open? `full?` is `full?/2`'s answer.
+  """
+  @spec open_creature?(map(), map(), non_neg_integer(), boolean()) :: boolean()
+  def open_creature?(
+        %{pathMissionTypeEnum: @specimen_survey} = row,
+        progress,
+        creature_id,
+        full?
+      ),
+      do:
+        ready?(row, progress, creature_id) and
+          (full? or not Missions.bit?(progress, objective_index(row, creature_id)))
+
+  def open_creature?(row, progress, creature_id, _full?), do: ready?(row, progress, creature_id)
+
+  @doc "Does mission `row` still want a scan of a unit with checklist index `unit_bit`?"
+  @spec open_unit?(map(), map(), non_neg_integer() | nil, boolean()) :: boolean()
+  def open_unit?(%{pathMissionTypeEnum: @scan_checklist}, progress, unit_bit, full?),
+    do: full? or not Missions.own_bit?(unit_bit) or not Missions.bit?(progress, unit_bit)
+
+  def open_unit?(_row, _progress, _unit_bit, _full?), do: true
+
+  @doc "Mission types whose bits stand for units or creatures of the world (`all_held?/3`)."
+  def bit_types, do: [@scan_checklist, @specimen_survey]
+
+  @doc """
+  Is every bit set that a unit in the mission's episode can give? `units` are the targets that stand in
+  its episode, `[{creature_id, checklist index}]`. Some missions need more than that: "Malgrave
+  Anthropology" (2085) has no Statue of Osiric and no Ancient Megadroid in the world. Such a mission is
+  complete with what there is (designed). False where the units say nothing (none, or one without a bit
+  of its own).
+  """
+  @spec all_held?(map(), map(), [{non_neg_integer(), non_neg_integer() | nil}]) :: boolean()
+  def all_held?(row, progress, units) do
+    bits =
+      Enum.map(units, fn {creature_id, unit_bit} ->
+        case row do
+          %{pathMissionTypeEnum: @specimen_survey} -> objective_index(row, creature_id)
+          _ -> unit_bit
+        end
+      end)
+
+    bits != [] and
+      Enum.all?(bits, &(Missions.own_bit?(&1) and Missions.bit?(progress, &1)))
+  end
+
+  # PrerequisiteType PlayerPathMissionObjectiveIsCompleted: a bit of a path mission.
+  @mission_bit 220
+
+  @doc """
+  Can a unit of creature `creature_id` be used yet at this point of mission `row`? Its own interaction
+  condition (Creature2 prerequisiteIdAnimState) says so where it reads bits of this mission: the Power
+  Infuser Control Panel (56579) of "Power of the Resonator" (3242) waits for the two Eldan Generator
+  Controllers (32902: bits 4 and 5). Every other unit can.
+  """
+  @spec ready?(map(), map(), non_neg_integer()) :: boolean()
+  def ready?(%{id: id} = row, progress, creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id),
+         gate when is_integer(gate) and gate > 0 <- Map.get(creature, :prerequisiteIdAnimState),
+         {:ok, entry} <- Store.get_prerequisite(gate),
+         true <- reads_only?(entry, id) do
+      Prerequisite.met?(gate, %{path_missions: %{id => %{row: row, progress: progress}}})
+    else
+      _ -> true
+    end
+  end
+
+  defp reads_only?(entry, mission_id) do
+    conditions =
+      for i <- 0..2, type = Map.get(entry, :"prerequisiteTypeId#{i}", 0), type != 0 do
+        {type, Map.get(entry, :"objectId#{i}")}
+      end
+
+    conditions != [] and Enum.all?(conditions, &(&1 == {@mission_bit, mission_id}))
+  end
+
+  @doc "Which objective of a SpecimenSurvey mission a creature belongs to, or nil."
+  @spec objective_index(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def objective_index(%{pathMissionTypeEnum: @specimen_survey, id: id}, creature_id),
+    do: Enum.find_index(PathData.survey_objectives(id) || [], &(creature_id in &1))
+
+  def objective_index(_row, _creature_id), do: nil
+
+  @doc """
+  What tells the client that a creature is a target of scan mission `row`. It keeps three lists for a
+  creature, each filled by its own message, and looks a mission of each type up in its own
+  (0x140570c90): the PathScientistCreatureInfo (Scan, ScanChecklist; ServerPathScientistAddCreatureInfoToCreature),
+  the PathScientistFieldStudy (ServerPathScientistAddFieldStudyToCreature) and the PathScientistSpecimenSurvey
+  with the objective's index (ServerPathScientistAddSpecimenSurveyToCreature).
+  """
+  @spec marker(map(), non_neg_integer()) ::
+          {:creature_info, non_neg_integer()}
+          | {:field_study, non_neg_integer()}
+          | {:specimen_survey, non_neg_integer(), non_neg_integer()}
+          | nil
+  def marker(%{pathMissionTypeEnum: @field_study, objectId: object}, _creature_id),
+    do: {:field_study, object}
+
+  def marker(%{pathMissionTypeEnum: @specimen_survey, objectId: object} = row, creature_id) do
+    case objective_index(row, creature_id) do
+      nil -> nil
+      index -> {:specimen_survey, object, index}
+    end
+  end
+
+  def marker(row, _creature_id) do
+    case creature_info(row) do
+      nil -> nil
+      info -> {:creature_info, info}
+    end
+  end
+
+  @doc """
+  Creature2 ids a scan mission counts (derived targets, plus a field study's own creature; a specimen
+  survey's are those of its objectives).
+  """
   def targets(%{pathMissionTypeEnum: @field_study, objectId: object, id: id}) do
     own =
       case PathData.row(:field_study, object) do
@@ -145,6 +288,13 @@ defmodule BezgelorWorld.Path.Scientist do
       end
 
     Enum.reject(Enum.uniq(own ++ PathData.scan_targets(id)), &(&1 == 0))
+  end
+
+  def targets(%{pathMissionTypeEnum: @specimen_survey, id: id}) do
+    case PathData.survey_objectives(id) do
+      nil -> []
+      objectives -> objectives |> Enum.concat() |> Enum.uniq()
+    end
   end
 
   def targets(%{id: id}), do: PathData.scan_targets(id)

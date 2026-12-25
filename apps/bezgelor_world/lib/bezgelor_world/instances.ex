@@ -100,6 +100,13 @@ defmodule BezgelorWorld.Instances do
   def left(zone_key, character_id, reason),
     do: Manager.cast({:left, zone_key, character_id, reason})
 
+  @doc "Release the old connection's place on a login in another zone."
+  @spec replaced({non_neg_integer(), non_neg_integer()}, non_neg_integer(), pid()) :: :ok
+  def replaced({_world_id, @open_world}, _character_id, _connection), do: :ok
+
+  def replaced(zone_key, character_id, connection),
+    do: Manager.cast({:replaced, zone_key, character_id, connection})
+
   @doc """
   Make sure the zone process of a known instance runs (world entry): `{:ok,
   pid}`, or `{:error, :instance_not_found}` when the Manager doesn't know it.
@@ -118,7 +125,10 @@ defmodule BezgelorWorld.Instances do
   """
   @spec logged_out(map()) :: :ok
   def logged_out(session) do
-    with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
+    # A reload has removed the unit but kept its place in the same instance.
+    zone = session[:zone_key] || get_in(session, [:pending_teleport, :held_zone])
+
+    with {_world_id, instance_id} = key when instance_id != @open_world <- zone,
          cid when is_integer(cid) <- session[:character_id] do
       safe_db(fn -> BezgelorDb.Instances.mark_logout(cid, key) end)
       left(key, cid, :logout)
@@ -379,9 +389,18 @@ defmodule BezgelorWorld.Instances do
   defp leave_on_login(character, spawn, return_location, reason) do
     location = return_location || default_return(spawn.world_id, character)
     Logger.info("[Instance] #{character.name} logs in out of world #{spawn.world_id} (#{reason})")
-    safe_db(fn -> BezgelorDb.Instances.clear_return(character.id) end)
-    {Map.merge(location, %{instance_id: @open_world, instance: nil}), %{}}
+    # A previous connection can still be inside. It keeps its return and
+    # can log out there until the new login actually takes the visit.
+    {Map.merge(location, %{instance_id: @open_world, instance: nil, clear_return: true}), %{}}
   end
+
+  @doc "Forget the instance return once a login at the return point has succeeded."
+  def login_admitted(%{spawn_location: %{clear_return: true}, character_id: id}) do
+    safe_db(fn -> BezgelorDb.Instances.clear_return(id) end)
+    :ok
+  end
+
+  def login_admitted(_session), do: :ok
 
   defp login_instance(character, spawn, ret) do
     grace? =
@@ -487,6 +506,7 @@ defmodule BezgelorWorld.Instances do
       {{:error, :not_in_instance}, [], state}
     else
       location = exit_location(session) |> Map.take([:world_id, :zone_id, :position, :rotation]) |> Map.put(:source, :instance)
+      location = if reason == :entry_failed, do: Map.put(location, :failed_entry, session.map_entry_ref), else: location
       Logger.info("[Instance] #{session[:character_name]} leaves #{inspect(session[:zone_key])} (#{reason})")
 
       case BezgelorProtocol.Teleport.teleport_to(state, location) do

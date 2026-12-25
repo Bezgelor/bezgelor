@@ -435,7 +435,7 @@ defmodule BezgelorWorld.GroupRun do
   """
   def seeded_drops(creature_id, level, players) do
     config = Config.get()
-    classes = players |> Enum.sort_by(& &1.character.id) |> Enum.map(& &1.character.class)
+    classes = players |> Enum.sort_by(& &1.character.id) |> Enum.map(&Roller.looter(&1.character))
     profile = Profile.for_creature(creature_id, level, config)
     Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature_id}))
   end
@@ -802,7 +802,7 @@ defmodule BezgelorWorld.GroupRun do
           )
 
         gear =
-          Rewards.loot(:event, tier, level, class, Seed.rand({:event_reward, event_id, class}))
+          Rewards.loot(:event, tier, level, Roller.looter(p.character), Seed.rand({:event_reward, event_id, class}))
 
         for {:item, item_id, 1} <- gear do
           until(

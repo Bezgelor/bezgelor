@@ -174,12 +174,16 @@ defmodule BezgelorWorld.Zone.FallDamage do
   @doc """
   Where to store player `guid` when it leaves: `:here`, its own place, unless its last steps show it in mid-air
   (`airborne?/2`) and it is not on the terrain. Then it is the last place it stood for certain (`note_ground/4`), or nil
-  when the zone knows of none: what is stored already stays.
+  when the zone knows of none: what is stored already stays. The pilot of a remote-controlled probe
+  (`BezgelorWorld.Quest.RemoteProbes`) is stored where they took it over.
   """
   @spec place(map(), non_neg_integer(), (number(), number() -> number() | nil) | nil) ::
           :here | place() | nil
   def place(state, guid, ground \\ nil) do
     case {state.player_info[guid], state.entities[guid]} do
+      {%{mount: %{return_to: {position, rotation}}}, %{}} ->
+        %{position: position, rotation: rotation, world_zone_id: nil, at: System.monotonic_time(:millisecond)}
+
       {%{} = info, %{position: position}} ->
         if not airborne?(state, guid) or on_ground?(state, position, ground),
           do: :here,
@@ -547,6 +551,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
          %{} = info <- state.player_info[guid],
          false <- exempt_now?(info) do
       multiplier = multiplier(info, level(entity))
+      # (a fall in a vehicle that fights as a unit of its own costs that vehicle, a share of its own health)
+      {health, max_health} = BezgelorWorld.Zone.Mounts.health(info[:mount], {health, max_health})
       amount = Fall.damage(drop, health, max_health, multiplier)
 
       Logger.info(

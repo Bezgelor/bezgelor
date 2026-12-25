@@ -76,9 +76,12 @@ defmodule BezgelorWorld.Account.Currencies do
     end
   end
 
-  @doc "Take `amount` of a currency if the account has it."
+  @doc """
+  Take `amount` of a currency if the account has it. An optional `:write` callback
+  runs with the debit (`BezgelorDb.AccountCurrencies.subtract/5`) before any events.
+  """
   @spec spend(integer(), integer(), pos_integer(), String.t(), keyword()) ::
-          {:ok, non_neg_integer(), [struct()]} | {:error, :unknown_currency | :invalid_amount | :insufficient_funds}
+          {:ok, non_neg_integer(), [struct()]} | {:error, :unknown_currency | :invalid_amount | :insufficient_funds | :write_failed}
   def spend(account_id, currency_id, amount, reason, opts \\ []) do
     with :ok <- known(currency_id),
          {:ok, balance} <- Db.subtract(account_id, currency_id, amount, reason, opts) do

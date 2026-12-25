@@ -150567,433 +150567,701 @@
       "creature_id": 67549,
       "vendor_type": "tradeskill_goods",
       "name": "U-Craft Ultimate Vendbot",
-      "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"u-craft-ultimate-vendbot-60\" (Housing Skymap, snapshot 2017-09-02, Jabbithole last seen in: Drop 5): the 116 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20170902121208/http://www.jabbithole.com/npcs/u-craft-ultimate-vendbot-60",
       "items": [
         {
-          "item_id": 3876,
+          "item_id": 14247,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2437
         },
         {
-          "item_id": 3877,
+          "item_id": 22156,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 29546
         },
         {
-          "item_id": 3878,
+          "item_id": 14248,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5518
         },
         {
-          "item_id": 3879,
+          "item_id": 12937,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1142
         },
         {
-          "item_id": 3880,
+          "item_id": 14249,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9454
         },
         {
-          "item_id": 3881,
+          "item_id": 22160,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 29546
         },
         {
-          "item_id": 3882,
+          "item_id": 19025,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 37708
         },
         {
-          "item_id": 3883,
+          "item_id": 14246,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1273
         },
         {
-          "item_id": 3884,
+          "item_id": 14188,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2586
         },
         {
-          "item_id": 3885,
+          "item_id": 14668,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6625
         },
         {
-          "item_id": 3886,
+          "item_id": 14672,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11312
         },
         {
-          "item_id": 3896,
+          "item_id": 31463,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4480
         },
         {
-          "item_id": 3897,
+          "item_id": 14769,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3058
         },
         {
-          "item_id": 3898,
+          "item_id": 14192,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3090
         },
         {
-          "item_id": 3899,
+          "item_id": 14516,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
         },
         {
-          "item_id": 3900,
+          "item_id": 14517,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 913
         },
         {
-          "item_id": 3901,
+          "item_id": 31462,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2060
         },
         {
-          "item_id": 3902,
+          "item_id": 19305,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1194
         },
         {
-          "item_id": 3903,
+          "item_id": 14518,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2069
         },
         {
-          "item_id": 3905,
+          "item_id": 14774,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1592
         },
         {
-          "item_id": 3906,
+          "item_id": 14519,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3545
         },
         {
-          "item_id": 3907,
+          "item_id": 14785,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 10110
         },
         {
-          "item_id": 3909,
+          "item_id": 14520,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5300
         },
         {
-          "item_id": 3910,
+          "item_id": 19199,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9272
         },
         {
-          "item_id": 3911,
+          "item_id": 14778,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 17668
         },
         {
-          "item_id": 3912,
+          "item_id": 14775,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3046
         },
         {
-          "item_id": 3913,
+          "item_id": 14235,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 796
         },
         {
-          "item_id": 3914,
+          "item_id": 16565,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3975
         },
         {
-          "item_id": 3915,
+          "item_id": 13940,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1478
         },
         {
-          "item_id": 3916,
+          "item_id": 19190,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 835
         },
         {
-          "item_id": 3917,
+          "item_id": 19191,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 527
         },
         {
-          "item_id": 3918,
+          "item_id": 14236,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2413
         },
         {
-          "item_id": 3919,
+          "item_id": 19192,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2533
         },
         {
-          "item_id": 3920,
+          "item_id": 14781,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 358
         },
         {
-          "item_id": 3921,
+          "item_id": 19193,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9272
         },
         {
-          "item_id": 3922,
+          "item_id": 14782,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 685
         },
         {
-          "item_id": 3923,
+          "item_id": 12542,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 597
         },
         {
-          "item_id": 3924,
+          "item_id": 19194,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 527
         },
         {
-          "item_id": 3925,
+          "item_id": 14238,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7316
         },
         {
-          "item_id": 3926,
+          "item_id": 31461,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1131
         },
         {
-          "item_id": 3927,
+          "item_id": 19195,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2533
         },
         {
-          "item_id": 3928,
+          "item_id": 19196,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9272
         },
         {
-          "item_id": 3929,
+          "item_id": 14239,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8834
         },
         {
-          "item_id": 3930,
+          "item_id": 14783,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1552
         },
         {
-          "item_id": 3931,
+          "item_id": 14237,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4617
         },
         {
-          "item_id": 3932,
+          "item_id": 19197,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 527
         },
         {
-          "item_id": 3933,
+          "item_id": 19198,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2533
         },
         {
-          "item_id": 3934,
+          "item_id": 14784,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2659
         },
         {
-          "item_id": 3935,
+          "item_id": 14777,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11818
         },
         {
-          "item_id": 3936,
+          "item_id": 14667,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4432
         },
         {
-          "item_id": 3937,
+          "item_id": 12770,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1697
         },
         {
-          "item_id": 3938,
+          "item_id": 14673,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 16745
         },
         {
-          "item_id": 3966,
+          "item_id": 16131,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 22085
         },
         {
-          "item_id": 3967,
+          "item_id": 31464,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7541
         },
         {
-          "item_id": 3968,
+          "item_id": 42491,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9427
         },
         {
-          "item_id": 3969,
+          "item_id": 22157,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 3970,
+          "item_id": 42479,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 13954
         },
         {
-          "item_id": 3971,
+          "item_id": 42477,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5600
         },
         {
-          "item_id": 3972,
+          "item_id": 42492,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 13954
         },
         {
-          "item_id": 3973,
+          "item_id": 42468,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 13954
         },
         {
-          "item_id": 3974,
+          "item_id": 42490,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5600
         },
         {
-          "item_id": 3975,
+          "item_id": 42478,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9427
         },
         {
-          "item_id": 4463,
+          "item_id": 42465,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2575
         },
         {
-          "item_id": 4464,
+          "item_id": 22161,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 4465,
+          "item_id": 42489,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2575
         },
         {
-          "item_id": 4466,
+          "item_id": 42488,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1414
         },
         {
-          "item_id": 4467,
+          "item_id": 42467,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9427
         },
         {
-          "item_id": 4468,
+          "item_id": 19026,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 4469,
+          "item_id": 31465,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 10777
         },
         {
-          "item_id": 4470,
+          "item_id": 31459,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5633
         },
         {
-          "item_id": 4471,
+          "item_id": 31458,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2944
         },
         {
-          "item_id": 4472,
+          "item_id": 16025,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11554
         },
         {
-          "item_id": 4507,
+          "item_id": 16023,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8926
         },
         {
-          "item_id": 4508,
+          "item_id": 16029,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 17916
         },
         {
-          "item_id": 4509,
+          "item_id": 49819,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4510,
+          "item_id": 49828,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4512,
+          "item_id": 49800,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4513,
+          "item_id": 49827,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
         },
         {
-          "item_id": 4514,
+          "item_id": 49962,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4518,
+          "item_id": 49799,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4519,
+          "item_id": 49959,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4605,
+          "item_id": 49960,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4606,
+          "item_id": 49963,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4607,
+          "item_id": 49807,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
         },
         {
-          "item_id": 4676,
+          "item_id": 49796,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49802,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49826,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49810,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49814,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49798,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49964,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49806,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49965,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49815,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49811,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49812,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49967,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49809,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49821,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49797,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49801,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49823,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49816,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49804,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49966,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49817,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49824,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49805,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49968,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49820,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49813,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49825,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
+        },
+        {
+          "item_id": 49803,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49961,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49808,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1097
+        },
+        {
+          "item_id": 49822,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2233
         }
       ]
     },
@@ -169341,8 +169609,8 @@
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
       "derived": 15,
-      "guess": 514,
-      "reference": 413
+      "guess": 513,
+      "reference": 414
     },
     "source_ranking": [
       "client tables (items, Item2VendorPrice, item and vendor name texts)",

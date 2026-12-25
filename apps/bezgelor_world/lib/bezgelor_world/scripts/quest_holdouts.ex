@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
+  "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),

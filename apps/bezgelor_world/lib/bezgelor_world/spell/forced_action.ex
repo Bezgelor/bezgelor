@@ -12,11 +12,22 @@ defmodule BezgelorWorld.Spell.ForcedAction do
       dataBits00 is 1 and dataBits02 0 on the critical hit's row, 0 and 1 on the deflect's.
     * Dirty Tricks' Blunder "adds 15% chance to be Deflected" to its holder's attacks (row 137183,
       the tooltip of 57446).
+    * A certain deflect for a number of attacks: the Guard of the Warrior's Sentinel, from its
+      fifth rank ("Your party member will automatically Deflect the next incoming attack", text
+      518317, row 205420; "Increases the amount of attacks Deflected to
+      `$(eff=205424.data01rawInt)`", text 518328). dataBits02 is 1 (a deflect, as in
+      Preparation's row), dataBits03 a chance of 1.0 and dataBits01 the number of attacks.
+    * Rive's follow-up (row 230421 of "Rive - Reduce Cooldown", 88014, which Menacing Strike
+      sets off, `Spell.Procs` trigger 6): "Your next Rive is a guaranteed critical hit" (text
+      767111), "your next Rive within 5s" (767115). dataBits04 and 05 name the spells as a proc's
+      do (`Spell.CooldownModifier.matches?/3`): selector 0, the Spell4Base 63050. dataBits01 is
+      10: a Rive of the fifth tier and up has two damage rows and up to 5 foes. The whole of the
+      next Rive crits and the buff goes with it (`next_crits/2`).
 
   Other rows are not enabled here.
   """
 
-  alias BezgelorWorld.Spell.Auras
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier}
 
   @certainty 1_065_353_216
 
@@ -60,7 +71,93 @@ defmodule BezgelorWorld.Spell.ForcedAction do
     end
   end
 
+  # `{:deflect_attacks, count, spent}`: `spent` holds the attacks it has deflected (`spend_deflect/3`).
+  def rule(%{effectType: 24, dataBits01: count, dataBits02: 1, dataBits03: @certainty} = effect)
+      when is_integer(count) and count > 0 and count < @unlimited do
+    if Enum.all?([:dataBits00, :dataBits04, :dataBits05], &((Map.get(effect, &1) || 0) == 0)),
+      do: {:deflect_attacks, count, []}
+  end
+
+  def rule(
+        %{
+          id: 230_421,
+          effectType: 24,
+          dataBits00: 1,
+          dataBits01: 10,
+          dataBits03: @certainty,
+          dataBits05: 63_050
+        } = effect
+      ) do
+    if (Map.get(effect, :dataBits02) || 0) == 0 and (Map.get(effect, :dataBits04) || 0) == 0,
+      do: {:next_cast_crit, {0, 63_050}}
+  end
+
   def rule(_effect), do: nil
+
+  @doc """
+  The certain deflects of the live auras, as a unit map carries them (`:forced_deflects`):
+  `{count, spent}` for each.
+  """
+  @spec deflects(map(), integer()) :: [{pos_integer(), [term()]}]
+  def deflects(auras, now) do
+    for {_id, %{forced_action: {:deflect_attacks, count, spent}} = aura} <- auras,
+        not Auras.expired?(aura, now),
+        do: {count, spent}
+  end
+
+  @doc """
+  Is `attack` (`Spell.Caster` `attack/4`) on the unit certainly deflected: one of its deflects is
+  left, or was spent on an earlier damage row of the same attack?
+  """
+  @spec deflects_attack?(map(), term()) :: boolean()
+  def deflects_attack?(unit, attack) do
+    Enum.any?(Map.get(unit, :forced_deflects, []), fn {count, spent} ->
+      length(spent) < count or attack in spent
+    end)
+  end
+
+  @doc """
+  The auras after a certain deflect of `attack`: one deflect of one aura is spent, the one that
+  ends first. An attack that has spent one spends no other. The aura itself stays.
+  """
+  @spec spend_deflect(map(), term(), integer()) :: map()
+  def spend_deflect(auras, attack, now) do
+    live =
+      for {id, %{forced_action: {:deflect_attacks, count, spent}} = aura} <- auras,
+          not Auras.expired?(aura, now),
+          do: {id, aura, count, spent}
+
+    left = Enum.filter(live, fn {_id, _aura, count, spent} -> length(spent) < count end)
+
+    if left == [] or Enum.any?(live, fn {_id, _aura, _count, spent} -> attack in spent end) do
+      auras
+    else
+      # (an aura without an end sorts last: an atom is greater than any number)
+      {id, aura, count, spent} =
+        Enum.min_by(left, fn {id, aura, _, _} -> {aura.expires_at, id} end)
+
+      Map.put(auras, id, %{aura | forced_action: {:deflect_attacks, count, [attack | spent]}})
+    end
+  end
+
+  @doc "The live buffs that make their holder's next cast of a spell crit: `{buff Spell4, spell filter}`."
+  @spec next_crits(map(), integer()) :: [
+          {non_neg_integer(), {non_neg_integer(), non_neg_integer()}}
+        ]
+  def next_crits(auras, now) do
+    for {_id, %{forced_action: {:next_cast_crit, filter}} = aura} <- auras,
+        not Auras.expired?(aura, now),
+        do: {aura.spell4_id, filter}
+  end
+
+  @doc "The buffs (Spell4 ids) of `next_crits/2` on `unit` that a cast of `spell4_id` uses."
+  @spec used_next_crits(map(), non_neg_integer()) :: [non_neg_integer()]
+  def used_next_crits(unit, spell4_id) do
+    for {buff, {selector, id}} <- Map.get(unit, :next_crits, []),
+        CooldownModifier.matches?(selector, id, spell4_id),
+        uniq: true,
+        do: buff
+  end
 
   @doc "The chance (0.0 to 1.0) that an attack of a unit with `auras` is deflected, on top of its victim's own."
   @spec deflected_chance(map()) :: float()

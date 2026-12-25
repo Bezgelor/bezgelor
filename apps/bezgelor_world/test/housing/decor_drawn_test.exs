@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Housing.DecorDrawnTest do
 
   defp home(decor) do
     HousingProps.reconcile(%{
-      housing: %{residence: %{id: 7, decor: Map.new(decor, &{&1.id, &1})}},
+      housing: %{residence: %{id: 7, property_info_id: 35, decor: Map.new(decor, &{&1.id, &1})}},
       zone_creatures: Creatures.new(1229),
       player_info: %{}
     })

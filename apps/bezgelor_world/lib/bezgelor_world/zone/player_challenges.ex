@@ -528,14 +528,15 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:reward, id, tiers, first_gold?}, effect) do
     p = players(state)[guid]
     level = (state.entities[guid] && state.entities[guid].level) || 1
-    class = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{}) |> Map.get(:class)
+    character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
+    class = Map.get(character, :class)
 
     gear =
       Rewards.loot(
         :challenge,
         tiers,
         level,
-        class,
+        BezgelorWorld.Loot.Roller.looter(character),
         BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class})
       )
 
@@ -625,6 +626,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       position: position,
       zones: p.zones,
       world_id: state.zone_id,
+      # The Spell4 ids the player is under: some challenges forbid one (`Challenge`, `@barred_by`).
+      spells:
+        for(
+          {_id, %{spell4_id: spell}} <- (state.player_info[guid] || %{})[:auras] || %{},
+          do: spell
+        ),
       # The housing plug challenges whose plot the player stands on (their area).
       plug_areas: HousingPlugs.challenges_at(state, position)
     }

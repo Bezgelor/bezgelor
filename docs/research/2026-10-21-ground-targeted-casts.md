@@ -89,7 +89,9 @@ too (`BezgelorWorld.Spell.FieldUnit`).
   Eldan EMP's Proxy 67199 (their proxied spells are cast at it, at the point), Voidspring's Proxy
   85646.
 * **Its lifetime** is not in the data. Ours (designed): it goes with its cast's ServerSpellFinish, or
-  when the cast ends without running, at most 60 s after it appeared.
+  when the cast ends without running, at most 60 s after it appeared. While the client still draws a circle of a
+  cast proxied at it (a row with 0x1000 at the target's InitialPosition: GOOP Cannon's 69964, row 2120, 1 s) it
+  stays: the client draws such a row only at a unit it knows (0x140547837, 0x14054b320).
 
 ## What the server does now
 
@@ -105,6 +107,10 @@ too (`BezgelorWorld.Spell.FieldUnit`).
   confirm; the rows aimed at the primary target land on it, and the casts it proxies at it carry it
   and the point on. It is no telegraph's or AoE's target and not a unit the spell hit (quest
   SpellSuccess). It goes with the cast (designed values: docs/design/designed-values.md).
+* The InitialPositions of such a cast's start, confirm and Go name the player as caster (0x1) and the field unit as
+  primary target (0x2) at the point. The client draws a row with telegraphDamageFlags 0x1000 at the InitialPosition
+  whose flags match the row's (docs/research/2026-10-13-telegraph-rows.md), so with the player named as primary target
+  the circle of the GOOP Cannon's shot (2120) was drawn at the player's feet (seen in the client, 2026-12-24; #1446).
 * A cast placed at a point with no telegraph takes its telegraph targets by its Spell4
   `spell4AoeTargetConstraintsId` row round the point (`BezgelorWorld.Spell.AoeTargets`, designed:
   hostile units, nearest first, at most `targetCount`).

@@ -62,7 +62,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     229_866,
     229_930
   ]
-  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 221_395]
+  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
 
   # Siege Morale's six auras write their one outgoing damage penalty to both
   # attack categories and damage types. Keep the category auras but count
@@ -105,7 +105,15 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
+    |> then(&if(weightless?(effect), do: Map.put(&1, :zero, true), else: &1))
   end
+
+  # A row that multiplies GravityMultiplier by nothing: Drone Glide 55659 (row 132815), whose drone hangs in the air in a
+  # recording. In the rows of other properties a multiplier of 0 is read as none.
+  defp weightless?(%{dataBits00: 130, dataBits01: 1} = effect),
+    do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
+
+  defp weightless?(_effect), do: false
 
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
@@ -201,6 +209,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
       value =
         cond do
+          Map.get(m, :zero, false) -> 0.0
           flat != 0.0 -> value + flat
           m.percentage != 0.0 -> value * m.percentage
           true -> value

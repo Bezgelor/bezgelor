@@ -107,9 +107,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # A class's "On Start" spell (Spell4 "<Class> - On Start", Spell4Base spellClass 40), a lasting
   # passive the character carries from its entry into the world: it holds the class's procs. The
   # Warrior's 46707 gives Breaching Strikes' Fluff 54378 on a critical hit (trigger 145), which
-  # the ability's cast prerequisite (22726) asks for. The Engineer's 58450 and the Medic's 52081
-  # supply their Multi-Hit rows (trigger 251; the Medic's lights Atomize), each conditioned on
-  # the ability being on the action set. The Medic's Multi-Heal row (253) likewise readies slotted
+  # the ability's cast prerequisite (22726) asks for, and Shield Burst's Tier 8 marker 54379 on
+  # casting Bolstering Strike or Emergency Reserves (trigger 10, row 128641). The Engineer's 58450
+  # and the Medic's 52081 supply their Multi-Hit rows (trigger 251; the Medic's lights Atomize), each
+  # conditioned on the ability being on the action set. The Medic's Multi-Heal row (253) likewise readies slotted
   # Dual Shock. Incoming Glance readies slotted Atomic Spear and Feedback
   # through the Warrior and Engineer passives (trigger 249). Medic row 212574 refunds an
   # Actuator for Tier 8 Gamma Rays hits. Its group 622 contains only that rank and its lines.

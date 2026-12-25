@@ -439,17 +439,6 @@
         "689": {"kill": [30394, 30433]},
         "708": {"kill": [30347, 30558, 30549, 61989]}
       }
-    },
-    {
-      "id": 822,
-      "name": "The Hoverboard zPrix Invitational (Celestion, Deradune, Whitevale)",
-      "provenance": "guess", "basis": "derived: PublicEvent 822 is the event of LiveEvent 52 (type 16, LiveEvent; objective 4988 is a script's), and the three dailies 10115 to 10117 ask for a member of it (Prerequisite 39049, type 117). Its row names no world (worldId 0). guess: that it runs in the two worlds the tracks are in, for everyone in them, for as long as the live event is on; that nothing advances its objective and that it pays nothing itself (docs/design/designed-values.md, The Hoverboard zPrix Invitational)",
-      "start": {"kind": "live_event"},
-      "live_event": "hoverboard_zprix",
-      "worlds": [22, 51],
-      "scope": "instance",
-      "no_reward": true,
-      "cooldown_ms": 1000
     }
   ]
 }

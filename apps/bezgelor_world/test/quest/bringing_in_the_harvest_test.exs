@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.BringingInTheHarvestTest do
   @moduledoc """
-  "Bringing in the Harvest" (Dominion, Auroria, quest 2581; its Exile twin is 3892): "Collect
+  "Bringing in the Harvest" (Dominion, Auroria, quest 2581; its daily, Dominion too, is 3892): "Collect
   Bingberries using a Gravitic Destabilizer in the Bingberry Orchard" (QuestObjective 3050:
   ActivateEntity, `data` 5569, count 15; and the hidden VirtualCollect 14706, Bingberry 554, count
   15). Both name TargetGroup 7556 ("q2581 - bingberries quest object"): the Ripe Bingberry 25214 (a
@@ -42,6 +42,10 @@ defmodule BezgelorWorld.Quest.BringingInTheHarvestTest do
     refute ObjectiveRules.matches?(step, {:activate, @destabilizer}, [7556])
     assert ObjectiveRules.matches?(step, {:activate, @berry}, [7556])
     assert ObjectiveRules.pass_through_unit?(@berry)
+    assert ObjectiveRules.means_target?(@berry)
+    refute ObjectiveRules.means_target?(@destabilizer)
+    # A unit whose own text says to move through it keeps its column.
+    refute ObjectiveRules.means_target?(47_687)
     refute ObjectiveRules.pass_through_unit?(@destabilizer)
   end
 
@@ -99,6 +103,33 @@ defmodule BezgelorWorld.Quest.BringingInTheHarvestTest do
       _ = Instance.info(zone)
       Process.sleep(300)
       assert objectives(id) == [1, 1]
+    end
+
+    # The recording of 2016-06-04 (youtube SmNwsCNnzAQ, 25:47 to 25:50): the player hangs over a berry
+    # for two seconds without credit, then falls into it.
+    test "hanging over or under a berry collects nothing until the player touches it", %{
+      id: id,
+      zone: zone
+    } do
+      {x, y, z} = @high_berry_at
+      guid = enter_orchard(zone, id, {x + 9.0, y + 5.0, z})
+
+      for height <- [5.0, -5.0] do
+        Instance.player_moved(zone, guid, {x + 1.0, y + height, z}, nil)
+        Instance.player_moved(zone, guid, {x + 9.0, y + height, z}, nil)
+      end
+
+      # The touch reaches 2.75 m: the berry's hit radius (0.75) and 2.0.
+      Instance.player_moved(zone, guid, {x + 9.0, y, z}, nil)
+      Instance.player_moved(zone, guid, {x + 2.8, y, z}, nil)
+
+      _ = Instance.info(zone)
+      Process.sleep(300)
+      assert objectives(id) == [0, 0]
+
+      Instance.player_moved(zone, guid, {x + 2.7, y + 5.0, z}, nil)
+      Instance.player_moved(zone, guid, {x + 2.7, y, z}, nil)
+      assert eventually(fn -> objectives(id) == [1, 1] end, 3_000)
     end
 
     test "standing on the ground under a berry high in a tree collects nothing", %{

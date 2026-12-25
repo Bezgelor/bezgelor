@@ -682,7 +682,11 @@ defmodule BezgelorBots.Body do
   # What came into view while it loaded, or while another program had it, is news to this one.
   defp look_around(%{view: view} = state) do
     units = for {guid, unit} <- view.units, do: ["enter", guid, View.shown(unit)]
-    perceive(state, [["world", view.world, View.point(view.position)] | units])
+    # `self`: the bot's unit has another id in the next world.
+    perceive(state, [
+      ["world", view.world, View.point(view.position)],
+      ["self", view.guid] | units
+    ])
   end
 
   defp detached(state, reason) do

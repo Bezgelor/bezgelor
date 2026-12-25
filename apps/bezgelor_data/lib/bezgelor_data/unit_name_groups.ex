@@ -23,11 +23,20 @@ defmodule BezgelorData.UnitNameGroups do
   the client marked for such an objective, those units count for the group: besides its members
   (`@recorded_units`), or in their place where the objective's own text names them too
   (`@stated_units`). `units/1` gives the creatures a group stands for.
+
   The reading fails where the group lists a unit name id that is not the creature's id. "The
   Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
   Graveyard wheelbarrow, while its text names the Calmwater Lightningchanter, Creature2 34846.
   Where a TalkToTargetGroup objective's type 9 group lists one id and its text names one other
   creature, that creature carries the id (`alias_of/1`, `name_id/1`). Designed.
+
+  A type 9 group can decide the mark of a quest step (the "!" beside a creature's name) too: Unit:GetRewardInfo
+  (0x140655100) asks 0x140550c50, which looks for the unit in the group of the step's `targetGroupIdRewardPane`,
+  and for the objective types 8, 16 and 23 in the group of its `data`. So a creature that `stand_ins/0` names for a
+  group sends one of the ids the group lists, in the order of the list; without it its kill counts and the client
+  does not mark it for that step. A recording of "Neurotoxin Samples" (5348) shows the mark on the Toxic Fraz and
+  the Toxic Frizlet (https://www.youtube.com/watch?v=JaUbqyEfnLE&t=744). A creature whose id the units of
+  `@stated_units` send does not send it; the members of the groups in `@recorded_units` still send their own.
   """
 
   alias BezgelorData.Store
@@ -99,21 +108,59 @@ defmodule BezgelorData.UnitNameGroups do
   stated instead (`units/1`) do not count: the client must not mark them for its objective.
   """
   @spec member?(non_neg_integer()) :: boolean()
-  def member?(creature_id) when is_integer(creature_id), do: MapSet.member?(members(), creature_id)
+  def member?(creature_id) when is_integer(creature_id),
+    do: MapSet.member?(members(), creature_id)
+
   def member?(_creature_id), do: false
 
   @talk_to_target_group 18
 
   @doc """
-  The unit name id a creature sends in its entity-create packet: its own id where a type 9 group
-  lists it, the id its objective's group lists in its place (`alias_of/1`), else 0.
+  The unit name id a creature sends in its entity-create packet: the id it stands in for (`stand_ins/0`), its
+  own id where `member?/1` holds for it, the id its objective's group lists in its place (`alias_of/1`), else 0.
   """
   @spec name_id(non_neg_integer()) :: non_neg_integer()
   def name_id(creature_id) when is_integer(creature_id) do
-    if member?(creature_id), do: creature_id, else: Map.get(aliases(), creature_id, 0)
+    case stand_ins() do
+      %{^creature_id => id} ->
+        id
+
+      _ ->
+        if member?(creature_id), do: creature_id, else: Map.get(aliases(), creature_id, 0)
+    end
   end
 
   def name_id(_creature_id), do: 0
+
+  @doc """
+  creature id => unit name id, for the creatures that stand in for a type 9 group's members (`@stated_units`,
+  `@recorded_units`): the ids the group lists, handed out in the order of both lists and from the start again where
+  the creatures are more. Any listed id makes the client match. Which id belongs to
+  which creature is a guess; in groups 2351, 6209 and 1584 both lists run in consecutive numbers.
+  """
+  @spec stand_ins() :: %{non_neg_integer() => non_neg_integer()}
+  def stand_ins do
+    case :persistent_term.get({__MODULE__, :stand_ins}, nil) do
+      nil ->
+        groups = Store.list(:target_groups)
+
+        map =
+          for %{type: @type_9, id: id} = group <- groups,
+              units = Map.get(@stated_units, id) || Map.get(@recorded_units, id, []),
+              ids = listed(group),
+              ids != [],
+              {unit, name_id} <- Enum.zip(units, Stream.cycle(ids)),
+              into: %{},
+              do: {unit, name_id}
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if groups != [], do: :persistent_term.put({__MODULE__, :stand_ins}, map)
+        map
+
+      map ->
+        map
+    end
+  end
 
   @doc "The unit name id a text-named creature takes from its objective's type 9 group, if any."
   @spec alias_of(non_neg_integer()) :: non_neg_integer() | nil
@@ -190,17 +237,29 @@ defmodule BezgelorData.UnitNameGroups do
     end
   end
 
-  @doc "The creature ids the type 9 groups list, less those of the groups whose units are stated instead."
+  @doc """
+  The creature ids the type 9 groups list, less those of the groups whose units are stated instead. An id those units
+  send is left out of every group: with it the creature of that id would be marked for their step (the "Cave Entrance"
+  units 16040-16042, which group 1609 of the challenge Cavern Clearing lists as well).
+  """
   @spec members() :: MapSet.t()
   def members do
     case :persistent_term.get({__MODULE__, :members}, nil) do
       nil ->
         groups = Store.list(:target_groups)
 
+        taken =
+          for %{type: @type_9, id: id} = group <- groups,
+              Map.get(@stated_units, id, []) != [],
+              listed <- listed(group),
+              into: MapSet.new(),
+              do: listed
+
         ids =
           for %{type: @type_9} = group <- groups,
               not is_map_key(@stated_units, group.id),
               id <- listed(group),
+              id not in taken,
               into: MapSet.new(),
               do: id
 
@@ -218,6 +277,7 @@ defmodule BezgelorData.UnitNameGroups do
   def reset do
     :persistent_term.erase({__MODULE__, :members})
     :persistent_term.erase({__MODULE__, :aliases})
+    :persistent_term.erase({__MODULE__, :stand_ins})
     :ok
   end
 end

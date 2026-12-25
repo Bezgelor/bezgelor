@@ -45,15 +45,17 @@ defmodule BezgelorProtocol.CreatureView do
   Initial view on world entry: returns the packets to send and the updated
   session_data (visible set registered).
   """
-  @spec enter_world(map(), non_neg_integer(), {float(), float(), float()}) :: {list(), map()}
-  def enter_world(session_data, world_id, position) do
+  @spec enter_world(map(), non_neg_integer() | pid(), {float(), float(), float()}) :: {list(), map()}
+  def enter_world(session_data, world_or_pid, position) do
     clear(session_data)
+    # A connection already admitted by one zone must not wait on its successor.
+    zone = if is_pid(world_or_pid), do: world_or_pid, else: zone(session_data, world_or_pid)
 
     # (The units the zone keeps from this player: their quest state does not show them.)
-    hidden = hidden_units(zone(session_data, world_id), session_data[:entity_guid])
+    hidden = hidden_units(zone, session_data[:entity_guid])
 
     creatures =
-      zone(session_data, world_id)
+      zone
       |> creatures_in_range(position, @view_range)
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))

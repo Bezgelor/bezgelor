@@ -70,12 +70,72 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     end
   end
 
+  # A recording of Thayd's quest, 9160 (https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21): taken at the exhibit's
+  # door, "Speak to a friendly Protostar Housing Representative" and "Take the Protostar Tram", both optional, are
+  # completed as the player walks in. Before, they stayed open to the end of the quest.
+  describe "Housing of the Future: walking into the exhibit completes the optional steps on the way to it (#3317)" do
+    # Where the quest is taken (the Housing Specialist's spawn), a sign inside, a Representative and the tram beside it.
+    @exhibits [
+      {9160, 51, [16_550, 17_643], {4047.5, -820.9, -1697.0}, {4078.8, -819.0, -1653.4}, {3882.0, -776.2, -2346.8}},
+      {9159, 22, [16_551, 17_644], {-3265.6, -904.3, -824.3}, {-3309.4, -903.7, -859.9}, {-3775.7, -865.1, -686.8}}
+    ]
+
+    test "at the door they are open, inside they are done, the first before the second" do
+      for {quest, world, steps, door, inside, _} <- @exhibits do
+        {info, []} = PlayerQuests.moved(quest_info(quest, [0, 0, 0, 0]), world, door)
+        assert progress(info, quest) == [0, 0, 0, 0]
+
+        {info, out} = PlayerQuests.moved(info, world, inside)
+        assert progress(info, quest) == [1, 1, 0, 0]
+
+        # ServerQuestObjectiveUpdate: quest id (15 bits), objective index (32), progress (32).
+        updated =
+          for {:server_quest_objective_update, data} <- checked(out) do
+            {:ok, ^quest, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+            {:ok, index, _} = PacketReader.read_bits(r, 32)
+            {:ok, info} = Info.get(quest)
+            Enum.at(info.objectives, index).id
+          end
+
+        assert updated == steps
+      end
+    end
+
+    test "a step done its own way stays done, and the other is completed" do
+      {info, _out} = PlayerQuests.moved(quest_info(9160, [1, 0, 0, 0]), 51, {4078.8, -819.0, -1653.4})
+      assert progress(info, 9160) == [1, 1, 0, 0]
+    end
+
+    test "being where a step is done its own way completes nothing" do
+      for {quest, world, _, _, _, representative} <- @exhibits do
+        {info, []} = PlayerQuests.moved(quest_info(quest, [0, 0, 0, 0]), world, representative)
+        assert progress(info, quest) == [0, 0, 0, 0]
+      end
+    end
+
+    test "no other quest has a step that is completed this way" do
+      skipped = for {id, %{skipped: true}} <- DesignedAreas.all(), do: id
+      assert Enum.sort(skipped) == [16_550, 16_551, 17_643, 17_644]
+
+      for {quest, _, steps, _, _, _} <- @exhibits, id <- steps do
+        o = objective(quest, id)
+        # Optional, with its own markers as before, and no place itself.
+        assert Info.optional?(o)
+        assert length(o.locations) >= 3 and o.locations != o.skipped_at
+        refute ObjectiveRules.location_objective?(o)
+      end
+    end
+  end
+
   describe "the designed places" do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's chamber and lair, in place of the quest's marker in the mine.)
       # (16621, 17645, 17874, 17877: the Exanite Resonance Tower of The Game's Afoot and Endgame, #2742.)
+      # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
+      # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
+      # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -85,21 +145,31 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  12591,
                  12734,
                  13147,
+                 13_414,
+                 13_421,
                  13714,
+                 14634,
                  14979,
                  15016,
                  15096,
+                 15120,
+                 16550,
+                 16551,
                  16621,
+                 17643,
+                 17644,
                  17645,
                  17874,
                  17877,
+                 17909,
+                 17910,
                  18773,
                  18799,
                  18801
                ]
 
       for {id, a} <- areas do
-        assert a.provenance in ["derived", "guess"], "objective #{id}"
+        assert a.provenance in ["reference", "derived", "guess"], "objective #{id}"
         assert String.length(a.basis) > 80, "objective #{id}"
         assert a.world_locations != [] or a.zones != [], "objective #{id}"
         for l <- a.world_locations, do: assert({:ok, _} = Store.get_world_location(l))

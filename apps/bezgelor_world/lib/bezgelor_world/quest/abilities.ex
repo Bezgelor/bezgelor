@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
-  alias BezgelorWorld.Quest.{Info, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ZoneAbilities}
 
   @spell_success_types [11, 13, 35, 36]
 
@@ -418,7 +418,9 @@ defmodule BezgelorWorld.Quest.Abilities do
   # Small Modifications (5625): the kill step still asks for the Aggression
   # Enhancer after the one-cast SpellSuccess step is finished.
   defp objective_spell(%{id: 8388}), do: 30_849
-  defp objective_spell(%{id: id}), do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id)
+  # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
+  defp objective_spell(%{id: id}),
+    do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()

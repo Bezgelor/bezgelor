@@ -59,6 +59,16 @@ defmodule BezgelorWorld.Housing.DecorPlaceTest do
     assert for({plug, off} <- heights, abs(off) > 0.05, do: {plug, off}) == []
   end
 
+  # What one client sent for a mannequin it placed in the Spacious Granok House: the decor's own place
+  # (ClientHousingDecorUpdate) and its place in the world (ClientHousingPlaceDecor).
+  test "a decor placed in the Spacious Granok House stands where the client says it is in the world" do
+    turned = {0.0, 0.4339451193809509, 0.0, 0.9009392857551575}
+    %{position: {x, y, z}} = place(291, position: {0.8035888671875, -180.60760498046875, 0.7647705078125}, rotation: turned)
+    assert_in_delta x, 1470.0461, 0.02
+    assert_in_delta y, -895.6918, 0.02
+    assert_in_delta z, 1430.6788, 0.02
+  end
+
   test "every house has its building's place, within its plot" do
     for plug <- @houses do
       axes = Rules.decor_axes(home(plug), 0)

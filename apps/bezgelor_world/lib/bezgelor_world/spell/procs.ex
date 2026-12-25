@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 12 | the holder dealt damage | Psychic Frenzy's "Focus Add" (36163 -> +1 Psi per hit), Eradication ExoSuit's damage proc |
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
+  | 76 | the holder received a spell (fired for Affinity only) | the cast's own row on the ally (85628, 500 ms) names group 600, whose spell 79079 the cast puts on that ally 250 ms later, and casts "Affinity - Proc - Target to Caster" (79078) |
   | 26 | the holder was hit (fired for Sigil of Recovery's marks only) | the tooltip: "Allies that attack that target will be healed" (767145); its rows cast the heal at the attacker (target 12) while the attacker is not under it (Prerequisite 44231 and one per rank) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 57 | the holder entered combat (`Zone.Instance` `update_players_in_combat/1`) | the item special "Ardor - Chance on entering combat to gain a buff to AP" (22826 -> 22827); the AMPs' tooltips: "Upon entering combat, and every ?s thereafter while in combat, grant an Empower" (Locked and Loaded), "Restores 100% health every ?s while in combat" (Regenerator), "While remaining in combat for ?s you restore 20 focus ..." (Attrition), "While in combat and Spell Surge is inactive, restore an additional 3 Spell Power every ?s" (Readiness); each AMP's spell lasts while its holder is in combat (Prerequisite 903, type 28). Only the seven AMPs listen (`@combat_amps`); Ardor, the Shield Modulator item specials and an unnamed test row stay off |
@@ -65,27 +66,28 @@ defmodule BezgelorWorld.Spell.Procs do
   | 182 | the holder landed a Taunt or an Intimidate on a creature (fired for the Engineer's two AMPs) | their tooltips: "Landing a Taunt or Intimidate grants you a ... absorb" (43189), "Landing a Taunt or Intimidate applies a Blunder" (Dirty Tricks, 57446) |
   | 252 | the holder took a Multi-Hit (target 12: the attacker) | one row, 210907 on Critical Priority's mark 79899 (the Medic AMP 718, on the foe its damage hits): it casts the Empower 79900 at the attacker, the Medic or a party member by its tooltip (GitHub #2911; `fire/6`, `:owner_group?`), who must not have the Empower's 1 s Fluff 221103 (prerequisite 39937) |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
-  | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility, the Engineer AMPs "While between ? and ? Volatility ..." (Cruisin' for a Bruisin', Extra Hurtin', Razor's Edge, Volatility Rising: 30 to 70 Volatility, `@volatility_rows`) |
+  | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility, the Engineer AMPs "While between ? and ? Volatility ..." (Cruisin' for a Bruisin', Extra Hurtin', Razor's Edge, Volatility Rising: 30 to 70 Volatility, `@volatility_rows`) and Volatile Injection's Empower from tier 4 (the same rows) |
   | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
-  | 10 | the holder's cast executed (`Zone.Instance`; the source is the spell cast): with each pulse or phase for Mental Overflow and Neutralize's debuff (`:spell_cast`), once a cast for the class AMPs, which count uses of an ability (`:ability_used`) | Mental Overflow (41594); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
+  | 10 | the holder's cast executed (`Zone.Instance`; the source is the spell cast): with each pulse or phase for Mental Overflow, Neutralize's debuff and the Warrior's On Start (`:spell_cast`), once a cast for the class AMPs, which count uses of an ability (`:ability_used`), and when it reached a foe for Flame Burst's fourth tier (`:cast_landed`) | Mental Overflow (41594); Shield Burst's marker 54379 on casting Bolstering Strike or Emergency Reserves (46707, group 568); "Landing a magic attack reduces Flame Burst's cooldown by 0.5s" (59598, group 474); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
   | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
   | 41 / 46 | crowd control from another unit landed on / left the holder (`Zone.Instance`: a player's aura with a CC state that interrupts, `Spell.InterruptArmor`; the other unit is its caster). Designed: which states count is not in any table | the generic "[Generic] OnCC Restore IA" (70278, restores interrupt armor), Super Smash's "Check CC Proc"; the AMPs' tooltips: "When you are CC'd you gain a Defense" (Iron Reflexes), "Being CC'd grants an Absorption Effect" (Molasses), "When hit by a CC, gain 1 Interrupt Armor ..." (Iron Man), "Getting hit by a CC grants 100% Absorb" (Spell Armor); on 46: "When CC ends restore 1 Shield every ?s for 3s" (Turn the Tables). Only these AMPs listen (`@crowd_controlled_amps`, `@crowd_control_ended_amps`); boss and trash rows stay off |
   | 159 / 197 | a Root (CC state 2) / a Snare (21) from another unit landed on the holder (`Zone.Instance`) | the AMPs' tooltips: "When affected by a Root ..." (Keep it Moving, its only row on 159), "While Snared gain an Empower" (No Pain, No Pain, holder condition 14859: snared), "When Snared you gain a Swiftness" (Strong-Legged). Only these AMPs listen (`@rooted_amps`, `@snared_amps`); the Engineer's "Blocks MS while under snare" (72642), the crafted leg specials and old Medic rows stay off |
   | 154 | the holder's shield changed (a hit on it, a shield heal, its regeneration; `Zone.Instance`) | the rows read the shield in their conditions: Fortify's buffs "While Shields are active" (prerequisite 7216, Vital Shield), Energy Banks' heal and Boost's Empower "While above ? shields" (14946 and 37078, at least 50% of the shield), the rune sets' and shield specials' rows. Only the three class AMPs listen (`@shield_amps`); Tech Shield (shared, its buff deprecated), the item specials and rune sets stay off |
-  | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Only these nine AMPs listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
+  | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Savior's aura on the unit healed (80485, row 213211) reads the same threshold (9307) and casts its heal over time 56696. Only these nine AMPs and Savior's aura listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
   | 23 | the holder put a lasting effect on a unit (its cast's aura landed on a player, itself included; `Zone.Instance`; the source is the aura's spell) | the item special "On Buff Other Decrease Threat" (8986); Flame Armor's and Frost Armor's rows name the Spellslinger's absorbs (groups 592 Runes of Protection, 593 Astral Infusion, 594 Healing Torrent's absorb, 598 Hyper Shield) and put a proc aura on the unit they landed on (target 12), which lasts while that unit has one of those absorbs from the Spellslinger (persistence 36838: Prerequisite 130 on the four groups). The AMPs' tooltips: "When you or your allies under your absorb take direct damage ..." (Flame Armor, Frost Armor). Only these two AMPs listen (`@buff_amps`); the item special and the Prevention and Clean Coat rune sets stay off |
   | 130 / 131 | the holder's absorb took a hit and held / was destroyed (`Zone.Instance`, a player's absorb pool; the source is the hit's spell, the other unit the attacker) | the AMPs' tooltips on 131: "When your absorb is destroyed, gain a Defense for 8s" (Defense Protocol), "... gain a Beacon for 8s" (Helpin' Hand); the bosses' absorbs: Hut-Hut's "Absorb Shield" stuns its holder on 131 ("Going All The Way"), Morthun's Shieldbreaker Burst its "Stunned Visual", the miniboss Canimid's Terra Form throws Stone Shrapnel at the attacker on 130 and is removed on 131. Flame Armor's and Frost Armor's proc auras (78867, 79151) carry both, each naming group 333 (direct hits) and casting at the attacker (target 12). Only these four listen (`@absorb_amps`); creatures' absorbs, the rune sets and specials stay off |
-  | 229 / 230 / 231 | the holder's direct hit dealt physical / technology / magic damage (`Zone.Instance`; the hit's damage type, `Spell.Caster` puts it on the source; ticks of damage over time do not count) | the internal names: "Deadly Chain - Phys Proc" on 229, "Deadly Chain - Magic Proc" on 231, Amorphous Barrier's buffs below; the AMPs' tooltips: "Landing a Hit with a physical attack grants an Empower" (Keep up the Pace, 229 only), "Dealing direct physical or technology damage grants an Empower based on damage type" (Exploit Weakness, 229 and 230), "Landing a physical or magical attack grants 1 stack of Empower based on damage type" (Deadly Chain, 229 and 231). Each row names group 333 (direct hits). Only these three AMPs listen (`@damage_type_amps`); Shock Pulse's tier 5 rows (69487, its own groups 491/492) and a deprecated Spellslinger row stay off |
+  | 229 / 230 / 231 | the holder's direct hit dealt physical / technology / magic damage (`Zone.Instance`; the hit's damage type, `Spell.Caster` puts it on the source; ticks of damage over time do not count) | the internal names: "Deadly Chain - Phys Proc" on 229, "Deadly Chain - Magic Proc" on 231, Amorphous Barrier's buffs below; the AMPs' tooltips: "Landing a Hit with a physical attack grants an Empower" (Keep up the Pace, 229 only), "Dealing direct physical or technology damage grants an Empower based on damage type" (Exploit Weakness, 229 and 230), "Landing a physical or magical attack grants 1 stack of Empower based on damage type" (Deadly Chain, 229 and 231). Each AMP row names group 333 (direct hits). Shock Pulse's "CDR Proc" (69487, `@shock_pulse_cdr`) names the hits that shorten its cooldown: Thresher's (229, row 228626, group 491) cast "Thresher CDR" (70466, -2.5 s), Particle Ejector's (230, row 174297, group 492) "Particle Ejector CDR" (70465, -0.5 s). Only these three AMPs (`@damage_type_amps`) and it listen; a deprecated Spellslinger row stays off |
   | 232 / 233 / 234 | the holder took physical / technology / magic damage (`Zone.Instance`, as above; ticks count) | Amorphous Barrier's three rows cast "Phys Buff" (60726) on 232, "Tech Buff" (60882) on 233, "Magic Buff" (60881) on 234; its tooltip: "Taking damage grants a Defense against that damage type for 5s"; Anti-Magic Armor (234 only, group 333, target 12: the attacker): "Taking magic damage grants a 30% chance to apply Snare to your attacker". They are the only rows on these triggers |
-  | 21 | the holder took a heal (a heal or a tick of one landed on it, `Zone.Instance`; the other unit is the healer) | the internal names: "OnHeal Proc" (critter 73106), "Received Healing Check" (Combat Training 80494); the AMP's tooltip: "On Taking a Heal grants a Defense for 5s" (Boosted Armor, its row names heals, group 248). Only it listens (`@took_heal_amps`); Affinity's and Field Probes' tier rows, Ripsaw's Wound and the adventure and creature rows stay off |
+  | 21 | the holder took a heal (a heal or a tick of one landed on it, `Zone.Instance`; the other unit is the healer) | the internal names: "OnHeal Proc" (critter 73106), "Received Healing Check" (Combat Training 80494); the AMP's tooltip: "On Taking a Heal grants a Defense for 5s" (Boosted Armor, its row names heals, group 248); Affinity's: "When one affected ally receives a direct heal, restore ... health to the other ally" (316675), its rows on both allies name group 248. Ripsaw's Tier 8 Wound (80247, row 212306) strikes the healer once per Wounded foe every 3 s |
   | 50 | the holder took a critical direct hit (fired with 146, `Zone.Instance`) | "Taking critical damage restores ? Dash Token" (Reflexive Actions, direct hits: group 333). Only it listens (`@took_critical_damage_amps`); a deprecated Spellslinger row and a Stalker milestone stay off |
-  | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback). Only it listens (`@shield_depleted_amps`) |
+  | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback); the item specials of imbuements Volatile Discharge and Protective Discharge, "When your shields are destroyed ..." (82323, 82325). Only these three listen (`@shield_depleted_amps`) |
   | 103 | the holder spent its class resource (fired for a paid Actuator cost, `Zone.Instance`; the source is the spell that paid) | the internal names: Esper "Concentration", Spellslinger "Surge Engine", Engineer "Primal Conduit" and "Disequilibrium" milestones (all deprecated or old); the AMP's tooltip: "Consuming an Actuator grants an Empower" (Core Damage). Only it listens (`@actuators_consumed_amps`). Running on Empty's row stays off: its effect is ModifySpell rows the server does not run yet |
   | 150 / 152 | the holder's Focus changed / went down (`Zone.Instance`: a paid cost, a spell's change, regeneration) | every row on them reads Focus (vital 15) in its conditions: the rune specials "Life Force" (150, Focus at least / below 30%) and "Reserve Capacitor" (150, below 30%), the crafted item specials on 152 (Focus between 70-75%, 45-50%, 20-25%: a drop through the band), the Medic and Spellslinger Insight rows (152, Focus below 100%); the AMPs' tooltips: "While at or above ? Focus gain 5% Intensity. While below ? Focus gain 0.1% Focus Recovery" (Fury: two rows on 150, Focus at least / below 50%, each buff lasting while its caster persistence holds), "When your Focus drops below ?, generate 150 Focus every ?s for 8s. Can only occur every 120s" (Desperation, 152: Focus below 15% and not under its 120 s cooldown 61168). Only the two AMPs listen (`@focus_changed_amps`, `@focus_spent_amps`); a Fury buff already on or one its own persistence would take off at once is not cast again (as on trigger 40) |
   | 95 | the holder's Resource1 went up through a spell (`Zone.Instance`): the Esper's Psi Points, the Warrior's Kinetic Energy | the AMPs' tooltips: "Building Kinetic Energy grants you an Empower and a Defense for 5s" (Kinetic Amplifier, its row's 1 s window being the "Can only occur every" of the tooltip), True Sight (Esper). Only these two AMPs listen |
   | 29 | the holder gained an aura (`Zone.Instance`, any caster; the source is the aura's spell) | Void Stone's tooltip: "Entering the Void or casting Gather Focus conjures a Void Stone" (row 138494, filter group 739: exactly the Void Slip and Gather Focus buffs of Spell4Aura); the old Esper Bulwark milestone names Phantasmal Armor's group 244. Only Void Stone listens (`@aura_gained_amps`); the Esper rune set and the deprecated milestone stay off |
+  | 69 | a spell's aura on the holder ended, however it ended (`Zone.Instance`; the source is the aura's spell) | Readiness' row 136274 names Spell Surge's buff (Spell4 47439), holds in combat (condition 903) and casts the same 57139 as its trigger-57 row: "While in combat and Spell Surge is inactive, restore an additional 3 Spell Power every ?s"; That's All You Got?'s Defense (41141) names the AMP's own spell (base 25342) and casts "Remove Buff" (42314), Grapple's "T8 Proc" (74553) names Grapple (49514) and casts "T8 Snare". Only Readiness listens (`@aura_ended_amps`); those two, the rune sets, the Levian Bay copy and the deprecated rows stay off |
   | 2 | the holder (or its pet) killed a player (`Zone.Instance`; a duel's defeat is none) | the AMPs' tooltips: "Killing a player grants an Empower" (Antigen Isolation), "Killing an enemy player restores 10 Spell Power" (Headhunter); the PvP item set "BEAX" and the crafted shoulder specials. Only the two AMPs listen (`@killed_player_amps`) |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the procs that remove a server-shown action bar, 31317, only; `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
@@ -95,6 +97,18 @@ defmodule BezgelorWorld.Spell.Procs do
   foe hit, Debilitative Armor's "apply an Expose to your attacker" on a hit
   taken); anything else is the holder (Healing Salve's heal on the damaged
   ally, Stealth's cancel on the Stalker, the AMPs' buffs on 9, 1 and 2).
+
+  Affinity's rows tell the aura's caster from its holder, which are two players: 9 and 17 are
+  the aura's caster, 10 and 18 the holder, and with 17 and 18 the holder casts, not the aura's
+  caster. "Caster to Target" (79079, on the ally) heals 9 and takes a stack off 10; "Target to
+  Caster" (79078, on the Spellslinger, cast by the ally through 85628's 17) heals 17 and takes
+  one off 18. So the Spellslinger casts both heals. Every other spell's rows, on the same triggers
+  too, keep the reading above.
+
+  Affinity's carriers (79078, 79079) have no end, and no row casts the spells that take them off
+  (79103, 79147). They act only while both players hold a stack of that Spellslinger's, the
+  condition the client's rows put on the heal (Prerequisite 36977). A Spellslinger linked to two
+  allies answers a heal on itself with the link made last: one heal, one stack, one ally.
 
   ## The spells that set a proc off (dataBits07, dataBits08)
 
@@ -143,6 +157,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @dealt_damage 12
   @took_damage 16
   @dealt_heal 20
+  @spell_received 76
   @hit_taken 26
   @left_combat 44
   @avoided 51
@@ -198,6 +213,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @focus_changed 150
   @focus_spent 152
   @aura_gained 29
+  @aura_ended 69
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -208,6 +224,11 @@ defmodule BezgelorWorld.Spell.Procs do
   # - Stacks/Damage" (69440: 25% to 100% of Assault Power by the stack count, then the stacks' removal)
   # at that foe, while Collider is at that tier (holder condition 31689).
   # Neutralize's cost debuff (the Stalker's 58664) listens for Punish's cast (its tier 4, row 218741).
+  # Two more ability tiers listen for a cast (GitHub #2911), each with one trigger-10 row: Shield
+  # Burst's eighth (the Warrior's On Start 46707, row 128641: Bolstering Strike's shield restore or
+  # Emergency Reserves, group 568, gives the 3 s marker 54379 that its shield restore asks for) and Flame
+  # Burst's fourth (59598, row 142941: a magic attack, group 474, that lands takes 0.5 s off its
+  # cooldown), which has its own event (`@landed_cast_rows`).
   # Trigger 26 is read for Sigil of Recovery's marks only: every rank of base 63058 and of its Spell
   # Surge form 63212.
   # Trigger 10 (the holder's cast executed) is open to the class AMPs whose tooltip names using an
@@ -274,8 +295,9 @@ defmodule BezgelorWorld.Spell.Procs do
     59_443
   ]
   # Trigger 40 (the holder's health changed) is open to the nine AMPs whose tooltip names a health
-  # threshold; the other 53 rows on it (the class resurrections, old tier and milestone rows, the
-  # crafted item specials, the rune specials and the Levian Bay adventure's copies) stay off.
+  # threshold and to the aura of a tenth, Savior; the other 52 rows on it (the class resurrections, old
+  # tier and milestone rows, the crafted item specials, the rune specials and the Levian Bay adventure's
+  # copies) stay off.
   @health_amps [
     # Spellslinger, Danger Danger: "Grants a Swiftness for 8s when below ? health" (row 135418,
     # 9307: health at most 30%; once in 30 s)
@@ -301,7 +323,12 @@ defmodule BezgelorWorld.Spell.Procs do
     59_298,
     # Stalker, That's All You Got?: "While above ? health gain a Defense" (row 92096, without the
     # Defense 41141; its persistence 30606 is health at least 70%)
-    41_139
+    41_139,
+    # Spellslinger, Savior: "Landing a direct heal grants Savior to the target for 4s". Not the AMP's augment
+    # (56692) but the aura it puts on the unit healed (row 213211, put on above 30% health, 37998): when that
+    # unit's health falls to 30% or less (9307) it casts the heal over time 56696 on it. A unit already
+    # there when Savior lands gets the heal from the aura's Proxy row 213209.
+    80_485
   ]
   # Trigger 23 (the holder put a lasting effect on a unit) is open to the Spellslinger's two absorb
   # armors; their rows name the absorbs (groups 592-594, 598). The item special and the rune sets on it
@@ -520,9 +547,14 @@ defmodule BezgelorWorld.Spell.Procs do
     # (row 141814 on 234, direct hits: group 333, at the attacker)
     59_148
   ]
+  # Engineer, "Shock Pulse - CDR Proc", on the Engineer for 10 s from the ability's fourth tier: rows 228626
+  # on 229 (Thresher, group 491) and 174297 on 230 (Particle Ejector, group 492) (GitHub #2911).
+  @shock_pulse_cdr 69_487
   # Trigger 21 (the holder took a heal: a heal or a tick of one landed on it, `Zone.Instance`).
   # Engineer, Boosted Armor: "On Taking a Heal grants a Defense for 5s" (row 136804, heals: group 248)
   @took_heal_amps [57_332]
+  @ripsaw_wound 80_247
+  @took_heal_rows [212_306]
   # Trigger 50 (the holder took a critical direct hit, fired with 146).
   # Engineer, Reflexive Actions: "Taking critical damage restores ? Dash Token" (row 98740, direct hits:
   # group 333)
@@ -530,7 +562,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Trigger 115 (a hit took the holder's last shield).
   # Esper, Feedback: "When your shields become depleted, you apply a ... Snare to ? foes within ?m for 10s"
   # (row 136376)
-  @shield_depleted_amps [57_191]
+  # Two item specials an imbuement gives: Volatile Discharge (82323), "When your shields are destroyed, deal ...
+  # technology damage to enemies within 10m" (text 702684), and Protective Discharge (82325), "... restore ... health to
+  # yourself and allies within 10m" (702687)
+  @shield_depleted_amps [57_191, 82_323, 82_325]
   # Trigger 103 (the holder spent its class resource; fired for a paid Actuator cost, `Zone.Instance`).
   # Medic, Core Damage: "Consuming an Actuator grants an Empower for 5s ... Stacks ? times" (row 147248)
   @actuators_consumed_amps [58_882]
@@ -556,6 +591,19 @@ defmodule BezgelorWorld.Spell.Procs do
     # -> 57817, which gives the item 35236 unless the player has one; filter group 739)
     57_803
   ]
+  # Affinity: every rank's carriers (bases 54845 and 54846, trigger 21) and every rank of the ability
+  # (base 23414, trigger 76). Its target codes and its stack condition are read for these spells only,
+  # whatever else listens to the two triggers.
+  @affinity_carriers [79_078, 79_079] ++ Enum.to_list(79_113..79_128)
+  @affinity_casts [39_063] ++ Enum.to_list(49_739..49_746)
+  @affinity_spells @affinity_carriers ++ @affinity_casts
+
+  # Trigger 69 (a spell's aura on the holder ended).
+  @aura_ended_amps [
+    # Spellslinger, Readiness: "While in combat and Spell Surge is inactive ..." (row 136274 -> 57139 when Spell
+    # Surge's buff 47439 ends in combat; its trigger-57 row starts it on entering combat, `@combat_amps`)
+    57_138
+  ]
   @only_spells %{
     @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
@@ -571,10 +619,11 @@ defmodule BezgelorWorld.Spell.Procs do
     @rooted => @rooted_amps,
     @snared => @snared_amps,
     @killed_foe => @kill_amps,
+    @spell_received => @affinity_casts,
     @hit_taken => [88_020] ++ Enum.to_list(88_119..88_126) ++ Enum.to_list(88_337..88_345),
     @spell_landed => [51_963, 56_992, 58_910, 52_081 | @landed_amps],
     # (82021: the Fearless rune, "Casting a Taunt or Intimidate grants a Defense"; its row names their group, 629)
-    @spell_cast => [41_594, 58_664, 82_021 | @cast_amps],
+    @spell_cast => [41_594, 58_664, 46_707, 82_021 | @cast_amps],
     # (the Catch-22 rune, 82070, has the trigger too, but is "Disabled while in PvE instances")
     @taunt_landed => [43_189, 57_446],
     @spell_used => [46_707],
@@ -583,13 +632,13 @@ defmodule BezgelorWorld.Spell.Procs do
     @cast_interrupted => @cast_interrupted_amps,
     @interrupted_foe => @interrupted_foe_amps,
     @stunned_foe => @stunned_foe_amps,
-    @dealt_physical => @damage_type_amps,
-    @dealt_tech => @damage_type_amps,
+    @dealt_physical => [@shock_pulse_cdr | @damage_type_amps],
+    @dealt_tech => [@shock_pulse_cdr | @damage_type_amps],
     @dealt_magic => @damage_type_amps,
     @took_physical => @damage_type_amps,
     @took_tech => @damage_type_amps,
     @took_magic => @damage_type_amps,
-    @took_heal => @took_heal_amps,
+    @took_heal => @took_heal_amps ++ @affinity_carriers,
     @took_critical_damage => @took_critical_damage_amps,
     @shield_depleted => @shield_depleted_amps,
     @actuators_consumed => @actuators_consumed_amps,
@@ -597,6 +646,7 @@ defmodule BezgelorWorld.Spell.Procs do
     @focus_changed => @focus_changed_amps,
     @focus_spent => @focus_spent_amps,
     @aura_gained => @aura_gained_amps,
+    @aura_ended => @aura_ended_amps,
     # True Sight (Esper) and Kinetic Amplifier (Warrior: "Building Kinetic Energy grants you an Empower and a
     # Defense for 5s", row 141706 -> 60877)
     @resource_gained => [57_786, 59_051],
@@ -605,6 +655,11 @@ defmodule BezgelorWorld.Spell.Procs do
   }
 
   @targets_other [4, 12]
+
+  # Affinity's target codes (the moduledoc), and "holds a stack of Affinity the other unit put on".
+  @targets_caster [9, 17]
+  @holder_casts [17, 18]
+  @affinity_stack_condition 36_977
   @medic_start 52_081
 
   # Exactly the nine ranked Analyze Weakness mark listeners from Spell4Effects.
@@ -656,7 +711,7 @@ defmodule BezgelorWorld.Spell.Procs do
   # Energy gain a Defense", 148129/148130, 147855/147856), the Medic's In Flux ("While between ? and ?
   # Actuators gain an Empower", 147232/147235), and Radiate ("When you reach maximum Kinetic Energy
   # ...", 141708 at 99% Kinetic Energy; its aura 60883 lasts its 6 s spell duration), and the Engineer's
-  # Volatility AMPs (`@volatility_rows`).
+  # Volatility AMPs and Volatile Injection (`@volatility_rows`).
   #
   # The Engineer's "While between ? and ? Volatility" AMPs: each row's holder condition is 38897
   # (Volatility above 29 and below 71, or an ExoSuit stance's Activate Bonus, group 503), and the buff's
@@ -670,11 +725,16 @@ defmodule BezgelorWorld.Spell.Procs do
   # buff is already on, so a buff already on, or one its persistence would take off at once, is not cast
   # again (`worth_casting?/6`).
   #
+  # Volatile Injection's "While between ? and ? Volatility, you gain an Empower" from its fourth tier is the same
+  # (GitHub #2911): one row for each tier 4 to 8 (222259, 222261, 222263, 222265, 222267 on the listeners 84001, 84003
+  # to 84006, 15 s to 20 s) casts 83154 under 38897. That Empower's persistence is 39109: 38897 and a spell of group
+  # 673 (the listeners and the ability's own buffs, which last as long), so it ends with the range or the ability.
+  #
   # And the class tier rows whose buffs are ModifySpell rows (Spell.SpellModification): the Engineer's On
   # Start (58450) puts "Bio Shell is now instant" (69557, row 174680) and "Ricochet is now instant" (70521,
   # row 179192) on at tier 5 between 30 and 70 Volatility, the Esper's (75261) "Pyrokinetic Flame is now
   # instant" (78231, row 205153) at 3 Psi Points.
-  @volatility_rows [98_635, 98_755, 136_686, 137_100]
+  @volatility_rows [98_635, 98_755, 136_686, 137_100, 222_259, 222_261, 222_263, 222_265, 222_267]
   @vital_changed_rows @volatility_rows ++ [
     210_339,
     210_455,
@@ -699,6 +759,11 @@ defmodule BezgelorWorld.Spell.Procs do
   # separate bases, and that proxy also belongs to direct-hit group 333.
   @proc_excluded_source_bases %{210_797 => [19_778, 37_163]}
 
+  # Flame Burst's fourth tier (the listener 59598) counts a cast only when a foe took one of its effect
+  # rows (`:cast_landed`): "Landing a magic attack reduces Flame Burst's cooldown" (text 506166).
+  @landed_cast_rows [142_941]
+  @landed_cast_spells [59_598]
+
   @doc "Trigger ids by name."
   def triggers,
     do: %{
@@ -707,6 +772,7 @@ defmodule BezgelorWorld.Spell.Procs do
       dealt_defense_damage: @dealt_damage,
       took_damage: @took_damage,
       hit_taken: @hit_taken,
+      spell_received: @spell_received,
       dealt_heal: @dealt_heal,
       left_combat: @left_combat,
       avoided: @avoided,
@@ -722,6 +788,7 @@ defmodule BezgelorWorld.Spell.Procs do
       spell_landed: @spell_landed,
       spell_cast: @spell_cast,
       ability_used: @spell_cast,
+      cast_landed: @spell_cast,
       cast_any: @cast_any,
       spell_used: @spell_used,
       actuators_spent: @spell_cast,
@@ -765,6 +832,7 @@ defmodule BezgelorWorld.Spell.Procs do
       focus_changed: @focus_changed,
       focus_spent: @focus_spent,
       aura_gained: @aura_gained,
+      aura_ended: @aura_ended,
       heal_landed: @spell_landed
     }
 
@@ -779,6 +847,13 @@ defmodule BezgelorWorld.Spell.Procs do
     do: Enum.any?(triggers(), fn {event, id} -> id == trigger and event_allowed?(event, id, aura) end)
 
   def listens?(_aura), do: false
+
+  @doc """
+  Does one of the aura spells `spell4_ids` listen for a cast that landed on a foe (`:cast_landed`)?
+  `Spell.Caster` says so only for a player holding one.
+  """
+  @spec listens_for_landed_casts?([non_neg_integer()]) :: boolean()
+  def listens_for_landed_casts?(spell4_ids), do: Enum.any?(spell4_ids, &(&1 in @landed_cast_spells))
 
   @doc "Does the unit have a verified vital-change listener?"
   @spec watches_vital_changes?(Auras.t()) :: boolean()
@@ -871,6 +946,8 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.filter(
       &(not recast_guarded?(trigger, &1) or worth_casting?(&1, auras, holder, other, met?, now))
     )
+    |> Enum.filter(&affinity_held?(&1, holder, met?))
+    |> newest_affinity_link()
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
 
@@ -886,7 +963,7 @@ defmodule BezgelorWorld.Spell.Procs do
           %{spell4_id: proc.spell4_id, user_initiated: false}
           |> Map.merge(if target, do: %{target_id: target}, else: %{})
 
-        {auras, events ++ fired_events, casts ++ [{aura.caster_guid, request}]}
+        {auras, events ++ fired_events, casts ++ [{proc_caster(aura, holder), request}]}
       else
         {auras, events, casts}
       end
@@ -930,6 +1007,9 @@ defmodule BezgelorWorld.Spell.Procs do
 
   defp event_allowed?(:actuators_spent, _trigger, _aura), do: false
 
+  # A cast that reached a foe: the rows that ask for a landed one, and they answer no other event.
+  defp event_allowed?(:cast_landed, _trigger, aura), do: Map.get(aura, :effect_id) in @landed_cast_rows
+
   # A hit absorbed by a player's defenses can refund Tier 8 Gamma Rays. It does
   # not opt other damage procs into an event that dealt no health damage.
   defp event_allowed?(:dealt_defense_damage, @dealt_damage, aura), do: gamma_rays_refund?(aura)
@@ -961,6 +1041,10 @@ defmodule BezgelorWorld.Spell.Procs do
     do:
       event_allowed?(:crit_landed, @crit_landed, aura) and
         Map.get(aura, :spell4_id) not in @crit_landed_amps
+
+  # Only the Tier 8 Wound's retaliation listens alongside the heal-taking AMPs.
+  defp event_allowed?(:took_heal, @took_heal, %{spell4_id: @ripsaw_wound} = aura),
+    do: Map.get(aura, :effect_id) in @took_heal_rows
 
   defp event_allowed?(_event, trigger, aura) do
     enabled?(aura, trigger) and
@@ -1052,8 +1136,50 @@ defmodule BezgelorWorld.Spell.Procs do
   defp condition_met?(_id, nil, _other, _met?), do: false
   defp condition_met?(id, unit, other, met?), do: met?.(id, unit, other)
 
-  @doc "The unit a proc's spell is cast at: the event's other unit for targets 4 and 12, else the holder."
+  # Both players of an Affinity pair still hold a stack its Spellslinger (the unit that casts the
+  # carrier's spells) put on them: the carriers themselves have no end.
+  defp affinity_held?(%{spell4_id: spell} = aura, holder, met?)
+       when spell in @affinity_carriers do
+    slinger = proc_caster(aura, holder)
+    Enum.all?([holder, aura.caster_guid], &met?.(@affinity_stack_condition, &1, slinger))
+  end
+
+  defp affinity_held?(_aura, _holder, _met?), do: true
+
+  # A Spellslinger who cast Affinity on a second ally holds a link to each. One heal takes one stack
+  # and restores one ally ("the other ally", 316675): the one it linked last.
+  defp newest_affinity_link(listeners) do
+    links =
+      for %{spell4_id: spell, proc: %{target: t}} = aura
+          when spell in @affinity_carriers and t in @holder_casts <- listeners,
+          do: aura
+
+    case links do
+      [] ->
+        listeners
+
+      _ ->
+        %{caster_guid: ally} = Enum.max_by(links, & &1.applied_at)
+        listeners -- Enum.reject(links, &(&1.caster_guid == ally))
+    end
+  end
+
+  # The unit that casts a proc's spell: the aura's caster, or the holder for Affinity's targets 17 and 18.
+  defp proc_caster(%{spell4_id: spell, proc: %{target: t}}, holder)
+       when spell in @affinity_spells and t in @holder_casts,
+       do: holder
+
+  defp proc_caster(aura, _holder), do: aura.caster_guid
+
+  @doc """
+  The unit a proc's spell is cast at: the event's other unit for targets 4 and 12, the aura's caster for
+  Affinity's 9 and 17, else the holder.
+  """
   @spec proc_target(map(), non_neg_integer(), non_neg_integer() | nil) :: non_neg_integer()
+  def proc_target(%{spell4_id: spell, proc: %{target: t}, caster_guid: caster}, _holder, _other)
+      when spell in @affinity_spells and t in @targets_caster,
+      do: caster
+
   def proc_target(%{proc: %{target: t}}, _holder, other) when t in @targets_other and is_integer(other), do: other
   def proc_target(_aura, holder, _other), do: holder
 

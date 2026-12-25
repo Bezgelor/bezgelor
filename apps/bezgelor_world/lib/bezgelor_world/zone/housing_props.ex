@@ -23,15 +23,19 @@ defmodule BezgelorWorld.Zone.HousingProps do
   edit mode a click on the unit selects the decor it is attached to, so it needs no exception. (The client does not
   tell when the player is done: closing the decorating window leaves its edit mode on.)
 
-  `reconcile/1` brings the props in line with the decor after any change; it
+  A mannequin's unit wears its costume (`Housing.Mannequins`) and stands in StandState 13, in which the client gives
+  it the pose of the decor it is attached to. A change of clothes is shown on the standing unit: the client's costume
+  window is open on it.
+
+  `reconcile/2` brings the props in line with the decor after any change; it
   walks the residence's decor once and only touches the creatures that differ
-  (state: `state.housing.props`, decor id => `%{guid, creature_id, position, yaw}`).
+  (state: `state.housing.props`, decor id => `%{guid, creature_id, position, yaw, visuals}`).
   """
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Packets.World.Housing, as: P
-  alias BezgelorWorld.Housing.{Props, Rules}
+  alias BezgelorWorld.Housing.{Mannequins, Plugs, Props, Residence, Rules}
   alias BezgelorWorld.Quest.ResidenceSteps
   alias BezgelorWorld.Zone.Creatures
 
@@ -43,9 +47,18 @@ defmodule BezgelorWorld.Zone.HousingProps do
   # A destroyed training dummy is back after this long (designed).
   @dummy_respawn_ms 10_000
 
-  @doc "Spawn, move and remove the props to match the residence's decor."
-  @spec reconcile(map()) :: map()
-  def reconcile(%{housing: %{residence: r}} = state) do
+  # The turn (radians) from which a unit is placed anew: a decor that is sent back as it was comes with a rotation
+  # that differs in its last bits.
+  @turned 0.001
+
+  @doc """
+  Spawn, move and remove the props to match the residence's decor. `before` is the decor there was: the players are
+  told again which unit belongs to a decor that changed and kept its unit, for they were sent that decor anew.
+  """
+  @spec reconcile(map(), map()) :: map()
+  def reconcile(state, before \\ %{})
+
+  def reconcile(%{housing: %{residence: r}} = state, before) do
     have = Map.get(state.housing, :props, %{})
     want = wanted(r)
 
@@ -55,15 +68,30 @@ defmodule BezgelorWorld.Zone.HousingProps do
     Enum.reduce(want, state, fn {decor_id, w}, st ->
       case Map.get(st.housing.props, decor_id) do
         nil -> spawn_prop(st, r, decor_id, w)
-        %{creature_id: c, position: p, yaw: y} when c == w.creature_id and p == w.position and y == w.yaw -> st
+        %{creature_id: c, position: p, yaw: y} = prop when c == w.creature_id and p == w.position and abs(y - w.yaw) < @turned ->
+          if sent_anew?(r, before[decor_id], r.decor[decor_id]), do: attach(st, r.id, decor_id, prop.guid)
+          show_clothes(st, decor_id, prop, w)
+
         _ -> st |> remove(decor_id) |> spawn_prop(r, decor_id, w)
       end
     end)
   end
 
-  def reconcile(state), do: state
+  def reconcile(state, _before), do: state
 
-  # decor id => %{creature_id, position, yaw, display_info} (in the world) for the placed decor with an active prop.
+  defp sent_anew?(_r, nil, _now), do: false
+  defp sent_anew?(r, was, now), do: Residence.packet_decor(r, was) != Residence.packet_decor(r, now)
+
+  defp show_clothes(state, _decor_id, %{visuals: visuals}, %{visuals: visuals}), do: state
+
+  defp show_clothes(state, decor_id, %{guid: guid} = prop, w) do
+    creatures = Creatures.show_visuals(state.zone_creatures, guid, Mannequins.body(w.creature_id), w.visuals)
+    props = Map.put(state.housing.props, decor_id, %{prop | visuals: w.visuals})
+    %{state | zone_creatures: creatures, housing: %{state.housing | props: props}}
+  end
+
+  # decor id => %{creature_id, position, yaw, display_info, visuals} (in the world) for the placed decor with an
+  # active prop.
   @doc false
   def wanted(r) do
     # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row.
@@ -73,7 +101,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
         display = Props.unit_display(row),
         into: %{} do
       {position, yaw} = Rules.world_place(d.position, d.rotation, Rules.decor_axes(r, Map.get(d, :plot_index)))
-      {id, %{creature_id: creature, position: position, yaw: yaw, display_info: display}}
+      {id, %{creature_id: creature, position: position, yaw: yaw, display_info: display, visuals: Mannequins.visuals(d)}}
     end
   end
 
@@ -88,6 +116,9 @@ defmodule BezgelorWorld.Zone.HousingProps do
       # Where the decor is, on a floor, a table or another decor: not set down on the ground.
       keep_height: true,
       area_id: 0,
+      # The house's plot: by it the client knows whose residence the unit stands on. A mannequin can be used only by the
+      # residence's owner (its Creature2 row's prerequisiteIdAnimState 22570), and without it by nobody.
+      socket_id: Plugs.plot_socket_id(r.property_info_id, 0),
       display_info: w.display_info,
       outfit_info: 0,
       faction1: Props.faction(creature),
@@ -101,10 +132,12 @@ defmodule BezgelorWorld.Zone.HousingProps do
       housing: %{residence_id: r.id, decor: decor_id, kind: :prop}
     }
 
+    spawn_def = if Mannequins.body(creature), do: Map.merge(spawn_def, mannequin(w)), else: spawn_def
+
     case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       {{:ok, guid}, cs} ->
         cs = if dummy?, do: cs, else: Creatures.update(cs, guid, &passive/1)
-        props = Map.put(state.housing.props, decor_id, %{guid: guid, creature_id: creature, position: {x, y, z}, yaw: yaw})
+        props = Map.put(state.housing.props, decor_id, %{guid: guid, creature_id: creature, position: {x, y, z}, yaw: yaw, visuals: w.visuals})
 
         Logger.info("[Housing] decor #{decor_id} of residence #{r.id}: active prop #{creature} (unit #{guid})", residence_id: r.id)
         :telemetry.execute([:bezgelor, :housing, :active_prop], %{count: 1}, %{action: :spawn, creature_id: creature})
@@ -118,6 +151,10 @@ defmodule BezgelorWorld.Zone.HousingProps do
         %{state | zone_creatures: cs}
     end
   end
+
+  # What a mannequin's unit is created with besides: its clothes and its StandState (stat 12).
+  defp mannequin(w),
+    do: %{visible_items: w.visuals, stat_overrides: [%{stat_id: 12, value: Mannequins.stand_state()}]}
 
   # Never aggro: a passive flag the combat code honours.
   defp passive(c), do: Map.update(c, :script_flags, %{passive: true}, &Map.put(&1, :passive, true))

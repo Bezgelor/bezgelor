@@ -156,7 +156,7 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Data.name(Data.plug(93)) == "BBQ Pit"
 
       for facing <- 0..3 do
-        assert [%{kind: :station, creature_id: 23_172}] = Plugs.prop_units(92, facing)
+        assert [%{creature_id: 23_172}] = Enum.filter(Plugs.prop_units(92, facing), &(&1.kind == :station))
         assert [%{kind: :station, creature_id: 6_999}] = Plugs.prop_units(93, facing)
         # BBQ Pit Tier One (internal) draws the same cell.
         assert [%{kind: :station, creature_id: 6_999}] = Plugs.prop_units(5, facing)
@@ -196,7 +196,7 @@ defmodule BezgelorWorld.Housing.PlugsTest do
     end
 
     test "the unit stands on the prop (the plot's centre plus the cell's offset), invisible, sent as a city station" do
-      assert [s] = Plugs.prop_unit_spawns(7, 3, 92, 2, {1456.0, -714.75, 1488.0})
+      assert [s, _vendbot] = Plugs.prop_unit_spawns(7, 3, 92, 2, {1456.0, -714.75, 1488.0})
       assert %{entity_type: 10, creature_id: 23_172, display_info: 21_780, plain: true} = s
       assert s.housing == %{residence_id: 7, plot: 3, plug_id: 92, kind: :station}
       [x, y, z] = s.position
@@ -225,9 +225,11 @@ defmodule BezgelorWorld.Housing.PlugsTest do
   # The turret's and the dummy's places come from an archived fan database's records of the original game, whole metres
   # in the world (docs/research/2026-12-23-housing-useful-plugs.md): `{plug, creature, x range, z range}` from the
   # plot's centre. The vendor's and the bank's records are inside the machine and the vault, where a client does not
-  # offer them: theirs is the ground in front of the machine and at the right edge of the vault's door.
-  describe "the Vending Machine, the Storage Unit and the Training Grounds" do
+  # offer them: theirs is the ground in front of the machine and at the right edge of the vault's door. The kiosk's
+  # vendbot is recorded at 3..4, -3, its machine, whose front is at x 3.4 towards the plot's middle: it stands before it.
+  describe "the Crafting Kiosk's vending machine, the Vending Machine, the Storage Unit and the Training Grounds" do
     @places [
+      {92, "Crafting Kiosk", 67_549, 2..3, -3..-2//1},
       {206, "Vending Machine", 39_021, 0..1, 2..3},
       {351, "Storage Unit", 42_328, 1..2, 1..2},
       {351, "Storage Unit", 42_351, 10..11, 1..2},
@@ -246,6 +248,7 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       end
 
       assert length(Plugs.prop_units(351, 0)) == 2
+      assert length(Plugs.prop_units(92, 0)) == 2
     end
 
     # The bank's own display (21526) is the invisible man at twice his size: in a client the bank icon, which hangs
@@ -266,6 +269,11 @@ defmodule BezgelorWorld.Housing.PlugsTest do
         sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
         assert sent.faction1 == if(creature == 50_715, do: 1277, else: 219)
       end
+    end
+
+    # The unit's own display is the machine's model, which the cell draws already.
+    test "the kiosk's vendbot is drawn invisible, over the machine of its cell" do
+      assert %{display_info: 21_780} = Enum.find(Plugs.prop_units(92, 0), &(&1.kind == :vendor))
     end
 
     test "the machine sells its own stock, the storage is a bank, the turret talks" do

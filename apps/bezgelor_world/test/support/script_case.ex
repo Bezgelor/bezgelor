@@ -125,6 +125,20 @@ defmodule BezgelorWorld.ScriptCase do
   end
 
   @doc """
+  The character `id` changes worlds, the instance's own reload at a Holo-Crypt wake too: their unit has the
+  other id, which this answers. It is put back when the test ends (a test's character id may be a fixed one).
+  """
+  def change_unit_id(id) do
+    before = EntityId.player(id)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      if EntityId.player(id) != before, do: EntityId.next_player(id)
+    end)
+
+    EntityId.next_player(id)
+  end
+
+  @doc """
   A player enters: `position:`, `id:` (character id), `character:` (overrides:
   `faction_id` 167 Exile by default, `level`, `race`, ...), `health:`, `login:`,
   `luck:` (`false`: the player cannot deflect, so a hit that lands always lands; a

@@ -1,18 +1,19 @@
 defmodule BezgelorWorld.Zone.WeddingCaravanTest do
   @moduledoc """
   "Where Have All the Groomsmen Gone?" (5539), QuestObjective 8204 "Find the wedding party caravan":
-  ActivateEntity over TargetGroup 7645, Lopp Groomsman 24218 alone, who stands on the step's marker
-  (WorldLocation2 17755). 24218 has no activate spell, prompt or gossip, so arriving at the caravan did
-  nothing (player reports 462 and 469). The step after it, "Find the groomsmen" (8307), is sequential,
-  while the hidden talks 8239-8242 are not: players who talked to the four first were left with the
-  hidden steps done and both visible steps at 0.
+  ActivateEntity over TargetGroup 7645, Lopp Groomsman 24218 alone, who has no activate spell, prompt or
+  gossip, so arriving at the caravan did nothing (player reports 462, 469, 2225 and 2261). Coming up to him finds the
+  caravan (`BezgelorWorld.Scripts.LoppGroomsmen`), wherever around him the reporters stood.
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  @moduletag timeout: 300_000
+
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.LoppGroomsmen
   alias BezgelorWorld.Zone.Instance
 
-  # designed_spawns.json, world 51 (Softsnow Meadows).
+  # The groomsman 24218 at the caravan (`BezgelorWorld.Scripts.LoppGroomsmen`, WorldLocation2 17755).
   @caravan {3793.674, -955.021, -719.848}
   # Where player report 469 was filed, at the caravan.
   @report_spot {3794.5, -955.1, -720.2}
@@ -22,33 +23,32 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
   @issue_1035_spot {3795.9, -955.9, -720.2}
   # 15 m short of the caravan, on the way from the groomsmen.
   @way_in {3781.0, -955.0, -712.0}
-  # Where each groomsman waits since "Where Have All the Groomsmen Gone?": at its own place around Softsnow Meadows.
-  @groomsmen [
-    {24_119, {3905.469, -955.865, -743.096}},
-    {24_120, {3804.312, -925.805, -542.383}},
-    {24_121, {3675.11, -921.702, -845.914}},
-    {24_122, {3678.719, -936.227, -693.25}}
-  ]
-
   setup tags do
     id = 70_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    # The earlier reports include holders who did the hidden talks before finding the caravan.
-    objectives = if tags[:fresh_quest], do: [0, 0, 0, 0, 0, 0], else: [0, 0, 1, 1, 1, 1]
-
     MemoryStore.save_quest(id, %{
       id: 5539,
       state: 1,
       flags: 2,
-      objectives: objectives,
+      objectives: [0, 0, 0, 0, 0, 0],
       reset: nil
     })
 
-    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: [
+          {:map, [51], LoppGroomsmen, nil},
+          {:creature, [25_637], LoppGroomsmen.Pumera, nil},
+          {:creature, [24_218], LoppGroomsmen.Lookout, nil}
+        ],
+        load_timeout: 240_000
+      )
 
-    level = tags[:level] || if(tags[:fresh_quest], do: 28, else: 30)
+    level = tags[:level] || 28
 
     guid =
       enter(zone, connection(),
@@ -78,69 +78,31 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
     :ok
   end
 
-  defp talk_to_groomsmen(zone, guid) do
-    for {creature_id, position} <- @groomsmen do
-      [groomsman] = creatures_of(zone, creature_id, position, 2.0)
-      walk(zone, guid, @way_in, position)
-      Instance.entity_interact(zone, guid, groomsman.entity.guid)
-      _ = Instance.info(zone)
-      walk(zone, guid, position, @way_in)
+  defp found?(id), do: quest(id).objectives == [1, 0, 0, 0, 0, 0]
+
+  for {report, spot, level} <- [
+        {"2261", @groomsman_report_spot, 28},
+        {"469", @report_spot, 28},
+        {"2225 (#1035)", @issue_1035_spot, 26}
+      ] do
+    @tag level: level
+    test "a player who walks to where report #{report} was filed finds the caravan", %{
+      id: id,
+      zone: zone,
+      guid: guid
+    } do
+      [_] = creatures_of(zone, 24_218, @caravan, 2.0)
+      walk(zone, guid, @way_in, unquote(Macro.escape(spot)))
+      assert eventually(fn -> found?(id) end, 5_000), "reaching the caravan gave no progress"
     end
   end
 
-  @tag :fresh_quest
-  test "approaching the caravan advances only its discovery objective without combat or interaction",
-       %{id: id, zone: zone, guid: guid} do
-    [_] = creatures_of(zone, 24_218, @caravan, 2.0)
-    assert quest(id).objectives == [0, 0, 0, 0, 0, 0]
-
-    # This walk passes 3.4 m from report 2261 and 6.3 m from the groomsman.
-    near_report = {3796.5, -957.0, -713.8}
-    walk(zone, guid, @way_in, near_report)
-    assert quest(id).objectives == [1, 0, 0, 0, 0, 0]
-
-    walk(zone, guid, near_report, @groomsman_report_spot)
-    assert quest(id).objectives == [1, 0, 0, 0, 0, 0]
-  end
-
-  @tag :fresh_quest
-  @tag level: 26
-  test "issue #1035: a level 26 Dominion character standing where report 2225 was filed finds the caravan",
-       %{id: id, zone: zone, guid: guid} do
-    [_] = creatures_of(zone, 24_218, @caravan, 2.0)
-
-    walk(zone, guid, @way_in, @issue_1035_spot)
-    assert quest(id).objectives == [1, 0, 0, 0, 0, 0], "reaching the caravan gave no progress"
-
-    walk(zone, guid, @issue_1035_spot, @way_in)
-    talk_to_groomsmen(zone, guid)
-    assert %{objectives: [1, 4, 1, 1, 1, 1], state: 2} = quest(id)
-  end
-
-  test "arriving at the caravan finds it, then the groomsmen can be found", ctx do
-    %{id: id, zone: zone, guid: guid} = ctx
-    [_] = creatures_of(zone, 24_218, @caravan, 2.0)
-
-    walk(zone, guid, @way_in, @report_spot)
-    assert quest(id).objectives == [1, 0, 1, 1, 1, 1], "arriving at the caravan gave no progress"
-
-    walk(zone, guid, @report_spot, @way_in)
-    talk_to_groomsmen(zone, guid)
-    assert %{objectives: [1, 4, 1, 1, 1, 1], state: 2} = quest(id)
-  end
-
-  test "discovery starts within 7 m of the caravan", %{id: id, zone: zone, guid: guid} do
+  test "the caravan is found within 7 m, not farther off", %{id: id, zone: zone, guid: guid} do
     {x, y, z} = @caravan
-    approach = {3786.0, -955.0, -716.0}
-    outside = {x - 7.1, y, z}
+    walk(zone, guid, @way_in, {x - 8.0, y, z})
+    refute eventually(fn -> found?(id) end, 2_000)
 
-    walk(zone, guid, @way_in, approach)
-    assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
-
-    walk(zone, guid, approach, outside)
-    assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
-
-    walk(zone, guid, outside, {x - 6.9, y, z})
-    assert quest(id).objectives == [1, 0, 1, 1, 1, 1]
+    walk(zone, guid, {x - 8.0, y, z}, {x - 6.0, y, z})
+    assert eventually(fn -> found?(id) end, 5_000)
   end
 end

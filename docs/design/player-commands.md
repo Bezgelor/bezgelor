@@ -201,7 +201,8 @@ only its second step (the tracker's numbering); `!why quest 3480 [step]` another
 
 * **what it counts**, from the rules that advance it: the creatures whose kill, activation or
   interaction `ObjectiveRules.matches?/3` accepts (`TeleportShortcuts.objective_creatures/1`), named
-  with the verbs that apply (defeat, use, talk to); an item for a collect step; the marked place for
+  with the verbs that apply (defeat, use, talk to); for a step done by a launch, the pads of its TargetGroup
+  (`ObjectiveRules.launch_pads/1`); an item for a collect step; the marked place for
   a location step; the waves of a quest holdout; arriving in a zone. When none applies: "I can't tell from the game data what
   this step counts" (counted as `unknown_condition`, never a guess);
 * **what it waits for:** how many are left (a dynamic step's per mille back to the tracker's

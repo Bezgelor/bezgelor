@@ -10,18 +10,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   Fields (all optional except `id`):
 
-    * `start` - `%{kind: :proximity | :timer | :zone | :live_event | :script, ...}`:
+    * `start` - `%{kind: :proximity | :timer | :zone | :script, ...}`:
       * `:proximity` - starts when a player comes within `radius` of the anchor
         and the event's static units are alive (a boss standing in its camp);
       * `:timer` - starts every `interval_ms` (+ up to `jitter_ms`), first after
         `initial_delay_ms`, while players are in the world;
       * `:zone` - starts when a player enters `zone_id` (or a sub-zone);
-      * `:live_event` - runs for as long as the event's `live_event` is on, whoever is there, and ends quietly
-        when that goes off: the client's event of a holiday itself (PublicEvent type 16, LiveEvent), whose
-        members are what the holiday's prerequisites ask for (type 117, "in public event 822");
       * `:script` (default) - only scripts, GM commands and the portal start it.
-    * `worlds` - the worlds the event runs in when its client row names none (`worldId` 0: a holiday's
-      event); an event whose row names a world runs in that one.
     * `anchor` - `{x, y, z}`; default the event's WorldLocation2, else its
       first objective's.
     * `radius` - the event area: players inside are members (default the
@@ -196,7 +191,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   @spec get(non_neg_integer()) :: map()
   def get(id), do: Map.get(all(), id, %{id: id})
 
-  @doc "Definitions of a world's events (by the client table's worldId, else the definition's `worlds`)."
+  @doc "Definitions of a world's events (by the client table's worldId)."
   @spec for_world(non_neg_integer()) :: [map()]
   def for_world(world_id) do
     all()
@@ -204,7 +199,6 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     |> Enum.filter(fn d ->
       case BezgelorData.PublicEvents.template(d.id) do
         %{world_id: ^world_id} -> true
-        %{world_id: 0} -> world_id in Map.get(d, :worlds, [])
         _ -> false
       end
     end)
@@ -246,7 +240,6 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       id: e["id"],
       name: e["name"],
       label: e["basis"],
-      worlds: e["worlds"] || [],
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
@@ -349,12 +342,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     %{
       kind:
         Map.get(
-          %{
-            "proximity" => :proximity,
-            "timer" => :timer,
-            "zone" => :zone,
-            "live_event" => :live_event
-          },
+          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
           s["kind"],
           :script
         ),

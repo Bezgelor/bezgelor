@@ -40,6 +40,27 @@
    "used_unit": 39962
   },
   {
+   "objective": 13691,
+   "quest": 5707,
+   "label": "Mutually Assured Destruction (Exile): 'Escape from the Terraformer', to Raxen's Holdout after the cutscene",
+   "to": {
+    "world_location": 17772
+   },
+   "provenance": "guess",
+   "derived": "the marker of Raxen's Holdout, WorldLocation2 17772 (radius 88, zone 1251), the row after the one of Inception's Stand where the Dominion's player arrives; no recording of the Exile quest was found (issue 3349).",
+   "basis": "No recording of the Exile quest was found (issue 3349). WorldLocation2 17772, the marker of Raxen's Holdout, is the row after 17771, where the Dominion's player arrives in a recording. A recording of the Exile quest would settle it."
+  },
+  {
+   "objective": 13692,
+   "quest": 5727,
+   "label": "Mutually Assured Destruction (Dominion): 'Escape from the Terraformer', to Inception's Stand after the cutscene",
+   "to": {
+    "world_location": 17771
+   },
+   "provenance": "derived",
+   "derived": "the marker of Inception's Stand, WorldLocation2 17771 (radius 137, zone 1249): in a recording (youtube uueIsInCGe8, 47:51) the player arrives beside the Field Medic 45582, who is captured 2.9 m from it, and the view from there in the client is the recording's (issue 3349)."
+  },
+  {
    "objective": 8999,
    "quest": 5866,
    "label": "A Daring Escape: 'Use the Navigation Controls aboard the Exile Transport Ship in Greyshore' (Navigation Controls 46980, 'Leave Levian Bay for Ellevar Confirmation')",
@@ -501,6 +522,86 @@
    },
    "provenance": "derived",
    "derived": "WorldLocation2 46290, 0.7 m from the entrance lever (Creature2 62142): the Pilgrim's Promenade entry of the QuestDirections that lead into the Secret Ops Center (2154 of The Arkship Heist 9502, and those of 9481, 9485, 9489, 9497, 9712, 9739, 10498). Its activate spell 'Thayd - Teleport FROM Exile War Room - CSI' (Spell4 71918) is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 38466,
+   "quest": null,
+   "label": "Western Grimvault: the Fist of Azrion Entry Console (Cryoship Down 7887)",
+   "to": {
+    "world_location": 30459
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30459, a point of WorldZone 2081 (Fist of Azrion) that no other table names, on the gangway 5.8 m from the ship's exit console; recording Bfzosh-Ny0w (2017) at 0:55 shows the player there, facing as the row does. The console's prompt 'Enter the Fist of Azrion?' (Spell4 49872) is Activate only. No quest gate."
+  },
+  {
+   "creature": 38467,
+   "quest": null,
+   "label": "The Fist of Azrion, the way back: the Fist of Azrion Exit Console",
+   "to": {
+    "world_location": 32779
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 32779, the marker of the steps 'Enter the Fist of Azrion' (14321) and of those at its exit, 2.4 m from the entry console (Creature2 38466). Spell4 49873 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 46791,
+   "quest": null,
+   "label": "Western Grimvault: the Widowmaker Entry Console (Cryoship Down 8094)",
+   "to": {
+    "world_location": 32610
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 32610, a point of WorldZone 2309 (Widowmaker) that no other table names, on the gangway 7.3 m from the ship's exit console, facing down it; recording O73R1erF2sA (2015) from 6:06 shows the player arrive there. The console's prompt 'Enter the Widowmaker?' (Spell4 51364) is Activate only. No quest gate."
+  },
+  {
+   "creature": 46792,
+   "quest": null,
+   "label": "The Widowmaker, the way back: the Widowmaker Exit Console",
+   "to": {
+    "world_location": 38258
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38258, the marker of the step 'Enter the Widowmaker' (14618), 3.2 m from the entry console (Creature2 46791). Spell4 51368 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 38482,
+   "quest": null,
+   "label": "The Fist of Azrion's sick bay: the Department YYZ Entry Console (Beneath, Between, and Behind 7688)",
+   "to": {
+    "world_location": 30492
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30492, on the teleporter of the client's map (prp_quest_teleporter_000) in front of the department's exit console (Creature2 38481); no other table names it. Spell4 49874 is Activate only. No quest gate."
+  },
+  {
+   "creature": 38481,
+   "quest": null,
+   "label": "Department YYZ, the way back: the Department YYZ Exit Console",
+   "to": {
+    "world_location": 30497
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30497, in front of the entry console (Creature2 38482) in the ship's sick bay, where the teleporter stands; no other table names it. Spell4 49875 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 46796,
+   "quest": null,
+   "label": "The Widowmaker's sick bay: the Department 5150 Entry Console (Beneath, Between, and Behind 8102)",
+   "to": {
+    "world_location": 38045
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38045, on the teleporter of the client's map (prp_quest_teleporter_000) in front of the department's exit console (Creature2 46797); no other table names it. Spell4 51366 is Activate only. No quest gate."
+  },
+  {
+   "creature": 46797,
+   "quest": null,
+   "label": "Department 5150, the way back: the Department 5150 Exit Console",
+   "to": {
+    "world_location": 38044
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38044, in front of the entry console (Creature2 46796) in the ship's sick bay, where the teleporter stands; recording iut8KFnDgkQ (2015) at 10:59 shows the player arrive on it. Spell4 51367 is Activate only. No quest gate, so nobody is kept inside."
   },
   {
    "creature": 62188,

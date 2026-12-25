@@ -70,6 +70,69 @@ class CloseUnits(unittest.TestCase):
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.add_close_units(self.zone(world=2979), self.CLOSE), [])
 
+    def test_an_object_spawn_gets_its_places_too(self):
+        # A collectable stands in object_spawns, whose rows have no id; its display is picked again for each place.
+        zone = {"world_id": 1421, "creature_spawns": [], "object_spawns": [
+            {"creature_id": 500, "position": [10.0, -1.5, 10.0], "display_info": 1, "entity_type": 8}]}
+        done = js.add_close_units(zone, self.CLOSE, lambda unit: [{"displayInfoId": unit * 10, "weight": 1}])
+        self.assertEqual(done, [(500, 2)])
+        self.assertEqual(zone["object_spawns"][1:], [
+            {"creature_id": 500, "position": [20.0, -2.0, 10.0], "display_info": 5000, "entity_type": 8},
+            {"creature_id": 500, "position": [30.0, -3.0, 10.0], "display_info": 5000, "entity_type": 8}])
+        self.assertEqual(zone["creature_spawns"], [])
+
+    def test_no_two_places_of_a_unit_are_one(self):
+        for (world, unit), spots in js.CLOSE_UNITS.items():
+            for i, p in enumerate(spots):
+                for q in spots[:i]:
+                    self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
+
+    def test_the_committed_file_has_every_place(self):
+        doc = js.json.loads(js.OUT.read_text())
+        have = {}
+        for zone in doc["zone_spawns"]:
+            for s in zone["creature_spawns"] + zone["object_spawns"]:
+                have.setdefault((zone["world_id"], s["creature_id"]), []).append(s["position"])
+        for key, spots in js.CLOSE_UNITS.items():
+            for p in spots:
+                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE for q in have.get(key, [])),
+                                (key, p))
+
+
+class RightRows(unittest.TestCase):
+    TABLES = {"creatures": {600: {"factionId": 219}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
+
+    def zone(self):
+        def spawn(cid, z):
+            return {"creature_id": cid, "position": [1.0, 0.0, z], "display_info": 5, "faction1": 7, "faction2": 7}
+        return {"world_id": 1421, "object_spawns": [], "creature_spawns": [spawn(500, 10.0), spawn(500, 90.0)]}
+
+    def test_the_spawns_of_one_part_become_the_right_row(self):
+        zone = self.zone()
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [(500, 600, 1)])
+        self.assertEqual([(s["creature_id"], s["display_info"], s["faction1"]) for s in zone["creature_spawns"]],
+                         [(600, 6, 219), (500, 5, 7)])
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [])
+
+    def test_a_name_of_several_units_puts_each_on_its_place(self):
+        zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219}, 601: {"factionId": 166}})
+        for i, s in enumerate(zone["creature_spawns"]):
+            s["id"] = i + 1
+        zone["creature_spawns"].append(dict(zone["creature_spawns"][0], id=3, creature_id=7))
+        wrong = [(1421, 500, [(600, (1.0, 2.0, 3.0)), (601, (4.0, 5.0, 6.0))], None, "")]
+        self.assertEqual(js.right_rows(zone, tables, wrong), [(500, wrong[0][2], 2)])
+        self.assertEqual([(s["id"], s["creature_id"], s["position"], s["faction1"]) for s in zone["creature_spawns"]],
+                         [(3, 7, [1.0, 0.0, 10.0], 7), (4, 600, [1.0, 2.0, 3.0], 219), (5, 601, [4.0, 5.0, 6.0], 166)])
+        self.assertEqual(js.right_rows(zone, tables, wrong), [])
+
+    def test_no_right_row_leaves_them_out(self):
+        zone = self.zone()
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
+        self.assertEqual(zone["creature_spawns"], [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.right_rows(self.zone(), self.TABLES, [(22, 500, None, None, "")]), [])
+
 
 class Build(unittest.TestCase):
     def extract(self, **jh):

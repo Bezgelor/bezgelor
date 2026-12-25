@@ -2778,6 +2778,138 @@
    },
    "provenance": "guess",
    "basis": "Two recordings of the retail quest, FlamingGnats, Wildstar Dominion Playthrough 36 (2018), https://www.youtube.com/watch?v=KmENzJVhUa0&t=2782 (46:22 to 47:22), and Kirsti, Let's Play WildStar Part 97 (2015), https://www.youtube.com/watch?v=lLX5OSLGu1g&t=45 (0:45 to 2:05), read at 4 frames a second: using the Torine Trialstone starts it; the attackers of each of the three waves, the same in both; 8.9, 9.0, 8.9 and 8.7 s from a wave's last kill to the next wave. The descriptions of the attackers' rows put the Heart and the Teeth of Vitara in wave 3 and a Torine Initiate (40980) in wave 1; no recording shows an Initiate and Jabbithole has no sighting of one. The attackers run in from the east rim of the arena. The points are the three rows of WorldLocation2 there that no other table names, 32820 (east), 32821 (northeast) and 32822 (middle), 37 to 44 m from the stone; Jabbithole's sightings have attackers coming from each of them, and one and the same attacker from more than one: so the point is drawn, and that it is drawn evenly, for each attacker, no two of a wave from the same, is our choice. The shouts and their chances are the client's (Creature2ActionText 951, which the rows of the four warriors name; the two cats' rows name none), and the recordings have five of them, in bubbles. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 14619,
+   "quest_id": 8095,
+   "name": "Come Out and Play",
+   "start": {
+    "on": "use",
+    "creature_id": 40389
+   },
+   "place": [
+    1995.9,
+    -1530.3,
+    -4263.4
+   ],
+   "ring": 16585,
+   "clear_pause_ms": 7000,
+   "points": {
+    "first": [
+     1998.2,
+     -1528.8,
+     -4246.1
+    ],
+    "second": [
+     1998.2,
+     -1528.8,
+     -4279.9
+    ],
+    "third": [
+     1989.1,
+     -1528.8,
+     -4253.5
+    ]
+   },
+   "waves": [
+    [
+     [
+      46443,
+      4,
+      "first"
+     ]
+    ],
+    [
+     [
+      46454,
+      3,
+      "second"
+     ]
+    ],
+    [
+     [
+      46473,
+      1,
+      "third"
+     ]
+    ]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "place": "derived"
+   },
+   "provenance": "reference",
+   "basis": "Two recordings of the live game: Kirsti, https://www.youtube.com/watch?v=O73R1erF2sA&t=581 (2015, an Exile aboard the Widowmaker) and BezScemy, https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=76 (2017, a Dominion character aboard the Fist of Azrion). The holdout starts as the Luring Flare is used: \"Holdout starting!\", three dots. 3 s later at least four Starblight Pests come together (four are taken), then three Starblight Skulkers side by side, then one Starblight Desolator with 2:00 on the clock; the step is done as it dies. A wave that is beaten early brings the next about 7 s after its last death (1:33 to 1:39.9, with 10 s left on the bar); in the other recording the bar ran out. The bar's 30 s are the event's own. The names are read from the name plates and are the creatures of the step's TargetGroup 7124 (46443, 46454, 46470, 46473); the fourth of them, the Triturator, is in neither recording. The place is WorldLocation2 32386 (19 m), the client's own circle there, inside at the exit: the step's marker shows the ship's door outside. The points are of WorldLocation2 38072 to 38075, a run of rows round the platform that no quest step names. Which wave comes from which is read from where the enemies come in, seen from the camera of Kirsti's recording: the first from 38075, the second from 38072, the third from 38074."
+  },
+  {
+   "objective_id": 13973,
+   "quest_id": 7681,
+   "name": "Come Out and Play",
+   "start": {
+    "on": "use",
+    "creature_id": 38200
+   },
+   "place": [
+    1501.1,
+    -1531.6,
+    -4262.3
+   ],
+   "ring": 16585,
+   "clear_pause_ms": 7000,
+   "points": {
+    "first": [
+     1498.6,
+     -1530.5,
+     -4241.7
+    ],
+    "second": [
+     1498.8,
+     -1530.5,
+     -4281.7
+    ],
+    "third": [
+     1491.8,
+     -1530.5,
+     -4248.4
+    ]
+   },
+   "waves": [
+    [
+     [
+      46443,
+      4,
+      "first"
+     ]
+    ],
+    [
+     [
+      46454,
+      3,
+      "second"
+     ]
+    ],
+    [
+     [
+      46473,
+      1,
+      "third"
+     ]
+    ]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "guess",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "place": "derived"
+   },
+   "provenance": "reference",
+   "basis": "Two recordings of the live game: Kirsti, https://www.youtube.com/watch?v=O73R1erF2sA&t=581 (2015, an Exile aboard the Widowmaker) and BezScemy, https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=76 (2017, a Dominion character aboard the Fist of Azrion). The holdout starts as the Luring Flare is used: \"Holdout starting!\", three dots. 3 s later at least four Starblight Pests come together (four are taken), then three Starblight Skulkers side by side, then one Starblight Desolator with 2:00 on the clock; the step is done as it dies. A wave that is beaten early brings the next about 7 s after its last death (1:33 to 1:39.9, with 10 s left on the bar); in the other recording the bar ran out. The bar's 30 s are the event's own. The names are read from the name plates and are the creatures of the step's TargetGroup 7124 (46443, 46454, 46470, 46473); the fourth of them, the Triturator, is in neither recording. The place is WorldLocation2 29999 (20 m), the client's own circle there, inside at the exit: the step's marker shows the ship's door outside. The points are of WorldLocation2 29990 to 29992, 40036 and 40037, a run of rows round the platform that no quest step names. Which wave comes from which mirrors the Widowmaker's: the first from 40037, the second from 29990, the third from 40036: a guess."
   }
  ]
 }

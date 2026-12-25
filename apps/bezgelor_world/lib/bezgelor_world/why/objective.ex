@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Why.Objective do
 
   For each step (objective) of the quest, in plain words:
 
-    * **what it counts** (defeating, using or talking to which creatures; an item in your bags;
+    * **what it counts** (defeating, using or talking to which creatures; being thrown up by a pad; an item in your bags;
       reaching the marked place; the waves of a quest holdout; arriving in a zone), from the same rules that advance it
       (`BezgelorWorld.Quest.ObjectiveRules`, `BezgelorWorld.TeleportShortcuts.objective_creatures/1`);
     * **what it is still waiting for**: how many are left, or the earlier step it follows
@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Why.Objective do
 
   alias BezgelorData.{Names, Store}
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{Info, KillCredit, ObjectiveRules, QuestLog, ZoneAbilities}
   alias BezgelorWorld.TeleportShortcuts
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
@@ -68,8 +68,21 @@ defmodule BezgelorWorld.Why.Objective do
   defp creatures(objective, opts) do
     fun = Keyword.get(opts, :creatures, &TeleportShortcuts.objective_creatures/1)
     starter = BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(objective.id))
-    # (the use of a stone does not count, but it is what the step needs: "Sanctuary Enshrined")
-    if own_use?(objective, starter), do: [starter], else: fun.(objective)
+
+    cond do
+      # (the use of a stone does not count, but it is what the step needs: "Sanctuary Enshrined")
+      own_use?(objective, starter) ->
+        [starter]
+
+      # (the step is its script's; its units are the beasts: `BezgelorWorld.Scripts.Swallowed`)
+      objective.id in [4299, 14_378, 14_544] ->
+        beasts = BezgelorData.Paths.target_group_creatures(objective.target_group)
+        placed = TeleportShortcuts.spawn_worlds(beasts)
+        Enum.filter(beasts, &is_map_key(placed, &1))
+
+      true ->
+        fun.(objective)
+    end
   end
 
   # Is the holdout's own step the use of the unit it starts with?
@@ -247,7 +260,8 @@ defmodule BezgelorWorld.Why.Objective do
       cond do
         Info.dynamic?(o) ->
           done = div(progress, 10)
-          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+          tougher = if KillCredit.plain_tally?(o.id), do: "", else: "; tougher enemies count for more"
+          "Still to do: #{100 - done}% more (#{done}% so far#{tougher})."
 
         max > 1 ->
           "Still to do: #{max - progress} more (#{progress} of #{max} so far)."
@@ -309,6 +323,17 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
+  defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
+    do:
+      {"Defeat oozes in the Creeping Abyss: whoever was eaten is in the fifteenth you defeat, and comes out where it falls.",
+       false}
+
+  defp counts_text(%{id: 4299}, _ids),
+    do:
+      {"Defeat Stonetusk mammodins: Scout Furlo is in the fourth you defeat, and comes out where it falls.",
+       false}
+
   # Not On My Watch's injured (`BezgelorWorld.Scripts.NotOnMyWatch`).
   defp counts_text(%{id: 14_576}, _ids) do
     {"Talk to an Injured Trooper at the crash site: they get up and follow you. This step is done when the last of the " <>
@@ -354,6 +379,16 @@ defmodule BezgelorWorld.Why.Objective do
     {"Using the Crimson Legion Battle Flag starts the attack. This step counts when you have held out.", false}
   end
 
+  # "Where Have All the Groomsmen Gone?" (`BezgelorWorld.Scripts.LoppGroomsmen`).
+  defp counts_text(%{id: 8204}, _ids) do
+    {"It counts when you come up to the Lopp Groomsman on the rock beside the broken caravan.", false}
+  end
+
+  defp counts_text(%{id: 8307}, _ids) do
+    {"Talk to all four Lopp Groomsmen. One of them lies under a Sickly Snoglug: " <>
+       "inspect the snoglug first. Killing one does not count.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->
@@ -370,6 +405,9 @@ defmodule BezgelorWorld.Why.Objective do
 
       ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
         {"It counts when you reach the place marked on your map.", false}
+
+      ObjectiveRules.launch_step?(o, o.data) ->
+        {"It counts when you jump on the middle of this and it throws you up: " <> names(ids) <> ".", false}
 
       ids != [] ->
         {"It counts when you " <> kinds_text(o, ids) <> ": " <> names(ids) <> ".", false}

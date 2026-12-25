@@ -573,7 +573,7 @@
               "title": "Housing",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Community plots, challenge plots and mannequins are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs, mannequins.",
+              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -582,7 +582,7 @@
               "title": "Pets and costumes",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record; mannequins.",
+              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             }
@@ -1146,14 +1146,14 @@
               "title": "Housing",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Community plots, challenge plots and mannequins are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs, mannequins."
+              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs."
             },
             {
               "label": "Pets and costumes",
               "title": "Pets and costumes",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record; mannequins."
+              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record."
             }
           ]
         },

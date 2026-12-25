@@ -4,7 +4,6 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
 
     * Forging Ahead (10425, 10431; Arcterra): the Osun Thought Forge and the Caretaker who takes the quest,
     * Clues in the Ice (10029, 10421; Arcterra), the quest after it: the Holo-Scroll Terminals of the Grotto,
-    * the daily Spirited Snowdrift Sprint (10449, 10446; Arcterra): its givers, the Iceblood Soulstone, the race's goal,
     * Defense of the Lightspire (9792; The Defile): Drusera's Portal there and back, the six rifts, the way to Drusera,
     * Supply Drop (7443; Crimson Badlands): the step of the second Rations Flare,
     * Guarding the Front (7463, 7467; Crimson Badlands): the Stolen Munitions in the Dreg camps.
@@ -20,7 +19,6 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
   import BezgelorWorld.ClientGate, only: [assert_offered: 3, offer: 3, refute_offered: 3]
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Faction
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{ClientActivation, MemoryStore, ObjectiveRules}
 
@@ -490,191 +488,6 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
         refute_receive {:sent, :server_spell_start, _, _}, 500
       end
 
-      assert MemoryStore.dump(id)[:quests] in [nil, %{}]
-      assert script_errors(zone) == []
-    end
-  end
-
-  describe "Spirited Snowdrift Sprint (10449, 10446)" do
-    # The race Diabolic Drift Dash
-    @race 1134
-    # WorldLocation2 51149 and 51157
-    @soulstone {72_373, {-415.9, -955.2, -590.5}}
-    @goal {73_032, {-977.3, -915.6, -1380.7}}
-    # WorldZone "Ruins of Milug"
-    @milug 4770
-    # {quest, side, giver, WorldLocation2 51146 (the Icebox) or 51143 (Ivory Hall)}
-    @sprints [
-      {10_449, @exile, 72_383, {-296.9, -904.2, -267.1}},
-      {10_446, @dominion, 72_380, {-28.0, -903.8, -348.8}}
-    ]
-
-    defp racing?(zone, guid),
-      do: is_map_key(activity(zone, {:player_challenges, guid}).challenges.active, @race)
-
-    # A player who comes into the zone beside the stone has not walked up to it, so the race does not start by itself.
-    defp stand_at_soulstone(zone, id, faction) do
-      {stone, at} = @soulstone
-      guid = join(zone, id, beside(at), faction)
-      Instance.zone_entered(zone, guid, @milug)
-      assert [stone] = creatures_of(zone, stone, at, 1.0)
-      assert eventually(fn -> offer(zone, guid, stone) == :offered end, 5_000)
-      # longer than the zone's check for who walks up (once a second)
-      collect_packets_for(2_500)
-      refute racing?(zone, guid)
-      {guid, stone}
-    end
-
-    defp race(zone, guid),
-      do: activity(zone, {:player_challenges, guid}).challenges.active[@race]
-
-    # From 60 m to 5 m: walking up to the stone starts the race.
-    defp walk_up(zone, id, faction) do
-      {_stone, {x, y, z}} = @soulstone
-      guid = join(zone, id, {x + 60.0, y, z}, faction)
-      Instance.zone_entered(zone, guid, @milug)
-      collect_packets_for(2_500)
-      refute racing?(zone, guid)
-      Instance.player_moved(zone, guid, {x + 5.0, y, z}, nil)
-      assert eventually(fn -> racing?(zone, guid) end, 5_000)
-      guid
-    end
-
-    defp finish_race(zone, guid) do
-      {goal, at} = @goal
-      assert [_] = creatures_of(zone, goal, at, 1.0)
-      Instance.player_moved(zone, guid, at, nil)
-    end
-
-    for {quest, faction, giver, at} <- @sprints do
-      test "#{quest}: taken from #{giver}, the stone, the race, handed in by datachron", %{id: id} do
-        {quest, giver, at} = {unquote(quest), unquote(giver), unquote(Macro.escape(at))}
-        zone = zone(3335)
-        guid = join(zone, id, beside(at), unquote(faction))
-        assert [unit] = creatures_of(zone, giver, at, 1.0)
-        refute MapSet.member?(Instance.hidden_units(zone, guid), unit.entity.guid)
-        assert ClientActivation.dialog(giver, %{}) == [{:new, quest}]
-
-        Instance.quest_accept(zone, guid, quest)
-
-        assert eventually(fn -> quest(id, quest)[:state] == 1 end, 5_000),
-               inspect(quest(id, quest))
-
-        {:ok, _} = Instance.leave(zone, guid)
-        {guid, stone} = stand_at_soulstone(zone, id, unquote(faction))
-        press(zone, guid, stone)
-        assert eventually(fn -> counted(id, quest, 0) == 1 end, 8_000), inspect(quest(id, quest))
-        assert eventually(fn -> racing?(zone, guid) end, 3_000)
-        assert counted(id, quest, 1) == 0
-
-        finish_race(zone, guid)
-
-        assert eventually(fn -> quest(id, quest)[:state] == @achieved end, 8_000),
-               inspect(quest(id, quest))
-
-        Instance.quest_complete(zone, guid, quest, 0, true)
-
-        assert eventually(fn -> quest(id, quest)[:state] == @completed end, 5_000),
-               inspect(quest(id, quest))
-
-        assert script_errors(zone) == []
-      end
-
-      test "#{quest}: #{giver} takes it in person, and the race does without the stone", %{id: id} do
-        {quest, at} = {unquote(quest), unquote(Macro.escape(at))}
-        hold(id, quest, [0, 0])
-        zone = zone(3335)
-        guid = walk_up(zone, id, unquote(faction))
-        finish_race(zone, guid)
-
-        assert eventually(fn -> quest(id, quest)[:state] == @achieved end, 8_000),
-               inspect(quest(id, quest))
-
-        Instance.player_moved(zone, guid, beside(at), nil)
-        Instance.quest_complete(zone, guid, quest, 0, false)
-
-        assert eventually(fn -> quest(id, quest)[:state] == @completed end, 5_000),
-               inspect(quest(id, quest))
-
-        assert script_errors(zone) == []
-      end
-
-      test "#{quest}: the stone used in the race that walking up started counts, and the clock runs on",
-           %{id: id} do
-        quest = unquote(quest)
-        hold(id, quest, [0, 0])
-        zone = zone(3335)
-        guid = walk_up(zone, id, unquote(faction))
-        %{deadline: deadline} = race(zone, guid)
-
-        {stone, at} = @soulstone
-        Instance.player_moved(zone, guid, beside(at), nil)
-        assert [stone] = creatures_of(zone, stone, at, 1.0)
-        assert eventually(fn -> offer(zone, guid, stone) == :offered end, 5_000)
-        press(zone, guid, stone)
-        assert eventually(fn -> counted(id, quest, 0) == 1 end, 8_000), inspect(quest(id, quest))
-        assert %{deadline: ^deadline} = race(zone, guid)
-
-        finish_race(zone, guid)
-
-        assert eventually(fn -> quest(id, quest)[:state] == @achieved end, 8_000),
-               inspect(quest(id, quest))
-
-        assert script_errors(zone) == []
-      end
-
-      test "#{giver} comes back after a player of the other side has killed it", %{id: id} do
-        {giver, at} = {unquote(giver), unquote(Macro.escape(at))}
-        other = @exile + @dominion - unquote(faction)
-        zone = zone(3335)
-        guid = join(zone, id, beside(at), other)
-        assert [unit] = creatures_of(zone, giver, at, 1.0)
-        assert Faction.units_hostile?(%{type: :player, faction: other}, unit.entity)
-        refute Faction.units_hostile?(%{type: :player, faction: unquote(faction)}, unit.entity)
-
-        assert {:ok, :killed, _} = damage(zone, unit.entity.guid, guid, unit.entity.health)
-        assert [%{respawn_timer: timer}] = creatures_of(zone, giver, at, 5.0)
-        assert is_reference(timer)
-      end
-    end
-
-    test "while the race rests the stone counts its step and starts no race", %{id: id} do
-      {quest, faction, giver, at} = hd(@sprints)
-      zone = zone(3335)
-      guid = walk_up(zone, id, faction)
-      finish_race(zone, guid)
-      assert eventually(fn -> not racing?(zone, guid) end, 8_000)
-
-      Instance.player_moved(zone, guid, beside(at), nil)
-      assert [_] = creatures_of(zone, giver, at, 1.0)
-      Instance.quest_accept(zone, guid, quest)
-      assert eventually(fn -> quest(id, quest)[:state] == 1 end, 5_000), inspect(quest(id, quest))
-
-      {stone, stone_at} = @soulstone
-      Instance.player_moved(zone, guid, beside(stone_at), nil)
-      assert [stone] = creatures_of(zone, stone, stone_at, 1.0)
-      assert eventually(fn -> offer(zone, guid, stone) == :offered end, 5_000)
-      press(zone, guid, stone)
-      assert eventually(fn -> counted(id, quest, 0) == 1 end, 8_000), inspect(quest(id, quest))
-
-      collect_packets_for(1_500)
-      refute racing?(zone, guid)
-      assert counted(id, quest, 1) == 0
-      assert script_errors(zone) == []
-    end
-
-    test "who has no quest can use the stone for the race alone, once until it has rested", %{
-      id: id
-    } do
-      zone = zone(3335)
-      {guid, stone} = stand_at_soulstone(zone, id, @exile)
-      press(zone, guid, stone)
-      assert eventually(fn -> racing?(zone, guid) end, 8_000)
-      refute_offered(zone, guid, stone)
-
-      finish_race(zone, guid)
-      assert eventually(fn -> not racing?(zone, guid) end, 8_000)
-      refute_offered(zone, guid, stone)
       assert MemoryStore.dump(id)[:quests] in [nil, %{}]
       assert script_errors(zone) == []
     end

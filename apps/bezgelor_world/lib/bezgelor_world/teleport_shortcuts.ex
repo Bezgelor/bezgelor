@@ -807,7 +807,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
   @doc """
   The creatures (with a spawn, captured or designed) whose kill, activation or interaction
   advances `objective` (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`), without those its quest
-  ability refuses as already friendly (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`). Also
+  ability refuses as already friendly (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`). For a step
+  done by a pad's launch: the pads of `BezgelorWorld.Quest.ObjectiveRules.launch_pads/1`. Also
   read by `/c why quest` (`BezgelorWorld.Why.Objective`).
   """
   @spec objective_creatures(map()) :: [non_neg_integer()]
@@ -819,7 +820,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
       # A step its script does (no event counts for it): the units its quest ability is cast at.
       targets
     else
-      _ -> matching_creatures(objective)
+      _ ->
+        case ObjectiveRules.launch_pads(objective) do
+          [] -> matching_creatures(objective)
+          pads -> pads
+        end
     end
   end
 
@@ -924,7 +929,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   defp build_index do
     captured =
-      for zone <- Store.get_all_spawn_zones(), s <- zone.creature_spawns, do: s.creature_id
+      for zone <- Store.get_all_spawn_zones(), s <- standing(zone), do: s.creature_id
 
     designed = for {_world, defs} <- DesignedSpawns.all(), d <- defs, do: d.creature_id
 
@@ -1046,7 +1051,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
     Store.get_all_spawn_zones()
     |> Enum.with_index()
     |> Enum.reduce(%{}, fn {zone, world}, acc ->
-      zone.creature_spawns
+      zone
+      |> standing()
       |> SingleUnits.one_each(zone.world_id)
       |> Enum.flat_map(fn s ->
         case s do
@@ -1061,6 +1067,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
       end)
     end)
   end
+
+  # The captured units of a world that this module knows the places of: its creatures, and the Platform units the
+  # zone places (the Airshroom that gives Gotta Bounce).
+  defp standing(zone),
+    do: zone.creature_spawns ++ BezgelorWorld.Zone.Creatures.placed_platforms(zone)
 
   defp spawn(world_id, s) do
     yaw =

@@ -1007,7 +1007,8 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   defp handle_packet(s, {:server_change_world, _}) do
     Process.put(:day_one_change_world, true)
-    s
+    # The player's unit has another id in the next world.
+    %{s | guid: BezgelorCore.EntityId.player(s.character_id)}
   end
 
   # Moved in place within the world (a spell's teleport, Recall, the Holo-Crypt).

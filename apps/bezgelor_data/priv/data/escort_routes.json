@@ -574,6 +574,46 @@
    "basis": "Spline2 17712, which nothing else uses, starts 19.2 m from the captured spawn of 10892 and ends 1.0 m from a marker of objective 16590 (WorldLocation2 43089), 266 m of travel (rule `spline`); at walk 3 (no model row)."
   },
   {
+   "quest_id": 9306,
+   "objective_id": 17791,
+   "kind": "escort",
+   "world_id": 22,
+   "creature_id": 54896,
+   "copies": [
+    54883,
+    54895
+   ],
+   "lines": {
+    "call": 565087,
+    "start": 525878,
+    "near": 525880,
+    "end": 565775,
+    "far": 538352,
+    "lost": 538350,
+    "provenance": "guess",
+    "basis": "No client table names the speaker; the words fit the ghost, her urn and the way to her grave. When each is said is ours."
+   },
+   "challenge_id": 1054,
+   "spline_ids": [
+    17765
+   ],
+   "start": [
+    -2581.136,
+    -862.96,
+    -1951.475
+   ],
+   "destination": [
+    -2550.227,
+    -820.932,
+    -2115.578
+   ],
+   "destination_yaw": 1.4595,
+   "speed": 3.0,
+   "events": [],
+   "provenance": "derived",
+   "basis": "Spline2 17765, which nothing else uses, starts 2.7 m from the marker of objective 17790 (WorldLocation2 43265) and ends 4.6 m from a marker of objective 17791 (WorldLocation2 43264), 279 m of travel (rule `spline`); at Creature2ModelInfo 2376 walkLand 3."
+  },
+  {
    "quest_id": 9898,
    "objective_id": 18896,
    "kind": "ride",

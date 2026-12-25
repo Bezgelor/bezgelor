@@ -326,6 +326,9 @@ defmodule BezgelorPortalWeb.Admin.LootLive do
                   <span :if={Map.get(@table.tier, :gear_guaranteed, 0) > 0}>
                     + {@table.tier.gear_guaranteed} guaranteed
                   </span>
+                  <span :if={@table.boss_list? and Map.get(@table.tier, :gear_guaranteed, 0) == 0}>
+                    , else one piece at {pct(min(@table.multipliers.gear, 1.0))}
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -355,7 +358,11 @@ defmodule BezgelorPortalWeb.Admin.LootLive do
 
         <div>
           <h3 class="font-semibold">Gear candidates</h3>
-          <ul class="text-sm">
+          <ul :if={@table.boss != []} id="boss-list" class="text-sm">
+            <li>The boss's own list, by recorded drops:</li>
+            <li :for={i <- @table.boss}><.quality q={i.q} /> {i.name} ({i.n})</li>
+          </ul>
+          <ul :if={@table.boss == []} class="text-sm">
             <li :for={{q, g} <- Enum.sort(@table.gear)}>
               <.quality q={q} /> {g.count} items
               <span :if={g.sample != []} class="text-base-content/60">
@@ -383,9 +390,10 @@ defmodule BezgelorPortalWeb.Admin.LootLive do
       <p :if={@sources.gear}>
         World-drop gear: <.quality q={@sources.gear.q} /> required level {@sources.gear.rl}
       </p>
+      <p :for={b <- @sources.bosses}>Own list of the boss <b>{b.name}</b> ({b.creature_id})</p>
       <p
         :if={@sources.family_junk == [] and @sources.generic_junk == [] and @sources.materials == [] and
-               @sources.family_meat == [] and !@sources.sign and is_nil(@sources.gear)}
+               @sources.family_meat == [] and !@sources.sign and is_nil(@sources.gear) and @sources.bosses == []}
         class="text-base-content/50"
       >
         Not in any loot table (quest, vendor, crafted or unused)

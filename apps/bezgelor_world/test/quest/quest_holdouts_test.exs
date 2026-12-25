@@ -820,14 +820,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
              )
     end
 
-    # The first ending is the one's who goes, the second the dead one's.
+    # Two connections report independently. Check who received each reason, in either order.
     for {how, words} <- [zone: "leaves the zone", place: "goes too far away"] do
       test "a dead player does not hold it alone: it is lost when the last one alive #{words}", %{
         id: id,
         zone: zone
       } do
         scale_time(0.2)
-        {guid, second} = two_on_the_step(zone, id)
+        connections = {ending_connection(:leaver), ending_connection(:dead)}
+        {guid, second} = two_on_the_step(zone, id, connections)
         stop_clock(zone, 3_000)
         assert next_wave() == {85, 0}
         assert {:ok, :killed} = Instance.death_admin(zone, second, :kill)
@@ -837,8 +838,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           :place -> Instance.player_moved(zone, guid, @far_away, nil)
         end
 
-        assert ending() == {85, @fail_leave}
-        assert ending() == {85, @fail_death}
+        endings =
+          for _ <- 1..2 do
+            {who, data} = await_packet(:server_path_soldier_holdout_end, @patience)
+            {who, decode_ending(data)}
+          end
+
+        assert Enum.sort(endings) == [dead: {85, @fail_death}, leaver: {85, @fail_leave}]
       end
     end
 
@@ -3630,19 +3636,39 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
-  defp two_on_the_step(zone, id) do
+  # Tag only the end packet, after the ordinary connection has checked it with the client.
+  defp ending_connection(who) do
+    test = self()
+    connection(spawn_link(fn -> forward_ending(test, who) end))
+  end
+
+  defp forward_ending(test, who) do
+    receive do
+      {:sent, :server_path_soldier_holdout_end, data, verdict} ->
+        send(test, {:sent, :server_path_soldier_holdout_end, {who, data}, verdict})
+
+      message ->
+        send(test, message)
+    end
+
+    forward_ending(test, who)
+  end
+
+  defp two_on_the_step(zone, id), do: two_on_the_step(zone, id, {connection(), connection()})
+
+  defp two_on_the_step(zone, id, {first, second}) do
     other = id + 1
     on_exit(fn -> MemoryStore.reset(other) end)
     for i <- [id, other], do: save(i, @gate, 1, [0])
 
     guid =
-      hardy(zone, connection(), id: id, position: @kit, character: [level: 14], health: 5_000_000)
+      hardy(zone, first, id: id, position: @kit, character: [level: 14], health: 5_000_000)
 
     marker = QuestHoldouts.get(@gate_step).position
     stalker = [level: 14, class: 5]
 
     {guid,
-     hardy(zone, connection(), id: other, position: marker, character: stalker, health: 5_000_000)}
+     hardy(zone, second, id: other, position: marker, character: stalker, health: 5_000_000)}
   end
 
   # `ScriptCase.enter/3`'s `health:` gives way to the character's own on entry (2,800 at level 14), and a player who
@@ -4284,7 +4310,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   defp ending(timeout \\ @patience) do
-    r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, timeout))
+    decode_ending(await_packet(:server_path_soldier_holdout_end, timeout))
+  end
+
+  defp decode_ending(data) do
+    r = PacketReader.new(data)
     {:ok, event, r} = PacketReader.read_bits(r, 14)
     {:ok, reason, _} = PacketReader.read_bits(r, 32)
     {event, reason}

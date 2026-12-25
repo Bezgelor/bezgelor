@@ -416,7 +416,8 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert [%{creature_id: 23_172, plug_item_id: 92, guid: kiosk, position: {x, _y, z} = at}] =
              stations(key)
 
-    assert nodes(key) == stations(key)
+    # Beside it, the vendbot of the kiosk's vending machine.
+    assert [%{creature_id: 67_549}] = nodes(key) -- stations(key)
 
     # On the cell's table: the plot's centre plus the table's offset.
     property = Housing.residence_of(owner.id).property_info_id
@@ -451,6 +452,71 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
 
     # The kiosk's unit is gone from the zone.
     assert {:error, :no_station} = Crafting.start(ctx, %{cooking | station_unit_id: kiosk})
+  end
+
+  test "a Crafting Kiosk's vending machine sells crafting supplies; unplugging removes it", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "92"], state)
+    vendors = fn -> Enum.filter(nodes(key), &(&1.kind == :vendor)) end
+    wait_until(fn -> length(vendors.()) == 1 end, 3_000)
+    assert [%{creature_id: 67_549, plug_item_id: 92, guid: vendbot}] = vendors.()
+
+    assert %{entity_type: 0, display_info: 21_780, faction1: 219} =
+             ServerEntityCreate.from_creature(Instance.get_creature(key, vendbot))
+
+    assert BezgelorWorld.Handler.NpcHandler.vendor_unit(vendbot, key) != nil
+    assert {:ok, %{items: items}} = BezgelorWorld.Vendor.open(67_549, vendbot)
+    # The Artisan's Relic Blaster of its archived list and a reagent every vendbot is given. The list's first item,
+    # the Fur-Lined Pelt, is retired and not offered.
+    offered = Enum.map(items, & &1.item_id)
+    assert 22_156 in offered
+    assert 81_866 in offered
+    refute 14_247 in offered
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+  end
+
+  test "a visitor can open the kiosk's own shop until the owner removes it",
+       %{owner: owner, visitor: visitor, state: state} do
+    alias BezgelorProtocol.Packets.World.{ClientEntityInteract, ServerVendorItemsUpdated}
+
+    {state, {world, instance} = key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "92"], state)
+    vendors = fn -> Enum.filter(nodes(key), &(&1.kind == :vendor)) end
+    wait_until(fn -> length(vendors.()) == 1 end, 3_000)
+    assert [%{creature_id: 67_549, guid: vendbot, position: position}] = vendors.()
+    parent = self()
+
+    # Run the interaction in the visitor's process, separate from the owner's vendor session.
+    guest =
+      spawn_link(fn ->
+        receive do
+          {:open, guid} ->
+            session = %{world_id: world, instance_id: instance, entity_guid: guid}
+            packet = %ClientEntityInteract{unit_id: vendbot, type: ClientEntityInteract.vendor()}
+            :ok = BezgelorWorld.Handler.NpcHandler.handle_interact(self(), packet, session)
+        end
+
+        receive do
+          {:send_packet, %ServerVendorItemsUpdated{} = shop} -> send(parent, {:visitor_shop, shop})
+        end
+
+        receive do
+          :done -> :ok
+        end
+      end)
+
+    guid = join(key, visitor, guest, position)
+    send(guest, {:open, guid})
+    assert_receive {:visitor_shop, %{guid: ^vendbot, items: items}}, 2_000
+    assert Enum.any?(items, &(&1.item_id == 22_156))
+    refute Enum.any?(items, &(&1.item_id == 14_247))
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    refute Instance.get_unit(key, vendbot)
+    send(guest, :done)
   end
 
   test "a Vending Machine sells, a Storage Unit opens the bank and has its turret; unplugging removes them",
@@ -546,6 +612,37 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   defp press(key, guid, index, set \\ 7),
     do: Instance.bar_button(key, guid, %{set: set, index: index, target: 0, position: nil, client_cast_id: 40 + index})
 
+  # The house's own bar (Landscape, Remodel, Crate...), in the FloatingSpellBar slot, where a plug's bar goes too.
+  @house_bar 1553
+  @floating 7
+
+  # The ServerShowActionBar for the floating slot sent since the last look, `{set, unit}` each (set 0 hides it). A
+  # call to the zone comes back first: what it sent before it is here.
+  defp floating_bars(key) do
+    _ = summary(key)
+    drain_bars([])
+  end
+
+  defp drain_bars(acc) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_show_action_bar, bin}} ->
+        case show_bar(bin) do
+          {@floating, set, unit} -> drain_bars([{set, unit} | acc])
+          _ -> drain_bars(acc)
+        end
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp show_bar(bin) do
+    r = BezgelorProtocol.PacketReader.new(bin)
+    {:ok, slot, r} = BezgelorProtocol.PacketReader.read_bits(r, 4)
+    {:ok, set, r} = BezgelorProtocol.PacketReader.read_bits(r, 14)
+    {:ok, unit, _} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+    {slot, set, unit}
+  end
+
   # The Large Training Grounds (#1020), on a 1x2 plot.
   @large_plot 1
   defp training_grounds(state, owner) do
@@ -591,8 +688,11 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     wait_until(fn -> length(here.(:elite)) == 3 end, 3_000)
     assert here.(:easy) |> Enum.reject(&(&1.ai.state == :dead)) == []
 
+    assert {373, oguid} in floating_bars(key)
     assert :cast == press(key, oguid, 4)
     wait_until(fn -> here.(:elite) == [] and bar not in auras(pid, oguid) end, 3_000)
+    # The house's own bar is back (#3387).
+    assert floating_bars(key) == [{@house_bar, oguid}]
 
     # The plug goes, and its holograms with it.
     Instance.activate_unit(key, oguid, computer)
@@ -642,10 +742,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     _ = summary(key)
     assert Instance.get_creature(key, dummy).entity.position == place
 
-    # Cancel puts both bars away; the buffs stay until the player leaves home.
+    # Cancel puts both bars away; the buffs stay until the player leaves home. The house's own bar is back (#3387).
+    assert {419, oguid} in floating_bars(key)
     assert :cast == press(key, oguid, 2, 0)
     wait_until(fn -> bar not in auras(pid, oguid) end, 3_000)
     assert 83_723 in auras(pid, oguid)
+    assert floating_bars(key) == [{@house_bar, oguid}]
   end
 
   test "!house decay runs a plug out at once; !house here lists the position and the anchors", %{owner: owner, state: state} do
@@ -962,6 +1064,163 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   # The Wishing Well (#1020): a finished plug stands the well unit in its fountain; a use shows the wish bar
   # (ActionBarSet 41219), a wish puts the bar away, is the character's one of the day and is told to the
   # residence's script, which brings what the wish's roll says (`Scripts.Housing.WishingWell`).
+  test "a visitor is sent the house's bar on entry and has it back after the Workbench's; two bars of the plug give way one at a time (#3387)",
+       %{owner: owner, visitor: visitor, state: state} do
+    {_state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: bench, position: at} = unit.(TrainingGrounds.workbench())
+    %{guid: computer, position: computer_at} = unit.(TrainingGrounds.computer())
+    [computer_bar, bench_bar] = TrainingGrounds.bars()
+
+    # The map entry of a visitor is the owner's: the same bar, in their own unit's name.
+    {world, instance} = key
+    vguid = EntityId.player(visitor.id)
+    %{residence: entry} = BezgelorWorld.Housing.Login.packets(visitor, %{world_id: world, instance_id: instance})
+    assert for({:server_show_action_bar, bin} <- entry, do: show_bar(bin)) == [{@floating, @house_bar, vguid}]
+
+    assert ^vguid = join(key, visitor, forwarder(:visitor), at)
+    Instance.activate_unit(key, vguid, bench)
+    wait_until(fn -> bench_bar in auras(pid, vguid) end, 4_000)
+    assert_receive {:visitor, :server_show_action_bar, bin}, 2_000
+    assert {_slot, set, ^vguid} = show_bar(bin)
+    assert set in [419, 1658]
+    assert :cast == press(key, vguid, 2, 0)
+    wait_until(fn -> bench_bar not in auras(pid, vguid) end, 3_000)
+    _ = summary(key)
+    assert List.last(for {@floating, set, unit} <- visitor_bars([]), do: {set, unit}) == {@house_bar, vguid}
+
+    # The owner at home was sent none of it.
+    assert floating_bars(key) == []
+
+    # The computer's bar over the workbench's: the workbench's is back first, then the house's.
+    Instance.player_moved(key, oguid, at, nil)
+    Instance.activate_unit(key, oguid, bench)
+    wait_until(fn -> bench_bar in auras(pid, oguid) end, 4_000)
+    Instance.player_moved(key, oguid, computer_at, nil)
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> computer_bar in auras(pid, oguid) end, 4_000)
+    assert floating_bars(key) == [{419, oguid}, {373, oguid}]
+    assert :cast == press(key, oguid, 4)
+    wait_until(fn -> computer_bar not in auras(pid, oguid) end, 3_000)
+    assert floating_bars(key) == [{419, oguid}]
+    assert :cast == press(key, oguid, 2, 0)
+    wait_until(fn -> bench_bar not in auras(pid, oguid) end, 3_000)
+    assert floating_bars(key) == [{@house_bar, oguid}]
+  end
+
+  defp visitor_bars(acc) do
+    receive do
+      {:visitor, :server_show_action_bar, bin} -> visitor_bars([show_bar(bin) | acc])
+    after
+      200 -> Enum.reverse(acc)
+    end
+  end
+
+  test "a player who leaves home with a plug's bar up is not sent the house's bar (#3387)", %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: bench, position: at} = unit.(TrainingGrounds.workbench())
+    [_, bar] = TrainingGrounds.bars()
+    Instance.player_moved(key, oguid, at, nil)
+    Instance.activate_unit(key, oguid, bench)
+    wait_until(fn -> bar in auras(pid, oguid) end, 4_000)
+    assert {419, oguid} in floating_bars(key)
+
+    location = %{world_id: @open, zone_id: 0, position: {10.0, 20.0, 30.0}}
+    {:ok, packets, state} = BezgelorProtocol.Teleport.teleport_to(state, location)
+    # The slot is empty, and no bar comes with the open world.
+    assert floating_bars(key) == [{0, 0}]
+    refute List.keymember?(packets, :server_show_action_bar, 0)
+    state = enter_world(state)
+    assert {@open, _} = state.session_data.zone_key
+    assert floating_bars(key) == []
+
+    # And the zone there has none for the slot to go back to.
+    away = state.session_data.zone_key
+    guid = state.session_data.entity_guid
+    away_pid = GenServer.whereis(Instance.via_tuple(elem(away, 0), elem(away, 1)))
+    refute :sys.get_state(away_pid).player_info[guid][:house_bar]
+  end
+
+  # Longer than the script takes to look whether a bar's unit still stands (`PlugUnits.watch_bar/3`, two seconds).
+  @looked_ms 3_000
+
+  # `bars` are on each of `guids` while the plug on `plot` stands, looked at once at least, and off them once it is gone.
+  defp goes_with_its_plug(state, key, pid, plot, guids, bars) do
+    up? = fn guid -> Enum.all?(bars, &(&1 in auras(pid, guid))) end
+    wait_until(fn -> Enum.all?(guids, up?) end, 4_000)
+    Process.sleep(@looked_ms)
+    assert Enum.all?(guids, up?), "a bar went with its plug still there"
+    _ = floating_bars(key)
+
+    {_, _state} = Commands.run(["unplug", "#{plot}"], state)
+    wait_until(fn -> nodes(key, plot) == [] end, 3_000)
+
+    Process.sleep(@looked_ms)
+    left = for guid <- guids, bar <- bars, bar in auras(pid, guid), do: {guid, bar}
+    assert left == [], "the plug is gone, and these bars are still up: #{inspect(left)}"
+  end
+
+  test "the Training Grounds' bars go with the plug, the owner's and a visitor's, and the house's is back",
+       %{owner: owner, visitor: visitor, state: state} do
+    {state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: bench, position: at} = unit.(TrainingGrounds.workbench())
+    %{guid: computer, position: computer_at} = unit.(TrainingGrounds.computer())
+    [computer_bar, bench_bar] = TrainingGrounds.bars()
+    vguid = join(key, visitor, forwarder(:visitor), at)
+
+    # No button is pressed: nothing the plug brought is there, only the bars.
+    for guid <- [oguid, vguid] do
+      Instance.player_moved(key, guid, at, nil)
+      Instance.activate_unit(key, guid, bench)
+      wait_until(fn -> bench_bar in auras(pid, guid) end, 4_000)
+      Instance.player_moved(key, guid, computer_at, nil)
+      Instance.activate_unit(key, guid, computer)
+    end
+
+    # One of them walks out of the plot with the bars up.
+    {x, y, z} = computer_at
+    wait_until(fn -> computer_bar in auras(pid, vguid) end, 4_000)
+    Instance.player_moved(key, vguid, {x + 150.0, y, z}, nil)
+
+    goes_with_its_plug(state, key, pid, @large_plot, [oguid, vguid], [computer_bar, bench_bar])
+    assert List.last(floating_bars(key)) == {@house_bar, oguid}
+    assert List.last(for {@floating, set, unit} <- visitor_bars([]), do: {set, unit}) == {@house_bar, vguid}
+  end
+
+  test "a bar stays when another plug goes", %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = training_grounds(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "#{@mining_plug}"], state)
+    wait_until(fn -> length(nodes(key)) == 4 end, 3_000)
+    %{guid: computer, position: at} = unit.(TrainingGrounds.computer())
+    [bar, _] = TrainingGrounds.bars()
+    Instance.player_moved(key, oguid, at, nil)
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> bar in auras(pid, oguid) end, 4_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    Process.sleep(@looked_ms)
+    assert bar in auras(pid, oguid)
+  end
+
+  test "the Tiki Lounge's bars go with the plug, and the house's is back", %{owner: owner, state: state} do
+    {bell_id, board_id} = TikiLounge.fixtures()
+    {state, key, pid, oguid, bell} = plug_at_home(state, owner, 377, bell_id, 8)
+    [bell_bar, board_bar] = TikiLounge.bars()
+    Instance.activate_unit(key, oguid, bell.guid)
+    wait_until(fn -> bell_bar in auras(pid, oguid) end, 4_000)
+    Instance.activate_unit(key, oguid, Enum.find(nodes(key), &(&1.creature_id == board_id)).guid)
+    goes_with_its_plug(state, key, pid, @mining_plot, [oguid], [bell_bar, board_bar])
+    assert List.last(floating_bars(key)) == {@house_bar, oguid}
+  end
+
+  @tag :wishing_well
+  test "the Wishing Well's bar goes with the plug, and the house's is back", %{owner: owner, state: state} do
+    {state, key, pid, guid, well} = at_the_well(state, owner)
+    Instance.activate_unit(key, guid, well, :plain)
+    goes_with_its_plug(state, key, pid, @mining_plot, [guid], [WishingWell.bar()])
+    assert floating_bars(key) == [{@house_bar, guid}]
+  end
+
   @wishing_well 213
 
   defp wells(key), do: Enum.filter(nodes(key), &(&1.kind == :wishing_well))
@@ -1037,9 +1296,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     wait_until(fn -> here.(bartenders) == [45_888] end, 3_000)
     assert :cast == press(key, oguid, 2)
     wait_until(fn -> here.(bartenders) == [45_891] end, 3_000)
+    assert {417, oguid} in floating_bars(key)
     assert :cast == press(key, oguid, 3)
     wait_until(fn -> bell_bar not in auras(pid, oguid) end, 3_000)
     assert length(said.()) == 3
+    # The house's own bar is back (#3387).
+    assert floating_bars(key) == [{@house_bar, oguid}]
 
     # The board: one evening at a time.
     Instance.activate_unit(key, oguid, board.guid)
@@ -1060,6 +1322,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     look.()
     assert here.(dating ++ trivia) == []
     assert here.(bartenders) == [45_891]
+
+    # The board's Cancel, and the house's own bar again (#3387).
+    assert {418, oguid} in floating_bars(key)
+    assert :cast == press(key, oguid, 3)
+    wait_until(fn -> board_bar not in auras(pid, oguid) end, 3_000)
+    assert floating_bars(key) == [{@house_bar, oguid}]
 
     # A drink.
     drink = Enum.find(nodes(key), &(&1.creature_id == 46_168))
@@ -1478,9 +1746,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
 
     # Wish for Riches, the second button of the floating bar, at the well.
     button = %{set: 7, index: 1, target: well, position: nil, client_cast_id: 31}
+    assert {369, guid} in floating_bars(key)
     assert :cast == Instance.bar_button(key, guid, button)
     wait_until(fn -> WishingWell.bar() not in auras(pid, guid) end, 3_000)
     assert Wishes.wished?(owner.id)
+    # The house's own bar is back (#3387).
+    assert floating_bars(key) == [{@house_bar, guid}]
 
     assert Enum.any?(
              script_log(key),
@@ -1535,6 +1806,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     Wishes.forget(owner.id)
     Instance.activate_unit(key, guid, well, :plain)
     wait_until(fn -> WishingWell.bar() in auras(pid, guid) end, 3_000)
+    assert {369, guid} in floating_bars(key)
 
     assert :cast ==
              Instance.bar_button(key, guid, %{
@@ -1547,6 +1819,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
 
     wait_until(fn -> WishingWell.bar() not in auras(pid, guid) end, 3_000)
     refute Wishes.wished?(owner.id)
+    assert floating_bars(key) == [{@house_bar, guid}]
   end
 
   @tag :wishing_well

@@ -172,6 +172,47 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     end
   end
 
+  # The crashed ships of Western Grimvault (reports 3045 and 3549, issues 2536 and 3267) and the department
+  # behind each sick bay: consoles whose prompts are Activate only.
+  # {name, creature, where the player stands, where it lands (the WorldLocation2)}
+  @ship_doors [
+    {"the Fist of Azrion Entry Console", 38_466, {691.1, -1009.3, -4120.0},
+     {1533.38, -1529.92, -4261.98}},
+    {"the Fist of Azrion Exit Console", 38_467, {1535.6, -1529.7, -4266.8},
+     {691.09, -1009.31, -4120.0}},
+    {"the Widowmaker Entry Console", 46_791, {804.7, -1044.6, -4141.8},
+     {2030.7, -1530.09, -4262.52}},
+    {"the Widowmaker Exit Console", 46_792, {2035.6, -1529.7, -4266.8},
+     {804.7, -1044.56, -4141.81}},
+    {"the Department YYZ Entry Console", 38_482, {1255.0, -1426.1, -4134.9},
+     {977.87, -1345.33, -3919.71}},
+    {"the Department YYZ Exit Console", 38_481, {982.5, -1345.5, -3915.6},
+     {1255.02, -1426.26, -4136.61}},
+    {"the Department 5150 Entry Console", 46_796, {1754.3, -1426.1, -4135.0},
+     {977.87, -1345.48, -3707.23}},
+    {"the Department 5150 Exit Console", 46_797, {982.5, -1345.5, -3707.6},
+     {1754.56, -1426.26, -4137.42}}
+  ]
+
+  for {name, creature, at, to} <- @ship_doors do
+    test "#{name} moves a player with no quest", %{id: id} do
+      zone =
+        start_zone(world_id: 1061, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 50], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 1061
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
   # Retest r11 E1 (2026-12-03): the trap door credits "Enter the Hideout" (13895), after which no step of
   # 5387 uses it, so it was hidden from the player as a spent unit (bez-g3x) for its 5 minute respawn: a
   # player who climbed back out before killing McManus found no door. A door is used again; it stays.
