@@ -246,7 +246,8 @@ defmodule BezgelorApi.Handoff.TwoNodeTest do
     end
   end
 
-  # Every test starts with both sides in step and the gate open.
+  # Every test starts with both sides in step, the gate open and no entries counted: all of them come from one address,
+  # and the test world takes five of an address in ten seconds (`handoff_flood_test.exs` tests that limit).
   setup ctx do
     Application.put_env(:bezgelor_protocol, :handoff, secret: @secret, realms: [@test_realm])
 
@@ -256,6 +257,7 @@ defmodule BezgelorApi.Handoff.TwoNodeTest do
       [secret: @secret, url: "http://127.0.0.1:#{ctx.handoff_port}"]
     ])
 
+    :ok = on_test_world(ctx, BezgelorProtocol.Handoff.Entry, :reset_limits, [])
     :ok = on_test_world(ctx, Gate, :check, [])
     assert on_test_world(ctx, Gate, :status, []) == :open
     {:ok, _} = Realms.set_online(Realms.get_realm(@test_realm), true)
