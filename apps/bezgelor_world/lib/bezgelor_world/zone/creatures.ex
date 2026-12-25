@@ -2187,7 +2187,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               |> Map.put(:auras, auras)
               |> Map.put(:armor_hit_at, System.monotonic_time(:millisecond))
 
-            broadcast_to_viewers(guid, armor_stat(guid, base + Auras.interrupt_armor(auras)))
+            broadcast_to_viewers(guid, armor_stat(guid, InterruptArmor.with_auras(base, auras)))
             {:blocked, put(cs, c)}
 
           {:applies, _base, _auras} ->

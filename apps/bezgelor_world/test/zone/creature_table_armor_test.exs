@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Zone.CreatureTableArmorTest do
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.CreatureProperties
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.{CreatureProperties, CreatureViewers}
   alias BezgelorWorld.Spell.InterruptArmor
   alias BezgelorWorld.Zone.Creatures
 
@@ -127,6 +128,42 @@ defmodule BezgelorWorld.Zone.CreatureTableArmorTest do
     assert InterruptArmor.with_auras(-1, auras) == -1
     assert InterruptArmor.with_auras(2, auras) == 3
     assert InterruptArmor.blocks?(%{interrupt_armor: InterruptArmor.with_auras(-1, auras)})
+  end
+
+  # Stat 21 as an int32: 0 would take the armor off the unit frame while every CC is still blocked.
+  test "a CC on infinite armor shows its viewers infinite armor, also with an interrupt armor aura" do
+    auras = %{1 => %{effect_unique_id: 1, interrupt_armor: 1}}
+
+    assert told(31_667, -1, %{}) == [-1]
+    assert told(31_667, -1, auras) == [-1]
+    # The aura's point goes first: 3 of its own are left.
+    assert told(43_024, 3, auras) == [3]
+  end
+
+  # The interrupt armor a creature's viewer is sent when a CC of one point hits it.
+  defp told(creature_id, armor, auras) do
+    guid = 0x7FFF_0000 + System.unique_integer([:positive, :monotonic])
+    c = put_in(armed(creature_id, armor), [:entity, :guid], guid)
+    cs = Creatures.new(51)
+    cs = %{cs | creatures: %{guid => %{c | auras: auras}}}
+
+    CreatureViewers.add(guid, self())
+    assert {:blocked, _cs} = Creatures.interrupt_armor_hit(cs, guid)
+    CreatureViewers.remove(guid, self())
+    sent(guid)
+  end
+
+  defp sent(guid) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_entity_stat_update_integer, data}} ->
+        {:ok, ^guid, reader} = data |> PacketReader.new() |> PacketReader.read_uint32()
+        {:ok, 21, reader} = PacketReader.read_bits(reader, 5)
+        {:ok, value, _reader} = PacketReader.read_uint32(reader)
+        <<value::signed-32>> = <<value::32>>
+        [value | sent(guid)]
+    after
+      0 -> []
+    end
   end
 
   defp armed(creature_id, armor) do
