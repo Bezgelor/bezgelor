@@ -941,7 +941,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # FactionSet (9): while it lasts the unit is of Faction2 dataBits00 (`faction_set`): a quest's
   # disguise ("Q893 - Item - Crowe Bandit Disguise"), "Make player neutral to pumera", a
-  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`).
+  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`)
+  # and, with a duration, to creatures (`Zone.CreatureFactions`).
   defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc) do
     case Map.get(effect, :dataBits00, 0) do
       faction when faction > 0 ->

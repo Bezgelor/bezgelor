@@ -6172,6 +6172,13 @@ defmodule BezgelorWorld.Zone.Instance do
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
     state = track_closing_row(%{state | zone_creatures: zone_creatures}, target_guid, aura)
     state = taunt_landed(state, target_guid, aura)
+
+    state =
+      case BezgelorWorld.Zone.CreatureFactions.aura_applied(state, target_guid, aura, &player_spell_unit(state, &1), now()) do
+        {:stood_down, state} -> cancel_creature_casts(state, target_guid)
+        state -> state
+      end
+
     by = Map.get(aura, :caster_guid)
 
     # An interrupting CC that got through stops the creature's cast.
@@ -7160,6 +7167,8 @@ defmodule BezgelorWorld.Zone.Instance do
       state
       |> run_periodic_auras(now)
       |> then(&%{&1 | zone_creatures: Creatures.expire_auras(&1.zone_creatures, now)})
+      # (its own side first: what an ended aura casts at its holder asks who is a foe)
+      |> BezgelorWorld.Zone.CreatureFactions.tick(now)
       |> creature_auras_ended()
 
     t5 = TickPhases.now_us()
@@ -10259,6 +10268,13 @@ defmodule BezgelorWorld.Zone.Instance do
       :error
   end
 
+  # A player's spell unit by guid, or nil.
+  defp player_spell_unit(state, guid) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         %Entity{} = entity <- Map.get(state.entities, guid),
+         do: spell_unit(state, entity, info)
+  end
+
   # The player as its casts and persistence checks see it: in combat (Spell.Prerequisite
   # type 28) and the public events it is in (types 117, 118 and 120, #312).
   defp spell_unit(state, entity, info, at \\ now()) do
@@ -12196,6 +12212,7 @@ defmodule BezgelorWorld.Zone.Instance do
       activated.(&PlayerPaths.activated(&1, &2, unit_key(state, unit_id, &2), bit))
     )
     |> activity_used(guid, :activate, unit_id)
+    |> challenge_given(guid, unit_id)
     |> virtual_item_drops(guid, unit_id)
     |> ScriptHooks.unit_used(guid, :activate, unit_id, &script_effect/2)
     |> lift_control_used(unit_id)
@@ -13005,12 +13022,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # No foe: a hazard (`Hazards.hazard?/1`: the Strain Mine 39679 of "Minefields and Mischief", 8939 and 8940); a unit
   # that is dead at the hit when neither the spell nor the ability that casts it does damage (the Augmented a sample is
   # taken from, 7090 and 7091, Spell4 38090); and one the spell turns to another faction for good (the Defiled
-  # Protector of 8604, Spell4 43164): the zone sets the faction of players only, so it would fight on.
+  # Protector of 8604, Spell4 43164): the zone does not apply a row with no duration to a creature, so it would fight on.
   defp foe?(state, guid, unit_id, spell4_id) do
     with %Entity{} = player <- state.entities[guid],
          %{} = info <- state.player_info[guid],
          %{} = creature <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      unit = Unit.from_creature(creature)
+      # (by the side it was on before the spell: a Stray Canimid the Capture Device made friendly is a foe caught)
+      unit = Unit.from_creature(BezgelorWorld.Zone.CreatureFactions.with_own_faction(state, creature))
 
       Unit.attackable?(unit) and not BezgelorWorld.Zone.Hazards.hazard?(creature) and
         not turns_for_good?(spell4_id) and
@@ -13975,6 +13993,23 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A used unit that gives a challenge (`Challenge.given_by/1`: Turret Short Circuit's EMP Pistol) unlocks and
+  # starts it, for a player the client offers the unit to: its `prerequisiteIdAnimState` holds (the pistol's: an
+  # Exile of level 14 on, with the challenge not unlocked).
+  defp challenge_given(state, guid, unit_id) do
+    with %{} = creature <- Creatures.get(state.zone_creatures, unit_id, now()),
+         creature_id when is_integer(creature_id) <- creature_id_of(creature),
+         challenge when is_integer(challenge) <- BezgelorWorld.Challenge.given_by(creature_id),
+         {:ok, row} <- BezgelorData.Store.get_creature_full(creature_id),
+         %{} = info <- Map.get(state.player_info, guid),
+         %Entity{} = entity <- Map.get(state.entities, guid),
+         true <- BezgelorWorld.Spell.Prerequisite.met?(row.prerequisiteIdAnimState, spell_unit(state, entity, info)) do
+      BezgelorWorld.Zone.PlayerChallenges.given(state, guid, challenge, &script_effect/2)
+    else
+      _ -> state
     end
   end
 

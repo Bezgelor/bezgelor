@@ -5,21 +5,16 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
   Bell" and whose progress text reads "Use the Vigilant Bell on Lightreach Commoners around town".
   The report (2830, a level 15 Dominion Medic) says the item in the inventory cannot be used.
 
-  A type-1 challenge hands the player its spell with ServerQuestSpellShortcut, which is what puts
-  the challenge's spell button on the challenge tracker (ChallengeTracker.xml's `ListItemSpell`,
-  drawn for `ChallengesLib.ChallengeType_Ability` from the shortcut the client holds); its handler
-  (`0x1403b9fb0`) files the spell under (spell, reason, source) and fires `AddSpellShortcut`, and
-  the tracker's `TSMBar` button casts it with ClientCastObjectiveAbility (0x009D), which names the
-  Spell4 id. The shortcut's reason 0 was a path mission, 1 a quest, 2 a quest objective; challenge
-  457 has no item, no quest and no quest objective, so before this the spell was never given to the
-  player and nothing could advance the challenge.
+  A type-1 challenge hands the player its spell with ServerQuestSpellShortcut, reason 4 with the
+  challenge id as its source. The challenge tracker gives its spell button the challenge
+  (ChallengeTracker.lua: `wndChallengeSpell:SetContentId(clgChallenge)`), the client makes that
+  button a `TSCBar` one (WildStar64.exe `0x6ca6fc`) and looks its spell up by reason 4 and the
+  challenge id (`0x6c580c`, `0x3ba420`). A press casts it with ClientCastObjectiveAbility (0x009D).
 
-  1.2.5 sent that shortcut, reason 0 with the challenge id as its source, and it is withdrawn: the
-  same handler fires `PlayerPathMissionUpdate` for every reason-0 add or removal with the path
-  mission of the source id (`0x140491c60`), which is nil for a challenge id, and the ZoneMap,
-  MiniMap, PathTracker and FloatText add-ons index it ("attempt to index local 'pmActivated' (a nil
-  value)", ZoneMap.lua:2909) when the challenge starts and when it ends. No shortcut is sent for a
-  challenge; the cast stays allowed while the challenge runs.
+  1.2.5 sent reason 0, a path mission's, and it was withdrawn: the client's handler (`0x1403b9fb0`)
+  fires `PlayerPathMissionUpdate` for every reason-0 add or removal with the path mission of the
+  source id (`0x140491c60`), nil for a challenge id, and the ZoneMap, MiniMap, PathTracker and
+  FloatText add-ons raise Lua errors on it. The handler has no such event for reason 4.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -62,16 +57,8 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     %{spell: spell, reason: reason, source: source, add: add == 1}
   end
 
-  # A reason-0 shortcut whose source is not a path mission makes the client fire
-  # PlayerPathMissionUpdate with nil.
-  defp refute_reason_0_shortcut(packets) do
-    sent =
-      for {:server_quest_spell_shortcut, data} <- packets,
-          %{reason: 0} = s <- [shortcut(data)],
-          do: s
-
-    assert sent == [], "a challenge sent a reason-0 shortcut: #{inspect(sent)}"
-  end
+  defp shortcuts(packets),
+    do: for({:server_quest_spell_shortcut, data} <- packets, do: shortcut(data))
 
   setup do
     {:ok, zone: start_zone()}
@@ -86,16 +73,64 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     assert info.tiers == [12]
   end
 
-  test "starting and ending the challenge send no path-mission shortcut", %{zone: zone} do
+  test "the challenge tracker gets the bell when the challenge starts and loses it when it ends",
+       %{zone: zone} do
+    guid = join(zone)
+    _ = Instance.info(zone)
+    assert shortcuts(collect_packets(300)) == []
+
+    # Reason 4, a challenge: any other reason leaves the tracker's button empty, and reason 0 makes
+    # the client's map and path add-ons raise errors. One packet each way.
+    assert activity(zone, {:challenge, guid, :activate, @hear_ye, 1}) == :ok
+
+    assert shortcuts(collect_packets_for(1_000)) == [
+             %{spell: @vigilant_bell, reason: 4, source: @hear_ye, add: true}
+           ]
+
+    assert activity(zone, {:challenge, guid, :abandon, @hear_ye, 1}) == :ok
+
+    assert shortcuts(collect_packets_for(1_000)) == [
+             %{spell: @vigilant_bell, reason: 4, source: @hear_ye, add: false}
+           ]
+  end
+
+  test "no reported Ability challenge sends its spell under a path mission's reason", %{
+    zone: zone
+  } do
     guid = join(zone)
     _ = Instance.info(zone)
     collect_packets(300)
 
-    assert activity(zone, {:challenge, guid, :activate, @hear_ye, 1}) == :ok
-    refute_reason_0_shortcut(collect_packets_for(1_000))
+    for {id, spell} <- [{182, 28_780}, {286, 31_138}, {154, 26_731}, {1003, 55_701}] do
+      assert activity(zone, {:challenge, guid, :unlock, id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :activate, id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :abandon, id, 1}) == :ok
 
-    assert activity(zone, {:challenge, guid, :abandon, @hear_ye, 1}) == :ok
-    refute_reason_0_shortcut(collect_packets_for(1_000))
+      sent = shortcuts(collect_packets_for(500))
+
+      # Reason 0 is the one the client's map and path add-ons raise errors on.
+      refute Enum.any?(sent, &(&1.reason == 0)), "challenge #{id} sent reason 0: #{inspect(sent)}"
+
+      assert sent == [
+               %{spell: spell, reason: 4, source: id, add: true},
+               %{spell: spell, reason: 4, source: id, add: false}
+             ]
+    end
+  end
+
+  test "the reported Ability challenges hand over their spell, and a Combat one none" do
+    for {id, spell} <- [
+          {182, 28_780},
+          {286, 31_138},
+          {154, 26_731},
+          {1003, 55_701},
+          {@hear_ye, @vigilant_bell}
+        ] do
+      assert Challenge.ability_spell(id) == spell, "challenge #{id}"
+    end
+
+    # Savannah Slayer
+    assert Challenge.ability_spell(18) == nil
   end
 
   test "casting the Vigilant Bell as a challenge ability counts, and ends with the challenge",
