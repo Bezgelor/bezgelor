@@ -123,6 +123,52 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
         do: assert(Challenge.ability_aimed?(running(id), Challenge.ability_spell(id), unit))
   end
 
+  test "no ability that is cast at an area or at the caster asks for a unit" do
+    others =
+      for %{id: id, challengeTypeEnum: 1} <- Store.list(:challenges),
+          spell = Challenge.ability_spell(id),
+          id not in [6, 844 | Map.keys(@cast_groups)],
+          do: {id, spell}
+
+    # (the five that quests and players use most)
+    for pressed <- [{154, 26_731}, {480, 34_573}, {501, 34_673}, {709, 42_382}, {1046, 23_229}],
+        do: assert(pressed in others)
+
+    for {id, spell} <- others, unit <- [nil, @elsewhere],
+        do: assert(Challenge.ability_aimed?(running(id), spell, unit), "#{id} at #{inspect(unit)}")
+  end
+
+  # Quests have the other two of the five (26731 `fire_brigade_test.exs`, 34573 `watchers_warning_test.exs`).
+  for id <- [501, 709, 1046] do
+    @id id
+
+    test "a press of #{id}'s ability without a unit is cast, as before" do
+      zone = start_zone()
+      info = Challenge.info(@id)
+
+      guid =
+        enter(zone, connection(),
+          id: 79_000 + System.unique_integer([:positive]),
+          health: 1_000_000,
+          character: [level: 50, faction_id: 167, world_zone_id: info.restriction_zone]
+        )
+
+      _ = Instance.info(zone)
+      assert activity(zone, {:challenge, guid, :unlock, @id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :activate, @id, 1}) == :ok
+      collect_packets(300)
+      fire(zone, guid, 0, 7, info.target)
+      packets = collect_packets_for(2_000)
+      assert for({7, _, result} <- cast_results(packets), result != 0, do: result) == []
+
+      assert for(
+               {:server_spell_confirm_cast, data} <- packets,
+               %{client_cast_id: 7} <- [SpellPacketDecode.confirm(data)],
+               do: :cast
+             ) == [:cast]
+    end
+  end
+
   describe "in a zone" do
     setup do
       zone = start_zone(scripts: [{:map, :all, __MODULE__.Field, nil}])
