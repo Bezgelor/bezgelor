@@ -270,12 +270,11 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     end
 
     assert fight.() == [true, true, true, true]
-    trigger(zone, "Blade-Wind the Invoker", :on_evade, [])
-    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
-    assert eventually(fn -> state_of(zone, bw).phase == nil end, 2_000)
-    # (out of the fight and healed, as a wipe leaves him)
+    # A wipe: out of the fight and healed. The zone's next tick sees it and resets him, which fills the posts again
+    # (a fight that begins before that tick would not be a new one for his script).
     rest = &%{&1 | ai: BezgelorCore.AI.exit_combat(&1.ai), entity: %{&1.entity | health: &1.entity.max_health}}
     Instance.update_creature(zone, bw, rest)
+    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
     assert fight.() == [false, false, false, false]
     assert pays?(zone, player, bw)
   end
@@ -421,8 +420,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> length(alive(zone, @gust, aethros_at)) == 3 end, 2_000)
     assert eventually(fn -> objective(zone, 2487) == :active end, 2_000)
 
-    # (they give experience: six of them, in two Air Shifts)
-    assert for(g <- alive(zone, @gust, aethros_at), do: pays?(zone, p1, g.entity.guid)) == [true, true, true]
+    for g <- alive(zone, @gust, aethros_at), do: {:ok, :killed, _} = kill(zone, g.entity.guid, p1)
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
     assert_action(zone, {:cast, :self, 39_682, _})
     assert_action(zone, {:push, _, _})
@@ -438,17 +436,21 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     health_to(zone, a, p1, 34)
     assert state_of(zone, a).stage == :gusts
     gusts = eventually(fn -> match(alive(zone, @gust, aethros_at)) end, 2_000)
-    assert for(g <- gusts, do: pays?(zone, p1, g.entity.guid)) == [true, true, true]
+    for g <- gusts, do: {:ok, :killed, _} = kill(zone, g.entity.guid, p1)
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
     # (Kick's cooldown: the other three.)
     interrupt(zone, second, a)
     assert eventually(fn -> state_of(zone, a).phase == 5 end, 3_000)
     assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) == 2 end, 2_000)
 
+    before_his_death = mark_packets(zone, p1)
     {:ok, :killed, _} = kill(zone, a, p1)
     assert eventually(fn -> alive(zone, 31_592, aethros_at) == [] end, 2_000)
     assert eventually(fn -> objective(zone, 313) == :succeeded end, 2_000)
     assert script_state(zone, "StormtalonsLair").aethros_dead
+
+    # The Gusts give experience: six of them, in two Air Shifts. (Read last: Tempest would not wait for the test.)
+    assert Enum.count(packets_before(before_his_death), &match?({:server_experience_gained, _}, &1)) == 6
   end
 
   # Stormtalon's Thunder Call: `:timer` fires the "Thunder Call / Static Wave"

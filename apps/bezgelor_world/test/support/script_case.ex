@@ -284,13 +284,22 @@ defmodule BezgelorWorld.ScriptCase do
   by the client. The test connection has the client's parser read every packet before it hands it over, so it can be behind
   the zone, and no fixed wait says that it has caught up. A marker sent behind the zone's packets does.
   """
-  def packets_so_far({world_id, instance_id}, guid, ms \\ 60_000) do
+  def packets_so_far(zone, guid, ms \\ 60_000), do: zone |> mark_packets(guid) |> packets_before(ms)
+
+  @doc """
+  Put a marker behind the packets the zone has sent player `guid` by now, without waiting for them; read them later
+  with `packets_before/2`. For a fight that would go on while the test waits.
+  """
+  def mark_packets({world_id, instance_id}, guid) do
     # (The zone answers after what the test asked of it before, so those packets are ahead of the marker.)
     state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
     marker = {:packets_so_far, make_ref()}
     send(state.player_info[guid].connection, marker)
-    packets_until(marker, System.monotonic_time(:millisecond) + ms)
+    marker
   end
+
+  @doc "The packets ahead of a `mark_packets/2` marker, each accepted by the client."
+  def packets_before(marker, ms \\ 60_000), do: packets_until(marker, System.monotonic_time(:millisecond) + ms)
 
   defp packets_until(marker, deadline) do
     receive do
