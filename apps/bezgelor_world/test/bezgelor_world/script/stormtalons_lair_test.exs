@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   import BezgelorWorld.CombatCase, only: [cast: 4]
   import Bitwise
 
-  alias BezgelorWorld.Script.{Context, Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Scripts.StormtalonsLair
   alias BezgelorWorld.Scripts.StormtalonsLair.{Aethros, BladeWind}
 
@@ -269,12 +269,12 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert flags(zone, guid)[:invulnerable]
   end
 
-  test "tuning: the boss deals the retail formula's damage (scale 1.0: damage-dealt multipliers 141-143 left at the creature's own)" do
+  test "tuning: the boss deals the retail formula's damage (scale 1.0 on the damage-dealt multipliers 141-143), lowered while it is held" do
     zone = start_lair()
     bw = one!(zone, @blade_wind)
     default = BezgelorWorld.CreatureProperties.properties(@blade_wind, 20)[143]
     scale = Registry.lookup(:creature, @blade_wind) |> hd() |> elem(1) |> get_in([:tuning, "normal", :damage_scale])
-    assert scale == 1.0
+    assert scale == HeldHazards.adds(@blade_wind)
 
     for p <- [141, 142, 143],
         do: assert_in_delta(BezgelorWorld.Spell.Unit.from_creature(bw).properties[p], default * scale, 0.001)

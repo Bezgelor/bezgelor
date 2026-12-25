@@ -15653,6 +15653,27 @@ guess. Cross-cutting choices are listed here.
   client 3 normal / 5 veteran, guides 2 / 4). Basis: the one case where both
   are known. Where: encounter `interrupt_armor` notes. Status: to confirm with
   F2 interrupt armor.
+- **Attacks held at the old damage scale.** The documents of the dungeons, adventures, expeditions and world bosses give the
+  damage scale 1.0, the retail formula unscaled; before December 2026 they gave 0.08 on normal (Aethros 0.05, the world bosses 0.35),
+  and 0.08 on every difficulty for a spell thrown from a unit beside a player. What no group has fought and won at the full damage keeps
+  the old scale. The one list is `held_attacks.json` in `apps/bezgelor_data/priv/data`; `BezgelorWorld.Script.HeldHazards` reads it,
+  and its moduledoc says what each kind of record does.
+  `places` (13) hold a whole instance on normal, and on veteran what had one scale for both difficulties: the thrown spells and the
+  enrages of Hycrest and Ultimate Protogames (0.24, below that boss's own 1.0: an enraged veteran or Prime boss hits softer than before,
+  as it did). Creatures that had no scale before keep the full damage (`except`). `bosses` (18) hold one creature on normal with the adds its script
+  calls: the thirteen world bosses and four of Stormtalon's Lair whose health is not the original game's or was tuned
+  together with the old scale (Stormtalon 650,000 against 225,000; Aethros 220,000 against 137,250; Arcanist Breeze-Binder and
+  Overseer Drift-Catcher 260,000 against 128,375 each), and Blade-Wind, until he has been fought. Raised health and the full damage
+  never go together. Each place and boss comes off the list on its own, after a played fight.
+  `hazards` (16) and `attacks` (50) stay when their place comes off: attacks that leave a player less than 1 s. The yardstick: from the start
+  of the warning to the last moment at which a walk at 7 m/s still ends alive, after 0.2 s of reaction, with the shield down and in the
+  gear a player has when they come to the fight (quest gear of the level up to 45, item power 50 at level 50, item power 60 for a world
+  boss). A hazard is held on both difficulties, a creature's own attack on normal alone, by the spell that carries the damage; an
+  enrage and the creature's auras raise it as before. The times, shapes and damage are the client's (derived); 0.2 s, 1 s, the
+  gear and the old scales are ours. The shield counts for nothing here, so a creature shield or a player's larger shield changes no record.
+  Where: `Script.EncounterSpec` (as an encounter is read), `Spell.DamageCalculator` and `Scripts.BossKit.raw_damage/3` (a single attack); tests:
+  `test/combat/held_places_test.exs`, `test/combat/damage_scale_retail_test.exs`. Status: guess (the old scales come from simulated
+  fights, #169).
 - **Source precedence when sources disagree: client tables, then the 2015
   Reloaded patch notes, then the 2014 guides; for thresholds, the normal-mode
   wiki for normal and Dulfy for veteran.** Basis: the client is the last live
@@ -15693,7 +15714,7 @@ are in `stormtalons-lair.json` (`script` blocks, labelled) and
 - `A creature keeps pace with its target only while the target moves away; one closing in no longer drags it backwards` — the keep-pace rule (2026-10-11 client test) followed the target's velocity whatever its direction: a tank running in pushed a boss across the room (found with the encounter simulator) — `Zone.CreatureCombat` (`moving_away?/3`) — designed (fix)
 - `A multiphase spell's telegraphs belong to phases like its effects (TelegraphDamage.phaseFlags bit = the execution's phase; 0xFFFFFFFF all)` — Static Wave's ten rings close in one per second and Thunder Cross's X grows outwards; without it every ring hit at every step — `Spell.Caster` (execution, `CastMethod.in_phase?/2`) — designed reading of the client table
 - `Static Wave starts when Thunder Call executes (39633 proxies 39681); its interrupt window (armor 2 normal / 4 veteran) and its 10.3 s fuse start then; if Thunder Call didn't execute within 2.6 s the wave is cast directly` — derived proxy; the fallback is designed — `StormtalonsLair.Stormtalon` — derived / designed
-- `Boss damage scale 1.0 (the retail formula unscaled; until 2026-12 0.08 on normal for Blade-Wind, Stormtalon and both minibosses, 0.05 for Aethros); health 117,600 (Blade-Wind, the reference value), 220,000 (Aethros), 650,000 (Stormtalon), 260,000 (each miniboss); veteran untuned` — the encounter simulator: at 1.0 the client's CreatureLevel x Group Prime damage killed a level-20 group in quest gear within 20-90 s whatever it did (GitHub #169; the 2026-10-13 rerun after the Kraggar level fix for adds found no change). The health values of the other three bosses were raised from the reference (137,300 / 170,500 / 128,375) because the bots have unlimited resources (GitHub #171) and killed them in 0:36-2:28; the new kills (Blade-Wind 2:30, Aethros 3:08-3:13, Stormtalon 3:19-3:55, minibosses 1:08-1:27) sit in the retail guesses (estimated from normal-mode video lengths and descriptions). Revisit all of them when the resource model lands The scale went back to 1.0 because the encounter simulator's bots, not the formula, were the problem (no shields, AMPs, defensive cooldowns or healer); the health values are unchanged here — `stormtalons-lair.json` (`tuning`) — designed (sim-tuned health), derived (damage)
+- `Boss damage scale 1.0 (the retail formula unscaled; until 2026-12 0.08 on normal for Blade-Wind, Stormtalon and both minibosses, 0.05 for Aethros) (for now held at the old scale: "Attacks held at the old damage scale"); health 117,600 (Blade-Wind, the reference value), 220,000 (Aethros), 650,000 (Stormtalon), 260,000 (each miniboss); veteran untuned` — the encounter simulator: at 1.0 the client's CreatureLevel x Group Prime damage killed a level-20 group in quest gear within 20-90 s whatever it did (GitHub #169; the 2026-10-13 rerun after the Kraggar level fix for adds found no change). The health values of the other three bosses were raised from the reference (137,300 / 170,500 / 128,375) because the bots have unlimited resources (GitHub #171) and killed them in 0:36-2:28; the new kills (Blade-Wind 2:30, Aethros 3:08-3:13, Stormtalon 3:19-3:55, minibosses 1:08-1:27) sit in the retail guesses (estimated from normal-mode video lengths and descriptions). Revisit all of them when the resource model lands The scale went back to 1.0 because the encounter simulator's bots, not the formula, were the problem (no shields, AMPs, defensive cooldowns or healer); the health values are unchanged here — `stormtalons-lair.json` (`tuning`) — designed (sim-tuned health), derived (damage)
 - `Veteran cadences from the cast bar of 2015 veteran runs: Blade-Wind's Thunder Cross every 11.5 s, Lightning Strike every 5.8 s in phase 2 and 10 s in phase 3 and none above 60%, Electrostatic Pulse every 8.5 s; Aethros's Torrent every 10 s; Stormtalon's Static Charge every 32.5 s` — the videos and their times are in each ability's basis; a mean, not the order of the casts — `stormtalons-lair.json`; checked by `test/instances/stormtalons_lair_veteran_cadence_test.exs` — reference (the mean), designed (independent timers)
 - `Thunder Cross every 30 s on normal (first at 15 s), not 20` — with the X growing to 52 m it lands on the group every time it is not interrupted; 30 s leaves the barrier phase readable — `stormtalons-lair.json` (blade_wind) — guess
 - `Thundercall Channeler health 24,000 on normal (client formula 59,493, Jabbithole 70,956)` — at 30,000 the Blade-Wind kill took 2:46-3:27 in the simulator, over its retail guess of 2-3 minutes; at 24,000 it takes 2:30 — `StormtalonsLair.Channeler` — designed (sim-tuned)
@@ -21472,7 +21493,7 @@ spawn carries its own label and basis.
   gives the final build's health (normal at level 35: Tugga 376,569, Thunderfoot
   355,709, Octog 327,049, Mordechai 354,679, Gruh'ar 244,019; veteran 1,109,099,
   1,776,409, 1,234,259, 1,218,409, 593,754; the Magma Totem 31,000 / 48,900);
-  damage scale 1.0 on both difficulties.** Basis: health derived from the
+  damage scale 1.0 on both difficulties.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: health derived from the
   final build's tables (the corrected formula, #229/#230), which gives the wiki's
   launch figures for Thunderfoot, Octog and Mordechai ([WF]: 355,700, 327,000,
   354,700); Tugga's 349,600 and Jabbithole's Drop 5 veteran pages are an older era.
@@ -21585,7 +21606,7 @@ mechanic is built are ours.** Every phase, ability and spawn carries its own
   Waves at "about 900k and 520k" [W] fit her final-build 1.52 M. Until 2026-10-12
   the tuning held guesses (veteran 0.6-1.6 M, normal 15% of it). Where: the
   `tuning` of each encounter; `tools/research/sanctuary.py`. Status: derived.
-- **Damage scale 1.0 on bosses, minibosses and trash, the retail formula unscaled.** Basis:
+- **Damage scale 1.0 on bosses, minibosses and trash, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis:
   until 2026-12 0.08 on normal (GitHub #169), a stopgap for the bot simulator; the
   formula itself matches retail. Status: derived.
 - **Soft enrage after 15 minutes (normal) / 10 (veteran): +50% over the tuned
@@ -22401,7 +22422,7 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   red tank 1,563,977; light marauder 62,700.** Basis: reference (archived Jabbithole pages, Drop 4 and 5, level 50, Group;
   fact store). The Gatekeeper's 900,000 and every wave/kit health (70,000 a wave unit, 12,000 a critter, 3,000 a crate,
   4,000 a food unit) are guesses. Where: `tuning`. Status: reference / guess (untuned: Level 3, #250).
-- **Damage scale 1.0, the retail formula unscaled.** Basis: until 2026-12 0.08 (#169), a bot-simulator stopgap. Status: derived.
+- **Damage scale 1.0, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until 2026-12 0.08 (#169), a bot-simulator stopgap. Status: derived.
 - **Soft enrage after 10 minutes (damage scale x3) on every boss.** Basis: guess (no source; the longest optional time of a
   room is Chronophobia's 10 minutes). Where: `enrage`. Status: guess.
 - **The run: room 2 is Slimy Feast, room 4 Bev-O-Rage, room 6 Hut-Hut; rooms 1, 3, 5 are one draw from each
@@ -22494,7 +22515,7 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   Drop 4 and 5, snapshots 2015-2022, in the basis of every boss; where a page pools several rows the highest figure is the boss's
   own). Tragg has no veteran page: 1.9 times the normal 266,270 (guess; the ratio of the bosses whose both pages exist). Where:
   `tuning`. Status: reference / guess (untuned: Level 3). Issue #230 compares these with the formula.
-- **Damage scale 1.0 on both difficulties, the retail formula unscaled.** Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
+- **Damage scale 1.0 on both difficulties, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
 - **Cadences: the first cast of an ability 5-14 s after the pull, repeating every 14-30 s, in the order of the archived list.** Basis:
   guess (no source gives a cooldown; the spells' own cast, channel and cooldown are respected: the repeat is never shorter than the
   cast plus 6 s or the spell's cooldown plus 4 s). Where: `abilities[]`. Status: guess.
@@ -22578,7 +22599,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   (Arsenax 58,900; Rhadman 108,900; Feraakh 61,020; Groo and Twilo Pim 60,383; Field Intelligence Agent 28,076; Suppressionbot Mk. II
   63,569; Ambusher 18,780; Guardbot 17,030; Responsebot 42,883) (reference + derived). The props the stages use have at most 31,380
   health at level 15 (no override of billions). Where: `CreatureProperties`. Status: reference.
-- **Damage scale 1.0 on the bosses and the Responsebot (Group Prime and Superior at level 15), the retail formula unscaled.** Basis: until
+- **Damage scale 1.0 on the bosses and the Responsebot (Group Prime and Superior at level 15), the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until
   2026-12 0.08 (#169), a bot-simulator stopgap. Where: `tuning`. Status: derived.
 - **Soft enrage after eight minutes (damage scale 3.0, three times the normal) on Arsenax, Rhadman and the Suppressionbot.** Basis:
   guess, no source gives one. Where: `enrage`. Status: guess.
@@ -22812,7 +22833,7 @@ caravan survive (the guide page is not in the Wayback Machine, the research doc'
 - **One Creature2 row for both difficulties.** Basis: derived (no veteran rows exist for the adventure's bosses and kits; the veteran pages
   are the same creature at level 50). So an encounter binds once and the veteran difference is its `tuning`; veteran-only abilities that
   the veteran page adds are not played. Where: `creature_id: {normal}`. Status: designed (#283).
-- **Damage scale 1.0 on both difficulties, the retail formula unscaled.** Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
+- **Damage scale 1.0 on both difficulties, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
 - **Cadences: the first cast of an ability 5 to 12 s after the pull, repeating every 14 to 30 s, in the order of the archived list.** Basis:
   guess (no source gives a cooldown; the spells' own cast, channel and cooldown are respected). Where: `abilities[]`. Status: guess.
 - **Gurk and Murk: Grund Smash (Gurk) and Reckless Charge (Murk) are cast though the archived page does not list them; when one dies the other
@@ -22933,7 +22954,7 @@ are ours: no source publishes them (the doc's open questions 1 to 3).**
   ([ML]: Vizrek 264k, Aria 153k, Vermilius 250k, Moko 212k, Razios 243k, Decimus 265k) are earlier and lower; they are in the delta as
   disagreements. Basis: reference (Jabbithole), guess (a veteran figure where none exists: none needed). Where: `tuning`. Status: reference (untuned:
   Level 3, #298).
-- **Damage scale 1.0 on both difficulties, the retail formula unscaled; the trash kits keep their damage.** Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
+- **Damage scale 1.0 on both difficulties, the retail formula unscaled; the trash kits keep their damage.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until 2026-12 0.08 on normal (#169), a bot-simulator stopgap. Status: derived.
 - **Trash health: the archived pages' figures at both difficulties (Rocket Trooper 62,320 / 85,980; Rifleman 29,072 / 67,730; Sniper 32,456 / 53,040; Saboteur
   30,676 / 52,306; Specialist 69,780 / 129,300; Shocktrooper 48,940 / 93,490; Enforcer 63,220; Assault and Hellfire Tank 140,860 / 286,180; Bunker Buster 388,230 /
   884,800; Bomb Guardian 29,072 / 67,730; the probes, tunnellers, turrets and bots from their own pages), the Dominion page for both sides.** The formula
@@ -23013,7 +23034,7 @@ how big an army is, what raises the level and how the sides fight are ours.**
 - **The state is the HUD's: an army level 0 to 10, two totem counts, three shrine lines with an upgrade 0 to 2 for each side, kills and deaths.** Basis: derived (the addon's
   events NWADV_UpdateLevel / UpdateProgress / SkeechBases / MoodieBases / MeleeShrine / MagicShrine / HunterShrine / KillDeathRatio, LuaEvent.tbl 64-72 and 87). Where:
   `adventure.lua`, `Scripts.WarOfTheWilds.hud/3`. Status: derived.
-- **The Chieftain's Dark Energy is scaled 1, 0.95, 0.8, 0.65, 0.5, 0.35 for the army levels 0, 1-2, 3-4, 5-6, 7-8, 9-10 (on top of the damage scale 1.0 of both difficulties).**
+- **The Chieftain's Dark Energy is scaled 1, 0.95, 0.8, 0.65, 0.5, 0.35 for the army levels 0, 1-2, 3-4, 5-6, 7-8, 9-10 (on top of the damage scale 1.0 of both difficulties).** (for now held at the old scale: "Attacks held at the old damage scale")
   Basis: derived (Spell4 31711's seven damage effects gated by prerequisites 29760-29766, whose leaves 29728-29747 are one pair per level; the Queen's 70999 has the
   same steps in pairs), [AW]/[TTH] ("each totem you get decreases the damage the Shaman does"). Where: `control.dark_energy`, `Control.dark_energy/2`. Status: derived (that the
   counter is the level and not the count of totems is a reading: the leaves run 1 to 10).
@@ -23055,7 +23076,7 @@ how big an army is, what raises the level and how the sides fight are ours.**
   Rootbrutes); Call of Darkness brings two adds when it starts and six more when it is cast to the end.** Basis: [AW] (rotation of three, one interrupted; "the more time you let him cast, the
   more adds"), derived (the spells' casts and ten summon effects), guess (armor, guards, the counts). Where: `encounters[]`, `.Boss`. Status: guess (#316).
 - **Boss and champion health: the archived pages' (Hoarfrost 255,850 / 1,176,680; Corrupter 242,850 / 1,118,140; Glaciax 264,520 / 1,176,680; Chieftain 115,114 / 331,184; Giant Totems 285,761 /
-  825,002; champions about 32,000 to 42,000 / 100,000 to 120,000); damage scale 1.0 on both difficulties (until 2026-12 0.08 on normal, #169).** Basis: reference (Jabbithole, Drop 4 and 5, 2015-2017; where a veteran page
+  825,002; champions about 32,000 to 42,000 / 100,000 to 120,000); damage scale 1.0 on both difficulties (until 2026-12 0.08 on normal, #169).** (for now held at the old scale: "Attacks held at the old damage scale") Basis: reference (Jabbithole, Drop 4 and 5, 2015-2017; where a veteran page
   pools two rows the high end is the Totem's), #169 / #230. An Exile-named champion whose veteran page was not archived (Adora, Raizar) uses its Dominion-named counterpart's. Status: reference.
 - **Five champions: the Warrior and the Medic always, a second healer (the CC Esper or the Healer Spellslinger), two more at random; Dominion-named for an Exile group, Exile-named for a Dominion one.**
   Basis: [AW] ("always Flint or Panzera and at least two that heal, generally the Esper and the Medic"), derived (Faction2Relationship: NPC 170 hostile to Exile players, 171 to Dominion players).
@@ -23154,7 +23175,7 @@ in order, every mechanic), [JH] Jabbithole. **Where each pack stands, how big a 
   Basis: derived (three unnamed initial objectives, flags 0x2000205), [DD] ("gold medalist players can earn very high-end gadgets"); the rules are ours (no source states a threshold). Where: `adventure.medals`,
   `Rivals.lost_medals/2`. Status: guess (#338).
 - **No loot table of its own: the bosses drop their group-boss tier.** Basis: derived (`Loot.Profile`), the Catalog data would settle it (#217). Status: guess.
-- **The adventure has one difficulty: the same ids, health and tuning at both (the client queues only "Veteran: Bay of Betrayal"); damage is the retail formula unscaled on both (scale 1.0; until 2026-12 0.08 on normal, #169).** Basis:
+- **The adventure has one difficulty: the same ids, health and tuning at both (the client queues only "Veteran: Bay of Betrayal"); damage is the retail formula unscaled on both (scale 1.0; until 2026-12 0.08 on normal, #169).** (for now held at the old scale: "Attacks held at the old damage scale") Basis:
   derived (MatchingGameMap 86; every creature row level 50), #169 / #230. Status: guess.
 - **Health: Calidor 1,175,000, the acolytes with a page their page's figure, the stage creatures their page's (veteran, Drop 5); the rest is the creature table's formula.** Basis: reference (Jabbithole,
   Drop 5, 2016-2021), derived. Status: reference.
@@ -23256,7 +23277,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   (the nine places, Jabbithole sightings; no crawler stands in the room before the fight in the recordings), guess (the cadence, how many places, how many crawlers, that they come out of the debris). Where: `Scripts.RageLogicAxiom`, `rage-logic.json`. Status: guess.
 - **Rage Logic's 100 rammed Ragebots (4688) are an objective of the veteran mission alone, from the start of 214; each Ragebot of the surface counts once, when a pulse of a speeder's Ramming Shield (35859) reaches it.** Basis: reference (on the tracker of a recording of a higher difficulty,
   https://www.youtube.com/watch?v=FuS35KQq2RQ&t=190s, not on that of a normal one, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=80s; the archived wiki page names it for veteran's gold), guess (once per bot). Where: `Scripts.RageLogicAsteroid`, `Scripts.RageLogicRam`. Status: reference.
-- **Axiom's damage scale is 1.0 on normal, not the dungeons' 0.08.** At 0.08 a player saw ticks of 2 and 1. Measured on a player without armour (level 28): the auto attack about 400, Exterminate about 575 per half second, Missile
+- **Axiom's damage scale is 1.0 on normal, not the dungeons' 0.08.** (for now held at the old scale: "Attacks held at the old damage scale") At 0.08 a player saw ticks of 2 and 1. Measured on a player without armour (level 28): the auto attack about 400, Exterminate about 575 per half second, Missile
   Swarm about 1,130, Liquefy about 2,950 and then 770 per second. Basis: derived (the client's coefficients in the retail formula), reference (a player's account of retail: too low before). Where: `shiphand_rage_logic.py`,
   `rage-logic.json` (`tuning`, the hazards' `damage_scale`). Status: designed.
 - **Axiom (32326) and his Trash Crawlers (43879) have faction 233, the Ragebots'.** Their rows have 219, which is neutral to players. Basis: reference (the archived pages' faction). Where: `rage-logic.json`. Status: reference.
@@ -23304,7 +23325,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   invisible unit placed on a random player, a circle on the caster ("PBAE") on the boss, the rest at its target.** Basis: reference (the lists), derived (the spells), guess (the cadence). Where:
   `shiphand_kits.py`. Status: guess.
 - **Boss health is the archived page's (the high end of its range; the low end when the page pools the veteran row, which the veteran page's value shows); the damage scale is 1.0 on
-  both difficulties.** Basis: reference (health), the retail formula unscaled (damage; until 2026-12 0.08 on normal, #169, #230). Where: each encounter's `tuning`. Status: reference (health) / derived (scale).
+  both difficulties.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: reference (health), the retail formula unscaled (damage; until 2026-12 0.08 on normal, #169, #230). Where: each encounter's `tuning`. Status: reference (health) / derived (scale).
 - **The gold medal needs every optional objective the mission builds and its timer (18 to 50 minutes: the retail "within the time remaining for a chance to receive a Gold medal"); the veteran-only
   objectives and those that need vehicles, minigames or hazards the server does not run are not built, so not asked.** Basis: derived (the objectives and their timers), guess (which are built; the
   medal tiers are the expeditions' rule). Where: each definition's `bonus`. Status: guess.
@@ -23639,7 +23660,7 @@ the values are `Pvp.Rules.hold/0` (config `:pvp_hold` overrides each).
 `BezgelorWorld.Scripts.Kraggar` and the `kraggar` block of `world-bosses.json`; research doc
 `docs/research/2026-10-12-kraggar.md`.
 
-- `Damage scale 1.0 on every hit, the retail formula unscaled (until 2026-12 0.35)` — history of the simulator scale: the 2026-10-12 20-bot group (level 50, purple gear) killed him in 6:32 with 6 deaths at 0.4; at 1.0 it dies in under 3 minutes, at 0.25 nobody dies; the real client formula matches retail at level 50 (Torrent about 20k), so this stands in for what the bots lack (shields, tiered abilities, defensive cooldowns, call-outs). The 2026-10-15 rerun at 0.4 — with the corrected health formula (+18%, #254) and the bots' 1 m hit radius (93fcd042) — wiped the 20 twice (31 deaths), so the scale came down to 0.35, about the 0.85 health ratio of the old kill with margin; confirmed the same day: 20 bots with 4 joining mid-fight killed him in 456.6 s with 0 deaths and 0 wipes The scale went back to 1.0 because the bots, not the formula, were short (GitHub #169) — `world-bosses.json` (`kraggar.script.encounter.tuning`) — derived
+- `Damage scale 1.0 on every hit, the retail formula unscaled (until 2026-12 0.35) (for now held at the old scale: "Attacks held at the old damage scale")` — history of the simulator scale: the 2026-10-12 20-bot group (level 50, purple gear) killed him in 6:32 with 6 deaths at 0.4; at 1.0 it dies in under 3 minutes, at 0.25 nobody dies; the real client formula matches retail at level 50 (Torrent about 20k), so this stands in for what the bots lack (shields, tiered abilities, defensive cooldowns, call-outs). The 2026-10-15 rerun at 0.4 — with the corrected health formula (+18%, #254) and the bots' 1 m hit radius (93fcd042) — wiped the 20 twice (31 deaths), so the scale came down to 0.35, about the 0.85 health ratio of the old kill with margin; confirmed the same day: 20 bots with 4 joining mid-fight killed him in 456.6 s with 0 deaths and 0 wipes The scale went back to 1.0 because the bots, not the formula, were short (GitHub #169) — `world-bosses.json` (`kraggar.script.encounter.tuning`) — derived
 - `Health: the creature formula's 16,781,287 (14,264,587 before the Stamina term of 2026-10-12), no tuning` — 20 bots deal about 40,000 damage a second together; at 14.3 M the kill took 5-7 minutes, at 16.8 M it should take about 18% longer (confirmed by the 2026-10-15 rerun: no kill in 585 s at 0.4); retail health is unpublished — `world-bosses.json` — derived, guess for the target
 - `Leash 100 (the generic encounter default is 60)` — a group dodging fields and telegraphs drew him 50-80 m from his spawn and the generic 60 reset him at 12% health; the event area is 44.2 m — `world-bosses.json` — guess
 - `Interrupt armor: infinite, 5 while Boulder Collapse is cast` — the client gave the Collapse its own Moment of Opportunity spell (83048), so it is interruptible; the number is not published. The earthquakes stay infinite: a 2018 recording shows the padlock through all four quakes' bars (reference, `docs/world-bosses/kraggar.md`) — `Scripts.Kraggar:@collapse_armor` — guess
@@ -23658,7 +23679,7 @@ the values are `Pvp.Rules.hold/0` (config `:pvp_hold` overrides each).
 derived from the client's tables; **cadences and thresholds are guesses** (no guide, post or video description gives
 one); what is below is what we chose.
 
-- `Damage scale 1.0 for all four, health untouched (16,781,287; Scorchwing 15,633,211)` — Kraggar is the same creature class (Raid Prime, tier 6; Scorchwing tier 5, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun: corrected health formula, bots' 1 m hit radius) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
+- `Damage scale 1.0 for all four (for now held at the old scale: "Attacks held at the old damage scale"), health untouched (16,781,287; Scorchwing 15,633,211)` — Kraggar is the same creature class (Raid Prime, tier 6; Scorchwing tier 5, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun: corrected health formula, bots' 1 m hit radius) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
 - `Their adds hit at 1.0 too (drones, pods, guardians, the vegetable)` — so that an add is tuned like the boss's own attack (1.0 since 2026-12, the retail formula) — `Scripts.*:@add_scale` — derived
 - `Leash 100 for all four` — as Kraggar's: a group dodging lines and fields draws a boss far from its anchor — `world-bosses.json` — guess
 - `Every ability's first cast and repeat (Metal Maw: Thrust Blitz 25/45 s, Foot Stomp 15/40 s, Plasma Beam 30/55 s, Release Drones 45/75 s, Reckless Bombardment 70/100 s; Metal Maw Prime: 25/45, 18/40, 32/55, 40/80, 55/90, 45/100, 75/120 s; Scorchwing: 8/18, 14/35, 24/50, 38/60, 55/100 s; Dreamspore: 10/24, 20/45, 32/40, 40/60, 28/55 s)` — none is published — `world-bosses.json` — guess
@@ -23694,7 +23715,7 @@ one); what is below is what we chose.
 derived from the client's tables; **cadences and thresholds are guesses** (no guide, post or video description gives
 one); the Jabbithole kit lists (Drop 5, before the final tables) and the Gaiscioch strategy lines are the reference.
 
-- `Damage scale 1.0 for all four, health untouched (16,781,287; King Honeygrave 14,264,586)` — the same creature class as Kraggar (Raid Prime, tier 6, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
+- `Damage scale 1.0 for all four (for now held at the old scale: "Attacks held at the old damage scale"), health untouched (16,781,287; King Honeygrave 14,264,586)` — the same creature class as Kraggar (Raid Prime, tier 6, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
 - `Their adds hit at 1.0 too (the bomb, probes, swarms, SubUnits, generators)` — so that an add is tuned like the boss's own attack (1.0 since 2026-12, the retail formula) — `Scripts.*:@add_scale` — derived
 - `Leash 100 for all four` — as Kraggar's — `world-bosses.json` — guess
 - `Every ability's first cast and repeat (Gargantua: Neutralize 12/20 s, Upheaval 25/35, Forlorn Rage 30/45, Languid Spores 20/50, Contaminated Containment 45/120; Grendelus: Infuse Ground 8/22, Augmentation Bomb 20/45, Summon Probe 30/60, Empower Tower 50/90; King Honeygrave: Stinger Flurry 10/22, Honey Blast 18/40, Stir the Swarm 25/30, Wandering Swarms 35/60, Encircling Swarm 60/75; Mechathorn: Seismic Disturbance 20/50, Asteroid Smash 14/28, Deploy Field Generator 24/45, Reverse Polarity 40/100, Emergency Beacon 55/90)` — none is published — `world-bosses.json` — guess
@@ -23728,7 +23749,7 @@ creatures are derived from the client's tables; **cadences, thresholds and how t
 (no guide, post or video description gives one for any of the four; for Sulak and Renhakul no description of the
 fight survives at all).
 
-- `Damage scale 1.0 for all four, health untouched (16,781,287 for King Plush and Zoetic, 13,215,140 for Renhakul, 9,659,956 for Sulak)` — the same creature class as Kraggar (Raid Prime, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
+- `Damage scale 1.0 for all four (for now held at the old scale: "Attacks held at the old damage scale"), health untouched (16,781,287 for King Plush and Zoetic, 13,215,140 for Renhakul, 9,659,956 for Sulak)` — the same creature class as Kraggar (Raid Prime, level 50); his simulator tuning went from 0.4 (2026-10-12) to 0.35 (2026-10-15 rerun) and these followed; since 2026-12 the scale is 1.0, the retail formula unscaled (the bots, not the formula, were short: #169); the official 2015 post says bosses are balanced for 20 (#278) — `world-bosses.json` (`<slug>.script.encounter.tuning`) — derived
 - `Their adds hit at 1.0 too (Mossy Guardians, Engineered and Amplified Elementals, the crew and the captain)` — so that an add is tuned like the boss's own attack (1.0 since 2026-12, the retail formula) — `Scripts.*:@add_scale` — derived
 - `Leash 100, one health phase and no enrage for all four` — as Kraggar's; none is documented — `world-bosses.json` — guess
 - `Every ability's first cast and repeat (King Plush: Whirlwind Uppercut 10/20 s, Foul Weather 15/40 s in bursts of three 5 s apart, Windbreak 30/75 s, King Crusher 50/90 s; Zoetic: Flash Flood 20/55 s, Raging Storms 45/100 s, Thunderclap 25/40 s, Conduction 12/30 s, Rampant Growth 27/30 s; Renhakul: Icy Headwinds 15/35 s, Multiple Flash Freeze first at 25 s; Sulak: Triple Leap Stomp 15/40 s, Corruption Eruption 25/50 s, Sustained Life Drain 40/70 s, Call of the Mutated 20/60 s)` — no source gives a cadence — `world-bosses.json` — guess

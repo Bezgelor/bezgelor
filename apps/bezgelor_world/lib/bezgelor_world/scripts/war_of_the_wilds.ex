@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards}
   alias BezgelorWorld.Scripts.WarOfTheWilds.{Army, Control, Strategy}
   alias BezgelorData.Instances
 
@@ -1062,8 +1062,8 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   end
 
   # The Chieftain's damage: the retail formula (scale 1.0 on both tiers, like the other bosses) times the level's factor
-  # (derived: Dark Energy's gated effects).
-  defp dark_scale(s, _ctx), do: max(Control.dark_energy(control_cfg(), s.level), 0.001)
+  # (derived: Dark Energy's gated effects); lower on normal while the place is held (`Script.HeldHazards`).
+  defp dark_scale(s, ctx), do: max(HeldHazards.place(@world, diff(ctx)) * Control.dark_energy(control_cfg(), s.level), 0.001)
 
   # The bars: the Totems' health, from the creatures'.
   defp bars(s, ctx) do

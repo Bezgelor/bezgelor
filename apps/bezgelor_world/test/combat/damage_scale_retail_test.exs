@@ -14,9 +14,9 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   @moduledoc """
   Measures what a boss deals with the encounter `damage_scale` of its data file, in a real zone instance (ScriptCase):
   spawn one boss of each kind of content (dungeon, adventure, expedition, world boss), pull it, keep only the attack
-  being measured, and read the player's health every 10 ms. Prints each hit; run the same file on main (normal
-  damage scale 0.08, world bosses 0.35, boss hazards 0.08 on both difficulties) and on this branch (1.0, the retail
-  formula unscaled) and compare: the hits should be about 12.5 times (world bosses about 2.9 times) larger.
+  being measured, and read the player's health every 10 ms. Prints each hit, with the document's own scale (1.0, the
+  retail formula unscaled) and, for one of each kind that is held (`Script.HeldHazards`), with the scale the server uses:
+  those hits are about 12.5 times (world bosses about 2.9 times) smaller, as they were before the documents said 1.0.
 
   The player has no armor or shield, so a hit is the formula's number before mitigation (creature level x Group /
   Prime tier x GameFormula 1266, times the spell's coefficient).
@@ -27,11 +27,14 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Combat.DamageScaleRetailTest.Spawner
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, EncounterSpec, HeldHazards}
 
   @hp 50_000_000
   @boss_at {0.0, 0.0, 0.0}
   @player_at {2.0, 0.0, 0.0}
+
+  # No place, boss or attack held: the documents' own scales.
+  @document %{places: %{}, bosses: %{}, hazards: %{}}
 
   # {label, creature, level, abilities kept (none: the auto attack alone), auto attack?, difficulty}
   @cases [
@@ -45,22 +48,82 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
 
   for {label, creature_id, level, keep, auto?, difficulty} <- @cases do
     test label do
-      hits = measure(unquote(creature_id), unquote(level), unquote(label), unquote(keep), unquote(auto?), unquote(difficulty), 10_000)
+      hits = measure(@document, unquote(creature_id), unquote(level), unquote(label), unquote(keep), unquote(auto?), unquote(difficulty), 10_000)
       assert hits != [], "#{unquote(label)}: no hit in 10 s"
     end
   end
 
+  # {the case, what the hits were lowered to before}
+  @held [
+    {17_160, 0.08},
+    {68_151, 0.08},
+    {24_740, 0.35},
+    {24_895, 0.08}
+  ]
+
+  for {creature_id, before} <- @held, {label, ^creature_id, level, keep, auto?, difficulty} <- @cases do
+    @tag timeout: 120_000
+    test "as held: " <> label do
+      run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), unquote(keep), unquote(auto?), unquote(difficulty), 10_000) end
+      {full, held} = {run.(@document), run.(HeldHazards.all())}
+      assert full != [] and held != []
+      # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)
+      ratio = Enum.max(held) / Enum.max(full)
+      wanted = if held?(unquote(creature_id)), do: unquote(before), else: ratio
+      assert_in_delta ratio, wanted, wanted * 0.12
+    end
+  end
+
+  # Is what this creature deals here on the list still?
+  defp held?(creature_id) do
+    %{places: places, bosses: bosses} = HeldHazards.all()
+    is_map_key(bosses, creature_id) or is_map_key(places, %{68_151 => 1323, 24_895 => 1263}[creature_id])
+  end
+
+  # The raids keep their own scale (docs/design/designed-values.md); everything else deals the formula's damage. The attacks
+  # held at an old scale are on one list, not in these documents (`Script.HeldHazards`; held_places_test.exs).
+  # The measurements above only print, so this is what fails when a scale below 1.0 comes back.
+  @raids ~w(datascape genetic-archives initialization-core-y83 redmoon-terror)
+
+  test "no encounter, trash kit or hazard outside the raids is scaled below the retail formula" do
+    files =
+      :bezgelor_data
+      |> Application.app_dir("priv/data/instances/*.json")
+      |> Path.wildcard()
+      |> Enum.reject(&(Path.basename(&1, ".json") in @raids))
+
+    assert length(files) > 10
+
+    low =
+      for file <- files,
+          scale <- file |> File.read!() |> Jason.decode!() |> damage_scales(),
+          scale < 1.0,
+          do: {Path.basename(file), scale}
+
+    assert low == []
+  end
+
+  # Every number under a `damage_scale` key, a map of difficulties included.
+  defp damage_scales(%{} = map) do
+    Enum.flat_map(map, fn
+      {"damage_scale", scale} when is_number(scale) -> [scale]
+      {"damage_scale", %{} = by_difficulty} -> Enum.filter(Map.values(by_difficulty), &is_number/1)
+      {_key, value} -> damage_scales(value)
+    end)
+  end
+
+  defp damage_scales(list) when is_list(list), do: Enum.flat_map(list, &damage_scales/1)
+  defp damage_scales(_value), do: []
+
   # -- helpers ---------------------------------------------------------------------------------------------
 
-  # The boss's encounter spec as the registry binds it, with only the abilities in `keep` (each first after 500 ms,
+  # The boss's encounter spec as its document has it, under `held`, with only the abilities in `keep` (each first after 500 ms,
   # then every 4 s, in every phase: Redmoon's Molten Gold belongs to his later phases, which the test never reaches) and
   # the auto attack on or off. A bespoke module's spec runs on the generic runner: the test
   # measures the tuning, not the boss's script.
-  defp spec(creature_id, keep, auto?) do
-    spec =
-      Registry.lookup(:creature, creature_id)
-      |> Enum.find_value(fn {_m, s} -> if is_map(s) and Map.has_key?(s, :abilities), do: s end) ||
-        flunk("no encounter bound to #{creature_id}")
+  defp spec(held, creature_id, keep, auto?) do
+    specs = Enum.map(EncounterSpec.load_instance_encounters(held), &elem(&1, 1)) ++ Enum.map(EncounterSpec.load_world_bosses(held), fn {_slug, b} -> b.encounter end)
+    spec = Enum.find(specs, &(&1.creature_id == creature_id)) || flunk("no encounter of #{creature_id}")
 
     abilities =
       spec.abilities
@@ -74,8 +137,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
 
   # Spawn the boss in an instance of `difficulty`, pull it, read the player's health every 10 ms for `ms`; print and
   # return the hits.
-  defp measure(creature_id, level, label, keep, auto?, difficulty, ms) do
-    spec = spec(creature_id, keep, auto?)
+  defp measure(held, creature_id, level, label, keep, auto?, difficulty, ms) do
+    spec = spec(held, creature_id, keep, auto?)
 
     zone =
       start_zone(
@@ -91,13 +154,16 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
 
     boss = eventually(fn -> List.first(creatures_of(zone, creature_id, @boss_at, 5.0)) end, 3_000)
     assert boss, "the boss did not spawn: #{inspect(script_errors(zone), limit: 3)}"
-    {:ok, :damaged, _} = damage(zone, boss.entity.guid, player, 1)
+    # The pull. A boss that saw the player first is fighting already, and Redmoon's fight opens with a phase that
+    # refuses damage: a refused hit is then as good as a landed one.
+    pull = damage(zone, boss.entity.guid, player, 1)
+    assert match?({:ok, :damaged, _}, pull) or pull == {:error, :invulnerable}, "the pull: #{inspect(pull)}"
 
     t0 = now()
     {hits, casts} = sample(zone, player, health(zone, player), t0, t0 + ms, {[], []})
     report(label, scale(spec, keep, difficulty), hits, casts)
     diagnose(zone, boss)
-    hits
+    Enum.map(hits, &elem(&1, 1))
   end
 
   # The scale the data gives: the hazard's for a kept ability with one, else the tuning's at the difficulty.

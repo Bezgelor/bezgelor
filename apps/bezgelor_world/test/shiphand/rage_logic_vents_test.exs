@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, EncounterSpec, HeldHazards}
   alias BezgelorWorld.Scripts.{RageLogic, RageLogicAxiom, RageLogicExit, RageLogicSpeeders, RageLogicVents}
   alias BezgelorWorld.Zone.Instance
 
@@ -242,10 +242,8 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   end
 
   test "Axiom deals the retail formula's damage: his attacks, measured on a player without armour" do
-    spec =
-      Registry.lookup(:creature, 32_326)
-      |> Enum.find_value(fn {_m, s} -> if is_map(s) and Map.has_key?(s, :abilities), do: s end)
-
+    # (his document's scale, whatever the place is held at: `Script.HeldHazards`)
+    spec = axiom(%{places: %{}, bosses: %{}, hazards: %{}})
     assert spec.tuning["normal"].damage_scale == 1.0
 
     hits =
@@ -256,6 +254,25 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
 
     for {name, amounts} <- hits,
         do: assert(Enum.max(amounts, fn -> 0 end) > 300, "#{name}: #{inspect(amounts)}")
+  end
+
+  @tag timeout: 120_000
+  test "while Axiom's damage is held, what he throws hits for that share of it" do
+    held = axiom(HeldHazards.all())
+    full = axiom(%{places: %{}, bosses: %{}, hazards: %{}})
+
+    for name <- ["Exterminate", "Missile Swarm"] do
+      scale = Enum.find(held.abilities, &(&1.name == name)).hazard.damage_scale
+      assert scale == HeldHazards.all().hazards[Enum.find(held.abilities, &(&1.name == name)).spell4_id]
+      {now, retail} = {Enum.max(measure(held, name)), Enum.max(measure(full, name))}
+      # (a hit varies from 95 to 103 %)
+      assert_in_delta now, retail * scale, retail * scale * 0.12, name
+    end
+  end
+
+  # Axiom's encounter with what is held of it.
+  defp axiom(held) do
+    Enum.find_value(EncounterSpec.load_instance_encounters(held), fn {_source, s} -> s.creature_id == 32_326 && s end)
   end
 
   # What one attack of Axiom takes off a player at his feet, each drop of the health on its own (read every 10 ms for 9 s).

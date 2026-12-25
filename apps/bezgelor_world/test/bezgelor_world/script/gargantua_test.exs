@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.GargantuaTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{Gargantua, Scorchwing, WorldBoss}
 
   @boss 56_829
@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert boss.encounter.auto_attack == [82_914, 82_915]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_967, 82_950, 82_939, 82_980, 82_916]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 1.0}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert Enum.all?([boss.encounter | boss.encounter.abilities], &(&1[:provenance] in ["guess", "derived", "reference", nil]))
     assert [{Gargantua, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 

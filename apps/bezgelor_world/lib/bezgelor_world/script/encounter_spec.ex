@@ -54,7 +54,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       runner, for bespoke mechanics; it `use`s `BezgelorWorld.Script.Encounter`
       and gets the parsed spec as its args;
     * `"tuning"`: per difficulty, `health` (maximum health) and `damage_scale`
-      (its damage multiplier), applied when it spawns;
+      (its damage multiplier), applied when it spawns; what still keeps an old, lower
+      scale is on one list (`Script.HeldHazards`), not here, and the loaders put it in;
     * `"interrupt_armor": -1`: it can't be interrupted (outside the windows
       its module opens).
 
@@ -104,7 +105,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   Dungeon encounters (Ruins of Kel Voreth) added, all optional:
 
     * `difficulty`: a spec is parsed for the difficulty of the creature it binds
-      to (`"normal"`, `"veteran"`; `load_instance_encounters/0` sets it from the
+      to (`"normal"`, `"veteran"`; `load_instance_encounters/1` sets it from the
       key of the `creature_id` map). A value that is an object with `normal` /
       `veteran` keys is resolved to that difficulty: an ability's `spell4_id`,
       `first_ms`, `every_ms`, a phase's `health_below`, `interrupt_armor` and
@@ -191,6 +192,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   """
 
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
+  alias BezgelorWorld.Script.HeldHazards
 
   require Logger
 
@@ -270,13 +272,14 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   World bosses with a `script` block (`world-bosses.json`, the world boss
   entries of `BezgelorData.Instances`, `encounters[0].script`), by slug: the
   boss, where it spawns, its public event, Data Cache and the parsed encounter.
+  `held` is what keeps an old damage scale (`Script.HeldHazards`; another list in tests).
   """
-  @spec load_world_bosses() :: %{String.t() => map()}
-  def load_world_bosses do
+  @spec load_world_bosses(map()) :: %{String.t() => map()}
+  def load_world_bosses(held \\ HeldHazards.all()) do
     for %{"encounters" => [%{"script" => %{} = script} = encounter | _]} = boss <-
           BezgelorData.Instances.world_bosses(),
         into: %{} do
-      {boss["slug"], world_boss(boss, encounter, script)}
+      {boss["slug"], world_boss(boss, encounter, script, held)}
     end
   rescue
     error ->
@@ -284,7 +287,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       %{}
   end
 
-  defp world_boss(boss, encounter, script) do
+  defp world_boss(boss, encounter, script, held) do
     lifecycle = Map.get(script, "world_boss", %{})
     location = encounter["location"] || %{}
     [x, y, z] = location["position"]
@@ -310,6 +313,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       |> Map.put_new("name", boss["name"])
       |> Map.put_new("module", script["module"])
       |> parse_encounter()
+      |> HeldHazards.hold(boss["world_id"], held)
 
     %{
       slug: boss["slug"],
@@ -338,10 +342,10 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   `{source, spec}` for every `encounters[].script.encounter` block of the
   instances (not world bosses) in `BezgelorData.Instances`; `source` is
   `"<file>#<encounter id>"`. An encounter with several creature ids (normal
-  and veteran) gives one entry per id.
+  and veteran) gives one entry per id. `held` as in `load_world_bosses/1`.
   """
-  @spec load_instance_encounters() :: [{String.t(), map()}]
-  def load_instance_encounters do
+  @spec load_instance_encounters(map()) :: [{String.t(), map()}]
+  def load_instance_encounters(held \\ HeldHazards.all()) do
     for %{"kind" => kind} = instance <- BezgelorData.Instances.all(),
         kind != "world_boss",
         %{"script" => %{"encounter" => %{} = enc} = script} = encounter <-
@@ -357,7 +361,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
           |> Map.put_new("module", script["module"])
           |> Map.put_new("encounter_id", encounter["id"]) do
       file = BezgelorData.Instances.source_file(instance["slug"]) || "#{instance["slug"]}.json"
-      {"#{file}##{encounter["id"] || encounter["name"]}", parse_encounter(spec)}
+      {"#{file}##{encounter["id"] || encounter["name"]}", spec |> parse_encounter() |> HeldHazards.hold(instance["world_id"], held)}
     end
   rescue
     error ->

@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.SanctuaryTest.Spawner
   alias BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden, as: Dungeon
 
@@ -140,22 +140,25 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert Enum.find(spec_for(@selene_vet).abilities, &(&1.name == "Nightmare Ripple")).every_ms == 20_000
 
       assert spec_for(@shallaos).enrage.after_ms == 900_000 and spec_for(@shallaos_vet).enrage.after_ms == 600_000
-      assert [{:set_damage_scale, :self, 1.5}] = Enum.filter(spec_for(@shallaos).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
+      enraged = 1.5 * held()
+      assert [{:set_damage_scale, :self, ^enraged}] = Enum.filter(spec_for(@shallaos).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
       assert [{:set_damage_scale, :self, 1.5}] = Enum.filter(spec_for(@shallaos_vet).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
     end
 
-    test "tuning: health from the creature formula (final build), the retail damage scale 1.0 (#169)" do
+    test "tuning: health from the creature formula (final build), the retail damage scale (#169), lower while the place is held" do
+      scale = held()
+
       for {normal, veteran, n_health, vet_health} <- [{@shallaos, @shallaos_vet, 527_747, 771_519}, {@ondu, @ondu_vet, 1_097_747, 2_776_409},
                                                       {@rayna, @rayna_vet, 536_907, 1_516_409}, {@selene, @selene_vet, 468_037, 999_659},
                                                       {29_198, 29_199, 407_113, 1_043_204}] do
-        assert %{"normal" => %{health: nil, damage_scale: 1.0}} = spec_for(normal).tuning
+        assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(normal).tuning
         assert spec_for(veteran).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 40) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(veteran, 50) == vet_health
       end
 
       # trash: no health override, the same retail damage scale
-      assert %{"normal" => %{health: nil, damage_scale: 1.0}} = spec_for(29_266).tuning
+      assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(29_266).tuning
     end
 
     test "every optional objective of the event can reach its count with the creatures the instance spawns" do
@@ -231,6 +234,9 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   defp spawned_ids(_), do: []
 
   defp names(spec), do: Enum.map(spec.abilities, & &1.name)
+
+  # What the place is held at, 1.0 once it is off the list (`Script.HeldHazards`).
+  defp held, do: HeldHazards.place(1271, "normal")
 
   defp spec_for(creature_id) do
     [{_module, spec}] = Registry.lookup(:creature, creature_id)
