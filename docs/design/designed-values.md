@@ -13751,9 +13751,8 @@ vendor and bind prompts itself; the server supplies the data and the rules.
 - **The store refuses a purchase that no character of the receiving account could take any more, before anything is
   charged.** An entitlement has a maximum (Entitlement.tbl `maxCount`); what the account and the character hold and the
   items still waiting in the account inventory or among the pending items count against it. What goes to a character has
-  to fit, all of it, with one of the account's characters, or with the one the purchase names. The client says the same of
-  a single offer (text 735547) but checks neither bundles nor waiting items. Answered with the generic store error, for a
-  gift with the one for the recipient. Where: `storefront/limits.ex`, `BezgelorDb.AccountLimits`. Status: derived (the
+  to fit, all of it, with one of the account's characters, or with the one the purchase names. An item bound to a deleted
+  character does not count. Answered with the generic store error, for a gift with the one for the recipient. Where: `storefront/limits.ex`, `BezgelorDb.AccountLimits`. Status: derived (the
   maximum, whose it is), designed (that waiting items count, the error codes).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
@@ -19315,9 +19314,9 @@ rules**; everything below is ours.
 - **Purchases work at the character list** (no character: nothing is bound).
   Status: designed.
 - **Wire names inferred**, not known: 0x098A is the store error (5 bits), 0x098C the
-  purchase result, 0x098E the history, 0x082E the history request; the error values
-  follow the order of the client's Lua error table (IneligibleGiftRecipient = 17).
-  Status: designed (inferred from the unpack shapes and Lua events; client test).
+  purchase result, 0x098E the history, 0x082E the history request. The error values are
+  the client's own list (WildStar64.exe, file offset 0xc34ff0; IneligibleGiftRecipient = 18).
+  Status: designed (inferred from the unpack shapes and Lua events; client test); the error values derived.
 - **Purchase history: the last 100 purchases.** Status: designed.
 - **Staff changes** (offer off, prices, flags) are rows in `store_offer_settings`;
   GM `!store ...` commands and the portal write them and the audit log. Status: designed.

@@ -207,7 +207,7 @@ defmodule Bezgelor.Events.Taxonomy do
        "A storefront purchase went through. `offer_id`, `offer_name`, `kind`, `category_id`, `quantity`, `currency_id`, `price` (charged; 0 in free mode), `list_price`, `mode` (paid or free), `gift` and `gift_account_id`."},
     {:store_purchase_refused, "store.purchase_refused", :economy, :event,
      subject: :offer,
-     doc: "A purchase was refused and nothing changed. `offer_id`, `reason` (invalid_offer, invalid_price, insufficient_funds, ineligible_recipient, generic)."},
+     doc: "A purchase was refused and nothing changed. `offer_id`, `reason` (invalid_offer, invalid_price, insufficient_funds, ineligible_recipient, limit_reached, generic)."},
     {:store_catalog_opened, "store.catalog_opened", :economy, :rollup,
      rollup: [kind: :counter, scopes: [:global], fields: []],
      doc: "The storefront catalog was sent to a client (the character list and the in-game store both ask). `mode`."},

@@ -58,7 +58,7 @@ defmodule BezgelorDb.AccountLimits do
     lock_account(account_id)
 
     # What waits is read before what is held, and the pending items before the inventory: an item
-    # that moves on in between is counted twice at worst, never missed.
+    # claimed in between is counted twice at worst.
     waiting = waiting(account_id, limits)
     held = Entitlements.list_account(account_id)
 
@@ -109,7 +109,8 @@ defmodule BezgelorDb.AccountLimits do
   end
 
   # The account items not taken yet that give one of the entitlements: in the account inventory
-  # (perhaps bound to a character) and among the pending items.
+  # (perhaps bound to a character) and among the pending items. Nobody can take one that is bound to
+  # a deleted character.
   defp waiting(account_id, limits) do
     ids = limits |> Enum.flat_map(&Map.keys(&1.units)) |> Enum.uniq()
 
@@ -121,7 +122,9 @@ defmodule BezgelorDb.AccountLimits do
 
     inventory =
       AccountItem
+      |> join(:left, [i], c in Character, on: c.id == i.character_id)
       |> where([i], i.account_id == ^account_id and i.account_item_id in ^ids)
+      |> where([_i, c], is_nil(c.deleted_at))
       |> select([i], %{account_item_id: i.account_item_id, character_id: i.character_id})
       |> Repo.all()
 

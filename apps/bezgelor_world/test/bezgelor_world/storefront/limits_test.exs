@@ -9,7 +9,15 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{AccountCurrencies, AccountItems, CharacterServices, Entitlements, Storefront}
+  alias BezgelorDb.{
+    AccountCurrencies,
+    AccountItems,
+    Characters,
+    CharacterServices,
+    Entitlements,
+    Storefront
+  }
+
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.Account.{Currencies, Items}
   alias BezgelorWorld.Storefront, as: Shop
@@ -164,6 +172,20 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
     assert_refused(ctx, @bank_offer)
   end
 
+  test "an item bound to a deleted character does not count, nobody can take it", %{
+    ctx: ctx,
+    account: account
+  } do
+    other = create_character!(account.id)
+    :ok = Entitlements.set_account(account.id, @costume, 7)
+    {:ok, _} = AccountItems.add(account.id, 78, character_id: other.id)
+    assert_refused(ctx, @costume_offer)
+
+    {:ok, _} = Characters.delete_character(account.id, other.id)
+    assert sold?(buy(ctx, @costume_offer))
+    assert_refused(ctx, @costume_offer)
+  end
+
   test "the quantity counts", %{ctx: ctx} do
     assert_refused(ctx, @bank_offer, %{quantity: 9})
     assert sold?(buy(ctx, @bank_offer, %{quantity: 8}))
@@ -174,13 +196,13 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
     friend = create_character!(other.id, %{name: "Limitee#{System.unique_integer([:positive])}"})
     :ok = Entitlements.set_character(friend.id, @bank, 7)
 
-    assert_refused(ctx, @bank_bundle, %{gift_name: friend.name}, 17, [other.id])
+    assert_refused(ctx, @bank_bundle, %{gift_name: friend.name}, 18, [other.id])
 
     # The buyer's own slots don't matter.
     :ok = Entitlements.set_character(ctx.character_id, @bank, 8)
     :ok = Entitlements.set_character(friend.id, @bank, 6)
     assert sold?(buy(ctx, @bank_bundle, %{gift_name: friend.name}))
-    assert_refused(ctx, @bank_bundle, %{gift_name: friend.name}, 17, [other.id])
+    assert_refused(ctx, @bank_bundle, %{gift_name: friend.name}, 18, [other.id])
   end
 
   test "a costume slot goes by the account's count", %{ctx: ctx, character: c} do

@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Storefront do
   @err_invalid_offer 2
   @err_invalid_price 3
   @err_generic 4
-  @err_ineligible_recipient 17
+  @err_ineligible_recipient 18
 
   # How many of an offer one purchase may buy.
   @max_quantity 10
