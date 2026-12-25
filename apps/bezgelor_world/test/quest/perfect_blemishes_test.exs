@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Quest.PerfectBlemishesTest do
     def on_load(_ctx), do: [{:spawn, 52_619, {0.0, 0.0, 0.0}, %{tag: :hole}}]
   end
 
-  alias BezgelorWorld.Quest.{KillDrops, MemoryStore, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, KillDrops, MemoryStore, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Scripts.TerrainTremors
   alias BezgelorWorld.Why.Objective
   alias BezgelorWorld.Zone.Instance
@@ -202,9 +202,12 @@ defmodule BezgelorWorld.Quest.PerfectBlemishesTest do
   test "using a hole gives no sample; the Grimwort and its parasites do" do
     groups = MapSet.new(Relations.target_groups(@hole))
 
-    for {step, deploy} <- [{16_512, 16_511}, {16_322, 16_261}] do
-      {:ok, collect} = BezgelorData.Store.get_quest_objective(step)
-      {:ok, first} = BezgelorData.Store.get_quest_objective(deploy)
+    for {quest, step, deploy} <- [{9002, 16_512, 16_511}, {8994, 16_322, 16_261}] do
+      # The quest's own objectives: a bare table row names no TargetGroup, and nothing would match it.
+      {:ok, info} = Info.get(quest)
+      collect = Enum.find(info.objectives, &(&1.id == step))
+      first = Enum.find(info.objectives, &(&1.id == deploy))
+      assert collect.target_group in groups
       refute ObjectiveRules.matches?(collect, {:activate, @hole}, groups)
       assert ObjectiveRules.matches?(first, {:activate, @hole}, groups)
       assert KillDrops.bags(collect, @grimwort) == [7]
