@@ -237,6 +237,42 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert alive(zone, @wisp) == []
   end
 
+  # Did the kill of `guid` give its killer experience?
+  defp pays?(zone, player, guid) do
+    collect_packets_for(100)
+    {:ok, :killed, _} = kill(zone, guid, player)
+    Enum.any?(collect_packets_for(300), &match?({:server_experience_gained, _}, &1))
+  end
+
+  # The Channelers that live, each struck and killed: which gave experience.
+  defp channelers_paid(zone, player) do
+    for c <- alive(zone, @channeler) do
+      trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
+      assert eventually(fn -> not Map.get(flags(zone, c.entity.guid), :invulnerable, false) end, 1_000)
+      pays?(zone, player, c.entity.guid)
+    end
+  end
+
+  test "Blade-Wind: the four Channelers of the room give experience, those that fill their posts after a wipe give none" do
+    zone = start_lair()
+    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    bw = one!(zone, @blade_wind).entity.guid
+
+    fight = fn ->
+      {:ok, :damaged, _} = damage(zone, bw, player, 1)
+      health_to(zone, bw, player, 59)
+      assert eventually(fn -> state_of(zone, bw).phase == 2 end, 2_000)
+      channelers_paid(zone, player)
+    end
+
+    assert fight.() == [true, true, true, true]
+    trigger(zone, "Blade-Wind the Invoker", :on_evade, [])
+    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
+    assert eventually(fn -> state_of(zone, bw).phase == nil end, 2_000)
+    assert fight.() == [false, false, false, false]
+    assert pays?(zone, player, bw)
+  end
+
   # Fails if the wipe restores only the invulnerable flag: the struck Channeler would keep showing
   # the opening (63171) and no Sonic Barrier (26613) for the rest of its 8.5 s.
   test "a wipe puts a struck Channeler's barrier aura back and takes its opening away" do
@@ -377,7 +413,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> length(alive(zone, @gust, aethros_at)) == 3 end, 2_000)
     assert eventually(fn -> objective(zone, 2487) == :active end, 2_000)
 
-    for g <- alive(zone, @gust, aethros_at), do: kill(zone, g.entity.guid, p1)
+    # (they give experience: six of them, in two Air Shifts)
+    assert for(g <- alive(zone, @gust, aethros_at), do: pays?(zone, p1, g.entity.guid)) == [true, true, true]
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
     assert_action(zone, {:cast, :self, 39_682, _})
     assert_action(zone, {:push, _, _})
@@ -392,7 +429,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert state_of(zone, a).stage == :fight
     health_to(zone, a, p1, 34)
     assert state_of(zone, a).stage == :gusts
-    for g <- eventually(fn -> match(alive(zone, @gust, aethros_at)) end, 2_000), do: kill(zone, g.entity.guid, p1)
+    gusts = eventually(fn -> match(alive(zone, @gust, aethros_at)) end, 2_000)
+    assert for(g <- gusts, do: pays?(zone, p1, g.entity.guid)) == [true, true, true]
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
     # (Kick's cooldown: the other three.)
     interrupt(zone, second, a)
