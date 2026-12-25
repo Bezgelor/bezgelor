@@ -3,8 +3,9 @@ defmodule BezgelorWorld.Spell.CastGroups do
   The units some quest, path, event and item spells are for. The client casts a spell with a cast group
   (Spell4Base `targetGroupIdCastGroup`) only at a unit of that TargetGroup. Our extracted tables do not have the
   column yet, so the groups of the spells listed here are written down (derived: the client's tables, build 16042).
-  They are those aimed at one unit (Spell4TargetMechanics `targetType` 1) that send it away, take a share of its
-  maximum health, change its side or open it to a Moment of Opportunity, and whose group names creatures.
+  They are those aimed at one unit (Spell4TargetMechanics `targetType` 1) that send it away, use it or keep it
+  busy, take a share of its maximum health, change its side or open it to a Moment of Opportunity, and whose group
+  names creatures.
   A challenge's ability has its own rule.
   """
 
@@ -18,11 +19,15 @@ defmodule BezgelorWorld.Spell.CastGroups do
     # Sent away (DespawnUnit).
     24_501 => 2125,
     30_840 => 2593,
+    34_626 => 3687,
     35_436 => 3699,
     35_865 => 3766,
     36_071 => 3794,
     36_679 => 3950,
+    38_065 => 4066,
+    38_083 => 4067,
     39_999 => 4529,
+    41_780 => 4763,
     42_735 => 5506,
     43_117 => 5708,
     45_764 => 6525,
@@ -30,6 +35,11 @@ defmodule BezgelorWorld.Spell.CastGroups do
     47_442 => 6967,
     69_084 => 8895,
     74_654 => 10_973,
+    # Used or kept busy (Activate, SetBusy).
+    32_541 => 3059,
+    32_748 => 3123,
+    39_908 => 3548,
+    42_691 => 5456,
     # Damage by a share of maximum health.
     26_967 => 5210,
     27_434 => 2738,
