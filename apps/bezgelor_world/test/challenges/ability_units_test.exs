@@ -71,14 +71,14 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
     1062 => [55_048],
     413 => [68_040, 45_937, 45_939, 68_038],
     417 => [27_414, 27_415],
-    431 => [27_461, 28_038, 27_507, 27_669, 27_511, 62_072],
+    431 => [27_461, 28_038, 27_507, 27_669, 27_511, 54_395, 62_072, 62_074],
     466 => [30_482, 30_649],
     545 => [25_997, 61_947, 61_944],
     636 => [37_810],
     701 => [20_444, 20_445],
     703 => [40_593, 40_570, 40_540, 40_599],
     977 => [47_234, 47_235, 47_180, 48_045],
-    1003 => [47_784, 47_785, 47_786, 47_787, 47_757, 47_758],
+    1003 => [47_784, 47_785, 47_786, 47_787, 47_757, 47_758, 47_759] ++ Enum.to_list(47_762..47_770),
     1004 => [53_365],
     1057 => [26_374],
     1059 => [26_374],
@@ -276,7 +276,9 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: spell,
       target_id: target,
-      client_cast_id: cast_id
+      client_cast_id: cast_id,
+      # (as the handler of the client's press asks: `QuestHandler.CastObjectiveAbility`)
+      confirm_cast: true
     })
   end
 
