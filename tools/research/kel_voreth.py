@@ -241,8 +241,8 @@ def gurka_script():
 
 
 def drokk_script():
-    bombs = lambda tag, points: [{'spawn': nv(35538, 56497), 'at': points, 'tag': tag, 'faction': 691, 'level': LEVEL}]  # noqa: E731
-    chasers = lambda tag: [{'spawn': nv(35424, 56496), 'at': DROKK_CHASE_POINTS, 'tag': tag, 'faction': 691, 'level': LEVEL}]  # noqa: E731
+    bombs = lambda tag, points: [{'spawn': nv(35538, 56497), 'at': points, 'tag': tag, 'faction': 691, 'level': LEVEL, 'experience': 6}]  # noqa: E731
+    chasers = lambda tag: [{'spawn': nv(35424, 56496), 'at': DROKK_CHASE_POINTS, 'tag': tag, 'faction': 691, 'level': LEVEL, 'experience': 6}]  # noqa: E731
     despawn_all = [{'despawn': t} for t in ('bombs_1', 'bombs_2', 'chasers', 'tethers')]
     interlude_flags = {'flags': {'invulnerable': True, 'stationary': True}}
     open_flags = {'flags': {'invulnerable': False, 'stationary': False}}

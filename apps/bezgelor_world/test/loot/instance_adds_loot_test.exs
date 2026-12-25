@@ -183,4 +183,21 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     assert experience?(ctx, spawn_creature(ctx.zone, @wrathbone, summon: boss), me), "a boss that a boss brought"
     assert experience?(ctx, boss, me), "the boss"
   end
+
+  # A fight that brings a fixed number of adds says how many (`experience: n`): so many of a kind pay in one run,
+  # whichever boss of theirs is up, and however often the fight begins again.
+  test "of a boss's adds with a number, the first so many of their kind give experience in a run", ctx do
+    me = join(ctx.zone, player("Counted", level: 10))
+    boss = spawn_creature(ctx.zone, @wrathbone)
+    add = fn owner -> spawn_creature(ctx.zone, @fire_totem, add_of: owner, experience: 2) end
+
+    assert experience?(ctx, add.(boss), me), "the first"
+    assert experience?(ctx, add.(boss), me), "the second"
+    refute experience?(ctx, add.(boss), me), "the third"
+    # (the boss is gone, or another stands there: still the same run)
+    refute experience?(ctx, add.(1), me), "one whose summoner is gone"
+    refute experience?(ctx, spawn_creature(ctx.zone, @fire_totem, add_of: boss), me), "an add without a number"
+    assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem), me), "nobody's"
+    assert experience?(ctx, boss, me), "the boss"
+  end
 end

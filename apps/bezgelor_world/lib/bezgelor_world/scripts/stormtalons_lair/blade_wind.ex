@@ -243,7 +243,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     id = @channeler[Encounter.difficulty(ctx)] || @channeler["normal"]
 
     for post <- @posts, not Enum.any?(live, &(Context.distance(&1.position, post) < 3.0)),
-        do: {:spawn, id, post, %{tag: :channelers}}
+        do: {:spawn, id, post, %{tag: :channelers, experience: length(@posts)}}
   end
 
   defp despawn_wisps(ctx) do

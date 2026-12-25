@@ -4393,12 +4393,17 @@ table or NF data has drop rates) and **to tune**.
 - **A boss's add gives no experience in an instance** (2026-12-25). An add, as above, whose summoner is a boss the
   instance names gives no kill experience either; quests, achievements and events count its death as before. An add
   that a creature other than a boss brought, one whose summoner is gone, and every add outside an instance pay as
-  before, and so do the waves a map script sends. Basis: a boss's fight pays with the boss; Wrathbone's Flamelings
+  before, and so do the waves a map script sends. **Where a fight brings a fixed number of adds they do pay, that
+  many of a kind in one run of the instance** (`"experience": n` on the spawn), so a fight that begins again pays
+  nothing twice: Cap'n Barugh 9 (veteran 12), Bad Cop Skarn 2, the Elemental Horror 3, the Skywing Stormmother 2 (4),
+  Slavemaster Drokk 6 of each construct, Selene 4 (6), Khalee 2, Blade-Wind 4. Without it Barugh's and Khalee's fights
+  gave two thirds less. Units that are a fight's mechanic have no number: Shallaos's chimes, the Siege's projections,
+  the Magma Totems. Basis: a boss's fight pays with the boss; Wrathbone's Flamelings
   gave neither loot nor experience on retail (a community tester, 2026-12-10). The client's table neither confirms
   nor excludes it: of the units our bosses summon, those of the Siege of Tempest Refuge and Crimelords of Whitevale
   have an experience weight of their own, but it is the same share of the row's that nearly every enemy of the same
-  adventure has, so it says nothing about summons. Where: `Zone.Loot` (`boss_add?/2`), `Zone.Instance`
-  (`credit_kill/3`), `test/loot/instance_adds_loot_test.exs`. Status: designed.
+  adventure has, so it says nothing about summons. Where: `Zone.Loot` (`add_experience/2`), `Zone.Instance`
+  (`credit_kill/3`), `test/loot/instance_adds_loot_test.exs`, `test/bezgelor_world/script/crimelords_zone_test.exs`. Status: designed.
 - **A script can take a creature's loot away** (2026-12-13). A creature whose script flags hold `no_loot: true`
   (`{:set_flags, who, %{no_loot: true}}`) drops nothing when it dies. Basis: Infestation's Contaminated Shiphands
   (Creature2 23837) die of the medicine that heals them (Administering Medicine 29487 and its own Damage row) and
