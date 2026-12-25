@@ -270,15 +270,19 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     end
 
     assert fight.(2) == [true, true]
-    # A wipe: out of the fight and healed. The zone's next tick sees it and resets him, which fills the posts again
-    # (a fight that begins before that tick would not be a new one for his script).
-    rest = &%{&1 | ai: BezgelorCore.AI.exit_combat(&1.ai), entity: %{&1.entity | health: &1.entity.max_health}}
-    Instance.update_creature(zone, bw, rest)
-    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
+    # A wipe as players see it: nobody is left near him, so he gives up, is whole again and fills the posts.
+    wipe = fn ->
+      Instance.player_moved(zone, player, {-80.0, -11.5, 2_123.0}, {0.0, 0.0, 0.0})
+      whole? = &(&1.ai.state not in [:combat, :evade] and &1.entity.health == &1.entity.max_health)
+      assert eventually(fn -> whole?.(Instance.get_creature(zone, bw)) end, 5_000), "he fights on"
+      assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000), "empty posts"
+      Instance.player_moved(zone, player, {-80.0, -11.5, 123.0}, {0.0, 0.0, 0.0})
+    end
+
+    wipe.()
     # Two that stand here from the start and two that filled a post again.
     assert Enum.sort(fight.(4)) == [false, false, true, true]
-    Instance.update_creature(zone, bw, rest)
-    assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000)
+    wipe.()
     assert fight.(4) == [false, false, false, false]
     assert pays?(zone, player, bw)
   end
