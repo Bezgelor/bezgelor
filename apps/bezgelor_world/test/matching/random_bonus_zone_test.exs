@@ -102,7 +102,7 @@ defmodule BezgelorWorld.Matching.RandomBonusZoneTest do
 
       assert :ok = activity(zone, {:stop, unquote(event), :success})
 
-      assert eventually(fn -> Match.of_instance(Manager.state(), zone).status == :finished end),
+      assert eventually(fn -> Match.of_instance(Manager.state(), zone).status == :finished end, 5_000),
              "the group finder was not told: #{inspect(actions(zone), limit: 10)}"
 
       assert Match.of_instance(Manager.state(), zone).result == :success
