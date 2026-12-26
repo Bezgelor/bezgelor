@@ -1,11 +1,12 @@
 defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   @moduledoc """
   The creature tick (`Zone.Creatures.tick/4`), which looks only at the creatures that can act, gives exactly the
-  creatures and casts the full walk (`BezgelorWorld.EveryCreatureTick`, which looks at every creature) gives.
+  creatures and casts the full walk (`BezgelorWorld.EveryCreatureTick`, which goes through the creature map and asks
+  none of the tick's lists) gives.
 
   The simulation runs both side by side over a simulated period of players who walk, stop and jump to camps; camps
-  that wake, fight, evade, wander and patrol; scripted units; hazards; sparring pairs; ambient emotes; and
-  creatures killed and respawned on the way. After every tick it compares the whole creature map (`==`: positions,
+  that wake, fight, evade, wander and patrol; idle creatures that walk about; scripted units; hazards; sparring pairs; ambient emotes;
+  and creatures killed and respawned on the way. After every tick it compares the whole creature map (`==`: positions,
   AI state, legs, timers, threat, auras), the casts (sorted: the order the creatures are met in differs), and the
   set of players in a fight (`engaged/1`). Every 40 ticks it also checks that the indexes are what a rebuild gives
   and that each creature is filed under the cell it stands in.
@@ -30,6 +31,16 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   @snowstalker 11441
   @step_ms 250
 
+  # Two places 8 and 9 m from home and the legs between them (Zone.CreatureWander).
+  @walks %{
+    kind: "test",
+    home: 0.3,
+    evidence: :name,
+    radius: 9.0,
+    places: {800, 0, 0, 0, 0, 900},
+    legs: [{0, 1, {}}, {0, 2, {}}, {1, 2, {}}]
+  }
+
   defp player(position, extra \\ %{}) do
     Map.merge(
       %{position: position, hit_radius: 1.0, faction: 166, alive?: true, level: 3, connection: nil, stealthed?: false},
@@ -37,8 +48,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     )
   end
 
-  # `camps` creatures in clusters of 5 around a centre, with patrollers, wanderers, scripted units, hazards, sparring
-  # pairs and ambient emoters among them; the rest stand.
+  # `camps` creatures in clusters of 5 around a centre, with patrollers, wanderers, walkers, scripted units, hazards,
+  # sparring pairs and ambient emoters among them; the rest stand.
   defp build(camps, rs) do
     emote_ids = BezgelorData.AmbientEmotes.all() |> Map.keys() |> Enum.sort() |> Enum.take(6)
     hazard_ids = Hazards.all() |> Map.keys() |> Enum.sort()
@@ -99,6 +110,15 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
                   id = Enum.at(emote_ids, rem(i, length(emote_ids)))
                   cr = put_in(cr, [Access.key(:entity), Access.key(:creature_id)], id)
                   %{cr | ai: %{cr.ai | wander_enabled: false}}
+
+                # idle creatures that walk about (Zone.CreatureWander)
+                rem(i, 4) == 1 and j >= 4 ->
+                  Map.merge(cr, %{
+                    ai: %{cr.ai | wander_enabled: false},
+                    spawn_position: pos,
+                    wander: @walks,
+                    wander_at: nil
+                  })
 
                 # most creatures stand: no wandering (the spawn default is off)
                 true ->
@@ -195,7 +215,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     base = System.monotonic_time(:millisecond)
 
     init = %{walk: cs0, cull: cs0}
-    zero = %{fights: 0, evades: 0, moved: 0, casts: 0, sparring: 0, scripted: 0, hazards: 0, emotes: 0}
+    zero = %{fights: 0, evades: 0, moved: 0, walks: 0, casts: 0, sparring: 0, scripted: 0, hazards: 0, emotes: 0}
 
     {final, stats, _, _, _} =
       Enum.reduce(1..steps, {init, zero, players, rs, %{}}, fn n, {sts, stats, players, rs, revive} ->
@@ -243,19 +263,6 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         unless cull_norm == walk_norm and cull_casts == walk_casts do
           differing = for {g, c} <- walk_norm, Map.fetch!(cull_norm, g) != c, do: g
 
-          # (not for a deliberate break, whose difference is expected)
-          for g <- Enum.take(differing, if(opts == [], do: 1, else: 0)) do
-            w = walk_norm[g]
-            k = Map.fetch!(cull_norm, g)
-            i0 = sts.cull.creatures[g]
-            IO.puts("DBG3 tick #{n} guid #{g} diffkeys=#{inspect(for x <- Map.keys(w), w[x] != k[x], do: x)}")
-            IO.puts("DBG3 input cull ai=#{inspect(Map.take(i0.ai, [:state, :patrol_enabled, :wander_enabled]))} spar=#{inspect(Map.get(i0, :spar_partner))} script=#{inspect(Map.get(i0, :script_flags))} active=#{inspect(Map.has_key?(sts.cull.active, g))} auto=#{inspect(Map.has_key?(sts.cull.autonomous, g))} near=#{inspect(Map.has_key?(sts.cull.grid_cells, g))}")
-            IO.puts("DBG3 walk-input ai=#{inspect(Map.take(sts.walk.creatures[g].ai, [:state, :patrol_enabled, :wander_enabled]))} same_as_cull_input=#{sts.walk.creatures[g] == i0}")
-            IO.puts("DBG3 walk ai=#{inspect(Map.take(w.ai, [:state, :patrol_enabled, :wander_enabled]))} cull ai=#{inspect(Map.take(k.ai, [:state, :patrol_enabled, :wander_enabled]))}")
-            IO.puts("DBG3 walk move=#{inspect(w[:move])} cull move=#{inspect(k[:move])}")
-            IO.puts("DBG3 walk next_emote=#{inspect(w[:next_emote_at])} cull next_emote=#{inspect(k[:next_emote_at])} emote_entry=#{inspect(BezgelorData.AmbientEmotes.get(w.entity.creature_id) != nil)} creature_id=#{w.entity.creature_id}")
-          end
-
           stray = for g <- differing, not own?.(walk_norm[g], players, now), do: g
 
           assert stray == [],
@@ -300,6 +307,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
           | fights: stats.fights + Enum.count(states, &(&1.ai.state == :combat)),
             evades: stats.evades + Enum.count(states, &(&1.ai.state == :evade)),
             moved: stats.moved + Enum.count(states, &(&1.ai.state in [:wandering, :patrol])),
+            walks: stats.walks + Enum.count(states, &(Map.has_key?(&1, :wander) and &1.ai.state == :wandering)),
             casts: stats.casts + length(walk_casts),
             sparring: stats.sparring + Enum.count(states, &Map.has_key?(&1, :spar_partner)),
             scripted: stats.scripted + Enum.count(states, &Map.has_key?(&1, :script_flags)),
@@ -314,7 +322,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     assert normalise(final.cull.creatures) == normalise(final.walk.creatures)
 
     # The simulation exercised the paths the cull must not break.
-    for {key, what} <- [fights: "fights", evades: "evades", moved: "moving creatures", casts: "casts", sparring: "sparring pairs", scripted: "scripted units", hazards: "hazards", emotes: "ambient emoters"] do
+    for {key, what} <- [fights: "fights", evades: "evades", moved: "moving creatures", walks: "walks of idle creatures", casts: "casts", sparring: "sparring pairs", scripted: "scripted units", hazards: "hazards", emotes: "ambient emoters"] do
       assert Map.fetch!(stats, key) > 0, "the simulation had no #{what}"
     end
 
@@ -397,6 +405,31 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         end
 
       assert Enum.all?(results, &(&1 in [:idle, :combat]))
+    end
+
+    test "a scripted unit with a wider reach notices a player the prefilter leaves out" do
+      states =
+        for distance <- [20.0, 45.0, 55.0, 75.0] do
+          {cs, players, guid} = one_pair(distance)
+
+          cs =
+            Creatures.update(cs, guid, fn c ->
+              c
+              |> put_in([Access.key(:entity), Access.key(:creature_id)], @snowstalker)
+              |> Map.merge(%{
+                spawn_def: %{faction1: 171, faction2: 171, entity_type: 0},
+                script_flags: %{aggro_range: 60.0}
+              })
+            end)
+
+          t = System.monotonic_time(:millisecond)
+          {walk, _} = EveryCreatureTick.tick(cs, players, t, idle: true, seed: true)
+          {cull, _} = Creatures.tick(cs, players, t, idle: true, seed: true)
+          assert walk.creatures == cull.creatures, "differs at #{distance} m"
+          walk.creatures[guid].ai.state
+        end
+
+      assert states == [:combat, :combat, :combat, :idle]
     end
 
     test "a player just outside the activity range is treated as the walk treats it" do

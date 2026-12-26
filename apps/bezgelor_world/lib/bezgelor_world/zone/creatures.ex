@@ -2537,7 +2537,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   `opts` may set `idle:`, `activity_range:` and, for the tests only, `seed:`
   (each creature's turn on the tick's clock and its own random stream) and `near_margin:` (metres added to the
-  aggro reach of the spatial prefilter; the default is safe, a smaller value is a deliberate mutation).
+  aggro reach of the spatial prefilter; the default is safe, a smaller value is a deliberate mutation), and `every:`
+  (look at every creature of the map and ask no list for them; a function that finds the walks that are due,
+  `fun.(creatures, players, range, now)`).
   """
   @spec tick(t(), map(), integer(), keyword()) :: {t(), [{non_neg_integer(), map()}]}
   def tick(%__MODULE__{} = cs, players, now, opts \\ []) do
@@ -2560,14 +2562,14 @@ defmodule BezgelorWorld.Zone.Creatures do
   # find them by looking at creatures: their index holds the time of each one's next walk, and only those whose time
   # has come are fetched. With no player nothing is read. A walk starts only with a player within 100 m
   # (`CreatureWander.walk_range/0`), which is narrower than the activity range a zone keeps creatures awake in.
-  defp wander(%{wanderers: index} = cs, %{idle?: true, players?: true} = ctx, now)
-       when map_size(index) > 0 do
+  defp wander(%{wanderers: index} = cs, %{idle?: true, players?: true, every: every} = ctx, now)
+       when map_size(index) > 0 or every != nil do
     players = for {_guid, %{position: position}} <- ctx.players, do: position
     range = min(ctx.range, CreatureWander.walk_range())
 
     {cs, _starts} =
-      index
-      |> CreatureWander.due(players, range, now)
+      cs
+      |> due_walks(ctx, players, range, now)
       |> Enum.reduce({cs, []}, fn {_at, guid}, {cs, starts} ->
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
@@ -2593,6 +2595,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp wander(cs, _ctx, _now), do: cs
+
+  defp due_walks(cs, %{every: nil}, players, range, now),
+    do: CreatureWander.due(cs.wanderers, players, range, now)
+
+  defp due_walks(cs, %{every: due}, players, range, now), do: due.(cs.creatures, players, range, now)
 
   @doc """
   A player turned to a creature (a click, a use, a cast at it): one that walks about stops where it is and stands
@@ -2621,6 +2628,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       idle?: Keyword.get(opts, :idle, true),
       seed?: Keyword.get(opts, :seed, false),
       near_margin: Keyword.get(opts, :near_margin, @aggro_margin),
+      every: Keyword.get(opts, :every),
       near: %{},
       players?: players?,
       players: players,
@@ -2644,7 +2652,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # The `{guid, state}` pairs `tick_one/5` could act on: the fighters, the autonomous creatures (patrol, wander,
   # scripted, sparring, hazards, ambient emotes) and the creatures within aggro reach of a player (`ctx.near`).
-  # With no player only the fighters among them do anything.
+  # With no player only the fighters among them do anything. (`every:`, tests only: the whole map.)
+  defp candidates(cs, %{every: every}) when every != nil, do: Enum.sort_by(cs.creatures, &elem(&1, 0))
+
   defp candidates(cs, ctx) do
     ctx.near
     |> Map.merge(cs.active)
@@ -2661,6 +2671,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # The creatures filed within the aggro reach of a player: `ctx.near`. Only these can find anyone to attack, so
   # only these look at the players (`idle_ai_tick/5`). Without players there are none.
+  defp with_near(cs, %{players?: true, every: every} = ctx) when every != nil,
+    do: %{ctx | near: Map.new(cs.creatures, fn {guid, _} -> {guid, true} end)}
+
   defp with_near(cs, %{players?: true} = ctx) do
     near = Enum.reduce(ctx.players, %{}, fn {_guid, p}, acc -> near_players(cs, p, acc, ctx.near_margin) end)
     %{ctx | near: near}
