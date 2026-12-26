@@ -84,6 +84,31 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert Enum.all?(gear, &(&1 in ids))
   end
 
+  test "a creature recorded with pieces above the cap gives those, and no other creature or reward does" do
+    # Apprentice Researcher, Collegium Researcher and Collegium Analyst of The Defile, Nursery Defender of Blighthaven.
+    for creature <- [54_840, 54_842, 54_844, 51_950] do
+      recorded = Place.recorded(creature)
+      # (each is a piece of the pool, or it could never drop)
+      assert Enum.all?(recorded, &(Loot.gear_item(&1).pl in [68, 78]))
+
+      rand = seeded(creature)
+
+      above =
+        for class <- @classes,
+            _ <- 1..400,
+            %{pl: pl, id: id} <- [Roller.gear_item(profile(:world, creature), 5, config(), [class], rand)],
+            pl > 54,
+            uniq: true,
+            do: id
+
+      assert Enum.sort(above) == Enum.sort(recorded)
+    end
+
+    assert Place.recorded(@snowstalker) == []
+    # (what events and challenges pay has no creature)
+    assert Place.recorded(nil) == []
+  end
+
   test "the place of a kill" do
     kill = fn world, instance, creature -> Place.of_kill(world, instance, Profile.for_creature(creature, 50)) end
     normal = %{kind: :dungeon, difficulty: 0, prime_level: 0}

@@ -7,6 +7,8 @@ defmodule BezgelorWorld.Loot.Place do
     * `:uncapped`: a raid, and an instance entered at a Prime level;
     * `:world`: everything else, in the open world and in instances alike, and what events, challenges and
       discoveries pay.
+
+  Four kinds of ordinary creatures of The Defile and Blighthaven are recorded with single pieces above that (`recorded/1`).
   """
 
   alias BezgelorData.Instances
@@ -14,6 +16,23 @@ defmodule BezgelorWorld.Loot.Place do
   alias BezgelorWorld.Loot.Profile
 
   @type t :: :world | :adventure_boss | :dungeon_boss | :uncapped
+
+  # Creature2 id -> the pieces of item level 68 and 78 (each carries an imbuement) that Jabbithole's archived page of the
+  # creature records among its drops. The Defile: Apprentice Researcher, Collegium Researcher, Collegium Analyst.
+  # Blighthaven: Nursery Defender.
+  @recorded for {creatures, items} <- [
+                  {[54_840, 54_841], [41_078, 41_207, 50_490]},
+                  {[54_842, 54_843, 63_530], [41_082, 41_201, 41_205]},
+                  {[54_844, 54_845], [41_080, 41_086, 41_201, 41_205, 41_207]},
+                  {[51_950, 52_257], [41_069]}
+                ],
+                creature <- creatures,
+                into: %{},
+                do: {creature, items}
+
+  @doc "The pieces of the gear pool a creature gives whatever their item level, because it is recorded with them."
+  @spec recorded(non_neg_integer() | nil) :: [non_neg_integer()]
+  def recorded(creature_id), do: Map.get(@recorded, creature_id, [])
 
   @doc "The place of a kill in `world_id`, whose `instance` (`zone_data.instance`, or nil) knows its Prime level."
   @spec of_kill(non_neg_integer() | nil, map() | nil, Profile.t()) :: t()

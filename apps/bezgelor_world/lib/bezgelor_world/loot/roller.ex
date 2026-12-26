@@ -38,7 +38,7 @@ defmodule BezgelorWorld.Loot.Roller do
   """
 
   alias BezgelorData.Loot
-  alias BezgelorWorld.Loot.{Config, DecorFinds, Profile}
+  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
 
   # The lowest quality of the gear pool (Good).
   @lowest_gear 3
@@ -284,12 +284,19 @@ defmodule BezgelorWorld.Loot.Roller do
     end
   end
 
-  @doc "The pieces of gear that may come from where the profile's creature is killed, by their item level."
+  @doc """
+  The pieces of gear that may come from where the profile's creature is killed, by their item level, and those it is
+  recorded with (`Place.recorded/1`).
+  """
   @spec within_cap([map()], Profile.t(), map()) :: [map()]
-  def within_cap(items, %Profile{place: place}, config) do
+  def within_cap(items, %Profile{place: place, creature_id: creature_id}, config) do
     case config |> Map.get(:item_level_caps, %{}) |> Map.get(place) do
-      nil -> items
-      cap -> Enum.filter(items, &(&1.pl <= cap))
+      nil ->
+        items
+
+      cap ->
+        recorded = Place.recorded(creature_id)
+        Enum.filter(items, &(&1.pl <= cap or &1.id in recorded))
     end
   end
 

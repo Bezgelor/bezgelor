@@ -5010,7 +5010,9 @@ table or NF data has drop rates) and **to tune**.
   Jabbithole pages of 5,275 creatures the pool's level 50 pieces are recorded only at 50 (green), 52 (blue) and 54
   (purple); what dropped above came from the bosses' own lists, 68 and 70 in adventures, 78 and 80 in dungeons, 96 to
   120 in raids. Those lists are not in the server yet; until then the bosses draw from the pool up to the same level.
-  The archive shows no drop of a Prime level. Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
+  The archive shows no drop of a Prime level. Four ordinary kinds of The Defile and Blighthaven (Apprentice Researcher,
+  Collegium Researcher, Collegium Analyst, Nursery Defender) are recorded with nine pieces of 68 and 78 that carry an
+  imbuement; each of them keeps its own (`Loot.Place.recorded/1`). Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
   54 after the archive, 70 and 80 as a bridge.
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
