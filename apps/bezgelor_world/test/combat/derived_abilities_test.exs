@@ -624,7 +624,10 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
 
     worst =
       @classes
-      |> Enum.map(&elem(shares(boss, victim(&1, level), rows(70_632), &worst_roll/2), 1))
+      |> Enum.map(fn class ->
+        {_hit, whole} = shares(boss, victim(class, level), rows(70_632), &worst_roll/2)
+        whole
+      end)
       |> Enum.max()
 
     assert worst > 1.0
@@ -664,7 +667,9 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     victims = for class <- @classes, do: victim(class, 12)
 
     worst = fn ways ->
-      victims |> Enum.map(&elem(most(boss, &1, ways, &plain_roll/2), 0)) |> Enum.max()
+      victims
+      |> Enum.map(fn victim -> boss |> most(victim, ways, &plain_roll/2) |> elem(0) end)
+      |> Enum.max()
     end
 
     assert worst.(places(71_903, 61_635)) < 0.3
