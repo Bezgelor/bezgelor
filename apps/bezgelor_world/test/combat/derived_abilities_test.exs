@@ -789,7 +789,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           {58_259, "Ultraform Lasher", [57_624]},
           {62_106, "Skittering Slayer", [52_756]},
           {61_503, "Whitepaw Predator", [33_810, 33_969]},
-          {61_635, "Slenderskin Crusher", [71_903]},
+          {61_635, "Slenderskin Crusher", [71_919]},
           {62_027, "Tanglevine Banshee", [54_621]},
           {@hevika, "Darkwitch Hevika", [55_848]}
         ],
