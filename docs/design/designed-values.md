@@ -18562,6 +18562,21 @@ salvaged (Salvage and SalvageException) and the crit chance
   notes took the cores out of the cloth salvageables). Where:
   `Crafting.Salvage.core/3`. Status: fact reference; rates derived; mapping to
   the current cores designed.
+- **Gear of power level 10 and above gives a Rune Fragment at 5% to 10%**:
+  level 10 to 29 10%, 30 to 39 8%, 40 to 49 5%, 50 and above 6%; one, two on a
+  crit; the fragment (78096 to 78103) of the highest fragment level the gear
+  reaches (10, 20, 30, 40, 50, 80, 100, 120). Reference for the source:
+  WildStar: Reloaded's notes, "Runecrafting fragments can now be obtained
+  from salvaging"
+  (https://vaultofthearchon.fandom.com/wiki/132650-update-notes-wildstar-reloaded).
+  The chances are an estimate from the "Salvaged from" tabs of Jabbithole's
+  archived pages of the four older fragments (29609, 29611, 29612, 29613;
+  e.g.
+  https://web.archive.org/web/20151020001045/http://www.jabbithole.com/items/rune-fragment-29609).
+  A tab lists only the 250 items with the most results, so the shares lean
+  high; the four kinds are joined into one roll, the rates are rounded, and
+  above level 50 the rate is carried on. No Signs from salvage. Where:
+  `Crafting.Salvage.fragment/2`. Status: designed, an estimate.
 - **Salvaging a stack takes one item; materials go to the satchel while it
   has room, the rest to the bags, and a full bag cancels the whole order.**
   Where: `Crafting.Salvage.salvage/3`. Status: designed.
