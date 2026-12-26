@@ -4309,10 +4309,11 @@ Within each area the most gameplay-relevant entries come first.
     6 s above, so the first hit of one comes no sooner than the last of the other. Nothing
     is held for that, and a player who gets out of neither still loses both. Players
     farther apart than 26 m can still meet two at once: one who runs out of the one
-    straight into the other. A creature with a recorded list does not wait. Where one
-    stands beside a creature of this list at a **quarter** of its places or more, that one
-    loses the cast: Palehusk Reaver (36001) and Wawalo the Firesworn (34148). Three more
-    have such a neighbour at one of their places and keep theirs (38975, 38978, 46294). Where: `creature_ability_kits.py` `beside`, `neighbours`
+    straight into the other. A creature of `creature_abilities.json`, recorded or worked
+    out by a rule, does not wait. Where one stands beside a creature of this list at a
+    **quarter** of its places or more, that one loses the cast: Palehusk Reaver (36001)
+    and Wawalo the Firesworn (34148). Five more have such a neighbour at fewer of their
+    places and keep theirs (34000, 38975, 38978, 46294, 50260). Where: `creature_ability_kits.py` `beside`, `neighbours`
     (`NOTICE_RANGE`, `USUALLY`). Status: ours.
 
   Basis: on the 222 creatures with captured casts the rule can judge, each time
@@ -4346,7 +4347,8 @@ Within each area the most gameplay-relevant entries come first.
   (73127) and Offensive Healing (73134) were seen cast by none and are left out. Damage, range, warning and phases are
   the client's rows: the first hits come 0.33 and 2.1 s after the warning, and one whole cast of either deals 2.8 times
   his power, where the listed spells of creatures of difficulty 5 and 6 and level 18 to 26 have a median of 4.3. How
-  often he casts is the rule of the entry above. Where: `creature_abilities.json`, source `designed`. Status: derived,
+  often he casts is the rule of "Unscripted creatures cast their abilities". Where: `creature_abilities.json`, source
+  `designed`. Status: derived,
   not seen in a recording.
 
 - **Group bosses no source lists get abilities by a rule.** 170 of the 233 placed creatures the client describes as
@@ -4362,7 +4364,7 @@ Within each area the most gameplay-relevant entries come first.
   along with it; when a whole cast takes more than **40 %** from a player who stays and its first hit comes less than
   **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
   swing does; 9 casts of 9 bosses take 40 to 80 % and stay, because a mark that leaves a second to step out is what
-  such a cast is for); when it gives no warning (the entry above); and, longest first, while a boss's abilities
+  such a cast is for); when it gives no warning (250 ms or less, as for every unscripted creature); and, longest first, while a boss's abilities
   together take a player's control away for more than **3 s**, as its abilities come up every 10 s (Stun Spore, 4.5 s
   with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the player (Plasma
   Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable or subdue. A

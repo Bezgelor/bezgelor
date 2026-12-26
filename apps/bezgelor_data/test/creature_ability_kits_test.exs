@@ -91,12 +91,13 @@ defmodule BezgelorData.CreatureAbilityKitsTest do
     end
   end
 
-  # A creature with a recorded list does not wait for its neighbours' casts. A Palehusk Devil (35998) stands within 12 m
-  # of 23 of the 39 places of the Palehusk Reaver (36001).
-  test "a cast that kills together with one of a neighbour with a recorded list is held" do
+  # A creature with a list of its own does not wait for its neighbours' casts. A Palehusk Devil (35998) stands within 12 m
+  # of 23 of the 39 places of the Palehusk Reaver (36001), a Ghostpyre Warden (62341) beside one of the two of Wawalo
+  # the Firesworn (34148).
+  test "a cast that kills together with one of a neighbour with a list of its own is held" do
     held = shipped("creature_ability_kits.json", "held_back")
 
-    for {id, spell, beside} <- [{36_001, 54_299, 35_998}] do
+    for {id, spell, beside} <- [{36_001, 54_299, 35_998}, {34_148, 56_073, 62_341}] do
       assert CreatureAbilities.spell_ids(id) == []
       assert held["#{id}"]["#{spell}"] =~ "a cast and one of creature #{beside} beside it"
       assert CreatureAbilities.source(beside) != :kit
