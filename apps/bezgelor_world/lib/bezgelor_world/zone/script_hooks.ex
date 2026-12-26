@@ -3199,14 +3199,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # (its owner's tank, not the pet the owner may be fighting: `Creatures.tank/3`)
   defp aggro_spawn(state, key, guid) do
     target =
-      with owner when is_integer(owner) <- owner_of(state, key),
-           %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
-        t
-      else
-        _ -> nearest_player(state, guid, Map.keys(state.player_info))
-      end
+      Creatures.tank(state.zone_creatures, owner_of(state, key), state.player_info) ||
+        nearest_player(state, guid, Map.keys(state.player_info))
 
     attack(state, guid, target)
   end

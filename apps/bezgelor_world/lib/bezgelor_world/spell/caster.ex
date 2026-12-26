@@ -1781,7 +1781,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, actions ++ release ++ field_unit_gone(cast) ++ passives}
   end
 
-  # Only a player's own press puts them on (`tier_passives/5`, `launch_passives/4`).
+  # Only a player's own press puts them on (`tier_passives/5`, `launch_passives/4`), or its hits
+  # (`hit_links/4`).
   defp channel_passives(spell4, request, unit) do
     if user_initiated?(request) and Map.get(unit, :type) == :player,
       do: DesignedLinks.while_channeling(spell4),
@@ -1802,14 +1803,25 @@ defmodule BezgelorWorld.Spell.Caster do
         not cast.user_initiated and cast.spell4.id in passives
       end)
 
-    {%{caster | pending: pending},
-     Enum.flat_map(waiting, fn {id, _cast} ->
-       ended_early(id, @cast_result_spell_cancelled, guid)
-     end) ++
-       for(id <- passives, do: {:remove_auras, guid, {:spell4, id}, :removed, []})}
+    ended =
+      Enum.flat_map(waiting, fn {id, _cast} ->
+        ended_early(id, @cast_result_spell_cancelled, guid)
+      end)
+
+    # The hit that gave a dropped one (Frenzy's Tier 8 pulse) no longer waits for it with its Finish.
+    {caster, actions} = release_parents(%{caster | pending: pending}, Map.values(waiting), ended)
+    {caster, actions ++ for(id <- passives, do: {:remove_auras, guid, {:spell4, id}, :removed, []})}
   end
 
   defp channel_passives_gone(caster, _cast), do: {caster, []}
+
+  # Would a hit give a buff that lasts only while its channel runs after that channel (`root`: its cast
+  # id) has ended? The damage of a channel's last pulse lands after it, and nothing would take the buff
+  # off again.
+  defp channel_over?(caster, spell4_id, root),
+    do:
+      is_integer(root) and DesignedLinks.while_channeling?(spell4_id) and
+        not is_map_key(caster.pending, root)
 
   # A cast that placed its own field unit (Spell.FieldUnit) takes it away when it ends: at its
   # ServerSpellFinish, or when it ends without running to its end. (`entry` is a cast or its
@@ -2571,9 +2583,13 @@ defmodule BezgelorWorld.Spell.Caster do
             do: Enum.map(DesignedLinks.on_cast(spell4), &%{spell4_id: &1}) ++ designed,
             else: designed
 
-        # ... and on the first landed damage of this shot (Quick Draw's Tier 4 Swiftness).
+        # ... and on the first landed damage of this shot (Quick Draw's Tier 4 Swiftness) or pulse
+        # (Tier 8 Frenzy's Defense, while its channel runs).
         {designed, effect_actions} =
-          hit_links(DesignedLinks.on_hit(spell4), designed, effect_actions, cast_id)
+          spell4
+          |> DesignedLinks.on_hit()
+          |> Enum.reject(&channel_over?(caster, &1, params.cast_root))
+          |> hit_links(designed, effect_actions, cast_id)
 
         # ... and once its move is done (Shield Boost's Defense). The zone moves the caster after this
         # execution, so the cast waits a moment: made now, its telegraph would lie where the caster was.
@@ -3201,6 +3217,11 @@ defmodule BezgelorWorld.Spell.Caster do
   def cast_on_hit(caster, cast_id, unit, now) do
     case caster.finishing[cast_id] do
       %{on_hit: requests} = entry ->
+        requests =
+          Enum.reject(requests, fn request ->
+            channel_over?(caster, request.spell4_id, Map.get(request, :activate_root))
+          end)
+
         entry = Map.delete(entry, :on_hit)
         entry = %{entry | children: entry.children + length(requests)}
         caster = put_in(caster.finishing[cast_id], entry)
@@ -7699,6 +7720,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     {info, new_actions} =
       cond do
+        # (dropped, as for an invulnerable unit: a pet the spell does nothing else to is not shown as hit)
+        spares_pet?(victim, spell4) ->
+          {Map.put(info, :dropped, true), []}
+
         can_damage?(victim, caster_unit) or friendly_hit?(victim, spell4) ->
           damage_target(victim, caster_unit, effect, spell4, info, opts)
 
@@ -8248,8 +8273,17 @@ defmodule BezgelorWorld.Spell.Caster do
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
   @friendly_damage_spells [29_487, 40_784]
 
+  # (Not for a class pet, which no quest means.)
+  defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
+
   defp friendly_hit?(victim, spell4),
     do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
+
+  # Spells whose Damage row does a class pet none. Experiment X-89's Shattering Shockwave (47271): "Shattering Shockwave no
+  # longer damages pets" (patch notes of 31 July 2014). It still aims at a pet the boss fights.
+  @pet_sparing_spells [47_271]
+
+  defp spares_pet?(victim, spell4), do: Map.get(victim, :hurtable_pet?, false) and spell4.id in @pet_sparing_spells
 
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.

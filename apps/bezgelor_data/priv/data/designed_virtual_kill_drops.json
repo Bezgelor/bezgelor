@@ -341,6 +341,19 @@
     "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
    ]
   },
+  "14171": {
+   "quest": 7896,
+   "name": "Xenophobia",
+   "amount": [
+    1,
+    1
+   ],
+   "provenance": "guess",
+   "basis": "As 14538, the other faction's step on the same units.",
+   "source": [
+    "https://www.youtube.com/watch?v=1GdPqRszfOE&t=915"
+   ]
+  },
   "14277": {
    "quest": 7870,
    "name": "Elemental Core Collection",
@@ -401,6 +414,19 @@
    "basis": "Elemental Flamescorcher 2, Charred Monstrosity 2 and 2, Elemental Flamewrath 1, each alone; a Charred Abomination with one or two Charred Fiends 1, 1, 2 and 1 together, so some of them left nothing. The split between those two is ours.",
    "source": [
     "https://www.youtube.com/watch?v=mm8JomJ9FDI&t=1352"
+   ]
+  },
+  "14538": {
+   "quest": 8040,
+   "name": "Xenophobia",
+   "amount": [
+    1,
+    1
+   ],
+   "provenance": "guess",
+   "basis": "10 samples of 10 from ten kills in four fights: two Spineridge Agents and an Operative 3, the same again 3, a Ridgepaw Sniffer and a Spineridge Watcher 2, two Ridgepaw Hunters the last 2 (they could have left more).",
+   "source": [
+    "https://www.youtube.com/watch?v=1GdPqRszfOE&t=915"
    ]
   },
   "15225": {

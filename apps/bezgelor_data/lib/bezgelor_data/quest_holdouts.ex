@@ -44,7 +44,8 @@ defmodule BezgelorData.QuestHoldouts do
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
       step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
-      those who used it at the victory, by the rule of every used unit; else it stays;
+      those who used it at the victory, by the rule of every used unit; else it stays. With `after_ms` the holdout
+      begins that long after the use or the talk ("Electrical Disturbance", 7488);
     * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
       `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -172,6 +173,7 @@ defmodule BezgelorData.QuestHoldouts do
           at_marker?: boolean(),
           start: :accept | {:use | :talk | :step, pos_integer()},
           starter_goes?: boolean(),
+          start_after_ms: non_neg_integer(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           levels: {pos_integer(), pos_integer()} | nil,
@@ -440,6 +442,7 @@ defmodule BezgelorData.QuestHoldouts do
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
         starter_goes?: r["start"]["goes"] == true,
+        start_after_ms: r["start"]["after_ms"] || 0,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         levels: levels(r["levels"]),

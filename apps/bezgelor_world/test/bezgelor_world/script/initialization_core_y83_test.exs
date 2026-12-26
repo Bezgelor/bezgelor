@@ -501,6 +501,29 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
     end
   end
 
+  # A Tier 8 Geist (55895) takes 75% of its Esper's threat and the Operants turn to it.
+  describe "the Operants fight the tank's Geist" do
+    test "Radiation Bath still spares the tank, and Digitize at the Geist breaks the link" do
+      {zone, esper, ops} = pulled(at: {1268.2, -800.5, 845.0})
+      join(zone, {1250.0, -800.5, 860.0}, 7_702)
+      operants = [ops.north, ops.west, ops.east]
+      for g <- operants, do: {:ok, :damaged, _} = damage(zone, g, esper, 200_000)
+      :ok = BezgelorWorld.CombatCase.cast(zone, esper, {:spell4, 55_895})
+      geist? = fn g -> g != esper and is_integer(g) and match?(%{spawn_def: %{pet: _}}, Instance.get_creature(zone, g)) end
+      target = fn g -> Instance.get_creature(zone, g).ai.target_guid end
+      assert eventually(fn -> Enum.all?(operants, &geist?.(target.(&1))) end, 3_000), "the Operants do not turn to the Geist"
+
+      for _ <- 1..10, do: fire(zone, Controller, ops.controller, :on_timer, [:bath, nil])
+      assert Enum.uniq(for {_, {:yell, :self, "Scripted" <> _ = text}} <- actions(zone), do: text) == ["Scripted7702 is being irradiated!"]
+
+      geist = target.(ops.north)
+      :ok = Instance.update_creature(zone, geist, &(&1 |> Map.delete(:move) |> put_in([:entity, Access.key(:position)], {1268.2, -800.5, 845.0})))
+      fire(zone, Operants, ops.north, :on_cast_completed, [48_699, []])
+      assert eventually(fn -> creatures_of(zone, @breaker, {1268.16, -800.51, 858.3}, 3.0) == [] end, 3_000), "the link is gone"
+      drain_packets()
+    end
+  end
+
   describe "the links, Nanostrain Infusion and the Decontamination Sequence" do
     test "a stack every 6 s grows the damage; 15 stacks corrupt a Purifier and System Reboot wipes the raid unless Digitize cleared the stacks" do
       {zone, player, ops} = pulled()

@@ -1232,6 +1232,26 @@ def face_as_markers(out, wl, creatures):
                 e['rotation'] = [round(yaw, 6), 0.0, 0.0]
 
 
+UNIT_NAME_GROUPS = os.path.join(ROOT, 'apps/bezgelor_data/lib/bezgelor_data/unit_name_groups.ex')
+
+
+def stated_units():
+    """TargetGroup id -> the creatures that take the place of its members: the `@stated_units` of
+    BezgelorData.UnitNameGroups, read from the module so that the server and this tool have one list. With the
+    members themselves, seven units of other content stood at the marker of Xenophobia (7896: group 7090 lists a
+    Dominion Scientist, a Turbine Engine and the troopers of quest 8945)."""
+    with open(UNIT_NAME_GROUPS) as f:
+        block = re.search(r'^  @stated_units %\{\n(.*?)^  \}', f.read(), re.S | re.M)
+    if not block:
+        sys.exit('no @stated_units in %s' % UNIT_NAME_GROUPS)
+    rows = re.sub(r'\s+', '', re.sub(r'#.*', '', block.group(1)))
+    entry = r'(\d[\d_]*)=>\[((?:\d[\d_]*(?:,\d[\d_]*)*)?)\]'
+    # Anything but plain numbers in there (a range, an attribute, a sum of lists) would be read wrong without a word.
+    if not re.fullmatch('%s(?:,%s)*,?' % (entry, entry), rows):
+        sys.exit('@stated_units in %s is not a plain table of `id => [ids]`' % UNIT_NAME_GROUPS)
+    return {int(gid): [int(i) for i in ids.split(',') if i] for gid, ids in re.findall(entry, rows)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--client-db', default=os.path.join(DATA_HOME, 'client-data', 'DB'))
@@ -1312,10 +1332,14 @@ def main():
         c = creatures.get(cid)
         return texts.get(str(c.get('localizedTextIdName'))) if c else None
 
+    stated = stated_units()
+
     def members(gid, seen=()):
         g = groups.get(gid)
         if not g or gid in seen:
             return []
+        if g['type'] == 9 and gid in stated:
+            return stated[gid]
         ms = [g.get('data%d' % i, 0) for i in range(7)]
         ms = [m for m in ms if m]
         if g['type'] in (1, 9):

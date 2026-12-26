@@ -12439,6 +12439,32 @@
    "basis": "The captive in the cage of 'Pell Interrogation' (5500, Galeras; GitHub #3443). No capture has it. A recording of the quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=388, 2014) shows it under the name Thundercall Windrunner, a friend, in the lit cage: Creature2 16600 is the only Thundercall Wind-Runner. It stands in the middle of the captured cage (16853), on the cage's floor: 0.65 m above the cage's own height, set by eye.",
    "provenance": "reference",
    "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36580,
+   "entity_type": 10,
+   "position": [
+    -22803.057,
+    -935.293,
+    -28491.02
+   ],
+   "rotation": [
+    1.4623,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 27763,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7488,
+   "role": "scenery",
+   "basis": "The stand of the World Destroyer Control Panel (36382) of 'Electrical Disturbance' (7488): Creature2 36580 'Q7488_WorldDestroyer_ControlPanel_BASE', which no sighting has. Recordings show the panel on it (https://www.youtube.com/watch?v=XrEiFKCtpe0&t=430, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276). Place and facing are the step's marker, WorldLocation2 28612.",
+   "provenance": "derived",
+   "keep_height": true
   }
  ]
 }

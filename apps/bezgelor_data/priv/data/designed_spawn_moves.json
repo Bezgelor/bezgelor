@@ -426,6 +426,59 @@
    "label": "Vigilant Petitioner - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
    "basis": "derived: Creature2 40266 (\"Vigilant Petitioner - Wilderrun - Dominion Camp 1 - Q6340\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
    "retire": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36371,
+   "from": [
+    -22165.0,
+    -916.5,
+    -28301.0
+   ],
+   "to": [
+    -22165.033,
+    -916.294,
+    -28302.332
+   ],
+   "label": "Surge Beacon Placement, the first overlook (quest 7488 Electrical Disturbance)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28599 (step 13568)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36373,
+   "from": [
+    -22446.0,
+    -869.5,
+    -28440.0
+   ],
+   "to": [
+    -22446.363,
+    -869.218,
+    -28440.229
+   ],
+   "label": "Surge Beacon Placement, the second overlook (quest 7488 Electrical Disturbance)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28609 (step 13569)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36382,
+   "from": [
+    -22802.0,
+    -933.5,
+    -28490.0
+   ],
+   "to": [
+    -22803.057,
+    -933.5,
+    -28491.02
+   ],
+   "rotation": [
+    1.4623,
+    0.0,
+    0.0
+   ],
+   "label": "World Destroyer Control Panel, Megatech Station (quest 7488 Electrical Disturbance)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28612 (step 13570). The facing is that row's. The height is the archive's: the panel sits on its stand (36580, designed_scenery.json), whose model is 1.81 m high, on the platform's floor at -935.29, as a recording shows it (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276)."
   }
  ]
 }

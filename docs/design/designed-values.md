@@ -1192,6 +1192,18 @@ Within each area the most gameplay-relevant entries come first.
   Swiftness (70838) the same press sets off. Where: `BezgelorWorld.Spell.DesignedLinks` `on_finish/1`.
   Status: client (spell, amount, duration, text), designed (the link and its moment), not checked in a client.
 
+- **Tier 8 Frenzy gives its Defense while it channels** (2026-12-25, issue 2911). Text 514857: "Landing a hit on a foe
+  grants a Defense: Increases Deflect Chance by $(eff=97831.data03pct) while channeling". 97831 is the one row of
+  "Stalker - Frenzy - Deflect Buff" (Spell4 42872: 12%, on its caster, until removed). The one row that casts 42872
+  belongs to "Frenzy - Deflect Buff Proxy" (39657), and no row casts that. Ours: when the damage of a Tier 8 pulse
+  (59840) lands on a foe, 42872 is cast on the Stalker; a pulse that strikes nothing or is deflected gives none. It
+  goes when the channel (59832) ends: at its last pulse (2500 ms), or at once when the player stops it, another ability,
+  crowd control or death ends it, or the Suit Power runs out. Moving ends neither (59832 has no propertyFlags 0x200). A
+  hit that lands after the channel, as the last pulse's does, gives nothing. Where:
+  `BezgelorWorld.Spell.DesignedLinks` `on_hit/1` and `while_channeling/1`, `Spell.Caster` `channel_passives_gone/2`
+  (as for Meditate and Quantum Cascade) and `channel_over?/3`. Status: client (spells, amount, "while channeling"),
+  designed (the link, and that late hits give nothing), not checked in a client.
+
 - **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
   the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
   tick from now; duration and stacks follow the renewal as before. Basis: Nullifier's tooltip (text 574032) has its
@@ -2706,13 +2718,14 @@ Within each area the most gameplay-relevant entries come first.
 - **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
   list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
   caster is the bot (its row reduces damage to everyone else); a player's account of retail. The 4 s are the row's.
-  Where: `zone/creatures.ex` `with_taunting_pet/4`. Status: guess (that the bot is attacked, and that it is on no threat
+  Where: `zone/creatures.ex` `with_fought_pets/4`. Status: guess (that the bot is attacked, and that it is on no threat
   list).
 - **An Engineer's bot can be attacked, and takes 10% of area damage.** A damage row that does not aim at the cast's
   primary target (targetFlags without 0x2) counts as area damage; a creature's auto-attack aims at it and does its full
   damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
   owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
-  found gives a share. The other class pets take no attack. Where: `spell/damage_calculator.ex` `area_multiplier/2`,
+  found gives a share. The Esper's Geist follows the same rule for creatures (below); the other class pets take no
+  attack. Where: `spell/damage_calculator.ex` `area_multiplier/3`,
   `spell/unit.ex` `attackable?/1`. Status: guess (the 10%, what counts as area damage, that creatures can
   attack a bot at any time).
 - **A pet counts as its owner between players.** Another player, or another player's pet, can hurt or control it only
@@ -2873,6 +2886,44 @@ Within each area the most gameplay-relevant entries come first.
   duration (Geist 15 s) expires. Where: `zone/pets.ex`,
   `zone/creature_combat.ex` `pet_tick/4` (`@pet_follow_distance`,
   `@pet_follow_stop`). Status: designed, to tune.
+- **A Tier 8 Geist takes 75% of the Esper's threat as it appears** (#2911). The client's: the text (508581, "On
+  summon, Geist takes $(eff=85699.data01pct) of your current Threat"), its row (85699, ThreatTransfer mode 1, 0.75, no
+  duration, at the primary target) and that the row's spell, "Esper - Pet - Geist - Enrage" (36737), is for "yourself or
+  an ally" (Spell4TargetMechanic 4). No row casts that spell. Ours: the new Geist of 55895 casts it at its owner; the
+  share is taken on every creature that fights the owner; the owner keeps at least 1; the Geist stays on those lists
+  until it goes, and what it took goes with it. A creature whose highest threat it is turns to it and can kill it (next
+  entry), and the Geist's own damage is still its owner's threat. A boss script that picks or spares the tank takes the
+  player with the highest threat while the boss fights a Geist; one that aims at what the boss fights (a pool, a line, a
+  leap) aims at the Geist. The adds that join a creature's fight (a
+  script's `aggro: true` spawns, the creatures it summons, Kel Voreth's linked pairs) attack that same player, not the
+  Geist: with only the Geist on their lists they would give up the fight when it goes. That holds for any pet the
+  creature fights, a bot whose Taunt holds it too. Where: `spell/designed_links.ex` `pet_opener/1`,
+  `zone/creatures.ex` `take_threat/5`, `with_fought_pets/4`, `tank/3`, `script/context.ex` `player_threat/1`,
+  `unit/2`. Status: designed.
+- **An Esper's Geist can be hurt and killed** (every tier: Creature2 32944 and 52845 to 52852). Its health is its
+  owner's maximum health at the summon. What may attack a bot may attack it (creatures, and between players whoever may
+  fight its owner). A creature's area hit does it a tenth of its damage, as a bot; one of a player or of a player's pet
+  does it all, unlike a bot, which takes a tenth from everybody. At 0 it is gone like a dismissed pet: the
+  15% less damage its owner takes "while Geist is alive" (Spell4 70277) ends, the threat it took is lost with it, so a
+  creature turns to the next on its list, and the cooldown of its button (25 s) runs on. It does not recover out of
+  combat, and has none of a bot's bars, stances and orders. The Phantoms, the Figment and the Clone take no attack, as
+  before. Basis: health, a retail film of 2014-08-18 (https://www.youtube.com/watch?v=-cKX71VbyvM) of one Esper: four
+  stills show the Geist with its owner's maximum, and a fifth (1:00, the Geist at 98 %) gives the same by calculation.
+  Being hurt is read from the patch notes of 2014-07-31, by which an attack stopped hurting pets to the joy of "classes
+  that start with the letter 'E'" (next entry): the Engineer and the Esper. They do not name the Geist; players of 2014
+  to 2017 write of it taking hits and dying. The end of the buff is its text's (570350, "While your Geist is alive").
+  That players' area hits do it all rests on a player's guide of June 2014, which calls it "somewhat squishy" between
+  players (https://taugrim.com/2014/06/15/guide-to-the-esper-melee-mage-pvp-build-in-wildstar/). No source gives a share
+  of area hits for it, or says what became of its threat in a group.
+  Where: `zone/pets.ex` `hurtable?/1`, `with_owner_health/2`, `died/3`, `spell/unit.ex` `attackable?/1`,
+  `spell/damage_calculator.ex` `area_multiplier/3`. Status: reference (its health, for one character), derived (that it
+  can be hurt), client (the buff's end), guess (the tenth of a creature's area hit, the whole of a player's), designed
+  (its threat goes with it, no recovery).
+- **Experiment X-89's Shattering Shockwave (47271) does no pet damage**: neither an Engineer's bot nor an Esper's Geist,
+  the class pets that can be hurt. It still aims at one that he fights, and breaks the platform on that line. The pet is
+  not listed as hit. His other attacks hurt pets. Basis: the patch notes of 2014-07-31, "Shattering Shockwave no longer
+  damages pets". Ours: how the cast is shown for a pet it reaches. Where: `spell/caster.ex` `@pet_sparing_spells`,
+  `spares_pet?/2`. Status: reference (no damage), designed (not listed as hit).
 - **A Tier 4 bot's summon buffs the Engineer and the bot** (#2911). The tiers' texts name the buffs: Artillerybot
   (491666, "Grant yourself and your Artillerybot an Empower", Spell4 56265: Multi-Hit Severity +5%), Bruiserbot
   (491706, "Grant yourself and" the bot "a Defense", 56308: Glance Mitigation +5%), Repairbot (491774, "Grant yourself
@@ -4996,6 +5047,12 @@ table or NF data has drop rates) and **to tune**.
   Support Power greater than Assault Power, in combat. The tooltips give the Psi Point and the
   comparison; the combat condition is the prerequisite's alone, and no table links the two spells.
   Where: `spell/designed_links.ex` `@conditional_links`. Status: designed.
+- **Epiphany's heal (Spell4Base 63025) casts the same Spell4 87530** on the Esper when the thought seed
+  manifests, 5 s after the press, at every tier, under the same prerequisite 43986. The tooltips
+  (769823-769831) give the Psi Point by that spell's effect, 229002, and its moment; they do not name the
+  condition, which is the prerequisite's alone, and no table links the two spells. A press that plants no
+  seed gives no point, and Tier 8's lesser seeds give none. Where: `spell/designed_links.ex`
+  `@conditional_links`. Status: client (spell, amount, prerequisite), designed (the link).
 - **Prerequisite type 115 compares two of the unit's properties** (UnitProperty2 `objectId` with
   UnitProperty2 `value`), read from the 18 rows that use it and the name of Spell4 28339, "Unit
   Property Compare Prereq test"; the client's own code for it is not read. A property the unit
@@ -7179,7 +7236,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   registers a unit under it, 0x14045ad90). Where: `BezgelorData.UnitNameGroups`,
   `ServerEntityCreate.from_creature/1`. Status: designed (client-derived mechanism; the value is
   a guess).
-- **A type 9 TargetGroup also holds the units an archived page records for its objective.** Basis:
+- **The units an archived page records for its objective take the place of a type 9 TargetGroup's members, where
+  the objective's text names them too.** Basis:
   790 of the 1,223 members being Creature2 ids is about what chance gives (69 % of the ids below the
   largest member are Creature2 rows), and some groups name units unrelated to their objective.
   Group 7090 of "Xenophobia" (8040 objective 14538, 7896 objective 14171: "Collect bio-phage samples
@@ -7187,16 +7245,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Turbine Engine and three Grimvault troopers of another quest, so no kill counted (GitHub 1262). The
   Jabbithole pages of both quests (snapshots 2016-04-11) list five units with the target frame's
   active-quest icon: Ridgepaw Sniffer 56489, Spineridge Agent 38079, Spineridge Operative 38083,
-  Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation; a
-  kill of one can leave samples. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941,
+  Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation and
+  Spineridge Nest; a kill of one leaves a sample. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941,
   GitHub 1034) lists a Settler Depot, a Gallow Miner, a
   Deradune holdout, a Moodie and three deleted creatures; its Jabbithole page (snapshot 2016-04-09) marks
   the Truthbound Sentinel, Evocator, Vindicator and Convert in Whitevale, whose Whitevale Tract 2 rows
-  (22456, 23656, 23657, 22458, 23658, 22460, 23660, 23519) are spawned inside the objective's marker; a
-  kill of one counts. Both groups' own members still count
-  (those replaced by their text's units, below, do not). Of the 41 objectives of quests that
+  (22456, 23656, 23657, 22458, 23658, 22460, 23660, 23519) are spawned in and around the Truthbound Encampment; a
+  kill of one counts. The groups' own members do not count: Trooper Spinel 50303 and Trooper Jens 50304 stand at
+  Camp Quick in Western Grimvault, and killing both gave a Dominion player two of the ten samples (GitHub 3493,
+  report 3876). A recording of 8040 (https://www.youtube.com/watch?v=1GdPqRszfOE&t=915) shows all ten samples
+  coming from units in the Corrupted Installation, the client's quest mark on all five kinds, and none on a
+  Spineridge Champion beside them. Of the 41 objectives of quests that
   use a type 9 group, 30 name groups none of whose members spawn in the captured world data. Where:
-  `BezgelorData.UnitNameGroups` (`@recorded_units`), read by `Quest.Relations` and
+  `BezgelorData.UnitNameGroups` (`@stated_units`), read by `Quest.Relations` and
   `BezgelorData.Paths.target_group_creatures/1`. Status: reference (the units).
 - **A creature that stands in for the members of a type 9 TargetGroup sends one of the ids the group lists**
   as its unit name id (2026-12-23, GitHub 2893, report 3395). Basis: for a quest step of any type the client
@@ -7232,8 +7293,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Where the text and the archived page of an objective both name its units, they take the place of
   the members of its type 9 TargetGroup** (2026-12-14, GitHub 1021; decided by Kaihanga). Reading the
   members as creature ids is our own choice, so it gives way to the two sources that name the units; a
-  type 1 group (a creature list in the client too) that disagrees with a text is kept. It changes four
-  objectives. Toxin Feeders (5347, 7898, group 2351) and Neurotoxin Samples (5348, 7911, group 6209):
+  type 1 group (a creature list in the client too) that disagrees with a text is kept. It changed four
+  objectives at first. Toxin Feeders (5347, 7898, group 2351) and Neurotoxin Samples (5348, 7911, group 6209):
   Toxic Fraz 23301 and Toxic Frizlet 23302, spawned 5 m and 9 m from the markers, not Blackfrost
   Security 22680 and Blackfrost Analyst 22681, whose nearest spawn is 698 m away (group 2351's own label
   is "q5345 - Toxic Fraz"). Yeti Extermination (4536, 6176, group 1584): Icemaw Alpha 16630, Mauler 16631
@@ -7241,8 +7302,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   1177): the yetis and Rootbrutes of its type 1 groups 1891 and 6406; the type 9 groups 959, 1113 and 1159
   nested beside them stand for nothing (a Captive Exile Soldier 12537, a hoverbike, a transmitter, deleted
   creatures). No other objective uses these groups. The members dropped this way no longer send their id
-  in the entity-create packet, so the client does not mark them for the quest. Xenophobia keeps its
-  members. Where: `BezgelorData.UnitNameGroups` (`@stated_units`, `units/1`). Status: reference (the
+  in the entity-create packet, so the client does not mark them for the quest. Since
+  2026-12-25 (GitHub #3493) the same holds for Xenophobia (7896, 14171, and 8040, 14538, group 7090) and Purging the
+  Truth(bound) (5397, 7941, group 2362). The decision of 2026-12-14 had kept Xenophobia's members; this reverses it
+  for that quest, after report 3876 and a recording of 8040 ("The units an archived page records for its objective",
+  above). The generator of the
+  designed spawns reads the same list. Where: `BezgelorData.UnitNameGroups` (`@stated_units`, `units/1`), `tools/designed_spawns/generate.py`
+  (`stated_units`). Status: reference (the
   units), designed (that they replace the members). Checked in the client on 2026-12-23: the marks are on the
   Toxic Fraz, the Toxic Frizlets, the Icemaw Frostclaw and Alpha, and not on Blackfrost Security.
 - **ActivateEntity counts a member of its TargetGroup** whatever `data` names
@@ -8043,6 +8109,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (what the last two points call designed), the rest from the client
   and the recordings.
+- **Quest holdout "Electrical Disturbance" (2026-12-26, #3592):** "Use the World Destroyer Control Panel" of 7488 (Exile
+  daily, Crimson Badlands) starts step 13690, event 373, as the quest holdouts above. Before, standing at the panel did it.
+  - From the client: the kind (Kill), the first wave's delay (3 s), the time between waves (45 s), the limit (300 s), the
+    four waves: reference.
+  - From a recording ([Kaos Sverige, 2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276), 4:36 to 5:46, read at 2 to
+    10 frames a second): the panel starts it; a Scarhide Scalper (36146) and a Butcher (36147), then a Scalper, a Tank
+    (36222) and a Tick (36142), then a Deadshot (36148) and a Butcher, then an Exorcist (36143) and a Butcher; the next
+    wave 10 s after the last kill (9.95, 10.0 and 10.1 s); the holdout's Vigor; no ring on the ground: reference.
+  - The holdout begins 2.75 s after the use (4:41.2 to 4:43.95; the record's `after_ms`): reference, seen once.
+  - The attackers' points are WorldLocation2 28615 to 28622, eight rows below the stairs that no table names; the
+    Jabbithole archive saw three of the attackers' kinds at three of them: derived. That each attacker comes from any of
+    the eight: guess.
+  - If who used the panel is dead, gone or off the quest when the 2.75 s are over, it starts by the rule above for the next
+    player on the step: designed.
+  - Where: `designed_quest_holdouts.json`, `Scripts.QuestHoldouts`. Status: guess (which of the points each attacker comes
+    from), designed (who starts it when the user is gone), the rest from the client and the recording.
+- **The Surge Beacons of Electrical Disturbance (2026-12-26, #3592).** On each overlook stands a mound of earth, the unit
+  that is used (36371, 36373), at the step's marker. The beacon (36379) comes down as it is used, with its impact and
+  the effects of its Creature2ActionSet 3428: the same recording, 3:02 and 3:30 (reference). Designed: a beacon is seen by its player
+  alone; it stands until the quest is handed in or dropped, and stands there again, without its impact, for a player who
+  comes back to the zone. Where: `Scripts.SurgeBeacons`. The control panel (36382) sits on its stand (36580) at WorldLocation2
+  28612, turned as that row says (derived); the archive has the panel's height and not the stand.
+  The way up to both overlooks is the rock itself: two recordings show players ride up it, and the client has no lift among
+  the quest's units and no spline that climbs to either overlook. Status: designed (who sees a beacon and how
+  long it stands), the rest from the client and the recordings.
 - **Quest holdout "Frozen Dinners" (2026-12-25, #3334):** "Use the Signal Flare" of 7068 (Dominion, step 12996) and of
   its Exile twin 7069 (step 12998), both event 339, runs as the quest holdouts above. Standing at the flare did the step
   until then.
@@ -9568,9 +9659,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Raucous Razortail 9766 (5 of 8 from 5, at 173 s), Seismic Disruption 13725 (2 of 12 from 2,
     https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1444) and Fragments are Better than Nothing 10386 (one at each of 7
     kills, https://www.youtube.com/watch?v=jcd16h1UZfw&t=130 and https://www.youtube.com/watch?v=dLfSKeKixrU&t=81).
-  - *Rows of their own:* nineteen steps have amounts per kill of their own (`designed_virtual_kill_drops.json`): sixteen after
-    their recordings, 13744, 14277 and 16322 after the other faction's step on the same units. The `basis` of a row gives the
+  - *Rows of their own:* twenty-one steps have amounts per kill of their own (`designed_virtual_kill_drops.json`): seventeen after
+    their recordings, 13744, 14171, 14277 and 16322 after the other faction's step on the same units. "Xenophobia" (14538,
+    one a kill) was read after the fit and is not among its twenty steps. The `basis` of a row gives the
     readings, or names the step it copies.
+  - *One vacuum, one step forward* (2026-12-25, GitHub #3493): the pieces of an item from all the bags taken at once are
+    counted together, so the client gets one progress update. It shows a line for each update, three seconds each: three
+    samples of "Xenophobia" (8040) came as "(10%)", "(20%)", "(30%)" one after another, where the recording shows "(30%)"
+    at once (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932). Where: `Zone.Loot` (`vacuumed_progress/2`). Status:
+    reference.
   - *A player who could not take the bag* gets the pieces at once: one who is dead, more than 100 m from where it would
     lie (an instance credits its whole party), or more than the pickup range (30 m) above or below it. Recordings show
     solo play only.
@@ -10127,6 +10224,13 @@ quest's stand on the other 20 places (`WRONG_ROWS`, `CLOSE_UNITS`). The same goe
 Scroungers (33997). Within 17 m of its flare nobody else stands (`EMPTY_PLACES`): three recordings show that ground
 empty, and the archive's eleven spawns there are of creatures players had led to it and of what they had set up
 (derived; the radius is the ring's, by eye).
+In Megatech Station (2997) the same goes for the stairs before the World Destroyer Control Panel, its platform and the
+ground below them, 24 m round -22782 -28485: a recording ([Kaos Sverige,
+2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=251), 4:11, 4:20 and 4:29 to 4:41) shows it empty before the panel of
+"Electrical Disturbance" (7488) is used, and the archive's spawns there are the attackers of its wave defence and what
+players had set up (campfires, a lantern, a supply drop); the electrified puddle stays. On the quest's two overlooks, 8 m
+round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii are by eye. The Surge Beacons
+(36379) stand nowhere until they are placed (#3592).
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
@@ -13986,6 +14090,23 @@ stated.
   that slot, and only the right side uses itemDisplayId01. A change made while riding shows at once
   (ServerEntityVisualUpdate). The client names the mount by its Spell4 id. Where:
   `zone/mounts.ex` `mount_visuals/1`, `pilot_visuals/1`. Status: derived.
+- **Who leaves the mount in the middle of a fall goes on falling** (2026-12-26). The command that puts the
+  pilot down carried a position and no speed, so the pilot stood still in the air and began the fall again. A
+  [recording of the live game](https://www.youtube.com/watch?v=pELeR-F4CAE&t=1576s) shows a rider break the
+  Crumbling Floor above the Nursery, lose the hoverboard in the air as the zone changes, and land 3.2 s after
+  riding onto that floor; ours landed after 4.1 s. The command now ends with SetVelocityKeys and the speed the
+  client itself says it falls at: its movement packets carry the velocity and the StateFlags of the unit it
+  moves, and the connection keeps the last of each (`BezgelorProtocol.Falling`). In the client the rider lands
+  after 3.4 s. A fall is a speed of 5 to 90 m/s downwards (our choice) with the flag 0x04, which the client
+  sets in the air in Walk mode; on the ground it has 0x100 in its place, also on a slope ridden down at 17 m/s
+  downwards. The flags of a mount that swims or slides were not recorded; the client's default states for them
+  have no 0x04, and its code never sets 0x04 together with 0x100 or with 0x80, swimming. The speed can come with ClientVehicleDisembark, which the client also sends as it enters a
+  zone without mounts, and with the mount key, but a pilot who is put back where they boarded (a
+  projectionbot, a drone) gets none; a dismount the server makes itself (a cast, a hit, death, a taxi, a
+  wreck) is unchanged, and so is the rule for fall damage. The stop in the air could end the fall being
+  counted; without it the fall, and so the damage, can be counted from before the dismount. Where:
+  `Mounts.dismount/2` (`falling:`), `handler/vehicle_disembark_handler.ex`, `handler/cast_spell_handler.ex`.
+  Status: reference (it goes on falling) / derived (the flag) / designed (the bounds).
 - **Dismount when hit by a creature** (stands in for retail's Daze CC; creature
   abilities aren't in any table), with a CombatLogMount "dismounted" entry.
   Where: `zone/instance.ex` `damage_player/5` (`dismount_player(..., dismounted_by_damage: true)`),
@@ -20596,9 +20717,14 @@ rules**; everything below is ours.
   free mode).
 - **The Cute & Cuddly Pack (offer 2630) costs 1,350 Omnibits, or 2,700 Protobucks.** Basis: the Omnibit price is the one
   of an old private server's price list (NexusForever's store SQL of 2019-05-21), whose own source is not known to us.
-  The retail captures the catalog was read from have the offer for Protobucks only, as 20 others, which stay so.
+  The retail captures the catalog was read from have the offer for Protobucks only, as 20 others; one of those is the next
+  entry, the other 19 stay so.
   It is half of the Protobuck price, as for 450 of the 459 offers that retail sold in both. Where: `store_catalog.json`,
   offer 2630. Status: guess (the Omnibit price), user decision (2026-12-22), reference (the Protobuck price).
+- **The Housewarming Party Bundle (offer 2572) costs 595 Omnibits, or 1,190 Protobucks.** Basis: the Omnibit price and its
+  discount label (25.1 %) come from a contributor (LaughingWS, GitHub #3510), out of the store list proposed to
+  NexusForever; the captures have the offer for Protobucks only. Where: `store_catalog.json`, offer 2572. Status: user
+  decision (2026-12-25, the Omnibit price as proposed), reference (the Protobuck price).
 - **A failed purchase sends only the failed result**; a free purchase still sends
   the currency grant (balance unchanged), because the UI waits for it. Status: designed.
 - **Purchases work at the character list** (no character: nothing is bound).
@@ -23875,14 +24001,15 @@ public record, a 2014 guide) or **guess**. NF means NexusForever.
 
 ### The match
 
-- **Preparation: nobody can hurt anybody (no gate; the players can walk where
-  they like). Its length, the match length and the respawn wave come from the
+- **Preparation: nobody can hurt anybody (the Halls have no gate and the players
+  can walk where they like; Walatiki's gates are shut, see "The team starts have
+  four door units"). Its length, the match length and the respawn wave come from the
   game type** (Walatiki 90 s, 30 min, 30 s; the Halls 60 s, 10 min, 20 s).
   Basis: derived (`MatchingGameType` `preparationTimeMS`, `matchTimeMS`,
   `matchingRulesData00` of rules WaveRespawn). Where: `Pvp.Rules.prep_ms/1`,
   `match_ms/1`, `wave_ms/1` (config `:pvp_prep_ms`, `:pvp_match_ms`,
   `:pvp_wave_ms` override), `Zone.PvpHooks.hit_allowed?/3`. Status: derived;
-  the missing gate is a guess.
+  the Halls' missing gate is a guess.
 - **The match waits 10 s for everyone to arrive before the preparation
   (earlier if all are in).** Basis: NF `PvpMatch.SetState`. Where:
   `Pvp.Rules.entry_wait_ms/0`. Status: NF-default.
@@ -23996,6 +24123,34 @@ public record, a 2014 guide) or **guess**. NF means NexusForever.
   `priv/data/instances/walatiki-temple.json`. Status: guess (client test).
 - **Totems and masks are invulnerable, passive and stationary objects.** Basis:
   designed. Where: `Scripts.WalatikiTemple`. Status: designed.
+- **The team starts have four door units, one bound to each of the map's four
+  door props by the prop's id (`active_prop_id`), shut from the load until the
+  match is in progress and sent open from then on, to everyone who has the unit;
+  a new match's instance starts with them shut again.** Basis: derived (the
+  map's PROp records place the four PRP_Door_Moodie_000 props, and Creature2
+  66081 is a door that takes such a prop's model). The client has gate rows of
+  Walatiki's own: 34333 "PvP Overload - Fence Door - Quarry - Exile" (prerequisite
+  35969: faction 392 and event objective 1383 active) and 68122 "... - Dominion"
+  (35970: faction 391 and 1383 active), drawn open for their own team only, while
+  1383 "Participate in the Smash and Grab" is active. They back the time the gates
+  open; that ours open for both teams is our choice, and the client's own rows
+  have not been tried. The start each prop is nearest to is
+  derived; which start is whose is a guess (as the `entrances` say). That the gates open when the battle starts is a reference: a
+  pre-release account of Walatiki (Gareth Harmer, "PvP - Chaotic & Strategic",
+  MMORPG.com, 12 December 2013,
+  https://www.mmorpg.com/general-articles/pvp-chaotic-and-strategic-2000095151)
+  describes a player waiting at Walatiki's gated spawn in the Winter test until
+  the gates opened with the battle horn; the public record in
+  `docs/research/2026-10-12-battlegrounds.md` also has a mask appear "when the
+  gates open". Opening them at the match's `:in_progress` is our implementation,
+  as is Creature2 66081 as the substitute unit; no retail timing is asserted. A
+  match that ends before the battle opens them too (designed). Where: `priv/data/instances/walatiki-temple.json`,
+  `Scripts.WalatikiTemple.on_load/1`, `on_pvp_match_state/2`. Status: derived
+  (the bindings), reference (that they open as the battle starts), designed
+  (the creature that stands in, the state they open in, and that they open for
+  both teams). The test reads the units' creation and StandState
+  packets (`DoorWire`), not what a client draws; Walatiki only, no other map's
+  props were read for this, and collision is not tested.
 - **Stats: Masks Placed (custom stat 0) and Masks Stolen (custom stat 1) for
   the scoreboard; the kill streak stat is the best streak of the match.** Basis:
   derived (`PublicEventCustomStat` texts); the streak rule is a guess. Where:
@@ -27288,3 +27443,25 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   which suggests that Farside and the Halon Ring did not protect at first. Open.
 - **Not used:** 33664 Farside Low Gravity Immunity. Nothing in the client says who had it.
 - Code: `BezgelorWorld.Zone.ZoneAuras`. Tests: `test/bezgelor_world/zone/zone_auras_test.exs`.
+
+## Attacks with a damage row for one kind of creature (2026-12-25)
+
+- **Five creatures' attacks no longer land on players with the damage row meant for certain creatures** (#2595). A damage
+  row can name the creatures it is for, by IsCreature (type 38) in its `prerequisiteIdTargetApply`. The server checks
+  that condition only for the prerequisites it lists, and six more are listed now:
+
+| Prerequisite | Holds for | Attack and row |
+|---|---|---|
+| 23680 | 53457 | Gorge 57676 (138596), the Strain Maulers in Grimvault |
+| 7233 | 21642, 22062 | Battering Ram Bomb 29248 (50976) and Time Bomb 29218 (50922), Siege of Tempest Refuge |
+| 18225 | any unit but 21642 | Time Bomb 29218 (50921) |
+| 28033 | 21633, 30746 | Time Bomb 29218 (163630), which takes nothing from anyone |
+| 38311 | 71213, 68101 | Kinetic Lance 82212 (216258), Super-Invulnotron in veteran Protogames Academy |
+| 14046 | 23176, 34264, 34312 | Agitated Fungal Poison 45194 (104979), Everstar Grove |
+
+  Basis: the conditions and rows of the client tables. The rows for players are unchanged. A player's pet no longer takes
+  the other rows either. The creatures named are friends of who casts the attack in the world, so they take none of it,
+  as before; whether they should is open. Two more rows name these conditions: 216259 (a signal of the Kinetic Lance no
+  script listens for) and 87505 (38371, which nothing casts).
+  Where: `Spell.Prerequisite:@checked_is_creature`. Test: `test/spell/creature_only_rows_test.exs`. Status: derived (the
+  conditions), designed (which prerequisites are checked).

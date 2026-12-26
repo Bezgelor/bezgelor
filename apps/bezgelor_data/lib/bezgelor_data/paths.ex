@@ -203,8 +203,8 @@ defmodule BezgelorData.Paths do
 
   @doc """
   Creature2 ids of a TargetGroup, in order: type 1 (CreatureIdGroup) and type 9
-  (a creature list too: 51 quest objectives use one, e.g. the Truthbound cultists 2362
-  of 5397) list creature ids in data0..data6; types 10 and 11 list other target groups
+  (a creature list too: 51 quest objectives use one, e.g. the Fieldrunner Vermin 1221
+  of 3795) list creature ids in data0..data6; types 10 and 11 list other target groups
   (NexusForever OtherTargetGroup / Unknown11 - path missions use 11, e.g.
   SWAT 11 -> 1984 -> groups 10654, 10655), followed here. Other types
   (factions, races, ...) give none.

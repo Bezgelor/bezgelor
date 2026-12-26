@@ -233,6 +233,18 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     end
   end
 
+  # `esper` gets a big lead on `boss` and summons a Tier 8 Geist, which the boss then fights.
+  defp geist_on(zone, boss, esper) do
+    {:ok, :damaged, _} = damage(zone, boss, esper, 200_000)
+    :ok = cast(zone, esper, {:spell4, 55_895}, 0)
+    assert geist = eventually(fn -> :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).player_info[esper] |> Map.get(:pets, %{}) |> Map.keys() |> List.first() end, 3_000), "no Geist"
+    assert eventually(fn -> Instance.get_creature(zone, boss).ai.target_guid == geist end, 3_000), "the boss does not turn to the Geist"
+    geist
+  end
+
+  defp stand(zone, guid, at), do: :ok = Instance.update_creature(zone, guid, &(&1 |> Map.delete(:move) |> put_in([:entity, Access.key(:position)], at)))
+  defp threat_order(zone, guid), do: Instance.get_creature(zone, guid).ai.threat_table |> Enum.sort_by(&(-elem(&1, 1))) |> Enum.map(&elem(&1, 0))
+
   defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
 
   defp drain_packets do
@@ -489,6 +501,119 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       fire(zone, PhageMaw, maw, :on_timer, [:crater_hit, nil])
       assert sstate(zone, PhageMaw, maw).stage == :ground
       assert alive?(zone, player) and alive?(zone, helper)
+      drain_packets()
+    end
+
+    # A Tier 8 Geist (55895) takes 75% of its Esper's threat and the boss turns to it: the tank is still the player.
+    test "Experiment X-89 fights the tank's Geist: the 4th Strain Bomb is the tank's, the Globule another's; Shockwave and Leap go for the Geist" do
+      zone = raid_zone()
+      {ax, ay, az} = @x89_at
+      esper = join(zone, {ax + 3.0, ay, az})
+      other = join(zone, {ax + 16.5, ay, az + 9.525}, 7_702)
+      x89 = unit(zone, @x89, @x89_at)
+      hold_timers(zone, script_id(zone, ExperimentX89, x89))
+      {:ok, :damaged, _} = damage(zone, x89, other, 1_000)
+      geist = geist_on(zone, x89, esper)
+      assert eventually(fn -> sstate(zone, ExperimentX89, x89).phase == 1 end, 2_000)
+
+      for _ <- 1..8 do
+        fire(zone, ExperimentX89, x89, :on_timer, [:globule, nil])
+        assert sstate(zone, ExperimentX89, x89).globule.target == other, "Corruption Globule is for a player other than the tank"
+      end
+
+      targets =
+        for _ <- 1..4 do
+          fire(zone, ExperimentX89, x89, :on_timer, [:strain_bomb, nil])
+          sstate(zone, ExperimentX89, x89).bomb.target
+        end
+
+      assert targets == [other, other, other, esper], "every 4th Strain Bomb is the tank's"
+
+      stand(zone, geist, {ax + 10.0, ay, az})
+      fire(zone, ExperimentX89, x89, :on_spell_hit, [47_271, []])
+      assert sstate(zone, ExperimentX89, x89).lost == 1, "Shattering Shockwave breaks a platform on its line to the Geist"
+
+      stand(zone, geist, {ax + 60.0, ay, az})
+      fire(zone, ExperimentX89, x89, :on_timer, [:leap_check, nil])
+      assert_action(zone, {:cast, :self, 58_707, ^geist})
+      drain_packets()
+    end
+
+    test "Experiment X-89 casts his Shockwave at a Geist: it takes no damage, its owner beside it does, and the platform breaks" do
+      zone = raid_zone()
+      {ax, ay, az} = @x89_at
+      esper = join(zone, {ax + 10.0, ay, az})
+      x89 = unit(zone, @x89, @x89_at)
+      hold_timers(zone, script_id(zone, ExperimentX89, x89))
+      # (none but the Shockwave strikes)
+      :ok = Instance.update_creature(zone, x89, &Map.put(&1, :auto_attack, false))
+      geist = geist_on(zone, x89, esper)
+      assert eventually(fn -> sstate(zone, ExperimentX89, x89).phase == 1 end, 2_000)
+
+      # Neither of them deflects it (33, 101).
+      for guid <- [geist, x89], do: :ok = Instance.update_creature(zone, guid, &put_in(&1.entity, Map.put(&1.entity, :properties, %{33 => 0.0, 101 => 0.0})))
+      %{health: whole} = Instance.get_creature(zone, geist).entity
+      {:ok, %{health: before}} = Instance.get_entity(zone, esper)
+
+      # Cast as the encounter casts it: turned to its target.
+      %{position: at} = Instance.get_creature(zone, geist).entity
+      yaw = BezgelorCore.Telegraph.angle_to(Instance.get_creature(zone, x89).entity.position, at)
+      :ok = Instance.update_creature(zone, x89, &put_in(&1, [:entity, Access.key(:rotation)], {yaw, 0.0, 0.0}))
+      request = %{spell4_id: 47_271, target_id: geist, target_position: at, user_initiated: false}
+      send(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), {:creature_delayed_cast, x89, request})
+
+      assert sstate(zone, ExperimentX89, x89).lost == 0
+      assert eventually(fn -> sstate(zone, ExperimentX89, x89).lost == 1 end, 5_000), "no platform broke"
+      assert eventually(fn -> match?({:ok, %{health: health}} when health < before, Instance.get_entity(zone, esper)) end, 2_000), "the Shockwave struck nobody"
+      assert Instance.get_creature(zone, geist).entity.health == whole
+      drain_packets()
+    end
+
+    test "Kuralak fights a tank's Geist: neither tank is incubated" do
+      zone = raid_zone()
+      {ax, ay, az} = @kuralak_at
+      esper = join(zone, {ax + 4.0, ay, az})
+      off_tank = join(zone, {ax, ay, az + 4.0}, 7_702)
+      a = join(zone, {ax - 6.0, ay, az}, 7_703)
+      k = unit(zone, @kuralak, @kuralak_at)
+      hold_timers(zone, script_id(zone, Kuralak, k))
+      health_pct(zone, k, esper, 60)
+      assert eventually(fn -> sstate(zone, Kuralak, k).phase == 2 end, 2_000)
+      {:ok, :damaged, _} = damage(zone, k, off_tank, 1_000)
+      {:ok, :damaged, _} = damage(zone, k, a, 10)
+      geist = geist_on(zone, k, esper)
+      assert [^geist, ^esper, ^off_tank, ^a] = threat_order(zone, k)
+
+      # One egg, then two: with three players to choose from, a tank who is not spared is picked.
+      for _ <- 1..2, do: fire(zone, Kuralak, k, :on_timer, [:cultivate, nil])
+      assert_action(zone, {:apply_aura, ^a, 58_564})
+      assert Enum.uniq(for {_, {:apply_aura, guid, 58_564}} <- actions(zone), do: guid) == [a], "the two tanks are spared"
+      drain_packets()
+    end
+
+    test "Phage Maw fights the tank's Geist: the tank is not the shield's carrier" do
+      zone = raid_zone()
+      {ax, ay, az} = @phage_maw_at
+      # (an Esper is a healer class, which the pick prefers: only the tank rule keeps this one out)
+      esper = enter(zone, connection(), position: {ax + 50.0, ay, az}, id: 7_701, character: [level: 50, class: 3])
+      :ok = Instance.update_entity(zone, esper, &%{&1 | health: @sturdy, max_health: @sturdy})
+      other = join(zone, {ax + 50.0, ay, az + 4.0}, 7_702)
+      maw = unit(zone, @phage_maw, @phage_maw_at)
+      hold_timers(zone, script_id(zone, PhageMaw, maw))
+
+      for n <- 1..18 do
+        fire(zone, PhageMaw, maw, :on_signal, [:battery_touched, %{battery: hd(spawned_batteries(zone, maw)), player: other}])
+        fire(zone, PhageMaw, maw, :on_signal, [:generator_reached, %{generator: generator_guid(zone, maw, {:generator, div(n - 1, 6)}), player: other}])
+      end
+
+      assert eventually(fn -> sstate(zone, PhageMaw, maw).stage == :ground end, 3_000)
+      assert eventually(fn -> match?({:ok, :damaged, _}, damage(zone, maw, other, 1_000)) end, 3_000), "he lands"
+      geist = geist_on(zone, maw, esper)
+
+      fire(zone, PhageMaw, maw, :on_timer, [:take_off, nil])
+      assert Instance.get_creature(zone, maw).ai.target_guid == geist
+      fire(zone, PhageMaw, maw, :on_timer, [:crater, nil])
+      assert sstate(zone, PhageMaw, maw).shield_carrier == other
       drain_packets()
     end
 

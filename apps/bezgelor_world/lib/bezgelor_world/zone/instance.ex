@@ -1647,10 +1647,14 @@ defmodule BezgelorWorld.Zone.Instance do
         {:board_vehicle, guid, unit_id, seat_type, seat_position}
       )
 
-  @doc "ClientVehicleDisembark: the player leaves its mount or world vehicle (ignored when in neither)."
-  @spec dismount({non_neg_integer(), instance_id()}, non_neg_integer()) :: :ok
-  def dismount({zone_id, instance_id}, guid),
-    do: GenServer.cast(via_tuple(zone_id, instance_id), {:dismount, guid})
+  @doc """
+  ClientVehicleDisembark: the player leaves its mount or world vehicle (ignored when in neither). `falling` is the speed
+  its client falls at (m/s, `BezgelorProtocol.Falling`): off a mount it can go on falling, in place of stopping in the
+  air first.
+  """
+  @spec dismount({non_neg_integer(), instance_id()}, non_neg_integer(), float() | nil) :: :ok
+  def dismount({zone_id, instance_id}, guid, falling \\ nil),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:dismount, guid, falling})
 
   @doc "Take the player off its mount or out of its vehicle, also one its pilot cannot leave (`dismount/2`)."
   @spec take_off_ride({non_neg_integer(), instance_id()}, non_neg_integer()) :: :ok
@@ -2078,6 +2082,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:cast_spell, guid, %{released: true} = request}, state) do
     base = request.spell4_base_id
     {mount_slot?, request} = Map.pop(request, :mount_slot, false)
+    {falling, request} = Map.pop(request, :falling)
 
     case state.player_info[guid] do
       %{caster: %Caster{} = caster} = info ->
@@ -2089,7 +2094,7 @@ defmodule BezgelorWorld.Zone.Instance do
             {:noreply, state}
 
           mount_slot? and mount_key_dismounts?(info) ->
-            {:noreply, dismount_player(state, guid)}
+            {:noreply, dismount_player(state, guid, falling: falling)}
 
           true ->
             handle_cast({:cast_spell, guid, Map.delete(request, :released)}, state)
@@ -2255,13 +2260,17 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
-  def handle_cast({:dismount, guid}, state) do
+  def handle_cast({:dismount, guid}, state), do: handle_cast({:dismount, guid, nil}, state)
+
+  def handle_cast({:dismount, guid, falling}, state) do
     if Mounts.can_disembark?(get_in(state.player_info, [guid, :mount])),
-      do: handle_cast({:take_off_ride, guid}, state),
+      do: handle_cast({:take_off_ride, guid, falling}, state),
       else: {:noreply, state}
   end
 
-  def handle_cast({:take_off_ride, guid}, state) do
+  def handle_cast({:take_off_ride, guid}, state), do: handle_cast({:take_off_ride, guid, nil}, state)
+
+  def handle_cast({:take_off_ride, guid, falling}, state) do
     # The vehicle's exit (ClientVehicleDisembark) leaves a world vehicle as well as a mount.
     state =
       if get_in(state.player_info, [guid, :vehicle]), do: leave_vehicle(state, guid), else: state
@@ -2277,7 +2286,7 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
 
-    {:noreply, dismount_player(state, guid)}
+    {:noreply, dismount_player(state, guid, falling: falling)}
   end
 
   def handle_cast({:board_vehicle, guid, unit_id, seat_type, seat_position}, state),
@@ -4625,8 +4634,8 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
   end
 
-  # A bot's buff left its owner (Zone.Pets): the owner's client is told what the properties are now.
-  def handle_info({:bot_buff_ended, guid, properties}, state) do
+  # A pet's buff left its owner (Zone.Pets): the owner's client is told what the properties are now.
+  def handle_info({:pet_buff_ended, guid, properties}, state) do
     Enum.each(properties, &send_modified_property(state, guid, &1))
     {:noreply, state}
   end
@@ -6396,7 +6405,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A bot that dies goes as a dismissed one does; nobody is credited with a class pet's death (Zone.Pets). A quest's
+  # A pet that dies goes as a dismissed one does; nobody is credited with a class pet's death (Zone.Pets). A quest's
   # companion (no power owner) falls as any creature does, and leaves its body.
   defp hurt_creature(state, target_guid, attacker_guid, amount) do
     {state, amount} = spare_held_pet(state, target_guid, attacker_guid, amount)
@@ -6417,10 +6426,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A killed bot is gone at once, and its button summons it again. Another class pet, which takes no attack in play,
-  # lies where it fell until it is dismissed (a Phantom of Spectral Swarm).
+  # A killed bot or Geist (`Pets.hurtable?/1`) is gone at once, and its button summons it again. Another class pet,
+  # which takes no attack in play, lies where it fell until it is dismissed (a Phantom of Spectral Swarm).
   defp pet_killed(state, owner, guid) do
-    if Pets.bot?(get_in(state.zone_creatures.creatures, [guid, :spawn_def, :pet])),
+    if Pets.hurtable?(get_in(state.zone_creatures.creatures, [guid, :spawn_def, :pet])),
       do: Pets.died(state, owner, guid),
       else: stop_dead_creature_casts(state, guid)
   end
@@ -9075,6 +9084,13 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A pet takes a share of its owner's current threat (Spell.AuraEffects, the Geist's Enrage).
+  defp aura_action(state, _guid, {:threat, :all, pet, {:take, owner, share}}) do
+    Logger.debug("[Threat] pet #{pet} takes #{share} of #{owner}'s threat")
+
+    %{state | zone_creatures: Creatures.take_threat(state.zone_creatures, pet, owner, share, now())}
+  end
+
   # A bot of displayed Tier 4 or higher comes with a buff that it and its owner each cast on
   # themselves (`Spell.DesignedLinks.bot_buff/1`); Zone.Pets ends the owner's when the bot goes.
   defp aura_action(state, _guid, {:summon_pet, owner, %{spell4_id: summon} = spec}) do
@@ -9096,7 +9112,7 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
 
-    sync_pet_death_effects(state, owner)
+    state |> open_with_pets(owner, summon, new) |> sync_pet_death_effects(owner)
   end
 
   defp aura_action(state, _guid, {:pets_go_to, owner, point}),
@@ -10036,6 +10052,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp pet_guids(state, owner), do: Map.keys(get_in(state.player_info, [owner, :pets]) || %{})
 
+  # The spell a new pet casts at its owner as it appears (`DesignedLinks.pet_opener/1`).
+  defp open_with_pets(state, owner, summon, pets) do
+    case DesignedLinks.pet_opener(summon) do
+      nil ->
+        state
+
+      opener ->
+        Enum.reduce(pets, state, &cast_for(&2, &1, %{spell4_id: opener, target_id: owner}, now()))
+    end
+  end
+
   # The on-death effects an owner's AMPs give its pets (Pets.death_effects/1): each living pet
   # casts on itself the ones whose prerequisite the owner meets, and loses the others.
   defp sync_pet_death_effects(state, owner) do
@@ -10388,7 +10415,7 @@ defmodule BezgelorWorld.Zone.Instance do
           case Creatures.get(state.zone_creatures, owner, now) do
             %{entity: entity, ai: ai} = creature ->
               {faction, _} = ServerEntityCreate.creature_factions(creature)
-              target = if ai.state == :combat, do: ai.target_guid
+              target = if ai.state == :combat, do: Creatures.tank(state.zone_creatures, owner, state.player_info)
               [faction: faction, level: entity.level, target: target]
 
             _ ->

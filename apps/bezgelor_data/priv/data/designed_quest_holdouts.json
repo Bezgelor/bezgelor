@@ -3337,6 +3337,56 @@
    },
    "provenance": "guess",
    "basis": "Three recordings of the live game: GreenyNeko, https://www.youtube.com/watch?v=zbDXfX1LDOo&t=1174 (2018, an Exile), Kaos Sverige, https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=1397 (2015, an Exile) and smiley, https://www.youtube.com/watch?v=cBKy5jQSTUQ&t=1845. The first was read at 2 frames a second. Using the Signal Flare starts it: within half a second the three crates fade in round the flare, \"Incoming!\" stands there with 0:29 on the clock, and three Rime Hide Scroungers (33997, by their name plates) come from three sides; three more in each of the four waves, the next 5 s after the last kill, three times. The third recording's window shows four waves too. The victory comes with the last kill. The Scroungers go for the crates (the first hits a crate 2 to 3 s after it came) until the player hurts them; a hit takes a crate from 32.7k to 31.9k and to 31.2k, a share of 0.023; the 2 s between two hits are a guess, as in the other holdouts. The crates are Creature2 34061, \"stolen supplies - frozen dinners holdout\", at the three WorldLocation2 rows round the flare that no table names (26467, 26468, 26469), where the archive saw them, turned as those rows say. The Scroungers' points are the rows before them, 26464, 26465 and 26466, 21 to 37 m from the flare. The player's buffs show the holdout's Vigor (Spell4 33794) from the use to the victory. The ring is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 13690,
+   "quest_id": 7488,
+   "name": "Electrical Disturbance",
+   "start": {
+    "on": "use",
+    "creature_id": 36382,
+    "after_ms": 2750
+   },
+   "clear_pause_ms": 10000,
+   "vigor": true,
+   "points": {
+    "28615": [-22770.23, -941.15, -28483.25],
+    "28616": [-22766.07, -941.22, -28483.46],
+    "28617": [-22765.25, -941.22, -28479.19],
+    "28618": [-22769.14, -941.22, -28480.08],
+    "28619": [-22774.15, -941.22, -28480.99],
+    "28620": [-22779.07, -941.22, -28483.8],
+    "28621": [-22777.65, -941.19, -28487.39],
+    "28622": [-22774.64, -941.09, -28484.63]
+   },
+   "waves": [
+    [
+     [36146, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36146, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36222, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36142, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36148, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36143, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "vigor": "reference"
+   },
+   "provenance": "guess",
+   "basis": "A recording of the live game, read at 2 to 10 frames a second: Kaos Sverige, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276 (2015-01-21, an Exile; 4:36 to 5:46). Using the World Destroyer Control Panel (36382) does its own step; \"Holdout starting!\" stands in the window 2.75 s later, and the first wave comes 2.8 s after that (the event's 3 s). By their name plates: a Scalper (36146) and a Butcher (36147); a Scalper, a Tank (36222) and a Tick (36142); a Deadshot (36148) and a Butcher; an Exorcist (36143) and a Butcher. They are the station's own Scarhide, with the mark of \"Scarhide Extermination\" (7484), for which each counts. The next wave comes 9.95 s, 10.0 s and 10.1 s after the last kill, the victory with the last kill. The player's buffs show the holdout's Vigor (Spell4 33794) from \"Holdout starting!\" to the victory. No ring shows on the ground, so the record has none; a second recording (illpoet13, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=425, 2014-12-02) shows none either. They come in within 10 m of a player at the foot of the stairs. The points are the eight WorldLocation2 rows there that no table names (28615 to 28622); the Jabbithole archive saw an Exorcist at 28615, a Deadshot at 28618 and a Tank at 28619. Who comes from which is not read from the recording: each comes from any of them."
   }
  ]
 }

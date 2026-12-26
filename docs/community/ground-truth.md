@@ -67,9 +67,11 @@ shown), had nothing (*filled*) or the sources are silent (*no source*). What it 
   of 536 with a value, and the giver for 537 of 539: the quest formulas we ported are right. Reward items differ for 64, where the archived list
   names an item we lack; Reloaded revised quest rewards, so most of those are version differences.
 * **Vendor stock now follows the archive.** 241 vendors have a retail stock list (the first pass found 66; the harvest was extended to every merchant
-  that stands in the world we spawn). The 228 of them that are vendors in our data sell exactly that list (before, 56 of 66 differed and 33 shared no item
-  with ours); the 108 merchants with no archived page serve their generated list as a labelled guess, filtered of the client rows retail never sold
-  ([#213](https://github.com/jrimmer/bezgelor/issues/213)). The pages date from 2014 to 2017, so a stock a patch changed may differ from the final build.
+  that stands in the world we spawn). With the vendor lists of the archive's database, 414 of our 942
+  merchants now sell the list recorded for them (in the first pass 56 of 66 differed and 33 shared no item with ours) and 15 a list
+  derived from such a record; the 513 merchants with no recorded stock serve their generated list as a labelled guess, filtered of the
+  client rows retail never sold ([#213](https://github.com/jrimmer/bezgelor/issues/213)). The pages date from 2014 to 2017, so a stock a
+  patch changed may differ from the final build.
 * **Creature health is settled.** Two retail sources, the spawn captures in the NexusForever world database (final era) and the
   archived Jabbithole pages (Drop 5), gave the same health for the same creature at the same level, about 20% more than our formula.
   The formula missed a term: retail max health is BaseHealth' + 14 x Stamina', with the creature's own Creature2OverrideProperties

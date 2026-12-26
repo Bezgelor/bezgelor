@@ -846,16 +846,17 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Map.values()
     |> Enum.filter(&(guid in &1.members))
     |> Enum.sort_by(& &1.id)
-    |> Enum.reduce(state, fn entry, state ->
+    |> Enum.reduce({state, []}, fn entry, {state, taken} ->
       case check_take(state, guid, entry.id, config, :vacuum) do
         {:ok, entry} ->
-          grant(state, entry, guid, :vacuum)
+          {grant(state, entry, guid, :vacuum), [entry.drop | taken]}
 
         {:error, reason} ->
           Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
-          state
+          {state, taken}
       end
     end)
+    |> vacuumed_progress(guid)
   end
 
   def request(state, guid, {:roll, loot_id, action}) do
@@ -907,6 +908,18 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   def request(state, _guid, _other), do: state
+
+  # The quest progress of the virtual items one vacuum took, all pieces of an item at once: the client shows a line for
+  # each update it gets, three seconds each, and a recording of "Xenophobia" (8040) shows one, "(30%)", for the samples
+  # of three kills taken together (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932).
+  defp vacuumed_progress({state, taken}, guid) do
+    taken = for %{kind: :virtual} = drop <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
+    pieces = Enum.group_by(taken, &elem(&1, 0), &elem(&1, 1))
+
+    for {{virtual_id, source} = item, _} <- Enum.uniq_by(taken, &elem(&1, 0)), reduce: state do
+      state -> BezgelorWorld.Zone.Instance.virtual_looted(state, guid, virtual_id, Enum.sum(pieces[item]), source)
+    end
+  end
 
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
     with {:ok, entry} <- fetch(state, loot_id),
@@ -1014,7 +1027,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # A virtual item (`virtual_dropped/5`, `virtual_killed/4`, `virtual_mined/5`): nothing for the bags. The public event
   # objective whose item it is (`Zone.PublicEvents.virtual_picked_up/5`) and the quest step that collects it
-  # (`PlayerQuests.virtual_looted/4`) can progress; a crystal's fragment (`:mined`) moves no quest step.
+  # (`PlayerQuests.virtual_looted/4`) can progress; a crystal's fragment (`:mined`) moves no quest step. A vacuum counts
+  # the quest's pieces together (`vacuumed_progress/2`).
   defp deliver(
          state,
          %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
@@ -1028,7 +1042,10 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        state = BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
+        state =
+          if how == :vacuum,
+            do: state,
+            else: BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(

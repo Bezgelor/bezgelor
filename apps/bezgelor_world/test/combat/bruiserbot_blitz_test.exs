@@ -331,6 +331,6 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
     aimed = hit.(bot, 0x02)
     assert aimed > 1_000
     assert_in_delta hit.(bot, 0x04) / aimed, 0.1, 0.001
-    assert hit.(%{bot | bot?: false}, 0x04) == aimed, "another unit takes less area damage"
+    assert hit.(%{bot | hurtable_pet?: false}, 0x04) == aimed, "another unit takes less area damage"
   end
 end

@@ -202,7 +202,7 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
-      bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       owner_guid: owner_guid(spawn_def)
     }
@@ -348,6 +348,8 @@ defmodule BezgelorWorld.Spell.Unit do
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       # An Engineer's bot (`Zone.Pets`).
       bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      # A class pet that can be hurt: a bot or the Esper's Geist (`Zone.Pets.hurtable?/1`).
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
@@ -401,13 +403,13 @@ defmodule BezgelorWorld.Spell.Unit do
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them), nor the unit a
   ground cast placed at its point (`BezgelorWorld.Spell.FieldUnit`).
-  Of the class pets, an Engineer's bots can be attacked (`Zone.Pets`).
+  Of the class pets, an Engineer's bots and the Esper's Geist can be attacked (`Zone.Pets.hurtable?/1`).
   """
   @spec attackable?(map()) :: boolean()
   def attackable?(%{scene_prop?: true}), do: false
   def attackable?(%{untargetable?: true}), do: false
   def attackable?(%{field_unit?: true}), do: false
-  def attackable?(%{bot?: true}), do: true
+  def attackable?(%{hurtable_pet?: true}), do: true
 
   def attackable?(%{entity_type: type}),
     do:
