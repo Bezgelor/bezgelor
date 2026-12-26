@@ -609,7 +609,7 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
     await_status(zone, 733, :succeeded)
     thralls = Enum.flat_map(@thralls, &alive(zone, &1))
     assert length(thralls) >= 16, "only #{length(thralls)} beasts and keepers"
-    for u <- Enum.take(thralls, 16), do: damage(zone, u.entity.guid, player, 2_000_000_000)
+    for u <- Enum.take(thralls, 16), do: strike_down(zone, u.entity.guid, player)
 
     # The two bosses. (An Exile fights the second one too.)
     await_status(zone, 732, :succeeded)
