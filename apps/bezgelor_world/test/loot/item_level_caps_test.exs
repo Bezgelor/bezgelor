@@ -14,11 +14,17 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
   # Famished Boreal Snowstalker, a solo Challenger.
   @snowstalker 11_441
   # Arsenax Severus of the Hycrest Insurrection, and one of its townspeople.
-  {@hycrest, @arsenax, @townsman} = {1149, 17_928, 17_722}
+  @hycrest 1149
+  @arsenax 17_928
+  @townsman 17_722
   # Stormtalon (normal and veteran) and a creature of his lair.
-  {@lair, @stormtalon, @stormtalon_veteran, @lair_trash} = {382, 17_163, 33_406, 17_173}
+  @lair 382
+  @stormtalon 17_163
+  @stormtalon_veteran 33_406
+  @lair_trash 17_173
   # Datascape and one of its ordinary creatures.
-  {@datascape, @datascape_trash} = {1333, 31_665}
+  @datascape 1333
+  @datascape_trash 31_665
   @open_world 51
 
   defp config, do: Map.put(Config.defaults(), :multipliers, %{credits: 1.0, gear: 1.0, junk: 1.0, materials: 1.0})

@@ -229,7 +229,7 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
   end
 
   # (the zone's own Prime level: a run entered at one has no limit)
-  test "a kill in a run at a Prime level is not capped", ctx do
+  test "a kill in a run at a Prime level is not capped" do
     one = %{junk: 0.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{4, 1}]}
     Application.put_env(:bezgelor_world, :loot, %{decor: 0.0, tiers: %{group_boss: one, group_trash: one}, item_level_caps: %{world: 0}})
 
