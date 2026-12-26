@@ -1665,7 +1665,7 @@
   {"creature": 56225, "position": [3275.64, -339.86, 191.8], "source": "instances/genetic-archives.json", "verdict": "floating", "world": 1462},
   {"creature": 56377, "position": [-464.18, -93.36, -490.14], "source": "instances/genetic-archives.json", "verdict": "floating", "world": 1462},
   {"creature": 56473, "position": [2797.0, -340.0, -900.0], "source": "instances/genetic-archives.json", "verdict": "floating", "world": 1462},
-  {"creature": 35295, "position": [-1.26, -903.27, 47.6], "source": "instances/the-slaughterdome.json", "verdict": "floating", "world": 1535},
+  {"creature": 35296, "position": [-1.26, -903.27, 47.6], "source": "instances/the-slaughterdome.json", "verdict": "floating", "world": 1535},
   {"creature": 35296, "position": [-1.02, -903.27, -49.49], "source": "instances/the-slaughterdome.json", "verdict": "floating", "world": 1535},
   {"creature": 30869, "position": [1325.82, 85.9, -113.36], "source": "instances/exile-arkship.json", "verdict": "sunk", "world": 1537},
   {"creature": 33710, "position": [-852.88, 78.79, 811.37], "source": "instances/exile-arkship.json", "verdict": "inside a prop", "world": 1537},
