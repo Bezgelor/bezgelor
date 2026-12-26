@@ -527,6 +527,7 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
 
       geist = target.(ops.north)
       :ok = Instance.update_creature(zone, geist, &(&1 |> Map.delete(:move) |> put_in([:entity, Access.key(:position)], {1268.2, -800.5, 845.0})))
+      face(zone, ops.north, {1268.2, -800.5, 845.0})
       fire(zone, Operants, ops.north, :on_cast_completed, [48_699, []])
       assert eventually(fn -> creatures_of(zone, @breaker, {1268.16, -800.51, 858.3}, 3.0) == [] end, 3_000), "the link is gone"
       drain_packets()
