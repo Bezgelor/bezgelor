@@ -100,14 +100,15 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
   end
 
   test "a creature recorded with pieces above the cap gives those, and no other creature or reward does" do
-    # Collegium Researcher and Collegium Analyst of The Defile, Nursery Defender of Blighthaven.
-    for creature <- [54_842, 54_843, 63_530, 54_844, 54_845, 51_950, 52_257] do
+    # Collegium Researcher and Collegium Analyst of The Defile, Nursery Defender of Blighthaven, and Scorchwing.
+    for creature <- [54_842, 54_843, 63_530, 54_844, 54_845, 51_950, 52_257, 53_918] do
       recorded = Place.recorded(creature)
       # (each is a piece of the pool, or it could never drop)
       assert Enum.all?(recorded, &(Loot.gear_item(&1).pl in [68, 78]))
       # (and of a quality its kills roll)
       tier = Config.tier(config(), Profile.for_creature(creature, 50).tier)
-      assert Enum.all?(recorded, &List.keymember?(tier.gear, Loot.gear_item(&1).q, 0))
+      rolled = tier.gear ++ Map.get(tier, :gear_weights, [])
+      assert Enum.all?(recorded, &List.keymember?(rolled, Loot.gear_item(&1).q, 0))
 
       rand = seeded(creature)
 

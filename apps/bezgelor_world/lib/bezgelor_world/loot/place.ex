@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Loot.Place do
     * `:world`: everything else, in the open world and in instances alike, and what events, challenges and
       discoveries pay.
 
-  Three kinds of ordinary creatures of The Defile and Blighthaven are recorded with single pieces above that (`recorded/1`).
+  Three kinds of ordinary creatures of The Defile and Blighthaven, and Scorchwing, are recorded with single pieces above
+  that (`recorded/1`).
   """
 
   alias BezgelorData.Instances
@@ -20,10 +21,13 @@ defmodule BezgelorWorld.Loot.Place do
   # Creature2 id -> the pieces of item level 68 and 78 (each carries an imbuement) that Jabbithole's archived page of the
   # creature records among its drops. The Defile: Collegium Researcher, Collegium Analyst. Blighthaven: Nursery Defender.
   # (The Defile's Apprentice Researcher has three such records too, all purple; a Minion's tier never rolls purple.)
+  # Scorchwing (53918) is a world boss without a list of its own.
   @recorded for {creatures, items} <- [
                   {[54_842, 54_843, 63_530], [41_082, 41_201, 41_205]},
                   {[54_844, 54_845], [41_080, 41_086, 41_201, 41_205, 41_207]},
-                  {[51_950, 52_257], [41_069]}
+                  {[51_950, 52_257], [41_069]},
+                  {[53_918],
+                   [41_072, 41_097, 41_099, 41_105, 41_107, 41_112, 41_198, 41_200, 41_205, 41_206, 41_207]}
                 ],
                 creature <- creatures,
                 into: %{},

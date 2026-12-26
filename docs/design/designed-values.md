@@ -5007,6 +5007,10 @@ table or NF data has drop rates) and **to tune**.
   instances alike, and from events, challenges and discoveries; 70 from an adventure's bosses, with the rival teams and
   minibosses of Bay of Betrayal; 80 from a dungeon's; no limit in raids and at Prime levels. An expedition's bosses and
   the world bosses without a list of their own count as ordinary creatures, and so do the champions of War of the Wilds.
+  The archive's pages of Metal Maw, Kraggar, Grendelus, King Honeygrave, Metal Maw Prime and Zoetic name gear of the boss's
+  level, and so does Scorchwing's (50 to 54), with eleven pieces of 68 and 78 besides, which it keeps; Gargantua has a
+  list of its own. Dreamspore, King Plush, Mechathorn, Sulak and Renhakul have no page with gear and follow by the same
+  rule. No page about the loot of events, challenges, discoveries or the open world's minibosses was found either.
   A boss with a list of its own (below) gives that list, and to a class that can use nothing of it world gear up to the
   list's highest item level. A quality with no piece so low gives one of the next below (legendary begins at 56). Characters keep what they have. Basis: on the archived
   Jabbithole pages of 5,275 creatures the pool's level 50 pieces are recorded only at 50 (green), 52 (blue) and 54
