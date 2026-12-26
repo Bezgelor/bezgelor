@@ -1575,7 +1575,8 @@ defmodule BezgelorWorld.Zone.Instance do
   @doc """
   The group finder's message about a battleground running in this instance
   (`BezgelorWorld.Zone.PvpHooks.message/3`): `{:setup, setup}`, `{:state, s}`,
-  `{:time_expired}`, `{:finish, winner, reason}`.
+  `{:time_expired}`, `{:finish, winner, reason}`, or `{:finish, winner, reason, :unpaid}`
+  when the match pays nobody.
   """
   @spec pvp({non_neg_integer(), instance_id()}, term()) :: :ok
   def pvp({zone_id, instance_id}, message) do
