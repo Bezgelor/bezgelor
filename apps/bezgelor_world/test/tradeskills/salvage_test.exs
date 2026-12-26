@@ -80,11 +80,11 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     test "a roll: primary 1-2 (+1 for excellent), secondary 30%, rare 5%, a crit doubles" do
       # no crit (0.9 >= 0.05), count 1 + trunc(0.0 x 2) = 1, no secondary, no rare
-      assert [{81_821, 1}] = Salvage.roll(info(@sword), seq([0.9, 0.0, 0.9, 0.9]))
+      assert [{81_821, 1}] = Salvage.roll(info(@sword), seq([0.9, 0.0, 0.9, 0.9, 0.9, 0.99]))
       # an excellent item adds 1
-      assert [{81_833, 3}] = Salvage.roll(info(@medium), seq([0.9, 0.99, 0.9, 0.9]))
+      assert [{81_833, 3}] = Salvage.roll(info(@medium), seq([0.9, 0.99, 0.9, 0.9, 0.9, 0.99]))
       # everything: crit (0.01), count 2, secondary (0.1 < 0.3), rare (0.01 < 0.05): all doubled
-      rolls = seq([0.01, 0.99, 0.1, 0.01, 0.99])
+      rolls = seq([0.01, 0.99, 0.1, 0.01, 0.99, 0.99])
       assert [{81_821, 4}, {81_822, 2}, {81_823, 2}] = Salvage.roll(info(@sword), rolls)
     end
 
@@ -95,7 +95,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       # crit, count, secondary, rare, core
       core = fn item, quality, roll ->
         %{info(item) | quality_id: quality}
-        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, roll]))
+        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, roll, 0.99]))
         |> Enum.filter(fn {id, _} -> Circuit.power_core?(id) end)
       end
 
@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     test "the core's tier follows the power level, and the crafting window lists every one" do
       basic = fn level ->
         gear = %{type_id: 51, power_level: level, quality_id: 2}
-        yield = Salvage.roll(gear, seq([0.99, 0.0, 0.99, 0.99, 0.0]))
+        yield = Salvage.roll(gear, seq([0.99, 0.0, 0.99, 0.99, 0.0, 0.99]))
         assert [{id, 1}] = Enum.filter(yield, fn {id, _} -> Circuit.power_core?(id) end)
         id
       end
@@ -136,11 +136,82 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a crit doubles the core; decor, cloth salvageables and supply bags hold none" do
-      assert {82_659, 2} in Salvage.roll(info(@sword), seq([0.01, 0.0, 0.99, 0.99, 0.05]))
+      assert {82_659, 2} in Salvage.roll(info(@sword), seq([0.01, 0.0, 0.99, 0.99, 0.05, 0.99]))
 
       for type <- [155, 453, 212, 199, 400] do
         yield = Salvage.roll(%{type_id: type, power_level: 20, quality_id: 5}, fn -> 0.0 end)
         refute Enum.any?(yield, fn {id, _} -> Circuit.power_core?(id) end), "type #{type}"
+      end
+    end
+
+    # {least power level, fragment, chance}; WildStar: Reloaded, "Runecrafting fragments can now be obtained from
+    # salvaging." The chances are an estimate (docs/design/designed-values.md, "Salvage").
+    @fragments [
+      {10, 78_096, 0.10},
+      {20, 78_097, 0.10},
+      {30, 78_098, 0.08},
+      {40, 78_099, 0.05},
+      {50, 78_100, 0.06},
+      {80, 78_101, 0.06},
+      {100, 78_102, 0.06},
+      {120, 78_103, 0.06}
+    ]
+
+    test "gear gives the Rune Fragment of the highest level it reaches" do
+      held = fn level, roll ->
+        %{type_id: 51, power_level: level, quality_id: 2}
+        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, 0.99, roll]))
+        |> Enum.filter(fn {id, _} -> id in 78_096..78_103 end)
+      end
+
+      for {level, id, chance} <- @fragments do
+        assert row(id).power_level == level
+        assert held.(level, chance - 0.001) == [{id, 1}], "level #{level}"
+        assert held.(level, chance + 0.001) == [], "level #{level}"
+      end
+
+      for {{_, lower, _}, {level, _, _}} <- Enum.zip(@fragments, tl(@fragments)),
+          do: assert(held.(level - 1, 0.0) == [{lower, 1}], "level #{level - 1}")
+
+      assert held.(9, 0.0) == []
+      assert Salvage.fragment(nil, 0.0) == nil
+    end
+
+    test "a crit doubles the fragment, and the other results of the same rolls stay" do
+      first = [0.01, 0.99, 0.1, 0.01, 0.05]
+      with_fragment = Salvage.roll(info(@sword), seq(first ++ [0.0]))
+      without = Salvage.roll(info(@sword), seq(first ++ [0.99]))
+      assert with_fragment -- without == [{78_096, 2}]
+      assert without -- with_fragment == []
+    end
+
+    test "decor, cloth salvageables, supply bags, scrap boxes and carcasses give no fragment and no extra roll" do
+      for {type, rolls} <- [{155, 2}, {453, 4}, {212, 4}, {199, 4}, {400, 4}] do
+        counter = :counters.new(1, [])
+
+        next = fn ->
+          :counters.add(counter, 1, 1)
+          0.0
+        end
+
+        yield = Salvage.roll(%{type_id: type, power_level: 50, quality_id: 5}, next)
+        refute Enum.any?(yield, fn {id, _} -> id in 78_096..78_103 end), "type #{type}"
+        assert :counters.get(counter, 1) == rolls, "type #{type}"
+      end
+    end
+
+    test "the fragments' share over many rolls" do
+      :rand.seed(:exsss, {3467, 1, 2})
+      n = 50_000
+
+      for {level, id, chance} <- @fragments do
+        gear = %{type_id: 51, power_level: level, quality_id: 2}
+        hits = Enum.count(1..n, fn _ -> List.keymember?(Salvage.roll(gear), id, 0) end)
+
+        assert_in_delta hits / n,
+                        chance,
+                        6 * :math.sqrt(chance * (1 - chance) / n),
+                        "level #{level}"
       end
     end
 
@@ -160,8 +231,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         assert [{^p, count} | rest] = yield
         assert count >= 1 and count <= 4 * 2
         {cores, rest} = Enum.split_with(rest, fn {item, _} -> Circuit.power_core?(item) end)
+        {fragments, rest} = Enum.split_with(rest, fn {item, _} -> item in 78_096..78_103 end)
         assert Enum.all?(rest, fn {item, n} -> item in [s, r] and n in [1, 2] end)
         assert length(cores) <= 1 and Enum.all?(cores, fn {_, n} -> n in [1, 2] end)
+        assert length(fragments) <= 1 and Enum.all?(fragments, fn {_, n} -> n in [1, 2] end)
         assert yield |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(yield)
       end
     end
@@ -307,7 +380,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     test "the item goes and its materials arrive in the satchel", %{c: c, cid: cid} do
       give(cid, @sword)
-      assert {:ok, packets, [{81_821, n} | _] = yield} = Salvage.salvage(c, guid(cid, @sword), rand: seq([0.9, 0.5, 0.9, 0.9]))
+      assert {:ok, packets, [{81_821, n} | _] = yield} = Salvage.salvage(c, guid(cid, @sword), rand: seq([0.9, 0.5, 0.9, 0.9, 0.99, 0.99]))
       assert n == 2
       assert count(cid, @sword) == 0
       assert SupplySatchel.count(SupplySatchel.load(cid), 81_821) == 2
@@ -599,6 +672,102 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
 
       assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "a fragment goes into the satchel, and into the bags when its slot is full", %{
+      c: c,
+      cid: cid
+    } do
+      rolls = [0.01, 0.0, 0.99, 0.99, 0.99, 0.0]
+      give(cid, @sword)
+
+      assert {:ok, packets, [{81_821, 2}, {78_096, 2}]} =
+               Salvage.salvage(c, guid(cid, @sword), rand: seq(rolls))
+
+      assert SupplySatchel.count(SupplySatchel.load(cid), 78_096) == 2
+      material = SupplySatchel.material_id(78_096)
+
+      assert [%{stack_count: 2}] =
+               Enum.filter(
+                 packets,
+                 &match?(
+                   %BezgelorProtocol.Packets.World.Tradeskills.ServerSupplySatchelUpdate{
+                     material_id: ^material
+                   },
+                   &1
+                 )
+               )
+
+      limit = SupplySatchel.limit()
+      {satchel, _, 0} = SupplySatchel.add(%{}, 78_096, limit - 1)
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+      give(cid, @sword)
+      assert {:ok, _, _} = Salvage.salvage(c, guid(cid, @sword), rand: seq(rolls))
+      assert SupplySatchel.count(SupplySatchel.load(cid), 78_096) == limit
+      assert count(cid, 78_096) == 1
+    end
+
+    # The sword's own slot is free once it is gone; the first material takes it, and the fragment finds none.
+    test "no room for the fragment: the item stays and nothing arrives", %{c: c, cid: cid} do
+      give(cid, @sword)
+      for _ <- 1..15, do: give(cid, 1, 1)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 81_821, SupplySatchel.limit())
+      {satchel, _, 0} = SupplySatchel.add(satchel, 78_096, SupplySatchel.limit())
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+      before = SupplySatchel.load(cid)
+      guid = guid(cid, @sword)
+
+      # the same rolls without the fragment fit, so it is the fragment that has no room
+      rolls = [0.99, 0.0, 0.99, 0.99, 0.99, 0.0]
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid, rand: seq(rolls))
+      assert count(cid, @sword) == 1 and count(cid, 81_821) == 0 and count(cid, 78_096) == 0
+      assert SupplySatchel.load(cid) == before
+
+      assert {:ok, _, [{81_821, 1}]} =
+               Salvage.salvage(c, guid, rand: seq([0.99, 0.0, 0.99, 0.99, 0.99, 0.99]))
+    end
+
+    test "ClientItemUseLootBag for gear gives its fragment once", %{c: c, cid: cid} do
+      alias BezgelorProtocol.{PacketReader, PacketWriter}
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      :rand.seed(:exsss, {3467, 6, 0})
+      guid = BezgelorCore.EntityId.player(cid)
+      state = %{session_data: %{character: c, entity_guid: guid}}
+      material = SupplySatchel.material_id(78_096)
+
+      last =
+        Enum.reduce(1..60, nil, fn _, last ->
+          give(cid, @sword)
+
+          item =
+            cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == @sword))
+
+          payload =
+            PacketWriter.new()
+            |> PacketWriter.write_bits(item.location, 9)
+            |> PacketWriter.write_uint32(item.index)
+            |> PacketWriter.write_uint64(item.id)
+            |> PacketWriter.to_binary()
+
+          reply = TradeskillHandler.UseLootBag.handle(payload, state)
+          assert {:reply_multi_world_encrypted, packets, _} = reply
+          assert count(cid, @sword) == 0
+
+          Enum.reduce(packets, last, fn
+            {:server_supply_satchel_update, data}, last ->
+              r = PacketReader.new(data)
+              {:ok, id, r} = PacketReader.read_bits(r, 14)
+              {:ok, n, _} = PacketReader.read_bits(r, 16)
+              if id == material, do: n, else: last
+
+            _, last ->
+              last
+          end)
+        end)
+
+      assert total(cid, 78_096) > 0
+      assert last == total(cid, 78_096)
     end
 
     test "challenge crafting and runecrafting rewards go to the satchel by tier", %{
