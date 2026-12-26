@@ -13,13 +13,14 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
   @moduletag timeout: 180_000
   @wilds 426
 
-  setup do
+  setup context do
     zone = start_zone(world_id: @wilds, load_timeout: 60_000)
 
     # A walker nothing hostile stands beside: the player stands 30 m off, out of every aggro range.
     walker =
       zone
       |> Instance.creatures_in_range({4400.0, -740.0, -5550.0}, 2_000.0, false)
+      |> Enum.filter(&(not Map.get(context, :fights, false) or CreatureCombat.combatant?(&1)))
       |> Enum.find(&walks_far?(zone, &1.entity.guid))
 
     guid = walker.entity.guid
@@ -152,6 +153,8 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     assert script_errors(zone) == []
   end
 
+  # (many who walk are no fighters: those never go into combat)
+  @tag fights: true
   test "a fight ends its walk", %{zone: zone, guid: guid, home: home} do
     walk(zone, guid)
     damage(zone, guid, player_guid(), 1)

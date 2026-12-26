@@ -825,8 +825,19 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
         )
 
       assert eventually(fn -> event(zone).members == 2 end, 10_000)
+      # (neither falls: a player enters with the bar of its level, and the Sproutlings strike the unit too)
+      :ok =
+        Instance.update_entity(
+          zone,
+          player,
+          &%{&1 | health: 2_000_000, max_health: 1_000_000_000}
+        )
+
+      Instance.update_creature(zone, unit.entity.guid, fn c ->
+        %{c | entity: %{c.entity | health: 1_000_000_000, max_health: 1_000_000_000}}
+      end)
+
       strike(zone, player, unit)
-      :ok = Instance.update_entity(zone, player, &%{&1 | health: 2_000_000})
       kill(zone, zone |> strain() |> Enum.reject(&(&1.entity.guid == unit.entity.guid)))
 
       # The probes heal by the zone's own clock, every two seconds; a new cast is refused while the last one's cooldown runs.
