@@ -152319,12 +152319,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50503,
@@ -152394,7 +152406,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -152419,7 +152437,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 50420,
@@ -153864,12 +153888,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50464,
@@ -153924,7 +153960,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -153944,7 +153986,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 41732,

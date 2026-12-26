@@ -14140,7 +14140,8 @@ stated.
 - **Four dye crates cost what the archived vendor pages show, at each vendor its own price.** GitHub #3137, #2989.
   The client's rows of the Duffel Bag of Distinguished Dyes (37097), the Case of Coordinated Colors (37106), the Trunk
   of Tarnished Tints (37107) and the Pouch of Pristine Pigments (37108) name no currency. The pages of the Renown
-  vendors (Agent Tetch, Sergeant Syrrus) show 15,000, 2,000, 500 and 250,000 Renown; those of the four Elder Gem
+  vendors (Agent Tetch and Sergeant Syrrus, in the capitals and in the housing zone) show 15,000, 2,000, 500 and
+  250,000 Renown; those of the four Elder Gem
   vendors (Merchant Gigax, Merchant Viktosak, Supplier Bohdana, Supplier Prophex) show 30 Elder Gems for the Duffel
   Bag and 450 for the Pouch. The price belongs to the vendor, not to the item. The window shows it as the first extra
   cost of the slot, and a purchase takes it for each crate. The later copies (73717 to 73722) keep the client's own

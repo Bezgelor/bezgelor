@@ -501,12 +501,12 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
       assert trade_goods != []
 
-      # Four dye crates have the price their vendor's page shows (`dye_crate_prices_test.exs`): all four at the two
+      # Four dye crates have the price their vendor's page shows (`dye_crate_prices_test.exs`): all four at the four
       # Renown vendors, two of them at the four Elder Gem vendors.
       {crates, own} =
         Enum.split_with(own, fn {_creature, item} -> item in [37_097, 37_106, 37_107, 37_108] end)
 
-      assert length(crates) == 16
+      assert length(crates) == 24
 
       assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
              "window entries that differ from the shop's stock: #{inspect(own)}"

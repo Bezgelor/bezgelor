@@ -974,6 +974,21 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, 37_108) == 2
     end
 
+    test "a second opening of the same dye crate gives nothing, a stack gives one dye for each crate", %{c: c, cid: cid} do
+      dyes = fn -> Enum.count(Inventory.items(Inventory.load(cid)), &(row(&1.item_id).type_id == 332)) end
+
+      give(cid, 37_107)
+      only = guid(cid, 37_107)
+      assert {:ok, _, [{_, 1}]} = Salvage.salvage(c, only, rand: fn -> 0.0 end)
+      assert {:error, :no_item} = Salvage.salvage(c, only, rand: fn -> 0.0 end)
+      assert {count(cid, 37_107), dyes.()} == {0, 1}
+
+      give(cid, 37_107, 2)
+      stack = guid(cid, 37_107)
+      assert {:ok, _, [{dye, 1}]} = Salvage.salvage(c, stack, rand: fn -> 0.999 end)
+      assert {count(cid, 37_107), count(cid, dye)} == {1, 1}
+    end
+
     # #2989: the crates gave the dyes of the store too. A crate's dyes are those the client has both as a bound and
     # as a tradeable item, without the store's. The archived pages of the Expedition Supplies (decor_chests.json)
     # record 135 dyes that came out of a box: every one of them is such a dye.

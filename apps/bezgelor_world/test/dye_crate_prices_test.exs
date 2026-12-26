@@ -19,9 +19,11 @@ defmodule BezgelorWorld.DyeCratePricesTest do
   @gem_prices %{37_097 => 30, 37_108 => 450}
 
   @vendors %{
-    # Agent Tetch and Sergeant Syrrus
+    # Agent Tetch and Sergeant Syrrus, in the capitals and in the housing zone
     40_534 => {@renown, @renown_prices},
     51_882 => {@renown, @renown_prices},
+    68_423 => {@renown, @renown_prices},
+    68_424 => {@renown, @renown_prices},
     # Merchant Gigax, Merchant Viktosak, Supplier Bohdana and Supplier Prophex
     55_030 => {@elder_gems, @gem_prices},
     55_031 => {@elder_gems, @gem_prices},
@@ -55,6 +57,20 @@ defmodule BezgelorWorld.DyeCratePricesTest do
           do: vendor.creature_id
 
     assert sellers |> Enum.uniq() |> Enum.sort() == @vendors |> Map.keys() |> Enum.sort()
+  end
+
+  test "every list with one of the four carries a price of its own" do
+    lists =
+      for vendor <- Store.get_all_vendors(),
+          {:ok, shop} <- [Vendor.stock(vendor.creature_id)],
+          item <- shop.items,
+          is_map_key(@renown_prices, item.item_id),
+          do: {vendor.creature_id, item}
+
+    assert length(lists) >= 24
+
+    for {vendor, item} <- lists,
+        do: assert([_] = item[:costs], "#{item.item_id} at vendor #{vendor}")
   end
 
   test "a purchase takes the price once for each crate, and nothing in credits" do
