@@ -7607,12 +7607,6 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
-       when victim != caster,
-       do: can_damage?(unit, caster_unit)
-
-  defp may_take_health?(_unit, _caster_unit), do: true
-
   # DamageShields: the target's shield alone loses the row's value (`DamageCalculator.base_damage/3`, the client's own
   # formula). All five rows of the client are aimed at the caster. Three are what an imbuement's item special costs its
   # wearer (82315, 82319, 82337); nothing casts the other two yet: Reserve Capacitor (82322) and the Warrior's Energized
@@ -8289,6 +8283,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
   defp killing_row?(victim, caster_unit, spell4),
     do: friendly_hit?(victim, spell4) and not can_damage?(victim, caster_unit)
+
+  defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
+       when victim != caster,
+       do: can_damage?(unit, caster_unit)
+
+  defp may_take_health?(_unit, _caster_unit), do: true
 
   defp can_apply_periodic_damage?(victim, caster_unit),
     do: can_damage?(victim, caster_unit) and not Map.get(victim, :invulnerable?, false)
