@@ -14137,6 +14137,16 @@ stated.
   window shows it as the first extra cost of the slot, a currency entry in credits (WildStar64 `0x14047aba0`).
   A test (`schematic_prices_test.exs`) covers these prices. Status: reference for the eighteen, designed for
   the seven; not seen in a real client.
+- **Four dye crates cost what the archived vendor pages show, at each vendor its own price.** GitHub #3137, #2989.
+  The client's rows of the Duffel Bag of Distinguished Dyes (37097), the Case of Coordinated Colors (37106), the Trunk
+  of Tarnished Tints (37107) and the Pouch of Pristine Pigments (37108) name no currency. The pages of the Renown
+  vendors (Agent Tetch and Sergeant Syrrus, in the capitals and in the housing zone) show 15,000, 2,000, 500 and
+  250,000 Renown; those of the four Elder Gem
+  vendors (Merchant Gigax, Merchant Viktosak, Supplier Bohdana, Supplier Prophex) show 30 Elder Gems for the Duffel
+  Bag and 450 for the Pouch. The price belongs to the vendor, not to the item. The window shows it as the first extra
+  cost of the slot, and a purchase takes it for each crate. The later copies (73717 to 73722) keep the client's own
+  price. Where: `vendor_stock.json`, `retail_costs` (`PAGE_PRICED` in `tools/vendor_inventory_generator.py`),
+  `BezgelorWorld.Vendor.stock/1`. Status: reference; not seen in a real client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
@@ -18800,20 +18810,54 @@ Nexus Survival Kit, had been salvaged into materials).
   `Crafting.LootBags.voucher/1` and `for_level/2`, `Crafting.Salvage`. Status:
   designed guess; retail amount unknown.
 
+- **A dye crate puts a tradeable dye item into the bags.** GitHub #3137, #2989.
+  A Dye Loot Bag (Item2Type 450) or a dye bag by name taught its dye on the
+  spot, over every learnable dye; when the account knew the dye, the crate left
+  nothing. The client's text of the Duffel Bag of Distinguished Dyes is
+  "Contains a tradeable dye, with a good chance of a rare dye.", and the
+  archived pages of the Expedition Supplies (below) record 135 dyes that came
+  out of a box, all of them tradeable dye items. The crate now gives such an
+  item: the player learns the dye by using it, or passes it on. The dyes are
+  those the client has twice, as a bound and as a tradeable item, less the ones
+  an AccountItem row (the store) sells: 159 of the 251 learnable dyes, with all
+  135 recorded ones. With full bags the crate is refused and kept. Where:
+  `Crafting.LootBags.dye_bag/1`, `Account.Unlocks.crate_dyes/1`,
+  `Crafting.Salvage`. Status: the item and the list derived; that the crates
+  without a tooltip work the same way is derived from their type.
+- **A dye crate holds the dyes of a lower quality than its own.** GitHub #2989.
+  Every crate rolled over the same dyes, the Trunk of Tarnished Tints (500
+  Renown) as well as the Pouch of Pristine Pigments (250,000). The archived
+  pages of the Expedition Supplies record dyes of quality 2 (average) in the
+  box of quality 3, of 2 and 3 in the box of quality 4, and of 2 to 4 in the
+  box of quality 5. The dye crates have the qualities 3 to 6, so the Trunk
+  holds average dyes, the Case of Coordinated Colors also good ones, the Duffel
+  Bag also excellent ones and the Pouch also superb ones. The texts of the dye
+  bags of quality 3 agree ("Contains a rather common dye.", "Contains a random
+  Common Dye!"). Five other dye bags follow both rules: the Common Dye
+  Bag (83632), Madame Fay's Dye Bag (84627) and the Lopp Dye Bag (85264), of
+  quality 3, hold average dyes; Madame Fay's Dyebag (81223) and the Shade's Eve
+  Devilish Dye Pack (84766), of quality 5 and without a text, also good and
+  excellent ones. How often each quality comes stays the weighting below (the
+  owner's call of 2026-12-09, kept): in the Duffel Bag about 65, 27 and 8 in a
+  hundred for average, good and excellent dyes. The dyes recorded from the
+  Expedition Supplies of the same quality came at 41, 30 and 29. Where:
+  `Account.Unlocks.crate_dyes/1`. Status: derived; no source records the dye
+  crates' own contents.
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
   account knows.** The owner's call (2026-12-09): a dye box rolls like creature
   loot, not "a dye you lack". A crate whose tooltip names its dyes ("one random
   dye from the Protostar Premium Dye collection: Black Beetle, Lava, Chrome, or
   Sunset") rolls over those dyes (the names are the client's DyeColorRamp
   names); a Common Dye Bag or any other dye bag (Item2Type 450, or "Dye Bag",
-  "Dye Crate", "Dye Pack" in its name) rolls over every learnable dye. Each dye's
+  "Dye Crate", "Dye Pack" in its name) rolls over the dyes of the entry above. Each dye's
   weight is 1 / its DyeColorRamp `costMultiplier` (0.35 for the cheap ramps, 0.55,
   0.75, 1.0 for the full-price ones), so a full-price dye comes up about a third
   as often as a cheap one: the client has no rarity column, the price multiplier
   is the closest data and the weights are designed. No creature-loot helper
   fits (it rolls item profiles by quality bands), so `LootBags.roll_dye/2` does
-  the weighted pick. A roll that lands on a dye the account already knows uses
-  the box up and tells the player which dye it was; a box is never refused only
+  the weighted pick. A crate that names its dyes (kept as it is) teaches the dye at once: a roll
+  that lands on a dye the account already knows uses the box up and tells the
+  player which dye it was; a box is never refused only
   because the account knows every dye. Where: `Crafting.LootBags.dye_bag/1` and
   `roll_dye/2`, `Crafting.Salvage`, `Account.Unlocks.dye_weight/1`. Status:
   named crates derived; the weights and the generic bags designed. Replaces the
