@@ -410,7 +410,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     test "a scripted unit with a wider reach notices a player the prefilter leaves out" do
       states =
         for distance <- [20.0, 45.0, 55.0, 75.0] do
-          {cs, players, guid} = one_pair(distance)
+          # (of the creature's own level: a player above it is noticed from nearer, `CreatureCombat.level_factor/2`)
+          {cs, players, guid} = one_pair(distance, %{level: 1})
 
           cs =
             Creatures.update(cs, guid, fn c ->

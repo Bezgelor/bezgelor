@@ -250,8 +250,21 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
     assert length(units) >= count,
            "only #{length(units)} of #{inspect(creature_ids)} are there for step #{step}"
 
-    for u <- Enum.take(units, count),
-        do: assert({:ok, :killed, _} = damage(zone, u.entity.guid, player, 2_000_000_000))
+    for u <- Enum.take(units, count), do: strike_down(zone, u.entity.guid, player)
+  end
+
+  # One that has chased the player and is on its way home takes no damage until it is there.
+  defp strike_down(zone, guid, player) do
+    assert eventually(
+             fn ->
+               case damage(zone, guid, player, 2_000_000_000) do
+                 {:ok, :killed, _} -> true
+                 {:error, :evading} -> false
+               end
+             end,
+             30_000
+           ),
+           "#{guid} never came home"
   end
 
   defp use_unit(zone, player, unit) do
