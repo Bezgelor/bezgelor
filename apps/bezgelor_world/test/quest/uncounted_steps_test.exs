@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       faction: 167,
       meets_prerequisite: fn _ -> true end,
       item: nil,
+      # (a quest of an event is asked for its steps, not for whether the event is on today)
+      live_event_on: fn _event -> true end,
       now: ~U[2026-12-22 12:00:00Z]
     }
   end
