@@ -14627,6 +14627,7 @@ defmodule BezgelorWorld.Zone.Instance do
           ActivityHooks.crediting(state, guid, :activate, creature_id) -- counted != []
 
       used? and not usable? and
+        not BezgelorWorld.Scripts.RiggedCankertails.body?(creature_id) and
         not TremorRidgeCages.cage?(state.zone_id, creature_id) and
         not ScanSteps.unit?(creature_id) and
         not PlayerQuests.kept_when_used?(creature_id) and

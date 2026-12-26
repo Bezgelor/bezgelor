@@ -12,10 +12,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       ActivateEntity, data 0, TargetGroup 7261 = Imprisoned Survivor 14124).
       In the starting zones 89 ActivateEntity objectives are like this; 27 of
       the groups are activatable objects, 62 are creatures to kill, escort or
-      talk to, so activation, a kill and an interaction all count,
-      but not the kill of a unit that a TalkTo step of the quest names and no
-      KillCreature step does (`talked_to?/2`). Where the text names a creature it is in the group (42 of 54; the others name the
-      quest giver).
+      talk to, so activation, a kill and an interaction all count. A kill does
+      not count for a step whose units are some that a use advances and some that
+      nothing uses (`done_by_use?/1`), nor for a unit that a TalkTo step of the
+      quest names and no KillCreature step does (`talked_to?/2`). Where the text
+      names a creature it is in the group (42 of 54; the others name the quest giver).
     * **`data` a TargetGroup for a creature type** (QuestObjective 4880:
       ActivateEntity, data = targetGroupIdRewardPane = 2143, the Captive Exile
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
@@ -773,6 +774,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     BezgelorWorld.Quest.ContentSteps.veteran_adventure_steps()
     emote_ids(%{id: 0})
     talk_units()
+    use_steps()
     fight_steps()
     :ok
   end
@@ -1846,6 +1848,78 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         do: {row.id, unit}
   end
 
+  @doc """
+  Is `objective_id` an ActivateEntity step with units to use beside others nothing uses, which counts no kill? Its
+  units are those with an activate spell that has a QuestAdvanceObjective row for this very step, and one at least
+  without any activate spell. "Rig dead Corrupted Cankertails to explode" ("Garbage Collection" 8059 and 7669,
+  QuestObjective 14584 and 14394; GitHub #3661): TargetGroup 4952 is the live Cankertail 37965 and its two dead forms,
+  whose spell 41350 advances the step. In retail recordings the kill counts nothing and the charge planted on the body
+  does. The rule also holds for 7829 of "Set Them Free" (5324): the chains of the captives, beside the Osun
+  who have the keys. (17643, "Take the Protostar Tram", is one by the number of a deprecated creature in its `data`.)
+  docs/design/designed-values.md, Quests.
+  """
+  @spec done_by_use?(non_neg_integer() | nil) :: boolean()
+  def done_by_use?(objective_id), do: MapSet.member?(use_steps(), objective_id)
+
+  @doc "Has Creature2 `creature_id` an activate spell, by which a player uses it?"
+  @spec usable?(non_neg_integer()) :: boolean()
+  def usable?(creature_id), do: not no_use?(creature_id)
+
+  # Those steps, built once from the client tables.
+  defp use_steps do
+    case :persistent_term.get({__MODULE__, :use_steps}, nil) do
+      nil ->
+        quests = Store.list(:quests)
+        steps = build_use_steps(quests)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if quests != [], do: :persistent_term.put({__MODULE__, :use_steps}, steps)
+        steps
+
+      steps ->
+        steps
+    end
+  end
+
+  # (dataBits00 the Quest2 id, dataBits01 the 0-based index of the step)
+  @quest_advance_objective 0x2A
+
+  defp build_use_steps(quests) do
+    for quest <- quests,
+        {key, index} <- Enum.with_index(@quest_objective_keys),
+        id = Map.get(quest, key),
+        id not in [0, nil],
+        {:ok, %{type: @activate_entity} = row} <- [Store.get_quest_objective(id)],
+        units = own_units(objective_fields(row)),
+        Enum.any?(units, &advances_when_used?(&1, quest_id(quest), index)),
+        Enum.any?(units, &no_use?/1),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp quest_id(quest), do: Map.get(quest, :ID) || Map.get(quest, :id)
+
+  defp no_use?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> no_activate_spell?(creature)
+      _ -> false
+    end
+  end
+
+  defp advances_when_used?(creature_id, quest_id, index) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        for(n <- 0..3, spell = Map.get(creature, :"spell4IdActivate0#{n}") || 0, spell != 0, do: spell)
+        |> Enum.flat_map(&Store.get_spell4_effects/1)
+        |> Enum.any?(
+          &(Map.get(&1, :effectType) == @quest_advance_objective and Map.get(&1, :dataBits00) == quest_id and
+              (Map.get(&1, :dataBits01) || 0) == index)
+        )
+
+      _ ->
+        false
+    end
+  end
+
   defp quest_objective_rows(quest) do
     for key <- @quest_objective_keys,
         id = Map.get(quest, key),
@@ -1905,7 +1979,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         ((data != creature_id and activate_names?) or
            (data == creature_id and defeat_step?(Map.get(objective, :id)))) and
           not captive?(data, tg, creature_id, in_group?) and
-          not talked_to?(Map.get(objective, :id), creature_id)
+          not talked_to?(Map.get(objective, :id), creature_id) and
+          not done_by_use?(Map.get(objective, :id))
 
       {:kill, @gather_resource} ->
         data == creature_id

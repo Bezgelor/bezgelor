@@ -210,7 +210,7 @@ defmodule BezgelorWorld.Why.Objective do
     progress = Enum.at(quest.objectives, i, 0)
     max = Info.max_progress(o)
     done? = progress >= max or quest.state == @achieved
-    ids = creatures(o, opts)
+    ids = o |> creatures(opts) |> usable_first(o)
     {counts, unknown?} = counts(o, quest, ids)
     units = units(ids, snap, opts)
 
@@ -438,12 +438,24 @@ defmodule BezgelorWorld.Why.Objective do
       ObjectiveRules.launch_step?(o, o.data) ->
         {"It counts when you jump on the middle of this and it throws you up: " <> names(ids) <> ".", false}
 
+      ids != [] and ObjectiveRules.done_by_use?(o.id) ->
+        {used, others} = Enum.split_with(ids, &ObjectiveRules.usable?/1)
+        fought = Enum.filter(others, &BezgelorWorld.Faction.kill_target?/1)
+
+        {"It counts when you use: " <>
+           names(used) <> "." <> if(fought == [], do: "", else: " Killing does not count: " <> names(fought) <> "."), false}
+
       ids != [] ->
         {"It counts when you " <> kinds_text(o, ids) <> ": " <> names(ids) <> ".", false}
 
       true ->
         {"I can't tell from the game data what this step counts.", true}
     end
+  end
+
+  # Where a use alone counts, the units to use come first, before those of the step nothing uses.
+  defp usable_first(ids, o) do
+    if ObjectiveRules.done_by_use?(o.id), do: Enum.sort_by(ids, &if(ObjectiveRules.usable?(&1), do: 0, else: 1)), else: ids
   end
 
   defp kinds_text(o, ids) do

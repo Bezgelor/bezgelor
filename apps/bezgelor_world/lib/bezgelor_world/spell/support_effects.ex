@@ -84,9 +84,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_forced_move 0x03
   @snow_blast 83_902
   @land_mine 39_279
-  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, and the Knockback of the Nursery's Crumbling
-  # Floor (`Scripts.CrumblingFloor`).
-  @thrown_away [@land_mine, 70_394]
+  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
+  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`).
+  @thrown_away [@land_mine, 70_394, 41_355]
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
   @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
@@ -602,7 +602,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # arc of 18 m over 2.25 s. A retail recording shows the player thrown up by it, foe of the mine or not
   # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. So it does the
   # Knockback of the Crumbling Floor above the Nursery, for who stands under the floor (25 m in 0.5 s, read from its row;
-  # no recording shows somebody there). Any other kind 4 row is moved as before.
+  # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
+  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before.
   defp lifts_player?(
          %{dataBits00: 4},
          %{unit: %{type: :player}},

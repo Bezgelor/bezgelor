@@ -1594,6 +1594,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
 
+  # A body leaves before its time; its respawn stays as it was. A living unit is left alone.
+  defp apply_action(state, key, {:clear_corpse, who}, effect) do
+    for guid <- units(state, key, who),
+        match?(%{ai: %{state: :dead}}, state.zone_creatures.creatures[guid]),
+        reduce: state do
+      state ->
+        state = effect.(state, {:release_riders, guid})
+        %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}
+    end
+  end
+
   # A platform sent off with the spawn's `rail:` stops where it is.
   defp apply_action(state, key, {:halt_platform, who}, _e) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->

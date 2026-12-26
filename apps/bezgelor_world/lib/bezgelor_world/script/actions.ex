@@ -68,6 +68,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
+    * `{:clear_corpse, who}` - a dead creature's body leaves at once, for everyone; its respawn stays as it
+      was (a killed Cankertail, whose body another unit takes the place of:
+      `BezgelorWorld.Scripts.RiggedCankertails`); nothing for a living one
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
       the spell pipeline (`target`: a unit id, `:target`, `:self`, or a
       reference); it faces the target, and stands still for the cast time and
