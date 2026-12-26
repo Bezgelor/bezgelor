@@ -38,8 +38,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
   source (481383, 521656, 521657), and the chances are those of the archived
   item pages (`core/3`).
 
-  **Rune Fragments.** Gear of power level 10 and above can also hold one Rune Fragment of its level. WildStar:
-  Reloaded's notes name salvage as a source; the chances are an estimate (`fragment/2`).
+  **Rune Fragments.** Gear of power level 10 and above can also hold one Rune Fragment, of the highest
+  fragment level it reaches. WildStar: Reloaded's notes name salvage as a source; the chances are an estimate
+  (`fragment/2`).
 
   Salvaging is one atomic order like a craft: the item (one of a stack) goes,
   the materials arrive in the supply satchel while it has room and in the bags
