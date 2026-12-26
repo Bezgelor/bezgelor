@@ -29,7 +29,7 @@ defmodule BezgelorDb.Schema.Residence do
     field(:flags, :integer, default: 0)
     field(:resource_sharing, :integer, default: 0)
     field(:garden_sharing, :integer, default: 0)
-    # Sown garden ground: "plot:slot" => [plant id, sown at (unix s)].
+    # Sown garden ground: "plot:slot" => [plant id, sown at (unix s)]. And what a plug's script keeps: "plot:name" => its own.
     field(:garden, :map)
     # The remodel options bought, kept to switch back to for free: HousingWallpaperInfo ids
     # (exterior walls, sky, music, ground, interior wallpaper) and HousingDecorInfo ids (roof,

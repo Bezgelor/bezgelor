@@ -40,6 +40,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
       from its place to the farthest point its attackers come from;
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
+    * its plan can name spells an attacker casts on itself as its health falls (`at_health`);
+    * the death of a boss its plan names in the last wave wins it (not a timed one), with other attackers alive or still to come: those
+      alive are removed (`won_by_boss?/2`);
     * the status before the first wave names no wave (`wave_index/1`);
     * its attackers can give up instead of dying (`yields` of the plan): one that does kneels, says so, turns friendly
       with its health back, walks off and is gone, and counts as beaten 10 s after it gave up (`@yield_steps`);
@@ -196,7 +199,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to the unit it starts with
-  # (where its plan has a cast, the cast turns them to it) or to its place, in the window, and at work on that unit
+  # (where its plan has a cast, the cast turns them to it) or to its place, or as its plan says (`defend_yaws`), in the window, and at work on that unit
   # where its plan says so. One for a follower (`from`, where the quest's followers stood) starts there, and
   # `:to_places` sends it to its place.
   defp defenders(%{defend_at: [_ | _] = places} = plan, _position, look, from) do
@@ -208,8 +211,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       end
 
     spawns =
-      for {c, {at, look}} <- Enum.zip(plan.defend, stand),
-          do: {:spawn, c, at, own_level(%{tag: :defend, yaw: facing(at, look)}, c)}
+      for {{c, {at, look}}, i} <- Enum.with_index(Enum.zip(plan.defend, stand)),
+          yaw = if(yaws = plan.defend_yaws, do: Enum.at(yaws, i), else: facing(at, look)),
+          do: {:spawn, c, at, own_level(%{tag: :defend, yaw: yaw}, c)}
 
     to_places = if from == [], do: [], else: [{:timer, :to_places, 1}]
 
@@ -404,12 +408,23 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Are the defenders in the fight too, all of them, from soon after the first attackers set out? Not those who hold a
-  # pose or work, nor the unit it was started with.
+  # pose or work, nor the unit it was started with, nor a thing: in a fight the client drops the look a unit has in
+  # peace, and with it the frost of the crates of "Frozen Dinners", which they keep in the recordings.
   defp alarmed?(plan) do
     posed? =
       match?(%{pose: pose} when pose != nil, plan.defend_arrive) or plan.defend_works != nil
 
-    not (plan.defend_starter or posed?)
+    not (plan.defend_starter or posed? or Enum.all?(plan.defend, &thing?/1))
+  end
+
+  # (Creature2 archetype 29: an object)
+  @object_archetype 29
+
+  defp thing?(creature_id) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{creature2ArcheTypeId: @object_archetype}} -> true
+      _ -> false
+    end
   end
 
   defp opened(s, %{guid: guid} = attacker) do
@@ -1031,10 +1046,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     args = %{objective_id: s.plan.objective_id, position: s.position}
 
     for guid <- Context.spawned(ctx, :wave),
-        match?(%{alive?: true}, Context.creature(ctx, guid)),
+        %{alive?: true, creature_id: creature} <- [Context.creature(ctx, guid)],
         key = {:creature, guid, Attacker},
         not Context.running?(ctx, key),
-        do: {:start_script, key, Attacker, args}
+        do: {:start_script, key, Attacker, Map.put(args, :at_health, Map.get(s.plan.at_health, creature, []))}
   end
 
   def on_timer(:time_up, _data, ctx) do
@@ -1497,6 +1512,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     last? = s.wave >= Holdout.wave_count(s.plan) and not Holdout.repeats?(s.plan)
 
     cond do
+      last? and not cleared? and not Holdout.timed?(s.plan) and won_by_boss?(s, ctx) ->
+        {ending, s} = finish(s, :success, ctx)
+        {last_words ++ ending, s}
+
       # (a timed holdout is won by its time; a quest's brings its next wave on a clear, `Holdout.repeats?/1`)
       not cleared? or (Holdout.timed?(s.plan) and not Holdout.repeats?(s.plan)) ->
         {last_words, s}
@@ -1512,6 +1531,18 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
         next = mend(s) ++ [{:timer, :wave, pause}]
         {last_words ++ cleared_lines(s, ctx) ++ next, %{s | next_wave_at: now + pause}}
+    end
+  end
+
+  # Is the boss of the wave that runs dead (each one of them that has come, where it has several)?
+  defp won_by_boss?(s, ctx) do
+    case Holdout.boss_creature(s.plan, Holdout.row(s.plan, s.wave - 1)) do
+      nil ->
+        false
+
+      creature ->
+        bosses = for g <- Context.spawned(ctx, :wave), match?(%{creature_id: ^creature}, Context.creature(ctx, g)), do: g
+        bosses != [] and Enum.all?(bosses, &MapSet.member?(s.killed, &1))
     end
   end
 
@@ -1619,15 +1650,22 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp reward(s, player), do: {:path_mission, player, s.mission, :complete}
 
   # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory); those it
-  # defended go with the run (designed).
+  # defended go with the run (designed). Who is alive ends its casts before it goes: the client keeps the visual of a
+  # channel whose end it is not told (the Optical Blaster of the Wired Malverine, "Welcoming Committee").
   defp clean_up(%{plan: %{objective_id: objective}} = s, reason),
     do: [
+      {:stop_casting, {:alive, {:spawned, :wave}}},
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ring}},
       {:signal, :map, {:quest_holdout_ended, objective}, {reason, MapSet.to_list(s.participants)}}
     ]
 
-  defp clean_up(_s, _reason), do: [{:despawn, {:spawned, :wave}}, {:despawn, {:spawned, :defend}}]
+  defp clean_up(_s, _reason),
+    do: [
+      {:stop_casting, {:alive, {:spawned, :wave}}},
+      {:despawn, {:spawned, :wave}},
+      {:despawn, {:spawned, :defend}}
+    ]
 
   defp label(%{plan: %{objective_id: objective, quest_id: quest}}), do: "Quest #{quest} (objective #{objective})"
   defp label(s), do: "Mission #{s.mission}"

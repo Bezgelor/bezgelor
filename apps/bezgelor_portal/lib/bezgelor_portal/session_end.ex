@@ -14,6 +14,14 @@ defmodule BezgelorPortal.SessionEnd do
   password change on the settings page is left out: it already ends the account's other sessions
   at their next page or event, and a broadcast would also cut the page that changed it before it
   signs its own browser in again.
+
+  An account that loses permissions is disconnected the same way: a role taken from it or deleted
+  (`[:bezgelor, :account, :role_removed]`, `BezgelorDb.Authorization.remove_role/2` and
+  `delete_role/1`), or a role it holds losing a permission (`[:bezgelor, :account,
+  :permissions_removed]`, `Authorization.permissions_removed/1`). Its session still works, so its
+  pages come straight back, through the mount check, which reads the roles again. Most admin pages
+  check an action against the permissions they read when they opened; without the disconnect a
+  page left open kept a role's powers until it was reloaded.
   """
 
   alias BezgelorDb.Schema.Account
@@ -22,7 +30,9 @@ defmodule BezgelorPortal.SessionEnd do
   @handler "bezgelor-portal-session-end"
   @events [
     [:bezgelor, :account, :suspended],
-    [:bezgelor, :account, :closed]
+    [:bezgelor, :account, :closed],
+    [:bezgelor, :account, :role_removed],
+    [:bezgelor, :account, :permissions_removed]
   ]
 
   @doc "Attach the handler (portal application start). Idempotent."
@@ -33,6 +43,9 @@ defmodule BezgelorPortal.SessionEnd do
   end
 
   @doc false
+  # A role the account did not hold: nothing changed for it.
+  def handle_event([:bezgelor, :account, :role_removed], %{count: 0}, _meta, _config), do: :ok
+
   def handle_event(_event, _measurements, %{account_id: account_id}, _config)
       when is_integer(account_id),
       do: Auth.end_sessions(%Account{id: account_id})

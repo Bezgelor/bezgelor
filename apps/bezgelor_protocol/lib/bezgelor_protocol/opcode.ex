@@ -201,8 +201,9 @@ defmodule BezgelorProtocol.Opcode do
     {:server_spline_modify, 0x081B, "ServerSplineModify"},
     {:server_spline_remove, 0x081C, "ServerSplineRemove"},
     # 1 bit and three floats, sent once from the player's movement update (0x1403a5f15) with
-    # a position the update may have clamped. The Genesis Prime server calls it
-    # fell_below_floor; the client does not settle which name is right.
+    # a position the update may have clamped: the player is below the map's ground, and with the
+    # bit set the camera no longer follows them (`BezgelorProtocol.FixedCamera`). Both names fit,
+    # the Genesis Prime server's (fell_below_floor) and this one.
     {:client_game_camera_constrained, 0x00FC, "ClientGameCameraConstrained"},
     # Minimap marker: unit 32 and a 14-bit marker, not 16 as upstream; hidden: unit 32 and
     # 1 bit (handler string UnitMiniMapMarkerChanged for both).

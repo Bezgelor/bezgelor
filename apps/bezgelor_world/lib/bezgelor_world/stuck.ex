@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Stuck do
   `:instance_exit`, no location: the zone has the player's connection do it). So the start is
   never a trap: a second `/c stuck` there, or the Stuck window's resurrect, leads out (players
   were locked inside the Fragment Zero expedition, whose steps could not be done). `/c leave`
-  does the same at once (`BezgelorWorld.Instances.Leave`).
+  does the same at once (`BezgelorWorld.Instances.Leave`). The exception is an expedition whose group has
+  moved on by a teleport (`BezgelorWorld.Scripts.Shiphand`, "Left behind"): the player who arrives at its
+  start is taken to the group, so a second `/c stuck` does not lead out there; `/c leave` does.
   """
 
   alias BezgelorData.Instances, as: InstanceData

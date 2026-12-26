@@ -351,6 +351,55 @@ defmodule BezgelorData.InstancesTest do
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [29_612, 29_703]))
   end
 
+  describe "a spawn that stands in for an earlier one of the same person (`replaces`)" do
+    # The client has a Creature2 for each part of one person; the earlier part has to leave when the next one comes
+    # (reports 2901, 3129: Captain Hugo ran for the ship and also stayed behind at the Creche's door).
+    defp named(instance) do
+      for s <- instance["spawns"] || [], s["name"] && is_list(s["position"]), do: s
+    end
+
+    defp normal(%{"normal" => id}), do: id
+    defp normal(id), do: id
+
+    test "names a creature of the same name which an earlier phase of the document brings in" do
+      replacing = for i <- Instances.all(), s <- named(i), s["replaces"], do: {i, s}
+      assert replacing != []
+
+      for {i, s} <- replacing do
+        assert Enum.any?(named(i), fn earlier ->
+                 normal(earlier["creature_id"]) == s["replaces"] and earlier["name"] == s["name"] and
+                   earlier["phase"] < s["phase"]
+               end),
+               "#{i["slug"]}: #{s["id"]} replaces #{s["replaces"]}, which no earlier phase spawns under its name"
+      end
+    end
+
+    test "is said of every friendly person two phases put on the same spot" do
+      unsaid =
+        for i <- Instances.all(),
+            {_who, spawns} <- Enum.group_by(named(i), &{&1["name"], &1["event"], &1["variant"]}),
+            a <- spawns,
+            b <- spawns,
+            a["role"] in ["npc", nil] and b["role"] in ["npc", nil],
+            (a["phase"] || 0) < (b["phase"] || 0),
+            normal(a["creature_id"]) != normal(b["creature_id"]),
+            Enum.zip(a["position"], b["position"])
+            |> Enum.all?(fn {p, q} -> abs(p - q) < 1.0 end),
+            b["replaces"] != normal(a["creature_id"]),
+            do: {i["slug"], b["id"], a["id"]}
+
+      assert unsaid == []
+    end
+
+    test "reaches the spawn list" do
+      hugo = Instances.get("fragment-zero") |> Instances.phase_spawns(:normal, 7)
+      assert [%{creature_id: 68_854, replaces: 68_886}] = hugo
+
+      assert [%{replaces: 68_886}] =
+               Instances.get("fragment-zero") |> Instances.phase_spawns(:veteran, 7)
+    end
+  end
+
   test "validation names what is missing" do
     assert ["x: spawn s has no derived/reference/guess source"] =
              Instances.validate(%{

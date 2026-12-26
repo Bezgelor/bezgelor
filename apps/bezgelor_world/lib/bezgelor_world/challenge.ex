@@ -260,6 +260,7 @@ defmodule BezgelorWorld.Challenge do
   @doc "Read the kill scales and build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
+    PlugChallenges.warm()
     durations()
     collect_creatures(0)
     touch_creatures(0)
@@ -1283,6 +1284,10 @@ defmodule BezgelorWorld.Challenge do
   # (Scripts.Housing.SquirgRun); by its target group the first one killed would complete it.
   defp counts?(%{id: 1136}, {:kill, _cid, _groups}), do: false
 
+  # The Price of Clean Energy: its reward pane (12233) holds the Controls, the suit and the wasteoids, but what counts is
+  # the waste brought to the intake, which the plug's script counts (Scripts.Housing.PriceOfCleanEnergy).
+  defp counts?(%{id: 1114}, {what, _cid, _groups}) when what in [:kill, :activate], do: false
+
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
 
   # Dump Diving: its reward pane (5538) holds the Slime Covered Treasures and the Stinky monsters, but
@@ -1835,7 +1840,8 @@ defmodule BezgelorWorld.Challenge do
   # A General challenge counts its reward pane's units (TargetGroup targetGroupIdRewardPane) when
   # its tiers are counts (not a time-tiered challenge's milliseconds) and its first tier has one.
   # With no target that is the rule for 13 challenges, from Frantic Field Medicine (112) to The
-  # Price of Clean Energy (1114); Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier is
+  # Price of Clean Energy (1114, whose script counts instead: `counts?/2`);
+  # Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier is
   # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not

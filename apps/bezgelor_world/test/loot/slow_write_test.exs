@@ -41,6 +41,7 @@ defmodule BezgelorWorld.Loot.SlowWriteTest do
     Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
 
     Application.put_env(:bezgelor_world, :loot, %{
+      decor: 0.0,
       tiers: %{
         standard: %{
           junk: 1.0,

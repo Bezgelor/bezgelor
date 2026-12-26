@@ -9,7 +9,12 @@ defmodule BezgelorPortalWeb.Admin.InstancesLiveTest do
   # A world with no creature spawns.
   @world_id 59_999
 
-  @moduletag permissions: ["server.view_logs", "instances.close", "characters.teleport"]
+  @moduletag permissions: [
+               "server.view_logs",
+               "server.kick_players",
+               "instances.close",
+               "characters.teleport"
+             ]
 
   setup do
     {:ok, pid} =
@@ -95,5 +100,32 @@ defmodule BezgelorPortalWeb.Admin.InstancesLiveTest do
   test "without the permissions there are no reset or teleport controls", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/admin/instances")
     refute has_element?(view, "#teleport-into-instance")
+  end
+
+  # The page opens with server.view_logs alone; kicking needs server.kick_players, as on the Server page.
+  @tag permissions: ["server.view_logs"]
+  test "without server.kick_players there is no Kick button, and a kick pushed by hand is refused",
+       %{conn: conn, admin: admin} do
+    account_id = System.unique_integer([:positive])
+    :ok = WorldManager.register_session(account_id, account_id, "ZoneWalker", self())
+    :ok = WorldManager.update_session_zone(account_id, @world_id, 1)
+    on_exit(fn -> WorldManager.unregister_session(account_id) end)
+
+    {:ok, view, _html} = live(conn, ~p"/admin/instances")
+
+    html =
+      view
+      |> element("button[phx-value-zone='#{@world_id}']", "Players")
+      |> render_click()
+
+    assert html =~ "ZoneWalker"
+
+    html = render_hook(view, "kick", %{"account" => "#{account_id}"})
+
+    assert html =~ "You don&#39;t have the server.kick_players permission"
+    refute_receive {:disconnect, _}, 200
+    audited = Enum.map(Authorization.list_audit_log(admin_id: admin.id), & &1.action)
+    refute "server.kick_player" in audited
+    refute has_element?(view, "button[phx-value-account='#{account_id}']")
   end
 end

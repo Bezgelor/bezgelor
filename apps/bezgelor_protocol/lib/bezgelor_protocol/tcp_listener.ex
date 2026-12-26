@@ -64,6 +64,9 @@ defmodule BezgelorProtocol.TcpListener do
   - `:num_acceptors` - Number of acceptor processes (default: 10)
   - `:max_connections` - Connections accepted at once (default:
     `BezgelorProtocol.ConnectionLimits`, `game: max_connections`)
+  - `:send_timeout_ms` - How long one send may wait for room in the socket before it
+    fails and the socket closes (default: `BezgelorProtocol.ConnectionLimits`,
+    `game: send_timeout_ms`)
   - `:handler_opts` - Options passed to handler (default: [])
 
   ## Host Examples
@@ -90,8 +93,16 @@ defmodule BezgelorProtocol.TcpListener do
     handler = Keyword.fetch!(opts, :handler)
     host = Keyword.get(opts, :host, "0.0.0.0")
 
+    # How long a client that stops reading may hold its connection process in a send: after the
+    # send timeout the send fails and the socket closes (Connection ends on it). Ranch's own is 30 s.
+    send_timeout =
+      Keyword.get_lazy(opts, :send_timeout_ms, fn ->
+        BezgelorProtocol.ConnectionLimits.get(:game, :send_timeout_ms)
+      end)
+
     transport_opts = %{
-      socket_opts: [port: port] ++ parse_host(host),
+      socket_opts:
+        [port: port, send_timeout: send_timeout, send_timeout_close: true] ++ parse_host(host),
       num_acceptors: Keyword.get(opts, :num_acceptors, 10),
       max_connections:
         Keyword.get_lazy(opts, :max_connections, fn ->

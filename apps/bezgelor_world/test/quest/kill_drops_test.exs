@@ -49,7 +49,14 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
         assert {:ok, %{type: 32} = o} = BezgelorData.Store.get(:quest_objectives, id),
                "#{id} is not a type 32 step"
 
-        assert row.amount != nil or row.creatures != %{}
+        assert row.amount != nil or row.creatures != %{} or row.used != %{}
+
+        for {creature, {least, most}} <- row.used do
+          assert least > 0 and most <= o.count
+          groups = MapSet.new(BezgelorWorld.Quest.Relations.target_groups(creature))
+          step = Map.put(o, :target_group, o.targetGroupIdRewardPane)
+          assert BezgelorWorld.Quest.ObjectiveRules.matches?(step, {:activate, creature}, groups)
+        end
 
         for {creature, {_, most}} <- row.creatures do
           assert most in 1..o.count

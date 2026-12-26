@@ -10845,6 +10845,1600 @@
    "basis": "Utility Platform of the Fist of Azrion, never captured: recording 4Oz5NwRejsw (2014) shows the fourth of the metal pallets the player runs along, which the client's map does not have; 39989 is the ship's only unit with that model. Its middle is where Jabbithole's users saw the Beam Tether Anchor beside it. The height, on the ledge below, is a guess.",
    "provenance": "guess",
    "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59068,
+   "entity_type": 0,
+   "position": [
+    2607.71,
+    -776.08,
+    -4284.32
+   ],
+   "rotation": [
+    1.505,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 32693,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 39,
+   "respawn_time_ms": 60000,
+   "quest_id": 7754,
+   "role": "scenery",
+   "basis": "\"Symptoms May Include\" (7754): Researcher Anton in the forcefield, never captured. At the marker of 'Observe the Test' (WorldLocation2 45035), where Jabbithole's users saw him (2607, -4284). Facing the Molecular Reconstructor, as in the recording: FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 38:35 to 39:04. Who sees him is the client's (Prerequisite 28927). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59079,
+   "entity_type": 0,
+   "position": [
+    2606.45,
+    -776.08,
+    -4284.93
+   ],
+   "rotation": [
+    -2.025,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 7754,
+   "role": "scenery",
+   "basis": "\"Symptoms May Include\" (7754): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 39:05 to 39:40) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28936). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59079,
+   "entity_type": 0,
+   "position": [
+    2608.32,
+    -775.18,
+    -4285.58
+   ],
+   "rotation": [
+    2.688,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 7754,
+   "role": "scenery",
+   "basis": "\"Symptoms May Include\" (7754): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 39:05 to 39:40) against the test client's view; facing the middle is a guess. This one hangs in the air, 0.9 m above the other three, in every view of the recording. Who sees it is the client's (Prerequisite 28936). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59079,
+   "entity_type": 0,
+   "position": [
+    2608.97,
+    -776.08,
+    -4283.71
+   ],
+   "rotation": [
+    1.117,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 7754,
+   "role": "scenery",
+   "basis": "\"Symptoms May Include\" (7754): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 39:05 to 39:40) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28936). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59079,
+   "entity_type": 0,
+   "position": [
+    2607.1,
+    -776.08,
+    -4283.06
+   ],
+   "rotation": [
+    -0.454,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 7754,
+   "role": "scenery",
+   "basis": "\"Symptoms May Include\" (7754): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 39:05 to 39:40) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28936). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58789,
+   "entity_type": 0,
+   "position": [
+    2385.42,
+    -788.95,
+    -3994.86
+   ],
+   "rotation": [
+    1.376,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 32693,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): Researcher Anton in the forcefield, never captured. At the marker of 'Observe the Test' (WorldLocation2 44888), where Jabbithole's users saw him (2385, -3994). Facing as in the recording: Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 15:42 to 16:36. Who sees him is the client's (Prerequisite 28629). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58810,
+   "entity_type": 0,
+   "position": [
+    2386.37,
+    -788.95,
+    -3995.19
+   ],
+   "rotation": [
+    1.905,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 16:37 to 17:35) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28636). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58810,
+   "entity_type": 0,
+   "position": [
+    2385.04,
+    -788.95,
+    -3995.66
+   ],
+   "rotation": [
+    -2.698,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 16:37 to 17:35) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28636). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58810,
+   "entity_type": 0,
+   "position": [
+    2385.73,
+    -788.95,
+    -3993.93
+   ],
+   "rotation": [
+    0.322,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 16:37 to 17:35) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28636). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58810,
+   "entity_type": 0,
+   "position": [
+    2384.54,
+    -788.95,
+    -3994.67
+   ],
+   "rotation": [
+    -1.358,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 28908,
+   "faction1": 978,
+   "faction2": 978,
+   "level": 38,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): one of the four Strain Spawns that take Researcher Anton's place in the forcefield, never captured. Place read from the recording (Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 16:37 to 17:35) against the test client's view; facing the middle is a guess. Who sees it is the client's (Prerequisite 28636). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58943,
+   "entity_type": 0,
+   "position": [
+    2379.5,
+    -790.13,
+    -3993.5
+   ],
+   "rotation": [
+    1.4,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 21502,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8077,
+   "role": "scenery",
+   "basis": "\"Reckless Research\" (8077): Lucy's Jabbit beside Lucy Lazarin, never captured. Where Jabbithole's users saw it (2379, -3993; creature 13141 on https://datacube.nexus), as in the recording: Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 15:42 to 17:35. Who sees it is the client's (Prerequisite 28630). docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59148,
+   "entity_type": 10,
+   "position": [
+    2604.4,
+    -775.39,
+    -4286.4
+   ],
+   "rotation": [
+    1.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 2068,
+   "display_info": 21364,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Researcher Anton's Field Journal (Creature2 59148, datacube volume 307), never captured. Where Jabbithole's users saw it (2604, -4286; creature 10145 on https://datacube.nexus), on the furniture where the recording shows it: FlamingGnats, 'Playthrough 38' (2018, https://www.youtube.com/watch?v=MjqQkQkxHg0), 38:52; height and facing fitted to the recording in the client. docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59148,
+   "entity_type": 10,
+   "position": [
+    2383.5,
+    -788.3,
+    -3995.85
+   ],
+   "rotation": [
+    -0.65,
+    0.0,
+    0.0
+   ],
+   "area_id": 2069,
+   "display_info": 21364,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Researcher Anton's Field Journal (Creature2 59148, datacube volume 307), never captured. Where Jabbithole's users saw it (2383, -3996; creature 10145 on https://datacube.nexus), on the furniture where the recording shows it: Kirsti, 'Let's Play WildStar [Part 100]' (2015, https://www.youtube.com/watch?v=y8lFgsju0HY), 16:22; height and facing fitted to the recording in the client. docs/design/designed-values.md, 'Observe the Test'.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3062.5,
+    -806.438,
+    4502.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3064.5,
+    -799.031,
+    4432.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3072.5,
+    -802.031,
+    4407.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3078.5,
+    -799.656,
+    4430.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3079.5,
+    -808.594,
+    4502.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3088.5,
+    -806.812,
+    4486.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3092.5,
+    -800.625,
+    4442.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3100.5,
+    -801.312,
+    4453.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3102.5,
+    -800.969,
+    4462.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3106.5,
+    -807.094,
+    4409.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3106.5,
+    -802.125,
+    4452.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3107.5,
+    -809.0,
+    4372.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3109.5,
+    -807.594,
+    4382.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3109.5,
+    -803.062,
+    4446.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3110.5,
+    -803.531,
+    4438.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3114.5,
+    -803.594,
+    4476.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3116.5,
+    -804.5,
+    4445.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3118.5,
+    -806.594,
+    4426.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3118.5,
+    -805.406,
+    4488.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3125.5,
+    -805.5,
+    4494.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3130.5,
+    -806.812,
+    4453.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3134.5,
+    -804.938,
+    4498.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3138.5,
+    -803.625,
+    4487.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3141.5,
+    -808.594,
+    4388.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3141.5,
+    -807.688,
+    4455.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3141.5,
+    -804.5,
+    4500.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3144.5,
+    -809.625,
+    4432.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3146.5,
+    -806.469,
+    4478.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3152.5,
+    -809.531,
+    4405.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3153.5,
+    -807.875,
+    4475.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3158.5,
+    -809.031,
+    4454.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3159.5,
+    -806.188,
+    4489.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3162.5,
+    -809.031,
+    4405.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3162.5,
+    -808.156,
+    4481.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3164.5,
+    -810.406,
+    4445.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3170.5,
+    -808.031,
+    4487.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3174.5,
+    -810.0,
+    4479.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3176.5,
+    -813.812,
+    4448.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3181.5,
+    -811.469,
+    4476.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3181.5,
+    -809.562,
+    4485.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34807,
+   "entity_type": 0,
+   "position": [
+    3195.5,
+    -813.75,
+    4476.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24610,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "scenery",
+   "basis": "Land Mine of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12700: 93 places, whole metres with the fraction cut off; 52 of them are captured mines, this is one of the other 41). Derived: the height, the terrain's, on which every captured mine stands. Guess: that it stands there together with all the others. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34794,
+   "entity_type": 10,
+   "position": [
+    3077.5,
+    -808.25,
+    4498.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1865,
+   "display_info": 24050,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 7149,
+   "role": "activate",
+   "basis": "Dirt Pile of the Volatile Field. Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/9310: 19 places, whole metres with the fraction cut off; the other 18 are the captured piles). Derived: the height, the terrain's. Guess: that it stands there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34754,
+   "entity_type": 0,
+   "position": [
+    3039.5,
+    -806.281,
+    4467.5
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1866,
+   "display_info": 27619,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 49,
+   "respawn_time_ms": 300000,
+   "quest_id": 7152,
+   "role": "giver",
+   "basis": "Treasure Hunter Agni at Infiltrator's Advance, beside Pallavi, as a recording of the retail quest shows him after the hand-in of 7149 (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1364), where he gives These Belong in a Museum!; the place is where Jabbithole's users saw him (https://datacube.nexus/#/creatures/7821: (3039, 4467), whole metres with the fraction cut off), the height is the terrain's, the facing is read from the recording.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38448,
+   "entity_type": 10,
+   "position": [
+    1194.412,
+    -964.472,
+    -1397.695
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    -0.1009
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 988,
+   "faction2": 988,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Focus Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326637 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38448's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30485, and the harvest unit that is broken, 38425, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326637
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38448,
+   "entity_type": 10,
+   "position": [
+    1201.898,
+    -966.025,
+    -1672.776
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 988,
+   "faction2": 988,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Focus Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326636 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38448's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30488, and the harvest unit that is broken, 38425, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326636
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38449,
+   "entity_type": 10,
+   "position": [
+    1096.705,
+    -960.624,
+    -1506.068
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 988,
+   "faction2": 988,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Power Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326638 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38449's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30486, and the harvest unit that is broken, 38445, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326638
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38449,
+   "entity_type": 10,
+   "position": [
+    1095.455,
+    -959.52,
+    -1585.313
+   ],
+   "rotation": [
+    -2.9835,
+    0.0,
+    0.0
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 988,
+   "faction2": 988,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Power Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326633 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38449's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30489, and the harvest unit that is broken, 38445, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326633
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38450,
+   "entity_type": 10,
+   "position": [
+    1014.161,
+    -951.382,
+    -1470.019
+   ],
+   "rotation": [
+    3.078,
+    0.0,
+    0.0
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Life Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326639 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38450's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30487, and the harvest unit that is broken, 38446, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326639
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38450,
+   "entity_type": 10,
+   "position": [
+    1025.495,
+    -949.397,
+    -1623.166
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    -0.027
+   ],
+   "area_id": 2037,
+   "display_info": 26848,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Life Crystal of 'Power Denied' (7728) and 'Cut Off the Source' (7729) that a player sees (#3470) is a prop of the client's map, 2326634 (PRP_Crystal_LoftiteFormation_Gray_Broken_003, the model of 38450's display 26848), read from the area file's PROp records. This unit stands on it, bound to it, at the prop's place and rotation: the client shows it whole or broken by the player's own step (the unit's animation priority), and it bursts as the step is done, as in a recording (https://www.youtube.com/watch?v=4euUaA8luac&t=1738). Beside it are the step's marker, WorldLocation2 30490, and the harvest unit that is broken, 38446, which has the InvisibleMan model.",
+   "provenance": "derived",
+   "active_prop_id": 2326634
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16600,
+   "entity_type": 0,
+   "position": [
+    5623.734,
+    -1012.633,
+    -2456.895
+   ],
+   "rotation": [
+    -2.070518,
+    0.0,
+    0.0
+   ],
+   "area_id": 943,
+   "display_info": 21321,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 5500,
+   "role": "scenery",
+   "basis": "The captive in the cage of 'Pell Interrogation' (5500, Galeras; GitHub #3443). No capture has it. A recording of the quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=388, 2014) shows it under the name Thundercall Windrunner, a friend, in the lit cage: Creature2 16600 is the only Thundercall Wind-Runner. It stands in the middle of the captured cage (16853), on the cage's floor: 0.65 m above the cage's own height, set by eye.",
+   "provenance": "reference",
+   "keep_height": true
   }
  ]
 }

@@ -29,6 +29,12 @@ defmodule BezgelorWorld.Scripts.Expedition do
   creature level), and opening of the doors among them (they are spawned
   open: designed, so no door can lock a group in; the capture says nothing
   about how the retail doors worked).
+
+  A spawn that `replaces` a creature takes that creature's part: the client has
+  a Creature2 for each part of one person (Captain Hugo who is talked to at the
+  door and Captain Hugo at the ship, a captive and the same person freed), so
+  the one it names leaves as the phase begins and one person never stands in
+  two places.
   """
   @spec phase_actions(non_neg_integer(), non_neg_integer(), :normal | :veteran) :: [tuple()]
   def phase_actions(world_id, phase, difficulty \\ :normal) do
@@ -60,9 +66,14 @@ defmodule BezgelorWorld.Scripts.Expedition do
         {:spawn, s.creature_id, s.position, opts}
       end
 
+    replaced =
+      for id <- spawns |> Enum.map(& &1.replaces) |> Enum.uniq(),
+          is_integer(id),
+          do: {:despawn, {:creature_id, id}}
+
     if Enum.any?(spawns, &(&1.entity_type == 4)),
-      do: spawn_actions ++ [{:door, {:spawned, :doors}, :open}],
-      else: spawn_actions
+      do: replaced ++ spawn_actions ++ [{:door, {:spawned, :doors}, :open}],
+      else: replaced ++ spawn_actions
   end
 
   @doc "The position of the first spawn of a creature in a phase (where a script puts something related)."

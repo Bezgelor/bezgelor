@@ -82,8 +82,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 232 / 233 / 234 | the holder took physical / technology / magic damage (`Zone.Instance`, as above; ticks count) | Amorphous Barrier's three rows cast "Phys Buff" (60726) on 232, "Tech Buff" (60882) on 233, "Magic Buff" (60881) on 234; its tooltip: "Taking damage grants a Defense against that damage type for 5s"; Anti-Magic Armor (234 only, group 333, target 12: the attacker): "Taking magic damage grants a 30% chance to apply Snare to your attacker". They are the only rows on these triggers |
   | 21 | the holder took a heal (a heal or a tick of one landed on it, `Zone.Instance`; the other unit is the healer) | the internal names: "OnHeal Proc" (critter 73106), "Received Healing Check" (Combat Training 80494); the AMP's tooltip: "On Taking a Heal grants a Defense for 5s" (Boosted Armor, its row names heals, group 248); Affinity's: "When one affected ally receives a direct heal, restore ... health to the other ally" (316675), its rows on both allies name group 248. Ripsaw's Tier 8 Wound (80247, row 212306) strikes the healer once per Wounded foe every 3 s |
   | 50 | the holder took a critical direct hit (fired with 146, `Zone.Instance`) | "Taking critical damage restores ? Dash Token" (Reflexive Actions, direct hits: group 333). Only it listens (`@took_critical_damage_amps`); a deprecated Spellslinger row and a Stalker milestone stay off |
-  | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback); the item specials of imbuements Volatile Discharge and Protective Discharge, "When your shields are destroyed ..." (82323, 82325). Only these three listen (`@shield_depleted_amps`) |
-  | 103 | the holder spent its class resource (fired for a paid Actuator cost, `Zone.Instance`; the source is the spell that paid) | the internal names: Esper "Concentration", Spellslinger "Surge Engine", Engineer "Primal Conduit" and "Disequilibrium" milestones (all deprecated or old); the AMP's tooltip: "Consuming an Actuator grants an Empower" (Core Damage). Only it listens (`@actuators_consumed_amps`). Running on Empty's row stays off: its effect is ModifySpell rows the server does not run yet |
+  | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback); the item specials of imbuements Volatile Discharge and Protective Discharge, "When your shields are destroyed ..." (82323, 82325); the Defense Invigorating Shields gives, "When your Shields are depleted, restore ... health" (83298). Only these four listen (`@shield_depleted_amps`) |
+  | 103 | the holder spent its class resource (fired for a paid Actuator cost and for the Actuators Recharge takes, `Zone.Instance`; the source is that spell) | the internal names: Esper "Concentration", Spellslinger "Surge Engine", Engineer "Primal Conduit" and "Disequilibrium" milestones (all deprecated or old); the AMP's tooltip: "Consuming an Actuator grants an Empower" (Core Damage); Running on Empty's "While at 0 Actuators ..." (its row's holder condition 38658: Resource1 at most 0) starts when the last Actuator is spent. Only these two AMPs listen (`@actuators_consumed_amps`) |
   | 150 / 152 | the holder's Focus changed / went down (`Zone.Instance`: a paid cost, a spell's change, regeneration) | every row on them reads Focus (vital 15) in its conditions: the rune specials "Life Force" (150, Focus at least / below 30%) and "Reserve Capacitor" (150, below 30%), the crafted item specials on 152 (Focus between 70-75%, 45-50%, 20-25%: a drop through the band), the Medic and Spellslinger Insight rows (152, Focus below 100%); the AMPs' tooltips: "While at or above ? Focus gain 5% Intensity. While below ? Focus gain 0.1% Focus Recovery" (Fury: two rows on 150, Focus at least / below 50%, each buff lasting while its caster persistence holds), "When your Focus drops below ?, generate 150 Focus every ?s for 8s. Can only occur every 120s" (Desperation, 152: Focus below 15% and not under its 120 s cooldown 61168). Only the two AMPs listen (`@focus_changed_amps`, `@focus_spent_amps`); a Fury buff already on or one its own persistence would take off at once is not cast again (as on trigger 40) |
   | 95 | the holder's Resource1 went up through a spell (`Zone.Instance`): the Esper's Psi Points, the Warrior's Kinetic Energy | the AMPs' tooltips: "Building Kinetic Energy grants you an Empower and a Defense for 5s" (Kinetic Amplifier, its row's 1 s window being the "Can only occur every" of the tooltip), True Sight (Esper). Only these two AMPs listen |
   | 29 | the holder gained an aura (`Zone.Instance`, any caster; the source is the aura's spell) | Void Stone's tooltip: "Entering the Void or casting Gather Focus conjures a Void Stone" (row 138494, filter group 739: exactly the Void Slip and Gather Focus buffs of Spell4Aura); the old Esper Bulwark milestone names Phantasmal Armor's group 244. Only Void Stone listens (`@aura_gained_amps`); the Esper rune set and the deprecated milestone stay off |
@@ -565,10 +565,19 @@ defmodule BezgelorWorld.Spell.Procs do
   # Two item specials an imbuement gives: Volatile Discharge (82323), "When your shields are destroyed, deal ...
   # technology damage to enemies within 10m" (text 702684), and Protective Discharge (82325), "... restore ... health to
   # yourself and allies within 10m" (702687)
-  @shield_depleted_amps [57_191, 82_323, 82_325]
-  # Trigger 103 (the holder spent its class resource; fired for a paid Actuator cost, `Zone.Instance`).
-  # Medic, Core Damage: "Consuming an Actuator grants an Empower for 5s ... Stacks ? times" (row 147248)
-  @actuators_consumed_amps [58_882]
+  # Medic, the Defense of Invigorating Shields (83298, 4 s, put on by the AMP's own row on trigger 27): "When your
+  # Shields are depleted, restore ... health" (text 732584; row 220006 casts 83297 at the holder)
+  @shield_depleted_amps [57_191, 82_323, 82_325, 83_298]
+  # Trigger 103 (the holder spent its class resource; fired for a paid Actuator cost and for Recharge's own drain,
+  # `Zone.Instance`).
+  @actuators_consumed_amps [
+    # Medic, Core Damage: "Consuming an Actuator grants an Empower for 5s ... Stacks ? times" (row 147248)
+    58_882,
+    # Medic, Running on Empty: "While at 0 Actuators, your Shield Surge, Crisis Wave, and Rejuvenator have no
+    # Actuator cost ..." (row 141523 -> 60674, holder condition 38658: no Actuators left), the ModifySpell
+    # rows of Spell.SpellModification
+    58_919
+  ]
   # Trigger 2 (the holder, or its pet, killed a player; a duel's defeat is none).
   @killed_player_amps [
     # Medic, Antigen Isolation: "Killing a player grants an Empower for 15s" (row 141630)
@@ -690,8 +699,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event. So does
   # Empowering Probes' eighth tier (GitHub #2588): its "T4/T8 Buff" (83178) holds a Multi-Hit row
   # (219620, the extra damage, 83180) and a Multi-Heal row (219621: "When your direct heal Multi-Hits,
-  # restore an additional ... health to the targeted ally", 83181 at the healed unit, group 248).
-  @multi_heal_rows [141_665, 141_551, 219_621]
+  # restore an additional ... health to the targeted ally", 83181 at the healed unit, group 248). And
+  # Crisis Wave's fourth: 97524 on "Crisis Wave - T4" (41385), "Landing a Multi-Hit restores 1 Actuator"
+  # (83461, once in 500 ms, for the wave's own ranks, group 497; `Spell.DesignedLinks.on_start/1`).
+  @multi_heal_rows [141_665, 141_551, 219_621, 97_524]
 
   # Trigger 4, the holder finished casting a spell (GitHub #2588): of its 37 Proc rows, the ones the
   # server reads. The Medic's On Start row 210374 casts "Annihilation - T4 CDR/T8 Proc" (79767: a

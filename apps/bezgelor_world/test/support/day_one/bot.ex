@@ -2579,8 +2579,8 @@ defmodule BezgelorWorld.DayOne.Bot do
   # VirtualCollect whose group holds both objects to use and creatures to
   # fight (Knowledge.plan's {:mixed, use, fight}, the sweep's shape): the
   # usable ones are activated, the rest fought, until the objective is full.
-  # A use counts at once, a kill when the loot it left is taken (for a
-  # hidden step: at once too), so either order works.
+  # A use counts at once or, as a kill, when the loot it left is taken (a
+  # kill for a hidden step: at once too), so either order works.
   defp do_objective(s, quest, objective, index, {:mixed, use, fight}) do
     s = if use == [], do: s, else: use_for(s, quest, objective, index, use, :activate)
 
@@ -3457,7 +3457,8 @@ defmodule BezgelorWorld.DayOne.Bot do
   # A use that moved nothing is tried again after this long, up to `@unit_misses` uses in a row; then
   # the unit cools down (`@unit_cooldown_ms`) and is tried again, while the objective still needs
   # units. The server records a unit as used
-  # for an objective only when it credits it (`QuestLog.objective_update_by_unit/5`), so a press that
+  # for an objective only when it credits it (`QuestLog.objective_update_by_unit/5`) or leaves its
+  # item as loot (`QuestLog.record_use/3`, taken right after the use), so a press that
   # was interrupted, refused or answered nothing leaves the unit usable. Taken for used, one failed
   # press on each of the four Dominion cannons of "Shellshock!" (3487, 3/4), the single Grim Slave Pen
   # Generator of "Breakout" (4741, 0/1) and the three beacons of "Lost in the Fog" (5865, 0/3 and 1/3)
@@ -3967,8 +3968,9 @@ defmodule BezgelorWorld.DayOne.Bot do
     s
   end
 
+  # (what the use left as loot is the progress: `BezgelorWorld.Quest.KillDrops`)
   defp use_unit_untimed(s, c, :activate) do
-    begin_use(s, c)
+    s |> begin_use(c) |> vacuum()
   end
 
   # Use the quest's item (`item_id`) on the unit: ClientItemUse with the unit as its

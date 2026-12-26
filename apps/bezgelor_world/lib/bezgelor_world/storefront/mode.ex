@@ -7,11 +7,13 @@ defmodule BezgelorWorld.Storefront.Mode do
 
     * **`:paid`**: prices are real. The premium currencies (Protobucks, NCoin) exist
       only by game master grant (`/c currency account add ...`, `/c account currency add`,
-      the portal's account page), and so do service tokens. Omnibits and Cosmic
-      Reward Points also come from the designed free sources (daily login satchels,
-      reward tracks, store purchases), so a free player has something to spend.
+      the portal's account page). Service tokens also come from the store's offers.
+      Omnibits and Cosmic Reward Points also come from the designed free sources (daily
+      login satchels, reward tracks, store purchases), so a free player has something to
+      spend.
     * **`:free`**: the catalog shows every price as 0 and a purchase costs nothing
-      (it is granted). Service-token costs elsewhere (costume dyes) are waived.
+      (it is granted). The free store hands out items; account currencies are not part
+      of it. Service-token costs elsewhere (costume dyes) are waived.
       Purchases are still recorded, with the list price, so the portal shows what
       players would have paid, and they still earn Cosmic Reward Points on the list
       price.

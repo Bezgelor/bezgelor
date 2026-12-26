@@ -20,7 +20,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorData.Store
   alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorWorld.{CreatureViewers, WorldManager}
-  alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
+
+  alias BezgelorWorld.Spell.{
+    AuraPackets,
+    Auras,
+    DesignedLinks,
+    DiminishingReturns,
+    InterruptArmor
+  }
+
   alias BezgelorWorld.Zone.{
     CorpseFall,
     CreatureActivity,
@@ -59,10 +67,14 @@ defmodule BezgelorWorld.Zone.Creatures do
   #
   # `by_creature` is the units of each creature, creature_id => %{guid => true} (`units_by_creature/1`), kept by
   # put/2 and drop/2 from the first spawn on, or nil in a struct not made by new/1.
+  #
+  # `ended_auras` are the auras whose end casts a spell (`DesignedLinks.on_end/1`), newest first, until the zone
+  # takes them (`take_ended_auras/1`): `{guid, aura}`.
   defstruct world_id: nil,
             creatures: %{},
             loaded: false,
             aura_holders: MapSet.new(),
+            ended_auras: [],
             grid: nil,
             grid_cells: %{},
             grid_mobile: %{},
@@ -431,7 +443,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
   # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
-  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), and eight kinds of doors a
+  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), the Garden Gate of Thayd's
+  # Arborian Gardens (47494), opened the same way (BezgelorWorld.Scripts.GardenGate), and eight kinds of doors a
   # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
   # BezgelorWorld.Scripts.PanelDoors), and the force fields of Western Grimvault (51768 and 51770, "Power Corrupts"
   # 8600; 51713 and 51827 to 51829, "Big Game Hunters" 8583), lowered by their switches (BezgelorWorld.Scripts.ContainmentFields).
@@ -460,6 +473,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     39_765,
     42_455,
     46_982,
+    47_494,
     48_216,
     51_713,
     51_768,
@@ -501,8 +515,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Platform units that stand still, with no path and no map prop of their own: where the capture has it, the Eldan
   # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
   # "Terminated!" (5696) stands on in a recording of the quest; and the Dominion Holotable under Varonia Cazalon's
-  # hologram (48939, "Q6340 Trial of Strength", `designed_scenery.json`).
-  @standing_platforms [33_300, 48_939]
+  # hologram (48939, "Q6340 Trial of Strength", `designed_scenery.json`); and the empty cage of the XAS Forward Camp
+  # (16853, "Cage - Q4510 - Empty"), which the cage with the captive (16838) takes the place of (`VisibilityGates`).
+  @standing_platforms [33_300, 48_939, 16_853]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
@@ -1566,7 +1581,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   ServerEntityDestroy and forget it, it drops out of every range query and it is dead to the AI
   and to targeting; it comes back as a new incarnation (`respawn/2`) when its spawn's respawn
   period has passed (`Zone.Respawn`, like a killed creature of its rank), and a spawn with no
-  respawn (a script's) is removed for good. A dead, despawned or unknown creature is left alone.
+  respawn (a script's) is removed for good. A dead, despawned or unknown creature is left alone. A thing
+  taken by touch (`Zone.SpeedPads.pickup?/1`) breaks first: it dies and leaves its viewers 2 s later.
   """
   @spec despawn_unit(t(), non_neg_integer()) :: t()
   def despawn_unit(%__MODULE__{} = cs, guid) do
@@ -1580,6 +1596,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
     end
   end
+
+  # How long the break of a thing taken by touch is left to play (a Pure Loftite Crystal's takes about 1.3 s).
+  @break_ms 2_000
 
   defp do_despawn_unit(cs, guid, creature_state) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
@@ -1603,24 +1622,31 @@ defmodule BezgelorWorld.Zone.Creatures do
         if is_integer(respawn_ms) and respawn_ms > 0,
           do: Process.send_after(self(), {:respawn_creature, guid}, respawn_ms)
 
-      data = encode_packet(%BezgelorProtocol.Packets.World.ServerEntityDestroy{guid: guid})
-
-      for pid <- CreatureViewers.viewers(guid) do
-        BezgelorProtocol.Connection.send_packet(pid, :server_entity_destroy, data)
-        send(pid, {:forget_creature, guid})
-        CreatureViewers.remove(guid, pid)
-      end
-
-      put(
-        cs,
+      gone =
         Map.merge(creature_state, %{
           ai: AI.set_dead(creature_state.ai),
           respawn_timer: timer,
-          despawned: true,
           move: nil,
           busy: false
         })
-      )
+
+      if BezgelorWorld.Zone.SpeedPads.pickup?(creature_id(creature_state)) do
+        # Taken by touch: it breaks. The client plays that for a unit that dies, not for one that is removed, so it
+        # dies and its remains leave when the break is over (`despawn_corpse/2`).
+        broadcast_to_viewers(guid, death_state(guid, true, 0))
+        Process.send_after(self(), {:despawn_corpse, guid}, @break_ms)
+        put(cs, gone)
+      else
+        data = encode_packet(%BezgelorProtocol.Packets.World.ServerEntityDestroy{guid: guid})
+
+        for pid <- CreatureViewers.viewers(guid) do
+          BezgelorProtocol.Connection.send_packet(pid, :server_entity_destroy, data)
+          send(pid, {:forget_creature, guid})
+          CreatureViewers.remove(guid, pid)
+        end
+
+        put(cs, Map.put(gone, :despawned, true))
+      end
     end
   end
 
@@ -1919,11 +1945,38 @@ defmodule BezgelorWorld.Zone.Creatures do
       %{auras: auras} = c when map_size(auras) > 0 ->
         {auras, events} = Auras.remove(auras, selector, reason, opts)
         announce(c, events, auras)
-        put(cs, Map.put(c, :auras, auras)) |> recharge_armor_after_cc(guid, events)
+
+        put(cs, Map.put(c, :auras, auras))
+        |> recharge_armor_after_cc(guid, events)
+        |> note_ended(guid, events)
 
       _ ->
         cs
     end
+  end
+
+  @doc """
+  The auras that ended on creatures, by their time or taken off, since the last call and whose end casts
+  a spell (`Spell.DesignedLinks.on_end/1`), oldest first: `{[{creature_guid, aura}], creatures}`. Not
+  one its caster renewed, nor one that ended with its holder's death, nor one cleared as its holder
+  evaded or gave up the fight (`evaded/2`).
+  """
+  @spec take_ended_auras(t()) :: {[{non_neg_integer(), map()}], t()}
+  def take_ended_auras(%__MODULE__{ended_auras: []} = cs), do: {[], cs}
+
+  def take_ended_auras(%__MODULE__{ended_auras: ended} = cs),
+    do: {Enum.reverse(ended), %{cs | ended_auras: []}}
+
+  defp note_ended(cs, guid, events) do
+    Enum.reduce(events, cs, fn
+      {:removed, aura, _reason}, cs ->
+        if DesignedLinks.on_end(aura) == [],
+          do: cs,
+          else: %{cs | ended_auras: [{guid, aura} | cs.ended_auras]}
+
+      _event, cs ->
+        cs
+    end)
   end
 
   @doc "A creature's auras (a `Spell.Auras` container)."
@@ -1966,7 +2019,11 @@ defmodule BezgelorWorld.Zone.Creatures do
               cs
             else
               announce(c, events, auras)
-              cs |> put(Map.put(c, :auras, auras)) |> recharge_armor_after_cc(guid, events)
+
+              cs
+              |> put(Map.put(c, :auras, auras))
+              |> recharge_armor_after_cc(guid, events)
+              |> note_ended(guid, events)
             end
 
           if auras == %{},

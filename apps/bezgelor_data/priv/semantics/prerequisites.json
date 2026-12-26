@@ -7946,7 +7946,7 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads four of them as a WorldZone: 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess.",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads five of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; and 7863 as the residences' world (1229).",
    "name": "InTriggerVolume",
    "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
    "special_cases": [
@@ -7969,10 +7969,20 @@
      "match": "@volume_zones",
      "reason": "The bounds of the rowsdower of Crafty Critter (47578, Prerequisite 36553). No row names a zone beside the volume; it is read as 1405, the zone the speed row of the same spell names (Prerequisite 20272).",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      7863
+     ],
+     "issue": "#1020",
+     "match": "@volume_worlds",
+     "reason": "The Containment Field of the housing challenge The Price of Clean Energy (1114): two rows name it (35630, 35816), for the Jet Boost of the challenge's suit, with no zone beside it. It is read as the residences' world (1229), since the challenge's script takes the suit off a player who leaves the field.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
    "tests": [
+    "apps/bezgelor_world/test/housing/power_generator_challenge_test.exs",
     "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs",
     "apps/bezgelor_world/test/quest/crafty_critter_test.exs"
    ]
@@ -8359,7 +8369,9 @@
    ]
   },
   "280": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8384,20 +8396,24 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 280"
+      "PrerequisiteType.tbl 280 has the failure text of type 59",
+      "The Medic's Surgical ('Every second cast of Gamma Rays and Triage will grant an Empower', text 533151): Proc row 208502 casts the counter 79283 under 43687 (79283 < 1, and not the Empower 79275), row 228541 casts the Empower under 43688 (79283 > 0), and the Empower's row 228542 removes the counter; read as a stack count, the pair gives every second cast"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The condition compares the unit's stack count of the aura Spell4 objectId with value, as type 59; what sets it apart from 59 is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirements not met'.",
+   "meaning": "The unit's stack count of the aura Spell4 objectId, compared with value, as type 59.",
    "name": "Spell280",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares, and how it differs from type 59.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs",
+    "apps/bezgelor_world/test/combat/amp_surgical_test.exs"
+   ]
   },
   "281": {
    "consumers": [],
@@ -9369,7 +9385,7 @@
      ],
      "issue": "#2911",
      "match": "@checked_is_creature",
-     "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the bot's shield rows (35658, 55872, 55873, 55876 to 55881, 77251), which nothing casts yet.",
+     "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the shield rows of Shield Boost's channel (35658, 55872, 55873, 55876 to 55881), for the same allies, and of 77251.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],

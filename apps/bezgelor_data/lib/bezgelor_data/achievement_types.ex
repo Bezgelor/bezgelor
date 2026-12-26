@@ -43,6 +43,9 @@ defmodule BezgelorData.AchievementTypes do
     1 => %{kind: :kill_creature, style: :count, zero: :skip, alt: :equal},
     # objectId = TargetGroup id
     2 => %{kind: :kill_group, style: :count, zero: :skip, alt: :equal},
+    # objectId = TargetGroup id, of units used: "It's Only Wafer Thin" (7083-7086, the Autumn Park's Jabbits and
+    # Rowsdowers, whose last feeding is their Activate effect), "District Cleaner" (2804, the Ravenous Corpses burned)
+    68 => %{kind: :use_group, style: :count, zero: :skip, alt: :equal},
     # boss kills: checklist rows hold Creature2 ids (dungeons and adventures)
     5 => %{kind: :kill_creature, style: :checklist, zero: :skip, alt: :equal},
     # chains and episodes / "find and complete N quests in a zone": checklist rows hold Quest2 ids
@@ -121,7 +124,11 @@ defmodule BezgelorData.AchievementTypes do
     # 6954; "Necessary Roughness", the Research Projects, the FABkit unlocks, the costume and
     # mount owners). A row is set when its item enters the character's inventory, from any
     # source.
-    9 => %{kind: :item_acquired, style: :checklist, zero: :skip, alt: :equal}
+    9 => %{kind: :item_acquired, style: :checklist, zero: :skip, alt: :equal},
+    # A spell cast N times: objectId = Spell4 id. All five rows of the type name a spell: "Water Dancer" (6214) the
+    # Geyser Gully's leap 82015, and 5294 to 5297 "[SK] e321 Tugga Eat Meat", 36024: Tugga's Flesh of the Fallen in
+    # Skullcano (texts 565152 to 565218), not an ordinary meal.
+    26 => %{kind: :spell_cast, style: :count, zero: :skip, alt: :equal}
   }
 
   # Why each other type cannot advance yet. Counts are in the research doc.
@@ -131,10 +138,8 @@ defmodule BezgelorData.AchievementTypes do
     13 => {:script, "scripted collections: checklist rows have no resolvable ids"},
     14 => {:script, "used an item during an event"},
     22 => {:script, "lit lanterns at night"},
-    26 => {:script, "ate a quest food N times"},
     65 => {:script, "found a hidden spot / jumped a waterfall (trigger volumes)"},
     66 => {:script, "Soldier disguise gun"},
-    68 => {:script, "burned corpses, fed jabbits (event counters)"},
     79 => {:script, "no description; objectId is a script id"},
     38 => {:script, "pre-order and edition unlocks (entitlements)"},
     # Tradeskills: crafted items (35, 76, 40), tiers (37), schematics (44), salvage (33, 77)

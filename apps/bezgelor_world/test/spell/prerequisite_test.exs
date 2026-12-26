@@ -75,6 +75,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     assert Prerequisite.met?(33154, %{auras: [42569]})
   end
 
+  test "type 280 counts an aura's stacks, as 59 (Surgical's every second cast)" do
+    # 43687: the counter 79283 below 1, and not under the Empower 79275; 43688: the counter above 0.
+    none = %{auras: [], aura_stacks: %{}}
+    counted = %{auras: [79_283], aura_stacks: %{79_283 => 1}}
+    empowered = %{auras: [79_275], aura_stacks: %{79_275 => 1}}
+
+    assert Prerequisite.met?(43_687, none)
+    refute Prerequisite.met?(43_687, counted)
+    refute Prerequisite.met?(43_687, empowered)
+
+    refute Prerequisite.met?(43_688, none)
+    assert Prerequisite.met?(43_688, counted)
+    refute Prerequisite.met?(43_688, empowered)
+  end
+
   # 43686 (Mending Probes' preferred AoE targets): type 130, NotEqual, Spell4Group 743, the
   # group of the probes' HoT 41334. The client (0x1404a2bd8 -> 0x140469a70) looks for a spell of
   # the group on the unit that the other unit cast.

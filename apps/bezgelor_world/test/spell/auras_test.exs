@@ -639,6 +639,51 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert {:applies, 0, _} = InterruptArmor.hit(0, auras)
     end
 
+    # "Interrupt Armor - 5 Seconds" (76766, stack group 1756, cap 999) as `casts` separate casts at `at`.
+    defp armor_casts(auras, casts, at, opts \\ []) do
+      for n <- casts, reduce: auras do
+        auras ->
+          opts = [id: n, cast: n, duration: 5_000, extra: %{interrupt_armor: 1}] ++ opts
+          auras |> add(aura(Keyword.get(opts, :spell, 76766), opts), at) |> elem(0)
+      end
+    end
+
+    test "each cast of a stacking interrupt armor spell adds its point, and each point blocks one CC" do
+      auras = armor_casts(%{}, [1, 2], 0)
+      assert Auras.interrupt_armor(auras) == 2
+      assert Auras.stack_counts(auras) == %{76766 => 2}
+
+      assert {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+      assert {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+      assert {:applies, 0, _} = InterruptArmor.hit(0, auras)
+    end
+
+    test "a refresh adds to the points that are left and does not give back a spent one" do
+      auras = armor_casts(%{}, [1, 2], 0)
+      {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+
+      auras = armor_casts(auras, [3], 2_000)
+      assert Auras.interrupt_armor(auras) == 2
+      assert [%{expires_at: 7_000}] = Map.values(auras)
+
+      {auras, _} = Auras.expire(auras, 7_000)
+      assert Auras.interrupt_armor(auras) == 0
+    end
+
+    test "a cast after the armor ran out starts again from its own point" do
+      auras = %{} |> armor_casts([1, 2], 0) |> armor_casts([3], 5_000)
+      assert Auras.interrupt_armor(auras) == 1
+      assert Auras.stack_counts(auras) == %{76766 => 1}
+    end
+
+    test "an interrupt armor spell that does not stack is refreshed to its own points" do
+      # 43551 is in stack group 70 (cap 1), 60986 in none.
+      for spell <- [43_551, 60_986] do
+        auras = armor_casts(%{}, [1, 2], 0, spell: spell)
+        assert Auras.interrupt_armor(auras) == 1, "spell #{spell}"
+      end
+    end
+
     test "which crowd control interrupts" do
       assert InterruptArmor.interrupt?(0) and InterruptArmor.interrupt?(8) and InterruptArmor.interrupt?(22)
       refute InterruptArmor.interrupt?(2) or InterruptArmor.interrupt?(21) or InterruptArmor.interrupt?(13)

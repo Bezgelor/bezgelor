@@ -132,6 +132,8 @@ defmodule BezgelorWorld.Loot.Config do
     # Junk: power levels within [level - junk_band_below, level + junk_band_above].
     junk_band_below: 7,
     junk_band_above: 2,
+    # Housing decor of kills, content, challenges and matches, times the recorded rates (`Loot.DecorFinds`); 0 for none.
+    decor: 1.0,
     # A family meat (named after the creature) instead of a generic tier.
     family_meat_chance: 0.5,
     tiers: @tiers,

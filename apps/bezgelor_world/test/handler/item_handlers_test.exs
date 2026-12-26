@@ -180,7 +180,7 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   test "vendor purchase, sell and buyback move credits", ctx do
     %{state: state, character: character} = ctx
     {:ok, _} = Inventory.modify_currency(character.id, :gold, 2000)
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(state, 24491)
 
     # Mazzu's item 1 (13179) costs 525 credits
     payload =
@@ -242,7 +242,7 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     assert {:ok, _} = BezgelorWorld.Handler.VendorSellJunkHandler.handle(<<>>, state)
     assert Enum.all?(junk, &Inventory.get_item(character.id, &1.id))
 
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(state, 24491)
 
     assert [
              :server_combat_reward,
@@ -266,13 +266,13 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   end
 
   test "Sell Junk ignores whatever bytes it carries without crashing", ctx do
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(ctx.state, 24491)
 
     for size <- [0, 1, 7, 64, 4096] do
       result =
         BezgelorWorld.Handler.VendorSellJunkHandler.handle(
           :crypto.strong_rand_bytes(size),
-          ctx.state
+          state
         )
 
       assert match?({:ok, _}, result) or match?({:reply_multi_world_encrypted, _, _}, result)

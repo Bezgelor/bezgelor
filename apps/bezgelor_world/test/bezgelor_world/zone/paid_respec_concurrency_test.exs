@@ -53,11 +53,13 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
 
     assert_receive :respec_has_wallet, @wait
 
+    # Armorer Thaako has the default 1.0 sell multiplier.
+    {unit, state} = BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, 21_264)
+
     {sale, sale_pid} =
       worker(fn ->
-        # Armorer Thaako has the default 1.0 sell multiplier.
-        assert {:ok, _packet} = Vendor.open(21_264, 88)
-        VendorSellHandler.handle(sale_packet(item.slot), %{session_data: %{character_id: id}})
+        assert {:ok, _packet} = Vendor.open(21_264, unit)
+        VendorSellHandler.handle(sale_packet(item.slot), state)
       end)
 
     # The old sale had already read the pre-debit balance when its UPDATE
@@ -84,12 +86,13 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
              end)
 
     assert_receive {:writer_gated, writer}, @wait
+    {unit, state} = BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, 21_264)
 
     try do
       {sale, _backend} =
         worker(fn ->
-          assert {:ok, _packet} = Vendor.open(21_264, 88)
-          VendorSellHandler.handle(sale_packet(item.slot), %{session_data: %{character_id: id}})
+          assert {:ok, _packet} = Vendor.open(21_264, unit)
+          VendorSellHandler.handle(sale_packet(item.slot), state)
         end)
 
       assert {:ok, {:reply_multi_world_encrypted, packets, _}} = Task.yield(sale, 5_000)

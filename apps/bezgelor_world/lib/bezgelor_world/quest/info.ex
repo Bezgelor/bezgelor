@@ -616,9 +616,10 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   @doc """
-  Reputation rewarded on completion: `[{faction_id, amount}]`.
+  The reputation amounts in a quest's tables, those of 0 left out: `[{faction_id, amount}]`. A hand-in
+  asks for what `BezgelorWorld.Progress.Reputation.own_side/2` and `with_main_share/2` make of them.
 
-  NexusForever has none (it skips Quest2Reward type 2). The client tables
+  NexusForever gives none (it skips Quest2Reward type 2). The client tables
   give two sources, both used here (designed; docs/design/designed-values.md):
 
     * the quest's own columns `faction2IdRewardReputation00/01`, each worth

@@ -688,6 +688,14 @@
     ],
     "point_releases": [
       {
+        "version": "1.2.10.2",
+        "date": "2026-12-24",
+        "fixed": [
+          "Correcting a mistake on the sign-up page no longer uses up your sign-up attempts, and more people can sign up from a shared connection.",
+          "Entering a house with a lot of decor no longer disconnects you or leaves you stuck on a loading screen."
+        ]
+      },
+      {
         "version": "1.2.10.1",
         "date": "2026-12-24",
         "fixed": [

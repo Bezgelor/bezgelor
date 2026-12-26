@@ -275,6 +275,18 @@ defmodule BezgelorWorld.Instances.Rules do
     end
   end
 
+  @doc """
+  The level range of a travel portal (a housing Biome plug's): its entrance's (`entrance_levels/2`), or, for a
+  unit without a portal row (the Everstar Grove Portal 56515), from the level its unit is lit at. nil: neither.
+  """
+  @spec travel_levels(non_neg_integer() | nil, non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()} | nil
+  def travel_levels(portal_id, creature_id) do
+    with nil <- entrance_levels(portal_id, creature_id),
+         level when is_integer(level) <- unit_level(creature_id),
+         do: {level, 0}
+  end
+
   # The level of a unit's "Level >= n" condition, or nil.
   defp unit_level(creature_id) do
     with {:ok, %{prerequisiteIdAnimState: id}} when is_integer(id) and id > 0 <-

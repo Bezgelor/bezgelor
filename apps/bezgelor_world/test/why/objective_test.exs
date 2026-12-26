@@ -67,6 +67,21 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   defp starts_text({:talk, _creature}), do: ~r/Talking to .+ starts them\.|They come once you have talked to .+\./
   defp starts_text(_accepted_or_step), do: nil
 
+  test "the quiz of On Record, whose script owns the step, says to talk to the Formbot and answer" do
+    {:ok, result} = Objective.explain(7419, 1, snap(%{log: in_progress(7419)}))
+
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Protostar Formbot and answer its question"
+    refute counts =~ "I can't tell"
+  end
+
+  test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
+    {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "take the Darkspur Treasure"
+    refute counts =~ "when you defeat: Dirt Pile"
+  end
+
   test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
     {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
     assert result.answer == :nothing_wrong
@@ -168,6 +183,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
           16_341 -> "at Altar Focus."
+          id when id in [13_973, 14_619] -> "at Luring Flare."
+          id when id in [15_320, 16_210] -> "at Platform Control Panel."
           _ -> "at the place marked on your map."
         end
 

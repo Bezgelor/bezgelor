@@ -11,10 +11,12 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
-  "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited,
+  "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited, "Welcoming Committee" when the
+  Platform Control Panel is activated, which also sends the constructs out of the pod (`deliveries`),
+  "Frozen Dinners" when the Signal Flare is used,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
-  them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
+  them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
   a player of this map loses them when the quest is turned in or dropped.
 
@@ -30,9 +32,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang). No recording shows
   such a start: that is designed, as is the range. Where using the unit does no other step of the quest ("Gallow's
   Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
-  "Sanctuary Enshrined", "Blademother's Refuge"), using it again starts one.
+  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners"), using it again starts one.
 
-  It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061 and 1658; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -51,7 +53,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1658]
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}
@@ -83,6 +85,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @follower_speed 9.0
   # (one left farther behind, by a teleport or a mount, is put 3 m from there at the next look)
   @follow_far_m 40.0
+  # The machine of `deliveries`: an entity of type Simple, as the captured pod is; its StandStates State0 and State1.
+  @simple 10
+  @closed 3
+  @open 4
 
   def return_range, do: @return_range
   def retry_ms, do: @retry_ms
@@ -372,6 +378,38 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     end
   end
 
+  # The next one comes out of the machine its players guard, while the holdout runs. Each has a tag and a timer of its
+  # own, by the first number that nobody outside has: those of a run that ended are still on their way.
+  def on_timer({:deliver, objective_id}, n, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}) do
+      %{deliveries: d} = QuestHoldouts.get(objective_id)
+      %{points: [from, to | _] = points, wait_ms: wait_ms} = Enum.at(d.lanes, rem(n, length(d.lanes)))
+      creature_id = Enum.at(d.creatures, rem(n, length(d.creatures)))
+      free = Enum.find(Stream.iterate(0, &(&1 + 1)), &(Context.spawned(ctx, {:delivery, objective_id, &1}) == []))
+      tag = {:delivery, objective_id, free}
+
+      [
+        {:spawn, creature_id, from, Map.merge(%{tag: tag, keep_height: true}, facing(from, to))},
+        {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+        {:timer, tag, max(Holdout.scale(wait_ms), 1), {tl(points), way_ms(points, d.speed), d.speed}},
+        {:timer, {:deliver, objective_id}, Holdout.scale(d.every_ms), n + 1}
+      ]
+    else
+      :ok
+    end
+  end
+
+  def on_timer({:delivery, _objective_id, _number} = tag, {way, ms, speed}, _ctx),
+    do: [{:move_path, {:spawned, tag}, way, speed}, {:timer, tag, ms, :there}]
+
+  def on_timer({:delivery, _objective_id, _number} = tag, :there, _ctx), do: [{:despawn, {:spawned, tag}}]
+
+  def on_timer({:machine, _objective_id} = tag, {:come, machine}, _ctx),
+    do: [{:visual_effect, {:spawned, tag}, machine.comes}, {:timer, tag, Holdout.scale(machine.opens_ms), :open}]
+
+  def on_timer({:machine, _objective_id} = tag, :open, _ctx), do: [{:keep_stand_state, {:spawned, tag}, @open}]
+  def on_timer({:machine, _objective_id} = tag, :gone, _ctx), do: [{:despawn, {:spawned, tag}}]
+
   # (at the end of a walk)
   def on_timer({:gait_over, {:leaver, _objective_id, _creature_id, player}}, handles, _ctx),
     do: [{:packet, player, %ServerSpellVisualEffectRemoveList{effect_ids: handles}}]
@@ -417,7 +455,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     # (who followed a player who came in later)
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
 
-    {leave ++ off ++ gone ++ lines ++ rise ++ back,
+    {machine_leaves(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back,
      %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
@@ -568,6 +606,47 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})
 
+  defp deliver(%{deliveries: nil}), do: []
+
+  defp deliver(%{deliveries: d, objective_id: objective_id} = h),
+    do: [{:timer, {:deliver, objective_id}, max(Holdout.scale(d.first_ms), 1), 0} | machine_comes(h, d.machine)]
+
+  # The machine they come out of (one still leaving after the last run goes first).
+  defp machine_comes(_h, nil), do: []
+
+  defp machine_comes(%{objective_id: objective_id, position: place}, machine) do
+    tag = {:machine, objective_id}
+
+    [
+      {:cancel_timer, tag},
+      {:despawn, {:spawned, tag}},
+      {:spawn, machine.creature_id, place,
+       %{tag: tag, entity_type: @simple, display_info: machine.display_info, yaw: machine.yaw, keep_height: true}},
+      {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+      # (once its viewers have it)
+      {:timer, tag, 1, {:come, machine}}
+    ]
+  end
+
+  # (its closing animation is part of the one it leaves with)
+  defp machine_leaves(%{objective_id: objective_id, deliveries: %{machine: %{} = machine}}) do
+    tag = {:machine, objective_id}
+
+    [
+      {:keep_stand_state, {:spawned, tag}, @closed},
+      {:visual_effect, {:spawned, tag}, machine.leaves},
+      {:timer, tag, Holdout.scale(machine.gone_ms), :gone}
+    ]
+  end
+
+  defp machine_leaves(_h), do: []
+
+  # How long a way takes at a speed, in ms.
+  defp way_ms(points, speed) do
+    metres = points |> Enum.zip(tl(points)) |> Enum.map(fn {a, b} -> Context.distance(a, b) end) |> Enum.sum()
+    max(round(1000 * metres / speed), 1)
+  end
+
   defp cutscene(%{objective_id: objective_id}, players) do
     for module <- List.wrap(@cutscenes[objective_id]), player <- players, do: {:cinematic, player, module}
   end
@@ -650,7 +729,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
       # (who is there from the start before the cutscene that shows them)
       for(unit <- followers, do: {:despawn, unit}) ++
-        [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args} | appear(h) ++ cutscene(h, players)]
+        [
+          {:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}
+          | appear(h) ++ deliver(h) ++ cutscene(h, players)
+        ]
     else
       []
     end

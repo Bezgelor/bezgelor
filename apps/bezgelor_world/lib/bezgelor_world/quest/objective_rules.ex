@@ -21,7 +21,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
       activates a creature of the objective's TargetGroup, or picks up what the kill of one
-      left (`BezgelorWorld.Quest.KillDrops`). Hidden objectives count the kill itself.
+      left, or the use of one that holds the item (`BezgelorWorld.Quest.KillDrops`, `use_leaves?/2`). Hidden objectives
+      count the kill itself. Digging up a Dirt Pile (34794) does not count for 13216, what it uncovers does
+      (`passed_over?/2`).
       Examples include TargetGroup 4372 (crate 12919) and TargetGroup 4985
       (Frostbite and Crystal Guardian). The virtual item itself is only a
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
@@ -306,10 +308,37 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Renkel's death (docs/design/designed-values.md, Quests; GitHub #1926).
   @sole_kill_units %{14_657 => 40_736}
 
+  # Units of a step's TargetGroup whose use counts nothing: what they uncover does. Objective id => creature id.
+  # "Buried Shinies! Exploding Mines!" (7149): the Dirt Pile 34794, which hides a treasure to take or a Venomtip Lootback
+  # to fight (`BezgelorWorld.Scripts.BuriedShinies`). In a retail recording the tracker stands still through the dig and
+  # rises as the treasure is taken (docs/design/designed-values.md, Quests; GitHub #3465).
+  # Components for Life (8994) and Perfect Blemishes (9002): the hole 52619, used for the step before. The samples come
+  # from the Grimwort and its parasites (`BezgelorWorld.Scripts.TerrainTremors`): in a retail recording the tracker stands
+  # at 0 after two holes (docs/design/designed-values.md, Terrain Tremors; GitHub #3428).
+  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619}
+
   defp passed_over?(objective_id, {:kill, creature_id}),
     do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id
 
+  defp passed_over?(objective_id, {:activate, creature_id}),
+    do: Map.get(@uncovering_units, objective_id) == creature_id
+
   defp passed_over?(_objective_id, _event), do: false
+
+  @doc """
+  Whether `creature_id` is a unit of the step's TargetGroup that is fought with the step though its own death does not
+  count for it: Beastlord Renkel's pets (`@sole_kill_units`) and Purifier Mark I (`@last_kill_only`). `matches?/3` is
+  false for their kill, so `BezgelorWorld.Faction.kill_target?/1`, which reads the steps for the units a player fights,
+  asks this too.
+  """
+  @spec fought_without_credit?(map(), non_neg_integer(), [non_neg_integer()] | MapSet.t()) :: boolean()
+  def fought_without_credit?(%{id: id} = objective, creature_id, groups)
+      when is_map_key(@sole_kill_units, id) or is_map_key(@last_kill_only, id) do
+    credited = Map.get(@sole_kill_units, id) || Map.get(@last_kill_only, id)
+    creature_id != credited and Enum.any?([objective.data, objective.target_group], &(&1 in groups))
+  end
+
+  def fought_without_credit?(_objective, _creature_id, _groups), do: false
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -450,13 +479,34 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @nests %{53_549 => 2, 53_550 => 3}
 
+  # The primal crystals of Tanglevine Village and the VirtualItem each is made of: Focus, Power and Life.
+  @crystals %{38_425 => 443, 38_445 => 444, 38_446 => 445}
+  @crystal_items Map.values(@crystals)
+  @crystal_pieces 10
+
+  @doc """
+  The virtual item a primal crystal of "Power Denied" (7728) and "Cut Off the Source" (7729) is made of, nil for any
+  other creature. One broken crystal does its whole step: in a recording the tracker stays at 0% while fragments fall,
+  and the step is done as the crystal bursts, with a full inventory too
+  (https://www.youtube.com/watch?v=4euUaA8luac&t=1864 and &t=1969).
+  """
+  @spec crystal_item(non_neg_integer()) :: pos_integer() | nil
+  def crystal_item(creature_id), do: Map.get(@crystals, creature_id)
+
+  @doc "Is `objective` the fragments of a primal crystal (`crystal_item/1`), done by breaking it?"
+  @spec crystal?(map()) :: boolean()
+  def crystal?(%{type: @virtual_collect, data: item}), do: item in @crystal_items
+  def crystal?(_objective), do: false
+
   @doc """
   How many of its virtual item a used object gives a VirtualCollect (32) step: 1, but for the nests of "Eager Egg Hunt"
   (9304), whose Creature2 rows the client describes as "Vind Eggs (1)", "(2)" and "(3)" (53548, 53549, 53550). The
   archive has four places of the first and six of the others, which share the name "Vind Eggs"; taken as the second they
-  make the sixteen eggs the step asks for (derived).
+  make the sixteen eggs the step asks for (derived). A primal crystal holds all ten fragments of its step
+  (`crystal_item/1`).
   """
   @spec pieces(non_neg_integer()) :: pos_integer()
+  def pieces(creature_id) when is_map_key(@crystals, creature_id), do: @crystal_pieces
   def pieces(creature_id), do: Map.get(@nests, creature_id, 1)
 
   @doc """
@@ -2915,7 +2965,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
   #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
   #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
-  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as is Come Out and Play (8095). 7670 names Leveling
+  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as are Come Out and Play (8095)
+  #     and Frozen Dinners (7068, 7069). 7670 names Leveling
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");

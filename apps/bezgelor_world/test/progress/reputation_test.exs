@@ -176,4 +176,31 @@ defmodule BezgelorWorld.Progress.ReputationTest do
       assert rewards(3480) == []
     end
   end
+
+  describe "whose reputation a quest gives (own_side/2)" do
+    @dominion 166
+    @exile 167
+
+    test "a quest that names a faction of each side gives the player's own" do
+      # 5588 A Frosty Request: The Whitevale Frontier 905 (Exile), The Whitevale Offensive 919
+      # (Dominion) and Lopp 927 (Unaligned). Recorded for a Dominion player: 919 and 927, not 905
+      assert Enum.sort(rewards(5588)) == [{905, 399}, {919, 399}, {927, 100}]
+      assert Enum.sort(Reputation.own_side(rewards(5588), @dominion)) == [{919, 399}, {927, 100}]
+      assert Enum.sort(Reputation.own_side(rewards(5588), @exile)) == [{905, 399}, {927, 100}]
+    end
+
+    test "a quest of one side's factions gives them all" do
+      # 8914 Experiment Extermination: the Wilderrun Expedition 907 and the Alchemist Guild 936
+      assert Reputation.own_side(rewards(8914), @exile) == rewards(8914)
+    end
+
+    test "a quest that names only the other side's keeps it" do
+      # 1808 (both sides may take it) has only The Algoroc Accord 260
+      assert Reputation.own_side(rewards(1808), @dominion) == [{260, 200}]
+    end
+
+    test "a player without a side gets what the quest names" do
+      assert Reputation.own_side(rewards(5588), nil) == rewards(5588)
+    end
+  end
 end

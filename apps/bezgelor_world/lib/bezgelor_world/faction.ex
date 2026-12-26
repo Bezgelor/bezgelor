@@ -299,7 +299,8 @@ defmodule BezgelorWorld.Faction do
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
   KillCreature, KillTargetGroup(s), the kill cluster type, VirtualCollect, a
-  kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
+  kill-or-use ActivateEntity group, ...; a unit fought with a step that only another
+  unit's death ends, `fought_without_credit?/3`; not a Friendly To All unit with an
   activate spell that an ActivateEntity objective names, which the player frees
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
@@ -350,7 +351,9 @@ defmodule BezgelorWorld.Faction do
             target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
           },
           id <- objective_candidates(objective),
-          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
+          groups = BezgelorWorld.Quest.Relations.target_groups(id),
+          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, groups) or
+            BezgelorWorld.Quest.ObjectiveRules.fought_without_credit?(objective, id, groups),
           do: {id, objective.type, objective.id}
 
     used =

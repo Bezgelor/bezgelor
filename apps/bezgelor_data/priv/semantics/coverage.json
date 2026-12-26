@@ -2327,12 +2327,12 @@
     },
     "27": {
       "errors": [],
-      "handled": 8,
+      "handled": 11,
       "routes": {
-        "evaluated": 8
+        "evaluated": 11
       },
       "rows": 386,
-      "unhandled_count": 378,
+      "unhandled_count": 375,
       "unhandled_sample": [
         319,
         606,
@@ -2498,15 +2498,13 @@
     },
     "280": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 3,
+      "routes": {
+        "evaluated": 3
+      },
       "rows": 3,
-      "unhandled_count": 3,
-      "unhandled_sample": [
-        40533,
-        43687,
-        43688
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "281": {
       "errors": [],
@@ -3710,12 +3708,12 @@
       "unhandled": 64
     },
     "no_definition": {
-      "events": 338,
+      "events": 336,
       "handled": 520,
       "no_event": 0,
-      "rows": 1958,
+      "rows": 1954,
       "scripted": 17,
-      "unhandled": 1421
+      "unhandled": 1417
     },
     "no_event_row": {
       "events": 16,
@@ -3726,12 +3724,12 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 73,
+      "events": 75,
       "handled": 189,
       "no_event": 0,
-      "rows": 258,
+      "rows": 262,
       "scripted": 14,
-      "unhandled": 55
+      "unhandled": 59
     }
   },
   "public_event_objectives": {
@@ -4921,8 +4919,8 @@
       "handled": 152,
       "routes": {
         "event": 1,
-        "public_event": 102,
-        "quest_script": 47,
+        "public_event": 97,
+        "quest_script": 52,
         "spell_effect": 1,
         "undriven": 1
       },
@@ -5294,13 +5292,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 500,
+        "event": 499,
         "follows_previous": 5,
         "launch": 2,
-        "location": 309,
+        "location": 307,
         "purchase": 1,
         "quest_ability": 18,
-        "quest_script": 28,
+        "quest_script": 31,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
@@ -5528,38 +5526,14 @@
     },
     "109": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 25,
+      "routes": {
+        "action": 25
+      },
       "rows": 25,
-      "static_handled": 0,
-      "unhandled_count": 25,
-      "unhandled_sample": [
-        48026,
-        69299,
-        81368,
-        81369,
-        81370,
-        81371,
-        81372,
-        81373,
-        81374,
-        81375,
-        81376,
-        81377,
-        81378,
-        81379,
-        81380,
-        81381,
-        81387,
-        99872,
-        99873,
-        125176,
-        125177,
-        125178,
-        125179,
-        125180,
-        182019
-      ]
+      "static_handled": 25,
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "11": {
       "errors": [],
@@ -6236,18 +6210,17 @@
     },
     "151": {
       "errors": [],
-      "handled": 141,
+      "handled": 142,
       "routes": {
-        "action": 141
+        "action": 142
       },
       "rows": 145,
       "static_handled": 145,
-      "unhandled_count": 4,
+      "unhandled_count": 3,
       "unhandled_sample": [
         229586,
         229593,
-        229942,
-        230911
+        229942
       ]
     },
     "16": {
@@ -6422,14 +6395,14 @@
     },
     "24": {
       "errors": [],
-      "handled": 28,
+      "handled": 30,
       "routes": {
-        "action": 27,
+        "action": 29,
         "gated": 1
       },
       "rows": 95,
-      "static_handled": 28,
-      "unhandled_count": 67,
+      "static_handled": 30,
+      "unhandled_count": 65,
       "unhandled_sample": [
         3461,
         4757,
@@ -7052,14 +7025,14 @@
     },
     "55": {
       "errors": [],
-      "handled": 10,
+      "handled": 16,
       "routes": {
-        "action": 9,
+        "action": 15,
         "gated": 1
       },
       "rows": 255,
-      "static_handled": 13,
-      "unhandled_count": 245,
+      "static_handled": 19,
+      "unhandled_count": 239,
       "unhandled_sample": [
         5397,
         5399,
@@ -7574,8 +7547,8 @@
       "errors": [],
       "handled": 5261,
       "routes": {
-        "gated": 234,
-        "listed": 5027
+        "gated": 233,
+        "listed": 5028
       },
       "rows": 5262,
       "static_handled": 5262,

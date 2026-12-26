@@ -102,6 +102,25 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
     end
   end
 
+  describe "ServerMailAvailable in parts" do
+    # A very full mailbox goes out in several messages (ServerMailAvailable.split/2); the client
+    # parses each on its own, so the first, one in the middle and the last are checked.
+    defp split_mails do
+      for id <- 1..700,
+          do: player_mail(id, %{attachments: [%{item_id: 1000 + id, stack_count: 1}]})
+    end
+
+    test "the first, a middle and the last part of a split list" do
+      packets = ServerMailAvailable.split(split_mails(), true)
+      count = length(packets)
+      assert count > 2
+
+      for index <- [0, div(count, 2), count - 1] do
+        check(ServerMailAvailable, Enum.at(packets, index))
+      end
+    end
+  end
+
   describe "the small mail messages" do
     for {action, name} <- [{1, "send"}, {2, "take cash"}, {3, "pay COD"}, {5, "delete"}] do
       test "ServerMailResult #{name}" do

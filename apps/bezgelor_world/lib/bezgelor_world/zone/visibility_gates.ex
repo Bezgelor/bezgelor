@@ -137,6 +137,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
       datachron 47594): objective 0 of 6227 not complete.
 
+  The XAS Forward Camp (Galeras) changes for a player who has "Taken Away" (4508) achieved: a captive has been
+  taken. The empty cage (16853, "Cage - Q4510 - Empty") goes, the lit one that gives "Pell Interrogation" (5500;
+  16838, "Holds Captive Pell") stands in its place with the captive in it (16600), and Lead Scientist Armin is his
+  second copy (16814, "Phase 2") instead of the first (16594). None of the five has a gate of its own. In a
+  recording of the retail quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=343) the cage is lit before 4508 is
+  handed in, and still after 5500 is. The gate is prerequisite 6956, 4508 achieved or completed; that Armin changes
+  with the cage is our reading: the one who takes 4508 in gives 4510 in the same talk (5:49), as only 16814 does
+  (GitHub #3443).
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -292,7 +301,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     64_847 => 33_048,
     64_887 => 33_048,
     # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
-    34_967 => {:not, 13_631}
+    34_967 => {:not, 13_631},
+    # The XAS Forward Camp once Taken Away is achieved (6956): the filled cage, its captive and the later Armin.
+    16_838 => 6956,
+    16_600 => 6956,
+    16_814 => 6956,
+    16_853 => {:not, 6956},
+    16_594 => {:not, 6956}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
@@ -395,6 +410,22 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
   @spec shut_prop?(non_neg_integer() | nil) :: boolean()
   def shut_prop?(creature_id), do: creature_id in @shut_props
+
+  # Units that appear with the effect of their own Creature2ActionSet when their gate opens before the player. Gizmo (70252, "All
+  # Broke Up" 9958; set 1641 "Teleport In/Out Yellow - Halon Ring"): a recording (_4jrOVcqjXU 3:06) has the green and
+  # yellow glow as Kaffee has put him together.
+  @appear_with_effect [70_252]
+
+  @doc """
+  The creature as it is sent to a player whose gate for it has just opened: one of `@appear_with_effect` with the create flag that
+  has the client play its birth sequence. A player who comes to it later sees it stand there.
+  """
+  @spec appearing(map()) :: map()
+  def appearing(%{entity: %{creature_id: id}, spawn_def: %{} = spawn_def} = creature)
+      when id in @appear_with_effect,
+      do: %{creature | spawn_def: Map.put(spawn_def, :birth, true)}
+
+  def appearing(creature), do: creature
 
   @doc "Index the quest gates by creature id and Decontamination's caged scene props by unit id."
   @spec index(map()) :: %{

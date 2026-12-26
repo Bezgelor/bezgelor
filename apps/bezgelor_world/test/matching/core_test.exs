@@ -461,22 +461,24 @@ defmodule BezgelorWorld.Matching.CoreTest do
   end
 
   # A started match of players 1..5 in the test expedition, instance {3404, 7}, group 1.
+  # `at:` is the time it is queued at (0; the votes on the server's clock start below zero).
   defp running_match(opts \\ []) do
-    state = proposal_state_for(Keyword.get(opts, :core, core()))
+    at = Keyword.get(opts, :at, 0)
+    state = proposal_state_for(Keyword.get(opts, :core, core()), at)
 
     {state, ef} =
       Enum.reduce(1..5, {state, []}, fn cid, {s, ef} ->
-        {s, more} = Core.proposal_response(s, cid, true, 100)
+        {s, more} = Core.proposal_response(s, cid, true, at + 100)
         {s, ef ++ more}
       end)
 
     [{:form_match, id}] = Enum.filter(ef, &match?({:form_match, _}, &1))
-    {state, ef2} = Match.ready(state, id, 1, {3404, 7}, 200)
+    {state, ef2} = Match.ready(state, id, 1, {3404, 7}, at + 200)
     {state, ef ++ ef2}
   end
 
-  defp proposal_state_for(core) do
-    {state, _} = queue_all(core, for(cid <- 1..5, do: req(player(cid), 107)))
+  defp proposal_state_for(core, at \\ 0) do
+    {state, _} = queue_all(core, for(cid <- 1..5, do: req(player(cid), 107)), at)
     state
   end
 
@@ -831,9 +833,9 @@ defmodule BezgelorWorld.Matching.CoreTest do
   end
 
   describe "votes" do
-    defp entered_match do
-      {state, _} = running_match()
-      Enum.reduce(1..5, state, fn cid, s -> elem(Match.member_entered(s, cid, {3404, 7}, 300), 0) end)
+    defp entered_match(at \\ 0) do
+      {state, _} = running_match(at: at)
+      Enum.reduce(1..5, state, fn cid, s -> elem(Match.member_entered(s, cid, {3404, 7}, at + 300), 0) end)
     end
 
     test "a kick vote needs the target's team to agree" do
@@ -925,6 +927,103 @@ defmodule BezgelorWorld.Matching.CoreTest do
       {state, ef} = Match.cast_disband(state, 4, false, 1_300)
       assert has_packet?(ef, 5, W.ServerMatchingMatchVoteSurrenderFailed)
       assert Core.match_of(state, 1)
+    end
+  end
+
+  # `Matching.Manager` gives every function `System.monotonic_time(:millisecond)`, which is below zero on a
+  # running server (about -576,460,752,000 when it starts). A time that was never set is therefore not 0:
+  # compared as 0 it is always in the future.
+  describe "on the server's clock, which is below zero" do
+    @boot -576_460_752_000
+
+    test "a first kick vote starts" do
+      state = entered_match(@boot)
+      {_state, ef} = Match.initiate_kick(state, 1, 5, @boot + 1_000)
+      for cid <- 1..4, do: assert(has_packet?(ef, cid, W.ServerMatchingMatchVoteKickBegin))
+    end
+
+    test "a first vote to disband starts" do
+      state = entered_match(@boot)
+      {_state, ef} = Match.initiate_disband(state, 1, @boot + 1_000)
+      for cid <- 1..5, do: assert(has_packet?(ef, cid, W.ServerMatchingMatchVoteSurrenderBegin))
+    end
+
+    test "a refused kick vote names the wait that is left, and the next one starts after it" do
+      state = entered_match(@boot)
+      {state, _} = Match.initiate_kick(state, 1, 5, @boot + 1_000)
+      {state, _} = Match.cast_kick(state, 2, 5, false, @boot + 1_100)
+      # the second no of four voters: failed at +1,200; the initiator waits 5 minutes, everybody 60 s
+      {state, _} = Match.cast_kick(state, 3, 5, false, @boot + 1_200)
+
+      {_s, ef} = Match.initiate_kick(state, 1, 4, @boot + 2_200)
+      assert [%W.ServerMatchingMatchOperationResult{result: r, wait_time_ms: 299_000}] = packets(ef, 1)
+      assert Result.name(r) == :personal_kick_cooldown
+
+      {_s, ef} = Match.initiate_kick(state, 2, 4, @boot + 2_200)
+      assert [%W.ServerMatchingMatchOperationResult{result: r, wait_time_ms: 59_000}] = packets(ef, 2)
+      assert Result.name(r) == :global_kick_cooldown
+
+      {_s, ef} = Match.initiate_kick(state, 2, 4, @boot + 61_200)
+      assert has_packet?(ef, 1, W.ServerMatchingMatchVoteKickBegin)
+    end
+
+    test "a refused vote to disband names the wait that is left, and the next one starts after it" do
+      state = entered_match(@boot)
+      {state, _} = Match.initiate_disband(state, 1, @boot + 1_000)
+      {state, _} = Match.cast_disband(state, 2, false, @boot + 1_100)
+      {state, _} = Match.cast_disband(state, 3, false, @boot + 1_200)
+      # the third no of five voters: failed at +1,300; the initiator waits 5 minutes
+      {state, _} = Match.cast_disband(state, 4, false, @boot + 1_300)
+
+      {_s, ef} = Match.initiate_disband(state, 1, @boot + 2_300)
+      assert [%W.ServerMatchingMatchOperationResult{result: r, wait_time_ms: 299_000}] = packets(ef, 1)
+      assert Result.name(r) == :personal_surrender_cooldown
+
+      # another member waits for nothing
+      {_s, ef} = Match.initiate_disband(state, 2, @boot + 2_300)
+      assert has_packet?(ef, 5, W.ServerMatchingMatchVoteSurrenderBegin)
+
+      {_s, ef} = Match.initiate_disband(state, 1, @boot + 301_300)
+      assert has_packet?(ef, 5, W.ServerMatchingMatchVoteSurrenderBegin)
+    end
+
+    test "a kicked player is shown the penalty, cannot queue during it and can after it" do
+      state = entered_match(@boot)
+      {state, _} = Match.initiate_kick(state, 1, 5, @boot + 1_000)
+      {state, _} = Match.cast_kick(state, 2, 5, true, @boot + 1_100)
+      {state, ef} = Match.cast_kick(state, 3, 5, true, @boot + 1_200)
+
+      # 15 minutes for each of the 16 match types
+      assert [%W.ServerMatchingPenaltyUpdated{penalty_times_ms: times}] =
+               Enum.filter(packets(ef, 5), &match?(%W.ServerMatchingPenaltyUpdated{}, &1))
+
+      assert times == List.duplicate(900_000, 16)
+
+      {_s, ef} = queue(state, req(player(5), 107), @boot + 2_000)
+      assert result_codes(ef, 5) == [:unable_to_queue]
+
+      {_s, ef} = queue(state, req(player(5), 107), @boot + 901_200)
+      refute :unable_to_queue in result_codes(ef, 5)
+      assert has_packet?(ef, 5, W.ServerMatchingQueueJoin)
+    end
+
+    test "a penalty for one match type closes that type only" do
+      # match type 1 is the test dungeon's; the expedition's is 8
+      state = Core.put_penalty(core(), 9, 1, @boot + 60_000)
+
+      assert Core.penalty_times(state, 9, @boot + 1_000) ==
+               List.replace_at(List.duplicate(0, 16), 1, 59_000)
+
+      {_s, ef} = queue(state, req(player(9), 10), @boot + 1_000)
+      assert result_codes(ef, 9) == [:unable_to_queue]
+
+      {_s, ef} = queue(state, req(player(9), 107), @boot + 1_000)
+      refute :unable_to_queue in result_codes(ef, 9)
+      assert has_packet?(ef, 9, W.ServerMatchingQueueJoin)
+    end
+
+    test "a player without a penalty is shown none" do
+      assert Core.penalty_times(core(), 9, @boot + 1_000) == List.duplicate(0, 16)
     end
   end
 
