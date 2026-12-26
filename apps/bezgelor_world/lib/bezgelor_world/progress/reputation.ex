@@ -134,6 +134,45 @@ defmodule BezgelorWorld.Progress.Reputation do
     %{amount: amount * 1.0, level: level, name: level_name(level), min: min, max: max}
   end
 
+  @doc """
+  The amount a player of `player_faction` counts from with a faction it has none with.
+
+  The client starts such an entry at the amount of the level the relationship rows give (0x140787690, the amounts at
+  0x1407a2950: Reviled -32000, Hated -16000, ... Beloved 32000), and it files every row under both of its factions
+  (0x140716f5f and 0x140716f74 add it twice, 0x140717365 under the second), so a creature faction's row towards the
+  players counts for the player too. The Torine of Wilderrun (1240, Reviled towards 165) start at -32000, and the
+  32000 of "The Deathbringer's Sword" (6424) make them Neutral, yellow, as recorded.
+
+  Only a hostile start is kept. A faction of the reputation window starts at 0: a player's own side does by its rows,
+  and for the other side's (the seven quests in designed-values.md, "A quest gives the reputations of the player's own
+  side") that is our choice. So is 0 for the few friendly combat factions a quest names (Nomad Crew 1150, Thermock
+  Hold 786), as before.
+  """
+  @spec starting_amount(non_neg_integer(), non_neg_integer() | nil) :: float()
+  def starting_amount(faction_id, player_faction) do
+    if player_faction == nil or tab?(faction_id) or reputation_faction?(faction_id),
+      do: 0.0,
+      else: faction_id |> row_level(player_faction) |> hostile_amount()
+  end
+
+  # The nearest row between the two, whichever of them it names first: the faction's ancestors outermost, as the
+  # client looks (0x140787760).
+  defp row_level(faction_id, player_faction) do
+    own = ancestors_and_self(player_faction)
+
+    Enum.find_value(ancestors_and_self(faction_id), 5, fn target ->
+      Enum.find_value(own, &(row(&1, target) || row(target, &1)))
+    end)
+  end
+
+  defp row(from, to) do
+    from
+    |> Store.get_faction2_relationships()
+    |> Enum.find_value(&if(&1.factionId1 == to, do: Map.get(&1, :factionLevel, 0)))
+  end
+
+  defp hostile_amount(level), do: Map.get(@negative_ceilings, level, 0.0)
+
   @doc "Clamp an amount to the stored bounds."
   @spec clamp(number()) :: float()
   def clamp(amount), do: amount |> max(@min_amount) |> min(@max_amount) |> Kernel.*(1.0)
@@ -150,12 +189,13 @@ defmodule BezgelorWorld.Progress.Reputation do
   not refused. An amount already at or above the ceiling is left as it is, never
   lowered to it. A loss counts from the real amount, so it lowers one above the
   ceiling too. `uncapped: true` is an explicit admin setting: only the stored
-  bounds apply.
+  bounds apply. `from:` is what a faction without an amount counts from
+  (`starting_amount/2`), 0 without it.
   """
   @spec apply_delta(amounts(), non_neg_integer(), number(), keyword()) ::
           {amounts(), map() | nil}
   def apply_delta(amounts, faction_id, delta, opts \\ []) do
-    old = Map.get(amounts, faction_id, 0.0)
+    old = Map.get(amounts, faction_id) || Keyword.get(opts, :from, 0.0)
     ceiling = ceiling(opts)
 
     new =

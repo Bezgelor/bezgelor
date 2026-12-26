@@ -23,8 +23,9 @@ defmodule BezgelorWorld.Faction do
   new reputation entry starts from that row level, 0x140787690). `CFactionTable::GetFactionLevel` (client 0x140787760,
   vtable 0x140b77da0 + 0x28) looks for a relationship row *of the unit's own
   faction or an ancestor* towards the other faction or one of its ancestors
-  (outer loop over the other faction's ancestors). A CFactionData only takes
-  rows whose `factionId0` is its own and keys them by `factionId1` (0x1407171f0).
+  (outer loop over the other faction's ancestors). A CFactionData takes
+  the rows that name it on either side and keys them by the other faction (0x1407171f0, called for both at 0x140716f5f and
+  0x140716f74); `client_level/3` reads only the rows of its own faction.
   With no row the level is Beloved (10) for the unit's own faction and Neutral
   (5) for any other; 0 to 2 is hostile, 3 to 7 neutral, 8 to 10 friendly
   (0x140787830). `Unit::GetDispositionTo` (0x14045a950) asks the unit's faction
@@ -299,7 +300,8 @@ defmodule BezgelorWorld.Faction do
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
   KillCreature, KillTargetGroup(s), the kill cluster type, VirtualCollect, a
-  kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
+  kill-or-use ActivateEntity group, ...; a unit fought with a step that only another
+  unit's death ends, `fought_without_credit?/3`; not a Friendly To All unit with an
   activate spell that an ActivateEntity objective names, which the player frees
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
@@ -350,7 +352,9 @@ defmodule BezgelorWorld.Faction do
             target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
           },
           id <- objective_candidates(objective),
-          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
+          groups = BezgelorWorld.Quest.Relations.target_groups(id),
+          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, groups) or
+            BezgelorWorld.Quest.ObjectiveRules.fought_without_credit?(objective, id, groups),
           do: {id, objective.type, objective.id}
 
     used =

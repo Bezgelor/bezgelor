@@ -143,6 +143,13 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
              eventually(fn -> match?([_], all(zone, @mark_1)) and all(zone, @mark_1) end, 5_000)
 
     assert first.entity.faction != @hostile, "hostile before it reached the middle"
+
+    # Until then nobody can hurt it: it is a kill target all the same (`Faction.kill_target?/1`), so its script keeps it safe.
+    assert BezgelorWorld.Faction.kill_target?(@mark_1)
+
+    assert damage(zone, first.entity.guid, guid, 10_000_000) == {:error, :invulnerable},
+           "Mark I could be hurt before it reached the middle"
+
     assert eventually(fn -> public_events(zone)[@event] end, 3_000), "the event did not start"
     assert %{status: :active} = objective(zone, 4681)
     assert all(zone, @mark_2) == []

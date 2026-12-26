@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Spell.Tether do
 
     * A Tether aura carries `tether: %{anchor_id, anchor_position, length}` (`for_effect/2`): the
       length as above; the anchor is the unit the cast comes from: the trap that set it off
-      (`BezgelorWorld.Zone.Traps`, the cast's `origin_unit`), else the caster (`anchored/2`).
+      (`BezgelorWorld.Zone.Traps`, the cast's `origin_unit`), or the anchor unit the zone places for
+      it (`to_place/2`, `BezgelorWorld.Zone.TetherAnchors`), else the caster (`anchored/2`).
     * A tethered player is sent ServerEntityCCTetherUnit naming the anchor
       (`Zone.PlayerAuras`); the client holds it in.
     * A tethered creature's moves are cut at the circle (`clamp/2`, `Zone.CreatureCombat`): it may
@@ -43,6 +44,8 @@ defmodule BezgelorWorld.Spell.Tether do
   # GameFormula 988 datafloat0: the client's length when the state names no row (0x45e107).
   @default_length_formula 988
   @default_length 10.0
+  # GameFormula 646 dataint0: the client's "Tether Anchor" unit.
+  @default_anchor_formula 646
 
   @type t :: %{
           anchor_id: non_neg_integer(),
@@ -114,21 +117,44 @@ defmodule BezgelorWorld.Spell.Tether do
   end
 
   @doc """
-  `aura` marked for its anchor unit to be placed (`tether.place`, the Creature2), when `place?`
-  (an unscripted creature's ability, `Zone.CreatureAbilityRotation`), its tether is still anchored
-  on its caster (no unit the cast comes from) and its spell names an anchor unit
-  (`anchor_creature/1`). The zone places the unit and anchors the tether on it
-  (`Zone.TetherAnchors`).
+  The client's "Tether Anchor", for a Tether whose row names no unit: GameFormula 646 `dataint0`
+  (Creature2 33916), or 0. Invulnotron's Tether (76110) names the same row 79 as Tether Bolt's first
+  four tiers, and is held to that unit.
   """
-  @spec to_place(map(), boolean()) :: map()
-  def to_place(%{tether: %{anchor_id: anchor} = tether, caster_guid: anchor} = aura, true) do
-    case anchor_creature(aura.spell4_id) do
-      0 -> aura
-      creature -> %{aura | tether: Map.put(tether, :place, creature)}
+  @spec default_anchor_creature() :: non_neg_integer()
+  def default_anchor_creature do
+    case Store.get_game_formula(@default_anchor_formula) do
+      {:ok, %{dataint0: unit}} when is_integer(unit) and unit > 0 -> unit
+      _ -> 0
     end
   end
 
-  def to_place(aura, _place?), do: aura
+  @doc """
+  `aura` marked for its anchor unit to be placed (`tether.place`, the Creature2), when its tether is
+  still anchored on its caster (no unit the cast comes from). `place` says whose cast it is:
+
+    * `true`, an unscripted creature's ability (`Zone.CreatureAbilityRotation`): the unit its spell
+      names (`anchor_creature/1`); one that names none stays on the creature;
+    * `:player`, a player's cast on another unit (the Warrior's Tether Bolt): the unit its spell
+      names, else the client's default (`default_anchor_creature/0`);
+    * `false`: none.
+
+  The zone places the unit and anchors the tether on it (`Zone.TetherAnchors`).
+  """
+  @spec to_place(map(), boolean() | :player) :: map()
+  def to_place(%{tether: %{anchor_id: anchor} = tether, caster_guid: anchor} = aura, place)
+      when place in [true, :player] do
+    case {anchor_creature(aura.spell4_id), place} do
+      {0, true} -> aura
+      {0, :player} -> mark(aura, tether, default_anchor_creature())
+      {creature, _} -> mark(aura, tether, creature)
+    end
+  end
+
+  def to_place(aura, _place), do: aura
+
+  defp mark(aura, _tether, 0), do: aura
+  defp mark(aura, tether, creature), do: %{aura | tether: Map.put(tether, :place, creature)}
 
   @doc "The tether of the first live Tether aura among `auras` (a unit's aura map), or nil."
   @spec active(map(), integer()) :: t() | nil

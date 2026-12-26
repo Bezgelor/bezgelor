@@ -85,7 +85,8 @@ defmodule BezgelorWorld.Script do
   `on_objective_teleport(player_guid, objective_id, ctx)` (the player did a quest step that moves them,
   `BezgelorWorld.ObjectiveTeleports`; a script that answers with actions keeps them here and sends them on itself
   with `{:objective_teleport, player, objective_id}`, after a cinematic say; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
-  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying),
+  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying;
+  `unit.credited` are the players its kill would have given quest credit to),
   `on_unit_evade(creature, ctx)` (a creature lost its targets or was leashed and resets: a wipe),
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or

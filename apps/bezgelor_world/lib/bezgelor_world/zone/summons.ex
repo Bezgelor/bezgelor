@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Zone.Summons do
     * **Put** (`summon/4`): `count` of the row's Creature2 at their spots
       (`Spell.Summons.positions/2`), facing as the summoner, on the summoner's faction and level, as the entity type its
       Creature2 `CreationTypeEnum` names; they never wander or come back. A player's creatures
-      only fight back (they start no fight); a creature's join its fight, on its target.
+      only fight back (they start no fight); a creature's join its fight, on its tank (`Creatures.tank/3`).
     * **Gone** when the row's duration runs out (`tick/3`), when their summoner leaves the
       zone (`left/2`), and, put into a creature's fight, when that fight ends (it evades and
       resets, dies or is gone). One killed stays dead.

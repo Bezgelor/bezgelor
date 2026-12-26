@@ -824,23 +824,13 @@
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969)."
     },
     {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@follow_on_kills",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
+     "match": "@unlisted_reputations",
      "ids": [
-      17957,
-      17953
+      6424
      ],
-     "issue": "#2104",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): 'Listen to Deathbringer Kala' of Enemy at the Gates 6373 and 6175 completes with the kill that defeats her (9774 / 9618); here the defeat is her death."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@follow_on_units",
-     "ids": [
-      28167
-     ],
-     "issue": "#2104",
-     "reason": "Designed (docs/design/designed-values.md, Quests): Deathbringer Kala 28167, whose kill is offered once more to the listening step it opens (`@follow_on_kills`)."
+     "issue": "#3312",
+     "reason": "Reference, not a client row (docs/design/designed-values.md, 'The Torine after The Deathbringer's Sword'): the hand-in of The Deathbringer's Sword 6424 gives 32,000 with Faction2 1240, as a recording shows; no table and no reward pane has it."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",

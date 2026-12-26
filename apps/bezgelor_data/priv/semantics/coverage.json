@@ -5292,13 +5292,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 499,
+        "event": 495,
         "follows_previous": 5,
         "launch": 2,
         "location": 307,
         "purchase": 1,
         "quest_ability": 18,
-        "quest_script": 31,
+        "quest_script": 35,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
@@ -6917,7 +6917,7 @@
         "action": 17
       },
       "rows": 32,
-      "static_handled": 17,
+      "static_handled": 18,
       "unhandled_count": 15,
       "unhandled_sample": [
         67420,
@@ -7025,14 +7025,14 @@
     },
     "55": {
       "errors": [],
-      "handled": 15,
+      "handled": 16,
       "routes": {
-        "action": 14,
+        "action": 15,
         "gated": 1
       },
       "rows": 255,
-      "static_handled": 18,
-      "unhandled_count": 240,
+      "static_handled": 19,
+      "unhandled_count": 239,
       "unhandled_sample": [
         5397,
         5399,

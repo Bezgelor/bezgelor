@@ -2724,7 +2724,7 @@
   "18728": {"guesses":[{"what":"drops"}]},
   "18736": {"guesses":[{"what":"drops"}]},
   "18851": {"guesses":[{"what":"drops"}]},
-  "18876": {"quest_spawn":true,"guesses":[{"what":"drops"}],"placed":[2,2],"name":{"text_id":165557}},
+  "18876": {"guesses":[{"what":"drops"}]},
   "18878": {"guesses":[{"what":"drops"}]},
   "18879": {"guesses":[{"what":"drops"}]},
   "18880": {"guesses":[{"what":"drops"}]},

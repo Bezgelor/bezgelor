@@ -30,6 +30,12 @@ defmodule BezgelorWorld.Quest.ReputationRewardTest do
     assert %{909 => 147, 755 => 100} = given(7419, @exile)
   end
 
+  test "The Deathbringer's Sword gives 32000 with Wilderrun's Torine, last and without a share (#3312)" do
+    assert [{920, local}, {914, share}, {1240, 32_000}] = hand_in(6424, @dominion)
+    assert share == div(local * 8, 100)
+    assert [{907, ^local}, {903, ^share}, {1240, 32_000}] = hand_in(6424, @exile)
+  end
+
   describe "the main faction's share" do
     # Hand-ins read on recordings: the quest, the player's side, and what the main faction got.
     # A tenth, 8027, shows its 7 joined by the client with the 28 of 6268 (see designed-values.md).

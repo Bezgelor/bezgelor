@@ -1130,12 +1130,16 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "without a marker or a direction, the units beyond the captured one stand round it (4944: 3 units of 18876)" do
-      designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 18_876))
-      assert length(designed) == 2
-      assert Enum.all?(designed, &(&1.label =~ "beside the captured spawn of 18876"))
-      assert Enum.all?(designed, &String.ends_with?(&1.label, ": guess"))
-      assert length(Scope.places(18_876)) == 3
+    test "without a marker or a direction, the units beyond the captured ones stand round one (7671: 5 units of 39370)" do
+      assert [unit] = Enum.filter(DesignedSpawns.for_world(1061), &(&1.creature_id == 39_370))
+      assert unit.label =~ "beside the captured spawn of 39370"
+      assert String.ends_with?(unit.label, ": guess")
+      assert length(Scope.places(39_370)) == 5
+    end
+
+    test "a hidden step another step counts gets no copies: one Potential Recruit 18876 (4944, report 3965)" do
+      assert Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 18_876)) == []
+      assert length(Scope.places(18_876)) == 1
     end
   end
 

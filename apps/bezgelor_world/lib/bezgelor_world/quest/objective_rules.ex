@@ -325,6 +325,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp passed_over?(_objective_id, _event), do: false
 
+  @doc """
+  Whether `creature_id` is a unit of the step's TargetGroup that is fought with the step though its own death does not
+  count for it: Beastlord Renkel's pets (`@sole_kill_units`) and Purifier Mark I (`@last_kill_only`). `matches?/3` is
+  false for their kill, so `BezgelorWorld.Faction.kill_target?/1`, which reads the steps for the units a player fights,
+  asks this too.
+  """
+  @spec fought_without_credit?(map(), non_neg_integer(), [non_neg_integer()] | MapSet.t()) :: boolean()
+  def fought_without_credit?(%{id: id} = objective, creature_id, groups)
+      when is_map_key(@sole_kill_units, id) or is_map_key(@last_kill_only, id) do
+    credited = Map.get(@sole_kill_units, id) || Map.get(@last_kill_only, id)
+    creature_id != credited and Enum.any?([objective.data, objective.target_group], &(&1 in groups))
+  end
+
+  def fought_without_credit?(_objective, _creature_id, _groups), do: false
+
   # -- units used in a set order ------------------------------------------------------
 
   # "Recalibrate the Electric Defense Perimeter Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3"
@@ -996,30 +1011,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            8_538 => [{[:kill], @squirg_egg}]
                          })
 
-  # "Listen to Deathbringer Kala at the Everpool Sanctum" (Enemy at the Gates 6373 objective 17957, and the
-  # Exile's 6175 objective 17953, Wilderrun; GitHub #2104): an ActivateEntity with no `data` whose TargetGroup 8820
-  # is Kala 28167 alone, right after "Challenge and Defeat" her (9774 / 9618, `defeat_step?/1`). In retail she
-  # yielded and spoke; here the defeat is her death, so there is no one left to listen to and the quest stops.
-  # The kill that defeats her counts for the listening too: our reading, not a client row. The listening step
-  # opens only once the defeat is counted, so the same kill is offered to it again (`follow_on_kill?/1`).
-  @follow_on_kills [17_957, 17_953]
-  @follow_on_units [28_167]
-  @designed_credit_units Map.merge(
-                           @designed_credit_units,
-                           Map.new(@follow_on_kills, fn id -> {id, Enum.map(@follow_on_units, &{[:kill], &1})} end)
-                         )
-
   @doc """
-  Is QuestObjective `objective_id` a step that the kill which opened it does as well: one after a defeat (Enemy at the
-  Gates' "Listen to Deathbringer Kala"), or the kill after a "Check on" step (`fight_steps/0`)?
+  Is QuestObjective `objective_id` a step that the kill which opened it does as well: the kill after a "Check on" step
+  (`fight_steps/0`)?
   """
   @spec follow_on_kill?(non_neg_integer()) :: boolean()
   def follow_on_kill?(objective_id),
-    do: objective_id in @follow_on_kills or Enum.any?(fight_steps(), fn {_unit, step} -> step.kill == objective_id end)
+    do: Enum.any?(fight_steps(), fn {_unit, step} -> step.kill == objective_id end)
 
   @doc "Does a kill of `creature_id` count for a follow-on step (`follow_on_kill?/1`)?"
   @spec follow_on_unit?(non_neg_integer()) :: boolean()
-  def follow_on_unit?(creature_id), do: creature_id in @follow_on_units or is_map_key(fight_steps(), creature_id)
+  def follow_on_unit?(creature_id), do: is_map_key(fight_steps(), creature_id)
 
   @doc """
   Steps done by the start of a fight, by the creature fought: `%{creature id => %{quest:, open:, kill:}}`, with the
@@ -2118,8 +2120,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   Does QuestObjective `objective_id`'s short text begin with "Defeat" ("Challenge and Defeat")? Such
   an ActivateEntity step names, as its `data` and in its TargetGroup, a fighter with nothing to use
-  (no activate spell): "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767; Deathbringer
-  Kala 28167 (9618, 9774); Augmented Kevo 36265 (13670, 13899); Elder Gorganoth 56948 (17908). The
+  (no activate spell): "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767;
+  Augmented Kevo 36265 (13670, 13899); Elder Gorganoth 56948 (17908). The
   kill is the only way to do it, so the kill of that unit counts (designed; player reports 358, 536,
   919: Arkos killed, no credit). Other ActivateEntity steps on their own unit (a ride, a scan, a
   conversation) keep the rule that the unit's kill does not count.

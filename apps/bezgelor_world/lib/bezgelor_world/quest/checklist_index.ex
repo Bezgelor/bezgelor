@@ -32,10 +32,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       0, 1, 2; Levian Bay's flares 0 to 11);
     * some carry an index from the data: those keep it, and the spawns without one (a
       designed spawn) take the lowest bits that no other unit of any objective they serve
-      holds. The two designed Potential Recruits (18876) beside the captured one of "Unlikely Heroes"
-      (4944: objective 6989 counts 18876, objective 7149 talks to TargetGroup 1980, the
-      captured 18876, 18878 and 18879 with 1, 2 and 0) read 0 and shared bit 0 with each other
-      and with 18879; they get 3 and 4.
+      holds.
 
   A spawn already numbered for another objective keeps its index; with no bit below 32 free a spawn
   gets 255, "none". A spawn only scan checklists count shares a bit instead (the client offers no

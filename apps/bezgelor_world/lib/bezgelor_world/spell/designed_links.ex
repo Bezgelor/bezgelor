@@ -86,8 +86,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       the channel "Strobe - Base" (27143: 42958) proxies, 55049 is "Strobe - Aura" (35782), and no row casts
       either base. The bot casts the base when its move has executed (`on_finish/1`), and the field when the
       base has, each in the tier of the spell before it. The field waits for the base because a spell cast as
-      the move executes is still placed where the bot was. Tier 8's pull (text 491783, spell 56076) is not
-      linked here. Collapse uses the same pull (72356), but this chain only adds the Snare field.
+      the move executes is still placed where the bot was. At Tier 8 (text 491783: foes are "pulled
+      toward" the bot) the base also casts 56076, before the field: its one
+      row is a Pull (133812) on 5 foes within 10 m by the move Collapse's names (72356), and no row casts it.
 
     * Shield Boost (Spell4Base 21307, the Repairbot's button; issue 2911): its tooltips (284889,
       490474 to 490481) "command the" Repairbot "to return to you". The spell its PetCastSpell has
@@ -153,6 +154,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       x 0.5 on spell groups 559 and 560, on its caster), which no row casts. Cast on the caster
       when the ability executes. Void Pact is in neither group, so its own cooldown stays whole.
 
+    * Thresher (Spell4Base 34347, Engineer, issues 990 and 2911) from displayed Tier 4 up: text
+      491714, "Applies a buff that decreases $(spell=52133)'s Volatility cost by
+      `$(spell=70549.lasData00pct)` for `$(eff=179296.durationMS)`s", the one row of "Engineer -
+      Thresher - T4 Cost Mod" (Spell4 70549: ModifySpell on spell group 495, on its caster;
+      `Spell.SpellModification`), which no row casts. Cast on the caster when the ability executes,
+      after its own cost is paid.
+
     * Obstruct Vision (Spell4Base 34176, Engineer, issue 2911) from displayed Tier 4 up: text
       491787 grants Interrupt Armor "to yourself and `$(spell=70543.aoeTc)` allies within
       `$(spell=70543.aoeMax)`m": "Obstruct Vision - T4" (Spell4 70543), which no row casts. Cast by
@@ -190,6 +198,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       damage rows, its AoE constraints and a cast time of one pulse (500 ms), and no row casts it.
       Cast round the caster when the channel's last pulse executes, so it hits one pulse later. A
       channel that is cut short casts nothing (designed).
+
+    * Tier 8 Frenzy (Spell4 59832, Stalker, issue 2911): text 514857 says "Landing a hit on a foe
+      grants a Defense: Increases Deflect Chance by `$(eff=97831.data03pct)` while channeling", the
+      one row of "Stalker - Frenzy - Deflect Buff" (42872), on its caster and until removed. The one
+      row that casts it is that of "Frenzy - Deflect Buff Proxy" (39657), which no row casts. Cast on
+      the caster when a pulse's damage spell (59840) lands on a foe (`on_hit/1`), and taken off when
+      the channel ends, however it ends (`while_channeling/1`).
 
     * Mortar Strike (Spell4Base 25739, Engineer, issue 2911) from displayed Tier 4 up: text 491672,
       under Overcharge (77119) it is free "and the cooldown is reduced by
@@ -257,7 +272,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Gate, Regenerative Pulse, Quick Draw (these two normal and surged), Disruptive Module, Mortar Strike,
-  # Void Pact and Relentless Strikes:
+  # Void Pact, Thresher, Relentless Strikes and the Diminisherbot's Strobe:
   # `{tier index, spell}`, cast from that tier index up (5 is the displayed Tier 4, 9 is Tier 8).
   @tier_links %{
     20_325 => [{5, 79_822}],
@@ -268,11 +283,14 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     26_010 => [{5, 70_508}],
     25_739 => [{5, 77_128}],
     34_372 => [{5, 70_075}],
+    34_347 => [{5, 70_549}],
     # Relentless Strikes' four hits (moduledoc): the counter of its uses.
     18_309 => [{9, 77_319}],
     18_310 => [{9, 77_319}],
     18_311 => [{9, 77_319}],
-    55_309 => [{9, 77_319}]
+    55_309 => [{9, 77_319}],
+    # "Strobe - Base", cast by the Diminisherbot (moduledoc): its pull.
+    27_143 => [{9, 56_076}]
   }
 
   # Bolster's Psi Point, by Spell4Base: cast only when the linked spell's own prerequisite holds.
@@ -364,8 +382,11 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def on_cast(spell4), do: Map.get(@cast_links, Map.get(spell4, :id), [])
 
   # Spell4Base => `{tier index, spell}`, from that tier index up (5 is the displayed Tier 4, 9 is
-  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness.
-  @hit_links Map.new([27_668, 27_669, 52_216, 52_217], &{&1, [{5, 38_940}]})
+  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness;
+  # Frenzy's => its Defense.
+  @hit_links [27_668, 27_669, 52_216, 52_217]
+             |> Map.new(&{&1, [{5, 38_940}]})
+             |> Map.put(23_700, [{9, 42_872}])
 
   @doc """
   Spell4 ids to cast on the caster when an execution of a Spell4 has landed damage on a unit: once,
@@ -516,17 +537,25 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268]
+  @while_channeling [55_281, 79_268, 42_872]
+
+  # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
+  # Defense.
+  @channel_hit_buffs %{59_832 => [42_872]}
 
   @doc """
-  The passives of `on_start/1` that end with the ability's channel, whether it runs to its last
-  pulse or is stopped or interrupted before (`Spell.Caster`).
+  The passives of `on_start/1`, and the buffs a channel's own hits give (`on_hit/1`), that end with
+  the ability's channel, whether it runs to its last pulse or is stopped or interrupted before
+  (`Spell.Caster`).
   """
   @spec while_channeling(map()) :: [non_neg_integer()]
-  def while_channeling(spell4), do: Enum.filter(on_start(spell4), &while_channeling?/1)
+  def while_channeling(spell4) do
+    Enum.filter(on_start(spell4), &while_channeling?/1) ++
+      Map.get(@channel_hit_buffs, Map.get(spell4, :id), [])
+  end
 
   @doc """
-  Is Spell4 `id` a passive that lasts while its ability channels (`while_channeling/1`)? The channel
+  Is Spell4 `id` a buff that lasts while its ability channels (`while_channeling/1`)? The channel
   holds it, not the caster persistence of its own Spell4 row: 55281's (prerequisite 43670, type 191
   equal to 0) asks for a caster that casts nothing, which fails for the whole channel.
   """
@@ -778,6 +807,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(spell4),
     do:
       List.wrap(bot_buff_of(spell4)) ++
+        List.wrap(pet_opener(Map.get(spell4, :id))) ++
         List.wrap(Map.get(@interrupt_links, Map.get(spell4, :id))) ++
         on_cast(spell4) ++
         on_hit(spell4) ++
@@ -793,6 +823,19 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
         Map.get(@end_links, Map.get(spell4, :id), []) ++
         on_absorb_end([Map.get(spell4, :id)]) ++
         casing_spells(spell4)
+
+  # A summon (Spell4) => the spell its new pet casts at its owner.
+  @pet_openers %{55_895 => 36_737}
+
+  @doc """
+  The Spell4 that the pet of `summon_spell4_id` casts at its owner as it appears, or nil. Displayed Tier 8 Geist
+  (55895, tier index 9): text 508581, "On summon, Geist takes $(eff=85699.data01pct) of your current Threat",
+  names the one row of "Esper - Pet - Geist - Enrage" (36737), which no row casts. The row aims at the primary
+  target, and the spell is for "yourself or an ally" (Spell4TargetMechanic 4): the unit whose threat is taken.
+  Designed (docs/design/designed-values.md): the link.
+  """
+  @spec pet_opener(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def pet_opener(summon_spell4_id), do: Map.get(@pet_openers, summon_spell4_id)
 
   # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
 

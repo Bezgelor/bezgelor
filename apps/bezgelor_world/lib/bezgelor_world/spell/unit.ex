@@ -202,11 +202,15 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
-      bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
-      owner_guid: get_in(spawn_def, [:pet, :owner])
+      owner_guid: owner_guid(spawn_def)
     }
   end
+
+  # The player a creature stands for: a class pet's owner, or whose Tether a placed anchor holds
+  # (Zone.TetherAnchors): between players the anchor is its caster's, so only their foes can break it.
+  defp owner_guid(spawn_def), do: get_in(spawn_def, [:pet, :owner]) || spawn_def[:tether_owner]
 
   @doc "A creature's current state needed to settle an already-rolled damage hit."
   @spec damage_impact_fields(map()) :: map()
@@ -344,6 +348,8 @@ defmodule BezgelorWorld.Spell.Unit do
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       # An Engineer's bot (`Zone.Pets`).
       bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      # A class pet that can be hurt: a bot or the Esper's Geist (`Zone.Pets.hurtable?/1`).
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
@@ -363,7 +369,8 @@ defmodule BezgelorWorld.Spell.Unit do
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners). What the owner's duel and match
       # say of the pet the zone adds, which knows the owner (`Zone.Pets.with_owner_side/2`).
-      owner_guid: get_in(spawn_def, [:pet, :owner]),
+      # So does a player's Tether anchor (`owner_guid/1`).
+      owner_guid: owner_guid(spawn_def),
       # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.
@@ -396,13 +403,13 @@ defmodule BezgelorWorld.Spell.Unit do
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them), nor the unit a
   ground cast placed at its point (`BezgelorWorld.Spell.FieldUnit`).
-  Of the class pets, an Engineer's bots can be attacked (`Zone.Pets`).
+  Of the class pets, an Engineer's bots and the Esper's Geist can be attacked (`Zone.Pets.hurtable?/1`).
   """
   @spec attackable?(map()) :: boolean()
   def attackable?(%{scene_prop?: true}), do: false
   def attackable?(%{untargetable?: true}), do: false
   def attackable?(%{field_unit?: true}), do: false
-  def attackable?(%{bot?: true}), do: true
+  def attackable?(%{hurtable_pet?: true}), do: true
 
   def attackable?(%{entity_type: type}),
     do:

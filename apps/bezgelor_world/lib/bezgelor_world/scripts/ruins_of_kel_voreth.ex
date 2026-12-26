@@ -994,7 +994,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
-  # A linked pair pulls together: when one fights, the other, idle, takes on the same target.
+  # A linked pair pulls together: when one fights, the other, idle, takes on the same target (its tank, never a pet).
   def on_timer(:links, _data, ctx) do
     state = state(ctx)
     # (found once the instance's creatures stand)
@@ -1005,9 +1005,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           members = for(g <- group, c = Context.creature(ctx, g), c != nil and c.alive?, do: c),
           fighting = Enum.find(members, &(&1.in_combat? and is_integer(&1.target))),
           fighting != nil,
+          tank = Context.tank(ctx, fighting.guid),
           idle <- members,
           not idle.in_combat?,
-          do: {:engage, idle.guid, fighting.target}
+          do: {:engage, idle.guid, tank}
 
     {engage ++ [{:timer, :links, @link_poll_ms}], Map.put(state, :links, links)}
   end

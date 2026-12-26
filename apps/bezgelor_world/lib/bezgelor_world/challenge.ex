@@ -260,6 +260,7 @@ defmodule BezgelorWorld.Challenge do
   @doc "Read the kill scales and build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
+    PlugChallenges.warm()
     durations()
     collect_creatures(0)
     touch_creatures(0)

@@ -1084,6 +1084,8 @@ def entity_type(creature):
 
 
 KILL = (2, 46)
+# QuestObjective flags: 0x8 hidden, 0x20 optional.
+HIDDEN_OPTIONAL = 0x28
 KILL_GROUP = (8, 16)
 # Kill cluster steps (type 15) whose units the text names in plain words only: objective id => creature ids.
 # "Kill Gorash and Borash atop the tower at Zogg's Slip" (Bringing Down the Hammer 8181).
@@ -3293,6 +3295,13 @@ def main():
                             and not other_quests_units(qid, o, ids, mk)):
                         continue
                     needed = target - sum(1 for i in ids for p in placed[(world, i)] if in_marker_area(p, mk))
+                elif (o.get('flags', 0) & HIDDEN_OPTIONAL == HIDDEN_OPTIONAL and any(live_count(i) for i in ids)
+                        and any(set(ids) < set(targets(p)[1]) for p in quest_objectives(q) if p is not o)):
+                    # The tracker does not show the step, the quest does not wait for it, and another step counts its
+                    # unit among different ones. Unlikely Heroes (4944) counts three recruits (7149); its hidden step
+                    # 6989 counts one of them three times, and two copies of Kit Brinny stood beside the real one
+                    # (report 3965).
+                    continue
                 elif other_quests_units(qid, o, ids, mk):
                     needed = target
                 else:

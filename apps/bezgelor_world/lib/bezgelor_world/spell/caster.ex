@@ -1776,7 +1776,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, actions ++ release ++ field_unit_gone(cast) ++ passives}
   end
 
-  # Only a player's own press puts them on (`tier_passives/5`, `launch_passives/4`).
+  # Only a player's own press puts them on (`tier_passives/5`, `launch_passives/4`), or its hits
+  # (`hit_links/4`).
   defp channel_passives(spell4, request, unit) do
     if user_initiated?(request) and Map.get(unit, :type) == :player,
       do: DesignedLinks.while_channeling(spell4),
@@ -1797,14 +1798,25 @@ defmodule BezgelorWorld.Spell.Caster do
         not cast.user_initiated and cast.spell4.id in passives
       end)
 
-    {%{caster | pending: pending},
-     Enum.flat_map(waiting, fn {id, _cast} ->
-       ended_early(id, @cast_result_spell_cancelled, guid)
-     end) ++
-       for(id <- passives, do: {:remove_auras, guid, {:spell4, id}, :removed, []})}
+    ended =
+      Enum.flat_map(waiting, fn {id, _cast} ->
+        ended_early(id, @cast_result_spell_cancelled, guid)
+      end)
+
+    # The hit that gave a dropped one (Frenzy's Tier 8 pulse) no longer waits for it with its Finish.
+    {caster, actions} = release_parents(%{caster | pending: pending}, Map.values(waiting), ended)
+    {caster, actions ++ for(id <- passives, do: {:remove_auras, guid, {:spell4, id}, :removed, []})}
   end
 
   defp channel_passives_gone(caster, _cast), do: {caster, []}
+
+  # Would a hit give a buff that lasts only while its channel runs after that channel (`root`: its cast
+  # id) has ended? The damage of a channel's last pulse lands after it, and nothing would take the buff
+  # off again.
+  defp channel_over?(caster, spell4_id, root),
+    do:
+      is_integer(root) and DesignedLinks.while_channeling?(spell4_id) and
+        not is_map_key(caster.pending, root)
 
   # A cast that placed its own field unit (Spell.FieldUnit) takes it away when it ends: at its
   # ServerSpellFinish, or when it ends without running to its end. (`entry` is a cast or its
@@ -2136,8 +2148,15 @@ defmodule BezgelorWorld.Spell.Caster do
   # the one execution (`bound_periodic_damage/2`): it ticked on them for the whole duration wherever they went, and on
   # nobody who walked in later (Darkwitch Gurka's Afflicted Soil, upstream #2456). Designed (opt-in, the encounter
   # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura). The field a Medic's Restrictor
-  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick.
+  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So is
+  # Field Probes' field for allies (`ally_field?/3`).
   defp field_step(%{field: true, spell4: spell4} = cast, now) do
+    # A laid field that went off is on the ground: the unit its press was aimed at may walk off, die or be gone.
+    cast =
+      if Map.get(cast, :laid_field) == true and Map.get(cast, :went) == true and Map.get(cast, :field_unit) == nil,
+        do: Map.merge(cast, %{target_id: 0, aimed_at: nil}),
+        else: cast
+
     cast =
       case cast do
         %{field_until: until} when is_integer(until) ->
@@ -2506,8 +2525,8 @@ defmodule BezgelorWorld.Spell.Caster do
                |> of_cast(cast, cast_id)
                |> with_closing_row(target, effect_actions)
                |> Tether.anchored(Map.get(cast, :origin_unit))
-               # An unscripted creature's ability: the anchor unit its Tether names is placed (Zone.TetherAnchors).
-               |> Tether.to_place(Map.get(cast, :place_tether_anchor, false))
+               # An unscripted creature's ability, or a player's: the Tether's anchor unit is placed (Zone.TetherAnchors).
+               |> Tether.to_place(place_tether_anchor(cast, unit, target))
                |> with_subdue_at(Map.get(cast, :subdue_at))}
 
             # A look that lands late (`late_look/5`) is this cast's aura all the same.
@@ -2592,9 +2611,13 @@ defmodule BezgelorWorld.Spell.Caster do
             do: Enum.map(DesignedLinks.on_cast(spell4), &%{spell4_id: &1}) ++ designed,
             else: designed
 
-        # ... and on the first landed damage of this shot (Quick Draw's Tier 4 Swiftness).
+        # ... and on the first landed damage of this shot (Quick Draw's Tier 4 Swiftness) or pulse
+        # (Tier 8 Frenzy's Defense, while its channel runs).
         {designed, effect_actions} =
-          hit_links(DesignedLinks.on_hit(spell4), designed, effect_actions, cast_id)
+          spell4
+          |> DesignedLinks.on_hit()
+          |> Enum.reject(&channel_over?(caster, &1, params.cast_root))
+          |> hit_links(designed, effect_actions, cast_id)
 
         # ... and once its move is done (Shield Boost's Defense). The zone moves the caster after this
         # execution, so the cast waits a moment: made now, its telegraph would lie where the caster was.
@@ -3222,6 +3245,11 @@ defmodule BezgelorWorld.Spell.Caster do
   def cast_on_hit(caster, cast_id, unit, now) do
     case caster.finishing[cast_id] do
       %{on_hit: requests} = entry ->
+        requests =
+          Enum.reject(requests, fn request ->
+            channel_over?(caster, request.spell4_id, Map.get(request, :activate_root))
+          end)
+
         entry = Map.delete(entry, :on_hit)
         entry = %{entry | children: entry.children + length(requests)}
         caster = put_in(caster.finishing[cast_id], entry)
@@ -4566,11 +4594,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
-    laid? = laid_field?(spell4, request, unit)
+    ally_field? = ally_field?(spell4, request, unit)
+    laid? = ally_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves.
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (an ally field's
+    # where its press was aimed, `ally_field?/3`).
     placed_telegraphs =
-      if laid?, do: telegraphs(spell4, placed_unit(unit, request), ground), else: start_telegraphs
+      if laid?,
+        do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
+        else: start_telegraphs
 
     lethal_crit_group = lethal_crit_group(request, unit, now)
 
@@ -4607,7 +4639,8 @@ defmodule BezgelorWorld.Spell.Caster do
       channel_passives: channel_passives(spell4, request, unit),
       # The spell the press named when this cast is its class-mechanic alternate (`with_pressed/3`).
       pressed_spell4_id: Map.get(request, :pressed_spell4_id),
-      periodic_origin: Map.get(request, :periodic_origin, false),
+      # (what an ally field casts at its ticks is a periodic's, as when an aura on each ally cast it)
+      periodic_origin: ally_field? or Map.get(request, :periodic_origin, false),
       lethal_crit_group: lethal_crit_group,
       opener: opener(request, unit, spell4, check_stealth),
       ability_cooldown?: ability_cooldown?(request),
@@ -4712,7 +4745,7 @@ defmodule BezgelorWorld.Spell.Caster do
       every_area: Map.get(request, :every_area, false),
       # A field: its telegraphs strike whoever stands in them at each tick, for the spell's duration (`field_step/2`).
       field: laid? or Map.get(request, :field, false) == true,
-      # A field a player's ability left behind (`laid_field?/3`).
+      # A field a player's ability left behind (`laid_field?/3`) or laid for allies (`ally_field?/3`).
       laid_field: laid?,
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
@@ -4925,6 +4958,20 @@ defmodule BezgelorWorld.Spell.Caster do
        do: not user_initiated?(request)
 
   defp laid_field?(_spell4, _request, _unit), do: false
+
+  # The field for allies that Field Probes proxies ("Medic - Field Probes - Ben Field", Spell4Base 25601, every tier):
+  # text 361255, "Grants a Beacon to allies" (GitHub #2911). Its rows are those of Restrictor's field:
+  # the Aura cast method, positional unit 16623, a duration, and a Proxy row that casts Beacon (4 s) every 0.5 s at the
+  # units in its telegraph. So it takes whoever stands in it at each tick (`field_step/2`). It lies where that telegraph
+  # was placed before (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic), over the
+  # ability's other field, for foes (base 35779), which still puts its ticks on the foes in it at the cast.
+  @ally_fields [25_601]
+
+  defp ally_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
+       when base in @ally_fields,
+       do: not user_initiated?(request)
+
+  defp ally_field?(_spell4, _request, _unit), do: false
 
   defp field_at_caster?(%{base_spell_id: base}), do: base in @fields_at_caster
 
@@ -7661,6 +7708,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     {info, new_actions} =
       cond do
+        # (dropped, as for an invulnerable unit: a pet the spell does nothing else to is not shown as hit)
+        spares_pet?(victim, spell4) ->
+          {Map.put(info, :dropped, true), []}
+
         can_damage?(victim, caster_unit) or friendly_hit?(victim, spell4) ->
           damage_target(victim, caster_unit, effect, spell4, info, opts)
 
@@ -8165,6 +8216,13 @@ defmodule BezgelorWorld.Spell.Caster do
       else: []
   end
 
+  # Whose anchor a Tether of this cast places (`Tether.to_place/2`): a player's on another unit always
+  # does, a creature's when its request says so.
+  defp place_tether_anchor(_cast, %{type: :player, guid: guid}, target) when guid != target,
+    do: :player
+
+  defp place_tether_anchor(cast, _unit, _target), do: Map.get(cast, :place_tether_anchor, false)
+
   defp proxied_spell(effect) do
     spell =
       case Map.get(effect, :dataBits08, 0) do
@@ -8203,8 +8261,17 @@ defmodule BezgelorWorld.Spell.Caster do
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
   @friendly_damage_spells [29_487, 40_784]
 
+  # (Not for a class pet, which no quest means.)
+  defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
+
   defp friendly_hit?(victim, spell4),
     do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
+
+  # Spells whose Damage row does a class pet none. Experiment X-89's Shattering Shockwave (47271): "Shattering Shockwave no
+  # longer damages pets" (patch notes of 31 July 2014). It still aims at a pet the boss fights.
+  @pet_sparing_spells [47_271]
+
+  defp spares_pet?(victim, spell4), do: Map.get(victim, :hurtable_pet?, false) and spell4.id in @pet_sparing_spells
 
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.

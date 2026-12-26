@@ -1349,6 +1349,27 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> Instance.get_creature(zone, slaver).ai.state == :combat end, 2_000)
     end
 
+    # A Tier 8 Geist (55895) takes 75% of its Esper's threat and the Augmentor turns to it.
+    test "the linked Slaver joins on the tank, not on the Geist the Augmentor fights" do
+      zone = dungeon_zone()
+      player = join(zone, position: {640.0, -863.0, 612.0}, character: [level: 50, class: 3])
+      Instance.scripts(zone, {:signal_maps, :spawn, {37_113, {647.55, -863.08, 612.79}, 25}})
+      [%{entity: %{guid: augmentor}}] = eventually(fn -> creatures_of(zone, 37_113, {647.55, -863.08, 612.79}, 1.0) end, 3_000)
+      :ok = Instance.update_creature(zone, augmentor, &put_in(&1.entity, %{&1.entity | health: 1_000_000_000, max_health: 1_000_000_000}))
+      {:ok, :damaged, _} = damage(zone, augmentor, player, 200_000)
+      :ok = BezgelorWorld.CombatCase.cast(zone, player, {:spell4, 55_895})
+      target = fn -> Instance.get_creature(zone, augmentor).ai.target_guid end
+      assert eventually(fn -> target.() not in [nil, player] end, 3_000), "the Augmentor does not turn to the Geist"
+      geist = target.()
+      assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, geist)
+
+      # The pairs are found once both stand: the Slaver comes now, idle, and the next look links the two.
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_547, {609.72, -863.09, 611.53}, 25}})
+      assert_action(zone, {:engage, _, _}, 3_000)
+      engaged = for {_, {:engage, _, on}} <- actions(zone), uniq: true, do: on
+      assert engaged == [player], "the Slaver joins on #{inspect(engaged)}, the Geist is #{geist}"
+    end
+
     # (a community tester, retail: the Beastmaster and his hounds, the whole group, pull together)
     test "a pack of the instance data pulls together: the hounds join when their Beastmaster is attacked" do
       zone = dungeon_zone()

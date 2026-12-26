@@ -23331,56 +23331,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 18876,
-   "entity_type": 0,
-   "position": [
-    4186.042,
-    -810.783,
-    -2217.557
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27567,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4944,
-   "role": "activate",
-   "basis": "top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 18876,
-   "entity_type": 0,
-   "position": [
-    4201.042,
-    -811.0,
-    -2226.217
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27567,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4944,
-   "role": "activate",
-   "basis": "top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
    "creature_id": 19197,
    "entity_type": 0,
    "position": [

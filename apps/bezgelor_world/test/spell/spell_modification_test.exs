@@ -184,9 +184,9 @@ defmodule BezgelorWorld.Spell.SpellModificationTest do
   end
 
   test "an unverified ModifySpell row leaves no modifier" do
-    # Thresher's tier 4 cost row (179296) is not in the verified list.
-    refute SpellModification.row?(179_296)
-    assert spell_mods_after(70_549, stalker([])) == []
+    # Emission's tier 4 cost row (179433) is not in the verified list (`Spell.Vital` has its own rule).
+    refute SpellModification.row?(179_433)
+    assert spell_mods_after(70_574, stalker([])) == []
   end
 end
 
