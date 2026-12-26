@@ -7,6 +7,8 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   """
   use BezgelorDb.DataCase
 
+  import Ecto.Query, only: [from: 2]
+
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Accounts, ActionSets, CharacterBuffs, Characters, Realms}
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
@@ -1031,6 +1033,69 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert_in_delta flask_ends({@world_a, 1}, new), first - 3_600_000, 1_500
   end
 
+  test "so does a login in another world, and one after a connection that broke off", %{character: character, state: state} do
+    {_lost, guid, first} = with_flask(state, character)
+    an_hour_passes(guid)
+
+    # The unit of the lost connection stands in the first world, the character is stored in the second.
+    from(c in BezgelorDb.Schema.Character, where: c.id == ^character.id)
+    |> BezgelorDb.Repo.update_all(set: [world_id: @world_b])
+
+    log_in(state, character)
+    new = EntityId.player(character.id)
+    assert_in_delta flask_ends({@world_b, 1}, new), first - 3_600_000, 1_500
+    refute live_info({@world_a, 1}, guid)
+
+    # The zone hears of a connection that ends without a word: the time is written down.
+    zone = :sys.get_state(Instance.via_tuple(@world_b, 1))
+
+    half = fn
+      %{spell4_id: @flask} = aura -> %{aura | expires_at: aura.expires_at - 1_800_000}
+      aura -> aura
+    end
+
+    zone = update_in(zone.player_info[new].auras, &Map.new(&1, fn {key, aura} -> {key, half.(aura)} end))
+    {:noreply, _} = Instance.handle_info({:DOWN, zone.player_info[new].monitor, :process, self(), :killed}, zone)
+    assert [%{rows: rows}] = CharacterBuffs.get(character.id)
+    assert_in_delta hd(Map.values(rows)), 14_400_000 - 5_400_000, 30_000
+  end
+
+  test "buffs that cannot be read stay in the table, and are on again once they can", %{character: character, state: state} do
+    with_bits(%{@flask => 0x0800_0000, @short => 0x0800_0000})
+    row = %{character_id: character.id, spell4_id: @flask, stacks: 1, kept_at: DateTime.utc_now()}
+    kept = fn -> BezgelorDb.Repo.all(from(b in BezgelorDb.Schema.CharacterBuff, select: {b.spell4_id, b.rows})) end
+    # (a row's id is a number: reading this one raises)
+    BezgelorDb.Repo.insert_all(BezgelorDb.Schema.CharacterBuff, [Map.put(row, :rows, %{"x" => 14_000_000})])
+
+    state = quiet(fn -> log_in(state, character) end)
+    guid = EntityId.player(character.id)
+    refute has_aura?({@world_a, 1}, guid, @flask)
+    # A class ability's buff: written as the player leaves, in place of all others.
+    put_on(guid, @short)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert kept.() == [{@flask, %{"x" => 14_000_000}}]
+
+    # The next entry reads them, and the other one is still on.
+    BezgelorDb.Repo.update_all(BezgelorDb.Schema.CharacterBuff, set: [rows: %{"125147" => 14_000_000}])
+    enter_world(state)
+    new = EntityId.player(character.id)
+    TestHelpers.wait_until(fn -> has_aura?({@world_b, 1}, new, @flask) and has_aura?({@world_b, 1}, new, @short) end)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert [{@flask, %{"125147" => _}}] = kept.()
+  end
+
+  test "buffs a stopped zone cannot hand over come from the table", %{character: character, state: state} do
+    {state, _guid, first} = with_flask(state, character)
+    assert [_] = CharacterBuffs.get(character.id)
+    assert :ok = InstanceSupervisor.stop_instance(@world_a, 1)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    enter_world(state)
+    assert_in_delta flask_ends({@world_b, 1}, EntityId.player(character.id)), first, 30_000
+  end
+
   test "a buff in its last second does not come back from an older write", %{character: character, state: state} do
     for leave <- [:logout, :travel] do
       {state, guid, _ends} = with_flask(state, character)
@@ -1058,7 +1123,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)
   end
 
-  test "a player who leaves before the buffs they came with are on keeps the long ones", %{character: character, state: state} do
+  test "a player who leaves as soon as the buffs they came with are on keeps them", %{character: character, state: state} do
     {_state, guid, _ends} = with_flask(state, character)
     now = System.monotonic_time(:millisecond)
     rows = fn ms -> %{125_147 => now + ms} end
@@ -1070,8 +1135,12 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, zone.player_info[guid].monitor, carried}, zone)
     assert {:reply, {:ok, _, _}, _} = Instance.handle_call({:leave_status, guid}, {self(), make_ref()}, zone)
     # (the time that came, not that of the flask's start before)
-    assert [%{spell4_id: @flask, rows: %{125_147 => left}}] = CharacterBuffs.get(character.id)
+    # (Two that go on in the same millisecond have no order of their own.)
+    assert [%{spell4_id: @short, rows: %{92_095 => short}}, %{spell4_id: @flask, rows: %{125_147 => left}}] =
+             Enum.sort_by(CharacterBuffs.get(character.id), & &1.spell4_id)
+
     assert_in_delta left, 14_000_000, 30_000
+    assert_in_delta short, 100_000, 30_000
   end
 
   test "a buff that came with the player and did not go on is out of the table a second later",
@@ -1081,10 +1150,11 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     zone = put_in(zone.player_info[guid].auras, %{})
     visit = zone.player_info[guid].monitor
     ends = System.monotonic_time(:millisecond) + 14_000_000
-    carried = [%{spell4_id: @flask, stacks: 1, rows: %{125_147 => ends}}]
+    # A row the spell does not have: nothing of it goes on, as if it were refused here.
+    carried = [%{spell4_id: @flask, stacks: 1, rows: %{999_999 => ends}}]
     {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, visit, carried}, zone)
 
-    # Its cast is never handled, as if it were refused here.
+    assert zone.player_info[guid].auras == %{}
     assert_receive {:carried_buffs_on, ^guid, ^visit} = message, 5_000
     {:noreply, _} = Instance.handle_info({:carried_buffs_on, guid, make_ref()}, zone)
     assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)

@@ -3331,7 +3331,8 @@ defmodule BezgelorWorld.Zone.Instance do
           cooldown_auras: CooldownModifier.active_effects(Map.get(info, :auras, %{}), guid, now),
           cooldown_windows: CooldownModifier.windows(Map.get(info, :auras, %{}), guid, now),
           charges: caster.charges,
-          carried_buffs: carried_buffs(info, now)
+          carried_buffs: carried_buffs(info, now),
+          buffs_unread: Map.get(info, :buffs_unread, false)
         }
 
         state = duel_hook(state, &DuelHooks.left(&1, guid, :teleport))
@@ -3405,14 +3406,20 @@ defmodule BezgelorWorld.Zone.Instance do
     {login_calls, character} = Map.pop(character, :login_calls)
     {tracker, character} = Map.pop(character, :login_tracker)
 
-    # A login's come from the database, a world change's from the zone before.
+    spell_state = buffs_of_standing_unit(state, entity.guid, character, spell_state)
+
+    # A login's come from the database, a world change's from the zone before; from both when a read had failed.
     spell_state =
       case Map.get(spell_state, :stored_buffs, []) do
-        [] -> spell_state
-        stored -> Map.put(spell_state, :carried_buffs, CarriedBuffs.stored(stored, now()))
-      end
+        none when none in [[], :unread] ->
+          spell_state
 
-    spell_state = buffs_of_standing_unit(state, entity.guid, character, spell_state)
+        stored ->
+          Map.update(spell_state, :carried_buffs, CarriedBuffs.stored(stored, now()), fn carried ->
+            on = MapSet.new(carried, & &1.spell4_id)
+            Enum.reject(CarriedBuffs.stored(stored, now()), &(&1.spell4_id in on)) ++ carried
+          end)
+      end
 
     # The character's unit on another connection (one that is lost and not timed out yet, or a second client)
     # goes, for the other players too: a character has one unit in a zone.
@@ -3462,6 +3469,8 @@ defmodule BezgelorWorld.Zone.Instance do
     info = %{
       connection: connection,
       map_entry_ref: map_entry_ref,
+      # The table has persistent buffs that could not be read: nothing is written over them (`buffs_owner/1`).
+      buffs_unread: Map.get(spell_state, :stored_buffs) == :unread,
       monitor: Process.monitor(connection),
       character: character,
       # Base + equipment properties for spell damage, and the default attack
@@ -4568,10 +4577,9 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:carried_buffs, guid, visit, carried}, state) do
     case state.player_info[guid] do
       %{monitor: ^visit} ->
-        # The buffs are on a moment later (each cast's own message): written down is what came until then, and what
-        # is on (a buff may be refused here) after.
+        # Written down is what came, and a second later what is on: a buff may be refused here.
         now = now()
-        CarriedBuffs.store(character_id(state.player_info[guid]), CarriedBuffs.long(carried, now), now)
+        CarriedBuffs.store(buffs_owner(state.player_info[guid]), CarriedBuffs.long(carried, now), now)
         Process.send_after(self(), {:carried_buffs_on, guid, visit}, 1_000)
         {:noreply, Enum.reduce(carried, state, &put_carried(&2, guid, &1, now))}
 
@@ -7953,11 +7961,13 @@ defmodule BezgelorWorld.Zone.Instance do
   defp write_buffs(state, guid) do
     info = state.player_info[guid]
     now = now()
-    if info, do: CarriedBuffs.store(character_id(info), CarriedBuffs.lasting(info[:auras] || %{}, now), now)
+    if info, do: CarriedBuffs.store(buffs_owner(info), CarriedBuffs.lasting(info[:auras] || %{}, now), now)
   end
 
-  # (a character is a struct, or a plain map)
-  defp character_id(info), do: Map.get(Map.get(info, :character) || %{}, :id)
+  # Whose buffs are written: nobody's while the table has some that could not be read. They wait for the next entry.
+  # (A character is a struct, or a plain map.)
+  defp buffs_owner(%{buffs_unread: true}), do: nil
+  defp buffs_owner(info), do: Map.get(Map.get(info, :character) || %{}, :id)
 
   # The persistent buffs of a player who leaves, to another world or out of the game, written down for the next login
   # (which may come before any other world: a logout on the loading screen). An empty list too, when the last of them
@@ -7966,7 +7976,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp carried_buffs(info, now) do
     auras = Map.get(info, :auras) || %{}
     buffs = CarriedBuffs.of(auras, now)
-    if CarriedBuffs.any?(auras), do: CarriedBuffs.store(character_id(info), buffs, now)
+    if CarriedBuffs.any?(auras), do: CarriedBuffs.store(buffs_owner(info), buffs, now)
     buffs
   end
 
@@ -7975,13 +7985,15 @@ defmodule BezgelorWorld.Zone.Instance do
   defp buffs_of_standing_unit(state, guid, %{login: true}, spell_state) do
     case standing_buffs(state.player_info[ReturningPlayer.still_here(state, guid) || guid]) do
       nil -> spell_state
-      buffs -> Map.put(spell_state, :carried_buffs, buffs)
+      buffs -> spell_state |> Map.delete(:stored_buffs) |> Map.put(:carried_buffs, buffs)
     end
   end
 
   defp buffs_of_standing_unit(_state, _guid, _character, spell_state), do: spell_state
 
-  # The persistent buffs of a unit a login takes the place of (written down, too); nil when it has none.
+  # The persistent buffs of a unit a login takes the place of (written down, too); nil when it has none, or not all.
+  defp standing_buffs(%{buffs_unread: true}), do: nil
+
   defp standing_buffs(info) do
     if info && CarriedBuffs.any?(Map.get(info, :auras) || %{}), do: carried_buffs(info, now())
   end

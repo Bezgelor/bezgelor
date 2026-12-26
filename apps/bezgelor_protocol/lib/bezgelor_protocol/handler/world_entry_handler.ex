@@ -471,18 +471,23 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     :exit, _ -> :ok
   end
 
-  # A login brings the persistent buffs of the last logout, as they were written down (`:stored_buffs`).
-  defp entry_spell_state(session, true),
-    do: Map.put(Teleport.carried_spell_state(session), :stored_buffs, stored_buffs(session.character.id))
+  # A login brings the persistent buffs of the last logout, as they were written down (`:stored_buffs`). So does a change
+  # of world when the zone left behind did not say which there are.
+  defp entry_spell_state(session, login?) do
+    state = Teleport.carried_spell_state(session)
 
-  defp entry_spell_state(session, false), do: Teleport.carried_spell_state(session)
+    if login? or state.buffs_unread,
+      do: Map.put(state, :stored_buffs, stored_buffs(session.character.id)),
+      else: state
+  end
 
   defp stored_buffs(character_id) do
     BezgelorDb.CharacterBuffs.get(character_id)
   rescue
     error ->
       Logger.error("Reading the buffs of the last logout failed: #{Exception.message(error)}")
-      []
+      # Not "none": the next write would take them out of the table.
+      :unread
   end
 
   defp enter_zone(zone, {world_id, instance_id}, entity, character, spell_state, map_entry_ref) do

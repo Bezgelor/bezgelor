@@ -2735,7 +2735,7 @@ Within each area the most gameplay-relevant entries come first.
   `character_buffs`: they are written as the player leaves a zone or the game, the login reads them, and meanwhile
   their time stands still (next entry). Those put on for 5 minutes or more are also written as they go on or off and
   every 5 minutes, so that a crash of the server should lose no buff with 5 minutes or more left (designed). A login
-  beside the unit of a lost connection in the same zone takes them from that unit. Where: `spell/carried_buffs.ex`,
+  beside the unit of a lost connection takes them from that unit. Where: `spell/carried_buffs.ex`,
   `zone/instance.ex` `{:carried_buffs, ...}`, `BezgelorDb.CharacterBuffs`. Status: derived (the bit), reference (the
   recording), designed (the rest).
 - **While a player is logged out the time of a persistent buff stands still, unless its spell has Spell4 propertyFlags
@@ -15233,7 +15233,10 @@ stated.
   Summoning a rental mount needs it (Prerequisite 36100, "has Spell4Group 576"; the licence permits the mount "for a
   period of 2 hours", the cold-weather one 1 hour). Its five spells (77357, 77501, 77503, 77505, 80223) have
   propertyFlags 0x08000000 and not 0x10000000; no text says what a logout does to it. A death does not end it: before,
-  it was back at the next zone entry (designed). Where: `spell/carried_buffs.ex`. Status: derived.
+  it was back at the next zone entry (designed). The two columns that held it before (`characters.rental_mount_spell`,
+  `rental_mount_until`) are still written, with the end by the clock, and read when an older release changed them: a
+  server can go back a release and forward again, and the licence goes along. Where: `spell/carried_buffs.ex`,
+  `BezgelorDb.CharacterBuffs`. Status: derived.
 - **The mount key is a toggle.** A ClientCastSpell with ButtonPressed clear is a
   press, not a release: the client sends 0x009A only from its cast function
   (0x14039a040), and sets the bit there only when the cvar

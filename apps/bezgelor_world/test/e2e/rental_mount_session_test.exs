@@ -6,14 +6,19 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
 
   Summoning needs the licence's two-hour buff (Prerequisite 36098 -> 36099 -> 36100, "has
   Spell4Group 576"); before the fix the buff was lost at logout and the second summon was
-  refused (player reports: "Prerequisites not met when trying to mount up").
+  refused (player reports: "Prerequisites not met when trying to mount up"). It also outlasts a death, woken where the
+  player fell or at a Holo-Crypt (GitHub #2921).
   """
   use ExUnit.Case, async: false
 
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.{Accounts, CharacterBuffs, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.TestClient
+  alias BezgelorCore.EntityId
+  alias BezgelorWorld.Ability.Wallet
+  alias BezgelorWorld.DayOne.Wire
+  alias BezgelorWorld.{GroupRun, TestClient}
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
   @moduletag timeout: 600_000
@@ -21,6 +26,9 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   @licence 49_979
   @licence_spell 77_503
   @two_hours 7_200_000
+  # ClientResurrectAccept's options (BezgelorWorld.Death).
+  @wake_here 0x01
+  @holocrypt 0x02
   # Merchant Windsmith (68590), rented mounts, in Gallow (Algoroc, world 51).
   @windsmith_id 68_590
   @windsmith {4121.511, -1057.099, -4059.049}
@@ -43,6 +51,18 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)
     Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
+
+    # No countdown before a wake.
+    saved = Application.fetch_env(:bezgelor_world, :death_overrides)
+    Application.put_env(:bezgelor_world, :death_overrides, %{countdown_ms: 0})
+
+    on_exit(fn ->
+      case saved do
+        {:ok, value} -> Application.put_env(:bezgelor_world, :death_overrides, value)
+        :error -> Application.delete_env(:bezgelor_world, :death_overrides)
+      end
+    end)
+
     :ok
   end
 
@@ -149,7 +169,7 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   end
 
   defp windsmith do
-    BezgelorWorld.Zone.Instance.creatures_in_range({51, 1}, @windsmith, 25.0)
+    Instance.creatures_in_range({51, 1}, @windsmith, 25.0)
     |> Enum.find(&(&1.entity.creature_id == @windsmith_id))
     |> case do
       nil -> flunk("Merchant Windsmith not near #{inspect(@windsmith)}")
@@ -159,21 +179,18 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
 
   defp licence_auras(character_id) do
     guid = BezgelorCore.EntityId.player(character_id)
-    state = BezgelorWorld.Zone.Instance.spell_state({51, 1}, guid)
+    state = Instance.spell_state({51, 1}, guid)
     Enum.filter(state.auras, &(&1.spell4_id == @licence_spell))
   end
 
   defp mounted?(character_id) do
     guid = BezgelorCore.EntityId.player(character_id)
-    state = :sys.get_state(BezgelorWorld.Zone.Instance.via_tuple(51, 1))
+    state = :sys.get_state(Instance.via_tuple(51, 1))
     match?(%{mount: %{}}, state.player_info[guid])
   end
 
-  @tag timeout: 600_000
-  test "buy a licence, mount, log out, log in and mount again", ctx do
-    p = player()
-    client = enter(ctx.port, p)
-
+  # Buys the licence from Merchant Windsmith and uses it.
+  defp use_licence(client, p) do
     # Buy the licence (ClientEntityInteract Vendor, ClientVendorPurchase).
     {:ok, %{items: stock}} = BezgelorData.Store.get_vendor_inventory_for_creature(@windsmith_id)
     index = Enum.find_index(stock, &(&1.item_id == @licence)) + 1
@@ -190,17 +207,36 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
 
     assert [%{spell4_id: @licence_spell, remaining_ms: left}] = licence_auras(p.character.id)
     assert left > @two_hours - 60_000
+    client
+  end
+
+  # The player dies on foot; the choice of `option` (ClientResurrectAccept) follows.
+  defp die(client, p, option) do
+    guid = EntityId.player(p.character.id)
+    client = TestClient.clear(client)
+    assert {:ok, :killed} = Instance.death_admin({51, 1}, guid, :kill)
+    {client, _} = TestClient.expect(client, :server_resurrection_show, 10_000)
+
+    client
+    |> TestClient.clear()
+    |> TestClient.send_packet(:client_resurrect_accept, Wire.resurrect_accept(guid, option))
+  end
+
+  @tag timeout: 600_000
+  test "buy a licence, mount, log out, log in and mount again", ctx do
+    p = player()
+    client = ctx.port |> enter(p) |> use_licence(p)
 
     # Summon it: it works.
     client = summon(TestClient.clear(client), 2)
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 15_000)
     assert mounted?(p.character.id)
-    zone = GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(51, 1))
+    zone = GenServer.whereis(Instance.via_tuple(51, 1))
     TestClient.close(client)
 
     # Log out, log back in. (A zone that crashes on the way out would come back empty, too.)
     Process.sleep(1_500)
-    assert GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(51, 1)) == zone
+    assert GenServer.whereis(Instance.via_tuple(51, 1)) == zone
     client = enter(ctx.port, p)
 
     # The buff is back for the time it had left (not a fresh two hours).
@@ -209,6 +245,42 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
 
     # Summon again: it still works.
     client = summon(TestClient.clear(client), 3)
+    {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 15_000)
+    assert mounted?(p.character.id)
+    TestClient.close(client)
+  end
+
+  # GitHub #2921: death took the licence's buff and left its time on the character.
+  @tag timeout: 600_000
+  test "a player who dies and wakes where they fell can mount again", ctx do
+    p = player()
+
+    # Waking where they fell costs copper and is refused without it. (The tests keep that money in memory: `:ability_store`
+    # is `:memory` in test_helper.exs.)
+    Wallet.set_memory(p.character.id, 1_000)
+    client = ctx.port |> enter(p) |> use_licence(p) |> die(p, @wake_here)
+    {client, _} = TestClient.expect(client, :server_entity_death_state, 30_000)
+    can_mount(client, p)
+  end
+
+  @tag timeout: 600_000
+  test "a player who dies and wakes at a Holo-Crypt can mount again", ctx do
+    p = player()
+    client = ctx.port |> enter(p) |> use_licence(p) |> die(p, @holocrypt)
+
+    # The wake is a full world change: the buff goes along, once. (ServerPlayerCreate comes at login only.)
+    {client, 51} = GroupRun.change_world(client)
+    {client, _} = TestClient.expect(client, :server_player_changed, 60_000)
+    client = GroupRun.loaded(client)
+    {client, _} = TestClient.collect(client, 1_000)
+    can_mount(client, p)
+  end
+
+  # The licence's buff is on, once, with the time it had left, and the mount comes.
+  defp can_mount(client, p) do
+    assert [%{spell4_id: @licence_spell, remaining_ms: left}] = licence_auras(p.character.id)
+    assert left < @two_hours and left > @two_hours - 120_000
+    client = summon(TestClient.clear(client), 2)
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 15_000)
     assert mounted?(p.character.id)
     TestClient.close(client)

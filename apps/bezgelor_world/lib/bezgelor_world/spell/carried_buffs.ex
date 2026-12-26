@@ -62,7 +62,7 @@ defmodule BezgelorWorld.Spell.CarriedBuffs do
   @worn Enum.to_list(88_394..88_403) ++ [79_552]
   # The Provisionary mount licences (Spell4Group 576): summoning the rented mount asks for their buff (Prerequisite
   # 36098). They have the persistent bit; named here so that they go along with data extracted before it was kept, too.
-  @licences [77_357, 77_501, 77_503, 77_505, 80_223]
+  @licences CharacterBuffs.licences()
   # Less than this left: not worth putting on.
   @min_remaining_ms 1_000
   # As long as the interval of the periodic write.
@@ -131,8 +131,9 @@ defmodule BezgelorWorld.Spell.CarriedBuffs do
   """
   @spec lasting?(map()) :: boolean()
   def lasting?(aura) do
+    # (the duration first: it is asked for each aura that goes on or off)
     duration = aura[:duration] || 0
-    carried?(aura) and (duration == 0 or duration >= @lasting_ms)
+    (duration == 0 or duration >= @lasting_ms) and carried?(aura)
   end
 
   @doc "Does a player with `auras` have a buff that goes along, whatever time it has left?"
