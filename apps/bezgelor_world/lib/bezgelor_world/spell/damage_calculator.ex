@@ -351,6 +351,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
         |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
         |> creature_scaled(attacker, victim)
+        |> swing_scaled(attacker, victim, effect)
 
       damage = trunc(base * (random.(95, 103) / 100) * vigor_factor(attacker))
       # Strikethrough beyond the victim's deflect pierces armor.
@@ -540,6 +541,38 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
          (not npc?(victim) or owned?(victim)),
        do: max(round(base * multiplier), 0),
        else: base
+  end
+
+  # An ordinary creature: Creature2Difficulty up to Superior.
+  @ordinary_ranks 1..5
+
+  @doc """
+  An ordinary creature's auto-attack on a player in the open world, times `swing_factor/1`. Its abilities, its hits on a
+  pet, group creatures, and creatures of instances stay as they are.
+  """
+  @spec swing_scaled(non_neg_integer(), unit(), unit(), map()) :: non_neg_integer()
+  def swing_scaled(base, attacker, victim, effect) do
+    if npc?(attacker) and not owned?(attacker) and not npc?(victim) and
+         field(attacker, :level) > 5 and swing?(attacker, effect) and ordinary?(attacker) and
+         BezgelorWorld.Instances.Rules.kind(Map.get(victim, :world_id)) == :open,
+       do: round(base * swing_factor(field(attacker, :level))),
+       else: base
+  end
+
+  @doc "How much harder an ordinary creature of `level` swings: 1.0 up to level 5, a tenth more a level, 1.5 from 10 on."
+  @spec swing_factor(non_neg_integer()) :: float()
+  def swing_factor(level), do: 1.0 + 0.1 * (level |> min(10) |> max(5) |> Kernel.-(5))
+
+  defp swing?(%{creature_id: id} = attacker, effect) when is_integer(id),
+    do: field(effect, :spellId) in BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info))
+
+  defp swing?(_attacker, _effect), do: false
+
+  defp ordinary?(%{creature_id: id}) do
+    case Store.get_creature_full(id) do
+      {:ok, row} -> Map.get(row, :creature2DifficultyId) in @ordinary_ranks
+      _ -> false
+    end
   end
 
   @doc "The realm's creature damage multiplier (`creature_scaled/3`); 1.0 when unset."

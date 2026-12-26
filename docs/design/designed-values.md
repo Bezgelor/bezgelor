@@ -4155,6 +4155,12 @@ Within each area the most gameplay-relevant entries come first.
   fights stays where it stands (the `:stationary` script flag). Where:
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
+- **An ordinary creature of the open world swings harder: a tenth more for each level from 6, 1.5 times from level 10
+  on.** Creature2Difficulty 1 to 5, its auto-attack on a player only: abilities, group creatures and instances stay as
+  the client's formula gives them. Basis: in recordings of level 6 with the character sheet in view, two kinds of
+  creatures hit for 1.50 times what the formula gives before armor, and armor took what ours takes; no client table
+  explains the difference. From level 7 on it is an estimate, and up to 5 it is left out so that beginners' fights stay
+  as they are. Where: `spell/damage_calculator.ex` `swing_scaled/4`, `swing_factor/1`. Status: designed.
 - **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit
   players harder or softer: `config :bezgelor_world, creature_damage_multiplier: x`, or
   `CREATURE_DAMAGE_MULTIPLIER=2.0` in the environment when the server starts (`config/runtime.exs`;
@@ -4202,7 +4208,8 @@ Within each area the most gameplay-relevant entries come first.
     whichever is longer; the creature stands for the cast bar
     (`CastMethod.stand_ms/1`), as script casts do;
   - each ability first comes up 4 to 8 s (at random) after the creature first
-    reaches its target in a fight; one that recordings show it begin with is up
+    reaches its target in a fight, 2 to 4 s when no other creature fights that
+    target (designed: a creature of the level often dies before 8 s); one that recordings show it begin with is up
     first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
     Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
   - an ability's cooldown is its Spell4 `spellCoolDown`, at least 10 s, plus
@@ -4217,7 +4224,7 @@ Within each area the most gameplay-relevant entries come first.
   ("Everytime the creature is going to cast an impactful ability, a red decal
   is placed", CRB_Clynch); the cadence of an ordinary creature's abilities is
   not recorded. Where: `Zone.CreatureAbilityRotation` (`@first_use_min_ms`,
-  `@first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
+  `@first_use_max_ms`, `@alone_first_use_min_ms`, `@alone_first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
   `@not_ability`), `Zone.CreatureCombat` `use_ability/7`,
   `BezgelorData.CreatureAbilities`. Status: to tune.
 
