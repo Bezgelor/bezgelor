@@ -57,14 +57,14 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
   end
 
   # A player `up` m straight above `unit`: out of everybody's reach, for a creature notices a player 15 m away at most.
-  defp enter_above(zone, conn, unit, up, id) do
+  defp enter_above(zone, conn, unit, up, id, level \\ 3) do
     {x, y, z} = unit.entity.position
 
     enter(zone, conn,
       id: id,
       position: {x, y + up, z},
       health: @health,
-      character: [faction_id: 166]
+      character: [faction_id: 166, level: level]
     )
   end
 
@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     {entity.health, entity.max_health}
   end
 
-  # A player's bar is the zone's own (zone/instance.ex:3210-3217): full health from the character's
+  # A player's bar is the zone's own (`Zone.Instance`, when it takes a player in): full health from the character's
   # properties, which supersedes the health `enter/3` was given. That is the bar a fight must leave
   # untouched, and what a hit must take health from.
   defp full_bar(zone, player) do
@@ -226,7 +226,8 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
 
     conn = connection()
     see(conn, [inmate, guard])
-    player = enter_above(zone, conn, inmate, 30.0, 9_309)
+    # (of about the inmate's level, 24, to live through its fight)
+    player = enter_above(zone, conn, inmate, 30.0, 9_309, 26)
     {health, _max} = full_bar(zone, player)
 
     # Each strikes the other, and nobody is hurt or in a fight.
@@ -247,6 +248,14 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     assert Map.keys(unit(zone, inmate_id).ai.threat_table) == [player]
     assert eventually(fn -> health(zone, player) < health end, 20_000), "it never hit the player"
     refute Map.has_key?(unit(zone, guard_id).ai.threat_table, player)
+
+    # The bout is over for the guard too: it leaves the inmate alone while that fights, and once it is dead.
+    _ = collect_packets_for(500)
+    assert starts(collect_packets_for(7_000), [guard]) == [], "the guard strikes at an inmate that fights a player"
+    damage(zone, inmate_id, player, 1_000_000)
+    assert eventually(fn -> AI.dead?(unit(zone, inmate_id).ai) end, 5_000)
+    _ = collect_packets_for(500)
+    assert starts(collect_packets_for(7_000), [guard]) == [], "the guard strikes at a dead inmate"
     assert script_errors(zone) == []
   end
 

@@ -20,6 +20,7 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityCreate,
     ServerEntityDestroy,
     ServerEntityStandState,
+    ServerEntityStatUpdateInteger,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
@@ -175,6 +176,10 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> []
       end
 
+    # One in a staged fight has its weapons out (BezgelorWorld.Zone.Sparring, told once a bout): the create carries the
+    # spawn's own stats, and many of them are put away.
+    weapons_out = if Map.get(creature_state, :spar_stance) == true and ai.state == :idle, do: weapons_out(create.guid), else: []
+
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
     rest_pose =
@@ -203,7 +208,7 @@ defmodule BezgelorProtocol.CreatureView do
           flags ++
             effects ++
             rest_pose ++
-            node_pose ++ movement ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
+            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
     ]
   end
 
@@ -352,6 +357,17 @@ defmodule BezgelorProtocol.CreatureView do
     packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
     {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
     {:server_entity_stand_state, PacketWriter.to_binary(writer)}
+  end
+
+  # As `BezgelorWorld.Zone.CreatureCombat.combat_stance/2` tells those who are there when it begins.
+  defp weapons_out(guid) do
+    sheathed = %ServerEntityStatUpdateInteger{unit_id: guid, stat: ServerEntityStatUpdateInteger.stat_sheathed(), value: 0}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(sheathed, PacketWriter.new())
+
+    [
+      pose_packet(guid, ServerEntityStandState.stand(), 0),
+      {ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer)}
+    ]
   end
 
   defp node_pose_packet(%ServerEntityCreate{entity_type: 5, guid: guid, creature_id: creature_id}) do

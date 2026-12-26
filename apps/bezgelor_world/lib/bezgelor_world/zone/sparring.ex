@@ -42,8 +42,8 @@ defmodule BezgelorWorld.Zone.Sparring do
       or despawned stops the sparring for both until it is idle and alive again; its partner puts
       its weapons away. A real fight ends the bout: the next swing brings the weapons out again.
 
-  `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
-  that watch spell packets see only their own).
+  `config :bezgelor_world, :sparring, false` turns it off for the zones that load after it (those a running
+  server has loaded go on; off in the test config, so zone tests that watch spell packets see only their own).
 
   An instance can place a staged fight itself (opt-in): its spawns with `"spar": true` pair with
   each other by place and facing alone (within #{6.0} m, facing the partner within #{35}
@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Zone.Sparring do
           fightable?: boolean()
         }
 
-  @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off."
+  @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off; `mark/1` asks when a zone loads."
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:bezgelor_world, :sparring, false)
 
@@ -228,7 +228,7 @@ defmodule BezgelorWorld.Zone.Sparring do
       Bitwise.band(row[:uiFlags] || 0, @object_ui_flags) != @object_ui_flags and
       (row[:creature2DifficultyId] || 0) != 0 and (row[:prerequisiteIdVisibility] || 0) == 0 and
       not Regex.match?(@not_a_fighter, row[:description] || "") and not has_business?(row) and
-      not hurt?(row)
+      not hurt?(row[:ID])
   end
 
   # Players come to it for something else: it gives or receives a quest, sells, or is used (an activate spell).
@@ -242,12 +242,15 @@ defmodule BezgelorWorld.Zone.Sparring do
     Relations.service_creature?(row[:ID]) or Enum.any?(@activate_spells, &((row[&1] || 0) != 0))
   end
 
-  # Its name says it is past fighting (whole words: a "Deadly Deadrock Inmate" fights). One that
-  # only cowers stays: it never swings, and being attacked is its scene (the Crash Survivors).
   @hurt ~r/\b(injured|wounded|dead|survivors?)\b/i
-  defp hurt?(row),
-    do:
-      Regex.match?(@hurt, BezgelorData.Names.name(:creature, row[:ID])) and not cowers?(row[:ID])
+
+  @doc """
+  Does the name of a Creature2 say it is past fighting (whole words: a "Deadly Deadrock Inmate" fights)? One that
+  only cowers isn't: it never swings, and being attacked is its scene (the Crash Survivors).
+  """
+  @spec hurt?(non_neg_integer()) :: boolean()
+  def hurt?(creature_id),
+    do: Regex.match?(@hurt, BezgelorData.Names.name(:creature, creature_id)) and not cowers?(creature_id)
 
   defp nearest(a, grid) do
     {cx, cz} = cell(a.position)

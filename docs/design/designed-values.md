@@ -3540,7 +3540,7 @@ Within each area the most gameplay-relevant entries come first.
   A fighter whose captured idle emote is a cower (Emotes 92 and its kin: both kinds of Crash Survivor, every 5 to 7 s,
   `creature_ambient_emotes.json`) does not swing back: it cowers and its partner attacks it. One that swings plays no
   ambient emotes during the bout, as each ends in the idle stance, which would put its fighting pose away.
-  Cost: only fighters near a player are looked at, once a second. A player has at most 13 of them within 40 m
+  Cost: only fighters near a player swing, once every 3 to 5 s. A player has at most 13 of them within 40 m
   (Whitevale's prison riot; 9 at the Landing Site), which is about ten packets a second; counted by a script on the
   spawns, checked by `test/perf/sparring_cost_test.exs`. A survey of every
   zone pairs about 178 fighters (six fewer without the used and wounded units): the Landing Site's 28 yetis

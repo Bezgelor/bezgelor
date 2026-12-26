@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
 
   alias BezgelorCore.AI
   alias BezgelorData.Store
-  alias BezgelorProtocol.Packets.World.ServerEntityStandState
+  alias BezgelorProtocol.{CreatureView, PacketWriter}
+  alias BezgelorProtocol.Packets.World.{ServerEntityStandState, ServerEntityStatUpdateInteger}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -38,6 +39,13 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
   describe "who fights" do
     test "nobody hurt, and nobody a player comes to for something else" do
       assert Enum.filter(@left_out, &fighter?/1) == []
+    end
+
+    test "a name says who is past fighting, whatever else its row says" do
+      # (today each fails another rule as well: no attack its model can animate, a quest, an activate spell)
+      for id <- Enum.take(@left_out, 5), do: assert(Sparring.hurt?(id), "#{id} is not past fighting")
+      # The Crash Survivors only cower; a Deadly Deadrock Inmate is deadly, not dead.
+      for id <- [@yeti, 22_602, 37_545 | @survivors], do: refute(Sparring.hurt?(id), "#{id} is past fighting")
     end
 
     test "the Landing Site's scene and Whitevale's prison riot stay" do
@@ -107,6 +115,54 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
       end
     end
 
+    test "stops while either of the two is in a fight, dead, gone, walked away or too far off", ctx do
+      %{cs: cs, yeti: yeti, survivor: survivor} = ctx
+      now = System.monotonic_time(:millisecond)
+      {x, y, z} = Map.fetch!(cs.creatures, yeti).entity.position
+
+      kept_from = %{
+        "in a fight" => &%{&1 | ai: AI.enter_combat(&1.ai, 1)},
+        "dead" => &%{&1 | ai: AI.set_dead(&1.ai)},
+        "gone" => &Map.put(&1, :despawned, true),
+        "walked away" => &Map.put(&1, :move, %{}),
+        "too far off" => fn c -> %{c | entity: %{c.entity | position: {x + 9.0, y, z}}} end
+      }
+
+      for {what, change} <- kept_from do
+        {going, packets} = swing_due(cs, now, ctx)
+        assert casts(packets) == [{yeti, survivor}]
+
+        {stopped, packets} = going |> Creatures.update(survivor, change) |> swing_due(now + 3_000, ctx)
+        assert casts(packets) == [], "a blow at a partner that is #{what}"
+        assert stances(packets, yeti) == [ServerEntityStandState.state0()], "its weapons stay out (#{what})"
+
+        # The partner is back as it was, as after a respawn or a fight.
+        back = Map.fetch!(cs.creatures, survivor)
+        {_cs, packets} = stopped |> Creatures.update(survivor, fn _ -> back end) |> swing_due(now + 5_000, ctx)
+        assert casts(packets) == [{yeti, survivor}]
+      end
+    end
+
+    test "who comes into view during it sees the weapons out", ctx do
+      %{cs: cs, yeti: yeti} = ctx
+      now = System.monotonic_time(:millisecond)
+      sheathed = ServerEntityStatUpdateInteger.stat_sheathed()
+
+      out? = fn cs ->
+        packets = CreatureView.packets_for(Map.fetch!(cs.creatures, yeti))
+
+        stances(packets, yeti) == [ServerEntityStandState.stand()] and
+          Enum.any?(packets, &(&1 == stat_packet(yeti, sheathed, 0)))
+      end
+
+      refute out?.(cs)
+      {cs, _} = swing_due(cs, now, ctx)
+      assert out?.(cs)
+
+      {cs, _} = cs |> Creatures.set_busy(yeti, true, 1) |> swing_due(now + 3_000, ctx)
+      refute out?.(cs)
+    end
+
     test "brings the weapons out once, and again after a real fight however short", ctx do
       %{cs: cs, yeti: yeti} = ctx
       now = System.monotonic_time(:millisecond)
@@ -174,6 +230,12 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
   end
 
   defp finishes(packets), do: for({:server_spell_finish, data} <- packets, do: data)
+
+  defp stat_packet(guid, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{unit_id: guid, stat: stat, value: value}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(packet, PacketWriter.new())
+    {:server_entity_stat_update_integer, PacketWriter.to_binary(writer)}
+  end
 
   defp stances(packets, guid) do
     for {:server_entity_stand_state, <<^guid::little-32, _::4, state::4, _::binary>>} <- packets,
