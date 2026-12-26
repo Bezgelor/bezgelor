@@ -5019,7 +5019,11 @@ table or NF data has drop rates) and **to tune**.
   The archive shows no drop of a Prime level. Three ordinary kinds of The Defile and Blighthaven (Collegium
   Researcher, Collegium Analyst, Nursery Defender) are recorded with seven pieces of 68 and 78 that carry an imbuement;
   each of them keeps its own (`Loot.Place.recorded/1`). The Apprentice Researcher is recorded with three (41078, 41207,
-  50490), all purple, which a Minion's tier never gives. Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
+  50490), all purple, which a Minion's tier never gives. 121 creatures of veteran instances, of 100 names, whose
+  archived pages name between one and 15 of the 55 such pieces, keep those too (`tools/loot/veteran_imbuements.py`): at
+  most about one in nine of the purple pieces such a creature drops, and it drops no more gear than before. 32 more
+  pages are left out: the instance's document does not have the name, or both difficulties share its row. So are pages of
+  the normal runs that name such pieces: they mix records of both runs. Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
   54 after the archive, 70 and 80 as a bridge.
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read

@@ -8,11 +8,11 @@ defmodule BezgelorWorld.Loot.Place do
     * `:world`: everything else, in the open world and in instances alike, and what events, challenges and
       discoveries pay.
 
-  Three kinds of ordinary creatures of The Defile and Blighthaven, and Scorchwing, are recorded with single pieces above
-  that (`recorded/1`).
+  Three kinds of ordinary creatures of The Defile and Blighthaven, Scorchwing, and creatures of veteran instances are
+  recorded with single pieces above that (`recorded/1`).
   """
 
-  alias BezgelorData.Instances
+  alias BezgelorData.{Instances, Loot}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Loot.Profile
 
@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Loot.Place do
 
   @doc "The pieces of the gear pool a creature gives whatever their item level, because it is recorded with them."
   @spec recorded(non_neg_integer() | nil) :: [non_neg_integer()]
-  def recorded(creature_id), do: Map.get(@recorded, creature_id, [])
+  def recorded(creature_id), do: Map.get(@recorded, creature_id) || Loot.veteran_pieces(creature_id)
 
   @doc "The place of a kill in `world_id`, whose `instance` (`zone_data.instance`, or nil) knows its Prime level."
   @spec of_kill(non_neg_integer() | nil, map() | nil, Profile.t()) :: t()

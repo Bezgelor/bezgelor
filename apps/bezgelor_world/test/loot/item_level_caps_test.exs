@@ -128,6 +128,36 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert Place.recorded(nil) == []
   end
 
+  test "a veteran instance's creature gives the few higher pieces it is recorded with, the normal run's does not" do
+    # Sanctuary of the Swordmaiden: the Corrupted Veteran Swordmaiden (29266 in the normal run, 29267 in the veteran).
+    recorded = Place.recorded(29_267)
+    assert length(recorded) == 11
+    assert Enum.all?(recorded, &(Loot.gear_item(&1).pl in [68, 78]))
+    assert Place.recorded(29_266) == []
+
+    # Of a quality its kills roll: the Lumbering Parasite of a veteran Infestation has nine. A lone Minion never gives a
+    # purple piece, so the ones its page names are not in the list (the Hookfoot Nightmare of Space Madness).
+    assert length(Place.recorded(69_018)) == 9
+    tier = Config.tier(config(), Profile.for_creature(69_018, 50).tier)
+    assert Enum.all?(Place.recorded(69_018), &List.keymember?(tier.gear, Loot.gear_item(&1).q, 0))
+    assert Place.recorded(69_207) == []
+
+    above = fn profile ->
+      rand = seeded(7)
+
+      drops = for class <- @classes, _ <- 1..400, do: Roller.gear_item(profile, 5, config(), [class], rand)
+      Enum.count(drops, &(&1.pl > 54)) / length(drops)
+    end
+
+    trash = above.(profile(:world, 29_267))
+    assert trash > 0
+    assert above.(profile(:world, 29_266)) == 0.0
+
+    # Of the purples a kill gives, and a boss's kill gives far more of them.
+    assert trash < 0.2
+    assert above.(profile(:dungeon_boss, @stormtalon_veteran)) > 0.4
+  end
+
   test "the place of a kill" do
     kill = fn world, instance, creature -> Place.of_kill(world, instance, Profile.for_creature(creature, 50)) end
     normal = %{kind: :dungeon, difficulty: 0, prime_level: 0}
