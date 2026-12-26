@@ -129,7 +129,12 @@ defmodule BezgelorWorld.Combat.CreatureKitPackTest do
 
     for _ <- 1..10 do
       assert [{first, 1} | _] =
-               ability_casts([{@splintertooth, 1}], %{1 => player_at(@at)}, @root_eruption, 30_000)
+               ability_casts(
+                 [{@splintertooth, 1}],
+                 %{1 => player_at(@at)},
+                 @root_eruption,
+                 30_000
+               )
 
       assert first in low..(high + @swing_ms + @tick_ms)
     end
@@ -138,7 +143,11 @@ defmodule BezgelorWorld.Combat.CreatureKitPackTest do
   # Attacking together, neither knows of the other in its first tick.
   test "two that attack together keep the times of a pack" do
     {low, _high} = @first_ms
-    CreatureAbilities.put_index(Map.put(CreatureAbilities.index(), @snowstalker, {:ours, [@charged_attack]}))
+
+    CreatureAbilities.put_index(
+      Map.put(CreatureAbilities.index(), @snowstalker, {:ours, [@charged_attack]})
+    )
+
     pack = List.duplicate({@snowstalker, 1}, 2)
 
     for _ <- 1..10 do
