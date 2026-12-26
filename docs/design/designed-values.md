@@ -4262,11 +4262,11 @@ Within each area the most gameplay-relevant entries come first.
     not counted, is held too. So is, at every rank, one that takes more than **80 %** from a
     player who stands still until its first hit and then runs straight away at 7 m/s (tried
     from every place 0.5 m apart, in 24 directions): 9 creatures lose one that takes 81 to 155 %, five of them ordinary ones (44938, 61840, 62206,
-    59666, 38579). 48 ordinary creatures keep one that takes 51 to 76 % from a runner and
+    59666, 38579). 47 ordinary creatures keep one that takes 51 to 76 % from a runner and
     19 to 44 % from a player who stays. One hit is measured for a player who stays: Furious
     Charge (53506) of 30172 at level 2 and Tsunami Strike (71903) of 63445 at level 50 take
-    28 and 37 % at once from a runner. For comparison, on creatures whose abilities are recorded 35 of 454
-    captured abilities and 86 of 1,369 from archived pages are above 25 or 50 %; those
+    28 and 37 % at once from a runner. For comparison, on creatures whose abilities are recorded 36 of 454
+    captured abilities and 112 of 1,369 from archived pages are above 25 or 50 %; those
     stay as recorded;
   - **no creature of this list of level 6 or lower kills a new player**: while the first
     **12 s** of a fight with it take more than **80 %** of the health from a player of its
@@ -4275,7 +4275,7 @@ Within each area the most gameplay-relevant entries come first.
     the average over the rotation's dice; the worst throw found is 97 %. A creature of
     level 6 to 9 is measured at 6. This takes 11 abilities from 9 creatures, among them
     both of Analyst Spector (47076; 152 % before), whose swings alone take 46 %. The pace
-    stays as it is. Creatures with a recorded list are not measured: 8 of 129 up to level 6
+    stays as it is. Creatures with a recorded list are not measured: 8 of 128 up to level 6
     take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
     (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
   - nothing takes the place of a held spell. 226 are held from 199 creatures, each
@@ -4310,9 +4310,8 @@ Within each area the most gameplay-relevant entries come first.
     farther apart than 26 m can still meet two at once: one who runs out of the one
     straight into the other. A creature with a recorded list does not wait. Where one
     stands beside a creature of this list at a **quarter** of its places or more, that one
-    loses the cast: Palehusk Reaver (36001). Six more
-    have such a neighbour at one to three places of 5 to 21 and keep theirs (34000, 36401,
-    38975, 38978, 46294, 50260). Where: `creature_ability_kits.py` `beside`, `neighbours`
+    loses the cast: Palehusk Reaver (36001). Three more
+    have such a neighbour at one of their places and keep theirs (38975, 38978, 46294). Where: `creature_ability_kits.py` `beside`, `neighbours`
     (`NOTICE_RANGE`, `USUALLY`). Status: ours.
 
   Basis: on the 222 creatures with captured casts the rule can judge, each time
@@ -4331,8 +4330,8 @@ Within each area the most gameplay-relevant entries come first.
   |---|---|---|---|---|---|---|
   | Below 16 | 10 % | 21 % | 11 % | 28 % | 43 % | 30 % |
   | 16 to 34 | 12 % | 24 % | 13 % | 39 % | 61 % | 38 % |
-  | 35 to 49 | 15 % | 29 % | 14 % | 37 % | 53 % | 35 % |
-  | 50 | 14 % | 29 % | 17 % | 51 % | 77 % | 55 % |
+  | 35 to 49 | 16 % | 28 % | 15 % | 38 % | 53 % | 35 % |
+  | 50 | 18 % | 29 % | 18 % | 51 % | 76 % | 59 % |
 
   Of the three, one dies after 8 s, one after 16 s, the last after 24 s; "swings only"
   counts the abilities a recorded creature among them has. Status: designed; a capture
