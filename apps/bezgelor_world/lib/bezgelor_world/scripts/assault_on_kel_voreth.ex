@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
 
     cond do
       running?(ctx) ->
-        for toric <- nearest_toric(guid, ctx), do: {:say, toric, {:line, @under_way}}
+        for toric <- camp_toric(ctx), do: {:say, toric, {:line, @under_way}}
 
       minutes > 0 ->
         [{:packet, guid, ServerChat.system(resting(minutes))}]
@@ -121,13 +121,17 @@ defmodule BezgelorWorld.Scripts.AssaultOnKelVoreth do
         do: t.guid
   end
 
-  defp nearest_toric(guid, ctx) do
-    with %{position: at} <- Context.player(ctx, guid),
-         [_ | _] = torics <- Context.creatures(ctx, @toric) do
-      [Enum.min_by(torics, &Context.distance(&1.position, at)).guid]
-    else
-      _ -> []
-    end
+  # Who opened the window: the camp's own Toric, there before the copy that sets out from the same spot.
+  defp camp_toric(ctx) do
+    {cx, _, cz} = Event.camp()
+
+    for(
+      %{position: {x, _, z}, guid: guid} <- Context.creatures(ctx, @toric),
+      abs(x - cx) <= @on_its_place and abs(z - cz) <= @on_its_place,
+      do: guid
+    )
+    |> Enum.sort()
+    |> Enum.take(1)
   end
 end
 
