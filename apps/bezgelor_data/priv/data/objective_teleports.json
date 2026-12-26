@@ -1466,6 +1466,16 @@
    "derived": "As 75392."
   },
   {
+   "creature": 54034,
+   "quest": null,
+   "label": "The Nursery (Blighthaven): the Surface Portal of the entrance hall, back to the surface",
+   "to": {
+    "world_location": 41221
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 41221, numbered with the hall's own markers (41219 its teleporter pad, 41220 beside this portal), is the round slab in front of the Nursery Tower's door. A recording of the live game uses the portal and arrives there, behind a loading screen: https://www.youtube.com/watch?v=pELeR-F4CAE&t=3111s. The portal's activate spell, 1817, is Activate only."
+  },
+  {
    "creature": 21688,
    "quest": 5263,
    "label": "The Emissary: Special Agent Boyd near Chronicle House ('Q5263 NPC Ep 1', Creature2 21688), whose 'Go to Avra's Lair? - Yes/No' (Spell4 40565) takes a player on the quest to the Black Hoods Secret Hideout",

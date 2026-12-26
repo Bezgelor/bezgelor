@@ -167,6 +167,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_action_bar_set 0x17
   @effect_forced_action 0x18
   @effect_threat_transfer 0x2F
+  # The one row of "Esper - Pet - Geist - Enrage" (36737): mode 1, 0.75, no duration. The Geist's text prints it.
+  @geist_enrage 85_699
   @effect_aggro_immune 0x4D
   @effect_delay_death 0x79
   @effect_unit_property_conversion 0x91
@@ -267,6 +269,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       when (id in [147_229, 176_991, 179_393] or id in 193_409..193_413 or id in 210_212..210_216) and
              is_integer(duration),
       do: duration > 0 and duration < @endless_duration
+
+  # The Geist's Enrage (36737): the one instant ThreatTransfer row a pet casts at its owner (`run/8`).
+  def handles?(%{effectType: @effect_threat_transfer, id: @geist_enrage, dataBits00: 1}), do: true
 
   def handles?(%{effectType: @effect_forced_action} = effect),
     do: lasting?(effect) and ForcedAction.rule(effect) != nil
@@ -608,6 +613,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     if t.unit.guid == caster.guid do
       modifier = PropertyModifiers.conversion_from_effect(effect)
       lasting(effect, effect_id, t, i, spell4, caster, acc, %{modifier: modifier})
+    else
+      acc
+    end
+  end
+
+  # The Geist's Enrage: dataBits01 (a float) of its owner's current threat goes to the pet that casts it, on every
+  # creature (`Creatures.take_threat/5`). Nothing when the caster is not a pet of the target's.
+  defp run(@effect_threat_transfer, %{id: @geist_enrage} = effect, effect_id, t, index, _spell4, caster, acc) do
+    if Map.get(caster, :owner_guid) == t.unit.guid do
+      acc
+      |> listed(t, index, effect, effect_id)
+      |> add_action({:threat, :all, caster.guid, {:take, t.unit.guid, float(effect.dataBits01, 0.0)}})
     else
       acc
     end

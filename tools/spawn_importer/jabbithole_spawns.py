@@ -99,7 +99,7 @@ units per captured spawn there):
        * Exit Tunnel (39529): its second sighting may be the tunnel of another mission (43995).
 
   7. Of several rows with one name step 3 takes the lowest id when nothing else tells them apart, and that is wrong
-     for some names. `WRONG_ROWS` has seven of them with the evidence; `right_rows` gives their spawns the right row,
+     for some names. `WRONG_ROWS` has them with the evidence; `right_rows` gives their spawns the right row,
      puts the right units on the places the archive saw them at, or leaves them out. It runs before step 6.
 
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
@@ -753,6 +753,8 @@ WRONG_ROWS = [
                               "7069 brings; the archive saw the quest's own (34055) under the same name"),
     (1658, 33997, None, None, "the Rime Hide Scroungers are the attackers of the same defence: all four places lie within "
                               "55 m of its flare"),
+    (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
+                              "recording shows none on either overlook before the use"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
 ]
@@ -762,6 +764,11 @@ WRONG_ROWS = [
 EMPTY_PLACES = [
     (1658, -28123.3, -29281.5, 17.0, {34062}, "the ring of the wave defence of 7068 and 7069: three recordings (see "
      "designed_quest_holdouts.json) show the ground round the signal flare empty before it is used"),
+    (2997, -22782.0, -28485.0, 24.0, {31934, 36382}, "the stairs before the World Destroyer Control Panel, its platform and "
+     "the ground below them, where the wave defence of 7488 comes in: a recording (see docs/design/designed-values.md) shows "
+     "nobody there before the panel is used, and nothing of what players had set up"),
+    (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
+    (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
 ]
 
 

@@ -127,6 +127,19 @@ defmodule BezgelorWorld.Script.GrendelusTest do
     assert health(zone, aside) == elem(before, 1)
   end
 
+  # A Tier 8 Geist (55895) takes 75% of its Esper's threat and he turns to it.
+  test "Infuse Ground at a Geist he fights: the ground is infused where the Geist stands" do
+    {zone, boss, guid, [esper]} = fight([{0.0, -4.0}])
+    {:ok, :damaged, _} = damage(zone, guid, esper, 200_000)
+    :ok = BezgelorWorld.CombatCase.cast(zone, esper, {:spell4, 55_895})
+    target = fn -> Instance.get_creature(zone, guid).ai.target_guid end
+    assert eventually(fn -> target.() not in [nil, esper] end, 3_000), "he does not turn to the Geist"
+    assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, target.())
+
+    fire(zone, guid, {:ability, index_of(boss, 63_215)})
+    assert [%{kind: :infused_ground}] = Map.values(encounter_state(zone, guid).zones)
+  end
+
   test "at most six pools stand: the seventh takes the oldest down" do
     {zone, boss, guid, [_tank]} = fight([{0.0, -4.0}])
 

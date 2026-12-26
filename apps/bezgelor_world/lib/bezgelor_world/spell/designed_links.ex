@@ -193,11 +193,24 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       casts it. Cast on the caster when Bolster executes, if the caster meets that prerequisite
       (`on_finish_if_met/2`: a linked cast's own cast prerequisites are not checked by `Spell.Caster`).
 
+    * Epiphany (Spell4Base 63408, Esper, every tier; issue 2911): its tooltips (769823-769831) say that
+      after 5 s "the thought seed manifests healing the target and up to `$(spell=87963.aoeTc)` allies ...
+      and generating `$(eff=229002.data01rawint)` Psi Point": 229002 is the row of the same 87530, which
+      no row of Epiphany casts. Cast on the caster, as Bolster's, when the seed's heal (63025, one cast for
+      each press) executes; Tier 8's lesser seeds heal with another base (63178) and give none.
+
     * Tier 8 Blade Dance (Spell4 54369, Esper, issue 2911): text 507899 says "On channel end, deal
       an additional tick of damage". "Esper - Blade Dance - T8 Damage" (54385) has the channel's five
       damage rows, its AoE constraints and a cast time of one pulse (500 ms), and no row casts it.
       Cast round the caster when the channel's last pulse executes, so it hits one pulse later. A
       channel that is cut short casts nothing (designed).
+
+    * Tier 8 Frenzy (Spell4 59832, Stalker, issue 2911): text 514857 says "Landing a hit on a foe
+      grants a Defense: Increases Deflect Chance by `$(eff=97831.data03pct)` while channeling", the
+      one row of "Stalker - Frenzy - Deflect Buff" (42872), on its caster and until removed. The one
+      row that casts it is that of "Frenzy - Deflect Buff Proxy" (39657), which no row casts. Cast on
+      the caster when a pulse's damage spell (59840) lands on a foe (`on_hit/1`), and taken off when
+      the channel ends, however it ends (`while_channeling/1`).
 
     * Mortar Strike (Spell4Base 25739, Engineer, issue 2911) from displayed Tier 4 up: text 491672,
       under Overcharge (77119) it is free "and the cooldown is reduced by
@@ -286,8 +299,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     27_143 => [{9, 56_076}]
   }
 
-  # Bolster's Psi Point, by Spell4Base: cast only when the linked spell's own prerequisite holds.
-  @conditional_links %{19_031 => [87_530]}
+  # The Psi Point of Bolster and of Epiphany's heal, by Spell4Base: cast only when the linked spell's own
+  # prerequisite holds.
+  @conditional_links %{19_031 => [87_530], 63_025 => [87_530]}
 
   # Tier 8 Whirlwind's opening hit and pull, by Spell4.
   @cast_links %{48_302 => [53_597]}
@@ -375,8 +389,11 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def on_cast(spell4), do: Map.get(@cast_links, Map.get(spell4, :id), [])
 
   # Spell4Base => `{tier index, spell}`, from that tier index up (5 is the displayed Tier 4, 9 is
-  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness.
-  @hit_links Map.new([27_668, 27_669, 52_216, 52_217], &{&1, [{5, 38_940}]})
+  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness;
+  # Frenzy's => its Defense.
+  @hit_links [27_668, 27_669, 52_216, 52_217]
+             |> Map.new(&{&1, [{5, 38_940}]})
+             |> Map.put(23_700, [{9, 42_872}])
 
   @doc """
   Spell4 ids to cast on the caster when an execution of a Spell4 has landed damage on a unit: once,
@@ -527,17 +544,25 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268]
+  @while_channeling [55_281, 79_268, 42_872]
+
+  # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
+  # Defense.
+  @channel_hit_buffs %{59_832 => [42_872]}
 
   @doc """
-  The passives of `on_start/1` that end with the ability's channel, whether it runs to its last
-  pulse or is stopped or interrupted before (`Spell.Caster`).
+  The passives of `on_start/1`, and the buffs a channel's own hits give (`on_hit/1`), that end with
+  the ability's channel, whether it runs to its last pulse or is stopped or interrupted before
+  (`Spell.Caster`).
   """
   @spec while_channeling(map()) :: [non_neg_integer()]
-  def while_channeling(spell4), do: Enum.filter(on_start(spell4), &while_channeling?/1)
+  def while_channeling(spell4) do
+    Enum.filter(on_start(spell4), &while_channeling?/1) ++
+      Map.get(@channel_hit_buffs, Map.get(spell4, :id), [])
+  end
 
   @doc """
-  Is Spell4 `id` a passive that lasts while its ability channels (`while_channeling/1`)? The channel
+  Is Spell4 `id` a buff that lasts while its ability channels (`while_channeling/1`)? The channel
   holds it, not the caster persistence of its own Spell4 row: 55281's (prerequisite 43670, type 191
   equal to 0) asks for a caster that casts nothing, which fails for the whole channel.
   """
@@ -789,6 +814,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(spell4),
     do:
       List.wrap(bot_buff_of(spell4)) ++
+        List.wrap(pet_opener(Map.get(spell4, :id))) ++
         List.wrap(Map.get(@interrupt_links, Map.get(spell4, :id))) ++
         on_cast(spell4) ++
         on_hit(spell4) ++
@@ -804,6 +830,19 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
         Map.get(@end_links, Map.get(spell4, :id), []) ++
         on_absorb_end([Map.get(spell4, :id)]) ++
         casing_spells(spell4)
+
+  # A summon (Spell4) => the spell its new pet casts at its owner.
+  @pet_openers %{55_895 => 36_737}
+
+  @doc """
+  The Spell4 that the pet of `summon_spell4_id` casts at its owner as it appears, or nil. Displayed Tier 8 Geist
+  (55895, tier index 9): text 508581, "On summon, Geist takes $(eff=85699.data01pct) of your current Threat",
+  names the one row of "Esper - Pet - Geist - Enrage" (36737), which no row casts. The row aims at the primary
+  target, and the spell is for "yourself or an ally" (Spell4TargetMechanic 4): the unit whose threat is taken.
+  Designed (docs/design/designed-values.md): the link.
+  """
+  @spec pet_opener(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def pet_opener(summon_spell4_id), do: Map.get(@pet_openers, summon_spell4_id)
 
   # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
 

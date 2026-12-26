@@ -768,6 +768,8 @@
 .site .fx .st::before { content: ""; width: 8px; height: 8px; flex: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .site .fx .st-played { color: var(--heal); background: rgba(99, 224, 143, 0.1); }
 .site .fx .st-played::before { background: var(--heal); }
+.site .fx .st-finished { color: var(--heal); background: transparent; }
+.site .fx .st-finished::before { background: linear-gradient(90deg, var(--heal) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--heal); }
 .site .fx .st-built { color: var(--eldan); background: rgba(79, 227, 207, 0.08); }
 .site .fx .st-built::before { background: linear-gradient(90deg, var(--eldan) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--eldan); }
 .site .fx .st-partial { color: var(--gold); background: rgba(244, 195, 79, 0.08); }

@@ -197,6 +197,15 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     assert first_step(result).counts =~ "when you reach the place marked on your map"
   end
 
+  test "the two steps Deathbringer Kala's scene does say so, for both sides" do
+    for {quest, defeat} <- [{6175, 2}, {6373, 3}] do
+      {:ok, result} = Objective.explain(quest, defeat, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives up the fight"
+      {:ok, result} = Objective.explain(quest, defeat + 1, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives you the sword"
+    end
+  end
+
   describe "a step in progress" do
     test "Calling the Arkship: the talk with Nanci counts when her scene ends" do
       {:ok, result} = Objective.explain(4926, 0, snap(%{log: in_progress(4926), world_id: 51}))

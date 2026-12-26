@@ -4455,6 +4455,940 @@
     "zone_id": 2076
    },
    "to_marker": 32354
+  },
+  {
+   "basis": "QuestDirection 845, 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41219, zone 2877 The Nursery) after the entries of Nursery Checkpoint; WorldZone 2858 exits at WorldLocation2 41222 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "rotation": [
+     -2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2877
+   },
+   "from_marker": 41219,
+   "id": "wl41219-wl41222:in",
+   "name": "Nursery Checkpoint: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9015,
+    9016,
+    9017
+   ],
+   "reverse": "wl41219-wl41222:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "position": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "to_marker": 41222
+  },
+  {
+   "basis": "QuestDirection 845, 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41219, zone 2877 The Nursery) after the entries of Nursery Checkpoint; WorldZone 2858 exits at WorldLocation2 41222 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "from_marker": 41222,
+   "id": "wl41219-wl41222:out",
+   "name": "Nursery Checkpoint: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9015,
+    9016,
+    9017
+   ],
+   "reverse": "wl41219-wl41222:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "position": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "rotation": [
+     -2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2877
+   },
+   "to_marker": 41219
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41223, zone 2858 Nursery Checkpoint) after the entries of Nursery Observation Rooms; WorldZone 2859 exits at WorldLocation2 41226 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "from_marker": 41223,
+   "id": "wl41223-wl41226:in",
+   "name": "Nursery Observation Rooms: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41223-wl41226:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "position": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "to_marker": 41226
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41223, zone 2858 Nursery Checkpoint) after the entries of Nursery Observation Rooms; WorldZone 2859 exits at WorldLocation2 41226 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "from_marker": 41226,
+   "id": "wl41223-wl41226:out",
+   "name": "Nursery Observation Rooms: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41223-wl41226:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "position": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "to_marker": 41223
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854 lists a door (WorldLocation2 41227, zone 2859 Nursery Observation Rooms) after the entries of Transfusion Chamber; WorldZone 2860 exits at WorldLocation2 41229 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "from_marker": 41227,
+   "id": "wl41227-wl41229:in",
+   "name": "Transfusion Chamber: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41227-wl41229:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "position": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41229
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854 lists a door (WorldLocation2 41227, zone 2859 Nursery Observation Rooms) after the entries of Transfusion Chamber; WorldZone 2860 exits at WorldLocation2 41229 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41229,
+   "id": "wl41227-wl41229:out",
+   "name": "Transfusion Chamber: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41227-wl41229:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "position": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "to_marker": 41227
+  },
+  {
+   "basis": "QuestDirection 848 lists a door (WorldLocation2 41245, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Fire; WorldZone 2861 exits at WorldLocation2 41251 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "rotation": [
+     -0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41245,
+   "id": "wl41245-wl41251:in",
+   "name": "Chamber of Primal Fire: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41245-wl41251:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "position": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2861
+   },
+   "to_marker": 41251
+  },
+  {
+   "basis": "QuestDirection 848 lists a door (WorldLocation2 41245, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Fire; WorldZone 2861 exits at WorldLocation2 41251 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2861
+   },
+   "from_marker": 41251,
+   "id": "wl41245-wl41251:out",
+   "name": "Chamber of Primal Fire: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41245-wl41251:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "position": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "rotation": [
+     -0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41245
+  },
+  {
+   "basis": "QuestDirection 849 lists a door (WorldLocation2 41246, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Air; WorldZone 2862 exits at WorldLocation2 41252 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41246,
+   "id": "wl41246-wl41252:in",
+   "name": "Chamber of Primal Air: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41246-wl41252:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "position": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2862
+   },
+   "to_marker": 41252
+  },
+  {
+   "basis": "QuestDirection 849 lists a door (WorldLocation2 41246, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Air; WorldZone 2862 exits at WorldLocation2 41252 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2862
+   },
+   "from_marker": 41252,
+   "id": "wl41246-wl41252:out",
+   "name": "Chamber of Primal Air: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41246-wl41252:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "position": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41246
+  },
+  {
+   "basis": "QuestDirection 850 lists a door (WorldLocation2 41247, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Logic; WorldZone 2863 exits at WorldLocation2 41253 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41247,
+   "id": "wl41247-wl41253:in",
+   "name": "Chamber of Primal Logic: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41247-wl41253:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "position": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2863
+   },
+   "to_marker": 41253
+  },
+  {
+   "basis": "QuestDirection 850 lists a door (WorldLocation2 41247, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Logic; WorldZone 2863 exits at WorldLocation2 41253 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2863
+   },
+   "from_marker": 41253,
+   "id": "wl41247-wl41253:out",
+   "name": "Chamber of Primal Logic: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41247-wl41253:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "position": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41247
+  },
+  {
+   "basis": "QuestDirection 853 lists a door (WorldLocation2 41250, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Water; WorldZone 2866 exits at WorldLocation2 41254 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41250,
+   "id": "wl41250-wl41254:in",
+   "name": "Chamber of Primal Water: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41250-wl41254:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "position": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2866
+   },
+   "to_marker": 41254
+  },
+  {
+   "basis": "QuestDirection 853 lists a door (WorldLocation2 41250, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Water; WorldZone 2866 exits at WorldLocation2 41254 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2866
+   },
+   "from_marker": 41254,
+   "id": "wl41250-wl41254:out",
+   "name": "Chamber of Primal Water: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41250-wl41254:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "position": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41250
+  },
+  {
+   "basis": "QuestDirection 852 lists a door (WorldLocation2 41249, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Earth; WorldZone 2865 exits at WorldLocation2 41255 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41249,
+   "id": "wl41249-wl41255:in",
+   "name": "Chamber of Primal Earth: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41249-wl41255:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "position": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2865
+   },
+   "to_marker": 41255
+  },
+  {
+   "basis": "QuestDirection 852 lists a door (WorldLocation2 41249, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Earth; WorldZone 2865 exits at WorldLocation2 41255 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2865
+   },
+   "from_marker": 41255,
+   "id": "wl41249-wl41255:out",
+   "name": "Chamber of Primal Earth: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41249-wl41255:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "position": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41249
+  },
+  {
+   "basis": "QuestDirection 851 lists a door (WorldLocation2 41248, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Life; WorldZone 2864 exits at WorldLocation2 41256 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "rotation": [
+     2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41248,
+   "id": "wl41248-wl41256:in",
+   "name": "Chamber of Primal Life: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41248-wl41256:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "position": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2864
+   },
+   "to_marker": 41256
+  },
+  {
+   "basis": "QuestDirection 851 lists a door (WorldLocation2 41248, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Life; WorldZone 2864 exits at WorldLocation2 41256 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2864
+   },
+   "from_marker": 41256,
+   "id": "wl41248-wl41256:out",
+   "name": "Chamber of Primal Life: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41248-wl41256:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "position": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "rotation": [
+     2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41248
+  },
+  {
+   "basis": "QuestDirection 854 lists a door (WorldLocation2 41244, zone 2860 Transfusion Chamber) after the entries of Genesis Chamber; WorldZone 2867 exits at WorldLocation2 41266 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41244,
+   "id": "wl41244-wl41266:in",
+   "name": "Genesis Chamber: in",
+   "provenance": "derived",
+   "quests": [
+    9017
+   ],
+   "reverse": "wl41244-wl41266:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "position": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2867
+   },
+   "to_marker": 41266
+  },
+  {
+   "basis": "QuestDirection 854 lists a door (WorldLocation2 41244, zone 2860 Transfusion Chamber) after the entries of Genesis Chamber; WorldZone 2867 exits at WorldLocation2 41266 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2867
+   },
+   "from_marker": 41266,
+   "id": "wl41244-wl41266:out",
+   "name": "Genesis Chamber: out",
+   "provenance": "derived",
+   "quests": [
+    9017
+   ],
+   "reverse": "wl41244-wl41266:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "position": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41244
   }
  ]
 }

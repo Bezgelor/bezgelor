@@ -52,6 +52,35 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     assert length(packet.commands) == 6
     assert ClientEntityCommand.position(packet) == {29.5, -853.75, -560.25}
     assert ClientEntityCommand.rotation(packet) == {-2.75, 0.0, 0.0}
+    assert ClientEntityCommand.velocity(packet) == {1.0, 0.0, 2.0}
+    assert ClientEntityCommand.state(packet) == 0x02
+  end
+
+  # {command, how it is written}: the velocity and the state it leaves.
+  test "velocity and state: the last of each, none without one, a velocity that is no number" do
+    read = fn commands ->
+      {:ok, packet} =
+        PacketWriter.new()
+        |> PacketWriter.write_uint32(1)
+        |> PacketWriter.write_uint32(length(commands))
+        |> then(&Enum.reduce(commands, &1, fn write, w -> write.(w) end))
+        |> PacketWriter.flush_bits()
+        |> PacketWriter.to_binary()
+        |> ClientEntityCommand.read()
+
+      assert packet.complete
+      {ClientEntityCommand.velocity(packet), ClientEntityCommand.state(packet)}
+    end
+
+    velocity = fn v -> &(&1 |> PacketWriter.write_bits(8, 5) |> PacketWriter.write_packed_vector3(v) |> PacketWriter.write_bits(0, 1)) end
+    no_number = &(&1 |> PacketWriter.write_bits(8, 5) |> PacketWriter.write_bits(0, 16) |> PacketWriter.write_bits(0x7C00, 16) |> PacketWriter.write_bits(0, 17))
+    state = fn flags -> &(&1 |> PacketWriter.write_bits(24, 5) |> PacketWriter.write_uint32(flags)) end
+    default = fn id -> &(&1 |> PacketWriter.write_bits(id, 5) |> PacketWriter.write_bits(0, 1)) end
+
+    assert read.([velocity.({0.5, -26.5, -1.0}), state.(0x16)]) == {{0.5, -26.5, -1.0}, 0x16}
+    assert read.([velocity.({0.0, -26.5, 0.0}), velocity.({0.0, -27.0, 0.0})]) == {{0.0, -27.0, 0.0}, nil}
+    assert read.([velocity.({0.0, -26.5, 0.0}), default.(10), default.(26)]) == {{0.0, 0.0, 0.0}, 0}
+    assert read.([no_number, state.(0x101)]) == {nil, 0x101}
   end
 
   test "returns what it decoded before an unknown command kind" do

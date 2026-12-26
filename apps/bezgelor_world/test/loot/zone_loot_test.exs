@@ -753,6 +753,40 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.any?(DropLog.recent(5), &match?(%{how: {:mail, :pickup}}, &1))
   end
 
+  test "a vacuum with full bags mails the item and counts the quest's pieces from all bags at once", ctx do
+    alias BezgelorWorld.Quest.MemoryStore
+
+    p = player("Hoarder", level: 10)
+    for _ <- 1..16, do: give(p, 1, 1, 1)
+    cid = p.character.id
+    MemoryStore.save_quest(cid, %{id: 7205, state: 1, flags: 0, objectives: [0, 0], reset: nil})
+    on_exit(fn -> MemoryStore.reset(cid) end)
+
+    a = join(ctx.zone, p, :a)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    unit = Instance.get_creature(ctx.zone, creature).entity
+    kill(ctx.world_id, creature, a)
+
+    # Two bags of legs (virtual item 330) beside the creature's own loot.
+    :sys.replace_state(ctx.pid, fn state ->
+      Enum.reduce([5, 6], state, &BezgelorWorld.Zone.Loot.virtual_killed(&2, a.guid, unit, [{330, &1}]))
+    end)
+
+    [gear] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear))
+    flush(:a)
+
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    packet(:a, :server_quest_objective_update)
+    refute_packet(:a, :server_quest_objective_update, 1_000)
+    assert MemoryStore.dump(cid).quests[7205].objectives == [11, 0]
+    assert drops(ctx.pid) == []
+    assert length(bag(cid)) == 16
+
+    assert Enum.any?(BezgelorDb.Mail.list_all(cid), fn m ->
+             Enum.any?(m.attachments, &(&1.item_id == gear.drop.item_id))
+           end)
+  end
+
   test "logging out mid-roll counts as a pass; time up decides the roll", ctx do
     p1 = player("Stays", level: 10)
     p2 = player("Leaves", level: 10)

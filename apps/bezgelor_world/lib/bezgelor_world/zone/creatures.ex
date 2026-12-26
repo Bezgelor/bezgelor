@@ -444,7 +444,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
   # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
   # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), the Garden Gate of Thayd's
-  # Arborian Gardens (47494), opened the same way (BezgelorWorld.Scripts.GardenGate), and eight kinds of doors a
+  # Arborian Gardens (47494), opened the same way (BezgelorWorld.Scripts.GardenGate), the Crumbling Floor above the
+  # Nursery (52496, "The Never-Ending Corruption" 9013), which breaks under who steps on it
+  # (BezgelorWorld.Scripts.CrumblingFloor), and eight kinds of doors a
   # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
   # BezgelorWorld.Scripts.PanelDoors), and the force fields of Western Grimvault (51768 and 51770, "Power Corrupts"
   # 8600; 51713 and 51827 to 51829, "Big Game Hunters" 8583), lowered by their switches (BezgelorWorld.Scripts.ContainmentFields).
@@ -481,6 +483,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     51_827,
     51_828,
     51_829,
+    52_496,
     54_035,
     59_086,
     65_769
@@ -517,7 +520,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # "Terminated!" (5696) stands on in a recording of the quest; and the Dominion Holotable under Varonia Cazalon's
   # hologram (48939, "Q6340 Trial of Strength", `designed_scenery.json`); and the empty cage of the XAS Forward Camp
   # (16853, "Cage - Q4510 - Empty"), which the cage with the captive (16838) takes the place of (`VisibilityGates`).
-  @standing_platforms [33_300, 48_939, 16_853]
+  # The nine Pumera Training Pens of Wilderrun (39795), scan targets of the Scientist's "Torine Culture" (2341), are
+  # Platforms in the capture too, most of them bound to the map's own pen.
+  @standing_platforms [33_300, 48_939, 16_853, 39_795]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
@@ -1270,6 +1275,52 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
+  @doc """
+  Pet `pet` takes `share` of the threat its `owner` has now (the Geist's Enrage), on every creature that fights
+  the owner: what the pet gains the owner loses. The owner keeps at least 1, so it stays in the fight. A
+  creature that has no threat on the owner is left alone.
+  """
+  @spec take_threat(t(), non_neg_integer(), non_neg_integer(), float(), integer()) :: t()
+  def take_threat(%__MODULE__{creatures: creatures} = cs, pet, owner, share, now) do
+    for guid <- Map.keys(Map.get(cs, :active) || creatures),
+        %{ai: %{state: :combat, threat_table: %{^owner => current}}} <- [Map.get(creatures, guid)],
+        amount = min(round(current * share), current - 1),
+        amount > 0,
+        reduce: cs do
+      cs ->
+        cs
+        |> update(guid, &put_in(&1.ai.threat_table[owner], current - amount))
+        |> transfer_threat(guid, pet, amount, now)
+    end
+  end
+
+  @doc """
+  The unit that tanks creature `guid`, or nil: its target, and while that is a pet (a Tier 8 Geist, a bot whose
+  Taunt holds it) or gone, the one of `players` (a map by unit id) with the highest threat on it. For whoever picks
+  or spares the tank, and for the adds that join the creature's fight: a pet leaves in seconds, and an add with
+  nobody else on its list would give up the fight.
+  """
+  @spec tank(t(), non_neg_integer() | nil, map()) :: non_neg_integer() | nil
+  def tank(%__MODULE__{creatures: creatures}, guid, players) do
+    with %{ai: %{target_guid: target, threat_table: threat}} when is_integer(target) <- creatures[guid] do
+      cond do
+        is_map_key(players, target) ->
+          target
+
+        match?(%{spawn_def: %{pet: _}}, creatures[target]) or not is_map_key(creatures, target) ->
+          threat
+          |> Map.take(Map.keys(players))
+          |> Enum.max_by(&elem(&1, 1), fn -> {nil, 0} end)
+          |> elem(0)
+
+        true ->
+          target
+      end
+    else
+      _ -> nil
+    end
+  end
+
   @doc "Is the creature alive (targetable)?"
   @spec targetable?(t(), non_neg_integer()) :: boolean()
   def targetable?(%__MODULE__{} = cs, guid) do
@@ -1475,12 +1526,20 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # The units a creature may fight: the players, and while a pet's Taunt holds it (the Bruiser Bot's
-  # Blitz) that pet, which it attacks as its taunter (`CreatureCombat.taunter/3`). A pet is never on the
+  # Blitz) that pet, which it attacks as its taunter (`CreatureCombat.taunter/3`). A bot is not put on the
   # threat list, so the creature goes back to its highest threat when the Taunt ends or the pet is gone.
-  defp with_taunting_pet(cs, c, players, now) do
-    for {_id, %{cc_state: 13, caster_guid: guid} = aura} <- Map.get(c, :auras, %{}),
-        not Auras.expired?(aura, now),
-        %{spawn_def: %{pet: _}, ai: %{state: state}, entity: entity} = pet when state != :dead <- [Map.get(cs.creatures, guid)],
+  # And a pet that took threat of its owner's (`take_threat/5`): on the list while it lives.
+  defp with_fought_pets(cs, c, players, now) do
+    taunters =
+      for {_id, %{cc_state: 13, caster_guid: guid} = aura} <- Map.get(c, :auras, %{}),
+          not Auras.expired?(aura, now),
+          do: guid
+
+    listed = for {guid, _threat} <- c.ai.threat_table, not is_map_key(players, guid), do: guid
+
+    for guid <- taunters ++ listed,
+        %{spawn_def: %{pet: _}, ai: %{state: state}, entity: entity} = pet when state != :dead <-
+          [Map.get(cs.creatures, guid)],
         into: players do
       {guid,
        %{
@@ -1872,7 +1931,8 @@ defmodule BezgelorWorld.Zone.Creatures do
         do: CreatureCombat.held(c, now),
         else: c
 
-    c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?))
+    listed? = &(eligible_threat?.(&1) or living_pet?(cs, &1))
+    c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?, listed?))
     c = Enum.reduce(events, c, &taunt_aggro(&1, &2, now, eligible_threat?))
     %{put(cs, c) | aura_holders: MapSet.put(cs.aura_holders, guid)}
   end
@@ -1886,12 +1946,17 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp walks_on?(_c, _events), do: false
 
-  defp match_threat({:added, %{threat_match: true, caster_guid: caster}}, c, now, eligible_threat?) do
+  # A pet on a creature's list: the Geist that took its owner's threat (`take_threat/5`).
+  defp living_pet?(cs, guid),
+    do: match?(%{spawn_def: %{pet: _}, ai: %{state: state}} when state != :dead, cs.creatures[guid])
+
+  # `caster` gets the highest threat of those on the list that `listed?` lets count.
+  defp match_threat({:added, %{threat_match: true, caster_guid: caster}}, c, now, eligible_threat?, listed?) do
     # Dead or departed players may still be listed until the next creature tick.
     if caster != c.entity.guid and eligible_threat?.(caster) do
       highest =
         Enum.reduce(c.ai.threat_table, 0, fn {guid, threat}, highest ->
-          if threat > highest and eligible_threat?.(guid), do: threat, else: highest
+          if threat > highest and listed?.(guid), do: threat, else: highest
         end)
 
       if highest > 0 do
@@ -1906,7 +1971,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  defp match_threat(_event, c, _now, _eligible_threat?), do: c
+  defp match_threat(_event, c, _now, _eligible_threat?, _listed?), do: c
 
   # A Taunt puts its caster on the threat list: Code Red deals no damage, so the Engineer was not on it, an idle
   # creature ignored the Taunt, and a fighting one forgot them as it ended. In a fight the caster joins at the
@@ -2569,7 +2634,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           |> recharge_armor(now)
 
         {creature_state, new_casts} =
-          CreatureCombat.tick(creature_state, with_taunting_pet(cs, creature_state, players, now), now)
+          CreatureCombat.tick(creature_state, with_fought_pets(cs, creature_state, players, now), now)
 
         cs = put(cs, creature_state)
 

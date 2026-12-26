@@ -774,15 +774,16 @@ defmodule BezgelorWorld.Script.Encounter do
 
   def resolve_target(kind, ctx, range) when kind in [:random_player, :random_other, :nearest, :farthest] do
     case owner(ctx) do
-      %{position: position} = me ->
+      %{position: position} ->
         players = Context.players_in_range(ctx, position, range)
+        tank = Context.tank(ctx)
 
         pick =
           case {kind, players} do
             {_, []} -> nil
             {:random_player, ps} -> Enum.random(ps)
-            # Anyone but its current target (the tank), when there is someone else.
-            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == me.target)) |> then(&if(&1 == [], do: ps, else: &1)))
+            # Anyone but the tank, when there is someone else.
+            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == tank)) |> then(&if(&1 == [], do: ps, else: &1)))
             {:nearest, ps} -> Enum.min_by(ps, &Context.distance(&1.position, position))
             {:farthest, ps} -> Enum.max_by(ps, &Context.distance(&1.position, position))
           end

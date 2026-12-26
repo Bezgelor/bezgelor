@@ -617,7 +617,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-416 entries in the [designed-values register](../design/designed-values.md): 74 guess or to tune, 246 designed with a stated basis, 12 deviations from NexusForever, 84 taken from the client.
+416 entries in the [designed-values register](../design/designed-values.md): 74 guess or to tune, 244 designed with a stated basis, 12 deviations from NexusForever, 86 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -626,7 +626,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 46 | 12 | 26 | 0 | 8 |
-| Quests | 285 | 55 | 170 | 4 | 56 |
+| Quests | 285 | 55 | 168 | 4 | 58 |
 
 The guesses and the values still to tune:
 

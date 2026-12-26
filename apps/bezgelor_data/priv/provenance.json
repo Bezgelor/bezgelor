@@ -406,7 +406,7 @@
   "store_catalog.json": {
     "area": "Economy: Store catalog",
     "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us. One price is a guess and not from the captures: the 1350 Omnibits of offer 2630, taken from an old private server's price list (NexusForever's store SQL of 2019), while the captures have that offer for Protobucks only."
+    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us. One price is a guess and not from the captures: the 1350 Omnibits of offer 2630, taken from an old private server's price list (NexusForever's store SQL of 2019), while the captures have that offer for Protobucks only. The 595 Omnibits of offer 2572 are not from the captures either: a contributor (LaughingWS) gives them from the store list proposed to NexusForever."
   },
   "reward_rotations.json": {
    "area": "Economy: Reward rotations",

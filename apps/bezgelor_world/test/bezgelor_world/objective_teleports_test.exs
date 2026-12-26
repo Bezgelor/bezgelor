@@ -263,7 +263,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Plus the escape from the Terraformer (13691, 13692; Mutually Assured Destruction, issue 3349).
     # Plus the eight consoles of the crashed ships of Western Grimvault: into and out of each ship and each department
     # behind the sick bays (issues 2536 and 3267).
-    assert length(entries) == 122
+    # Plus the Surface Portal out of the Nursery (54034; The Never-Ending Corruption, issue 3265).
+    assert length(entries) == 123
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

@@ -186,7 +186,12 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
       # key's toggle from a cast.
       request =
         if cast[:released],
-          do: Map.merge(request, %{released: true, mount_slot: mount_slot?(cast.bag_index)}),
+          do:
+            Map.merge(request, %{
+              released: true,
+              mount_slot: mount_slot?(cast.bag_index),
+              falling: BezgelorProtocol.Falling.speed(session)
+            }),
           else: request
 
       ZoneInstance.cast_spell({world_id, session[:instance_id] || 1}, guid, request)

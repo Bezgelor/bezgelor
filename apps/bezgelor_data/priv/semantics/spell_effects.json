@@ -1985,16 +1985,29 @@
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.SupportEffects (ForcedMove)"
+        "BezgelorWorld.Spell.SupportEffects (ForcedMove)",
+        "BezgelorWorld.Spell.TravellingField"
       ],
       "tests": [
+        "apps/bezgelor_world/test/spell/electro_drill_zone_test.exs",
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/forced_move_blink_test.exs",
         "apps/bezgelor_world/test/spell/whirlwind_pull_test.exs",
-        "apps/bezgelor_world/test/spell/late_root_pull_test.exs"
+        "apps/bezgelor_world/test/spell/late_root_pull_test.exs",
+        "apps/bezgelor_world/test/spell/portable_black_hole_test.exs"
       ],
       "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@thrown_away",
+          "ids": [
+            39279,
+            70394
+          ],
+          "issue": "#3265",
+          "reason": "The kind 4 rows of Land Mine Proximity (39279) and the Crumbling Floor's Knockback (70394) are flown by the player's client; a recording shows the first, the second is read from its name and row. No column read so far tells them from the other kind 4 rows"
+        },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@ahead_pulls",
@@ -2004,6 +2017,15 @@
           ],
           "issue": "#2911",
           "reason": "Tier 8 Whirlwind's pull (53596) and Collapse's (72356) are kind 3 rows on their target. Texts 516891 and 320951 give the direction toward the caster. The other kind 3 pulls (the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@pulls_to_primary",
+          "ids": [
+            88035
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's Large Pull is a kind 9 row, and kind 9 brings a unit to the caster. Text 767162 says the hole pulls, and the hole is at the foe the pull is cast at. No column read so far tells a pull to the cast's primary target from one to the caster; a rule that does would replace the list"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
@@ -2024,6 +2046,15 @@
           ],
           "issue": "#3491",
           "reason": "Gizmo's Torso, Leg and Arm, the units the Grapply Hook brings; its cast group names none, and nothing else it is cast at may move"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/travelling_field.ex",
+          "match": "@bases",
+          "ids": [
+            63032
+          ],
+          "issue": "#2911",
+          "reason": "Electro-Drill - Aura (Spell4Base 63032) moves its own positional unit: a kind 3 row aimed at the primary target, 30 m in 4000 ms (230309), with the damage area on that unit. Other Aura spells with a positional unit are not shown to travel; a rule for kind 3 on a spell's own positional unit would replace the list"
         }
       ],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
@@ -3039,6 +3070,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
          "ids": [29487, 40784], "issue": "#1240",
          "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pet_sparing_spells",
+         "ids": [47271], "issue": "#2911",
+         "reason": "Experiment X-89's Shattering Shockwave (47271) does the class pets that can be hurt, an Engineer's bots and an Esper's Geist, no damage: the patch notes of 2014-07-31 say that it no longer damages pets. No client row says so, so the Damage row leaves them out for the spells in this list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
          "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
          "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
@@ -6596,10 +6630,11 @@
           "match": "@while_channeling",
           "ids": [
             55281,
-            79268
+            79268,
+            42872
           ],
           "issue": "#2911",
-          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\")"
+          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so does Tier 8 Frenzy's Defense (42872, until removed; 514857)"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6659,10 +6694,11 @@
           "match": "@conditional_links",
           "ids": [
             19031,
+            63025,
             87530
           ],
           "issue": "#2911",
-          "reason": "Bolster (19031) casts the Psi Point (87530) its tooltips promise with the greater Support Power, when 87530's own cast prerequisite (43986) holds; no client row casts it, so a rule would need the client's link"
+          "reason": "Bolster (19031) and Epiphany's heal (63025) cast the Psi Point (87530) their tooltips promise, when 87530's own cast prerequisite (43986: the greater Support Power, in combat) holds; no client row casts it, so a rule would need the client's link"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6803,6 +6839,31 @@
           ],
           "issue": "#2050",
           "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full or the player ends it early, which only its tooltips say (463323, 514962-514976); no row casts it"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@hit_links",
+          "ids": [
+            27668,
+            27669,
+            52216,
+            52217,
+            38940,
+            23700,
+            42872
+          ],
+          "issue": "#2911",
+          "reason": "A landed hit of Quick Draw's damage spells (27668, 27669, 52216, 52217) casts its Swiftness (38940) from Tier 4, and one of Frenzy's (23700) its Defense (42872) at Tier 8 (text 514857). Only their tooltips say so and no reachable client row casts either, so a rule would need the client's link from an ability's tier to its buff"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@channel_hit_buffs",
+          "ids": [
+            59832,
+            42872
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Frenzy's Defense (42872) has no duration of its own and its tooltip (514857) gives it \"while channeling\", so it is taken off when the channel (59832) ends; no client row links the two"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
@@ -9676,7 +9737,18 @@
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@pet_openers",
+          "ids": [
+            55895,
+            36737
+          ],
+          "issue": "#2911",
+          "reason": "The Geist that Tier 8 (55895) summons casts Enrage (36737, row 85699, mode 1) at its owner as it appears and takes 75% of the owner's threat; only the tier's text (508581) names the row, no client row casts the spell, so a rule would need the client's link from a summon to its pet's opening spell"
+        }
+      ],
       "next_experiment": "Implement with the threat table (Code Red).",
       "columns": {
         "dataBits00": {
@@ -19276,6 +19348,7 @@
       "apps/bezgelor_world/lib/bezgelor_world/spell/interrupt_armor.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/effect_coverage.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+      "apps/bezgelor_world/lib/bezgelor_world/spell/travelling_field.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/cast_method.ex",
       "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex",

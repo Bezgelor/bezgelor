@@ -407,6 +407,17 @@ defmodule BezgelorWorld.Why.Objective do
        "and pick up its loot. Digging alone does not count.", false}
   end
 
+  # "Enemy at the Gates" (`BezgelorWorld.Scripts.DeathbringerKala`).
+  defp counts_text(%{id: id}, _ids) when id in [9618, 9774] do
+    {"It counts when Deathbringer Kala gives up the fight. Use the Banner of Trials to call her down, or attack her on " <>
+       "her platform.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [17_953, 17_957] do
+    {"After she gives up, Deathbringer Kala walks to the foot of the stairs. It counts when she gives you the sword there. " <>
+       "If you left the zone before that, fight her again.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

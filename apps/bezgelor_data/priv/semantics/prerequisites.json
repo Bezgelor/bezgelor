@@ -9387,6 +9387,20 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the shield rows of Shield Boost's channel (35658, 55872, 55873, 55876 to 55881), for the same allies, and of 77251.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      23680,
+      7233,
+      18225,
+      28033,
+      38311,
+      14046
+     ],
+     "issue": "#2595",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 23680 (53457), 7233 (21642 or 22062), 18225 (any unit but 21642), 28033 (21633 or 30746), 38311 (71213 or 68101) and 14046 (23176, 34264 or 34312) are checked: they gate the rows of five creatures' attacks that are meant for one to three kinds of creature, Gorge 57676 (138596), Battering Ram Bomb 29248 (50976), Time Bomb 29218 (50922, 163630, and 50921 for anyone but the Generator), Kinetic Lance 82212 (216258) and Agitated Fungal Poison 45194 (104979); unchecked, they landed on players too. Else only 216259 (RavelSignal, Kinetic Lance) and 87505 (38371, the twin of 45194, which nothing casts) name them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",

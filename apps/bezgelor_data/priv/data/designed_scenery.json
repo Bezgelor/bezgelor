@@ -12439,6 +12439,136 @@
    "basis": "The captive in the cage of 'Pell Interrogation' (5500, Galeras; GitHub #3443). No capture has it. A recording of the quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=388, 2014) shows it under the name Thundercall Windrunner, a friend, in the lit cage: Creature2 16600 is the only Thundercall Wind-Runner. It stands in the middle of the captured cage (16853), on the cage's floor: 0.65 m above the cage's own height, set by eye.",
    "provenance": "reference",
    "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36580,
+   "entity_type": 10,
+   "position": [
+    -22803.057,
+    -935.293,
+    -28491.02
+   ],
+   "rotation": [
+    1.4623,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 27763,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7488,
+   "role": "scenery",
+   "basis": "The stand of the World Destroyer Control Panel (36382) of 'Electrical Disturbance' (7488): Creature2 36580 'Q7488_WorldDestroyer_ControlPanel_BASE', which no sighting has. Recordings show the panel on it (https://www.youtube.com/watch?v=XrEiFKCtpe0&t=430, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276). Place and facing are the step's marker, WorldLocation2 28612.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 42366,
+   "entity_type": 10,
+   "position": [
+    1909.0,
+    -1039.0,
+    4003.9
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1846,
+   "display_info": 25511,
+   "outfit_info": 9057,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 7212,
+   "role": "scenery",
+   "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 42366 ('Rix Alpha'). It stands by Security Terminal Alpha in three recordings of the retail servers from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=584, https://www.youtube.com/watch?v=GaL-XsH934c&t=980, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=640). The pictures from two sides show it on the eastern plate of the eight-sided floor round the terminal (34786), its face to the terminal; the place on that plate is within about 1 m, checked against the same views in the client, on the floor of the client's geometry.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 42367,
+   "entity_type": 10,
+   "position": [
+    1961.0,
+    -1031.2,
+    4009.0
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1846,
+   "display_info": 25511,
+   "outfit_info": 9057,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 7212,
+   "role": "scenery",
+   "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 42367 ('Rix Beta'). It stands by Security Terminal Beta in two recordings from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=614, https://www.youtube.com/watch?v=GaL-XsH934c&t=990), on the far side of the wall panels beside the terminal. The place is read off the picture against the terminal (34787) and those panels, within about 1 m, checked against the same view in the client, on the floor of the client's geometry.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 42368,
+   "entity_type": 10,
+   "position": [
+    2056.0,
+    -1051.3,
+    4069.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1846,
+   "display_info": 25511,
+   "outfit_info": 9057,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 7212,
+   "role": "scenery",
+   "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 42368 ('Rix Delta'). It stands on the eight-sided plate of sector 5, in front of the RIX-AI Backup Terminal, in three recordings from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=667, https://www.youtube.com/watch?v=GaL-XsH934c&t=1045, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=901). The place is worked out from the last picture and from the same view in the client, within about 1 m, on the floor of the client's geometry; it faces the door.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34774,
+   "entity_type": 10,
+   "position": [
+    2057.5,
+    -1047.3,
+    4001.5
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1846,
+   "display_info": 25511,
+   "outfit_info": 9057,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 7212,
+   "role": "scenery",
+   "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 34774 ('Supreme Overlord Rix'). It stands in sector 4 in three recordings from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=658, https://www.youtube.com/watch?v=GaL-XsH934c&t=384, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=858). The place is worked out from the second picture by its camera, solved from five props of known place, within about 1 m, checked against the same view in the client, on the floor of the client's geometry; it faces sector 5.",
+   "provenance": "reference"
   }
  ]
 }

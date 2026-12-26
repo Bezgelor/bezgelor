@@ -253,6 +253,15 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:reputation_gain, faction, amount, source, opts}, _now),
     do: reputation_gain(state, faction, amount, source, opts)
 
+  # What a quest gives that no table has (`Quest.Info.unlisted_reputations/1`), for a character without any amount with
+  # the faction: at the hand-in, and at a zone change for who handed it in before. Retail had a condition for the
+  # latter (Prerequisites 28614: reputation with 1240 below 0 and 6424 completed).
+  defp core_event(state, {:reputation_owed, faction, amount}, _now) do
+    if Map.has_key?(state.reputation, faction),
+      do: {state, [], []},
+      else: reputation_gain(state, faction, amount, :quest, [])
+  end
+
   # Achievements made of achievements (type 7) for a character that completed the parts
   # before the rule existed: every completed one is counted once (idempotent).
   defp core_event(state, {:achievement_sync}, now) do
@@ -382,10 +391,15 @@ defmodule BezgelorWorld.Progress.Engine do
          []}
 
       true ->
+        opts = Keyword.put(opts, :from, starting_amount(state, faction))
         {amounts, change} = Reputation.apply_delta(state.reputation, faction, amount, opts)
         apply_reputation_change(%{state | reputation: amounts}, change, source)
     end
   end
+
+  # What the character counts from with a faction it has no amount with.
+  defp starting_amount(state, faction),
+    do: Reputation.starting_amount(faction, state.character[:faction_id])
 
   defp apply_reputation_change(state, nil, _source), do: {state, [], []}
 
@@ -705,7 +719,8 @@ defmodule BezgelorWorld.Progress.Engine do
 
   # An explicit setting: any amount within the stored bounds, above the gain cap too.
   def command(state, {:set_reputation, faction, amount}, now) do
-    delta = Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)
+    held = Map.get(state.reputation, faction) || starting_amount(state, faction)
+    delta = Reputation.clamp(amount) - held
     change_reputation(state, faction, delta, [uncapped: true], now)
   end
 
@@ -718,7 +733,11 @@ defmodule BezgelorWorld.Progress.Engine do
         # The client holds a running total, so undo it with a delta.
         effects = [
           {:delete_reputation, faction},
-          {:send, %ServerReputationUpdate{faction_id: faction, value: -old}},
+          {:send,
+           %ServerReputationUpdate{
+             faction_id: faction,
+             value: starting_amount(state, faction) - old
+           }},
           {:log, :info, "[Reputation] #{state.name}: reputation with #{faction} reset"}
         ]
 

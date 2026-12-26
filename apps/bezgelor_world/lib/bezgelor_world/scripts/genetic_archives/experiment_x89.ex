@@ -181,9 +181,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   # Strain Bomb: every 4th on the tank (reference: RaidCore).
   def on_timer(:strain_bomb, _data, ctx) do
     s = state(ctx)
-    owner = Context.owner(ctx)
     n = s.bombs + 1
-    target = if rem(n, 4) == 0 and owner && owner.target, do: owner.target, else: Encounter.resolve_target(:random_other, ctx)
+    target = (rem(n, 4) == 0 && Context.tank(ctx)) || Encounter.resolve_target(:random_other, ctx)
 
     cond do
       s.phase == nil ->
@@ -205,7 +204,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
 
     with true <- s.phase != nil,
          %{target: t, position: bp} when is_integer(t) <- Context.owner(ctx),
-         %{position: tp} <- Context.player(ctx, t),
+         %{position: tp} <- Context.unit(ctx, t),
          true <- Context.distance(bp, tp) > @leap_range do
       Logger.info("[Script] Experiment X-89: Mighty Leap", zone_id: ctx.world_id)
       [{:cast, :self, @mighty_leap, t}, {:move_to, :self, tp, 40.0}, {:timer, :leap_check, 6_000}]
@@ -228,7 +227,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
     # (one platform per cast: the spell reports a hit per telegraph and proxy)
     with true <- s[:shockwave_at] == nil or now(ctx) - s.shockwave_at > 2_000,
          %{position: bp, target: t} when is_integer(t) <- Context.owner(ctx),
-         %{position: tp} <- Context.player(ctx, t),
+         %{position: tp} <- Context.unit(ctx, t),
          [_ | _] = line <- shockwave_line(s.hexes, bp, tp) do
       {actions, s} = destroy(ctx, [List.last(line)], "shockwave")
       {actions, Map.put(s, :shockwave_at, now(ctx))}

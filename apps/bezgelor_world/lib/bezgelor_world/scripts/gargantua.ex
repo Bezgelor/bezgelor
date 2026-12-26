@@ -319,13 +319,13 @@ defmodule BezgelorWorld.Scripts.Gargantua do
 
   # -- helpers -------------------------------------------------------------------------
 
-  # The player a result aimed `spell` at (a view), or nil.
+  # The unit a result aimed `spell` at (a view), or nil.
   defp aimed(result, spell, ctx) do
     target = result |> BossKit.actions_of() |> Enum.find_value(fn {:cast, _, ^spell, t} -> t; _ -> nil end)
     guid = if is_list(target), do: List.first(target), else: target
-    # (an ability aimed at his `target` carries `:target`: the player he is fighting)
+    # (an ability aimed at his `target` carries `:target`: the player he is fighting, or a pet, a Tier 8 Geist)
     guid = if guid == :target, do: (Context.owner(ctx) || %{})[:target], else: guid
-    if is_integer(guid), do: Context.player(ctx, guid)
+    if is_integer(guid), do: Context.unit(ctx, guid)
   end
 
   # What to take away when the fight ends: the Vein, the barriers, the zones and the slow.

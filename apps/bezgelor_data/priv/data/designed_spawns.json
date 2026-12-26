@@ -2466,6 +2466,84 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31370,
+   "entity_type": 0,
+   "position": [
+    -2836.46,
+    -889.0,
+    -3266.26
+   ],
+   "rotation": [
+    -2.8368,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 26793,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12008): a place its users saw this unit path mission 1693 counts, 1 of the 3 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31370,
+   "entity_type": 0,
+   "position": [
+    -2697.53,
+    -858.3,
+    -3127.6
+   ],
+   "rotation": [
+    -2.9569,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 26793,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12008): a place its users saw this unit path mission 1693 counts, 3 of the 3 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31370,
+   "entity_type": 0,
+   "position": [
+    -2684.58,
+    -895.4,
+    -3252.42
+   ],
+   "rotation": [
+    2.4016,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 26793,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12008): a place its users saw this unit path mission 1693 counts, 2 of the 3 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
    "creature_id": 33113,
    "entity_type": 10,
    "position": [
@@ -2563,6 +2641,318 @@
    "role": "activate",
    "basis": "path mission 1811 location WorldLocation2 25422 (1 of 4)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -751.5,
+    -640.779,
+    -3428.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 5 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -743.5,
+    -640.3,
+    -3390.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 4 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -742.5,
+    -639.404,
+    -3506.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 6 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -723.5,
+    -659.346,
+    -3615.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 8 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -708.5,
+    -660.173,
+    -3576.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 9 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -708.5,
+    -640.564,
+    -3477.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 10 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -660.5,
+    -640.378,
+    -3449.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 2 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -648.5,
+    -641.213,
+    -3391.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 3 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -619.5,
+    -659.329,
+    -3579.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 7 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -601.5,
+    -641.462,
+    -3502.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 11 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -600.5,
+    -658.391,
+    -3636.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 12 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33895,
+   "entity_type": 10,
+   "position": [
+    -595.5,
+    -643.367,
+    -3425.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 27122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 11874 and 29327): a place its users saw this unit path mission 1738 counts, 1 of the 12 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
@@ -2891,6 +3281,139 @@
   },
   {
    "world_id": 22,
+   "creature_id": 39794,
+   "entity_type": 10,
+   "position": [
+    1888.5,
+    -765.719,
+    -4422.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 26690,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10132): a place its users saw this unit path mission 2341 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 39796,
+   "entity_type": 10,
+   "position": [
+    1089.364,
+    -631.393,
+    -4433.304
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 23908,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12670): a place its users saw this unit path mission 2341 counts, 2 of the 3 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2226680
+  },
+  {
+   "world_id": 22,
+   "creature_id": 39796,
+   "entity_type": 10,
+   "position": [
+    1563.507,
+    -773.202,
+    -2572.754
+   ],
+   "rotation": [
+    -0.4104,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 23908,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12670): a place its users saw this unit path mission 2341 counts, 1 of the 3 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1127297
+  },
+  {
+   "world_id": 22,
+   "creature_id": 39796,
+   "entity_type": 10,
+   "position": [
+    1606.611,
+    -759.096,
+    -4148.889
+   ],
+   "rotation": [
+    -1.1256,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 23908,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12670): a place its users saw this unit path mission 2341 counts, 3 of the 3 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2239570
+  },
+  {
+   "world_id": 22,
+   "creature_id": 39797,
+   "entity_type": 10,
+   "position": [
+    2099.5,
+    -739.531,
+    -4597.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2073,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10147): a place its users saw this unit path mission 2341 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
    "creature_id": 39876,
    "entity_type": 10,
    "position": [
@@ -3191,6 +3714,492 @@
   },
   {
    "world_id": 22,
+   "creature_id": 47674,
+   "entity_type": 0,
+   "position": [
+    -1367.373,
+    -765.868,
+    -3499.737
+   ],
+   "rotation": [
+    -2.9363,
+    0.0,
+    0.0
+   ],
+   "area_id": 82,
+   "display_info": 24672,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 2007: on the map's own prop 6259271, one of a set the captured units of the mission are bound to, where the users of Jabbithole (Datacube creature 11884) saw another thing of the set",
+   "provenance": "derived",
+   "keep_height": true,
+   "active_prop_id": 6259271
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2530.535,
+    -662.92,
+    -2515.38
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 16 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 970663884170
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2528.98,
+    -660.642,
+    -2520.007
+   ],
+   "rotation": [
+    1.5695,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 13 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 974958851466
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2507.006,
+    -660.098,
+    -2509.403
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 15 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1129577674122
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2496.796,
+    -680.221,
+    -2552.223
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 2 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1670743553418
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2494.737,
+    -671.635,
+    -2549.275
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 3 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1666448586122
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2484.619,
+    -673.626,
+    -2544.135
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 8 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1679333488010
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2481.175,
+    -675.286,
+    -2487.862
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 4 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1546189501834
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2479.931,
+    -672.921,
+    -2575.217
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 1773,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 17 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 472447677834
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2476.955,
+    -665.458,
+    -2554.549
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 1773,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 7 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2400887993738
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2464.748,
+    -674.358,
+    -2521.792
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 12 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1962801329546
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2450.352,
+    -672.335,
+    -2527.508
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 9 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1971391264138
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2450.121,
+    -669.61,
+    -2501.675
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 1 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 1967096296842
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2447.873,
+    -674.386,
+    -2467.908
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 6 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2911989101962
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2420.747,
+    -671.647,
+    -2474.212
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 5 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2838974657930
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2392.718,
+    -670.245,
+    -2507.342
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 11 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2529737012618
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2384.456,
+    -675.388,
+    -2517.187
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 10 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2534031979914
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47898,
+   "entity_type": 0,
+   "position": [
+    -2383.451,
+    -665.19,
+    -2489.899
+   ],
+   "rotation": [
+    -2.6827,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 29328,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 6089 and 29539): a place its users saw this unit path mission 3071 counts, 14 of the 17 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2538326947210
+  },
+  {
+   "world_id": 22,
    "creature_id": 49447,
    "entity_type": 10,
    "position": [
@@ -3263,6 +4272,599 @@
    "role": "beacon",
    "basis": "path mission 3085: the other faction's beacon, on the spot of beacon 49605 (each is shown to its own faction only)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    647.161,
+    -551.982,
+    -3749.728
+   ],
+   "rotation": [
+    -0.0847,
+    0.0,
+    0.0
+   ],
+   "area_id": 2818,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 6 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2798117
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1273.629,
+    -787.394,
+    -2721.469
+   ],
+   "rotation": [
+    -0.6741,
+    0.0,
+    0.0
+   ],
+   "area_id": 1402,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 3 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714453
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1282.633,
+    -788.422,
+    -2751.126
+   ],
+   "rotation": [
+    -2.7605,
+    0.0,
+    0.0
+   ],
+   "area_id": 1494,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 12 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714452
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1660.095,
+    -780.7,
+    -2447.94
+   ],
+   "rotation": [
+    -0.7698,
+    0.0,
+    0.0
+   ],
+   "area_id": 1441,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 2 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714780
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1670.972,
+    -780.849,
+    -2458.648
+   ],
+   "rotation": [
+    2.3718,
+    0.0,
+    0.0
+   ],
+   "area_id": 1441,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 1 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714781
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1686.157,
+    -756.878,
+    -4326.389
+   ],
+   "rotation": [
+    -0.6404,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 7 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2234664
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1694.951,
+    -756.87,
+    -4339.006
+   ],
+   "rotation": [
+    2.5012,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 13 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2234665
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1848.423,
+    -780.984,
+    -2435.991
+   ],
+   "rotation": [
+    -0.9899,
+    0.0,
+    0.0
+   ],
+   "area_id": 1441,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 11 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714900
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    1861.377,
+    -781.133,
+    -2444.066
+   ],
+   "rotation": [
+    2.1517,
+    0.0,
+    0.0
+   ],
+   "area_id": 1441,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 4 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714908
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    2188.939,
+    -724.96,
+    -3206.622
+   ],
+   "rotation": [
+    -1.9639,
+    0.0,
+    0.0
+   ],
+   "area_id": 1443,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 5 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714883
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    2224.316,
+    -724.96,
+    -3168.633
+   ],
+   "rotation": [
+    0.5478,
+    0.0,
+    0.0
+   ],
+   "area_id": 1443,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 10 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714886
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    2414.591,
+    -734.254,
+    -3444.681
+   ],
+   "rotation": [
+    -1.5046,
+    0.0,
+    0.0
+   ],
+   "area_id": 1444,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 9 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714944
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50188,
+   "entity_type": 10,
+   "position": [
+    2432.586,
+    -734.254,
+    -3443.499
+   ],
+   "rotation": [
+    1.6371,
+    0.0,
+    0.0
+   ],
+   "area_id": 1444,
+   "display_info": 28022,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12987): a place its users saw this unit path mission 2341 counts, 8 of the 13 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714952
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    779.5,
+    -588.281,
+    -4210.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 9 of the 9 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    809.511,
+    -587.327,
+    -4023.061
+   ],
+   "rotation": [
+    -0.6465,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 8 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273447
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1004.816,
+    -579.247,
+    -3946.487
+   ],
+   "rotation": [
+    -0.7368,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 2 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273451
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1069.394,
+    -580.051,
+    -3952.83
+   ],
+   "rotation": [
+    0.7807,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 6 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273469
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1077.802,
+    -577.907,
+    -4017.937
+   ],
+   "rotation": [
+    2.2804,
+    0.0,
+    0.0
+   ],
+   "area_id": 2075,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 3 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273466
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1725.235,
+    -756.618,
+    -4207.268
+   ],
+   "rotation": [
+    2.3137,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 1 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273473
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1734.767,
+    -756.369,
+    -4214.979
+   ],
+   "rotation": [
+    -0.84,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 7 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273476
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1941.513,
+    -784.182,
+    -2421.361
+   ],
+   "rotation": [
+    2.4736,
+    0.0,
+    0.0
+   ],
+   "area_id": 1441,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 4 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2714921
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50189,
+   "entity_type": 10,
+   "position": [
+    1958.831,
+    -760.385,
+    -4197.119
+   ],
+   "rotation": [
+    0.8268,
+    0.0,
+    0.0
+   ],
+   "area_id": 2074,
+   "display_info": 29161,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 42,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 10259): a place its users saw this unit path mission 2341 counts, 5 of the 9 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2273490
   },
   {
    "world_id": 22,
@@ -16242,6 +17844,33 @@
   },
   {
    "world_id": 51,
+   "creature_id": 33654,
+   "entity_type": 32,
+   "position": [
+    2633.334,
+    -1495.078,
+    -1261.931
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 21492,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 12,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5110 and 29236): a place its users saw this unit path mission 1854 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 1
+  },
+  {
+   "world_id": 51,
    "creature_id": 34284,
    "entity_type": 10,
    "position": [
@@ -16514,6 +18143,222 @@
    "role": "kill",
    "basis": "path mission 3148 location WorldLocation2 41504 (6 of 6)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4646.15,
+    -793.51,
+    -2688.37
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1002,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 8 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 7
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4671.82,
+    -783.67,
+    -2740.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1002,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 1 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4683.18,
+    -739.29,
+    -2828.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 6 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 5
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4688.0,
+    -746.85,
+    -2815.37
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 7 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 6
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4688.82,
+    -766.34,
+    -2765.19
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 2 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 1
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4706.31,
+    -755.39,
+    -2812.41
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 3 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4711.63,
+    -753.01,
+    -2830.82
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 4 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 3
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53027,
+   "entity_type": 10,
+   "position": [
+    4715.1,
+    -750.68,
+    -2845.29
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1020,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creatures 5641 and 28991): a place its users saw this unit path mission 3156 counts, 5 of the 8 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 4
   },
   {
    "world_id": 51,
@@ -17789,6 +19634,492 @@
    "role": "activate",
    "basis": "path mission 3205 location WorldLocation2 42268 (6 of 6)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3464.24,
+    -828.481,
+    -1790.387
+   ],
+   "rotation": [
+    -0.9015,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 4 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2850432
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3474.448,
+    -850.582,
+    -1834.619
+   ],
+   "rotation": [
+    -1.9656,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 7 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2850435
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3524.877,
+    -834.302,
+    -1948.443
+   ],
+   "rotation": [
+    1.4884,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 1 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3642154
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3541.701,
+    -843.104,
+    -1861.895
+   ],
+   "rotation": [
+    2.6557,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 6 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3704606
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3550.56,
+    -836.317,
+    -1981.498
+   ],
+   "rotation": [
+    0.7726,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 2 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3641971
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3572.462,
+    -834.579,
+    -2022.828
+   ],
+   "rotation": [
+    2.7258,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 3 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2937589
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3736.853,
+    -843.325,
+    -1928.335
+   ],
+   "rotation": [
+    -0.5204,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 8 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3646315
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54358,
+   "entity_type": 10,
+   "position": [
+    3762.589,
+    -844.757,
+    -2040.909
+   ],
+   "rotation": [
+    -3.0129,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 26741,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 5 of the 8 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3646292
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3468.448,
+    -847.424,
+    -1893.655
+   ],
+   "rotation": [
+    -1.3808,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 7 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2937570
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3481.833,
+    -848.034,
+    -1886.778
+   ],
+   "rotation": [
+    -0.2545,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 10 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2937571
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3508.252,
+    -842.555,
+    -1950.332
+   ],
+   "rotation": [
+    1.7076,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 1 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3642650
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3508.667,
+    -853.805,
+    -1777.314
+   ],
+   "rotation": [
+    -0.9879,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 5 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3704524
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3528.331,
+    -831.64,
+    -1933.031
+   ],
+   "rotation": [
+    0.9733,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 4 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3642648
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3606.188,
+    -846.135,
+    -1778.624
+   ],
+   "rotation": [
+    0.4905,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 6 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2966660
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3612.993,
+    -840.85,
+    -1840.22
+   ],
+   "rotation": [
+    -3.1285,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 3 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3704517
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3636.327,
+    -844.437,
+    -1781.795
+   ],
+   "rotation": [
+    -0.3155,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 9 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3641986
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3639.447,
+    -844.678,
+    -2004.741
+   ],
+   "rotation": [
+    -2.1296,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 8 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 2935162
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54359,
+   "entity_type": 10,
+   "position": [
+    3675.082,
+    -839.401,
+    -2001.657
+   ],
+   "rotation": [
+    -2.911,
+    0.0,
+    0.0
+   ],
+   "area_id": 2545,
+   "display_info": 27786,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 6363): a place its users saw this unit path mission 3184 counts, 2 of the 10 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3646284
   },
   {
    "world_id": 51,
@@ -19938,106 +22269,6 @@
    "quest_id": 4530,
    "role": "activate",
    "basis": "top-up to count 4 for objective 6170 on a point of QuestDirection 791 (WorldLocation2 12372), one of which a captured unit stands on",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16040,
-   "entity_type": 0,
-   "position": [
-    2978.994,
-    -818.938,
-    -4978.87
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 948,
-   "display_info": 23094,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4536,
-   "role": "kill",
-   "basis": "objective 6176 marker WorldLocation2 19404 (kill of 4)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16040,
-   "entity_type": 0,
-   "position": [
-    2981.994,
-    -819.375,
-    -4975.87
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 948,
-   "display_info": 23094,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4536,
-   "role": "kill",
-   "basis": "objective 6176 marker WorldLocation2 19404 (kill of 4)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16041,
-   "entity_type": 0,
-   "position": [
-    2978.994,
-    -819.179,
-    -4972.87
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 948,
-   "display_info": 23094,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4536,
-   "role": "kill",
-   "basis": "objective 6176 marker WorldLocation2 19404 (kill of 4)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16042,
-   "entity_type": 0,
-   "position": [
-    2975.994,
-    -819.133,
-    -4975.87
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 948,
-   "display_info": 23094,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4536,
-   "role": "kill",
-   "basis": "objective 6176 marker WorldLocation2 19404 (kill of 4)",
    "provenance": "derived"
   },
   {
@@ -43903,6 +46134,58 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 37056,
+   "entity_type": 10,
+   "position": [
+    2057.5,
+    -675.97,
+    3284.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22945,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 15009): a place its users saw this unit path mission 2085 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 37057,
+   "entity_type": 10,
+   "position": [
+    2996.5,
+    -842.625,
+    3679.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1946,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 13933): a place its users saw this unit path mission 2085 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
    "creature_id": 40831,
    "entity_type": 10,
    "position": [
@@ -44900,6 +47183,1840 @@
    "role": "activate",
    "basis": "path mission 3160 location WorldLocation2 41720 (1 of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1192.5,
+    -1302.597,
+    -5466.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1193.5,
+    -1302.656,
+    -4786.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1197.5,
+    -1316.081,
+    -4817.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1197.5,
+    -1316.031,
+    -5496.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1201.5,
+    -1293.796,
+    -5526.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1203.5,
+    -1293.739,
+    -4848.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1215.5,
+    -1313.661,
+    -5486.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1216.5,
+    -1314.001,
+    -4808.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1251.5,
+    -1310.529,
+    -4826.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1251.5,
+    -1310.488,
+    -5505.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1252.5,
+    -1309.043,
+    -4795.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1252.5,
+    -1307.654,
+    -5471.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1299.5,
+    -1308.633,
+    -4809.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1300.5,
+    -1308.516,
+    -5488.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1314.5,
+    -1304.679,
+    -4825.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1314.5,
+    -1304.342,
+    -5506.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1331.5,
+    -1300.961,
+    -4816.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1332.5,
+    -1300.909,
+    -5494.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1344.5,
+    -1298.176,
+    -5491.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1344.5,
+    -1298.045,
+    -4812.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1346.5,
+    -1277.931,
+    -4920.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1346.5,
+    -1277.493,
+    -5606.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1348.5,
+    -1278.284,
+    -5598.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1358.5,
+    -1284.002,
+    -5559.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1361.5,
+    -1283.535,
+    -4883.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1362.5,
+    -1296.301,
+    -5509.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1362.5,
+    -1293.725,
+    -4837.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1363.5,
+    -1279.574,
+    -5592.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1365.5,
+    -1279.576,
+    -4911.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53406,
+   "entity_type": 10,
+   "position": [
+    1376.5,
+    -1275.833,
+    -4917.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 22968,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1197.5,
+    -1308.92,
+    -5507.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1197.5,
+    -1308.92,
+    -4829.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1198.5,
+    -1301.761,
+    -4792.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1198.5,
+    -1301.41,
+    -5471.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1203.5,
+    -1293.84,
+    -5523.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1203.5,
+    -1293.835,
+    -4845.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1206.5,
+    -1311.66,
+    -4807.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1207.0,
+    -1311.66,
+    -5485.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1251.5,
+    -1309.78,
+    -4830.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1251.5,
+    -1309.761,
+    -5508.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1253.0,
+    -1304.58,
+    -5469.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1253.5,
+    -1304.52,
+    -4789.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1293.5,
+    -1308.938,
+    -5488.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1293.5,
+    -1308.72,
+    -4809.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1311.5,
+    -1303.42,
+    -5511.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1311.5,
+    -1301.498,
+    -4833.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1334.0,
+    -1300.78,
+    -5492.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1334.0,
+    -1300.76,
+    -4813.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1344.5,
+    -1298.04,
+    -5490.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1344.5,
+    -1298.027,
+    -4811.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1345.5,
+    -1277.405,
+    -4927.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1345.5,
+    -1277.318,
+    -5606.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1349.0,
+    -1281.99,
+    -4878.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1349.0,
+    -1281.89,
+    -5557.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1353.5,
+    -1270.474,
+    -5612.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1353.5,
+    -1269.859,
+    -4933.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1364.5,
+    -1292.945,
+    -5516.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1364.5,
+    -1292.719,
+    -4838.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1366.5,
+    -1279.438,
+    -5589.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2874,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53417,
+   "entity_type": 10,
+   "position": [
+    1366.5,
+    -1279.421,
+    -4911.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2869,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54491,
+   "entity_type": 32,
+   "position": [
+    1498.998,
+    -1426.327,
+    -4264.779
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2081,
+   "display_info": 25024,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 16256): a place its users saw this unit path mission 3218 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 0
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54491,
+   "entity_type": 32,
+   "position": [
+    1997.642,
+    -1426.442,
+    -4266.248
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2309,
+   "display_info": 25024,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 16256): a place its users saw this unit path mission 3225 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 0
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54492,
+   "entity_type": 32,
+   "position": [
+    1538.05,
+    -1426.84,
+    -4148.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2081,
+   "display_info": 30370,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 13145): a place its users saw this unit path mission 3218 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 1
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54492,
+   "entity_type": 32,
+   "position": [
+    2038.05,
+    -1426.86,
+    -4148.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2309,
+   "display_info": 30370,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 13145): a place its users saw this unit path mission 3225 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 1
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54494,
+   "entity_type": 32,
+   "position": [
+    1418.775,
+    -1532.427,
+    -4040.189
+   ],
+   "rotation": [
+    0.4519,
+    0.0,
+    0.0
+   ],
+   "area_id": 2081,
+   "display_info": 30410,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 13143): a place its users saw this unit path mission 3218 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 24803438450313,
+   "quest_checklist_idx": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54494,
+   "entity_type": 32,
+   "position": [
+    1918.745,
+    -1532.427,
+    -4040.314
+   ],
+   "rotation": [
+    0.4519,
+    0.0,
+    0.0
+   ],
+   "area_id": 2309,
+   "display_info": 30410,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 13143): a place its users saw this unit path mission 3225 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 24803438533090,
+   "quest_checklist_idx": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54495,
+   "entity_type": 32,
+   "position": [
+    1198.73,
+    -1425.14,
+    -4335.87
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2449,
+   "display_info": 25522,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 14018): a place its users saw this unit path mission 3218 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 3
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54495,
+   "entity_type": 32,
+   "position": [
+    1698.73,
+    -1425.14,
+    -4336.37
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2514,
+   "display_info": 25522,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 14018): a place its users saw this unit path mission 3225 counts, 1 of the 1 the capture lacks",
+   "provenance": "reference",
+   "keep_height": true,
+   "quest_checklist_idx": 3
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54497,
+   "entity_type": 32,
+   "position": [
+    1189.733,
+    -1423.489,
+    -4216.258
+   ],
+   "rotation": [
+    -2.5229,
+    0.0,
+    0.0
+   ],
+   "area_id": 2448,
+   "display_info": 30376,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 17419): a place its users saw this unit path mission 3218 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 31555127039625,
+   "quest_checklist_idx": 4
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54497,
+   "entity_type": 32,
+   "position": [
+    1689.704,
+    -1423.489,
+    -4216.383
+   ],
+   "rotation": [
+    -2.5229,
+    0.0,
+    0.0
+   ],
+   "area_id": 2513,
+   "display_info": 30376,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 17419): a place its users saw this unit path mission 3225 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 31555127122402,
+   "quest_checklist_idx": 4
   },
   {
    "world_id": 1061,
@@ -48922,181 +53039,6 @@
    "quest_id": 7707,
    "role": "receiver",
    "basis": "quest 7707 receiver location (WorldLocation2 30158)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50243,
-   "entity_type": 0,
-   "position": [
-    2561.249,
-    -1076.192,
-    -1101.859
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 26116,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 35,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50243,
-   "entity_type": 0,
-   "position": [
-    2564.401,
-    -1076.192,
-    -1093.753
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 26116,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 35,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50302,
-   "entity_type": 0,
-   "position": [
-    2563.541,
-    -1076.192,
-    -1108.913
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 23541,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 34,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50302,
-   "entity_type": 0,
-   "position": [
-    2582.957,
-    -1076.192,
-    -1094.806
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 23541,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 34,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50303,
-   "entity_type": 0,
-   "position": [
-    2576.957,
-    -1076.192,
-    -1090.447
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 32759,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50304,
-   "entity_type": 0,
-   "position": [
-    2569.541,
-    -1076.192,
-    -1090.447
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 32760,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 50305,
-   "entity_type": 0,
-   "position": [
-    2563.541,
-    -1076.192,
-    -1094.806
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2127,
-   "display_info": 32761,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7896,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 14171 (marker WorldLocation2 30188)",
    "provenance": "derived"
   },
   {
@@ -54747,31 +58689,6 @@
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creature 22439): one of 8 places where its users saw this unit; the height is the terrain's",
    "provenance": "reference"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 52445,
-   "entity_type": 0,
-   "position": [
-    2427.165,
-    -931.677,
-    -6323.195
-   ],
-   "rotation": [
-    -2.061261,
-    0.0,
-    0.0
-   ],
-   "area_id": 2857,
-   "display_info": 29337,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9013,
-   "role": "giver",
-   "basis": "quest 9013 giver at the first objective marker (WorldLocation2 40798)",
-   "provenance": "derived"
   },
   {
    "world_id": 1061,
@@ -65422,6 +69339,12 @@
    "creature_id": 52017,
    "role": "receiver",
    "quest_id": 7973,
+   "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 52445,
+   "role": "receiver",
+   "quest_id": 9013,
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {

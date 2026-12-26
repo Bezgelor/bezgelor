@@ -465,6 +465,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
   #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
+  #   * Five creatures' attacks that carry one more damage row for one to three kinds of creature (#2595). Unchecked, a
+  #     player took that row on top of the one meant for players:
+  #       23680 (53457, the Strain Mauler's Regurgitated Spawn): Gorge 57676, 50 times the target's health.
+  #       7233 (the Generator 21642 or the Laser Target 22062, Siege of Tempest Refuge): Battering Ram Bomb 29248,
+  #       100,000, and Time Bomb 29218, half the target's health. 18225 (anyone but the Generator) and 28033 (the
+  #       defense turrets 21633 or 30746) are the Time Bomb's too: its 3,000, and a SapVital row whose amount the
+  #       server does not read, so it takes nothing from anyone.
+  #       38311 (Super-Invulnotron's Botherbots 71213 or 68101): Kinetic Lance 82212, twice the target's health. It
+  #       stands on a RavelSignal row of the same spell, whose condition is not read and which no script listens for.
+  #       14046 (23176, 34264 or 34312, three units of housing): Agitated Fungal Poison 45194, 5% a second. Its
+  #       twin 38371 has the same row; nothing casts it yet.
+  #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
+  #     server spares them, as before.
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
   @checked_is_creature [
@@ -484,7 +497,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     20_339,
     20_340,
     33_930,
-    22_151
+    22_151,
+    23_680,
+    7_233,
+    18_225,
+    28_033,
+    38_311,
+    14_046
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.

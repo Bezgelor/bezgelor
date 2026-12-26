@@ -456,6 +456,24 @@ unit the player already used (a taken flag) checks this before acting on the pla
 
   def threat(_ctx), do: []
 
+  @doc """
+  The owner creature's threat list without the pets on it (a Tier 8 Geist, `Zone.Creatures.take_threat/5`): the
+  players as `[{guid, threat}]`, highest first.
+  """
+  def player_threat(%__MODULE__{z: z} = ctx),
+    do: ctx |> threat() |> Enum.filter(fn {unit, _threat} -> is_map_key(z.player_info, unit) end)
+
+  @doc """
+  The unit that tanks the owner creature (or creature `guid`), never a pet, or nil (`Zone.Creatures.tank/3`). For a
+  mechanic that picks or spares the tank; one that is aimed where the creature fights takes its target itself
+  (`unit/2`).
+  """
+  def tank(%__MODULE__{z: z, owner: owner}, guid \\ nil),
+    do: Creatures.tank(z.zone_creatures, guid || owner, z.player_info)
+
+  @doc "The player or the creature with this guid (what a creature fights can be a pet), or nil."
+  def unit(ctx, guid), do: player(ctx, guid) || creature(ctx, guid)
+
   # -- views -----------------------------------------------------------------------
 
   @doc false

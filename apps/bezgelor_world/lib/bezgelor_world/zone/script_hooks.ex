@@ -605,16 +605,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         cond do
           killed? -> creature_died(state, guid, attacker, keys, effect)
-          yielded? -> creature_yielded(state, guid, attacker, effect)
+          yielded? -> creature_yielded(state, guid, attacker, elem(result, 2), effect)
           true -> state
         end
     end
   end
 
-  defp creature_yielded(state, guid, attacker, effect) do
+  # `credited`: who its kill would have given quest credit to (`Instance`'s `credit_kill/3`).
+  defp creature_yielded(state, guid, attacker, info, effect) do
     case state.zone_creatures.creatures[guid] do
-      nil -> state
-      c -> fire_type(state, :map, :on_unit_yield, [Context.creature_view(c), attacker], effect)
+      nil ->
+        state
+
+      %{entity: entity} = c ->
+        fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+        credited =
+          state
+          |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
+          |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+        view = c |> Context.creature_view() |> Map.put(:credited, credited)
+        fire_type(state, :map, :on_unit_yield, [view, attacker], effect)
     end
   end
 
@@ -3187,14 +3199,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # (its owner's tank, not the pet the owner may be fighting: `Creatures.tank/3`)
   defp aggro_spawn(state, key, guid) do
     target =
-      with owner when is_integer(owner) <- owner_of(state, key),
-           %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
-        t
-      else
-        _ -> nearest_player(state, guid, Map.keys(state.player_info))
-      end
+      Creatures.tank(state.zone_creatures, owner_of(state, key), state.player_info) ||
+        nearest_player(state, guid, Map.keys(state.player_info))
 
     attack(state, guid, target)
   end

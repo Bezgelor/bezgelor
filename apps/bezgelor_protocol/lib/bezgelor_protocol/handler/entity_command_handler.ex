@@ -50,6 +50,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   @compile {:no_warn_undefined,
             [BezgelorWorld.VisibilityBroadcaster, BezgelorWorld.Zone.Instance]}
 
+  alias BezgelorProtocol.Falling
   alias BezgelorProtocol.Handler.MovementHandler
   alias BezgelorProtocol.MovementCheck
   alias BezgelorProtocol.Packets.World.ClientEntityCommand
@@ -96,7 +97,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
 
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
-        {state, packet, ridden?} = on_platform(packet, state)
+        {state, packet, ridden?} = on_platform(packet, Falling.note(state, packet))
 
         # The server checks how far the player could have moved (MovementCheck): in
         # :reject mode a position that fails is neither relayed nor applied, and the
