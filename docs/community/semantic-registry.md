@@ -136,26 +136,26 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:260` | id list attribute `@last_kill_only` | 6883, 21_571 | #1237 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:309` | id list attribute `@sole_kill_units` | 14_657, 40_736 | #1926 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:318` | id list attribute `@uncovering_units` | 13_216, 34_794, 16_322, 52_619, 16_512, 52_619 | #3465 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:465` | id list attribute `@nests` | 53_549, 53_550 | #3327 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:468` | id list attribute `@crystals` | 38_425, 443, 38_445, 444, 38_446, 445 | #3470 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:508` | id list attribute `@virtual_named` | 17_780, 17_911, 17_913 | #3327 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:937` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1005` | id list attribute `@follow_on_kills` | 17_957, 17_953 | #2104 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1006` | id list attribute `@follow_on_units` | 28_167 | #2104 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1128` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1148` | id list attribute `@designed_credit_switches` | 12_905, 14_398, 14_588 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1502` | id list attribute `@listed_approach_units` | 6_159, 16_595, 7_460, 19_924, 7_655, 21_678, 9_737, 28_198 ... | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1527` | id list attribute `@watch_units` | 7_315, 20_499 | #1960 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1546` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 29_736, 6558 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1551` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1875` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2648` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2660` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2730` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2744` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2757` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2773` | id list attribute `@communique_steps` | 9_998 | #972 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2787` | id list attribute `@shard_charges` | 18_011 | #2484 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:480` | id list attribute `@nests` | 53_549, 53_550 | #3327 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:483` | id list attribute `@crystals` | 38_425, 443, 38_445, 444, 38_446, 445 | #3470 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:523` | id list attribute `@virtual_named` | 17_780, 17_911, 17_913 | #3327 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:952` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1020` | id list attribute `@follow_on_kills` | 17_957, 17_953 | #2104 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1021` | id list attribute `@follow_on_units` | 28_167 | #2104 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1143` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1163` | id list attribute `@designed_credit_switches` | 12_905, 14_398, 14_588 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1517` | id list attribute `@listed_approach_units` | 6_159, 16_595, 7_460, 19_924, 7_655, 21_678, 9_737, 28_198 ... | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1542` | id list attribute `@watch_units` | 7_315, 20_499 | #1960 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1561` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 29_736, 6558 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1566` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1890` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2663` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2675` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 21_182, 21_183 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2745` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2759` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2772` | id list attribute `@scouting_tallies` | 8_565 | #959 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2788` | id list attribute `@communique_steps` | 9_998 | #972 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2802` | id list attribute `@shard_charges` | 18_011 | #2484 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/psi_drones.ex:16` | id list attribute `@drones` | 9062, 52_711, 52_717, 2216, 793, 1088, 589, 5140 ... | #1256 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/remote_probes.ex:17` | id list attribute `@probes` | 29_491, 6346, 28_230 | #3209 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/tag_auras.ex:55` | id list attribute `@not_handed_over` | 26_812 | #3349 |
