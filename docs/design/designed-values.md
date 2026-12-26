@@ -5005,16 +5005,16 @@ table or NF data has drop rates) and **to tune**.
   derived (pool) / designed (band).
 - **The highest item level of that gear depends on the place**: 54 from ordinary creatures, in the open world and in
   instances alike, and from events, challenges and discoveries; 70 from an adventure's bosses, with the rival teams and
-  minibosses of Bay of Betrayal; 80 from a dungeon's; no limit in raids and at Prime levels. An expedition's bosses and
+  the three group minibosses of Bay of Betrayal; 80 from a dungeon's; no limit in raids and at Prime levels. An expedition's bosses and
   the world bosses without a list of their own count as ordinary creatures, and so do the champions of War of the Wilds.
   The archive's pages of Metal Maw, Kraggar, Grendelus, King Honeygrave, Metal Maw Prime and Zoetic name gear of the boss's
-  level, and so does Scorchwing's (50 to 54), with eleven pieces of 68 and 78 besides, which it keeps; Gargantua has a
+  level, and so does Scorchwing's (50 to 54), with twelve pieces of 68 and 78 besides, which it keeps; Gargantua has a
   list of its own. Dreamspore, King Plush, Mechathorn, Sulak and Renhakul have no page with gear and follow by the same
   rule. No page about the loot of events, challenges, discoveries or the open world's minibosses was found either.
   A boss with a list of its own (below) gives that list, and to a class that can use nothing of it world gear up to the
   list's highest item level. A quality with no piece so low gives one of the next below (legendary begins at 56). Characters keep what they have. Basis: on the archived
   Jabbithole pages of 5,275 creatures the pool's level 50 pieces are recorded only at 50 (green), 52 (blue) and 54
-  (purple); what dropped above came from the bosses' own lists, 68 and 70 in adventures, 78 and 80 in dungeons, 96 to
+  (purple), but for one green piece of 56 on one page (`redmoon-brute-2`); what dropped above came from the bosses' own lists, 68 and 70 in adventures, 78 and 80 in dungeons, 96 to
   120 in raids. Those lists are not in the server yet; until then the bosses draw from the pool up to the same level.
   The archive shows no drop of a Prime level. Three ordinary kinds of The Defile and Blighthaven (Collegium
   Researcher, Collegium Analyst, Nursery Defender) are recorded with seven pieces of 68 and 78 that carry an imbuement;

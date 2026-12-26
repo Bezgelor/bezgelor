@@ -172,6 +172,9 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert {:ok, %{item_level_cap: 54, gear: gear}} = Inspect.creature_table(@snowstalker, 50)
     assert gear[6].count == 0 and Enum.all?(gear[5].sample, &(&1.pl <= 54))
     assert {:ok, %{item_level_cap: nil}} = Inspect.creature_table(@datascape_trash, 50)
+
+    # Flood's list has nothing for an Esper, who gets world gear up to the best piece of it.
+    assert {:ok, %{item_level_cap: 60, boss: [], boss_list?: true}} = Inspect.creature_table(54_927, 50, 3)
   end
 
   test "events and challenges pay an ordinary creature's item levels, but for raids and Prime levels" do

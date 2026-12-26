@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Loot.Inspect do
 
       profile ->
         profile = %{profile | place: Place.of_creature(profile)}
+        list = Loot.boss_items(creature_id)
+        # Who can use nothing of a boss's own list gets world gear as good (`Roller.as_high_as/3`).
+        capped = if list == [], do: config, else: Roller.as_high_as(config, profile, list)
         tier = if profile.tier, do: Config.tier(config, profile.tier), else: %{}
         m = config.multipliers
         base = Roller.base_credits(profile, config) * m.credits
@@ -31,13 +34,13 @@ defmodule BezgelorWorld.Loot.Inspect do
         gear =
           for q <- 3..6, into: %{} do
             band = config.gear_level_band
-            items = q |> Loot.gear(level - band, level) |> Roller.within_cap(profile, config)
+            items = q |> Loot.gear(level - band, level) |> Roller.within_cap(profile, capped)
             items = if class_id, do: Enum.filter(items, &Loot.usable_by?(&1, class_id)), else: items
             {q, %{count: length(items), sample: Enum.take(items, 8)}}
           end
 
         # A boss's own list, which a kill gives instead of the candidates; empty when the class can use none of it.
-        boss = Enum.filter(Loot.boss_items(creature_id), &(class_id == nil or Loot.usable_by?(&1, class_id)))
+        boss = Enum.filter(list, &(class_id == nil or Loot.usable_by?(&1, class_id)))
 
         {:ok,
          %{
@@ -50,9 +53,9 @@ defmodule BezgelorWorld.Loot.Inspect do
            materials: materials(profile),
            signs: Loot.signs() |> Enum.filter(&(&1.pl <= max(level, 1))) |> Enum.take(-7),
            gear: gear,
-           item_level_cap: Map.get(config.item_level_caps, profile.place),
+           item_level_cap: Map.get(capped.item_level_caps, profile.place),
            boss: boss,
-           boss_list?: Loot.boss_items(creature_id) != []
+           boss_list?: list != []
          }}
     end
   end

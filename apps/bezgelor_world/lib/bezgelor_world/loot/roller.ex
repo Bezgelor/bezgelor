@@ -253,8 +253,12 @@ defmodule BezgelorWorld.Loot.Roller do
     end
   end
 
-  # A boss with a list of its own is outside the place's cap: who can use nothing of the list gets world gear as good.
-  defp as_high_as(config, %Profile{place: place}, list) do
+  @doc """
+  The config with the cap of the profile's place raised to the best piece of `list`. A boss with a list of its own is
+  outside the place's cap: who can use nothing of the list gets world gear as good.
+  """
+  @spec as_high_as(map(), Profile.t(), [map(), ...]) :: map()
+  def as_high_as(config, %Profile{place: place}, list) do
     best = list |> Enum.map(& &1.pl) |> Enum.max()
     Map.update(config, :item_level_caps, %{}, fn caps -> Map.replace_lazy(caps, place, &max(&1, best)) end)
   end
