@@ -48,6 +48,11 @@
         "text": "You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships and escape in a cryo pod.",
         "group": "Quests",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Alpha Sanctum Expedition: the Mysterious Portals in Thayd and Illium now take you into the Alpha Sanctum, and the last step is done in its last chamber. The sanctum is empty: there are no fights in it yet.",
+        "group": "Quests",
+        "credit": "Reported by players"
       }
     ],
     "improved": [
@@ -64,6 +69,15 @@
         "text": "The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory and Crafting Material Bag from the daily rewards now open.",
         "group": "Items",
         "credit": "Reported by players"
+      },
+      {
+        "text": "Salvaging gear can now give you a Rune Fragment that matches the gear's power level.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The In-Game Store no longer sells a slot or an unlock that none of your characters could still take. It refuses the purchase before you are charged.",
+        "group": "Store"
       },
       {
         "text": "The Housewarming Party Bundle can now also be bought for 595 Omnibits.",
@@ -189,6 +203,10 @@
         "credit": "Reported by players"
       },
       {
+        "text": "A creature's attack now finishes where it was aimed when its target is gone.",
+        "group": "Everyone"
+      },
+      {
         "text": "Abilities such as Bio Shell and Mortar Strike now trigger their blasts when the missile arrives.",
         "group": "Everyone",
         "credit": "Community contribution"
@@ -234,6 +252,11 @@
         "credit": "Reported by players, community contribution"
       },
       {
+        "text": "Dye crates and dye bags that do not name their dyes now give a tradeable dye, and better crates also hold rarer dyes. The four crates sold by vendors cost Renown or Elder Gems.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Costume weapon chests, such as the Fringer and Overcharged Weapon Chests, now open and give you that set's weapon for your class.",
         "group": "Items"
       },
@@ -251,6 +274,16 @@
         "text": "The Character Rename Token works. Rename Character on the character screen gives the character its new name and no longer leaves the screen unresponsive.",
         "group": "Store",
         "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Bank slots from the store stay open after a login and take a bag. A single slot belongs to the character that claims it, the pack of three to the whole account.",
+        "group": "Store",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Costume slots from the store now count for every character of the account.",
+        "group": "Store",
+        "credit": "Reported by players"
       },
       {
         "text": "Madame Fay's Fortunes no longer locks the screen: you can leave the scene, and a coin you lay down is kept. The card game itself is not in yet.",
@@ -600,6 +633,11 @@
         "credit": "Community contribution"
       },
       {
+        "text": "Whirlwind now grants its Swiftness while you channel it.",
+        "group": "Warrior",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Reserve Power now converts 20% of the healing you receive into shield healing. Any part your shield has no room for restores health instead.",
         "group": "Warrior",
         "credit": "Community contribution"
@@ -723,6 +761,21 @@
         "text": "Blood for Brew: Marcel Vinos stays in Fort Dominus after the quest.",
         "group": "Quests",
         "credit": "Community contribution"
+      },
+      {
+        "text": "32 more quest steps show their tool, such as a tracking chip for an animal that isn't fighting (Conservation Efforts). In nearly all only the tool counts, not a kill. Each group member uses it themselves; some targets vanish after a use.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Frozen Assets, Freebot Refuel, Due Process, Rocket Rescue, Researcher Rescue, Overgrowth, Taming The Forest, Last Man Standing and Survival of the Fittest: the quest ability is now on the tracker, and using it on a target counts.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Garbage Collection: a Corrupted Cankertail you kill now leaves a body to rig with explosives, and only rigging counts. In a group, every member with the quest gets a body.",
+        "group": "Quests",
+        "credit": "Reported by players"
       },
       {
         "text": "Opening Doors: if you had read the lab's datacubes on an earlier run, the teleporter to the Genesis Chamber stayed dark. They now count as soon as you reach their room.",
@@ -950,6 +1003,20 @@
         "credit": "Reported by players, community contribution"
       },
       {
+        "text": "Random dungeons from the Content Finder pay the bonus it shows, in all six dungeons. Below level 50 that is less than before, as it grows with your level.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Normal adventures and prime runs for which the Content Finder shows no bonus no longer pay one. A dungeon closes five minutes after its last goal, and leaving it is final.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Creatures that a boss summons again and again in an instance no longer give experience.",
+        "group": "Instances"
+      },
+      {
         "text": "The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic and in Deep Space Exploration, a player who dies, reconnects or joins late is taken to the group once it has moved on.",
         "group": "Instances",
         "credit": "Reported by players"
@@ -990,12 +1057,22 @@
         "credit": "Reported by players"
       },
       {
+        "text": "Turret Short Circuit, Cooking with Fire, Burn the Bodies, Tar and Feather and both Disarming Fingers challenges now start when you use the object that belongs to them, instead of appearing in the log when you enter the area.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
         "text": "Collecting hearts for Elemental Grab Bag and feathers for Feather in Your Cap now counts toward the correct challenge.",
         "group": "World",
         "credit": "Community contribution"
       },
       {
         "text": "The Air Vent in the wreck at Wilderrun's Ancient Crash Site now takes you outside.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Primal Air Vortices of the Bloodtalon Perch in Deradune throw a player who steps into one high into the air, and the landing is safe.",
         "group": "World",
         "credit": "Reported by players"
       },

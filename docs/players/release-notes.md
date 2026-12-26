@@ -26,6 +26,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Quests**
 
 - You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships and escape in a cryo pod. (Community contribution)
+- Alpha Sanctum Expedition: the Mysterious Portals in Thayd and Illium now take you into the Alpha Sanctum, and the last step is done in its last chamber. The sanctum is empty: there are no fights in it yet. (Reported by players)
 
 ### ⬆️ Improvements
 
@@ -40,9 +41,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Items**
 
 - The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory and Crafting Material Bag from the daily rewards now open. (Reported by players)
+- Salvaging gear can now give you a Rune Fragment that matches the gear's power level. (Reported by players)
 
 **Store**
 
+- The In-Game Store no longer sells a slot or an unlock that none of your characters could still take. It refuses the purchase before you are charged.
 - The Housewarming Party Bundle can now also be bought for 595 Omnibits. (Community contribution)
 
 **Quests**
@@ -85,6 +88,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Buying, selling and buyback need the vendor close by. A shop window left open no longer works from far away. (Community contribution)
 - A single click on a vendor's item no longer buys it twice, which happened with a few items such as the Grimgourds of Shade's Eve. (Community contribution)
 - Some creatures' attacks no longer hit players with damage meant for something else, for example the Strain Maulers' Gorge in Grimvault. (Reported by players)
+- A creature's attack now finishes where it was aimed when its target is gone.
 - Abilities such as Bio Shell and Mortar Strike now trigger their blasts when the missile arrives. (Community contribution)
 - Cooldown reduction now shortens the time it takes to recover ability charges, matching the recharge bar. (Reported by players, community contribution)
 - Decimate, Stim Drone, Ricochet's Tier 8 and the Shock Absorber AMP now give you their Defense, healing, Boost, Armor and Interrupt Armor. (Community contribution)
@@ -97,6 +101,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Your character sheet shows imbuement bonuses. Imbued gear grants its special effects while worn and in good repair, except in PvP instances and warplots. (Community contribution)
 - If your faction cannot equip an item, your Need roll counts as Greed. (Community contribution)
 - All loot now scatters around a corpse instead of always flying north. On maps with floor data, loot from flying creatures killed above a bridge or platform can land on it. (Reported by players, community contribution)
+- Dye crates and dye bags that do not name their dyes now give a tradeable dye, and better crates also hold rarer dyes. The four crates sold by vendors cost Renown or Elder Gems. (Reported by players)
 - Costume weapon chests, such as the Fringer and Overcharged Weapon Chests, now open and give you that set's weapon for your class.
 
 **Tradeskills**
@@ -107,6 +112,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Service Tokens, rename tokens, Fortune Coins and boost tokens from the store are added to your balance at once. Any you bought earlier that never arrived are added when you next log in. (Reported by players)
 - The Character Rename Token works. Rename Character on the character screen gives the character its new name and no longer leaves the screen unresponsive. (Reported by players, community contribution)
+- Bank slots from the store stay open after a login and take a bag. A single slot belongs to the character that claims it, the pack of three to the whole account. (Reported by players)
+- Costume slots from the store now count for every character of the account. (Reported by players)
 - Madame Fay's Fortunes no longer locks the screen: you can leave the scene, and a coin you lay down is kept. The card game itself is not in yet. (Reported by players)
 
 **Housing**
@@ -195,6 +202,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - From Tier 4, Jolt grants its Threaten: for 3 seconds the Warrior generates more threat. (Community contribution)
 - At Tier 8, every third use of Relentless Strikes in combat now grants Kinetic Boost, which builds 10 Kinetic Energy every quarter of a second for 3 seconds. Kinetic Drive builds Kinetic Energy while you sprint in combat. (Community contribution)
 - Tier 8 Rive now deals no more than 70% of its total damage to any one target. When Menacing Strike resets Rive, your next Rive within five seconds deals critical hits. (Community contribution)
+- Whirlwind now grants its Swiftness while you channel it. (Community contribution)
 - Reserve Power now converts 20% of the healing you receive into shield healing. Any part your shield has no room for restores health instead. (Community contribution)
 - The limit in the Cheap Shot AMP's description, once every 6 seconds on each target, is now applied. At Tier 8, Ripsaw damages an enemy who heals a Wounded foe, up to once every three seconds per Wounded foe. (Community contribution)
 - Tier 8 Expulsion hits again for a cleanse and again for a purge. Tier 8 Shield Burst restores shield when used within three seconds of Bolstering Strike or Emergency Reserves. (Community contribution)
@@ -229,6 +237,9 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Moodoo Voodoo: the fetish's window no longer starts over by itself after you stop pressing the ability, and bone piles hold one to three bones. Many objects you collect for a quest now fly to you as a gold orb. (Reported by players, community contribution)
 - Blood for Brew and Revenge on the Rocks: the Secret Rock now reveals the hidden pathway to Merciless Mek's lab. Mek walks about there, talks and uses his spells. (Reported by players, community contribution)
 - Blood for Brew: Marcel Vinos stays in Fort Dominus after the quest. (Community contribution)
+- 32 more quest steps show their tool, such as a tracking chip for an animal that isn't fighting (Conservation Efforts). In nearly all only the tool counts, not a kill. Each group member uses it themselves; some targets vanish after a use. (Reported by players)
+- Frozen Assets, Freebot Refuel, Due Process, Rocket Rescue, Researcher Rescue, Overgrowth, Taming The Forest, Last Man Standing and Survival of the Fittest: the quest ability is now on the tracker, and using it on a target counts. (Reported by players)
+- Garbage Collection: a Corrupted Cankertail you kill now leaves a body to rig with explosives, and only rigging counts. In a group, every member with the quest gets a body. (Reported by players)
 - Opening Doors: if you had read the lab's datacubes on an earlier run, the teleporter to the Genesis Chamber stayed dark. They now count as soon as you reach their room. (Reported by players)
 - The ways into and out of Drybore Hollow, the Keyuri Catacomb, the Dustrunner, Grimbone Tomb and Lightreach's cellar now work, so the quests inside can be done. (Reported by players)
 - The Emissary: one of the three secret agents is enough to meet Avra Darkos, and Special Agent Boyd at her lair's entrance takes you back out. In Escape from Junction Snowshadow, Boyd at Thermock Hold now takes you to Avra. (Reported by players)
@@ -277,6 +288,9 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Instances**
 
+- Random dungeons from the Content Finder pay the bonus it shows, in all six dungeons. Below level 50 that is less than before, as it grows with your level. (Reported by players)
+- Normal adventures and prime runs for which the Content Finder shows no bonus no longer pay one. A dungeon closes five minutes after its last goal, and leaving it is final. (Reported by players)
+- Creatures that a boss summons again and again in an instance no longer give experience.
 - The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic and in Deep Space Exploration, a player who dies, reconnects or joins late is taken to the group once it has moved on. (Reported by players)
 - Walking into the portals of the Ruins of Kel Voreth and the Sanctuary of the Swordmaiden now opens the entrance window. (Reported by players)
 - Infestation: the vents of the Blue Sparrow now appear as soon as a player moves on from the start, whichever way they walk, so the airlock to the cargo ship can be opened. (Reported by players)
@@ -288,8 +302,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **World**
 
+- Turret Short Circuit, Cooking with Fire, Burn the Bodies, Tar and Feather and both Disarming Fingers challenges now start when you use the object that belongs to them, instead of appearing in the log when you enter the area. (Reported by players, community contribution)
 - Collecting hearts for Elemental Grab Bag and feathers for Feather in Your Cap now counts toward the correct challenge. (Community contribution)
 - The Air Vent in the wreck at Wilderrun's Ancient Crash Site now takes you outside. (Reported by players)
+- The Primal Air Vortices of the Bloodtalon Perch in Deradune throw a player who steps into one high into the air, and the landing is safe. (Reported by players)
 - The mines of Demolitions Disposal in Whitevale go off when you step up to them, Snap Traps in Celestion hold you inside the trap, and the crate of Citizen Concerns goes off on delivery and knocks you down. (Reported by players)
 - The traps in Wilderrun spring: step on one and it holds you for three and a half seconds and takes about a third of your health. (Reported by players)
 - The Garden Gate in Thayd opens. (Reported by players)
