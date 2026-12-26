@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.SparringBystanderTest do
   @moduledoc """
-  What the staged fights (`Zone.Sparring`, off by default, GitHub #1364, player report 195) do to the players round them,
+  What the staged fights (`Zone.Sparring`, off in the test configuration, GitHub #1364, player report 195) do to the players round them,
   in the Northern Wilds: the yetis attack the Crash Survivors, who cower as the captures show them; nobody loses health
   or dies; who only watches gets no experience, loot or quest credit; who stands more than 40 m away is sent nothing;
   a yeti lets a player come near, as its faction is neutral to both sides, and fights the one who hits it. In
@@ -98,7 +98,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
   end
 
   @tag sparring: false
-  test "off, as it is by default, nobody is staged", %{zone: zone} do
+  test "off, nobody is staged", %{zone: zone} do
     refute Enum.any?(Creatures.list(units(zone)), &Map.has_key?(&1, :spar_partner))
   end
 

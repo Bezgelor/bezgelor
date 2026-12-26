@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.SparringRulesTest do
   @moduledoc """
-  Who takes part in a staged fight (`Zone.Sparring`, off by default, GitHub #1364) and when a bout stops: on the real
+  Who takes part in a staged fight (`Zone.Sparring`, off in the test configuration, GitHub #1364) and when a bout stops: on the real
   spawns, with the clock in the test's hand.
   """
   # async: false: the setting is the node's.

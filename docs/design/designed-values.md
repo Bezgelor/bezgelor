@@ -3548,9 +3548,8 @@ Within each area the most gameplay-relevant entries come first.
   Gas'N'Guzzle raid, Galeras' "Endless Combat" troopers, Everstar Grove's Bloodbloom Vale defense, Auroria's
   Blackheart rushers, the Grimvault Tract 1.2 battle, Algoroc's miners and brawlers; captors and captives, a
   farmer's roan and quest NPCs in conversation are left out. Where: `BezgelorWorld.Zone.Sparring`,
-  `Zone.Creatures` (idle tick), `Zone.Instance` (marking at load). Off by default until the swings have been tried in
-  a client; `config :bezgelor_world, :sparring, true`
-  turns it on. Status: designed.
+  `Zone.Creatures` (idle tick), `Zone.Instance` (marking at load). `config :bezgelor_world, :sparring, false`
+  turns it off (a restart, as zones mark their fighters when they load). Status: designed.
 
 - **A creature's threat list is sent to the players who target it** (ServerEntityThreatListUpdate
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes

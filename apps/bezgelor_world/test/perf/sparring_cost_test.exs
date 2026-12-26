@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Perf.SparringCostTest do
   @moduledoc """
-  What the staged fights (`Zone.Sparring`, off by default, GitHub #1364) cost: how many creatures fight in each world,
+  What the staged fights (`Zone.Sparring`, off in the test configuration, GitHub #1364) cost: how many creatures fight in each world,
   how many of them a player can stand among, and what they add to a zone's idle tick (one a second) and to a player's
   packets at the busiest place, Whitevale's prison riot (world 51).
   """
