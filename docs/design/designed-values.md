@@ -14431,10 +14431,10 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   items still waiting in the account inventory or among the pending items count against it. What goes to a character has
   to fit, all of it, with one of the account's characters, or with the one the purchase names. An item bound to a deleted
   character does not count. The character slots and the two race and class combinations an account's tier gives it count
-  as held when the purchase gives nothing else; a pack that gives other things too is sold. Answered with the generic
+  as held when the purchase gives nothing else; in a pack that gives other things too they are not counted. Answered with the generic
   store error, for a gift with the one for the recipient. Where: `storefront/limits.ex`, `BezgelorDb.AccountLimits`.
-  Status: derived (the maximum, whose it is), designed (that waiting items count, that a pack is sold for its other
-  parts, the error codes).
+  Status: derived (the maximum, whose it is), designed (that waiting items count, what counts in a pack, the error
+  codes).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price

@@ -244,6 +244,9 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
     end
 
     test "is sold to an account of the other tier, once for a combination", %{ctx: ctx} do
+      if role = Authorization.get_role_by_name("Player"),
+        do: Authorization.remove_role(Accounts.get_by_id(ctx.account_id), role)
+
       refute Authorization.has_permission?(ctx.account_id, "account.signature")
       for {offer, _} <- @tier_offers, do: assert(sold?(buy(ctx, offer)), "offer #{offer}")
 
