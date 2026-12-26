@@ -1067,7 +1067,12 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     } do
       plant(zone, player, :special, 9)
       plant(zone, player, :defensive, 7)
-      for id <- [2392, 2401, 2403, 2404, 2406, 2407], do: done(zone, id)
+      done(zone, 2392)
+      # (ten seconds of fighting, without which nobody is rewarded; the Strain falls before it reaches the grove)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+      strike(zone, player, hd(strain(zone)), 5)
+      kill(zone, strain(zone))
+      for id <- [2401, 2403, 2404, 2406, 2407], do: done(zone, id)
 
       assert event(zone).status == :success
       assert event(zone).medals |> Map.values() == [2]
@@ -1125,7 +1130,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
     trigger(zone, @battle, :on_timer, [:wave, nil])
     strike(zone, player, hd(strain(zone)), 5)
     for id <- [2401, 2403, 2404, 2406], do: done(zone, id)
-    assert quest.()[:objectives] == [0, 0, 0, 0, 0, 0], "not before the battle is won"
+    assert quest.()[:objectives] == [0], "not before the battle is won"
     done(zone, 2407)
 
     assert event(zone).status == :success
