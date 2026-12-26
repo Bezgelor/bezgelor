@@ -46,9 +46,10 @@
         "The Steam Deck client has not been run, and the macOS client has been tested on one Mac only."
       ],
       "progress": {
-        "untested": 2,
-        "in progress": 24,
-        "simulated": 3,
+        "untested": 1,
+        "in progress": 25,
+        "simulated": 1,
+        "played through": 2,
         "validated": 43,
         "total": 72
       },
@@ -60,105 +61,105 @@
               "title": "Level 1",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 2",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 3",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 4",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 5",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 6",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 7",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 8",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 9",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 10",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 11",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 12",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 13",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 14",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 15",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             }
           ]
@@ -170,7 +171,7 @@
               "title": "Warrior",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-warrior",
               "validated_on": "2026-11-04"
             },
@@ -178,7 +179,7 @@
               "title": "Engineer",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-engineer",
               "validated_on": "2026-11-04"
             },
@@ -186,7 +187,7 @@
               "title": "Esper",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-esper",
               "validated_on": "2026-11-04"
             },
@@ -194,7 +195,7 @@
               "title": "Medic",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-medic",
               "validated_on": "2026-11-04"
             },
@@ -202,7 +203,7 @@
               "title": "Spellslinger",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-spellslinger",
               "validated_on": "2026-11-04"
             },
@@ -210,7 +211,7 @@
               "title": "Stalker",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-stalker",
               "validated_on": "2026-11-04"
             }
@@ -223,7 +224,7 @@
               "title": "Warrior",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             },
@@ -231,7 +232,7 @@
               "title": "Engineer",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             },
@@ -239,7 +240,7 @@
               "title": "Esper",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             },
@@ -247,7 +248,7 @@
               "title": "Medic",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             },
@@ -255,7 +256,7 @@
               "title": "Spellslinger",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             },
@@ -263,7 +264,7 @@
               "title": "Stalker",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/testing-status",
               "validated_on": "2026-11-04"
             }
@@ -349,23 +350,23 @@
           "items": [
             {
               "title": "Protogames Academy (dungeon, level 10)",
-              "state": "simulated",
-              "state_label": "Simulated",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations.",
+              "state": "played through",
+              "state_label": "Played through",
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
               "title": "They Came from Fragment Zero! (expedition, level 6)",
-              "state": "simulated",
-              "state_label": "Simulated",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations.",
+              "state": "played through",
+              "state_label": "Played through",
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server. Still open: A player reported that Captain Hugo was spoken to and did not leave; whether that has the cause that was repaired is not settled.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
               "title": "Outpost M-13 (expedition, level 12 and up)",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Rated 1-2 (1-2):  Partly tested so far.",
+              "note": "Rated 1 to 2 (between Working and Complete): Level 1, and some of the documented mechanics are in. Partly tested so far.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
@@ -384,7 +385,7 @@
               "title": "Quests (objectives and rewards)",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Some objective types are not handled by a general rule yet, and some reward lists differ from the archive. Played through by test characters or people. Rests on: The day-one runs complete 120 to 161 quests each; 77% of the 10,031 objective rows are handled by general rules (one per-id list); a 75-behaviour audit (38 matched, 18 fixed, 8 filed); 652 of 654 archived quest pages agree on level and 653 on experience. Missing: The objective rows not yet handled by a general rule, type 46, ignored Quest2 columns, kill credit, missing experience sources, the quests that stop and 64 reward lists that differ.",
+              "note": "Not complete: Some objective types are not handled by a general rule yet, and some reward lists differ from the archive. Run through by our test characters, or checked by a person. Rests on: The day-one runs complete 120 to 161 quests each; 77% of the 10,031 objective rows are handled by general rules (one per-id list); a 75-behaviour audit (38 matched, 18 fixed, 8 filed); 652 of 654 archived quest pages agree on level and 653 on experience. Missing: The objective rows not yet handled by a general rule, type 46, ignored Quest2 columns, kill credit, missing experience sources, the quests that stop and 64 reward lists that differ.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1+",
               "capped": true
@@ -393,7 +394,7 @@
               "title": "Quest prerequisites",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: The client's own prerequisite evaluator, run under emulation, agrees with ours on 6,000 sampled real cases (it found 6 evaluation bugs, all fixed). Missing: TrueLevel through the evaluator; then the differential extended beyond the 13 types it models, and the open types read from the client's per-type functions.",
+              "note": "Tested by an automated client over the real protocol. Rests on: The client's own prerequisite evaluator, run under emulation, agrees with ours on 6,000 sampled real cases (it found 6 evaluation bugs, all fixed). Missing: TrueLevel through the evaluator; then the differential extended beyond the 13 types it models, and the open types read from the client's per-type functions.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "2"
             },
@@ -401,7 +402,7 @@
               "title": "Paths",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Most mission target records are guesses, mainly the holdout wave contents. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 235 of the 342 mission target records are guesses (mostly holdout wave contents). Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few).",
+              "note": "Not complete: Which creatures come in each Soldier holdout wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 188 of the 523 mission target records are guesses, among them the wave contents of all 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few).",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -410,7 +411,7 @@
               "title": "Combat rules (every class)",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, interrupt armor per row, apply prerequisites, the 13 behaviours with no evidence.",
+              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, apply prerequisites, the 13 behaviours with no evidence.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1+",
               "capped": true
@@ -419,7 +420,7 @@
               "title": "Creature health and level",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: One general rule (BaseHealth + 14 x Stamina, with the client's per-creature overrides) gives 8,616 of 8,734 retail captures exactly, with no special cases; 2,351 creature levels agree with archived pages and 94 do not. Missing: Still open: the 118 captures (1%) the rule does not give, and the other per-creature properties such as interrupt armor and speed.",
+              "note": "Tested by an automated client over the real protocol. Rests on: One general rule (BaseHealth + 14 x Stamina, with the client's per-creature overrides) gives 8,616 of 8,734 retail captures exactly, with no special cases; 2,351 creature levels agree with archived pages and 94 do not. Missing: Still open: the 118 captures (1%) the rule does not give, and the other per-creature properties such as interrupt armor and speed.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "3"
             },
@@ -427,7 +428,7 @@
               "title": "Creature AI",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Open-world creatures use only their family's auto-attack; their archived abilities are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Creatures aggro, chase, leash, evade and respawn by rules from the combat audit. Missing: Archived ability lists for open-world creatures; aware stage, evade on timeout, regeneration; developer statements on aggro and leash.",
+              "note": "Not complete: Creatures with no recorded ability list fight with basic attacks only, and creatures do not notice a player before they attack. Tested by an automated client over the real protocol. Rests on: Creatures aggro, chase, leash, evade and respawn by rules from the combat audit. 2,301 creatures have the abilities retail captures or archived pages record for them, and 42 more a list that is derived or a labelled guess; a creature with no list fights with basic attacks only. Missing: Ability lists for the creatures with no record; aware stage, evade on timeout, regeneration; developer statements on aggro and leash.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -436,7 +437,7 @@
               "title": "Death and resurrection",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Die, become a ghost, resurrect and pay durability, over the wire. Missing: an open issue, see the evidence linked from this item.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Die, become a ghost, resurrect and pay durability, over the wire. Missing: A rules audit (costs, cooldowns, durability) against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             }
@@ -449,7 +450,7 @@
               "title": "Loot",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model.",
+              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -458,7 +459,7 @@
               "title": "Vendors and economy",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: 108 merchants have no archived page, so their stock is a generated list. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Buying, selling, repair and the bank work over the wire. Missing: Pages for the 108 merchants with none (the archive lacks them; a screenshot of the vendor window would settle each), and the 13 merchants the archive lists that our data does not flag as vendors.",
+              "note": "Not complete: 513 of the 942 merchants have no retail record of their stock, so it is a generated list. Tested by an automated client over the real protocol. Rests on: Buying, selling, repair and the bank work over the wire. Missing: Records for the 513 merchants with none (the archive lacks them; a screenshot of the vendor window would settle each), and the 13 merchants the archive lists that our data does not flag as vendors.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -467,7 +468,7 @@
               "title": "Crafting and gathering",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Learn a tradeskill, gather, fill the satchel and craft, over the wire; grid crafting, circuits, salvage, runes and work orders are built. Missing: an open issue, see the evidence linked from this item.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Learn a tradeskill, gather, fill the satchel and craft, over the wire; grid crafting, circuits, salvage, runes and work orders are built. Missing: an open issue, see the evidence linked from this item.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -475,7 +476,7 @@
               "title": "Marketplace and storefront",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Commodity exchange, auction house, the store (2,073 offers from the client's tables, paid or free), reward tracks and daily login, over the wire. Missing: an open issue, see the evidence linked from this item.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Commodity exchange, auction house, the store (2,073 offers from the client's tables, paid or free), reward tracks and daily login, over the wire. Missing: an open issue, see the evidence linked from this item.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -483,7 +484,7 @@
               "title": "Player-to-player trade",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: All 13 trade messages, an atomic exchange, over the wire. Missing: A rules audit against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: All 13 trade messages, an atomic exchange, over the wire. Missing: A rules audit against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -491,7 +492,7 @@
               "title": "Travel",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Taxi flights, bind and recall (with the cooldown kept across a relog) and teleports, over the wire. Missing: A rules audit (taxi routes and costs, recall rules) against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Taxi flights, bind and recall (with the cooldown kept across a relog) and teleports, over the wire. Missing: A rules audit (taxi routes and costs, recall rules) against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             }
@@ -504,7 +505,7 @@
               "title": "Social, groups and guilds",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: The Report Player window is not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Friends, ignore, whispers, channels, /who, groups, guilds, circles and the guild bank, over the wire. Missing: The Report Player window; a rules audit.",
+              "note": "Not complete: The Report Player window has no staff tools behind it yet. Tested by an automated client over the real protocol. Rests on: Friends, ignore, whispers, channels, /who, groups, guilds, circles and the guild bank, over the wire. Missing: Staff tools behind the Report Player window; a rules audit.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -513,7 +514,7 @@
               "title": "Group finder",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: A group and two solo players are matched into one Evil from the Ether, play a phase and leave, over the wire; every MatchingGame message is built. Missing: A rules audit (role checks, penalties, queue rules) against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: A group and two solo players are matched into one Evil from the Ether, play a phase and leave, over the wire; every MatchingGame message is built. Missing: A rules audit (role checks, penalties, queue rules) against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -521,7 +522,7 @@
               "title": "Mounts",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Unlock, summon from the ability slot, ride and dismount, over the wire. Missing: A general rule for riding spells.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Unlock, summon from the ability slot, ride and dismount, over the wire. Missing: A general rule for riding spells.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -529,7 +530,7 @@
               "title": "Achievements",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: The tradeskill achievement types are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Reaching level 10 earns its achievement and title, kept across a relog, over the wire. Missing: Tradeskill achievement types; a rules audit.",
+              "note": "Not complete: Some tradeskill achievements cannot be earned yet. Tested by an automated client over the real protocol. Rests on: Reaching level 10 earns its achievement and title, kept across a relog, over the wire. Missing: Tradeskill achievement types; a rules audit.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -538,7 +539,7 @@
               "title": "Reputation",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Reputation requirements in the quest log are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Reputation is earned and kept over the wire; quest thresholds follow standing. Missing: Reputation requirements in the quest log; a rules audit.",
+              "note": "Not complete: Reputation requirements in the quest log are not built yet. Tested by an automated client over the real protocol. Rests on: Reputation is earned and kept over the wire; quest thresholds follow standing. Missing: Reputation requirements in the quest log; a rules audit.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -547,7 +548,7 @@
               "title": "Challenges",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: The instance challenges are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Challenges unlock, start from the client and pay bronze, silver and gold, over the wire, from the client's 643 challenge rows. Missing: A rules audit against the retail record, as for quests and combat; the instance challenges still unbuilt (see each instance).",
+              "note": "Not complete: Some challenges inside dungeons and adventures are not built yet. Tested by an automated client over the real protocol. Rests on: Challenges unlock, start from the client and pay bronze, silver and gold, over the wire, from the client's 643 challenge rows. Missing: A rules audit against the retail record, as for quests and combat; the instance challenges still unbuilt (see each instance).",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -556,7 +557,7 @@
               "title": "Public events",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: The machinery works over the wire, but the server runs 18 of the 115 open-world events the client places in these zones. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The events the server runs can be joined, completed and rewarded over the wire. Missing: The other open-world events; objective types without a rule; ids in scripts.",
+              "note": "Not complete: The machinery works over the wire, but the server runs 69 of the 115 open-world events the client places in its zones. Tested by an automated client over the real protocol. Rests on: The events the server runs can be joined, completed and rewarded over the wire. Missing: The other open-world events; objective types without a rule; ids in scripts.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -565,7 +566,7 @@
               "title": "Mail",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Two players mail items, credits and a cash-on-delivery, then return and delete, with atomic transfers, over the wire. Missing: A rules audit (postage, expiry, limits) against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Two players mail items, credits and a cash-on-delivery, then return and delete, with atomic transfers, over the wire. Missing: A rules audit (postage, expiry, limits) against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -573,7 +574,7 @@
               "title": "Housing",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs.",
+              "note": "Not complete: Community plots are not built yet, and some challenge and expedition plugs are missing. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built, challenge and expedition plugs.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -582,7 +583,7 @@
               "title": "Pets and costumes",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             }
@@ -595,7 +596,7 @@
               "title": "New player experience",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Played through by test characters or people. Rests on: The New Player Experience plays over the wire for both factions, from character creation to the landing in the starting zone at level 3. Missing: An audit of the tutorial against the retail record or the client's code.",
+              "note": "Run through by our test characters, or checked by a person. Rests on: The New Player Experience plays over the wire for both factions, from character creation to the landing in the starting zone at level 3. Missing: An audit of the tutorial against the retail record or the client's code.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -629,9 +630,9 @@
             },
             {
               "title": "macOS client",
-              "state": "untested",
-              "state_label": "Untested",
-              "note": "Not yet run.",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Tested on one Mac; more reports wanted.",
               "link": "/community/docs/macos"
             },
             {
@@ -670,105 +671,105 @@
               "title": "Level 1",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "2",
               "title": "Level 2",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "3",
               "title": "Level 3",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "4",
               "title": "Level 4",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "5",
               "title": "Level 5",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "6",
               "title": "Level 6",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "7",
               "title": "Level 7",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "8",
               "title": "Level 8",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "9",
               "title": "Level 9",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "10",
               "title": "Level 10",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "11",
               "title": "Level 11",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "12",
               "title": "Level 12",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "13",
               "title": "Level 13",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "14",
               "title": "Level 14",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "15",
               "title": "Level 15",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             }
           ]
         },
@@ -781,42 +782,42 @@
               "title": "Warrior",
               "state": "validated",
               "link": "/community/docs/levelling-warrior",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Engineer",
               "title": "Engineer",
               "state": "validated",
               "link": "/community/docs/levelling-engineer",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Esper",
               "title": "Esper",
               "state": "validated",
               "link": "/community/docs/levelling-esper",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Medic",
               "title": "Medic",
               "state": "validated",
               "link": "/community/docs/levelling-medic",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Spellslinger",
               "title": "Spellslinger",
               "state": "validated",
               "link": "/community/docs/levelling-spellslinger",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Stalker",
               "title": "Stalker",
               "state": "validated",
               "link": "/community/docs/levelling-stalker",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             }
           ]
         },
@@ -829,42 +830,42 @@
               "title": "Warrior",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Engineer",
               "title": "Engineer",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Esper",
               "title": "Esper",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Medic",
               "title": "Medic",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Spellslinger",
               "title": "Spellslinger",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Stalker",
               "title": "Stalker",
               "state": "validated",
               "link": "/community/docs/testing-status",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             }
           ]
         },
@@ -951,23 +952,23 @@
             {
               "label": "Protogames Academy",
               "title": "Protogames Academy (dungeon, level 10)",
-              "state": "simulated",
+              "state": "played through",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations."
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server."
             },
             {
               "label": "They Came from Fragment Zero!",
               "title": "They Came from Fragment Zero! (expedition, level 6)",
-              "state": "simulated",
+              "state": "played through",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations."
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server. Still open: A player reported that Captain Hugo was spoken to and did not leave; whether that has the cause that was repaired is not settled."
             },
             {
               "label": "Outpost M-13",
               "title": "Outpost M-13 (expedition, level 12 and up)",
               "state": "in progress",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 1-2 (1-2):  Partly tested so far."
+              "note": "Rated 1 to 2 (between Working and Complete): Level 1, and some of the documented mechanics are in. Partly tested so far."
             },
             {
               "label": "The Hycrest Insurrection",
@@ -987,49 +988,49 @@
               "title": "Quests (objectives and rewards)",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Some objective types are not handled by a general rule yet, and some reward lists differ from the archive. Played through by test characters or people. Rests on: The day-one runs complete 120 to 161 quests each; 77% of the 10,031 objective rows are handled by general rules (one per-id list); a 75-behaviour audit (38 matched, 18 fixed, 8 filed); 652 of 654 archived quest pages agree on level and 653 on experience. Missing: The objective rows not yet handled by a general rule, type 46, ignored Quest2 columns, kill credit, missing experience sources, the quests that stop and 64 reward lists that differ."
+              "note": "Not complete: Some objective types are not handled by a general rule yet, and some reward lists differ from the archive. Run through by our test characters, or checked by a person. Rests on: The day-one runs complete 120 to 161 quests each; 77% of the 10,031 objective rows are handled by general rules (one per-id list); a 75-behaviour audit (38 matched, 18 fixed, 8 filed); 652 of 654 archived quest pages agree on level and 653 on experience. Missing: The objective rows not yet handled by a general rule, type 46, ignored Quest2 columns, kill credit, missing experience sources, the quests that stop and 64 reward lists that differ."
             },
             {
               "label": "Quest prerequisites",
               "title": "Quest prerequisites",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: The client's own prerequisite evaluator, run under emulation, agrees with ours on 6,000 sampled real cases (it found 6 evaluation bugs, all fixed). Missing: TrueLevel through the evaluator; then the differential extended beyond the 13 types it models, and the open types read from the client's per-type functions."
+              "note": "Tested by an automated client over the real protocol. Rests on: The client's own prerequisite evaluator, run under emulation, agrees with ours on 6,000 sampled real cases (it found 6 evaluation bugs, all fixed). Missing: TrueLevel through the evaluator; then the differential extended beyond the 13 types it models, and the open types read from the client's per-type functions."
             },
             {
               "label": "Paths",
               "title": "Paths",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Most mission target records are guesses, mainly the holdout wave contents. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 235 of the 342 mission target records are guesses (mostly holdout wave contents). Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few)."
+              "note": "Not complete: Which creatures come in each Soldier holdout wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 188 of the 523 mission target records are guesses, among them the wave contents of all 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few)."
             },
             {
               "label": "Combat rules",
               "title": "Combat rules (every class)",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, interrupt armor per row, apply prerequisites, the 13 behaviours with no evidence."
+              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, apply prerequisites, the 13 behaviours with no evidence."
             },
             {
               "label": "Creature health and level",
               "title": "Creature health and level",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: One general rule (BaseHealth + 14 x Stamina, with the client's per-creature overrides) gives 8,616 of 8,734 retail captures exactly, with no special cases; 2,351 creature levels agree with archived pages and 94 do not. Missing: Still open: the 118 captures (1%) the rule does not give, and the other per-creature properties such as interrupt armor and speed."
+              "note": "Tested by an automated client over the real protocol. Rests on: One general rule (BaseHealth + 14 x Stamina, with the client's per-creature overrides) gives 8,616 of 8,734 retail captures exactly, with no special cases; 2,351 creature levels agree with archived pages and 94 do not. Missing: Still open: the 118 captures (1%) the rule does not give, and the other per-creature properties such as interrupt armor and speed."
             },
             {
               "label": "Creature AI",
               "title": "Creature AI",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Open-world creatures use only their family's auto-attack; their archived abilities are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Creatures aggro, chase, leash, evade and respawn by rules from the combat audit. Missing: Archived ability lists for open-world creatures; aware stage, evade on timeout, regeneration; developer statements on aggro and leash."
+              "note": "Not complete: Creatures with no recorded ability list fight with basic attacks only, and creatures do not notice a player before they attack. Tested by an automated client over the real protocol. Rests on: Creatures aggro, chase, leash, evade and respawn by rules from the combat audit. 2,301 creatures have the abilities retail captures or archived pages record for them, and 42 more a list that is derived or a labelled guess; a creature with no list fights with basic attacks only. Missing: Ability lists for the creatures with no record; aware stage, evade on timeout, regeneration; developer statements on aggro and leash."
             },
             {
               "label": "Death and resurrection",
               "title": "Death and resurrection",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Die, become a ghost, resurrect and pay durability, over the wire. Missing: an open issue, see the evidence linked from this item."
+              "note": "Tested by an automated client over the real protocol. Rests on: Die, become a ghost, resurrect and pay durability, over the wire. Missing: A rules audit (costs, cooldowns, durability) against the retail record."
             }
           ]
         },
@@ -1042,42 +1043,42 @@
               "title": "Loot",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model."
+              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model."
             },
             {
               "label": "Vendors and economy",
               "title": "Vendors and economy",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: 108 merchants have no archived page, so their stock is a generated list. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Buying, selling, repair and the bank work over the wire. Missing: Pages for the 108 merchants with none (the archive lacks them; a screenshot of the vendor window would settle each), and the 13 merchants the archive lists that our data does not flag as vendors."
+              "note": "Not complete: 513 of the 942 merchants have no retail record of their stock, so it is a generated list. Tested by an automated client over the real protocol. Rests on: Buying, selling, repair and the bank work over the wire. Missing: Records for the 513 merchants with none (the archive lacks them; a screenshot of the vendor window would settle each), and the 13 merchants the archive lists that our data does not flag as vendors."
             },
             {
               "label": "Crafting and gathering",
               "title": "Crafting and gathering",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Learn a tradeskill, gather, fill the satchel and craft, over the wire; grid crafting, circuits, salvage, runes and work orders are built. Missing: an open issue, see the evidence linked from this item."
+              "note": "Tested by an automated client over the real protocol. Rests on: Learn a tradeskill, gather, fill the satchel and craft, over the wire; grid crafting, circuits, salvage, runes and work orders are built. Missing: an open issue, see the evidence linked from this item."
             },
             {
               "label": "Marketplace and storefront",
               "title": "Marketplace and storefront",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Commodity exchange, auction house, the store (2,073 offers from the client's tables, paid or free), reward tracks and daily login, over the wire. Missing: an open issue, see the evidence linked from this item."
+              "note": "Tested by an automated client over the real protocol. Rests on: Commodity exchange, auction house, the store (2,073 offers from the client's tables, paid or free), reward tracks and daily login, over the wire. Missing: an open issue, see the evidence linked from this item."
             },
             {
               "label": "Player-to-player trade",
               "title": "Player-to-player trade",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: All 13 trade messages, an atomic exchange, over the wire. Missing: A rules audit against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: All 13 trade messages, an atomic exchange, over the wire. Missing: A rules audit against the retail record."
             },
             {
               "label": "Travel",
               "title": "Travel",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Taxi flights, bind and recall (with the cooldown kept across a relog) and teleports, over the wire. Missing: A rules audit (taxi routes and costs, recall rules) against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: Taxi flights, bind and recall (with the cooldown kept across a relog) and teleports, over the wire. Missing: A rules audit (taxi routes and costs, recall rules) against the retail record."
             }
           ]
         },
@@ -1090,70 +1091,70 @@
               "title": "Social, groups and guilds",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: The Report Player window is not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Friends, ignore, whispers, channels, /who, groups, guilds, circles and the guild bank, over the wire. Missing: The Report Player window; a rules audit."
+              "note": "Not complete: The Report Player window has no staff tools behind it yet. Tested by an automated client over the real protocol. Rests on: Friends, ignore, whispers, channels, /who, groups, guilds, circles and the guild bank, over the wire. Missing: Staff tools behind the Report Player window; a rules audit."
             },
             {
               "label": "Group finder",
               "title": "Group finder",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: A group and two solo players are matched into one Evil from the Ether, play a phase and leave, over the wire; every MatchingGame message is built. Missing: A rules audit (role checks, penalties, queue rules) against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: A group and two solo players are matched into one Evil from the Ether, play a phase and leave, over the wire; every MatchingGame message is built. Missing: A rules audit (role checks, penalties, queue rules) against the retail record."
             },
             {
               "label": "Mounts",
               "title": "Mounts",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Unlock, summon from the ability slot, ride and dismount, over the wire. Missing: A general rule for riding spells."
+              "note": "Tested by an automated client over the real protocol. Rests on: Unlock, summon from the ability slot, ride and dismount, over the wire. Missing: A general rule for riding spells."
             },
             {
               "label": "Achievements",
               "title": "Achievements",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: The tradeskill achievement types are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Reaching level 10 earns its achievement and title, kept across a relog, over the wire. Missing: Tradeskill achievement types; a rules audit."
+              "note": "Not complete: Some tradeskill achievements cannot be earned yet. Tested by an automated client over the real protocol. Rests on: Reaching level 10 earns its achievement and title, kept across a relog, over the wire. Missing: Tradeskill achievement types; a rules audit."
             },
             {
               "label": "Reputation",
               "title": "Reputation",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Reputation requirements in the quest log are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Reputation is earned and kept over the wire; quest thresholds follow standing. Missing: Reputation requirements in the quest log; a rules audit."
+              "note": "Not complete: Reputation requirements in the quest log are not built yet. Tested by an automated client over the real protocol. Rests on: Reputation is earned and kept over the wire; quest thresholds follow standing. Missing: Reputation requirements in the quest log; a rules audit."
             },
             {
               "label": "Challenges",
               "title": "Challenges",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: The instance challenges are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: Challenges unlock, start from the client and pay bronze, silver and gold, over the wire, from the client's 643 challenge rows. Missing: A rules audit against the retail record, as for quests and combat; the instance challenges still unbuilt (see each instance)."
+              "note": "Not complete: Some challenges inside dungeons and adventures are not built yet. Tested by an automated client over the real protocol. Rests on: Challenges unlock, start from the client and pay bronze, silver and gold, over the wire, from the client's 643 challenge rows. Missing: A rules audit against the retail record, as for quests and combat; the instance challenges still unbuilt (see each instance)."
             },
             {
               "label": "Public events",
               "title": "Public events",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: The machinery works over the wire, but the server runs 18 of the 115 open-world events the client places in these zones. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The events the server runs can be joined, completed and rewarded over the wire. Missing: The other open-world events; objective types without a rule; ids in scripts."
+              "note": "Not complete: The machinery works over the wire, but the server runs 69 of the 115 open-world events the client places in its zones. Tested by an automated client over the real protocol. Rests on: The events the server runs can be joined, completed and rewarded over the wire. Missing: The other open-world events; objective types without a rule; ids in scripts."
             },
             {
               "label": "Mail",
               "title": "Mail",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Two players mail items, credits and a cash-on-delivery, then return and delete, with atomic transfers, over the wire. Missing: A rules audit (postage, expiry, limits) against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: Two players mail items, credits and a cash-on-delivery, then return and delete, with atomic transfers, over the wire. Missing: A rules audit (postage, expiry, limits) against the retail record."
             },
             {
               "label": "Housing",
               "title": "Housing",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs."
+              "note": "Not complete: Community plots are not built yet, and some challenge and expedition plugs are missing. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built, challenge and expedition plugs."
             },
             {
               "label": "Pets and costumes",
               "title": "Pets and costumes",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record."
             }
           ]
         },
@@ -1166,7 +1167,7 @@
               "title": "New player experience",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Played through by test characters or people. Rests on: The New Player Experience plays over the wire for both factions, from character creation to the landing in the starting zone at level 3. Missing: An audit of the tutorial against the retail record or the client's code."
+              "note": "Run through by our test characters, or checked by a person. Rests on: The New Player Experience plays over the wire for both factions, from character creation to the landing in the starting zone at level 3. Missing: An audit of the tutorial against the retail record or the client's code."
             },
             {
               "label": "In-game bug reporter",
@@ -1199,9 +1200,9 @@
             {
               "label": "macOS client",
               "title": "macOS client",
-              "state": "untested",
+              "state": "in progress",
               "link": "/community/docs/macos",
-              "note": "Not yet run."
+              "note": "Tested on one Mac; more reports wanted."
             },
             {
               "label": "Portal and Workshop docs",
@@ -1251,10 +1252,10 @@
       "reached_on": null,
       "summary": "The next milestone. Each level is checked off as the six classes validate it in both factions, and each zone, dungeon and expedition of the band as it is tested.",
       "covers": "Levels 16 to 30 for all six classes in both factions. Race is not varied above level 15: the classes and factions vary. The zones Galeras, Auroria and Whitevale, the dungeons and adventures of the band (Stormtalon's Lair among them) and its expeditions.",
-      "how_tested": "Levelling runs from level 15 through the band, one run per class and faction. Dungeons and adventures by headless group tests and encounter simulator reports. The seven instances of the band are each played through by a group of five characters over the wire, by command and through the group finder, with their level gates tested. Class abilities and AMPs are tested level by level over the wire. Quests and gear are audited from the game data.",
+      "how_tested": "Levelling runs from level 15 through the band, one run per class and faction. Dungeons and adventures by headless group tests and encounter simulator reports. The seven instances of the band are each run by a group of five test characters over the wire, by command and through the group finder, with their level gates tested. Class abilities and AMPs are tested level by level over the wire. Quests and gear are audited from the game data.",
       "challenges": [
-        "Class abilities for levels 16 to 30 are built and tested for all six classes; levels 26 to 30 add no new class ability in the client data. The cooldown, Focus-cost and healing effects of AMPs are applied; the effects that rewrite other spells' numbers are not yet applied.",
-        "The quest and gear audits for levels 16 to 30 are done, and some quests still fail them: Farside and Coralus have no creatures placed for theirs, and no class has head armour at levels 16 to 22.",
+        "Class abilities for levels 16 to 30 are built and tested for all six classes; levels 26 to 30 add no new class ability in the client data. The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a few AMPs still have no effect.",
+        "The quest and gear audits for levels 16 to 30 are done. Some quests still fail them: several in Coralus have no creatures placed for them. No class has head armour at levels 16 to 22.",
         "Instance boss abilities are tested by simulation only. Boss loot and credits, wipes and deaths are not yet tested over the wire.",
         "Dungeon entry follows the client's level ranges, so a character must level into each instance.",
         "The zones of the band are not yet rated complete: the levelling runs pass through them, but some quests no run has finished."
@@ -1262,7 +1263,8 @@
       "progress": {
         "untested": 0,
         "in progress": 7,
-        "simulated": 5,
+        "simulated": 2,
+        "played through": 3,
         "validated": 21,
         "total": 33
       },
@@ -1274,105 +1276,105 @@
               "title": "Level 16",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 17",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 18",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 19",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 20",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 21",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 22",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 23",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 24",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 25",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 26",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 27",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 28",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 29",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 30",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Reached by every class in both factions. Played through by test characters or people.",
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling"
             }
           ]
@@ -1384,42 +1386,42 @@
               "title": "Warrior",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-warrior"
             },
             {
               "title": "Engineer",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-engineer"
             },
             {
               "title": "Esper",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-esper"
             },
             {
               "title": "Medic",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-medic"
             },
             {
               "title": "Spellslinger",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-spellslinger"
             },
             {
               "title": "Stalker",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people.",
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person.",
               "link": "/community/docs/levelling-stalker"
             }
           ]
@@ -1431,21 +1433,21 @@
               "title": "Galeras",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
+              "note": "Rated 1 (Working): Headless or human runs completed its quests up to the zone's top level band and finished at least 80% of the quests they took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             },
             {
               "title": "Auroria",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
+              "note": "Rated 1 (Working): Headless or human runs completed its quests up to the zone's top level band and finished at least 80% of the quests they took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             },
             {
               "title": "Whitevale",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
+              "note": "Rated 1+ (Working+): Level 1, and at least 95% of its archived quest pages and of its creatures' retail health captures agree with our data.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             }
           ]
@@ -1455,16 +1457,16 @@
           "items": [
             {
               "title": "Stormtalon's Lair (dungeon, level 20)",
-              "state": "simulated",
-              "state_label": "Simulated",
-              "note": "Rated 3 (Checked): Tuned: the encounter simulator matches the guides and archived boss numbers (timings, health, damage), and headless groups run it end to end. Proven by headless group tests and encounter simulations.",
+              "state": "played through",
+              "state_label": "Played through",
+              "note": "Rated 3 (Checked): Tuned: the encounter simulator matches the guides and archived boss numbers (timings, health, damage), and headless groups run it end to end. Players have finished it on the live server.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
               "title": "Ruins of Kel Voreth (dungeon, level 25)",
-              "state": "simulated",
-              "state_label": "Simulated",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations.",
+              "state": "played through",
+              "state_label": "Played through",
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
@@ -1488,16 +1490,16 @@
           "items": [
             {
               "title": "Infestation (expedition, level 19)",
-              "state": "simulated",
-              "state_label": "Simulated",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations.",
+              "state": "played through",
+              "state_label": "Played through",
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server. Still open: The supplies behind the medbay door open only when the whole group stands at it at the same time.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
               "title": "Evil from the Ether (expedition, level 20 to 26)",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Rated 1-2 (1-2):  Partly tested so far.",
+              "note": "Rated 1 to 2 (between Working and Complete): Level 1, and some of the documented mechanics are in. Partly tested so far.",
               "link": "/community/docs/fidelity-map#instances"
             },
             {
@@ -1516,7 +1518,7 @@
               "title": "Class abilities for levels 16 to 30",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The cooldown, Focus-cost and healing effects of AMPs are applied; the effects that rewrite other spells' numbers are not yet applied."
+              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a few AMPs still have no effect."
             },
             {
               "title": "Quest and gear audit, levels 16 to 30",
@@ -1542,105 +1544,105 @@
               "title": "Level 16",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "17",
               "title": "Level 17",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "18",
               "title": "Level 18",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "19",
               "title": "Level 19",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "20",
               "title": "Level 20",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "21",
               "title": "Level 21",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "22",
               "title": "Level 22",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "23",
               "title": "Level 23",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "24",
               "title": "Level 24",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "25",
               "title": "Level 25",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "26",
               "title": "Level 26",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "27",
               "title": "Level 27",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "28",
               "title": "Level 28",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "29",
               "title": "Level 29",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             },
             {
               "label": "30",
               "title": "Level 30",
               "state": "validated",
               "link": "/community/docs/levelling",
-              "note": "Reached by every class in both factions. Played through by test characters or people."
+              "note": "Reached by every class in both factions. Run through by our test characters, or checked by a person."
             }
           ]
         },
@@ -1653,42 +1655,42 @@
               "title": "Warrior",
               "state": "validated",
               "link": "/community/docs/levelling-warrior",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Engineer",
               "title": "Engineer",
               "state": "validated",
               "link": "/community/docs/levelling-engineer",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Esper",
               "title": "Esper",
               "state": "validated",
               "link": "/community/docs/levelling-esper",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Medic",
               "title": "Medic",
               "state": "validated",
               "link": "/community/docs/levelling-medic",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Spellslinger",
               "title": "Spellslinger",
               "state": "validated",
               "link": "/community/docs/levelling-spellslinger",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             },
             {
               "label": "Stalker",
               "title": "Stalker",
               "state": "validated",
               "link": "/community/docs/levelling-stalker",
-              "note": "Exile: validated. Dominion: validated. Played through by test characters or people."
+              "note": "Exile: validated. Dominion: validated. Run through by our test characters, or checked by a person."
             }
           ]
         },
@@ -1701,21 +1703,21 @@
               "title": "Galeras",
               "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
+              "note": "Rated 1 (Working): Headless or human runs completed its quests up to the zone's top level band and finished at least 80% of the quests they took."
             },
             {
               "label": "Auroria",
               "title": "Auroria",
               "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
+              "note": "Rated 1 (Working): Headless or human runs completed its quests up to the zone's top level band and finished at least 80% of the quests they took."
             },
             {
               "label": "Whitevale",
               "title": "Whitevale",
               "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
+              "note": "Rated 1+ (Working+): Level 1, and at least 95% of its archived quest pages and of its creatures' retail health captures agree with our data."
             }
           ]
         },
@@ -1726,16 +1728,16 @@
             {
               "label": "Stormtalon's Lair",
               "title": "Stormtalon's Lair (dungeon, level 20)",
-              "state": "simulated",
+              "state": "played through",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 3 (Checked): Tuned: the encounter simulator matches the guides and archived boss numbers (timings, health, damage), and headless groups run it end to end. Proven by headless group tests and encounter simulations."
+              "note": "Rated 3 (Checked): Tuned: the encounter simulator matches the guides and archived boss numbers (timings, health, damage), and headless groups run it end to end. Players have finished it on the live server."
             },
             {
               "label": "Ruins of Kel Voreth",
               "title": "Ruins of Kel Voreth (dungeon, level 25)",
-              "state": "simulated",
+              "state": "played through",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations."
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server."
             },
             {
               "label": "War of the Wilds",
@@ -1760,16 +1762,16 @@
             {
               "label": "Infestation",
               "title": "Infestation (expedition, level 19)",
-              "state": "simulated",
+              "state": "played through",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Proven by headless group tests and encounter simulations."
+              "note": "Rated 2 (Complete): Every documented mechanic is in: telegraphs, interrupt armor, add waves, medals, adventure branches, with timers taken from guides. Players have finished it on the live server. Still open: The supplies behind the medbay door open only when the whole group stands at it at the same time."
             },
             {
               "label": "Evil from the Ether",
               "title": "Evil from the Ether (expedition, level 20 to 26)",
               "state": "in progress",
               "link": "/community/docs/fidelity-map#instances",
-              "note": "Rated 1-2 (1-2):  Partly tested so far."
+              "note": "Rated 1 to 2 (between Working and Complete): Level 1, and some of the documented mechanics are in. Partly tested so far."
             },
             {
               "label": "Rage Logic",
@@ -1789,7 +1791,7 @@
               "title": "Class abilities for levels 16 to 30",
               "state": "in progress",
               "link": null,
-              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The cooldown, Focus-cost and healing effects of AMPs are applied; the effects that rewrite other spells' numbers are not yet applied."
+              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a few AMPs still have no effect."
             },
             {
               "label": "Quest and gear audit, levels 16 to 30",
@@ -1816,13 +1818,14 @@
       "how_tested": "The same levelling runs, extended band by band, and headless group tests and simulator reports for each dungeon and adventure.",
       "challenges": [
         "The level bands of Wilderrun, Malgrave, Grimvault and Farside are not yet confirmed from the game data.",
-        "Farside has no spawn data yet.",
+        "Farside is built from the places where players recorded its creatures and objects in retail, to about a metre, and no test character has levelled through it yet.",
         "Class abilities, AMP and tier caps for levels 31 to 50 are still to be done."
       ],
       "progress": {
-        "untested": 28,
-        "in progress": 6,
+        "untested": 27,
+        "in progress": 7,
         "simulated": 4,
+        "played through": 0,
         "validated": 0,
         "total": 38
       },
@@ -1834,140 +1837,140 @@
               "title": "Level 31",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 32",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 33",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 34",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 35",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 36",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 37",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 38",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 39",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 40",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 41",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 42",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 43",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 44",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 45",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 46",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 47",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 48",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 49",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             },
             {
               "title": "Level 50",
               "state": "untested",
               "state_label": "Untested",
-              "note": "No class has reached this level yet. Not tested yet.",
+              "note": "No test character has reached this level yet. Not tested yet.",
               "link": "/community/docs/levelling"
             }
           ]
@@ -2045,9 +2048,9 @@
             },
             {
               "title": "Farside",
-              "state": "untested",
-              "state_label": "Untested",
-              "note": "Rated 0 (Unbuilt): No creature spawns.",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             }
           ]
@@ -2133,140 +2136,140 @@
               "title": "Level 31",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "32",
               "title": "Level 32",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "33",
               "title": "Level 33",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "34",
               "title": "Level 34",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "35",
               "title": "Level 35",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "36",
               "title": "Level 36",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "37",
               "title": "Level 37",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "38",
               "title": "Level 38",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "39",
               "title": "Level 39",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "40",
               "title": "Level 40",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "41",
               "title": "Level 41",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "42",
               "title": "Level 42",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "43",
               "title": "Level 43",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "44",
               "title": "Level 44",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "45",
               "title": "Level 45",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "46",
               "title": "Level 46",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "47",
               "title": "Level 47",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "48",
               "title": "Level 48",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "49",
               "title": "Level 49",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             },
             {
               "label": "50",
               "title": "Level 50",
               "state": "untested",
               "link": "/community/docs/levelling",
-              "note": "No class has reached this level yet. Not tested yet."
+              "note": "No test character has reached this level yet. Not tested yet."
             }
           ]
         },
@@ -2346,9 +2349,9 @@
             {
               "label": "Farside",
               "title": "Farside",
-              "state": "untested",
+              "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0 (Unbuilt): No creature spawns."
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
             }
           ]
         },
@@ -2436,13 +2439,14 @@
       "how_tested": "Encounter simulator reports with mixed classes at raid sizes, headless group tests with smaller groups, and no balance claim beyond kills in a sane range.",
       "challenges": [
         "Level 50 characters, gear and attunement are not validated.",
-        "The level 50 zones have no spawn data in the game data.",
+        "Arcterra has no recorded creature positions. Northern Wastes, Crimson Badlands and Star-Comm Basin are built from the places where players recorded their creatures in retail, and no test character has played them yet.",
         "No retail timing footage is available to the project, so encounter timings are not compared with retail."
       ],
       "progress": {
-        "untested": 5,
-        "in progress": 0,
+        "untested": 2,
+        "in progress": 3,
         "simulated": 19,
+        "played through": 0,
         "validated": 0,
         "total": 24
       },
@@ -2452,23 +2456,23 @@
           "items": [
             {
               "title": "Northern Wastes",
-              "state": "untested",
-              "state_label": "Untested",
-              "note": "Rated 0 (Unbuilt): No creature spawns.",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             },
             {
               "title": "Crimson Badlands",
-              "state": "untested",
-              "state_label": "Untested",
-              "note": "Rated 0 (Unbuilt): No creature spawns.",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             },
             {
               "title": "Star-Comm Basin",
-              "state": "untested",
-              "state_label": "Untested",
-              "note": "Rated 0 (Unbuilt): No creature spawns.",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took.",
               "link": "/community/docs/fidelity-map#zone-ratings"
             },
             {
@@ -2648,28 +2652,28 @@
       "poster": [
         {
           "name": "Zones",
-          "state": "untested",
+          "state": "in progress",
           "items": [
             {
               "label": "Northern Wastes",
               "title": "Northern Wastes",
-              "state": "untested",
+              "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0 (Unbuilt): No creature spawns."
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
             },
             {
               "label": "Crimson Badlands",
               "title": "Crimson Badlands",
-              "state": "untested",
+              "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0 (Unbuilt): No creature spawns."
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
             },
             {
               "label": "Star-Comm Basin",
               "title": "Star-Comm Basin",
-              "state": "untested",
+              "state": "in progress",
               "link": "/community/docs/fidelity-map#zone-ratings",
-              "note": "Rated 0 (Unbuilt): No creature spawns."
+              "note": "Rated 0+ (Unbuilt+): Creatures are placed, but no run has completed its quests up to the zone's top level band while finishing at least 80% of the quests it took."
             },
             {
               "label": "Arcterra",
@@ -2867,6 +2871,7 @@
         "untested": 2,
         "in progress": 2,
         "simulated": 0,
+        "played through": 0,
         "validated": 1,
         "total": 5
       },
@@ -2878,7 +2883,7 @@
               "title": "Duels",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Challenge, accept, fight to 1 health, forfeit by leaving, and refusals, over the wire, with rules read from the client. Missing: A rules audit against the retail record.",
+              "note": "Tested by an automated client over the real protocol. Rests on: Challenge, accept, fight to 1 health, forfeit by leaving, and refusals, over the wire, with rules read from the client. Missing: A rules audit against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             },
@@ -2886,7 +2891,7 @@
               "title": "Battlegrounds",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol; no person has played it yet. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play.",
+              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -2895,7 +2900,7 @@
               "title": "Arenas",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: The second arena and rated arena teams are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The Slaughterdome plays as the final client's team deathmatch over the wire, from the queue through respawns and elimination to the result. Missing: The Cryo-Plex, arena teams and ratings, to.",
+              "note": "Not complete: The second arena and rated arena teams are not built yet. Tested by an automated client over the real protocol. Rests on: The Slaughterdome plays as the final client's team deathmatch over the wire, from the queue through respawns and elimination to the result. Missing: The Cryo-Plex, arena teams and ratings, to.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -2935,21 +2940,21 @@
               "title": "Duels",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Challenge, accept, fight to 1 health, forfeit by leaving, and refusals, over the wire, with rules read from the client. Missing: A rules audit against the retail record."
+              "note": "Tested by an automated client over the real protocol. Rests on: Challenge, accept, fight to 1 health, forfeit by leaving, and refusals, over the wire, with rules read from the client. Missing: A rules audit against the retail record."
             },
             {
               "label": "Battlegrounds",
               "title": "Battlegrounds",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol; no person has played it yet. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play."
+              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play."
             },
             {
               "label": "Arenas",
               "title": "Arenas",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: The second arena and rated arena teams are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The Slaughterdome plays as the final client's team deathmatch over the wire, from the queue through respawns and elimination to the result. Missing: The Cryo-Plex, arena teams and ratings, to."
+              "note": "Not complete: The second arena and rated arena teams are not built yet. Tested by an automated client over the real protocol. Rests on: The Slaughterdome plays as the final client's team deathmatch over the wire, from the queue through respawns and elimination to the result. Missing: The Cryo-Plex, arena teams and ratings, to."
             }
           ]
         },
@@ -2994,6 +2999,7 @@
         "untested": 3,
         "in progress": 0,
         "simulated": 0,
+        "played through": 0,
         "validated": 0,
         "total": 3
       },
@@ -3076,6 +3082,7 @@
         "untested": 1,
         "in progress": 0,
         "simulated": 0,
+        "played through": 0,
         "validated": 0,
         "total": 1
       },

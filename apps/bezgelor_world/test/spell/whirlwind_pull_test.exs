@@ -111,8 +111,8 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
 
     test "a duelling opponent's bot can be pulled, but its owner and other bots cannot" do
       owner = foe(1, 5.0, %{type: :player, entity_type: 20, guid: 0x2000_0003, duel_opponent: warrior().guid})
-      bot = foe(2, 6.0, %{bot?: true, owner_guid: owner.guid, duel_opponent: warrior().guid})
-      other = foe(3, 4.0, %{bot?: true, owner_guid: 0x2000_0002})
+      bot = foe(2, 6.0, %{hurtable_pet?: true, owner_guid: owner.guid, duel_opponent: warrior().guid})
+      other = foe(3, 4.0, %{hurtable_pet?: true, owner_guid: 0x2000_0002})
       timed = run(@tier_8, [owner, bot, other])
 
       assert [_] = damage(timed, owner.guid, @opening)

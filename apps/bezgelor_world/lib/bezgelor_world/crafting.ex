@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Crafting do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
-  alias BezgelorWorld.Crafting.{Circuit, Grid, Materials}
+  alias BezgelorWorld.Crafting.{Circuit, Grid, Materials, QuestMaterials}
   alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, SupplySatchel, Tradeskills}
   alias BezgelorWorld.Tradeskills.{Modifiers, Rules}
   alias Bezgelor.Events
@@ -74,12 +74,19 @@ defmodule BezgelorWorld.Crafting do
       true ->
         count = request |> Map.get(:count, 1) |> max(1) |> min(@max_count)
 
-        with :ok <- check(ctx, schematic, request.station_unit_id) do
+        with :ok <- check(ctx, schematic, request.station_unit_id),
+             :ok <- quest_materials(ctx, schematic, count) do
           work_order(ctx, %{schematic: schematic, base: schematic, count: count, extras: [], kind: :auto})
         else
           {:error, reason} -> refuse(ctx, schematic_id, reason)
         end
     end
+  end
+
+  defp quest_materials(%{character: %{id: cid}}, schematic, count) do
+    if schematic.tradeSkillId == Data.id(:runecrafting),
+      do: QuestMaterials.check(cid, schematic, count),
+      else: :ok
   end
 
   # -- start a grid or circuit craft ----------------------------------------------------
@@ -527,12 +534,15 @@ defmodule BezgelorWorld.Crafting do
   The reply to a refused work order (reports 2463, 2462): the client's craft waits
   for ServerCraftingFinish, so a fail always goes, as for a refused completion. Nothing
   is taken and the server keeps no craft, so none is cleared. Full bags also get the
-  client's inventory-full error.
+  client's inventory-full error. Materials an open quest step needs also get a chat line.
   """
   @spec refused_auto_craft(non_neg_integer(), atom()) :: [struct()]
   def refused_auto_craft(schematic_id, reason) do
-    [%P.ServerCraftingFinish{pass: false, schematic_id: schematic_id}] ++ full_bags_error(reason)
+    [%P.ServerCraftingFinish{pass: false, schematic_id: schematic_id}] ++ full_bags_error(reason) ++ quest_error(reason)
   end
+
+  defp quest_error(:quest_materials), do: [BezgelorProtocol.Packets.World.Chat.ServerChat.system(QuestMaterials.message())]
+  defp quest_error(_reason), do: []
 
   @doc "At world entry: the craft in progress, if any (ServerCraftingCurrentCraft)."
   @spec resume(integer()) :: [struct()]

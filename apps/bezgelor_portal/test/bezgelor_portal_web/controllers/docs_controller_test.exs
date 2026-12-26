@@ -167,6 +167,8 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
              "Stages, not dates. Each column is a milestone; select one to read its checklist."
 
     assert html =~ "simulated"
+    assert html =~ "Played through: players have finished it on the live server"
+    refute html =~ "no person has played it"
     # The poster header carries only the title and that line: no release badge, marker or banner.
     refute html =~ "Validated through"
     refute html =~ state.working_on
@@ -174,7 +176,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
     # The levelling lanes are listed by class, not by class and faction.
     assert html =~ "Classes"
     # Public events shows its reason in its note, not as a full validation.
-    assert html =~ "18 of the 115 open-world events"
+    assert html =~ "69 of the 115 open-world events"
     assert html =~ "Full playthroughs"
     refute html =~ "Levelling lanes"
     # Plain wording only: no release bar, part numbers, confirming runs or routes.
@@ -224,7 +226,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
     assert html =~ "rm-chip-level"
     assert html =~ "Algoroc"
     assert html =~ "Protogames Academy"
-    refute Regex.match?(~r/\d+ (validated|simulated)\b/, html)
+    refute Regex.match?(~r/\d+ (validated|played through|simulated)\b/, html)
 
     # The Roadmap is in the Community group of the Workshop, so the breadcrumb says Community.
     assert html =~ ~s(href="/community/docs#community")
@@ -436,7 +438,13 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
       assert report["problems"] == [], inspect(report)
       assert report["rows"] > 5, inspect(report)
 
-      assert Enum.sort(report["states"]) == ["in-progress", "simulated", "untested", "validated"],
+      assert Enum.sort(report["states"]) == [
+               "in-progress",
+               "played-through",
+               "simulated",
+               "untested",
+               "validated"
+             ],
              inspect(report)
     end
   end

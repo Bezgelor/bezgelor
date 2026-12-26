@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Progress do
       {:loot, item_id, count, quality}        an item looted (picked up, won, assigned, mailed)
       {:item_acquired, item_id}               an item entered the inventory, from any source
       {:item_consumed, item_id}               an item was used up (BezgelorWorld.ItemUse; "You consumed ...")
+      {:spell_cast, spell4_id}                a spell cast that an achievement counts ("Water Dancer")
       {:achievement_completed, id}            an achievement completed (counts for those that list it)
       {:achievement_sync}                     count every completed achievement once (at tracker start)
       {:taxi_node, taxi_node_id}

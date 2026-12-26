@@ -1192,12 +1192,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Complete the player's missions that have every bit the units of their episode can give
+  # Complete the player's missions that have all the units of their episode can give
   # (`Scientist.all_held?/3`). Looked at once after the scanbot came out and once after each scan.
   defp settle_missions(state, guid, effect) do
     case state.player_info[guid] do
       %{} = info ->
-        for {row, progress} <- PlayerPaths.open_missions(info, Scientist.bit_types()),
+        for {row, progress} <- PlayerPaths.open_missions(info, Scientist.unit_bound_types()),
             progress.objective_flags != 0,
             Scientist.all_held?(row, progress, episode_units(state, row)),
             reduce: state do
@@ -1217,11 +1217,15 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp episode_units(state, row) do
     units = Creatures.units_by_creature(state.zone_creatures)
 
-    for creature_id <- Scientist.targets(row),
-        unit <- Map.keys(Map.get(units, creature_id, %{})),
-        %{} = c <- [state.zone_creatures.creatures[unit]],
-        in_episode?(state.zone_id, c, row.pathEpisodeId),
-        do: {creature_id, checklist_bit(c)}
+    row
+    |> Scientist.targets()
+    |> Stream.flat_map(fn creature_id ->
+      for unit <- Map.keys(Map.get(units, creature_id, %{})),
+          do: {creature_id, state.zone_creatures.creatures[unit]}
+    end)
+    |> Stream.filter(fn {_, c} -> c != nil and in_episode?(state.zone_id, c, row.pathEpisodeId) end)
+    |> Stream.map(fn {creature_id, c} -> {creature_id, checklist_bit(c)} end)
+    |> Enum.take(Scientist.units_asked(row))
   end
 
   defp in_episode?(world_id, creature, episode) do

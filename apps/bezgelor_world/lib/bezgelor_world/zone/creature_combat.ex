@@ -352,8 +352,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           # (the 3-D prefilter above still bounds the height).
           measured = if facts.flyer?, do: ground_distance(position, player.position), else: d
 
-          # A standing the player holds by override (`Progress.ReputationOverrides`: the Coldburrow
-          # Skeech after their Xenobreeder died) keeps the unit from starting the fight.
+          # A standing named in `Progress.ReputationOverrides` (the Coldburrow Skeech's, the Wilderrun Torine's)
+          # keeps the unit from starting the fight.
           if measured <= reach and
                not ReputationOverrides.peaceful?(Map.get(player, :reputation), unit.faction) and
                (Faction.disposition(unit.faction, player.faction) == :hostile or
@@ -1584,6 +1584,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       else: speed
   end
 
+  @doc "The pace a creature runs at now, less the strongest Snare on it (m/s)."
+  @spec running_pace(map(), integer()) :: float()
+  def running_pace(c, now), do: run_speed(c, profile(c), now)
+
   # Its own pace: a script's (`{:set_run_speed, ...}`, an encounter's `run_speed`), else its model's.
   defp base_run_speed(c, profile), do: Map.get(c, :run_speed) || profile.run_speed
 
@@ -2453,7 +2457,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
          true <- Map.has_key?(ready, id) do
       Map.put(ready, id, now + @opener_ms)
     else
-      _ -> ready
+      # (Any other creature: the ability recordings show it begin with, if its record names one.)
+      _ -> CreatureAbilityRotation.opening(ready, BezgelorData.CreatureAbilities.opens(c.entity.creature_id), now)
     end
   end
 

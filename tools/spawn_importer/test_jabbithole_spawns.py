@@ -6,6 +6,7 @@
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jabbithole_spawns as js  # noqa: E402
@@ -188,6 +189,21 @@ class Build(unittest.TestCase):
         self.assertEqual([(s["creature_id"], s["entity_type"]) for s in zone["object_spawns"]], [(600, 5)])
 
 
+class ClearPlaces(unittest.TestCase):
+    PLACES = [(9, 0.0, 0.0, 17.0, {5}, "")]
+
+    def test_only_who_stands_there_stays(self):
+        zone = {"world_id": 9, "creature_spawns": [
+            {"creature_id": c, "position": [x, 3.0, 0.0]} for c, x in ((5, 1.0), (6, 16.0), (6, 18.0))]}
+        self.assertEqual(js.clear_places(zone, self.PLACES), 1)
+        self.assertEqual([s["position"][0] for s in zone["creature_spawns"]], [1.0, 18.0])
+        self.assertEqual(js.clear_places(zone, self.PLACES), 0)
+
+    def test_another_world_is_left_alone(self):
+        zone = {"world_id": 8, "creature_spawns": [{"creature_id": 6, "position": [1.0, 3.0, 0.0]}]}
+        self.assertEqual(js.clear_places(zone, self.PLACES), 0)
+
+
 class Share(unittest.TestCase):
     """Two units of one name: the first has every sighting (step 5)."""
 
@@ -235,6 +251,15 @@ class Share(unittest.TestCase):
         js.share_sightings(zone, self.tables(self.QUESTS[:1], self.STEPS))
         self.assertEqual(self.units(zone), [(2, 10.0), (2, 200.0)])
 
+    def test_a_step_s_units_of_another_name_do_not_stand_in_for_it(self):
+        # As 7068: the step's Skeech stand in its marker, its Stolen Supplies nowhere.
+        tables = self.tables(self.QUESTS[:1], self.STEPS)
+        tables["groups"][7]["data1"] = 10
+        zone = self.zone((10, 5.0, 170), (1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "b", 1)])
+        self.assertEqual(self.units(zone), [(10, 5.0), (2, 10.0)])
+        self.assertEqual(js.share_sightings(zone, tables), [])
+
     def test_a_unit_placed_by_design_stays_there(self):
         zone = self.zone((1, 10.0, 219))
         self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS), frozenset({2})), [])
@@ -258,6 +283,22 @@ class Share(unittest.TestCase):
         steps = [dict(o, type=2, data=0) for o in self.STEPS]
         tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
         self.assertEqual(js.share_sightings(self.zone((1, 0.0, 219), (10, 5.0, 170)), tables), [])
+
+    def test_a_named_door_stands_at_its_own_marker(self):
+        # As Drybore Hollow (#3166): three entrances of one name, all seen as the first.
+        zone, tables = self.zone((1, 501.0, 219), (1, 2.0, 219), (1, 200.0, 219)), self.tables([], [])
+        with unittest.mock.patch.dict(js.NAMED_DOORS, {9: [(2, 1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "d", 1)])
+            self.assertEqual(self.units(zone), [(1, 501.0), (2, 2.0), (1, 200.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
+
+    def test_a_lone_boss_keeps_its_busiest_place_at_the_marker(self):
+        # As Rotter the Undying (#3166): the first place inside the marker stays, one outside it and a second one go.
+        zone, tables = self.zone((1, 90.0, 219), (1, 4.0, 219), (1, 0.0, 219), (10, 90.0, 170)), self.tables([], [])
+        with unittest.mock.patch.dict(js.ONE_PLACE, {9: [(1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
+            self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
 
 
 if __name__ == "__main__":

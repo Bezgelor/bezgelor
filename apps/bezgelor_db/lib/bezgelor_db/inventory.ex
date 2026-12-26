@@ -499,6 +499,11 @@ defmodule BezgelorDb.Inventory do
     * `{:delete, item}`
     * `{:insert, attrs}` - a new item (`InventoryItem.changeset/2` attrs)
 
+  Each `item` is the row as the plan read it. A change is written only to a row that is still
+  there and still belongs to `item.character_id`; otherwise the whole call is `{:error,
+  :stale_item}` and nothing is written (a trade that committed since the plan was made has moved
+  the row to another character under the same id).
+
   Placements may form cycles (swaps), so every placed item is first parked at
   a unique negative slot and the location index never sees a transient
   duplicate. Returns `{:ok, inserted_items}` in insert order.
@@ -517,49 +522,40 @@ defmodule BezgelorDb.Inventory do
         check_stacks!(checks)
 
         for {:place, item, _, _} <- changes do
-          set_location!(item.id, item.container_type, -item.id)
+          set_location!(item, item.container_type, -item.id)
         end
 
         changes
         |> Enum.reduce([], fn
           {:place, item, container_type, slot}, acc ->
-            set_location!(item.id, container_type, slot)
+            set_location!(item, container_type, slot)
             acc
 
           {:quantity, item, n}, acc ->
-            item = Repo.get!(InventoryItem, item.id)
-
-            case item |> InventoryItem.stack_changeset(%{quantity: n}) |> Repo.update() do
-              {:ok, _} -> acc
+            # Locked as the update would lock it, so the row read is the row written.
+            with %InventoryItem{} = row <-
+                   item |> planned_row() |> lock("FOR NO KEY UPDATE") |> Repo.one(),
+                 {:ok, _} <- row |> InventoryItem.stack_changeset(%{quantity: n}) |> Repo.update() do
+              acc
+            else
+              nil -> Repo.rollback(:stale_item)
               {:error, reason} -> Repo.rollback(reason)
             end
 
           {:max_stack, item, n}, acc ->
-            {1, _} =
-              InventoryItem
-              |> where([i], i.id == ^item.id)
-              |> Repo.update_all(set: [max_stack: n])
-
+            item |> planned_row() |> Repo.update_all(set: [max_stack: n]) |> one_row!()
             acc
 
           {:durability, item, n}, acc ->
-            {1, _} =
-              InventoryItem
-              |> where([i], i.id == ^item.id)
-              |> Repo.update_all(set: [durability: n])
-
+            item |> planned_row() |> Repo.update_all(set: [durability: n]) |> one_row!()
             acc
 
           {:attrs, item, attrs}, acc ->
-            {1, _} =
-              InventoryItem
-              |> where([i], i.id == ^item.id)
-              |> Repo.update_all(set: Map.to_list(attrs))
-
+            item |> planned_row() |> Repo.update_all(set: Map.to_list(attrs)) |> one_row!()
             acc
 
           {:delete, item}, acc ->
-            {1, _} = InventoryItem |> where([i], i.id == ^item.id) |> Repo.delete_all()
+            item |> planned_row() |> Repo.delete_all() |> one_row!()
             acc
 
           # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
@@ -699,12 +695,22 @@ defmodule BezgelorDb.Inventory do
     end
   end
 
-  defp set_location!(id, container_type, slot) do
-    {1, _} =
-      InventoryItem
-      |> where([i], i.id == ^id)
-      |> Repo.update_all(set: [container_type: container_type, bag_index: 0, slot: slot])
+  defp set_location!(item, container_type, slot) do
+    item
+    |> planned_row()
+    |> Repo.update_all(set: [container_type: container_type, bag_index: 0, slot: slot])
+    |> one_row!()
   end
+
+  # The row a change of `apply_changes/2` was planned for: by its id and by the character it belonged
+  # to when the plan was made. A trade moves a row to another character without changing its id, so the
+  # id alone would let a plan made before the trade change the new owner's item.
+  defp planned_row(%{id: id, character_id: character_id}) when is_integer(character_id),
+    do: where(InventoryItem, [i], i.id == ^id and i.character_id == ^character_id)
+
+  # The row is gone or is another character's now: the plan is stale and nothing of it is written.
+  defp one_row!({1, _}), do: :ok
+  defp one_row!({0, _}), do: Repo.rollback(:stale_item)
 
   # Private Functions
 

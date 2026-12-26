@@ -207,10 +207,12 @@ defmodule BezgelorWorld.Zone.Loot do
   @spec no_experience?(map(), non_neg_integer()) :: boolean()
   def no_experience?(state, guid), do: flagged?(state, guid, :no_experience)
 
-  # A training dummy (`CreatureCombat.training_dummy?/1`) gives neither, without a script.
+  # A training dummy (`CreatureCombat.training_dummy?/1`) gives neither, without a script. A unit whose spawn definition
+  # has the flag has it from the moment it stands (the jabbits of the Hedge Maze: `Housing.Plugs`).
   defp flagged?(state, guid, flag) do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{script_flags: %{^flag => true}} -> true
+      %{spawn_def: %{^flag => true}} -> true
       %{} = c -> CreatureCombat.training_dummy?(c)
       nil -> false
     end
@@ -487,7 +489,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   @doc """
   The kill of `unit` leaves these bags of virtual items, `{item, pieces}`, for player `guid` alone
-  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"); picking one up is the quest
+  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"), as does the use of an object
+  that holds them (`PlayerQuests.use_drops/3`: the crates of "Frozen Dinners"); picking one up is the quest
   progress. Each kill leaves its own, whatever still lies there. A player who has the kill's credit but could not take
   them where they would lie, gets them at once: dead, beyond the group's loot range (an instance credits its whole
   party) or on another level (`can_fetch?/5`). A bag nobody takes goes as any other loot does.
@@ -505,6 +508,33 @@ defmodule BezgelorWorld.Zone.Loot do
         BezgelorWorld.Zone.Instance.virtual_looted(state, guid, id, pieces, :kill)
       end)
     end
+  end
+
+  @doc """
+  `pieces` fragments of virtual item `virtual_id` fall off `unit` for player `guid` alone, one pinata each
+  (`BezgelorWorld.Zone.QuestCrystals`). Picking one up is no quest progress.
+  """
+  @spec virtual_mined(map(), non_neg_integer(), Entity.t(), non_neg_integer(), non_neg_integer()) :: map()
+  def virtual_mined(state, _guid, _unit, _virtual_id, 0), do: state
+
+  def virtual_mined(state, guid, %Entity{} = unit, virtual_id, pieces),
+    do: place_virtual(state, guid, unit, List.duplicate({virtual_id, 1}, pieces), :mined)
+
+  # A little under a second in a recording (`BezgelorWorld.Zone.QuestCrystals`); `tick/2` looks once a second.
+  @mined_gone_ms 500
+
+  @doc "The fragments that fell off `unit` (`virtual_mined/5`) go about a second from now, picked up or not: it is broken."
+  @spec mined_gone(map(), non_neg_integer()) :: map()
+  def mined_gone(state, unit_guid) do
+    at = now() + @mined_gone_ms
+
+    drops =
+      Map.new(loot(state).drops, fn
+        {id, %{owner: ^unit_guid, drop: %{source: :mined}} = entry} -> {id, %{entry | expires_at: at}}
+        drop -> drop
+      end)
+
+    put_loot(state, %{loot(state) | drops: drops})
   end
 
   # Can the player get to a bag that lies at `place`? At the corpse: from the group's loot range, on about its level.
@@ -563,6 +593,8 @@ defmodule BezgelorWorld.Zone.Loot do
             members: party.members,
             group_id: party.group_id,
             pinata_creature: pinata_creature(drop),
+            # The client throws a pinata the way its unit faces: each its own way, or all land in one heap.
+            pinata_yaw: (:rand.uniform() - 0.5) * 2 * :math.pi(),
             pinata_faction: Map.get(config, :gm_faction, 0),
             # Every unit the client is sent carries its model; a pinata sent with
             # DisplayInfo 0 is the leading suspect for the 2026-10-12 crash.
@@ -742,7 +774,9 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp pinata_create(entry) do
+  @doc "The unit a drop is shown as (`ServerEntityCreate`)."
+  @spec pinata_create(map()) :: ServerEntityCreate.t()
+  def pinata_create(entry) do
     {item_id, count, type} =
       case entry.drop do
         %{kind: :cash, count: amount} -> {@currency_credits, amount, LootItem.type_id(:cash)}
@@ -756,7 +790,8 @@ defmodule BezgelorWorld.Zone.Loot do
       item_id: item_id,
       item_count: count,
       loot_type: type,
-      position: entry.position
+      position: entry.position,
+      rotation: {Map.get(entry, :pinata_yaw, 0.0), 0.0, 0.0}
     })
   end
 
@@ -813,16 +848,17 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Map.values()
     |> Enum.filter(&(guid in &1.members))
     |> Enum.sort_by(& &1.id)
-    |> Enum.reduce(state, fn entry, state ->
+    |> Enum.reduce({state, []}, fn entry, {state, taken} ->
       case check_take(state, guid, entry.id, config, :vacuum) do
         {:ok, entry} ->
-          grant(state, entry, guid, :vacuum)
+          {grant(state, entry, guid, :vacuum), [entry.drop | taken]}
 
         {:error, reason} ->
           Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
-          state
+          {state, taken}
       end
     end)
+    |> vacuumed_progress(guid)
   end
 
   def request(state, guid, {:roll, loot_id, action}) do
@@ -874,6 +910,18 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   def request(state, _guid, _other), do: state
+
+  # The quest progress of the virtual items one vacuum took, all pieces of an item at once: the client shows a line for
+  # each update it gets, three seconds each, and a recording of "Xenophobia" (8040) shows one, "(30%)", for the samples
+  # of three kills taken together (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932).
+  defp vacuumed_progress({state, taken}, guid) do
+    taken = for %{kind: :virtual} = drop <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
+    pieces = Enum.group_by(taken, &elem(&1, 0), &elem(&1, 1))
+
+    for {{virtual_id, source} = item, _} <- Enum.uniq_by(taken, &elem(&1, 0)), reduce: state do
+      state -> BezgelorWorld.Zone.Instance.virtual_looted(state, guid, virtual_id, Enum.sum(pieces[item]), source)
+    end
+  end
 
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
     with {:ok, entry} <- fetch(state, loot_id),
@@ -979,8 +1027,10 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/5`, `virtual_killed/4`): nothing for the bags; the quest step that collects it and the
-  # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
+  # A virtual item (`virtual_dropped/5`, `virtual_killed/4`, `virtual_mined/5`): nothing for the bags. The public event
+  # objective whose item it is (`Zone.PublicEvents.virtual_picked_up/5`) and the quest step that collects it
+  # (`PlayerQuests.virtual_looted/4`) can progress; a crystal's fragment (`:mined`) moves no quest step. A vacuum counts
+  # the quest's pieces together (`vacuumed_progress/2`).
   defp deliver(
          state,
          %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
@@ -994,7 +1044,10 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        state = BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
+        state =
+          if how == :vacuum,
+            do: state,
+            else: BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(

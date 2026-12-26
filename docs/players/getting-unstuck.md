@@ -32,6 +32,8 @@ While you wait:
 - **In a dungeon or other instance:** the start of the instance, so you stay with your group.
   If you are already at the start, `/c stuck` takes you out of the instance, back to where you
   entered it.
+- **In The Gauntlet, Rage Logic or Deep Space Exploration, once your group has moved on:** you are
+  taken to the group. Use `/c leave` to leave.
 
 ## Leaving a dungeon or expedition
 

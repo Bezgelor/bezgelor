@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Spell.Auras do
         periodic, proc, interrupt_armor, stealth, ...}
 
   The effects of one cast on one unit form an **application** (same
-  `cast_id` and caster). Stacking works on applications:
+  `cast_id` and caster). Its later phases add no stack, except for a spell that
+  counts its own (`counts_own_stacks?/1`: Fissure). Stacking works on applications:
 
     * Spell4.spell4StackGroupId names a Spell4StackGroup (stackCap,
       stackTypeEnum). Group 2 (cap 0, type 4: 26,699 spells) and the other
@@ -24,8 +25,9 @@ defmodule BezgelorWorld.Spell.Auras do
       upgraded Bolster also counts per caster, as its cast gate does, and
       keeps its applications on separate timers. Other spells replace an
       earlier application of the same spell and, with a cap above 1, carry
-      one more stack (up to the cap; the client shows the count,
-      ServerSpellBuffsUpdate). With a cap above 1, a spell that does
+      one more stack, or as many as the new one brings (`:stacks`, a Proxy
+      row's dataBits09), up to the cap; the client shows the count
+      (ServerSpellBuffsUpdate). With a cap above 1, a spell that does
       nothing but change its target's size (Build Snowlopp) keeps an
       application for each cast instead: the client multiplies the unit's
       size when a cast lands (0x1405d8c60) and divides it again when that
@@ -63,10 +65,19 @@ defmodule BezgelorWorld.Spell.Auras do
   @bolster_stack_group 2_410
   # Type-1 groups that retail keeps per caster. Fatal Wounds (Stalker AMP 798, proxy 40935, group 707):
   # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
-  @per_caster_groups [@bolster_stack_group, 707]
+  # Tier 8 Fissure (group 1363, its proxy 60111 alone): like Bolster's, its type-60 condition counts this caster's stacks.
+  @per_caster_groups [@bolster_stack_group, 707, 1_363]
+  # A spell kept per caster in a type-1 group whose other spells are not. Annihilation's Tier 8 mark 77045 (group
+  # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
+  # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
+  @per_caster_spells [77_045]
   # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
   # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
-  @tick_on_landing [40_935]
+  # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
+  # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
+  # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
+  # have it.
+  @tick_on_landing [40_935, 69_369, 69_510]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -76,7 +87,8 @@ defmodule BezgelorWorld.Spell.Auras do
   stays, as before.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
+  def ends_on_death?(aura),
+    do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
 
   @doc "An empty container."
   @spec new() :: t()
@@ -113,8 +125,15 @@ defmodule BezgelorWorld.Spell.Auras do
   end
 
   defp add_to_application(auras, aura, rows) do
-    stacks = rows |> Enum.map(& &1.stacks) |> Enum.max()
+    counted? = counts_own_stacks?(aura.spell4_id)
+
+    stacks =
+      if counted?,
+        do: execution_stacks(aura, rows),
+        else: rows |> Enum.map(& &1.stacks) |> Enum.max()
+
     aura = %{aura | stacks: stacks}
+    events = [{:added, aura}] ++ if(counted?, do: stack_event(aura, stacks), else: [])
 
     {auras, aura} =
       case Enum.find(rows, &Map.has_key?(&1, :renewal_ticks)) do
@@ -126,7 +145,43 @@ defmodule BezgelorWorld.Spell.Auras do
           {Map.put(auras, lead.effect_unique_id, put_waiting_ticks(lead, waiting)), aura}
       end
 
-    {Map.put(auras, aura.effect_unique_id, aura), [{:added, aura}]}
+    {Map.put(auras, aura.effect_unique_id, aura), events}
+  end
+
+  # The stacks a cast's application has once `aura` lands: one more than the copy an earlier phase of the cast
+  # put on with the same row, if that copy still lasts. Another row of the same phase adds none.
+  defp execution_stacks(aura, rows) do
+    lasting = Enum.reject(rows, &expired?(&1, aura.applied_at))
+
+    case Enum.filter(lasting, &(&1.effect_id == aura.effect_id)) do
+      [] ->
+        lasting |> Enum.map(& &1.stacks) |> Enum.max(fn -> 1 end)
+
+      copies ->
+        min((copies |> Enum.map(& &1.stacks) |> Enum.max()) + 1, max(rule(aura.spell4_id).cap, 1))
+    end
+  end
+
+  # Does a row of the spell ask its target for stacks of the spell itself from its caster (a target prerequisite
+  # of type 60 that names the spell)? Its phases are what stacks it: Tier 8 Fissure's proxy (60111) deals row
+  # 145014 in its third phase to a foe with 2 of them (Prerequisite 24181), "after landing a hit with all ticks"
+  # (GitHub #2588). No other spell in the client's tables has such a row and more than one execution.
+  @prerequisite_spell_stack 60
+
+  defp counts_own_stacks?(spell4_id) do
+    spell4_id
+    |> Store.get_spell4_effects()
+    |> Enum.any?(fn row ->
+      with id when is_integer(id) and id > 0 <- Map.get(row, :prerequisiteIdTargetApply),
+           {:ok, prerequisite} <- Store.get_prerequisite(id) do
+        Enum.any?(0..2, fn i ->
+          Map.get(prerequisite, :"prerequisiteTypeId#{i}") == @prerequisite_spell_stack and
+            Map.get(prerequisite, :"objectId#{i}") == spell4_id
+        end)
+      else
+        _ -> false
+      end
+    end)
   end
 
   defp add_application(auras, aura, stack_count) do
@@ -135,7 +190,9 @@ defmodule BezgelorWorld.Spell.Auras do
     # A new cast must not inherit or compete with stacks that have already
     # expired, even if the zone has not run its next expiry sweep.
     {expired, candidates} =
-      auras |> scope(aura, rule) |> Enum.split_with(&(rule.cap > 1 and expired?(&1, aura.applied_at)))
+      auras
+      |> scope(aura, rule)
+      |> Enum.split_with(&(rule.cap > 1 and expired?(&1, aura.applied_at)))
 
     # The zone ticks before expiring an aura. Retain any periodic action due
     # by its deadline for that sweep, without letting it compete for a slot.
@@ -154,20 +211,22 @@ defmodule BezgelorWorld.Spell.Auras do
         do: {[], candidates},
         else: Enum.split_with(candidates, &(&1.spell4_id == aura.spell4_id))
 
-    added = [{:added, aura}] ++ stack_event(aura, stack_count)
+    # The stacks this cast brings: usually one, more when the Proxy row that cast it says so (Steadfast's 3).
+    aura = %{aura | stacks: stack_count || min(aura.stacks, max(rule.cap, 1))}
+    added = [{:added, aura}] ++ stack_event(aura, aura.stacks)
 
     cond do
       same != [] ->
         stacks =
           stack_count ||
             if rule.cap > 1,
-              do: min((same |> Enum.map(& &1.stacks) |> Enum.max()) + 1, rule.cap),
+              do: min((same |> Enum.map(& &1.stacks) |> Enum.max()) + aura.stacks, rule.cap),
               else: 1
 
         {auras, removed} = drop(auras, same, :replaced)
         waiting = waiting_ticks(same, aura.caster_guid)
         {aura, waiting} = take_waiting_tick(%{aura | stacks: stacks}, waiting)
-        aura = put_waiting_ticks(aura, waiting)
+        aura = aura |> put_waiting_ticks(waiting) |> carry_interrupt_armor(same, rule)
 
         events = removed ++ [{:added, aura}] ++ stack_event(aura, stacks)
         {Map.put(auras, aura.effect_unique_id, aura), events}
@@ -189,6 +248,23 @@ defmodule BezgelorWorld.Spell.Auras do
         {Map.put(auras, aura.effect_unique_id, aura), added}
     end
   end
+
+  # A stacking interrupt armor spell adds its points to what the replaced application has left:
+  # Phantasmal Armor casts "Interrupt Armor - 5 Seconds" (76766, group 1756, cap 999) once, and twice
+  # from tier 4 ("Grant an additional Interrupt Armor", text 508465). Points already spent stay spent,
+  # so the stack count is only the ceiling.
+  defp carry_interrupt_armor(%{interrupt_armor: points} = aura, replaced, %{cap: cap})
+       when cap > 1 do
+    left =
+      replaced
+      |> Enum.filter(&(&1.effect_id == aura.effect_id))
+      |> Enum.map(&(Map.get(&1, :interrupt_armor) || 0))
+      |> Enum.sum()
+
+    %{aura | interrupt_armor: min(left + points, aura.stacks * points)}
+  end
+
+  defp carry_interrupt_armor(aura, _replaced, _rule), do: aura
 
   # Keep only ticks the old caster could still deliver. A shared stack group
   # may replace another caster's application, but that is not a renewal.
@@ -262,7 +338,8 @@ defmodule BezgelorWorld.Spell.Auras do
       a.cast_key != aura.cast_key and
         Map.get(a, :placed, false) == Map.get(aura, :placed, false) and
         if rule.grouped do
-          rule(a.spell4_id).group == rule.group and (rule.shared or a.caster_guid == aura.caster_guid)
+          rule(a.spell4_id).group == rule.group and
+            (rule.shared or a.caster_guid == aura.caster_guid)
         else
           a.spell4_id == aura.spell4_id and a.caster_guid == aura.caster_guid
         end
@@ -290,7 +367,8 @@ defmodule BezgelorWorld.Spell.Auras do
       type: type,
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
-      shared: type in [1, 3] and group not in @per_caster_groups
+      shared:
+        type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells
     }
   end
 
@@ -305,12 +383,17 @@ defmodule BezgelorWorld.Spell.Auras do
   defp oldest(app), do: app |> Enum.map(&(&1[:applied_at] || 0)) |> Enum.min()
 
   defp application(auras, aura),
-    do: Enum.filter(Map.values(auras), &(&1.cast_key == aura.cast_key and &1.spell4_id == aura.spell4_id))
+    do:
+      Enum.filter(
+        Map.values(auras),
+        &(&1.cast_key == aura.cast_key and &1.spell4_id == aura.spell4_id)
+      )
 
   defp applications(list), do: list |> Enum.group_by(&{&1.cast_key, &1.spell4_id}) |> Map.values()
 
   defp drop(auras, victims, reason) do
-    {Map.drop(auras, Enum.map(victims, & &1.effect_unique_id)), Enum.map(victims, &{:removed, &1, reason})}
+    {Map.drop(auras, Enum.map(victims, & &1.effect_unique_id)),
+     Enum.map(victims, &{:removed, &1, reason})}
   end
 
   @doc """
@@ -338,7 +421,9 @@ defmodule BezgelorWorld.Spell.Auras do
       end)
 
     keep = Keyword.get(opts, :keep, [])
-    {auras, kept_events} = fresh_stack(auras, Enum.filter(selected, &(&1.effect_unique_id in keep)))
+
+    {auras, kept_events} =
+      fresh_stack(auras, Enum.filter(selected, &(&1.effect_unique_id in keep)))
 
     selected =
       if Keyword.get(opts, :whole_application, true) do
@@ -389,7 +474,9 @@ defmodule BezgelorWorld.Spell.Auras do
       remaining = Enum.max_by(app, & &1.stacks).stacks - count
 
       if remaining > 0 do
-        auras = Enum.reduce(app, auras, &Map.put(&2, &1.effect_unique_id, %{&1 | stacks: remaining}))
+        auras =
+          Enum.reduce(app, auras, &Map.put(&2, &1.effect_unique_id, %{&1 | stacks: remaining}))
+
         {auras, events ++ [{:stacks, %{first | stacks: remaining}, remaining}]}
       else
         {auras, removed} = drop(auras, app, reason)
@@ -420,25 +507,40 @@ defmodule BezgelorWorld.Spell.Auras do
   `Spell.Prerequisite` type 130, asks whether a unit carries a spell its caster put on it).
   """
   @spec casters(t()) :: [{non_neg_integer(), non_neg_integer() | nil}]
-  def casters(auras), do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
+  def casters(auras),
+    do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
 
   @doc """
   The PersonalDmgHealMod auras on a unit, with their owner and expiry.
-  Each scales damage or healing between the unit and the aura's caster.
+  Each scales damage or healing between the unit and the aura's caster. The multiplier of
+  a `stacking` one is that of all its stacks: each adds the row's change to 1.0.
   """
   @spec personal_mods(t()) :: [map()]
   def personal_mods(auras) do
     for aura <- Map.values(auras),
         %{} = mod <- [Map.get(aura, :personal_mod)],
-        do: Map.merge(mod, %{caster: Map.get(aura, :caster_guid), expires_at: Map.get(aura, :expires_at)})
+        do:
+          mod
+          |> stacked_multiplier(Map.get(aura, :stacks, 1))
+          |> Map.merge(%{
+            caster: Map.get(aura, :caster_guid),
+            expires_at: Map.get(aura, :expires_at)
+          })
   end
+
+  defp stacked_multiplier(%{stacking: true, multiplier: m} = mod, stacks),
+    do: %{mod | multiplier: 1.0 + (m - 1.0) * stacks}
+
+  defp stacked_multiplier(mod, _stacks), do: mod
 
   @doc """
   The stacks of each aura Spell4 by caster: `%{{spell4_id, caster_guid} => stacks}` (the
   prerequisite type 60 counts only the stacks the other unit put on, `Spell.Prerequisite`).
   An application can have several effects that all carry the same stack count.
   """
-  @spec caster_stacks(t() | [map()]) :: %{{non_neg_integer(), non_neg_integer() | nil} => non_neg_integer()}
+  @spec caster_stacks(t() | [map()]) :: %{
+          {non_neg_integer(), non_neg_integer() | nil} => non_neg_integer()
+        }
   def caster_stacks(auras) when is_map(auras), do: caster_stacks(Map.values(auras))
 
   def caster_stacks(auras) when is_list(auras) do
@@ -508,7 +610,8 @@ defmodule BezgelorWorld.Spell.Auras do
 
   @doc "Drop the auras that ran out by `now`."
   @spec expire(t(), integer()) :: {t(), [event()]}
-  def expire(auras, now), do: remove(auras, &expired?(&1, now), :expired, whole_application: false)
+  def expire(auras, now),
+    do: remove(auras, &expired?(&1, now), :expired, whole_application: false)
 
   @doc "Has `aura` run out by `now`? (Never, for one without an end.)"
   @spec expired?(aura(), integer()) :: boolean()
@@ -615,7 +718,13 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc "SpellEffectTypes the unit is immune to (SpellEffectImmunity auras, `Spell.AuraEffects`)."
   @spec effect_immunities(t()) :: MapSet.t(non_neg_integer())
   def effect_immunities(auras),
-    do: for(%{effect_immunity: type} <- Map.values(auras), is_integer(type), into: MapSet.new(), do: type)
+    do:
+      for(
+        %{effect_immunity: type} <- Map.values(auras),
+        is_integer(type),
+        into: MapSet.new(),
+        do: type
+      )
 
   @doc "Spells the unit is immune to, as `{selector, id}` (SpellImmunity auras, `Spell.AuraEffects`)."
   @spec spell_immunities(t()) :: [{non_neg_integer(), non_neg_integer()}]
@@ -644,7 +753,12 @@ defmodule BezgelorWorld.Spell.Auras do
 
   @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."
   def threat_transfers(auras),
-    do: for(%{threat_transfer: share, caster_guid: to} <- Map.values(auras), share > 0, do: {to, share})
+    do:
+      for(
+        %{threat_transfer: share, caster_guid: to} <- Map.values(auras),
+        share > 0,
+        do: {to, share}
+      )
 
   @doc "Scoped damage and healing modifiers, with their owner and expiry."
   def personal_damage_modifiers(auras),
@@ -681,7 +795,8 @@ defmodule BezgelorWorld.Spell.Auras do
   """
   @spec proc_ready?(aura(), integer()) :: boolean()
   def proc_ready?(%{proc: proc}, now),
-    do: not window_open?(proc, now) or Map.get(proc, :fired, 0) < max(Map.get(proc, :times) || 1, 1)
+    do:
+      not window_open?(proc, now) or Map.get(proc, :fired, 0) < max(Map.get(proc, :times) || 1, 1)
 
   def proc_ready?(_aura, _now), do: false
 

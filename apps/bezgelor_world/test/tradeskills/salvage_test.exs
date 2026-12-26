@@ -213,6 +213,29 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert %{by_level: :runecrafting_bag} = LootBags.contents(83_667)
     end
 
+    # The Crafting Material Bag (83634, login day 19 and every ten days): nothing records its contents. It rolls as
+    # the challenge Crafter's Bag (84758-84762, Novice to Expert) of the opener's step (Crafting.LootBags, a
+    # designed guess). Checked at the last level of each step and at the first of the next.
+    test "a Crafting Material Bag rolls the Crafter's Bag of the opener's level step" do
+      assert %{by_level: :material_bag} = LootBags.contents(83_634)
+
+      for {level, bag} <- [
+            {1, 84_758},
+            {19, 84_758},
+            {20, 84_759},
+            {29, 84_759},
+            {30, 84_760},
+            {39, 84_760},
+            {40, 84_761},
+            {49, 84_761},
+            {50, 84_762}
+          ] do
+        rule = BezgelorCore.ChallengeBags.rule(bag)
+        assert rule != nil
+        assert {:challenge, ^rule} = LootBags.for_level(:material_bag, level), "level #{level}"
+      end
+    end
+
     # Every runecrafting bag of the client opens into rune materials: a bag named for a tier (Lesser to Divine,
     # and the Gladiator's Superb) into that tier's fragments, the Runecrafting Starter Bag of the first
     # runecrafting system into the Lesser ones, and the two assortments by the opener's level (designed guesses,
@@ -298,6 +321,18 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     defp give(cid, item_id, count \\ 1) do
       {:ok, model} = cid |> Inventory.load() |> Inventory.create(item_id, count, :admin)
       {:ok, _} = Inventory.commit(model)
+    end
+
+    # Every free slot of the bags taken
+    defp fill_bags(cid) do
+      case cid |> Inventory.load() |> Inventory.create(1, 1, :admin) do
+        {:ok, model} ->
+          {:ok, _} = Inventory.commit(model)
+          fill_bags(cid)
+
+        {:error, :item_inventory_full} ->
+          :ok
+      end
     end
 
     defp count(cid, item_id), do: cid |> Inventory.load() |> Inventory.item_count(item_id)
@@ -734,11 +769,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      # Daily Rewards bags with no designed contents: 83618 Elder Gem Voucher and 84943 Renown Certificate (their
-      # tooltips name no amount). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
+      # Loot bags with no contents: 75012 Phageform Mount Customization and 91009 Contract Commission. 83618 Elder
+      # Gem Voucher and 84943 Renown Certificate stood here; the amounts of the login vouchers are known from the
+      # live game (Crafting.LootBags.currency_bag/1). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
       # bags open into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer
       # refused. 84942 Plump Purse and 83615 Nexus Survival Kit stood here too: they open now (contents by level).
-      for id <- [83_618, 84_943] do
+      for id <- [75_012, 91_009] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 
@@ -759,13 +795,169 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
     end
 
+    # The login vouchers whose tooltips name a currency and no amount. The amounts are those of the WildStar Wiki's
+    # pages of 4 November 2017 (docs/design/designed-values.md, "Loot bags"). They were refused before (report 3964).
+    @login_vouchers [
+      # Elder Gem Voucher
+      {83_618, 3, :elder_gems, 15},
+      # Crafting Vouchers
+      {84_945, 4, :crafting_vouchers, 200},
+      # Renown Certificate
+      {84_943, 2, :renown, 2100},
+      # Medal of Glory
+      {84_944, 7, :glory, 50}
+    ]
+
+    test "a login voucher pays the amount known from the live game and is used up", %{c: c, cid: cid} do
+      for {bag, type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag, 2)
+
+        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 1, "bag #{bag}: one opening uses up one"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}"
+
+        # the client is told the new total
+        told = BezgelorProtocol.Packets.World.ServerCombatReward.currency(type, before + amount)
+        assert told in packets, "bag #{bag}"
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    # A voucher gives no item, so it needs no room.
+    test "a login voucher opens with full bags", %{c: c, cid: cid} do
+      for {bag, _type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag, 2)
+        fill_bags(cid)
+
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 1, "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}"
+
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}: the last of the stack"
+      end
+    end
+
+    # The client's CurrencyType gives none of the four a cap, so the most is what the wallet stores.
+    test "a login voucher that doesn't fit in the wallet is refused whole and kept", %{c: c, cid: cid} do
+      most = 2_147_483_647
+
+      for {bag, _type, field, amount} <- @login_vouchers do
+        assert BezgelorDb.Schema.CharacterCurrency.currency_info(field).max == nil
+
+        give(cid, bag, 2)
+        held = BezgelorDb.Inventory.get_currency(cid, field)
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, field, most - amount + 1 - held)
+
+        assert {:error, :currency_full} = result = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 2, "bag #{bag} is kept"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == most - amount + 1, "bag #{bag}: nothing paid"
+
+        # the player is told why
+        assert {:ok, [%{text: text}]} = BezgelorWorld.Handler.TradeskillHandler.loot_bag_result(result, %{}, %{})
+        assert text =~ "still in your inventory"
+
+        # one less and it fits to the last coin
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, field, -1)
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == most
+        assert count(cid, bag) == 1
+      end
+    end
+
+    # 71833 Expedition Merits pays copper and Renown: with no room for the Renown the copper isn't paid either.
+    test "a bag of credits and a currency is refused whole and kept", %{c: c, cid: cid} do
+      c = Map.put(c, :level, 50)
+      give(cid, 71_833)
+      held = BezgelorDb.Inventory.get_currency(cid, :renown)
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :renown, 2_147_483_647 - held)
+      gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      assert {:error, :currency_full} = Salvage.salvage(c, guid(cid, 71_833))
+      assert count(cid, 71_833) == 1
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold
+      assert BezgelorDb.Inventory.get_currency(cid, :renown) == 2_147_483_647
+    end
+
+    # Two clicks before the first answer name the same item.
+    test "two quick clicks on one login bag pay once", %{c: c, cid: cid} do
+      for {bag, _type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag)
+        guid = guid(cid, bag)
+
+        results = 1..2 |> Enum.map(fn _ -> Task.async(fn -> Salvage.salvage(c, guid) end) end) |> Task.await_many(30_000)
+
+        assert [{:error, :no_item}, {:ok, _packets, []}] = Enum.sort_by(results, &elem(&1, 0)), "bag #{bag}"
+        assert count(cid, bag) == 0, "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}: paid once"
+      end
+
+      give(cid, 83_634)
+      guid = guid(cid, 83_634)
+
+      results =
+        1..2
+        |> Enum.map(fn _ -> Task.async(fn -> Salvage.salvage(c, guid, rand: fn -> 0.0 end) end) end)
+        |> Task.await_many(30_000)
+
+      assert [{:error, :no_item}, {:ok, _packets, yield}] = Enum.sort_by(results, &elem(&1, 0))
+      assert count(cid, 83_634) == 0
+      assert Enum.sum(for {id, _} <- Enum.uniq_by(yield, &elem(&1, 0)), do: total(cid, id)) == 3
+    end
+
+    test "a Crafting Material Bag gives three to five materials and is used up", %{c: c, cid: cid} do
+      for roll <- [0.0, 0.99] do
+        give(cid, 83_634)
+        assert {:ok, _packets, yield} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> roll end)
+        assert count(cid, 83_634) == 0
+        assert yield |> Enum.map(&elem(&1, 1)) |> Enum.sum() == if(roll == 0.0, do: 3, else: 5)
+
+        for {id, _} <- yield do
+          assert id in 81_821..81_865, "#{id} is a crafting material"
+          assert total(cid, id) > 0
+        end
+      end
+    end
+
+    test "a stack of Crafting Material Bags loses one, and full bags and a full satchel keep it", %{c: c, cid: cid} do
+      give(cid, 83_634, 3)
+      assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 2
+
+      # full bags alone: the materials go into the satchel
+      fill_bags(cid)
+      assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 1
+
+      # no room in either (two bags, so that the opened one leaves no free slot): nothing changes
+      model = cid |> Inventory.load()
+      {:ok, model} = Inventory.create(model, 83_634, 1, :admin)
+      {:ok, _} = Inventory.commit(model)
+
+      full =
+        Enum.reduce(81_821..81_865, SupplySatchel.load(cid), fn id, satchel ->
+          {satchel, _, _} = SupplySatchel.add(satchel, id, SupplySatchel.limit())
+          satchel
+        end)
+
+      BezgelorDb.Tradeskills.put_satchel(cid, full)
+      full = SupplySatchel.load(cid)
+
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 2
+      assert SupplySatchel.load(cid) == full
+    end
+
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
-    # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
+    # Survival Kit into Iron Chunk) and the bag was gone. The only one left of those the 365 days hand out:
     # (83632, the Common Dye Bag, opens now: it is a dye box; 83616, the Housing Decor Bag, opens now: it is a decor
-    # chest, test/housing/decor_chests_test.exs; 83615 Nexus Survival Kit, 84942 Plump Purse and 83667 Assorted
-    # Runecrafting Bag open now too, into contents by the opener's level)
-    @daily_bags [83_618, 83_634, 84_945, 84_943, 84_944, 75_012]
+    # chest, test/housing/decor_chests_test.exs; 83615 Nexus Survival Kit, 84942 Plump Purse, 83634 Crafting
+    # Material Bag and 83667 Assorted Runecrafting Bag open now too, into contents by the opener's level)
+    @daily_bags [75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do
@@ -840,8 +1032,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a box whose tooltip names no amount, or a random one, is not a voucher and stays shut", %{c: c, cid: cid} do
-      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige")
-      for box <- [84_943, 91_009] do
+      # 75012 Phageform Mount Customization (no currency), 91009 Contract Commission ("a small amount of Prestige")
+      for box <- [75_012, 91_009] do
         assert LootBags.voucher(box) == nil, "box #{box}"
         give(cid, box)
         assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, box))

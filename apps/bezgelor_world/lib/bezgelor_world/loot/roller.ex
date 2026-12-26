@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Loot.Roller do
       (`Loot.boss_items/1`) gives as many pieces as its tier does, and when that
       is none, one with the realm gear multiplier as its chance, from that list
       by the recorded counts;
+    * **housing decor**, in the recorded proportion to gear: of the open world's list,
+      and of a boss's own (`BezgelorWorld.Loot.DecorFinds`);
     * **path resources**: the Settler hub resource items (PathSettlerHub
       item2IdResource00-02) an archived Jabbithole page lists for this
       creature, each at that page's recorded share (count / of). These are
@@ -35,14 +37,14 @@ defmodule BezgelorWorld.Loot.Roller do
   """
 
   alias BezgelorData.Loot
-  alias BezgelorWorld.Loot.{Config, Profile}
+  alias BezgelorWorld.Loot.{Config, DecorFinds, Profile}
 
   @type drop :: %{
           kind: :cash | :item,
           item_id: non_neg_integer(),
           count: pos_integer(),
           quality: non_neg_integer(),
-          source: :credits | :junk | :material | :sign | :gear | :path_resource
+          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor
         }
 
   @doc """
@@ -67,7 +69,8 @@ defmodule BezgelorWorld.Loot.Roller do
         materials(profile, config, tier, m, rand),
         sign(profile, tier, m, rand),
         gear(profile, config, tier, m, classes, rand),
-        path_resource_drops(profile, rand)
+        path_resource_drops(profile, rand),
+        DecorFinds.kill(profile, tier, Map.get(m, :gear, 1.0), DecorFinds.scale(config), rand)
       ])
     else
       []

@@ -49,13 +49,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       heal takes allies (`SupportEffects.healable?/2`), others by their target mechanic's flags
       (Spell4TargetMechanics `flags` 0x10 foes, else 0x8 allies), else any unit;
     * only units that meet the spell's `prerequisiteIdAoeTarget`, when every condition of it has a rule
-      (`Prerequisite.handled?/1`), for a creature's cast (a player's keeps the units it took before):
-      Super-Invulnotron's Pillar - Damage 77139 takes players only;
+      (`Prerequisite.handled?/1`), for a creature's cast (a player's keeps the units it took before, but
+      for Magnum's void casing): Super-Invulnotron's Pillar - Damage 77139 takes players only;
     * the preferred units first, then by `targetSelection` (`order/3`); a tie goes to the nearer
       unit, then the lower guid; distances are from the cast's point, else the caster;
     * at most `targetCount` different units; a unit in two hit areas keeps both entries;
     * per execution: a channel's pulse or a multiphase step chooses again, while a heal or damage
-      over time stays on the units its cast chose (an aura on each).
+      over time stays on the units its cast chose (an aura on each). Projected Spirit's line counts its
+      allies over the whole cast (`:reached`, `Spell.Caster`).
 
   A spell with no row, or a count of 0, takes every unit as before.
 
@@ -76,7 +77,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{FieldUnit, MentalBoon, Prerequisite, SupportEffects}
+  alias BezgelorWorld.Spell.{
+    DesignedLinks,
+    FieldUnit,
+    MentalBoon,
+    Prerequisite,
+    SupportEffects,
+    Transfusion
+  }
 
   # Units are searched this far beyond the constraints' range (hit radii).
   @search_margin 20.0
@@ -87,6 +95,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @random 3
   @lowest_absolute_health 4
   @missing_most_health 5
+
+  # Snow Man's Land: "Snow Ball Barrage", and "Snow Fort", which gives its bar.
+  @snowball 84_032
+  @snow_fort 84_037
 
   # Spell4Effects targetFlags.
   @target_primary 0x02
@@ -135,7 +147,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #   * The Flank Tanks' (7664, 8054): Tank Wave 40918 and 47598 group 6860 (Desolate Leachers and Deadly Desolate Peeps),
   #     Ring of Fire 41118 and Propane Blast 57794 group 11065 (those, Creeping Crawlers and the Monolith Mauler), Tank
   #     Stomp 42050 group 6861 (the Peeps and the Crawlers).
-  # Only the spells listed are read this way; the rest keep their mechanic's disposition.
+  #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
+  #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
+  # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
+  # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
     31_757 => 2329,
     46_792 => 6786,
@@ -149,6 +164,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     80_273 => 1116,
     83_443 => 14_231,
     83_380 => 1116,
+    84_032 => 14_299,
     32_900 => 3138,
     40_918 => 6860,
     47_598 => 6860,
@@ -180,7 +196,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     case Store.spell4_aoe_target_constraints(spell4.id) do
       %{maxRange: max} = constraints when is_number(max) and max > 0 ->
         min = Map.get(constraints, :minRange) || 0.0
-        angle = Map.get(constraints, :angle) || 360.0
+        # (Transfusion's constraints name an angle of 0 for its circle.)
+        angle =
+          if Transfusion.area_spell?(spell4),
+            do: 360.0,
+            else: Map.get(constraints, :angle) || 360.0
 
         world
         |> units_near(point, max + @search_margin, fn u ->
@@ -188,6 +208,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
             not FieldUnit.field_unit?(u) and within?(point, u, min, max) and
             in_arc?(point, u, caster, angle)
         end)
+        |> Transfusion.eligible(spell4, caster, world)
         |> choose(cast, caster, can_hurt, constraints)
 
       _ ->
@@ -206,7 +227,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def limit(%{spell4: spell4} = cast, caster, units, can_hurt) do
     case Store.spell4_aoe_target_constraints(spell4.id) do
       %{targetCount: count} = constraints when is_integer(count) and count > 0 ->
-        chosen = units |> Enum.uniq_by(& &1.guid) |> choose(cast, caster, can_hurt, constraints)
+        # (less the allies an earlier phase took, for a line that counts them over the whole cast)
+        left = count - Enum.count(Map.get(cast, :reached, []), &(&1 != caster.guid))
+
+        chosen =
+          if left > 0,
+            do:
+              units
+              |> Enum.uniq_by(& &1.guid)
+              |> choose(cast, caster, can_hurt, %{constraints | targetCount: left}),
+            else: []
+
         guids = MapSet.new(chosen, & &1.guid)
         Enum.filter(units, &MapSet.member?(guids, &1.guid))
 
@@ -238,6 +269,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     {first, rest} =
       units
       |> Enum.filter(&(for?(disposition, &1, caster, can_hurt) or named?(named, &1)))
+      |> Enum.filter(&plays?(spell4.id, &1))
       |> Enum.filter(&target_allowed?(required, &1, caster))
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
@@ -252,9 +284,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Pounce and Nano
   # Field, Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before
   # until that is tested on its own (review of 2026-12-12).
-  defp required_prerequisite(_spell4, %{type: :player}), do: nil
+  # The exception is Magnum's void casing, whose prerequisite says who may catch it: a unit that carries the
+  # marker a Magnum shot puts on its shooter (`DesignedLinks.casing/1`). It does not ask whose shot it was, so
+  # another Spellslinger with a marker of their own may catch this casing; an ally without one may not.
+  defp required_prerequisite(spell4, caster) do
+    if Map.get(caster, :type) != :player or DesignedLinks.casing?(spell4),
+      do: handled_prerequisite(spell4)
+  end
 
-  defp required_prerequisite(spell4, _caster) do
+  defp handled_prerequisite(spell4) do
     id = Store.spell4_aoe_target_prerequisite(spell4.id)
     if id && Prerequisite.handled?(id), do: id, else: nil
   end
@@ -357,7 +395,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
     * a row of another type, a Proxy above all: "finders" such as False Retreat's return 39252 (100 m) look for one
       unit of the caster's, named by a Spell4Base column that is not extracted (`@aoe_groups`);
-    * an AoE target prerequisite (`required_prerequisite/2` reads it for creatures only);
+    * an AoE target prerequisite (`required_prerequisite/2` reads it for creatures and Magnum's void casing only);
     * a mechanic that counts the caster among the units taken (0x20, `counts_caster/2`).
   """
   @spec starts_at_caster?(map()) :: boolean()
@@ -444,6 +482,25 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       _ -> mechanic_disposition(spell4)
     end
   end
+
+  # A snowball is for the Lopp Vandals and for the players who have the snowballs' bar themselves, so for nobody beyond the
+  # forts and no bystander, bot or pet; and not for a player one knocked down a moment ago (`Spell.DiminishingReturns.rests/0`).
+  # Our choice: docs/design/designed-values.md, "Snow Man's Land".
+  defp plays?(@snowball, %{type: :player} = unit),
+    do: @snow_fort in (Map.get(unit, :auras) || []) and @snowball not in (Map.get(unit, :cc_rests) || [])
+
+  defp plays?(@snowball, unit), do: Map.get(unit, :creature_id) in aoe_creatures(@snowball)
+  defp plays?(_spell4_id, _unit), do: true
+
+  @doc """
+  Is `unit` in the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`), and one the spell takes? No for a spell without a
+  group.
+  """
+  @spec in_group?(non_neg_integer() | nil, map()) :: boolean()
+  def in_group?(spell4_id, unit) when is_map_key(@aoe_groups, spell4_id),
+    do: for?(disposition(%{id: spell4_id}), unit, nil, nil) and plays?(spell4_id, unit)
+
+  def in_group?(_spell4_id, _unit), do: false
 
   @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`); `[]` for any other."
   @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]

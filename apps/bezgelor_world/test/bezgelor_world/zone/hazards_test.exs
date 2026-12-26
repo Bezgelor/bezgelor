@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn, SpringTrap}
+  alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor, Respawn}
 
   @player EntityId.player(92)
   @at {1000.0, 10.0, 1000.0}
@@ -121,7 +121,9 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {23_155, "Cactoid of Deradune", 166},
         {48_281, "Cactoid of the Defile", 167},
         {39_170, "Strainpod of Vitara's Refuge", 166},
-        {23_151, "Sunderstone Proximity Mine", 166}
+        {34_807, "Land Mine of the Volatile Field", 167},
+        {23_151, "Sunderstone Proximity Mine", 166},
+        {38_434, "Soulrot Canister of Kel Ulgar", 167}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,
@@ -380,7 +382,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     x
   end
 
-  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #2696):
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #2696, #3644):
   # the unit's name, then the base's name.
   @named_by_base %{
     49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
@@ -388,6 +390,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     34_017 => {"Exile Mine", "Mine Detonation"},
     34_018 => {"Dominion Mine", "Mine Detonation"},
     36_198 => {"Eldan Security Beam", "Eldan Security Beam"},
+    34_807 => {"Q7149 - Landmine", "Land Mine Proximity"},
+    38_434 => {"Wilderrun - 2 - Q7907 - Soulrot Survivor - Soulrot Canister", "Soulrot Mist"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"},
     23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"}
@@ -408,6 +412,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
           assert BezgelorData.Names.text(base.localizedTextIdName) == base_name
       end
     end
+  end
+
+  test "every standing hazard is shown with the unit, and every standing aura strikes or gives air" do
+    standing = for {id, %{standing: true, spell: spell}} <- Hazards.all(), into: %{}, do: {id, spell}
+    air = BezgelorWorld.Zone.AirCircles.units()
+    assert Map.keys(standing) -- air == Map.keys(standing)
+    assert standing == Map.drop(BezgelorData.StandingAuras.all(), air)
+    assert Enum.all?(air, &BezgelorData.StandingAuras.get/1)
   end
 
   # The client draws a TelegraphDamage row with targetTypeFlags 0 or 0x2 and neither 0x1000 nor
@@ -475,7 +487,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     {state, players}
   end
 
-  # The Wilderrun Trap (#1912) holds for 3.5 s and is ready again 25 s after it sprang (`Zone.SpringTrap.rest_ms/0`).
+  # The Wilderrun Trap (#1912) holds for 3.5 s and is ready again 25 s after it sprang.
   test "a trap leaves the player it caught alone until they have left it, and catches others meanwhile" do
     {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
     away = put_in(near[@player][:position], {1006.0, 10.0, 1000.0})
@@ -501,13 +513,11 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   end
 
   # The trap is a plant drawn as an attached effect: the unit is an invisible box with no pose of its own, so it never
-  # sends one (`springs` would give it one, `Zone.Hazards`). Its size is its model's 1 m hit radius at modelScale 1.4.
+  # sends one. Its size is its model's 1 m hit radius at modelScale 1.4.
   test "the Wilderrun Trap is a plant with no pose, and reaches 1.4 m plus the player's own radius" do
     hazard = Hazards.all()[49_808]
     assert hazard.reach == 1.4
     assert hazard.every_ms == 25_000
-    assert hazard.every_ms == SpringTrap.rest_ms()
-    refute Map.has_key?(hazard, :springs)
 
     {trap, near} = in_reach(49_808, {1000.5, 10.0, 1000.0})
     at = fn distance -> put_in(near[@player][:position], {1000.5 + distance, 10.0, 1000.0}) end
@@ -523,6 +533,22 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     for y <- [9.1, 10.9], do: assert({_, [_]} = Hazards.cast(trap, at_height.(y), 0))
     for y <- [8.9, 11.1], do: assert({^trap, []} = Hazards.cast(trap, at_height.(y), 0))
+  end
+
+  # The Soulrot Mist (#3644): a canister is out of the view of the player who destroyed it for a while, also when it has come
+  # back for the others.
+  test "the mist spares who does not see its canister or is still loading, also when somebody else sets the tick off" do
+    {canister, near} = in_reach(38_434, {1000.5, 10.0, 1000.0})
+    guid = canister.entity.guid
+    {unseeing, loading} = {EntityId.player(93), EntityId.player(94)}
+
+    blind = Map.put(near[@player], :unseen, [guid])
+    assert {^canister, []} = Hazards.cast(canister, %{unseeing => blind}, 0)
+
+    players = Map.merge(near, %{unseeing => blind, loading => Map.put(near[@player], :arriving?, true)})
+    assert {_, [{^guid, %{blast: true, max_height: 3.0, aura_tick_of: _}}]} = Hazards.cast(canister, players, 0)
+    assert {spared, []} = Hazards.blast(canister, players, 0)
+    assert Enum.sort(spared) == Enum.sort([unseeing, loading])
   end
 
   # The Sunderstone mine (#1139): its warning (72840) when a player comes near, its blast (29856) 2 s later.
@@ -619,12 +645,34 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert Hazards.blast(mine, away, 0) == {[], []}
   end
 
-  test "a mine's warning is as long as its fuse and its circle as wide as the blast, or the blast shows its own" do
-    for {_, %{arm: arm, spell: blast, fuse_ms: ms}} <- Hazards.all() do
-      assert {:ok, %{cast_time: ^ms}} = BezgelorData.Store.get(:spells, arm)
-      assert {:ok, %{cast_time: shown}} = BezgelorData.Store.get(:spells, blast)
-      assert radii(arm) == radii(blast) or shown >= 1_000
-    end
+  # The mine a player has disarmed is out of their view for minutes and busy for 33 s only.
+  test "a mine a player does not see is neither set off by them nor hurts them" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    unseen = put_in(near[@player][:unseen], MapSet.new([guid]))
+
+    assert {^mine, []} = Hazards.cast(mine, unseen, 0)
+    assert Hazards.blast(mine, unseen, 0) == {[@player], []}
+
+    # (somebody else who does see it sets it off, and is hurt)
+    both = Map.put(unseen, @player + 1, near[@player])
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, both, 0)
+    assert Hazards.blast(mine, both, 0) == {[@player], [{@player + 1, 3_000}]}
+
+    # (another unit out of their view changes nothing)
+    other = put_in(near[@player][:unseen], MapSet.new([guid + 1]))
+    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, other, 0)
+  end
+
+  test "a blast takes who is within 3 m of its height only" do
+    {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
+    at_height = fn y -> put_in(near[@player][:position], {1000.0, y, 1000.0}) end
+
+    {armed, [_]} = Hazards.cast(mine, near, 0)
+    assert {_, [{_, %{blast: true, max_height: 3.0}}]} = Hazards.cast(armed, near, 2_000)
+
+    for y <- [7.1, 12.9], do: assert({[], [_]} = Hazards.blast(mine, at_height.(y), 0))
+    for y <- [6.9, 13.1], do: assert({[], []} = Hazards.blast(mine, at_height.(y), 0))
   end
 
   # The mines of quests 7079 and 7080 (#2696): each is disarmed by the faction that did not lay it.
@@ -644,6 +692,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
       assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
                Hazards.cast(going, side.(foe), 4_100)
+    end
+  end
+
+  test "a mine's warning is as long as its fuse and its circle as wide as the blast, or the blast shows its own" do
+    for {_, %{arm: arm, spell: blast, fuse_ms: ms}} <- Hazards.all() do
+      assert {:ok, %{cast_time: ^ms}} = BezgelorData.Store.get(:spells, arm)
+      assert {:ok, %{cast_time: shown}} = BezgelorData.Store.get(:spells, blast)
+      assert radii(arm) == radii(blast) or shown >= 1_000
     end
   end
 

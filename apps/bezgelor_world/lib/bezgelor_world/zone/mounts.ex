@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   Dismounting follows a taxi's landing (`Zone.TaxiVehicle.land/1`): the
   pilot's commands off the mount to everyone, its own client included (no
-  platform, the default state and movement, standing where the mount was),
+  platform, the default state and movement, the place where the mount was, and the speed of a fall, `dismount/2`),
   ServerVehiclePassengerRemove, ServerMovementControl back to the pilot, then
   the mount's ServerEntityDestroy (later for a wreck, `dismount/2`): off the platform before the platform goes
   (`Zone.Vehicles`). Sent to the others only, the pilot's own client was still
@@ -525,6 +525,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   With `wreck: true` the vehicle is not removed: it dies where it stands (ServerEntityDeathState), and its model's
   death, the Flank Tank's explosion and wreck, plays; the zone takes the wreck away later.
 
+  With `falling: metres_per_second` (the pilot left the mount in the middle of a fall) the command that puts the pilot
+  down also gives its unit that speed downwards, so that it goes on falling. Without it the pilot's client has it
+  stand still in the air first and begin the fall again. A pilot who is put back where they boarded (`return_to`)
+  gets no speed.
+
   With `control_back: false` the pilot is not given its own unit to move: a
   taxi flight has taken movement control (TaxiFlight's
   ServerMovementControlRemove) and seats the player next. A client that moves
@@ -553,13 +558,15 @@ defmodule BezgelorWorld.Zone.Mounts do
           {[{:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: player}}], []},
         else: {[], [{:player, %ServerMovementControlRemove{}}]}
 
+    now = BezgelorCore.EntityClock.now()
+
     off_platform =
       {:all,
        %ServerEntityCommand{
          guid: player,
-         time: BezgelorCore.EntityClock.now(),
+         time: now,
          server_controlled: true,
-         commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation)
+         commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation) ++ fall_on(mount, opts[:falling], now)
        }}
 
     vehicle =
@@ -573,6 +580,14 @@ defmodule BezgelorWorld.Zone.Mounts do
     Vehicles.off_vehicle(mount.guid, player, off_platform) ++
       control ++ vehicle ++ control_taken ++ log
   end
+
+  # The unit that fell is the vehicle: its pilot goes back to where they boarded.
+  defp fall_on(%{return_to: {_, _}}, _speed, _now), do: []
+
+  defp fall_on(_mount, speed, now) when is_number(speed) and speed > 0,
+    do: [%{type: :set_velocity_keys, keys: [{now, {0.0, -speed / 1, 0.0}}], blend: false}]
+
+  defp fall_on(_mount, _not_falling, _now), do: []
 
   @doc """
   The packets for a player who arrives while `mount` is out: the mount with its

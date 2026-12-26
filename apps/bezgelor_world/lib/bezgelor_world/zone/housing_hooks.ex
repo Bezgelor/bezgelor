@@ -198,8 +198,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       {nil, _} ->
         state
 
-      {r, %{id: cid, name: name}} ->
-        relation = Residence.relation(r, cid)
+      {r, %{id: cid, name: name} = character} ->
+        relation = Residence.relation(r, character)
 
         send_to(connection, [
           %P.ServerHousingOwnership{residence_id: r.id, ownership: Rules.ownership(relation)}
@@ -312,7 +312,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         guid: guid,
         character: character,
         connection: connection,
-        relation: Residence.relation(r, cid)
+        relation: Residence.relation(r, character)
       }
 
       state |> handle(r, ctx, request) |> reconcile_props(r.decor)
@@ -349,6 +349,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         {r, changed, deleted, errors} =
           Enum.reduce(entries, {r, [], [], []}, &decor_entry(op, ctx, &1, &2))
 
+        {r, freed} = unlink_orphans(r)
+
         for {code, entry} <- Enum.reverse(errors) do
           refuse(ctx, r, code, "decor #{op} #{entry.id}/#{entry.decor_info_id}")
         end
@@ -360,6 +362,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         packets =
           Enum.reverse(changed) ++
+            freed ++
             Enum.map(Enum.reverse(deleted), &Residence.packet_decor_deleted(r, &1))
 
         if packets != [], do: broadcast(state, P.decor_messages(packets))
@@ -731,20 +734,19 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   defp decor_entry(@op_delete, ctx, entry, {r, changed, deleted, errors}) do
-    dressed? = Mannequins.dressed?(Map.get(r.decor, entry.id))
+    with true <- Rules.may_destroy?(ctx.relation) || {:error, 14},
+         false <- Mannequins.dressed?(Map.get(r.decor, entry.id)) && {:error, {:dressed, 30}},
+         {:ok, r2} <- Residence.delete_decor(r, entry.id) do
+      safe_db(fn -> Db.delete_decor(r.id, [entry.id]) end)
 
-    case if(dressed?, do: {:error, {:dressed, 30}}, else: Residence.delete_decor(r, entry.id)) do
-      {:ok, r2} ->
-        safe_db(fn -> Db.delete_decor(r.id, [entry.id]) end)
+      emit(ctx, :housing_decor_removed, r, %{
+        how: :destroyed,
+        count: 1,
+        decor_info_id: r.decor[entry.id].decor_info_id
+      })
 
-        emit(ctx, :housing_decor_removed, r, %{
-          how: :destroyed,
-          count: 1,
-          decor_info_id: r.decor[entry.id].decor_info_id
-        })
-
-        {r2, changed, [entry.id | deleted], errors}
-
+      {r2, changed, [entry.id | deleted], errors}
+    else
       {:error, code} ->
         {r, changed, deleted, [{code, entry} | errors]}
     end
@@ -870,12 +872,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         {r, [c | acc]}
       end)
 
+    {r, freed} = unlink_orphans(r)
+
     if crated != [] do
       safe_db(fn ->
         Db.update_decor(r.id, Enum.map(crated, &{&1.id, Residence.decor_to_db(&1)}))
       end)
 
-      broadcast(state, P.decor_messages(Enum.map(crated, &Residence.packet_decor(r, &1))))
+      broadcast(state, P.decor_messages(Enum.map(crated, &Residence.packet_decor(r, &1)) ++ freed))
       Logger.info("[Housing] #{by} crated #{length(crated)} decor in residence #{r.id}")
 
       Bezgelor.Events.emit(:housing_decor_removed, %{
@@ -886,6 +890,16 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end
 
     put_residence(state, r)
+  end
+
+  # The decor linked to one that has gone is on its own now (`Residence.unlink_orphans/1`): written, and its packets.
+  defp unlink_orphans(r) do
+    {r, freed} = Residence.unlink_orphans(r)
+
+    if freed != [],
+      do: safe_db(fn -> Db.update_decor(r.id, Enum.map(freed, &{&1.id, Residence.decor_to_db(&1)})) end)
+
+    {r, Enum.map(freed, &Residence.packet_decor(r, &1))}
   end
 
   # -- privacy --------------------------------------------------------------------------
@@ -919,8 +933,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   # status changed) are sent back where they came from. Designed: NexusForever
   # leaves them.
   defp remove_unwelcome(state, r) do
-    for {_guid, %{character: %{id: cid, name: name}, connection: pid}} <- state.player_info,
-        not Rules.may_visit?(r.privacy_level, Residence.relation(r, cid)),
+    for {_guid, %{character: %{id: cid, name: name} = character, connection: pid}} <- state.player_info,
+        not Rules.may_visit?(r.privacy_level, Residence.relation(r, character)),
         not gm?(cid) do
       Logger.info("[Housing] #{name} may no longer visit residence #{r.id}: sent out")
 
@@ -947,7 +961,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp plug_request(state, r, ctx, plot, %{operation: @plug_place} = request) do
     with %{} = plug <- Data.plug(request.plug_item_id) || {:error, 33},
+         :ok <- plug_allowed(request, ctx, plug),
          :ok <- Rules.plug_fits?(plot, plug),
+         :ok <- if(request[:free], do: :ok, else: Rules.new_plug?(plot, plug)),
          {:ok, charges} <- plug_charges(request, Plugs.cost(plug)) do
       build_ms = Rules.build_ms(plug)
       build_state = if build_ms > 0, do: Rules.build_starting(), else: Rules.build_complete()
@@ -1046,6 +1062,10 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     state
   end
 
+  # The level, faction, achievement or kit the plug asks for (not of the GM commands).
+  defp plug_allowed(%{free: true}, _ctx, _plug), do: :ok
+  defp plug_allowed(_request, ctx, plug), do: Rules.plug_allowed?(plug, facts(ctx))
+
   # What a plug costs, from the client's contributions (or, for the GM commands
   # and scripts, `free: true`).
   defp plug_charges(%{free: true}, _slots), do: {:ok, %{money: %{}, items: %{}}}
@@ -1074,8 +1094,10 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         created = if plot.plug_item_id > 0, do: List.wrap(plug_entity(r, index, plot)), else: []
 
+        # (Whoever loses the floor under them is put out below, and sent all of the residence as they arrive.)
         broadcast(
           state,
+          losing_floor(state, r, index),
           house_changed(r, index, old) ++
           [
             %P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)},
@@ -1112,6 +1134,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         state =
           state
           |> put_residence(r)
+          |> HousingPlugs.replanted(index, old.plug_item_id)
           |> HousingPlugs.plot_changed(index)
           |> house_replaced(r, index, old)
 
@@ -1134,6 +1157,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   defp house_changed(_r, _index, _old), do: []
+
+  # The players in the house, or in the room of the plug, that a change of plot `index` takes away. Their client
+  # must not be told while they are in it: it takes the floor away at once, the player falls out of the world, and
+  # its camera stays behind (`BezgelorProtocol.FixedCamera`).
+  defp losing_floor(state, r, 0), do: HousingDoors.inside(state, r)
+  defp losing_floor(state, r, _index), do: HousingPlugs.losing_room(state, r)
 
   # The house's entity was replaced, and its interior with it: whoever is inside has no floor any more.
   # Another house has its doors elsewhere, even when it has the same door decor, and the decor on its plot is
@@ -1216,11 +1245,15 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   # A plug's upkeep may have run out (Zone.HousingPlugs).
   def info(state, {:decay, index, plug}) do
+    below = if r = residence(state), do: HousingPlugs.losing_room(state, r), else: []
+
     case HousingPlugs.decay_due(state, index, plug) do
       {:decayed, state} ->
         r = residence(state)
 
-        broadcast(state, [%P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)}])
+        broadcast(state, below, [
+          %P.ServerHousingPlots{residence_id: r.id, plots: Residence.packet_plots(r)}
+        ])
 
         Bezgelor.Events.emit(:housing_plug_decayed, %{residence_id: r.id, plug_item_id: plug, plot: index})
         :telemetry.execute([:bezgelor, :housing, :plug], %{count: 1}, %{action: :decay})
@@ -1367,7 +1400,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     case Residence.delete_decor(r, decor_id) do
       {:ok, r2} ->
         safe_db(fn -> Db.delete_decor(r.id, [decor_id]) end)
-        broadcast(state, P.decor_messages([Residence.packet_decor_deleted(r, decor_id)]))
+        {r2, freed} = unlink_orphans(r2)
+        broadcast(state, P.decor_messages([Residence.packet_decor_deleted(r, decor_id) | freed]))
         Bezgelor.Events.emit(:housing_decor_removed, %{residence_id: r.id, how: :admin, count: 1})
         {:ok, put_residence(state, r2)}
 
@@ -1391,6 +1425,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         broadcast(
           state,
+          HousingDoors.inside(state, new),
           [
             %P.ServerHousingResidences{residences: [Residence.packet_residence(new)]},
             %P.ServerHousingPlots{residence_id: new.id, plots: Residence.packet_plots(new)}
@@ -1400,7 +1435,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         )
 
         HousingDoors.put_out(state, new)
-        {:ok, state |> put_residence(new) |> HousingDoors.clear()}
+        for {_index, ref} <- state.housing.builds, do: Process.cancel_timer(ref)
+        state = put_in(state.housing.builds, %{}) |> put_residence(new) |> HousingDoors.clear()
+        {:ok, Enum.reduce(Map.keys(new.plots), state, &HousingPlugs.plot_changed(&2, &1))}
 
       error ->
         {error, state}
@@ -1433,11 +1470,11 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     r = Residence.put_neighbours(r, safe_db(fn -> Db.neighbours(r.id) end) || [])
 
     # Roommates gain or lose the right to decorate.
-    for {_guid, %{character: %{id: cid}, connection: pid}} <- state.player_info do
+    for {_guid, %{character: character, connection: pid}} <- state.player_info do
       send_to(pid, [
         %P.ServerHousingOwnership{
           residence_id: r.id,
-          ownership: Rules.ownership(Residence.relation(r, cid))
+          ownership: Rules.ownership(Residence.relation(r, character))
         }
       ])
     end
@@ -1466,7 +1503,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       Data.decor(decor_info_id) == nil ->
         {:error, :unknown_decor}
 
-      map_size(r.decor) + count > Rules.owned_limit() ->
+      Rules.over_owned?(r, map_size(r.decor) + count) ->
         {:error, :crate_full}
 
       true ->
@@ -1528,10 +1565,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     :ok
   end
 
-  defp broadcast(state, packets) do
+  defp broadcast(state, except \\ [], packets) do
     encoded = residence(state) |> HousingProps.as_seen(packets) |> Enum.map(&encode/1)
 
-    for {_guid, %{connection: pid}} <- state.player_info, {opcode, payload} <- encoded do
+    for {guid, %{connection: pid}} <- state.player_info,
+        guid not in except,
+        {opcode, payload} <- encoded do
       Connection.send_packet(pid, opcode, payload)
     end
 

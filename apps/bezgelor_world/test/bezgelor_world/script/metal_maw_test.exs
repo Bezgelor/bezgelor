@@ -222,6 +222,25 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     assert eventually(fn -> creatures_of(zone, @drone, boss.position, 200.0) == [] end, 2_000)
   end
 
+  # A Tier 8 Geist (55895) takes 75% of its Esper's threat and he turns to it.
+  test "Release Drones at a Geist he fights: they come out at his sides as he faces the Geist" do
+    {zone, _boss, guid, [esper]} = fight([{8.0, 0.0}])
+    {:ok, :damaged, _} = damage(zone, guid, esper, 200_000)
+    :ok = BezgelorWorld.CombatCase.cast(zone, esper, {:spell4, 55_895})
+    target = fn -> Instance.get_creature(zone, guid).ai.target_guid end
+    assert eventually(fn -> target.() not in [nil, esper] end, 3_000), "he does not turn to the Geist"
+    geist = target.()
+    assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, geist)
+
+    # The Geist stands on his +x side, so the left three (23 m to the side) come out along z, not along x.
+    {x, y, z} = Instance.get_creature(zone, guid).entity.position
+    :ok = Instance.update_creature(zone, geist, &(&1 |> Map.delete(:move) |> put_in([:entity, Access.key(:position)], {x + 8.0, y, z})))
+    fire(zone, guid, {:drones, :left})
+    spots = for {_, {:spawn, @drone, {sx, _, sz}, _}} <- actions(zone), do: {sx - x, sz - z}
+    assert length(spots) == 3
+    assert Enum.any?(spots, fn {dx, dz} -> abs(dz) > 20.0 and abs(dx) < 5.0 end), "the drones do not face the Geist: #{inspect(spots)}"
+  end
+
   test "Reckless Bombardment: he is out of reach in the air, missiles from both hands, then the crash and he lands" do
     {zone, boss, guid, [p1]} = fight([{0.0, -12.0}])
 

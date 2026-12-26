@@ -36,8 +36,8 @@ not a level cap.
 | Levels 1 and 2 (new player experience) | Validated | Short runs of a new level 1 character of every class and faction, up to level 3 |
 | Levels 3 to 15 | Validated; released as 1.0 | All six classes on both factions reach level 15. Each of the twelve routes (class and faction) reached level 15 in a confirming run within an eight-hour budget (newest round: 4 November 2026) |
 | Levels 16 to 30 | Levels validated; band in progress | All six classes on both factions reached every level, in runs of five levels each (15 to 20, 20 to 25, 25 to 30) |
-| Instances of levels 16 to 30 | Five simulated, two partly tested | Seven instances (dungeons, adventures and expeditions), each played through by a group of five test characters over the wire; boss abilities are tested by simulation only |
-| Levels 31 to 50 | Not yet tested | |
+| Instances of levels 16 to 30 | Three played through, two simulated, two in progress | Seven instances (dungeons, adventures and expeditions), each run by a group of five test characters over the wire; boss abilities are tested by simulation only. Players have finished Stormtalon's Lair, the Ruins of Kel Voreth and Infestation on the live server |
+| Levels 31 to 50 | Levels untested; four instances simulated, three in progress | Headless group tests and encounter simulations of Skullcano, the Sanctuary of the Swordmaiden, Crimelords of Whitevale and the Malgrave Trail; three expeditions are partly tested |
 | Level 50 raids, dungeons and world bosses | Simulated | Headless group tests and encounter simulations; level 50 characters, gear and attunement are not validated |
 | PvP | In progress | Duels validated; battlegrounds and the Slaughterdome arena play over the wire; rated play is not built |
 
@@ -48,16 +48,17 @@ after the levelling and confirming-run conditions were met and the maintainers s
 No zone is rated Complete yet. Known gaps, from the [roadmap](https://bezgelor.com/community/docs/roadmap) and the
 [fidelity map](docs/community/fidelity-map.md):
 
-* Farside has no spawn data: the client has its 270 quests, but only one world boss is placed. The level 50 zones
-  have no spawn data either.
+* Farside and three of the level 50 zones are built from the places where players recorded creatures in retail, and no
+  test character has levelled through them yet. Arcterra has no recorded creature positions.
 * Instance boss abilities are tested by simulation only. Boss loot, wipes and deaths are not yet tested over the wire.
 * Many open-world creatures cast abilities in a fight, on timing we chose. Abilities that would hit with no warning
   are not cast yet, and this has not been tested in the game client.
-* Of the 115 open-world public events the client places in the zones of levels 1 to 15, the server runs 18.
+* The server runs 69 of the 115 open-world events the client places in its zones.
 * 18 quests on the level 1 to 15 path have been attempted by test characters and none has completed them (Exile 7,
   Dominion 11). Quest audits for levels 16 to 30 still fail some quests, and no class has head armour at levels 16
   to 22.
-* AMP effects that rewrite other spells' numbers are not applied yet.
+* The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a
+  few AMPs still have no effect.
 
 The live pages are rebuilt from the published test reports:
 [roadmap](https://bezgelor.com/community/docs/roadmap),

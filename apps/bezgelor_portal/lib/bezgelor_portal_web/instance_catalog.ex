@@ -116,8 +116,11 @@ defmodule BezgelorPortalWeb.InstanceCatalog do
     Instances.get(slug) || raise ArgumentError, "no instance #{slug} in the data"
   end
 
+  # The level a player gets in at: the group finder's, or the lowest the instance's portal takes. The creatures of most
+  # expeditions are a level or more above it.
   defp entry_level(%{"level" => level}) when is_map(level) do
-    level["queue_min"] || level["normal_creature_level"] || level["creature_level"]
+    level["queue_min"] || List.first(level["portal_level_range"] || []) || level["normal_creature_level"] ||
+      level["creature_level"]
   end
 
   defp entry_level(_), do: nil

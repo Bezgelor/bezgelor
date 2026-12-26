@@ -50,6 +50,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   @compile {:no_warn_undefined,
             [BezgelorWorld.VisibilityBroadcaster, BezgelorWorld.Zone.Instance]}
 
+  alias BezgelorProtocol.Falling
   alias BezgelorProtocol.Handler.MovementHandler
   alias BezgelorProtocol.MovementCheck
   alias BezgelorProtocol.Packets.World.ClientEntityCommand
@@ -96,7 +97,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
 
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
-        {state, packet, ridden?} = on_platform(packet, state)
+        {state, packet, ridden?} = on_platform(packet, Falling.note(state, packet))
 
         # The server checks how far the player could have moved (MovementCheck): in
         # :reject mode a position that fails is neither relayed nor applied, and the
@@ -132,12 +133,62 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
 
     case state.session_data[:platform] do
       {unit, :lift} ->
-        world = relative_to_world(packet, unit, state)
-        # A ride: a relative position the platform turned into the zone's, of a player who got on beside it.
-        {state, world, world != packet and match?({^unit, true}, state.session_data[:riding])}
+        case relative_to_world(packet, unit, state) do
+          :gone ->
+            off_gone_platform(packet, unit, state)
+
+          world ->
+            # (the zone turned the position: the platform is there)
+            state = if world != packet, do: forget_gone(state), else: state
+            # A ride: a relative position the platform turned into the zone's, of a player who got on beside it.
+            {state, world, world != packet and match?({^unit, true}, state.session_data[:riding])}
+        end
+
+      # A platform that went before the client landed on it: the zone did not know it when the client named it.
+      {unit, :other} ->
+        if off_the_map?(packet, state),
+          do: off_gone_platform(packet, unit, state),
+          else: {state, packet, false}
 
       _ ->
         {state, packet, false}
+    end
+  end
+
+  # The platform the client named has left the zone (the Secret Stepstones, 30 s after a use), and the client has not
+  # been told yet: its position is still relative to it. Taken as the zone's it would put the player at the map's
+  # origin, so the server keeps the last place until the client steps off, for `@gone_ms` at most.
+  @gone_ms 2_000
+  # How near a platform a player gets on it (`note_ride/3`).
+  @boarding_m 40.0
+
+  defp off_gone_platform(packet, unit, state) do
+    now = System.monotonic_time(:millisecond)
+
+    since =
+      case state.session_data[:platform_gone] do
+        {^unit, since} -> since
+        _ -> now
+      end
+
+    state = put_in(state, [Access.key(:session_data), :platform_gone], {unit, since})
+
+    if now - since <= @gone_ms,
+      do: {state, %{packet | commands: Enum.reject(packet.commands, &match?({:set_position, _}, &1))}, false},
+      else: {state, packet, false}
+  end
+
+  defp forget_gone(state), do: %{state | session_data: Map.delete(state.session_data, :platform_gone)}
+
+  # Is the position small enough to be relative to a platform, and too far from the player's last place to be one of the
+  # zone's? The connection's place follows every move the server makes itself (`MovementCheck`).
+  defp off_the_map?(packet, state) do
+    with {x, y, z} = position <- ClientEntityCommand.position(packet),
+         true <- relative?(position),
+         %{position: {px, py, pz}} <- state.session_data[:entity] do
+      :math.sqrt((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) > @boarding_m
+    else
+      _ -> false
     end
   end
 
@@ -154,7 +205,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         true -> {unit, :other}
       end
 
-    state = note_ride(state, zone, kind)
+    state = note_ride(if(unit == 0, do: forget_gone(state), else: state), zone, kind)
 
     guid = state.session_data[:entity_guid]
     if zone != nil and guid != nil, do: ZoneInstance.player_platform(zone, guid, unit)
@@ -167,8 +218,6 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # position the server holds is within `@boarding_m` of it), and stepping off is free, as after any
   # change of what moves the player: the server's last position may be where a rider who stood still
   # got on.
-  @boarding_m 40.0
-
   defp note_ride(state, zone, {unit, :lift}) do
     cond do
       match?({^unit, true}, state.session_data[:riding]) -> state
@@ -196,15 +245,18 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # above its origin); a larger one is the world's (a teleport the client did not reset its platform for), and
   # ends the ride as far as the server is concerned.
   defp relative_to_world(packet, unit, state) do
-    with {x, y, z} = relative when abs(x) < 30 and abs(y) < 40 and abs(z) < 30 <-
-           ClientEntityCommand.position(packet),
+    with {_, _, _} = relative <- ClientEntityCommand.position(packet),
+         true <- relative?(relative),
          zone when zone != nil <- zone_of(state),
          {:ok, world} <- ZoneInstance.platform_to_world(zone, unit, relative) do
       %{packet | commands: Enum.map(packet.commands, &world_command(&1, world))}
     else
+      :error -> :gone
       _ -> packet
     end
   end
+
+  defp relative?({x, y, z}), do: abs(x) < 30 and abs(y) < 40 and abs(z) < 30
 
   defp world_command({:set_position, _}, world), do: {:set_position, world}
   defp world_command(command, _world), do: command

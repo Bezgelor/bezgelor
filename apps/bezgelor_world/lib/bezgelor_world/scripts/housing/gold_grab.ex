@@ -81,13 +81,22 @@ defmodule BezgelorWorld.Scripts.Housing.GoldGrab do
   def on_activate(%{guid: player}, _unit, :activate, ctx) do
     Logger.debug("[GoldGrab] #{player} set off the charges on plot #{inspect(plot(ctx))}")
 
-    [
-      {:challenge, player, :start, @challenge},
-      {:signal, {:creature_id, @mine_spot}, :gold_grab, %{plot: plot(ctx)}}
-    ]
+    [{:challenge, player, :start, @challenge} | blast_for(player, ctx)]
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  # Started without the Detonator (the client's Start or Retry, a share): the charges go off as by its use.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, ctx),
+    do: blast_for(player, ctx)
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  defp blast_for(player, ctx),
+    do: [
+      {:signal, {:creature_id, @mine_spot}, :gold_grab, %{plot: plot(ctx), player: player}}
+    ]
 end
 
 defmodule BezgelorWorld.Scripts.Housing.GoldGrabMineSpot do
@@ -101,9 +110,8 @@ defmodule BezgelorWorld.Scripts.Housing.GoldGrabMineSpot do
   require Logger
 
   alias BezgelorCore.Telegraph
-  alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.Housing.GoldGrab
+  alias BezgelorWorld.Scripts.Housing.{GoldGrab, Plot}
 
   @impl true
   def on_load(_ctx) do
@@ -111,16 +119,17 @@ defmodule BezgelorWorld.Scripts.Housing.GoldGrabMineSpot do
        {:set_flags, :self,
         %{passive: true, stationary: true, untargetable: true, invulnerable: true}},
        {:auto_attack, :self, false}
-     ], %{blasting: false}}
+     ], %{blasting: false, runners: []}}
   end
 
   @impl true
-  def on_signal(:gold_grab, %{plot: plot}, ctx) do
+  def on_signal(:gold_grab, %{plot: plot, player: player}, ctx) do
     s = Context.state(ctx)
 
-    if plot == GoldGrab.plot(ctx) and not s.blasting do
+    if plot == GoldGrab.plot(ctx) do
       # The two Mine Spots of a plot do not pulse together.
-      {[{:timer, :blast, :rand.uniform(1_000)}], %{s | blasting: true}}
+      start = if s.blasting, do: [], else: [{:timer, :blast, :rand.uniform(1_000)}]
+      {start, %{s | blasting: true, runners: [player | s.runners]}}
     else
       :ok
     end
@@ -132,10 +141,13 @@ defmodule BezgelorWorld.Scripts.Housing.GoldGrabMineSpot do
   def on_timer(:blast, _data, ctx) do
     s = Context.state(ctx)
 
-    if anyone_running?(ctx) do
-      {[{:cast, :self, GoldGrab.blast(), :self}, {:timer, :blast, GoldGrab.channel_ms()}], s}
-    else
-      {[], %{s | blasting: false}}
+    case Plot.runners(ctx, GoldGrab.challenge(), s.runners) do
+      [] ->
+        {[], %{s | blasting: false, runners: []}}
+
+      runners ->
+        {[{:cast, :self, GoldGrab.blast(), :self}, {:timer, :blast, GoldGrab.channel_ms()}],
+         %{s | runners: for(p <- runners, do: p.guid)}}
     end
   end
 
@@ -167,15 +179,6 @@ defmodule BezgelorWorld.Scripts.Housing.GoldGrabMineSpot do
 
   defp yaw(%{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw
   defp yaw(_), do: 0.0
-
-  defp anyone_running?(ctx) do
-    area = (Context.spawn_data(ctx) || %{})[:area]
-
-    Enum.any?(Context.players(ctx), fn p ->
-      p.alive? and PlugChallenges.inside?(area, p.position) and
-        Context.challenge(ctx, p.guid, GoldGrab.challenge()) != nil
-    end)
-  end
 end
 
 defmodule BezgelorWorld.Scripts.Housing.GoldNugget do

@@ -77,7 +77,8 @@ defmodule BezgelorWorld.Script do
   Map (NF IMapScript, IInstancedMapScript, IContentMapScript, IContentPvpMapScript):
   `on_add_to_map(entity, ctx)` (players, and creatures spawned by scripts),
   `on_remove_from_map(entity, ctx)`, `on_enter_zone(player, world_zone_id, ctx)`
-  (NF IWorldEntityScript.OnEnterZone), `on_cinematic_end(player_guid, cinematic, ctx)` (the
+  (NF IWorldEntityScript.OnEnterZone), `on_wake(player, ctx)` (a dead player is alive again: what a script gave them
+  while they were dead did not land; not in NF), `on_cinematic_end(player_guid, cinematic, ctx)` (the
   client reported the player's cinematic `cinematic` Ended; not in NF),
   `on_exit_portal(player_guid, creature_id, ctx)` (the player uses an exit portal of the instance; a script that
   answers with actions keeps them in and lets them out itself with `{:leave_instance, player}`, after a cinematic
@@ -85,7 +86,8 @@ defmodule BezgelorWorld.Script do
   `on_objective_teleport(player_guid, objective_id, ctx)` (the player did a quest step that moves them,
   `BezgelorWorld.ObjectiveTeleports`; a script that answers with actions keeps them here and sends them on itself
   with `{:objective_teleport, player, objective_id}`, after a cinematic say; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
-  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying),
+  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying;
+  `unit.credited` are the players its kill would have given quest credit to),
   `on_unit_evade(creature, ctx)` (a creature lost its targets or was leashed and resets: a wipe),
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or
@@ -209,6 +211,7 @@ defmodule BezgelorWorld.Script do
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_wake(entity(), Context.t()) :: result()
   @callback on_login(entity(), Context.t()) :: result()
   @callback on_logout(entity(), Context.t()) :: result()
   @callback on_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
@@ -285,6 +288,7 @@ defmodule BezgelorWorld.Script do
                       on_cast_completed: 3,
                       on_interrupted: 2,
                       on_creature_spell: 4,
+                      on_wake: 2,
                       on_login: 2,
                       on_logout: 2,
                       on_death: 3,

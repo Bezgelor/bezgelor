@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Housing.Residence do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorData.Store
-  alias BezgelorWorld.Housing.{Exterior, Mannequins, Rules}
+  alias BezgelorWorld.Housing.{Exterior, Mannequins, Plugs, Rules}
 
   # The HousingWallpaperInfo flags of interior wallpaper (`set_wallpaper/4`).
   @interior_wallpaper 0x1 ||| 0x4 ||| 0x8 ||| 0x10 ||| 0x20 ||| 0x80
@@ -61,6 +61,12 @@ defmodule BezgelorWorld.Housing.Residence do
         _ -> nil
       end
 
+    owner_account_id =
+      case Map.get(row, :owner) do
+        %{account_id: account_id} -> account_id
+        _ -> nil
+      end
+
     plots =
       Map.new(loaded(row.plots), fn p ->
         {p.index,
@@ -76,10 +82,13 @@ defmodule BezgelorWorld.Housing.Residence do
     Map.merge(base, %{
       owner_name: owner_name,
       owner_level: owner_level,
+      owner_account_id: owner_account_id,
       plots: plots,
       decor: row.decor |> loaded() |> Map.new(&{&1.id, decor_from_db(&1)}) |> Mannequins.number(),
       neighbours: neighbours
     })
+    |> unlink_orphans()
+    |> elem(0)
   end
 
   defp loaded(%Ecto.Association.NotLoaded{}), do: []
@@ -162,8 +171,8 @@ defmodule BezgelorWorld.Housing.Residence do
   @doc "Crated decor."
   def crated(r), do: for({_id, d} <- r.decor, d.decor_type == 0, do: d)
 
-  @doc "The relation of a character to the residence (`Rules.relation/2`)."
-  def relation(r, character_id), do: Rules.relation(r, character_id)
+  @doc "The relation of a character (`%{id, account_id}`) to the residence (`Rules.relation/2`)."
+  def relation(r, character), do: Rules.relation(r, character)
 
   # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row, and
   # counts toward no decor limit.
@@ -173,6 +182,54 @@ defmodule BezgelorWorld.Housing.Residence do
         d.decor_type != 3,
         info = Data.decor(d.decor_info_id),
         do: info
+  end
+
+  # The least height of a piece over the plot's ground that still counts outside (GameFormula 1099 datafloat0)
+  @interior_height -60.0
+
+  @doc """
+  Which side of the house a placed decor counts for, as the client sorts them (0x1404c19c0): the interior lies far
+  below the plot, so a piece more than 60 under its ground is inside, a landscape piece (DecorType 6) is always
+  outside, and hooks and interior options (1 to 3) are on neither list (nil).
+  """
+  @spec side(t(), map()) :: :interior | :exterior | nil
+  def side(r, piece), do: side_of(r).(piece)
+
+  # `side/2` for many pieces of one residence: its ground and its axes are read once.
+  defp side_of(r) do
+    {_, ground, _} = Plugs.anchor(r.property_info_id, 0)
+    house = Rules.decor_axes(r, 0)
+    other = Rules.decor_axes(r, nil)
+
+    fn
+      %{decor_type: type} when type in 1..3 ->
+        nil
+
+      %{decor_type: 6} ->
+        :exterior
+
+      %{position: {_, y, _}, plot_index: plot} ->
+        %{origin: {_, height, _}, scale: scale} = if plot == 0, do: house, else: other
+        if height + scale * y - ground < @interior_height, do: :interior, else: :exterior
+    end
+  end
+
+  # May a piece go where `new` puts it: is there room on that side of the house? One that stays on its side (`old`, nil
+  # from the crate) may always move, so a home over its limit is not stuck.
+  defp side_free(r, old, new) do
+    side_of = side_of(r)
+    side = side_of.(new)
+
+    if side == nil or (old != nil and side_of.(old) == side) or not side_full?(r, side, side_of),
+      do: :ok,
+      else: {:error, 22}
+  end
+
+  defp side_full?(r, side, side_of) do
+    placed = placed(r)
+
+    length(placed) >= Rules.placed_limit(side) and
+      Rules.placed_full?(r, side, Enum.count(placed, &(side_of.(&1) == side)))
   end
 
   # -- packets ------------------------------------------------------------------------
@@ -280,7 +337,8 @@ defmodule BezgelorWorld.Housing.Residence do
   Create decor from a ClientHousingDecorUpdate Create (buying it from the
   housing vendor, into the crate or straight into the world): the decor (no id
   yet) and its price, or `{:error, result}`. Decor_InvalidDecor (31) for an
-  unknown decor info, Decor_CannotOwnMore (45) over the owned limit, then the
+  unknown decor info or one the vendor does not sell (`Rules.sold?/1`),
+  Decor_CannotOwnMore (45) over the owned limit, then the
   placement checks when it is placed straight away.
   """
   @spec create_decor(t(), map()) ::
@@ -289,18 +347,19 @@ defmodule BezgelorWorld.Housing.Residence do
     info = Data.decor(update.decor_info_id)
 
     cond do
-      info == nil ->
+      info == nil or not Rules.sold?(info) ->
         {:error, 31}
 
-      map_size(r.decor) >= Rules.owned_limit() ->
+      Rules.over_owned?(r, map_size(r.decor) + 1) ->
         {:error, 45}
 
       update.decor_type == Rules.crate() ->
         {:ok, %{new_crated(info.id) | colour_shift: colour(update)}, Rules.decor_price(info)}
 
       true ->
-        with :ok <- Rules.placement_limits(r, info, placed_infos(r)),
-             {:ok, u} <- Rules.validate_placement(r, info, Map.put(update, :id, nil)) do
+        with :ok <- Rules.placement_limits(info, placed_infos(r)),
+             {:ok, u} <- Rules.validate_placement(r, info, Map.put(update, :id, nil)),
+             :ok <- side_free(r, nil, u) do
           new = new_crated(info.id)
 
           decor = %{
@@ -357,13 +416,12 @@ defmodule BezgelorWorld.Housing.Residence do
   defp place(r, decor, update) do
     info = Data.decor(decor.decor_info_id) || %{}
 
-    limits =
-      if decor.decor_type == Rules.crate(),
-        do: Rules.placement_limits(r, info, placed_infos(r)),
-        else: :ok
+    crated? = decor.decor_type == Rules.crate()
+    limits = if crated?, do: Rules.placement_limits(info, placed_infos(r)), else: :ok
 
     with :ok <- limits,
-         {:ok, u} <- Rules.validate_placement(r, info, update) do
+         {:ok, u} <- Rules.validate_placement(r, info, update),
+         :ok <- side_free(r, if(crated?, do: nil, else: decor), u) do
       moved = %{
         decor
         | decor_type: u.decor_type,
@@ -425,6 +483,23 @@ defmodule BezgelorWorld.Housing.Residence do
       {:ok, r, crated} = crate_decor(r, d.id)
       {r, [crated | acc]}
     end)
+  end
+
+  @doc """
+  Free the decor linked to one that is no longer placed: `{r, the freed decor}`. The client does this itself for a
+  decor its player crates or destroys, not for one the server takes away (with a plug, by an admin), and it goes on
+  naming a parent that is gone, which `Rules.validate_placement/3` refuses. A linked decor's position is the
+  residence's as any other's (the client sends the same one when it links and unlinks), so it stays where it is.
+  """
+  @spec unlink_orphans(t()) :: {t(), [map()]}
+  def unlink_orphans(r) do
+    freed =
+      for {_id, %{parent_id: parent} = d} <- r.decor,
+          parent != 0,
+          not match?(%{^parent => %{decor_type: type}} when type != 0, r.decor),
+          do: %{d | parent_id: 0}
+
+    {Enum.reduce(freed, r, &put_decor(&2, &1)), freed}
   end
 
   @doc """

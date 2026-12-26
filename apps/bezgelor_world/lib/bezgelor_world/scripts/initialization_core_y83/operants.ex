@@ -192,7 +192,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Operants do
     s = state(ctx)
 
     with %{position: from, target: guid} when is_integer(guid) <- Context.owner(ctx),
-         %{position: at} <- Context.player(ctx, guid),
+         %{position: at} <- Context.unit(ctx, guid),
          beam when beam != nil <- Fight.telegraph(@beam_row, from, Fight.yaw_to(from, at)),
          own = own_link(ctx, from),
          true <- Fight.inside?(beam, own.position),

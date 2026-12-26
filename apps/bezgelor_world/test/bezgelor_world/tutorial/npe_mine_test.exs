@@ -31,6 +31,14 @@ defmodule BezgelorWorld.Tutorial.NpeMineTest do
   @medium {73_667, 85_629, {53.51, -872.09, 374.48}, 2}
   @hard {73_668, 85_630, {43.12, -872.09, 395.19}, 3}
 
+  # Build the same lookups as Warmup before arming a mine. Otherwise the first
+  # Dismantle can block the zone until after the explosion, before the player moves.
+  setup_all do
+    BezgelorWorld.StartUp.run()
+    BezgelorWorld.Warmup.run()
+    :ok
+  end
+
   # The objectives in order: a test of the second or third mine has the ones before it done (`@tag done:`).
   setup ctx do
     id = 62_000 + System.unique_integer([:positive])

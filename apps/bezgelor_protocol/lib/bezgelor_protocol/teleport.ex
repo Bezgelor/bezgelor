@@ -86,6 +86,7 @@ defmodule BezgelorProtocol.Teleport do
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
+    ServerGameCameraRotation,
     ServerGenericError,
     ServerLoadingScreen,
     ServerMovementControl,
@@ -96,6 +97,8 @@ defmodule BezgelorProtocol.Teleport do
 
   # MapDefines: GridSize 512 * WorldGridCount 128 / 2 (BaseMap.IsValidPosition).
   @map_radius 512 * 128 / 2
+  # How far the camera looks down on an in-world arrival (radians). Our choice.
+  @arrival_pitch -0.2
   # BezgelorWorld.Instances: the open world's instance id.
   @open_world 1
 
@@ -481,13 +484,26 @@ defmodule BezgelorProtocol.Teleport do
         do: [],
         else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
 
+    # The camera goes behind the player, as in a recording of the live game (docs/design/designed-values.md);
+    # without this it kept the way it looked before.
+    turned =
+      if screen != [] and location[:rotation] != nil,
+        do: [
+          {:server_game_camera_rotation,
+           encode(%ServerGameCameraRotation{yaw: elem(rotation, 0) / 1, pitch: @arrival_pitch})}
+        ],
+        else: []
+
+    # A camera that a fall has left behind follows the player again.
+    {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data)
+
     {:ok,
      [control_remove(), {:server_entity_command, command}] ++
        screen ++
        [
          {:server_movement_control,
           encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-       ], state}
+       ] ++ turned ++ camera, %{state | session_data: session_data}}
   end
 
   @doc """

@@ -135,6 +135,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
+      # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       assert Enum.sort(Map.keys(areas)) ==
                [
@@ -163,6 +164,8 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  17877,
                  17909,
                  17910,
+                 18397,
+                 18401,
                  18773,
                  18799,
                  18801

@@ -117,8 +117,8 @@ defmodule BezgelorWorld.Spell.BoltCasterShieldPierceTest do
     end
 
     test "a row whose dataBits05 no tooltip explains leaves the shield its whole share" do
-      # Spell4 48979 holds 0.75, and 26443 holds 1.0 as most rows do.
-      for id <- [115_608, 83_983] do
+      # Spell4 54328 holds 0.5, and 26443 holds 1.0 as most rows do.
+      for id <- [128_523, 83_983] do
         row = row(id)
         assert row.dataBits05 > 0
         assert hit(row) == hit(%{row | dataBits05: 0})

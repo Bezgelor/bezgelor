@@ -401,12 +401,16 @@ defmodule BezgelorDb.Housing do
     :ok
   end
 
-  @doc "Count of a residence's neighbours."
+  @doc "Count of a residence's neighbours: those `neighbours/1` lists, so no deleted character."
   @spec neighbour_count(integer()) :: non_neg_integer()
   def neighbour_count(residence_id),
     do:
       Repo.aggregate(
-        from(n in ResidenceNeighbour, where: n.residence_id == ^residence_id),
+        from(n in ResidenceNeighbour,
+          join: c in Character,
+          on: c.id == n.character_id,
+          where: n.residence_id == ^residence_id and is_nil(c.deleted_at)
+        ),
         :count
       )
 

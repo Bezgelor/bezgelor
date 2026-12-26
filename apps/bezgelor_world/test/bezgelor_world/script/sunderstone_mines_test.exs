@@ -208,6 +208,31 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     end
   end
 
+  # The mine is busy for 33 s (SetBusy of 34512) and out of the disarmer's view for minutes (a spent unit).
+  test "a mine does nothing to the player who disarmed it when it lies there again unseen by them",
+       ctx do
+    at = hd(@mines)
+    mine = mine_at(ctx.zone, ctx.conn, at)
+    walk_to(ctx.zone, ctx.guid, at, 2.5)
+    Instance.activate_unit(ctx.zone, ctx.guid, mine, :cast, 1)
+    assert eventually(fn -> counted(ctx.id) == 1 end, 6_000), "not disarmed"
+
+    assert eventually(fn -> mine in Instance.hidden_units(ctx.zone, ctx.guid) end, 5_000),
+           "still in view"
+
+    walk_to(ctx.zone, ctx.guid, at, 1.0)
+
+    refute eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 38_000),
+           "hurt by a mine they do not see"
+
+    # Live again: another player sets it off and is hurt, and the one who disarmed it, as near, is not.
+    assert mine in Instance.hidden_units(ctx.zone, ctx.guid)
+    {other, other_full} = another_player(ctx, 166, beside(at, 1.2))
+    assert eventually(fn -> health(ctx.zone, other) < other_full end, 15_000), "it is not live"
+    refute eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 1_500)
+    assert script_errors(ctx.zone) == []
+  end
+
   test "who was caught by one blast is spared by the next", ctx do
     [{at_first, first}, {at_second, second}] =
       for at <- @pair, do: {at, mine_at(ctx.zone, ctx.conn, at)}

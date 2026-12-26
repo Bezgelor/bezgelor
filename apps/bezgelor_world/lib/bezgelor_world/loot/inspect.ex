@@ -142,7 +142,7 @@ defmodule BezgelorWorld.Loot.Inspect do
       |> Enum.sort_by(&{-&1.drops, &1.item_id})
 
     by_source =
-      for source <- [:junk, :material, :sign, :gear, :path_resource], into: %{} do
+      for source <- [:junk, :material, :sign, :gear, :path_resource, :decor], into: %{} do
         {source, Enum.count(kills, fn drops -> Enum.any?(drops, &(&1.source == source)) end) / n}
       end
 

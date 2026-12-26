@@ -9,7 +9,7 @@
 #   LIMIT_MEM      memory ceiling for the whole run (default 6G; swap is capped too)
 #   LIMIT_CPU      CPU quota (default 400% = 4 cores)
 #   LIMIT_SCHED    Erlang schedulers (default 4)
-#   ORACLE_WORKERS client-oracle batch workers (default 1, ~1.4 GB each)
+#   ORACLE_WORKERS client-oracle batch workers (default 1, ~0.2 GB each)
 #   LIMIT_HEAVY=1  a heavy job (full suite, e2e batch, soak): first take a
 #                  heavy-job slot shared with other sessions on this host.
 #                  Slot 1 is <LIMIT_LOCK_PREFIX>.lock (other sessions may `flock` it

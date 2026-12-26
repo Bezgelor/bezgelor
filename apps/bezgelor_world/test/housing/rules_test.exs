@@ -94,15 +94,24 @@ defmodule BezgelorWorld.Housing.RulesTest do
         residence(
           neighbours: %{
             5 => %{character_id: 5, permission: 1},
-            6 => %{character_id: 6, permission: 0}
+            6 => %{character_id: 6, permission: 0},
+            8 => %{character_id: 8, permission: 2}
           }
         )
+        |> Map.put(:owner_account_id, 900)
 
-      assert Rules.relation(r, 100) == :owner
-      assert Rules.relation(r, 5) == :roommate
-      assert Rules.relation(r, 6) == :neighbour
-      assert Rules.relation(r, 7) == :visitor
+      assert Rules.relation(r, %{id: 100, account_id: 900}) == :owner
+      assert Rules.relation(r, %{id: 5, account_id: 901}) == :roommate
+      assert Rules.relation(r, %{id: 6, account_id: 901}) == :neighbour
+      assert Rules.relation(r, %{id: 7, account_id: 901}) == :visitor
+      # The owner's other characters, listed (permission 2) or not.
+      assert Rules.relation(r, %{id: 8, account_id: 900}) == :roommate
+      assert Rules.relation(r, %{id: 9, account_id: 900}) == :roommate
+      # An owner whose account is not known has no other characters.
+      assert Rules.relation(%{r | owner_account_id: nil}, %{id: 7, account_id: nil}) == :visitor
       assert Rules.may_decorate?(:roommate)
+      assert Rules.may_destroy?(:owner)
+      refute Rules.may_destroy?(:roommate)
       refute Rules.may_decorate?(:neighbour)
       assert Rules.may_manage?(:owner)
       refute Rules.may_manage?(:roommate)
@@ -177,21 +186,18 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "limits: placed (GameFormula 1178: 500), owned (GameFormula 1035: 1000), per category" do
-      assert Rules.placed_limit(residence()) == 500
+      assert Rules.placed_limit(:interior) == 500
+      assert Rules.placed_limit(:exterior) == 500
       assert Rules.owned_limit() == 1000
 
       light = Enum.find(Data.decor_list(), &(&1.housingDecorLimitCategoryId == 2))
       assert Data.category_limit(2) == 40
       placed = List.duplicate(light, 40)
-      assert {:error, 22} = Rules.placement_limits(residence(), light, placed)
-      assert :ok = Rules.placement_limits(residence(), light, Enum.take(placed, 39))
+      assert {:error, 22} = Rules.placement_limits(light, placed)
+      assert :ok = Rules.placement_limits(light, Enum.take(placed, 39))
 
-      assert {:error, 22} =
-               Rules.placement_limits(
-                 residence(),
-                 Data.decor(4),
-                 List.duplicate(Data.decor(4), 500)
-               )
+      refute Rules.placed_full?(residence(), :interior, 499)
+      assert Rules.placed_full?(residence(), :interior, 500)
     end
 
     test "price: HousingDecorInfo cost and currency" do
@@ -333,6 +339,13 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert Rules.vendor_plug?(cozy)
     end
 
+    test "the plug that stands on a plot is not sold for it again" do
+      plug = Data.plug(25)
+      assert {:error, 33} = Rules.new_plug?(%{plug_item_id: 25}, plug)
+      assert :ok = Rules.new_plug?(%{plug_item_id: 0}, plug)
+      assert :ok = Rules.new_plug?(%{plug_item_id: 8}, plug)
+    end
+
     test "the house plot's own type is no house: the Granok House (125) isn't sold or placed (#2568)" do
       plots = Map.new(Rules.default_plots(35), &{&1.index, &1})
       granok = Data.plug(125)
@@ -360,6 +373,70 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert Rules.settled_house_plug(plots[2], 125) == 125
     end
 
+    # The tooltips are the client's ("Level 50+", "Exile Only"), so the test does not repeat our reading of the
+    # prerequisites.
+    test "a plug asks for the level and the faction its tooltips say" do
+      asks =
+        for plug <- Data.plugs(), i <- 0..2, tip = tooltip(plug, i), do: {plug, tip}
+
+      levels = for {plug, "Level " <> n} <- asks, do: {plug, n |> Integer.parse() |> elem(0)}
+      assert length(levels) > 60
+      assert {521, 50} in for({plug, level} <- levels, do: {plug.id, level})
+
+      sides = %{"Exile Only" => 167, "Exiles Only" => 167, "Dominion Only" => 166}
+      side = for {plug, tip} <- asks, faction = sides[tip], into: %{}, do: {plug.id, faction}
+      assert %{314 => 166, 392 => 167} = side
+
+      for {plug, level} <- levels do
+        own = Map.get(side, plug.id, 166)
+        unlocked = unlocked(plug)
+
+        allowed? = fn level, faction ->
+          Rules.plug_allowed?(plug, player(level, faction, unlocked))
+        end
+
+        assert {plug.id, :ok} == {plug.id, allowed?.(level, own)}
+        assert {plug.id, {:error, 32}} == {plug.id, allowed?.(level - 1, own)}
+
+        if side[plug.id],
+          do: assert({plug.id, {:error, 32}} == {plug.id, allowed?.(level, 333 - own)})
+      end
+
+      # No level asked: from the first day.
+      for id <- [25, 213, 356],
+          do: assert(:ok == Rules.plug_allowed?(Data.plug(id), player(14, 166)))
+    end
+
+    test "a plug that is unlocked asks for its achievement; what the server cannot decide does not refuse" do
+      # The Haunted House (its unlock item's achievement), the Osun House (its prerequisite's tooltip says so).
+      for {id, achievement} <- [{524, 6894}, {543, 6752}] do
+        plug = Data.plug(id)
+        assert {:error, 32} = Rules.plug_allowed?(plug, player(50, 166))
+        assert :ok = Rules.plug_allowed?(plug, player(50, 166, [achievement]))
+      end
+
+      # A warplot plug asks for a rating of the warparty, which the server does not keep.
+      assert :ok = Rules.plug_allowed?(Data.plug(450), player(50, 166))
+    end
+
+    defp player(level, faction, achievements \\ []) do
+      %{level: level, faction_id: faction}
+      |> BezgelorWorld.Spell.Unit.player_facts(%{achievements: MapSet.new(achievements)})
+    end
+
+    defp tooltip(plug, i),
+      do: BezgelorData.Names.text(Map.get(plug, :"localizedTextIdPrereqTooltip0#{i}"))
+
+    # The achievement a plug's unlock asks for, or none.
+    defp unlocked(%{prerequisiteIdUnlock: id}) when id > 0 do
+      case BezgelorData.Store.get_prerequisite(id) do
+        {:ok, %{prerequisiteTypeId0: 7, objectId0: achievement}} -> [achievement]
+        _ -> []
+      end
+    end
+
+    defp unlocked(_plug), do: []
+
     test "names: 3-24 characters, no edge or double spaces (HousingResidenceName)" do
       assert {:ok, "Sky Hut"} = Names.validate("Sky Hut")
       assert {:error, 47} = Names.validate("ab")
@@ -384,6 +461,34 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert {:error, 45} = Residence.create_decor(full, update(decor_type: 0))
     end
 
+    test "only the decor of the vendor's catalogue is bought (HousingDecorInfo flag 0x1 hides a row)" do
+      {hidden, sold} = Enum.split_with(Data.decor_list(), &(Bitwise.band(&1.flags, 1) == 1))
+      assert hidden != [] and sold != []
+      buy = &Residence.create_decor(residence(), update(decor_type: 0, decor_info_id: &1.id))
+
+      bought = for d <- hidden, not match?({:error, 31}, buy.(d)), do: d.id
+      assert bought == [], "#{length(bought)} of #{length(hidden)} rows the vendor hides are bought"
+
+      refused = for d <- sold, not match?({:ok, _, _}, buy.(d)), do: d.id
+      assert refused == [], "#{length(refused)} of #{length(sold)} rows the vendor lists are refused"
+    end
+
+    test "decor linked to one that is gone is on its own, where it was, and can be moved" do
+      place = %{decor_type: 4, scale: 1.0, position: {10.0, -700.0, 20.0}, rotation: {0.0, 0.0, 0.0, 1.0}}
+      linked = crated(2) |> Map.merge(place) |> Map.put(:parent_id, 1)
+      r = residence(decor: %{1 => Map.merge(crated(1), place), 2 => linked})
+      assert {^r, []} = Residence.unlink_orphans(r)
+
+      {:ok, destroyed} = Residence.delete_decor(r, 1)
+      {:ok, crated, _} = Residence.crate_decor(r, 1)
+
+      for gone <- [destroyed, crated] do
+        assert {freed, [%{id: 2, parent_id: 0}]} = Residence.unlink_orphans(gone)
+        assert freed.decor[2] == %{linked | parent_id: 0}
+        assert {:ok, _, _} = Residence.change_decor(freed, update(id: 2, position: {11.0, -700.0, 20.0}))
+      end
+    end
+
     test "change: crate to world, move, back to the crate; unknown decor refused" do
       r = residence(decor: %{7 => crated(7)})
 
@@ -405,7 +510,11 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "placing from the crate counts against the placed limit" do
-      decor = Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4}}) |> Map.put(501, crated(501))
+      # 500 inside (the default update below is 700 under the plot's ground).
+      decor =
+        Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4, position: {0.0, -700.0, 0.0}}})
+        |> Map.put(501, crated(501))
+
       r = residence(decor: decor)
       assert {:error, 22} = Residence.change_decor(r, update(id: 501))
       # Moving an already placed one is fine.
@@ -420,13 +529,14 @@ defmodule BezgelorWorld.Housing.RulesTest do
 
       lights = Map.new(1..39, &{&1, %{crated(&1, 85) | decor_type: 4}})
       wall = %{crated(40, 85) | decor_type: 3, hook_index: 1}
-      r = residence(decor: Map.put(lights, 40, wall))
+      # (The vendor does not sell the light: it comes out of the crate.)
+      decor = Map.merge(lights, %{40 => wall, 41 => crated(41, 85)})
 
-      assert {:ok, %{decor_type: 4, decor_info_id: 85}, _} =
-               Residence.create_decor(r, update(decor_info_id: 85))
+      assert {:ok, _, %{decor_type: 4, decor_info_id: 85}} =
+               Residence.change_decor(residence(decor: decor), update(id: 41, decor_info_id: 85))
 
-      full = residence(decor: Map.put(lights, 40, %{wall | decor_type: 4, hook_index: 0}))
-      assert {:error, 22} = Residence.create_decor(full, update(decor_info_id: 85))
+      full = residence(decor: %{decor | 40 => %{wall | decor_type: 4, hook_index: 0}})
+      assert {:error, 22} = Residence.change_decor(full, update(id: 41, decor_info_id: 85))
     end
 
     test "delete, crate all, interior wallpaper slots" do

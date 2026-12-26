@@ -19,6 +19,11 @@ defmodule BezgelorProtocol.Handler.PackedHandler do
 
   @impl true
   def handle(payload, state) do
+    # A wrapper too many wrappers deep is dropped unread (BezgelorProtocol.RateLimit.wrapper/2).
+    BezgelorProtocol.RateLimit.wrapper(state, fn -> open(payload, state) end)
+  end
+
+  defp open(payload, state) do
     case parse_and_dispatch(payload, state) do
       {:error, reason} ->
         Logger.warning("PackedHandler: failed to process - #{inspect(reason)}")
@@ -31,32 +36,29 @@ defmodule BezgelorProtocol.Handler.PackedHandler do
   end
 
   defp parse_and_dispatch(payload, state) do
+    # Parse inner packet (no decryption needed)
+    with {:ok, inner_data} <- inner_data(payload),
+         {:ok, inner_opcode, inner_payload} <- parse_inner_packet(inner_data),
+         {:ok, handler} <- lookup_handler(inner_opcode, state) do
+      Logger.debug(
+        "PackedHandler: dispatching #{inner_opcode} (#{byte_size(inner_payload)} bytes)"
+      )
+
+      handler.handle(inner_payload, state)
+    end
+  end
+
+  # The length (uint32) counts itself, so the inner packet is the length - 4 bytes after it. The
+  # client writes it: under 4, or beyond the bytes received, it describes no message.
+  defp inner_data(payload) do
     reader = PacketReader.new(payload)
 
-    # Read length (uint32)
-    {:ok, length, reader} = PacketReader.read_uint32(reader)
-
-    # Read inner data (length - 4 bytes)
-    inner_size = length - 4
-    {:ok, inner_data, _reader} = PacketReader.read_bytes(reader, inner_size)
-
-    # Parse inner packet (no decryption needed)
-    case parse_inner_packet(inner_data) do
-      {:ok, inner_opcode, inner_payload} ->
-        case lookup_handler(inner_opcode, state) do
-          {:ok, handler} ->
-            Logger.debug(
-              "PackedHandler: dispatching #{inner_opcode} (#{byte_size(inner_payload)} bytes)"
-            )
-
-            handler.handle(inner_payload, state)
-
-          {:error, reason} ->
-            {:error, reason}
-        end
-
-      {:error, reason} ->
-        {:error, reason}
+    with {:ok, length, reader} when length >= 4 <- PacketReader.read_uint32(reader),
+         {:ok, inner_data, _reader} <- PacketReader.read_bytes(reader, length - 4) do
+      {:ok, inner_data}
+    else
+      {:ok, length, _reader} -> {:error, {:invalid_length, length}}
+      {:error, reason} -> {:error, reason}
     end
   end
 

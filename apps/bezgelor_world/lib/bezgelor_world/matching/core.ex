@@ -234,7 +234,7 @@ defmodule BezgelorWorld.Matching.Core do
   defp penalized?(state, cid, match_type, now) do
     case state.penalties[cid] do
       nil -> false
-      pens -> Enum.any?([match_type, :all], fn k -> Map.get(pens, k, 0) > now end)
+      pens -> Enum.any?([match_type, :all], fn k -> left(pens[k], now) > 0 end)
     end
   end
 
@@ -928,9 +928,18 @@ defmodule BezgelorWorld.Matching.Core do
   @doc "The 16 penalty times (ms remaining per match type) for ServerMatchingPenaltyUpdated."
   def penalty_times(state, cid, now) do
     pens = Map.get(state.penalties, cid, %{})
-    all = max(Map.get(pens, :all, 0) - now, 0)
-    for mt <- 0..15, do: max(max(Map.get(pens, mt, 0) - now, 0), all)
+    all = left(pens[:all], now)
+    for mt <- 0..15, do: max(left(pens[mt], now), all)
   end
+
+  @doc """
+  The milliseconds left until the monotonic time `until`: 0 once it has passed, and 0 for a time that was
+  never set (`nil`). The manager's clock is `System.monotonic_time(:millisecond)`, which is below zero on a
+  running server, so "never" is not 0: compared as 0 it is always in the future.
+  """
+  @spec left(integer() | nil, integer()) :: non_neg_integer()
+  def left(nil, _now), do: 0
+  def left(until, now), do: max(until - now, 0)
 
   # -- time and players ------------------------------------------------------------------
 

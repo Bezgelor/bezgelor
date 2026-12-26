@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Account.Items do
   alias BezgelorData.Store
   alias BezgelorDb.AccountItems, as: Db
   alias BezgelorProtocol.AbilityPackets
+  alias BezgelorProtocol.Packets.World.PendingAccountItem
   alias BezgelorWorld.Spell.Unit
 
   alias BezgelorProtocol.Packets.World.{
@@ -60,6 +61,7 @@ defmodule BezgelorWorld.Account.Items do
   alias BezgelorWorld.Account.{Currencies, Entitlements, Unlocks}
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Storefront
 
   require Logger
 
@@ -105,7 +107,9 @@ defmodule BezgelorWorld.Account.Items do
     [list_packet(account_id)] ++
       if(pending == [],
         do: [],
-        else: [%ServerPendingAccountItemsAdd{items: Enum.map(pending, &wire_pending/1)}]
+        else: [
+          %ServerPendingAccountItemsAdd{items: Enum.map(pending, &PendingAccountItem.from_row/1)}
+        ]
       )
   end
 
@@ -134,7 +138,7 @@ defmodule BezgelorWorld.Account.Items do
         account_id: account_id
       )
 
-      {:ok, [%ServerPendingAccountItemAdd{item: wire_pending(row)}]}
+      {:ok, [%ServerPendingAccountItemAdd{item: PendingAccountItem.from_row(row)}]}
     end
   end
 
@@ -181,9 +185,85 @@ defmodule BezgelorWorld.Account.Items do
     end
   end
 
-  @doc "Claim a pending item into the account inventory (`ClientPendingAccountItemClaim`)."
+  @doc """
+  Claim a pending item (`ClientPendingAccountItemClaim`). It works at the character list (no
+  character) and in the world.
+
+  A pending row that is pure currency becomes that currency, not an inventory row: the client
+  never shows a row that grants account currency (`AccountItemLib.GetAccountItems` skips it), so
+  an inventory row would be a claim the player cannot see or take. The AccountItem table's row
+  decides (`BezgelorWorld.Storefront.currency_components/1`), as for the login's conversion: the
+  row is removed and the currency credited in one database transaction
+  (`BezgelorDb.AccountItems.claim_pending_currency/3`), and the client gets the removal, the grant
+  and the result.
+  A refused credit (a currency at its maximum) keeps the pending row and answers GenericFail.
+
+  Every other row - an ordinary item, or one that is also gated by a prerequisite - takes the
+  account inventory path: it moves from the pending list into the inventory, and the client gets
+  the removal, the item add and the result. A claim of a transaction id the account does not have
+  is answered AlreadyClaimed, as before.
+  """
   @spec claim(map(), String.t()) :: {[struct()], [atom()]}
   def claim(ctx, transaction_id) do
+    case Db.get_pending(ctx.account_id, transaction_id) do
+      nil ->
+        warn_unknown(ctx, transaction_id)
+        {[result(@op_claim_pending, @already_claimed)], []}
+
+      row ->
+        case Map.fetch(Storefront.currency_components([row]), row.account_item_id) do
+          {:ok, %{currency_id: currency_id, amount: amount}} ->
+            claim_currency(ctx, transaction_id, currency_id, amount, row.account_item_id)
+
+          :error ->
+            claim_item(ctx, transaction_id)
+        end
+    end
+  end
+
+  defp claim_currency(ctx, transaction_id, currency_id, amount, account_item_id) do
+    plan = %{
+      account_item_id: account_item_id,
+      currency_id: currency_id,
+      amount: amount,
+      reason: "account_item_claim",
+      actor: "claim"
+    }
+
+    case Db.claim_pending_currency(ctx.account_id, transaction_id, plan) do
+      {:ok, result} ->
+        Logger.info(
+          "[AccountItem] pending item #{transaction_id} claimed as #{result.amount} of " <>
+            "currency #{result.currency_id}, balance #{result.balance}",
+          character_id: ctx[:character_id]
+        )
+
+        {[%ServerPendingAccountItemRemove{transaction_id: transaction_id, redeemed: true}] ++
+           Currencies.credited(
+             ctx.account_id,
+             result.currency_id,
+             result.amount,
+             result.balance,
+             "account_item_claim"
+           ) ++ [result(@op_claim_pending, @ok)], []}
+
+      {:error, :not_found} ->
+        warn_unknown(ctx, transaction_id)
+        {[result(@op_claim_pending, @already_claimed)], []}
+
+      {:error, reason} ->
+        # The row and the ledger are as they were (the transaction rolled back): the claim can be
+        # tried again when what refused it is gone.
+        Logger.warning(
+          "[AccountItem] claim of pending item #{transaction_id} refused: #{inspect(reason)}",
+          character_id: ctx[:character_id]
+        )
+
+        {[result(@op_claim_pending, @generic_fail)], []}
+    end
+  end
+
+  defp claim_item(ctx, transaction_id) do
     case Db.claim_pending(ctx.account_id, transaction_id) do
       {:ok, row} ->
         Logger.info("[AccountItem] pending item #{transaction_id} claimed",
@@ -197,12 +277,15 @@ defmodule BezgelorWorld.Account.Items do
          ], []}
 
       {:error, :not_found} ->
-        Logger.warning("[AccountItem] claim of unknown pending item #{inspect(transaction_id)}",
-          character_id: ctx[:character_id]
-        )
-
+        warn_unknown(ctx, transaction_id)
         {[result(@op_claim_pending, @already_claimed)], []}
     end
+  end
+
+  defp warn_unknown(ctx, transaction_id) do
+    Logger.warning("[AccountItem] claim of unknown pending item #{inspect(transaction_id)}",
+      character_id: ctx[:character_id]
+    )
   end
 
   @doc "Gifting isn't supported: the answer the client's gift buttons get."
@@ -413,14 +496,6 @@ defmodule BezgelorWorld.Account.Items do
 
     %ServerAccountItems{items: Enum.map(items, &wire_item/1)}
   end
-
-  defp wire_pending(row),
-    do: %{
-      transaction_id: row.transaction_id,
-      account_item_id: row.account_item_id,
-      group_id: row.group_id,
-      giftable: row.giftable
-    }
 
   defp result(operation, value),
     do: %ServerAccountOperationResult{operation: operation, result: value}

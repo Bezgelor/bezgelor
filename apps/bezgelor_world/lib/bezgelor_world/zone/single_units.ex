@@ -13,6 +13,9 @@ defmodule BezgelorWorld.Zone.SingleUnits do
       `Zone.Creatures.respawn/3`), not at one with a player within 15 m while another is free.
     * A unit with one place (a quest boss at its marker) comes back where it was.
 
+  A unit with several places is built anew from its spawn when it comes back: what an ordinary respawn keeps (the `turned_from`
+  mark of `Zone.QuestFoes`) is gone. No moving unit of the list is turned hostile by a quest; one that is needs it carried.
+
   Designed: docs/design/designed-values.md, "One rare at a time".
   """
 

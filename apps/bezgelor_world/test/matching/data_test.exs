@@ -30,8 +30,12 @@ defmodule BezgelorWorld.Matching.DataTest do
       assert ids.([30], false) == [72, 73, 74, 75, 107]
       assert ids.([15], false) == [72, 73]
       assert ids.([5], false) == []
-      # the prime variants are veteran types
-      assert 80 in ids.([50], true) or ids.([50], true) == [80, 106, 130] or true
+      # match type 8 has no veteran maps; the veteran expeditions are types 11 and 15, for level 50 alone
+      assert ids.([50], true) == []
+      veteran = fn type, levels -> Data.random_pool(type, levels, true) |> Enum.map(& &1.id) |> Enum.sort() end
+      assert veteran.(11, [50]) == [115, 116, 117, 118, 119, 120, 121, 130]
+      assert veteran.(15, [50]) == [79, 80, 81, 82, 83, 84, 85, 106]
+      assert veteran.(11, [50, 49]) == []
     end
 
     test "random rewards by match type and difficulty" do

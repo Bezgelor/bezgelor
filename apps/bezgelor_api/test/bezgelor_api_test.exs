@@ -54,8 +54,10 @@ defmodule BezgelorApiTest do
 
     test "each zone carries its tick p95, lateness p95 and max, and queue length from the metrics store" do
       zone_id = System.unique_integer([:positive])
-      {:ok, _} = BezgelorWorld.Zone.InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Api Zone"})
+      {:ok, zone} = BezgelorWorld.Zone.InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Api Zone"})
       on_exit(fn -> BezgelorWorld.Zone.InstanceSupervisor.stop_instance(zone_id, 1) end)
+      # Loaded first: a zone started while the server builds its lookup tables waits for them (`StartUp.await_tables/1`).
+      :ok = BezgelorWorld.Zone.Instance.await_loaded(zone)
 
       # Wait for the zone's own first tick, then add known ones.
       deadline = System.monotonic_time(:millisecond) + 2_000

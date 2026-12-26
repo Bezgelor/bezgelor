@@ -231,6 +231,19 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert health(zone, aside) == elem(before, 1)
   end
 
+  # A Tier 8 Geist (55895) takes 75% of its Esper's threat and he turns to it.
+  test "Languid Spores at a Geist he fights: the line burns toward the Geist" do
+    {zone, boss, guid, [esper]} = fight([{0.0, -8.0}])
+    {:ok, :damaged, _} = damage(zone, guid, esper, 200_000)
+    :ok = BezgelorWorld.CombatCase.cast(zone, esper, {:spell4, 55_895})
+    target = fn -> Instance.get_creature(zone, guid).ai.target_guid end
+    assert eventually(fn -> target.() not in [nil, esper] end, 3_000), "he does not turn to the Geist"
+    assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, target.())
+
+    fire(zone, guid, {:ability, index_of(boss, 82_980)})
+    assert [%{kind: :languid_spores}] = Map.values(encounter_state(zone, guid).zones)
+  end
+
   test "Forlorn Rage: an Isolation Barrier closes round the victim for 7.1 s" do
     {zone, boss, guid, [p1]} = fight([{0.0, -10.0}])
     fire(zone, guid, {:isolate, p1})

@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.TierCountersTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorWorld.Spell.Caster
 
   @discharge_counter 59_980
@@ -109,5 +110,57 @@ defmodule BezgelorWorld.Spell.TierCountersTest do
   test "Emission: the tick that makes the third stack casts the extra heal" do
     assert @emission_bonus in proxied(@emission_counter, target(@emission_counter, 2, 166))
     refute @emission_bonus in proxied(@emission_counter, target(@emission_counter, 1, 166))
+  end
+
+  # GitHub #1874: Collider's Residual Energy (79729, stack cap 2) stacks on the Medic, and its Proxy row
+  # 210176 asks the same of its caster (dataBits06, prerequisite 37343: type 60, at least 2). Type 60
+  # counts the other unit's stacks, and the caster was checked with no other unit: it never held.
+  @residual_energy 79_729
+  @residual_payout 79_730
+  @caster_stack_row 210_176
+
+  defp residual_energy(stacks) do
+    unit = Map.put(medic(), :aura_caster_stacks, stacks)
+
+    {c, actions} =
+      Caster.cast(
+        Caster.new(),
+        %{spell4_id: @residual_energy, target_id: unit.guid, user_initiated: false},
+        unit,
+        0
+      )
+
+    run(c, actions, unit, world([unit]), [])
+  end
+
+  test "Residual Energy: the second stack casts the Actuator's spell, the first does not" do
+    refute @residual_payout in residual_energy(%{})
+    assert @residual_payout in residual_energy(%{{@residual_energy, 0x2000_0001} => 1})
+  end
+
+  test "Residual Energy: another Medic's stack does not count" do
+    refute @residual_payout in residual_energy(%{{@residual_energy, 0x2000_0002} => 1})
+  end
+
+  test "the client data: only Collider's row and a deprecated one ask their caster for their own stacks" do
+    own_stacks? = fn row ->
+      case Store.get_prerequisite(Map.get(row, :dataBits06, 0) || 0) do
+        {:ok, p} ->
+          Enum.any?(
+            0..2,
+            &(Map.get(p, :"prerequisiteTypeId#{&1}") == 60 and
+                Map.get(p, :"objectId#{&1}") == row.spellId)
+          )
+
+        _ ->
+          false
+      end
+    end
+
+    rows =
+      for %{effectType: 26} = row <- Store.list(:spell4_effects), own_stacks?.(row), do: row.id
+
+    # 208408: "[DEP] Medic - Quantum Cascade - Counter" (60094).
+    assert Enum.sort(rows) == [208_408, @caster_stack_row]
   end
 end

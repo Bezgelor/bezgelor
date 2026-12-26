@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Zone.CitizenConcernsTest do
       bystander = enter_at(zone, connection(), 3.0, 73_000 + System.unique_integer([:positive]))
       {far_id, far} = enter_with_quest(zone, connection(), 1, 80.0)
 
-      # A player's bar is the zone's own (zone/instance.ex:3210-3217): full health from the
+      # A player's bar is the zone's own (`Instance.enter/4`): full health from the
       # character's properties, which supersedes the health `enter/3` was given. Each of them
       # starts full, and that is the bar the delivery must leave untouched.
       bars =

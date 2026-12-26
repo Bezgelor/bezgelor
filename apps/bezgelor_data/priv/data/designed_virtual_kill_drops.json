@@ -4,6 +4,8 @@
   "A step that is not here has the general draw of `BezgelorWorld.Quest.KillDrops`, as has a unit no row names.",
   "No client table gives these amounts: they are chosen after the quest tracker of retail recordings, percentage times count; `basis` has the readings, or names the step a row copies.",
   "amount: least and most per kill, every whole number between them as likely; creatures: the same for one Creature2.",
+  "used: the same for the use of one Creature2, an object that holds the item; kills then keep the general draw unless amount or creatures say otherwise.",
+  "collected: the same for the use of one Creature2 that counts by itself, with nothing left on the ground.",
   "docs/design/designed-values.md, Quests."
  ],
  "objectives": {
@@ -149,6 +151,58 @@
    "basis": "Mistymurk Snoglug 3, 2 and 2 of 12 and Mistymurk Slimer 3, one at a time; three Murkshore Snoglugs 1 together, so at least two of them left nothing.",
    "source": [
     "https://www.youtube.com/watch?v=dLfSKeKixrU&t=1205"
+   ]
+  },
+  "10482": {
+   "quest": 6667,
+   "name": "Moodoo Voodoo",
+   "amount": [
+    1,
+    2
+   ],
+   "collected": {
+    "30959": [
+     1,
+     3
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 20 in both recordings; our client's step asks for 16. Nine piles of Mudcrawler Bones: 2, 3, 3, 1, 2, 2 and 3, 1, 2. Kills: the first Garr 2, four more 1 each; three pairs of Darkloam Bonecallers 4, 4 and 3. That every number of a range is as likely is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=RY8AU5eXZic&t=30",
+    "https://www.youtube.com/watch?v=fZus69NxEDw&t=18"
+   ]
+  },
+  "12995": {
+   "quest": 7068,
+   "name": "Frozen Dinners",
+   "used": {
+    "34055": [
+     4,
+     5
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 25 as a Stolen Supplies crate is taken with nothing killed: 12 to 28 %, 76 to 92 % (4 each) and 72 to 92 % (5). Its kills have the general draw: 1, 1, 1 and 2 from one each, 5 from three.",
+   "source": [
+    "https://www.youtube.com/watch?v=cBKy5jQSTUQ&t=1501",
+    "https://www.youtube.com/watch?v=zbDXfX1LDOo&t=1157"
+   ]
+  },
+  "12997": {
+   "quest": 7069,
+   "name": "Frozen Dinners",
+   "used": {
+    "34055": [
+     4,
+     5
+    ]
+   },
+   "provenance": "guess",
+   "basis": "The Exiles' step on the same crates and Skeech; the second recording is theirs. Tracker of 25 as a Stolen Supplies crate is taken with nothing killed: 12 to 28 %, 76 to 92 % (4 each) and 72 to 92 % (5). Its kills have the general draw: 1, 1, 1 and 2 from one each, 5 from three.",
+   "source": [
+    "https://www.youtube.com/watch?v=cBKy5jQSTUQ&t=1501",
+    "https://www.youtube.com/watch?v=zbDXfX1LDOo&t=1157"
    ]
   },
   "13173": {
@@ -308,6 +362,19 @@
     "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
    ]
   },
+  "14171": {
+   "quest": 7896,
+   "name": "Xenophobia",
+   "amount": [
+    1,
+    1
+   ],
+   "provenance": "guess",
+   "basis": "As 14538, the other faction's step on the same units.",
+   "source": [
+    "https://www.youtube.com/watch?v=1GdPqRszfOE&t=915"
+   ]
+  },
   "14277": {
    "quest": 7870,
    "name": "Elemental Core Collection",
@@ -370,6 +437,19 @@
     "https://www.youtube.com/watch?v=mm8JomJ9FDI&t=1352"
    ]
   },
+  "14538": {
+   "quest": 8040,
+   "name": "Xenophobia",
+   "amount": [
+    1,
+    1
+   ],
+   "provenance": "guess",
+   "basis": "10 samples of 10 from ten kills in four fights: two Spineridge Agents and an Operative 3, the same again 3, a Ridgepaw Sniffer and a Spineridge Watcher 2, two Ridgepaw Hunters the last 2 (they could have left more).",
+   "source": [
+    "https://www.youtube.com/watch?v=1GdPqRszfOE&t=915"
+   ]
+  },
   "15225": {
    "quest": 8550,
    "name": "Augmetic Evidence",
@@ -381,6 +461,44 @@
    "basis": "20 components of 45 from eight kills: 2 from each of three alone, 12 from three together. The range round that mean is ours.",
    "source": [
     "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
+   ]
+  },
+  "16322": {
+   "quest": 8994,
+   "name": "Components for Life",
+   "creatures": {
+    "52647": [
+     7,
+     7
+    ],
+    "53452": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "As 16512 of Perfect Blemishes (9002), its Dominion twin.",
+   "source": [
+    "https://www.youtube.com/watch?v=xZeLIMBL320&t=6805"
+   ]
+  },
+  "16512": {
+   "quest": 9002,
+   "name": "Perfect Blemishes",
+   "creatures": {
+    "52647": [
+     7,
+     7
+    ],
+    "53452": [
+     0,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "The first Grimwort alone 7 of 12; of the four Grimwort Parasites after it two left 1 and two nothing; one more parasite nothing, then 3 or more at the last.",
+   "source": [
+    "https://www.youtube.com/watch?v=xZeLIMBL320&t=6805"
    ]
   },
   "17750": {

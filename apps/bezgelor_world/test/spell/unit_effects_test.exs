@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Spell.UnitEffectsPureTest do
     assert {:despawn_unit, 77, 900} in actions
     # (nothing about the caster)
     refute Enum.any?(actions, &match?({:despawn_unit, 1, _}, &1))
-    assert [%{effects: []}, %{effects: []}] = targets
+    # (the row that takes the unit away is listed on it in the Go, SetBusy is not)
+    assert [%{effects: []}, %{effects: [%{entry: %{effectType: 0x61}}]}] = targets
   end
 
   test "the Imprisoned Survivor's activate spell marks it busy and advances the quest" do

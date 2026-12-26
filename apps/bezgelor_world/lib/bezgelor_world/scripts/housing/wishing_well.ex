@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   **Designed** (docs/design/designed-values.md, "Wishing Well"): a wish brings one of its three outcomes, the
   first two 40% each and the last 20% (`outcome/2`); one wish a day for each character (`Housing.Wishes`);
-  the bar goes once a wish is made, or with the plug. Love: the Skug follows the player while they stay in the residence, or a
+  the bar goes once a wish is made, or with the plug, and the well says what its buttons are for as it shows it.
+  Love: the Skug follows the player while they stay in the residence, or a
   letter (the Old Flame's is the 20%). Fame: the Fan's letter, a Groupie who follows for three minutes and
   says a line every 20 s, or the Stalker (20%), who comes at the player at their level for two minutes. Riches:
   the Credit Bureau's letter with the 75 copper, a gold pile (1 silver, or 2 silver 50 copper for the large
@@ -88,12 +89,19 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
   @treasure_ms 60_000
   @treasure_distance 1.5
   @refusal "The Wishing Well has granted your wish for today. Come back tomorrow."
+  @invitation "Make a wish: toss a coin for Love, Riches or Fame with the buttons of the bar below."
 
   # Designed: as the Raving Ravenok's trail (`BezgelorWorld.Scripts.RavingRavenok`).
   @follow_ms 500
+  # How long followers wait for a player who is away (the house's door reloads the residence; one whose reload never ends
+  # does not come back): designed.
+  @away_ms 60_000
   @follow_slack 2.0
   @follow_speed 9.0
   @follow_keep [skug: 2.5, groupie: 4.0]
+  # A follower farther off than this (m) does not walk: the player went through the house's door, whose rooms are far
+  # from the plots.
+  @follow_lost 40.0
 
   @tame %{passive: true, invulnerable: true}
 
@@ -119,6 +127,9 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
   @doc "The whisper of a well to a character who has made the day's wish."
   def refusal, do: @refusal
 
+  @doc "The whisper of a well that shows its wish bar."
+  def invitation, do: @invitation
+
   @doc """
   What a wish brings for a roll in [0, 1): the first two of its outcomes below 0.4 and 0.8, the last above.
   Riches' gold pile is the small one below 0.6.
@@ -143,12 +154,20 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
         %{guid: player, character_id: cid},
         %{creature_id: @well, guid: well},
         kind,
-        _ctx
+        ctx
       )
       when kind in [:activate, :plain] do
-    if is_integer(cid) and Wishes.wished?(cid),
-      do: [{:whisper, well, player, @refusal}],
-      else: [{:apply_aura, player, @bar}, PlugUnits.watch_bar(player, @bar, well)]
+    if is_integer(cid) and Wishes.wished?(cid) do
+      [{:whisper, well, player, @refusal}]
+    else
+      # The bar takes the place of the house's own buttons, so the well says that it is there: once, not at each use.
+      told =
+        if Context.has_aura?(ctx, player, @bar),
+          do: [],
+          else: [{:whisper, well, player, @invitation}]
+
+      told ++ [{:apply_aura, player, @bar}, PlugUnits.watch_bar(player, @bar, well)]
+    end
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
@@ -248,13 +267,24 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
 
   # -- timers ---------------------------------------------------------------------------------------------
 
+  # (The house's door reloads the residence: the player is away for a moment, and their followers wait. The timer's data is how
+  # long they have waited.)
   @impl true
-  def on_timer({:follow, player}, _data, ctx) do
-    with %{position: at} <- Context.player(ctx, player),
-         [_ | _] = followers <- followers(ctx, player) do
-      follow(ctx, at, followers) ++ [{:timer, {:follow, player}, @follow_ms}]
-    else
-      _ -> :ok
+  def on_timer({:follow, player}, waited, ctx) do
+    waited = if is_integer(waited), do: waited, else: 0
+
+    case {followers(ctx, player), Context.player(ctx, player)} do
+      {[], _} ->
+        :ok
+
+      {followers, %{position: at}} ->
+        List.wrap(follow(ctx, player, at, followers)) ++ [{:timer, {:follow, player}, @follow_ms}]
+
+      {_, _} when waited >= @away_ms ->
+        Enum.flat_map(Keyword.keys(@follow_keep), &despawn(ctx, {&1, player})) ++ [{:cancel_timer, {:chatter, player}}]
+
+      _ ->
+        [{:timer, {:follow, player}, @follow_ms, waited + @follow_ms}]
     end
   end
 
@@ -332,22 +362,36 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
     end
   end
 
-  # The units that follow the player, with the distance each keeps.
+  # The units that follow the player: which each is, the unit and the distance it keeps.
   defp followers(ctx, player) do
     for {kind, keep} <- @follow_keep,
         [unit] <- [Context.spawned(ctx, {kind, player})],
-        do: {unit, keep}
+        do: {kind, unit, keep}
   end
 
-  # Each walks up behind the player when it falls back.
-  defp follow(ctx, {px, py, pz} = at, followers) do
-    for {unit, keep} <- followers,
-        %{position: {x, y, z} = from} <- [Context.creature(ctx, unit)],
-        distance = Context.distance(from, at),
-        distance >= keep + @follow_slack do
-      k = keep / distance
-      {:move_to, unit, {px + (x - px) * k, py + (y - py) * k, pz + (z - pz) * k}, @follow_speed}
-    end
+  # Each walks up behind the player when it falls back, or is beside them again when it was left behind.
+  defp follow(ctx, player, {px, py, pz} = at, followers) do
+    Enum.flat_map(followers, fn {kind, unit, keep} ->
+      with %{position: {x, y, z} = from, creature_id: creature_id} <- Context.creature(ctx, unit),
+           distance when distance >= keep + @follow_slack <- Context.distance(from, at) do
+        if distance > @follow_lost do
+          tag = {kind, player}
+
+          [
+            {:despawn, unit},
+            {:spawn, creature_id, {px + keep, py, pz},
+             tag: tag, faction: @friendly, keep_height: true},
+            {:set_flags, {:spawned, tag}, @tame}
+          ]
+        else
+          k = keep / distance
+          to = {px + (x - px) * k, py + (y - py) * k, pz + (z - pz) * k}
+          [{:move_to, unit, to, @follow_speed}]
+        end
+      else
+        _ -> []
+      end
+    end)
   end
 
   # A point `d` metres from `at`, away from `from` (on the level), or toward it (`toward/3`).

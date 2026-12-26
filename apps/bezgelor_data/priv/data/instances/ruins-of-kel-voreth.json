@@ -84,7 +84,49 @@
    ],
    "yaw": 58.5,
    "basis": "creature_spawns.json world 22: creature 33528 (entity type 14, InstancePortal 26 \"Enter the Ruins of Kel Voreth\", levels 22-25), rotation 1.021 rad; NF world DB Olyssia/Auroria.sql line 34443",
-   "provenance": "derived"
+   "provenance": "derived",
+   "triggers": [
+    {
+     "position": [
+      -746.48,
+      -811.74,
+      -441.74
+     ],
+     "radius": 5.5,
+     "provenance": "derived",
+     "basis": "The floor under the portal the client draws. Map/Olyssia prop 1053944 (Instance_Vortex_BLU.m3, a standing disc of radius 16.81 at scale 1.98, so 33 m) stands exactly at the unit; its floor, the platform at -811.7, lies 17 m below the unit, and the model's own collision box stands 11 m behind the disc, so what a player walks into is the strip of floor between the disc and that wall, 11 m deep and as wide as the platform. Report 3524 stood there, at (-753.1, -811.7, -434.4), 3.7 m behind the disc, and nothing happened. One of four circles in a row that cover the strip (7 m apart, centres 5.5 m behind the disc)."
+    },
+    {
+     "position": [
+      -750.13,
+      -811.71,
+      -435.78
+     ],
+     "radius": 5.5,
+     "provenance": "derived",
+     "basis": "As the first trigger: the next circle of the row."
+    },
+    {
+     "position": [
+      -753.79,
+      -811.71,
+      -429.81
+     ],
+     "radius": 5.5,
+     "provenance": "derived",
+     "basis": "As the first trigger: the next circle of the row."
+    },
+    {
+     "position": [
+      -757.44,
+      -811.74,
+      -423.84
+     ],
+     "radius": 5.5,
+     "provenance": "derived",
+     "basis": "As the first trigger: the next circle of the row."
+    }
+   ]
   },
   {
    "kind": "exit_portal",

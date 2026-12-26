@@ -449,7 +449,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Most mission target records are guesses, mainly the holdout wave contents."
+                "reason": "Which creatures come in each Soldier holdout wave is a guess, and so are some of the other mission targets."
               }
             },
             {
@@ -478,7 +478,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Open-world creatures use only their family's auto-attack; their archived abilities are not built yet."
+                "reason": "Creatures with no recorded ability list fight with basic attacks only, and creatures do not notice a player before they attack."
               }
             },
             {
@@ -512,7 +512,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "108 merchants have no archived page, so their stock is a generated list."
+                "reason": "513 of the 942 merchants have no retail record of their stock, so it is a generated list."
               }
             },
             {
@@ -556,7 +556,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "The Report Player window is not built yet."
+                "reason": "The Report Player window has no staff tools behind it yet."
               }
             },
             {
@@ -581,7 +581,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "The tradeskill achievement types are not built yet."
+                "reason": "Some tradeskill achievements cannot be earned yet."
               }
             },
             {
@@ -603,7 +603,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "The instance challenges are not built yet."
+                "reason": "Some challenges inside dungeons and adventures are not built yet."
               }
             },
             {
@@ -614,7 +614,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "The machinery works over the wire, but the server runs 18 of the 115 open-world events the client places in these zones."
+                "reason": "The machinery works over the wire, but the server runs 69 of the 115 open-world events the client places in its zones."
               }
             },
             {
@@ -632,7 +632,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Community plots and challenge plots are not built yet."
+                "reason": "Community plots are not built yet, and some challenge and expedition plugs are missing."
               }
             },
             {
@@ -695,8 +695,8 @@
               "source": {
                 "kind": "hand"
               },
-              "state": "untested",
-              "note": "Not yet run.",
+              "state": "in progress",
+              "note": "Tested on one Mac; more reports wanted.",
               "link": "/community/docs/macos"
             },
             {
@@ -734,10 +734,10 @@
       "range": "Levels 16 to 30",
       "summary": "The next milestone. Each level is checked off as the six classes validate it in both factions, and each zone, dungeon and expedition of the band as it is tested.",
       "covers": "Levels 16 to 30 for all six classes in both factions. Race is not varied above level 15: the classes and factions vary. The zones Galeras, Auroria and Whitevale, the dungeons and adventures of the band (Stormtalon's Lair among them) and its expeditions.",
-      "how_tested": "Levelling runs from level 15 through the band, one run per class and faction. Dungeons and adventures by headless group tests and encounter simulator reports. The seven instances of the band are each played through by a group of five characters over the wire, by command and through the group finder, with their level gates tested. Class abilities and AMPs are tested level by level over the wire. Quests and gear are audited from the game data.",
+      "how_tested": "Levelling runs from level 15 through the band, one run per class and faction. Dungeons and adventures by headless group tests and encounter simulator reports. The seven instances of the band are each run by a group of five test characters over the wire, by command and through the group finder, with their level gates tested. Class abilities and AMPs are tested level by level over the wire. Quests and gear are audited from the game data.",
       "challenges": [
-        "Class abilities for levels 16 to 30 are built and tested for all six classes; levels 26 to 30 add no new class ability in the client data. The cooldown, Focus-cost and healing effects of AMPs are applied; the effects that rewrite other spells' numbers are not yet applied.",
-        "The quest and gear audits for levels 16 to 30 are done, and some quests still fail them: Farside and Coralus have no creatures placed for theirs, and no class has head armour at levels 16 to 22.",
+        "Class abilities for levels 16 to 30 are built and tested for all six classes; levels 26 to 30 add no new class ability in the client data. The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a few AMPs still have no effect.",
+        "The quest and gear audits for levels 16 to 30 are done. Some quests still fail them: several in Coralus have no creatures placed for them. No class has head armour at levels 16 to 22.",
         "Instance boss abilities are tested by simulation only. Boss loot and credits, wipes and deaths are not yet tested over the wire.",
         "Dungeon entry follows the client's level ranges, so a character must level into each instance.",
         "The zones of the band are not yet rated complete: the levelling runs pass through them, but some quests no run has finished."
@@ -1078,7 +1078,7 @@
                 "kind": "hand"
               },
               "state": "in progress",
-              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The cooldown, Focus-cost and healing effects of AMPs are applied; the effects that rewrite other spells' numbers are not yet applied."
+              "note": "Built and tested over the wire for all six classes in both factions, at every level from 16 to 30. Levels 26 to 30 add no new class ability in the client data, and the first pair of AMP-gated abilities can be taken at level 29. The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a few AMPs still have no effect."
             },
             {
               "title": "Quest and gear audit, levels 16 to 30",
@@ -1103,7 +1103,7 @@
       "how_tested": "The same levelling runs, extended band by band, and headless group tests and simulator reports for each dungeon and adventure.",
       "challenges": [
         "The level bands of Wilderrun, Malgrave, Grimvault and Farside are not yet confirmed from the game data.",
-        "Farside has no spawn data yet.",
+        "Farside is built from the places where players recorded its creatures and objects in retail, to about a metre, and no test character has levelled through it yet.",
         "Class abilities, AMP and tier caps for levels 31 to 50 are still to be done."
       ],
       "components": [
@@ -1516,7 +1516,7 @@
       "how_tested": "Encounter simulator reports with mixed classes at raid sizes, headless group tests with smaller groups, and no balance claim beyond kills in a sane range.",
       "challenges": [
         "Level 50 characters, gear and attunement are not validated.",
-        "The level 50 zones have no spawn data in the game data.",
+        "Arcterra has no recorded creature positions. Northern Wastes, Crimson Badlands and Star-Comm Basin are built from the places where players recorded their creatures in retail, and no test character has played them yet.",
         "No retail timing footage is available to the project, so encounter timings are not compared with retail."
       ],
       "components": [

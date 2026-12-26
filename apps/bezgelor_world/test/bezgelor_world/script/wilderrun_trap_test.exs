@@ -38,7 +38,7 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     walker = enter_at(zone, conn, 6.0, 9_101)
     [%{entity: %{guid: trap}}] = creatures_of(zone, @trap, @trap_at, 2.0)
     BezgelorWorld.CreatureViewers.add(trap, conn)
-    {:ok, zone: zone, walker: walker, trap: trap}
+    {:ok, zone: zone, conn: conn, walker: walker, trap: trap}
   end
 
   defp enter_at(zone, conn, distance, id) do
@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   defp creature_unit(zone, guid), do: zone |> Instance.get_creature(guid) |> Unit.from_creature()
 
   test "the trap holds a player who steps on it for its 3.5 s and takes about a third of the health, and nobody else's",
-       %{zone: zone, walker: walker, trap: trap} do
+       %{zone: zone, conn: conn, walker: walker, trap: trap} do
     # (the second player's own connection: a packet to a unit goes to every connection in the zone, and this test
     # reads the walker's own ordered packets)
     other = enter_at(zone, other_connection(), 4.0, 9_102)
@@ -216,23 +216,20 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     refute held?(zone, walker), "it springs from more than 2.4 m"
 
     walk_to(zone, walker, 0.5)
-    spell_start = await_spell_start(@spell, 3_000)
-
-    # (the cast the trap opened on the walker: the first start it sent, decoded, so its ticks can be told apart
-    # from any other cast in the zone)
-    cast = SpellPacketDecode.start(spell_start)
-    assert cast.spell4_id == @spell, "the start is not the trap's spell: #{inspect(cast)}"
-    assert cast.caster_id == trap, "the trap's spell was cast by #{inspect(cast.caster_id)}"
-
-    assert eventually(fn -> held?(zone, walker) end, 1_000), "not held"
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
 
     # (the hold and the lowest the health gets: it comes back by itself afterwards)
     start = System.monotonic_time(:millisecond)
     assert length(holds(zone, walker)) == 1, "the trap holds the player more than once"
-    {samples, packets, released} = sample_hold(zone, walker, start, 6_000)
+    {samples, packets, released} = sample_hold(zone, conn, walker, start, 6_000)
     sampled_low = samples |> Enum.map(&elem(&1, 1)) |> Enum.min()
     duration = released && System.monotonic_time(:millisecond) - start
     step = regen_step(walker_full.max_health)
+
+    # (the cast the trap opened on the walker: the first start it sent, decoded, so its ticks can be told apart
+    # from any other cast in the zone)
+    assert [cast | _] = starts(packets), "the client was not told of the trap's spell"
+    assert cast.caster_id == trap, "the trap's spell was cast by #{inspect(cast.caster_id)}"
 
     # (the ordered health the walker's own client was told, each change against the health before it)
     updates =
@@ -315,10 +312,17 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     assert low == Enum.min(updates),
            "the rebuilt low is not the lowest the client was told: #{observed}"
 
-    assert sampled_low >= low and sampled_low <= low + step,
-           "the sampled low is not the rebuilt one, or a step late: #{observed}"
+    # (the health the zone itself had, whenever it was asked: always one the client was told, and the lowest of them one
+    # of those from the low on, so the zone took the last tick too)
+    for {_, health, _} <- samples,
+        do:
+          assert(
+            health in [walker_full.health | updates],
+            "the zone had a health of #{health} the client was not told of: #{observed}"
+          )
 
-    IO.puts("Wilderrun Trap: #{observed}")
+    assert sampled_low in Enum.drop_while(updates, &(&1 != low)),
+           "the sampled low is not from after the trap's last tick: #{observed}"
 
     # (ours: the client's rows hold 10 s; the hold is Kel Voreth's 3.5 s, `spell_effect_overrides.json`)
     for id <- @hold_effects do
@@ -335,27 +339,57 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   end
 
   test "who stays on the trap is not caught again, who comes back to it is", ctx do
-    %{zone: zone, walker: walker} = ctx
+    %{zone: zone, conn: conn, walker: walker} = ctx
     walk_to(zone, walker, 0.5)
-    await_spell_start(@spell, 3_000)
+    assert_caught(zone, conn, walker)
 
     # (it is ready again 25 s after it sprang, and it leaves alone whom it caught)
-    assert springs(24_000) == 0
+    assert springs(conn, 27_000) == 0
     refute held?(zone, walker)
 
     walk_to(zone, walker, 4.0)
-    assert springs(1_000) == 0
+    assert springs(conn, 1_000) == 0
     walk_to(zone, walker, 0.5)
-    await_spell_start(@spell, 3_000)
-    assert eventually(fn -> held?(zone, walker) end, 1_000), "not held"
+    assert_caught(zone, conn, walker)
     assert script_errors(zone) == []
   end
 
+  # The trap holds the walker, and their client was told of the one spell it cast.
+  defp assert_caught(zone, conn, walker) do
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+    assert [_] = starts(packets_so_far(conn)), "the client was not told of one spell of the trap"
+  end
+
   # How often the trap springs within `ms`.
-  defp springs(ms) do
-    Enum.count(collect_packets_for(ms), fn {opcode, data} ->
-      opcode == :server_spell_start and SpellPacketDecode.start(data).spell4_id == @spell
-    end)
+  defp springs(conn, ms), do: length(starts(collect_packets_for(ms) ++ packets_so_far(conn)))
+
+  # The starts of the trap's spell in `packets`, decoded, in order.
+  defp starts(packets) do
+    for {:server_spell_start, data} <- packets,
+        {_cast_id, @spell} <- [start_ids(data)],
+        do: SpellPacketDecode.start(data)
+  end
+
+  # Every packet the zone has sent the walker by now and this test has not read yet, in order. The connection has the
+  # client's parser judge one packet at a time, so on a busy machine packets can wait there while the zone goes on:
+  # the mark goes through the connection behind them and comes back after the last one.
+  defp packets_so_far(conn) do
+    mark = make_ref()
+    send(conn, {:mark, mark})
+    packets_to(mark)
+  end
+
+  defp packets_to(mark) do
+    receive do
+      {:connection_message, {:mark, ^mark}} ->
+        []
+
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        [{op, data} | packets_to(mark)]
+    after
+      60_000 -> flunk("the walker's connection does not answer")
+    end
   end
 
   # A truncated roll of `base` at `roll` percent, in the calculator's own order (`DamageCalculator.rolled/4`: the
@@ -486,10 +520,10 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   # The hold and the health of `guid`, sampled about every 100 ms from `start` until the trap lets go or `limit_ms`
   # have passed: `{samples, packets, released_ms}`, each sample `{elapsed_ms, health, held?}`, `packets` every packet
   # the client was sent during the hold in order, `released_ms` nil if the trap still holds the player at the limit.
-  defp sample_hold(zone, guid, start, limit_ms),
-    do: sample_hold(zone, guid, start, start + limit_ms, [], [])
+  defp sample_hold(zone, conn, guid, start, limit_ms),
+    do: sample_hold(zone, conn, guid, start, start + limit_ms, [], [])
 
-  defp sample_hold(zone, guid, start, deadline, samples, packets) do
+  defp sample_hold(zone, conn, guid, start, deadline, samples, packets) do
     held? = held?(zone, guid)
     elapsed = System.monotonic_time(:millisecond) - start
     samples = [{elapsed, health(zone, guid), held?} | samples]
@@ -497,15 +531,15 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     cond do
       not held? ->
         # (`packets` is newest first, a chunk at a time from the reversed collect; put it back in order, then the
-        # chunk still in the mailbox of what arrived since the last sample)
-        {Enum.reverse(samples), Enum.reverse(packets) ++ collect_packets(0), elapsed}
+        # rest of what the zone sent until it let go)
+        {Enum.reverse(samples), Enum.reverse(packets) ++ packets_so_far(conn), elapsed}
 
       System.monotonic_time(:millisecond) >= deadline ->
         {Enum.reverse(samples), Enum.reverse(packets), nil}
 
       true ->
         packets = Enum.reverse(collect_packets_for(100), packets)
-        sample_hold(zone, guid, start, deadline, samples, packets)
+        sample_hold(zone, conn, guid, start, deadline, samples, packets)
     end
   end
 end

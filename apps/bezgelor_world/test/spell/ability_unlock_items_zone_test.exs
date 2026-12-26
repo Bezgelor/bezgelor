@@ -109,14 +109,18 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
     ItemUseHandler.handle(packet, state)
   end
 
-  defp vendor_purchase_packet(vendor_id, item_id) do
-    assert {:ok, %{items: stock}} = Vendor.open(vendor_id, 88)
+  # The purchase of `item_id` from a unit of `vendor_id` beside the player, and the state that stands there.
+  defp vendor_purchase(state, vendor_id, item_id) do
+    {%{items: stock}, state} = BezgelorWorld.VendorStand.open(state, vendor_id)
     assert %{index: index} = Enum.find(stock, &(&1.item_id == item_id))
 
-    PacketWriter.new()
-    |> PacketWriter.write_uint32(index)
-    |> PacketWriter.write_uint32(1)
-    |> PacketWriter.to_binary()
+    packet =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(index)
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.to_binary()
+
+    {packet, state}
   end
 
   defp collect(ms) do
@@ -261,7 +265,7 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
         assert {:ok, %{gold: 301}} = DbInventory.modify_currency(character.id, :gold, 301)
         state = enter(character)
         drain()
-        packet = vendor_purchase_packet(@path_hoard_o_tron, item_id)
+        {packet, state} = vendor_purchase(state, @path_hoard_o_tron, item_id)
 
         assert {:reply_multi_world_encrypted, [{:server_generic_error, <<0x0F>>}], ^state} =
                  VendorPurchaseHandler.handle(packet, state)
@@ -351,7 +355,7 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
       assert {:ok, tracker} = Progress.start_tracker(live_info(state).connection, character)
       drain()
 
-      packet = vendor_purchase_packet(@agent_tetch, @renowned_tier_point_unlock)
+      {packet, state} = vendor_purchase(state, @agent_tetch, @renowned_tier_point_unlock)
 
       assert {:reply_multi_world_encrypted, packets, ^state} =
                VendorPurchaseHandler.handle(packet, state)

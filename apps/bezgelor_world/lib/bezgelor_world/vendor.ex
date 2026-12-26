@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Vendor do
   alias BezgelorData.{Paths, Store}
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.Paths, as: DbPaths
+  alias BezgelorDb.Reputations
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
@@ -37,8 +38,9 @@ defmodule BezgelorWorld.Vendor do
     ServerVendorItemsUpdated
   }
 
-  alias BezgelorWorld.{Durability, Inventory}
+  alias BezgelorWorld.{Durability, Inventory, LiveEvents}
   alias BezgelorWorld.Marketplace.Rules
+  alias BezgelorWorld.Spell.Prerequisite
 
   require Logger
 
@@ -60,6 +62,8 @@ defmodule BezgelorWorld.Vendor do
   # Bounds one Sell Junk request (the bags hold far fewer items than this).
   @max_junk_per_sale 256
   @session_key {__MODULE__, :session}
+  # How soon after a purchase the client's own repeat of it comes (`repeated?/1`).
+  @repeat_ms 100
 
   # -- prices (NexusForever ItemInfo, checked against the client's) -----------------
   #
@@ -76,16 +80,19 @@ defmodule BezgelorWorld.Vendor do
     explicit = explicit_price(item_id, :buy)
     {:ok, item} = Store.get(:items, item_id)
 
+    designed = Store.designed_vendor_price(item_id)
+
     cond do
-      Enum.any?(explicit, fn {type, _} -> type != 0 end) ->
+      # (a client row may name a currency and ask nothing: our price, where we have one, stands in for it)
+      Enum.any?(explicit, fn {type, amount} -> type != 0 and (amount > 0 or designed == :error) end) ->
         [{t0, a0}, second] = explicit
         t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
         [{t0, a0}, second]
 
       # A good the client gives no buy price but we sell anyway (`designed_vendor_stock.json`,
       # "prices"): our own price, never the credits of its value (a ColdCash good must not be free).
-      match?({:ok, _}, Store.designed_vendor_price(item_id)) ->
-        {:ok, {type, amount}} = Store.designed_vendor_price(item_id)
+      match?({:ok, _}, designed) ->
+        {:ok, {type, amount}} = designed
         [{type, amount}, {0, 0}]
 
       true ->
@@ -126,6 +133,16 @@ defmodule BezgelorWorld.Vendor do
       {:ok, item} -> calculated_amount(item)
       :error -> 0
     end
+  end
+
+  @doc """
+  Has the client no buy price for the item: does its row name a currency and ask nothing (`buy_price/1`)? A row that
+  names none counts as the credits of the item's value, 1 copper at least.
+  """
+  @spec unpriced_in_client?(non_neg_integer()) :: boolean()
+  def unpriced_in_client?(item_id) do
+    explicit = explicit_price(item_id, :buy)
+    Enum.any?(explicit, fn {type, _} -> type != 0 end) and Enum.all?(explicit, fn {_, amount} -> amount == 0 end)
   end
 
   @doc "Purchase stack size (Item2 buyFromVendorStackCount)."
@@ -287,7 +304,7 @@ defmodule BezgelorWorld.Vendor do
   defp packet_item(%{item_id: item_id} = item) do
     with false <- Map.has_key?(item, :extra_cost1),
          {:ok, {currency, amount}} <- Store.designed_vendor_price(item_id),
-         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, _} -> type == 0 end) do
+         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, amount} -> type == 0 or amount == 0 end) do
       Map.put(item, :extra_cost1, %{
         type: @extra_currency,
         quantity: amount,
@@ -322,21 +339,36 @@ defmodule BezgelorWorld.Vendor do
   an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
   the page, 1-based. Price multipliers are 1.0 as for the captured vendor; prices are the client's
   (`buy_price/1`), not the archived ones.
+
+  The housing decor of `BezgelorData.DecorSources` may name more: a `:group`, the LocalizedText id of the
+  heading it is listed under (the vendor's categories, 1-based, in the order of its goods); a
+  `:prerequisite_id`, the standing it asks for (`purchase/4` checks it as the client does); an `:event`,
+  the live event it is sold in.
   """
   @spec stock(non_neg_integer()) :: {:ok, map()} | :error
   def stock(creature_id) do
     case Store.get_vendor_inventory_for_creature(creature_id) do
       {:ok, %{provenance: provenance, items: [_ | _] = items}}
       when provenance in ["reference", "derived", "guess"] ->
-        entries =
-          items
-          |> Enum.reject(&Rules.retired_item?(&1.item_id))
-          |> Enum.with_index(1)
-          |> Enum.map(fn {item, index} ->
-            %{index: index, item_id: item.item_id, category_index: 0}
+        goods =
+          Enum.reject(items, fn item ->
+            Rules.retired_item?(item.item_id) or
+              (item[:event] != nil and not LiveEvents.active?(item.event))
           end)
 
-        {:ok, shop(entries)}
+        groups = goods |> Enum.map(&(&1[:group] || 0)) |> Enum.uniq() |> List.delete(0)
+        groups = Enum.with_index(groups, 1)
+        category = Map.new(groups)
+
+        entries =
+          goods
+          |> Enum.with_index(1)
+          |> Enum.map(fn {item, index} ->
+            entry = %{index: index, item_id: item.item_id, category_index: Map.get(category, item[:group], 0)}
+            if id = item[:prerequisite_id], do: Map.put(entry, :prerequisite_id, id), else: entry
+          end)
+
+        {:ok, %{shop(entries) | categories: Enum.map(groups, fn {id, i} -> %{index: i, localised_text_id: id} end)}}
 
       _ ->
         :error
@@ -448,7 +480,8 @@ defmodule BezgelorWorld.Vendor do
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
          {:ok, _item} <- Store.get(:items, entry.item_id),
-         :ok <- check_path_purchase(model.character_id, entry.item_id) do
+         :ok <- check_path_purchase(model.character_id, entry.item_id),
+         :ok <- check_prerequisite(model.character_id, entry) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
       cond do
@@ -471,7 +504,7 @@ defmodule BezgelorWorld.Vendor do
           end
       end
     else
-      {:error, :path_level_too_low} ->
+      {:error, reason} when reason in [:path_level_too_low, :prerequisite] ->
         {:error, %ServerGenericError{error: ServerGenericError.vendor_failed_pre_req()}}
 
       {:ignore, _} = ignore ->
@@ -480,6 +513,43 @@ defmodule BezgelorWorld.Vendor do
       :error ->
         {:ignore, :unknown_item}
     end
+  end
+
+  @doc """
+  Is this purchase the client's own repeat of the one before it?
+
+  The vendor window buys, then shows the price of the item's row (Vendor.lua, `FinalizeBuy`). For a good without one
+  (`unpriced_in_client?/1`) that fails, so the click that bought it (a right or a double click) is never marked as dealt
+  with, and the client handles it a second time: one click sends two purchases in the same instant. The second one is the
+  same good, though not always the same quantity, as the window has set that back. Seen in a client: two messages for
+  each click, 10 to 25 ms apart with the first purchase's work between them.
+
+  True once for each purchase, within #{@repeat_ms} ms of its end (designed: well under the time between two clicks of a
+  hand). docs/design/designed-values.md, "Inventory and vendors".
+  """
+  @spec repeated?(non_neg_integer()) :: boolean()
+  def repeated?(vendor_index) do
+    s = session()
+
+    case s[:bought] do
+      {^vendor_index, unit, at} ->
+        put_session(Map.delete(s, :bought))
+        item_id = item_at(vendor_index)
+
+        unit == s[:unit] and is_integer(item_id) and unpriced_in_client?(item_id) and
+          System.monotonic_time(:millisecond) - at <= @repeat_ms
+
+      _ ->
+        false
+    end
+  end
+
+  @doc "A purchase request for the good at `vendor_index` was dealt with (`repeated?/1`)."
+  @spec bought(non_neg_integer()) :: :ok
+  def bought(vendor_index) do
+    s = session()
+    put_session(Map.put(s, :bought, {vendor_index, s[:unit], System.monotonic_time(:millisecond)}))
+    :ok
   end
 
   # The September 11, 2014 update limits these Path Hoard-O-Tron purchases
@@ -492,6 +562,15 @@ defmodule BezgelorWorld.Vendor do
     do: check_path_level(character_id, item_id - 49_989, 30)
 
   defp check_path_purchase(_character_id, _item_id), do: :ok
+
+  # The standing a reputation vendor's good asks for.
+  defp check_prerequisite(character_id, %{prerequisite_id: id}) do
+    if Prerequisite.met?(id, %{reputation: Reputations.amounts(character_id)}),
+      do: :ok,
+      else: {:error, :prerequisite}
+  end
+
+  defp check_prerequisite(_character_id, _entry), do: :ok
 
   defp check_path_level(character_id, path, minimum) do
     if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,

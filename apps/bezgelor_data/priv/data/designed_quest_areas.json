@@ -9,6 +9,24 @@
    "basis": "Mojo Moodies (Dominion, level 7). The objective is hidden and optional (flags 40), data = TriggerVolume2 3541, no text. Its sibling objective 4300 'Kill Deadwind Moodies in Deadwind Hollow' has the marker WorldLocation2 7045 (radius 128, world 22, zone Deadwind Hollow), and the quest's text and summary link the same place (Location:7045). The trigger volume is read as the hollow."
   },
   {
+   "objective_id": 18397,
+   "quest_id": 9614,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "reference",
+   "basis": "A Rose Forgotten (Exile, level 50; GitHub #3574): the last step with the Holographic Tracking Device (text 593887; EnterArea, data = TriggerVolume2 7554) has three wide markers, 46728 to 46730 (radius 100 to 160), the areas the device works in: the first reaches the place of the step before, so the step was done as it opened. A recording on the retail servers (youtube wH6_A-pAxMw, 1:39:23.5) has it done as the player comes into the mouth of the cave with Doctor Rose in view ahead, at the end of the device's way (spline 20529). The area is hers (WorldLocation2 46790), as wide as that."
+  },
+  {
+   "objective_id": 18401,
+   "quest_id": 9615,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "guess",
+   "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
+  },
+  {
    "objective_id": 13714,
    "quest_id": 6897,
    "world_locations": [26357],

@@ -131,6 +131,16 @@ defmodule BezgelorWorld.WorldManager do
     GenServer.call(__MODULE__, {:track_entry, {kind, account, id}, ref, zone_key})
   end
 
+  @doc """
+  Has this character been announced to a client or admitted to a map?
+  Call under the account lock before changing the name. Ask the manager so
+  a release sent by this connection is processed before the check.
+  """
+  @spec character_in_use?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def character_in_use?(account_id, character_id) do
+    GenServer.call(__MODULE__, {:character_in_use, account_id, character_id})
+  end
+
   @doc "The same character's visit in another zone, read under the account lock before admission."
   @spec other_visit(map(), zone_key()) :: {zone_key(), pid(), reference()} | nil
   def other_visit(%{account_id: account, character_id: id}, zone_key) do
@@ -319,6 +329,15 @@ defmodule BezgelorWorld.WorldManager do
   end
 
   @impl true
+  def handle_call({:character_in_use, account, id}, _from, state) do
+    in_use =
+      :ets.member(@entries_table, {:selection, account, id}) or
+        :ets.member(@entries_table, {:visit, account, id}) or
+        get_session_by_character(id) != nil
+
+    {:reply, in_use, state}
+  end
+
   def handle_call({:track_entry, {kind, account, id} = key, ref, zone_key}, {pid, _}, state) do
     previous = :ets.lookup(@entries_table, key)
     if kind == :visit, do: drop_entry({:selection, account, id})
