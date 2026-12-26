@@ -2566,15 +2566,16 @@ defmodule BezgelorWorld.Zone.Creatures do
        when map_size(index) > 0 or every != nil do
     players = for {_guid, %{position: position}} <- ctx.players, do: position
     range = min(ctx.range, CreatureWander.walk_range())
+    near = CreatureWander.near(players, range)
 
     {cs, _starts} =
       cs
       |> due_walks(ctx, players, range, now)
-      |> Enum.reduce({cs, []}, fn {_at, guid}, {cs, starts} ->
+      |> Enum.reduce({cs, CreatureWander.no_starts()}, fn {_at, guid}, {cs, starts} ->
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
 
-        case CreatureWander.step(c, may_emote?(c, now), players, range, starts, now) do
+        case CreatureWander.step(c, may_emote?(c, now), CreatureWander.near_home(near, c), range, starts, now) do
           {:walk, path, c, starts} ->
             broadcast_entity_commands(
               guid,

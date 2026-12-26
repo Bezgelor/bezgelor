@@ -269,15 +269,15 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     player = player(off(home, 120.0))
 
     assert {:wait, %{wander_at: at, entity: %{position: ^home}, ai: %{state: :idle}}} =
-             CreatureWander.step(c, true, [player.position], @walk_range, [], now)
+             CreatureWander.step(c, true, [player.position], @walk_range, CreatureWander.no_starts(), now)
 
     assert at > now
 
     # A player within the range, and it sets out.
     near = player(off(home, 90.0))
 
-    assert {:walk, [^home | _], %{ai: %{state: :wandering}}, [_start]} =
-             CreatureWander.step(c, true, [near.position], @walk_range, [], now)
+    assert {:walk, [^home | _], %{ai: %{state: :wandering}}, _starts} =
+             CreatureWander.step(c, true, [near.position], @walk_range, CreatureWander.no_starts(), now)
   end
 
   test "a walk under way when the player leaves the 100 m finishes its leg, then stands", %{

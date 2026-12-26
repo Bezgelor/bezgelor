@@ -46,6 +46,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   @type cell :: {integer(), integer()}
   @type index :: %{cell() => %{non_neg_integer() => integer() | nil}}
+  @typedoc "The players a creature may have within the walk range, by the cell of its home (`near/2`)."
+  @type near :: %{cell() => [{number(), number(), number()}]}
+  @typedoc "The walks begun in this tick: how many near each player, and where, by squares of 30 m."
+  @opaque starts :: %{count: %{tuple() => pos_integer()}, places: %{cell() => [tuple()]}}
 
   @doc """
   The most walks that start in a second within `walk_range/0` of one player (the limit was counted in sight before
@@ -118,6 +122,30 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   defp cell({x, _y, z}), do: {floor(x / @cell), floor(z / @cell)}
 
   @doc """
+  The players near each cell of the index: a creature whose home is in the cell can stand within `range` of them and
+  of no others. Worked out once a tick, so that no creature is measured against every player of the zone.
+  """
+  @spec near([{number(), number(), number()}], number()) :: near()
+  def near(players, range) do
+    reach = range + @widest
+
+    # (two players on one spot count as one: the walks near a player are counted by position)
+    for {x, _y, z} = player <- Enum.uniq(players),
+        cx <- floor((x - reach) / @cell)..floor((x + reach) / @cell),
+        cz <- floor((z - reach) / @cell)..floor((z + reach) / @cell),
+        reduce: %{},
+        do: (near -> Map.update(near, {cx, cz}, [player], &[player | &1]))
+  end
+
+  @doc "The players of `near/2` for this creature."
+  @spec near_home(near(), map()) :: [{number(), number(), number()}]
+  def near_home(near, %{spawn_position: home}), do: Map.get(near, cell(home), [])
+
+  @doc "No walk has begun in this tick yet."
+  @spec no_starts() :: starts()
+  def no_starts, do: %{count: %{}, places: %{}}
+
+  @doc """
   The creatures whose time has come, `{time, guid}`, the longest waiting first: of those whose home is within
   `range` of a player (by cell). `range` is `walk_range/0` at the most (`Zone.Creatures.wander/3`).
   """
@@ -126,17 +154,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   def due(index, _players, _range, _now) when map_size(index) == 0, do: []
 
   def due(index, players, range, now) do
-    reach = range + @widest
-
-    cells =
-      for {x, _y, z} <- players,
-          cx <- floor((x - reach) / @cell)..floor((x + reach) / @cell),
-          cz <- floor((z - reach) / @cell)..floor((z + reach) / @cell),
-          into: MapSet.new(),
-          do: {cx, cz}
-
     due =
-      for cell <- cells,
+      for {cell, _players} <- near(players, range),
           {guid, at} <- Map.get(index, cell, %{}),
           at == nil or at <= now,
           do: {at, guid}
@@ -147,11 +166,11 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @doc """
   One due creature's turn: `{:walk, path, creature, starts}` (the zone sends the path and moves the entity to its
   end), `{:wait, creature}` (its next time is drawn) or `:stay` (asked again next second). `may?`: it is not
-  scripted, busy, under incapacitating crowd control or a quest scene's. `starts` are the places the walks of
-  this tick began at.
+  scripted, busy, under incapacitating crowd control or a quest scene's. `players` are those that may be near it
+  (`near_home/2`), `starts` the walks of this tick so far (`no_starts/0`).
   """
-  @spec step(map(), boolean(), [tuple()], number(), [tuple()], integer(), (-> float())) ::
-          {:walk, [tuple()], map(), [tuple()]} | {:wait, map()} | :stay
+  @spec step(map(), boolean(), [tuple()], number(), starts(), integer(), (-> float())) ::
+          {:walk, [tuple()], map(), starts()} | {:wait, map()} | :stay
   def step(
         %{wander: walks, wander_at: at} = c,
         may?,
@@ -177,8 +196,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
             {:wait, pause(c, now, rand)}
 
           nearby ->
-            if room?(nearby, position, walk_range, starts),
-              do: walk(c, walks, starts, now, rand),
+            if room?(nearby, position, starts),
+              do: walk(c, walks, nearby, starts, now, rand),
               else: :stay
         end
     end
@@ -209,17 +228,35 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   # A walk starts only with no walk of this tick within 30 m of it, and no player of those within the walk range
   # already at 6 walks of this tick.
-  defp room?(nearby, position, walk_range, starts) do
-    not Enum.any?(starts, &within?(&1, position, @apart)) and
-      Enum.all?(nearby, fn player ->
-        Enum.count(starts, &within?(&1, player, walk_range)) < @starts_in_sight
-      end)
+  defp room?(nearby, position, starts) do
+    Enum.all?(nearby, &(Map.get(starts.count, &1, 0) < @starts_in_sight)) and
+      not started_beside?(starts.places, position)
   end
+
+  defp started_beside?(places, position) do
+    {cx, cz} = square(position)
+
+    Enum.any?((cx - 1)..(cx + 1), fn x ->
+      Enum.any?((cz - 1)..(cz + 1), fn z ->
+        places |> Map.get({x, z}, []) |> Enum.any?(&within?(&1, position, @apart))
+      end)
+    end)
+  end
+
+  # A walk begins at `position`, near `nearby`.
+  defp started(starts, nearby, position) do
+    %{
+      count: Enum.reduce(nearby, starts.count, &Map.update(&2, &1, 1, fn n -> n + 1 end)),
+      places: Map.update(starts.places, square(position), [position], &[position | &1])
+    }
+  end
+
+  defp square({x, _y, z}), do: {floor(x / @apart), floor(z / @apart)}
 
   defp within?({ax, _ay, az}, {bx, _by, bz}, range),
     do: (ax - bx) ** 2 + (az - bz) ** 2 <= range * range
 
-  defp walk(%{ai: ai} = c, walks, starts, now, rand) do
+  defp walk(%{ai: ai} = c, walks, nearby, starts, now, rand) do
     position = c.entity.position
 
     case way(walks, c.spawn_position, position, rand) do
@@ -230,7 +267,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
         path = [position | points]
         duration = Movement.path_duration(path, ai.wander_speed)
         c = pause(%{c | ai: AI.start_wander(ai, path, duration, now)}, now + duration, rand)
-        {:walk, path, c, [position | starts]}
+        {:walk, path, c, started(starts, nearby, position)}
     end
   end
 
