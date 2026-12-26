@@ -466,7 +466,8 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
 
   # `Instance.enter` recomputes a full bar from the character's properties (BaseHealth: 9 200 at level 46),
   # so a player enters at that bar whatever `health:` the fixture asks for. It is the bar every health
-  # assertion here has to be about, not the fixture's input.
+  # assertion here has to be about, not the fixture's input. Only a player of `@sturdy` health has that much
+  # after it, to outlive a crawler for as long as a test looks.
   defp enter_place(zone, conn, position, id, health \\ @health, level \\ 46) do
     guid =
       enter(zone, conn,
@@ -478,8 +479,12 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       )
 
     _ = full_bar(zone, guid)
+    if health == @sturdy, do: sturdy(zone, guid)
     guid
   end
+
+  defp sturdy(zone, guid),
+    do: :ok = Instance.update_entity(zone, guid, &%{&1 | health: @sturdy, max_health: @sturdy})
 
   defp beside(distance) do
     {x, y, z} = @spawner_at

@@ -113,6 +113,14 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
         character: [level: 20]
       )
 
+    # (it enters with the bar of its level: the troops of the ruins would kill it before the last cage)
+    :ok =
+      Instance.update_entity(
+        zone,
+        player,
+        &%{&1 | health: 2_000_000_000, max_health: 2_000_000_000}
+      )
+
     Instance.zone_entered(zone, player, world_zone)
     Process.put({:character, player}, id)
     player
