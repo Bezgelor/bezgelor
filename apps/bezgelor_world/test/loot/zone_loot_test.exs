@@ -36,8 +36,9 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     DropLog.clear()
 
     # Deterministic rates: a standard kill drops credits, one junk item and
-    # one green; a group boss one blue.
+    # one green, and no housing decor; a group boss one blue.
     Application.put_env(:bezgelor_world, :loot, %{
+      decor: 0.0,
       tiers: %{
         standard: %{
           junk: 1.0,

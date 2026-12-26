@@ -78,6 +78,22 @@
     "chests"
    ]
   },
+  "decor_finds.json": {
+   "area": "Housing",
+   "sections": [
+    "bosses",
+    "events",
+    "challenges",
+    "chests"
+   ]
+  },
+  "decor_vendors.json": {
+   "area": "Housing",
+   "sections": [
+    "vendors",
+    "prices"
+   ]
+  },
   "housing_plot_sockets.json": {
    "area": "Housing",
    "sections": [
@@ -334,6 +350,7 @@
    "area": "Quests: Teleporter steps",
    "sections": [
     "ships",
+    "biome_portals",
     "held_back"
    ]
   },

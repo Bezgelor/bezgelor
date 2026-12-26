@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerUnitStealth
   }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
-  alias BezgelorWorld.Zone.PlayerResources
+  alias BezgelorWorld.Zone.{PlayerResources, ZoneAuras}
   alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar
 
   @stat_interrupt_armor 21
@@ -136,7 +136,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   longer meets (`unit` is its spell unit), removed with reason `:persistence`.
   The caster-persistence prerequisites are in the same list, and for a player's
   aura on itself the caster is the player: a Power Charge stack (gate 903, in
-  combat) goes when the player leaves combat.
+  combat) goes when the player leaves combat. A zone aura (`Zone.ZoneAuras`) goes too when
+  the player has left its zones.
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
@@ -146,14 +147,19 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     # unit held, the condition failed at once and the stacks stayed.
     failing = fn a ->
       checked = Map.put_new(unit, :prerequisite_other, Map.get(a, :caster_guid))
-      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked)))
+
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked))) or
+        ZoneAuras.left?(a, unit)
     end
 
-    if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
+    if Enum.any?(Map.values(auras(info)), &conditional?/1),
       do: remove(info, guid, failing, :persistence),
       else: {info, [], %{}}
   end
 
+  @doc "Does the aura last on a condition `check_persistence/3` checks?"
+  @spec conditional?(map()) :: boolean()
+  def conditional?(aura), do: Map.get(aura, :persistence, []) != [] or ZoneAuras.zone_aura?(aura)
 
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}

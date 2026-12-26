@@ -18,14 +18,10 @@ defmodule BezgelorWorld.Housing.Doors do
   0x8000000000000001 at (1483.3, -895.6, 1440.2); picking a door in the panel,
   decor id 0 at (1474.8 to 1476.2, -715.3, 1439.0), three to six metres off the
   door, and no report with the real id after the remodel). The decor names an active
-  prop, Creature2 72338 (an invisible character); the server is to spawn the
-  unit at the reported place and tell the client which decor it belongs to
-  (ServerHousingAttachUnitToDecorItem, `0x1405ae900`, which finds the decor by
-  its id and attaches the unit). A unit attached to a decor of the door's kind
-  carries the client's "HousingDoor" overhead marker (the entry of the
-  client's overhead table whose click handler, `0x14039d730`, sends
-  ClientHousingDoorInteraction `0x052F` with the residence and plays the door
-  sound).
+  prop, Creature2 72338 "Housing Door" (all 51 house doors do; its display is
+  invisible). The server spawns that unit at the reported place, bound to the
+  door by the reported decor id (`Zone.HousingDoors`). Using the door then sends
+  ClientHousingDoorInteraction (`0x052F`) with the residence.
 
   The server's part of `0x052F` is the move: from outside to the inside door,
   from inside to the outside door. HousingResidenceInfo's WorldLocation2 Inside
@@ -53,23 +49,23 @@ defmodule BezgelorWorld.Housing.Doors do
   @reach 250.0
   @y_min -1100.0
   @y_max -500.0
-  # Below every house: the lowest interior of a house on offer is at -1009.0 (plug 534), the ground is
-  # at -714.75.
-  @void_y -1050.0
+  # Below every house and every room under a plot: the lowest interior of a house on offer is at -1009.0 (plug
+  # 534), the lowest floor of a plug's room at -1051.3 (the Protostar Mini-House's), the ground is at -714.75.
+  @void_y -1100.0
 
   @type door :: %{
           decor_id: non_neg_integer(),
           decor_info_id: non_neg_integer(),
           position: {float(), float(), float()},
           rotation: {float(), float(), float(), float()},
-          guid: non_neg_integer() | nil
+          guids: [non_neg_integer()]
         }
 
   @doc """
   Check a ClientHousingPlaceDecor against residence `r`: it must name the
   residence's current door decor, which has an active prop, and a place in the
   house's plot, and not be the Remodel panel's preview (decor id 0, `:preview`).
-  `{:ok, door}` (without a unit) or `{:error, reason}`.
+  `{:ok, door}` (without its units) or `{:error, reason}`.
   """
   @spec validate(map(), map()) :: {:ok, door()} | {:error, atom()}
   def validate(r, %{residence: {_, rid}, decor_info_id: info, floats: [x, y, z, qx, qy, qz, qw]} = req) do
@@ -87,7 +83,7 @@ defmodule BezgelorWorld.Housing.Doors do
            decor_info_id: info,
            position: {x, y, z},
            rotation: {qx, qy, qz, qw},
-           guid: nil
+           guids: []
          }}
     end
   end
@@ -95,14 +91,15 @@ defmodule BezgelorWorld.Housing.Doors do
   def validate(_r, _req), do: {:error, :malformed}
 
   # Creature2 "Concealed Door": 47115 ("Opening") for the door outside, 47118 ("Exiting") for the
-  # door inside; both with the generic Activate spell (Spell4 1817, 2 s, 3 m).
+  # door inside; both with the generic Activate spell (Spell4 1817, 2 s, 3 m). It offers F to a player
+  # who comes near; the door's own unit (`active_prop/1`) is for the mouse (`Zone.HousingDoors`).
   @unit_outside 47_115
   @unit_inside 47_118
   # The interior is a hundred metres below the house; below this much under the plot's ground a
   # place is inside.
   @inside_depth 50.0
 
-  @doc "The door unit's creature for a place at height `y` on a plot whose ground is at `ground`."
+  @doc "The creature of a door unit that is bound to no door, at height `y` on a plot whose ground is at `ground`."
   @spec unit_creature(number(), number()) :: non_neg_integer()
   def unit_creature(y, ground), do: if(inside?(y, ground), do: @unit_inside, else: @unit_outside)
 
@@ -110,7 +107,11 @@ defmodule BezgelorWorld.Housing.Doors do
   @spec inside?(number(), number()) :: boolean()
   def inside?(y, ground), do: y < ground - @inside_depth
 
-  @doc "Is height `y` below the floor of every house?"
+  @doc "Is height `y` in the house: inside (`inside?/2`), and not fallen below every house (`below_houses?/1`)?"
+  @spec in_house?(number(), number()) :: boolean()
+  def in_house?(y, ground), do: inside?(y, ground) and not below_houses?(y)
+
+  @doc "Is height `y` below the floor of every house and of every room under a plot?"
   @spec below_houses?(number()) :: boolean()
   def below_houses?(y), do: y < @void_y
 

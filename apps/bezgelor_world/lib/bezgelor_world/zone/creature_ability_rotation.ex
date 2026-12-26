@@ -28,7 +28,8 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out (#273). A spell's NpcExecutionDelay
+  today: there is no time to step out (#273). One that a recording shows the
+  creature cast is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 
@@ -86,7 +87,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   """
   @spec for_creature(term(), [pos_integer()]) :: [ability()]
   def for_creature(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), not held?(spell), do: ability(spell))
+    do: for(spell <- listed(creature_id, swings), not held?(creature_id, spell), do: ability(spell))
 
   @doc """
   The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`), or
@@ -94,9 +95,10 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   """
   @spec held_back(term(), [pos_integer()]) :: [pos_integer()]
   def held_back(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), held?(spell), do: spell.id)
+    do: for(spell <- listed(creature_id, swings), held?(creature_id, spell), do: spell.id)
 
-  defp held?(spell), do: unwarned?(spell) or anchor_missing?(spell)
+  defp held?(creature_id, spell),
+    do: (unwarned?(spell) and spell.id not in CreatureAbilities.unwarned(creature_id)) or anchor_missing?(spell)
 
   @doc """
   Does `spell4` put a Tether (CCStateSet, CCState 20) whose anchor is a unit of its own that the

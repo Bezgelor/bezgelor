@@ -323,6 +323,12 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # The Protostar Formbot's quiz (`BezgelorWorld.Scripts.OnRecord`), whose script owns the step.
+  defp counts_text(%{id: 13_589}, _ids) do
+    {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
+       "A yes and a no both count.", false}
+  end
+
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
   defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
     do:
@@ -384,9 +390,21 @@ defmodule BezgelorWorld.Why.Objective do
     {"It counts when you come up to the Lopp Groomsman on the rock beside the broken caravan.", false}
   end
 
+  # The holes of the Harrowing Heights (`BezgelorWorld.Scripts.TerrainTremors`).
+  defp counts_text(%{id: id}, _ids) when id in [16_322, 16_512] do
+    {"Use a hole near the marks on your map and press the key at both marks of the bar. Defeat the Grimwort that comes up " <>
+       "under you, and its parasites, and take the samples they leave.", false}
+  end
+
   defp counts_text(%{id: 8307}, _ids) do
     {"Talk to all four Lopp Groomsmen. One of them lies under a Sickly Snoglug: " <>
        "inspect the snoglug first. Killing one does not count.", false}
+  end
+
+  # "Buried Shinies! Exploding Mines!" (`BezgelorWorld.Scripts.BuriedShinies`).
+  defp counts_text(%{id: 13_216}, _ids) do
+    {"Dig up a Dirt Pile, then take the Darkspur Treasure in it, or defeat the Venomtip Lootback that comes out " <>
+       "and pick up its loot. Digging alone does not count.", false}
   end
 
   defp counts_text(o, ids) do

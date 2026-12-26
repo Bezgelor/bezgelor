@@ -447,7 +447,13 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
 
   # -- vendors ----------------------------------------------------------------------------
 
-  defp vendor_state(p), do: %{session_data: %{character_id: cid(p)}}
+  # The player's state beside a unit of Mazzu (24491), whose shop is open in this process.
+  defp at_vendor(p) do
+    {_shop, state} =
+      BezgelorWorld.VendorStand.open(%{session_data: %{character_id: cid(p)}}, 24_491)
+
+    state
+  end
 
   defp opcodes({:reply_multi_world_encrypted, packets, _state}),
     do: Enum.map(packets, &elem(&1, 0))
@@ -455,7 +461,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   describe "a vendor" do
     test "a looted item sold is paid for once and gone" do
       p = player("Vendorseller", credits: 0)
-      {:ok, _} = BezgelorWorld.Vendor.open(24_491, 77)
+      state = at_vendor(p)
       behind_slow_write(cid(p), fn -> loot_item(cid(p), @vendor_item) end)
 
       # bag 1 slot 0, one item
@@ -469,7 +475,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
 
       reply =
         no_flush_in_transaction(fn ->
-          BezgelorWorld.Handler.VendorSellHandler.handle(payload, vendor_state(p))
+          BezgelorWorld.Handler.VendorSellHandler.handle(payload, state)
         end)
 
       assert :server_item_delete in opcodes(reply)
@@ -481,7 +487,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
 
     test "an item bought with looted credits is paid once" do
       p = player("Vendorbuyer", credits: 0)
-      {:ok, _} = BezgelorWorld.Vendor.open(24_491, 77)
+      state = at_vendor(p)
       behind_slow_write(cid(p), fn -> loot_credits(cid(p), 1_000) end)
 
       payload =
@@ -493,7 +499,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
 
       reply =
         no_flush_in_transaction(fn ->
-          BezgelorWorld.Handler.VendorPurchaseHandler.handle(payload, vendor_state(p))
+          BezgelorWorld.Handler.VendorPurchaseHandler.handle(payload, state)
         end)
 
       assert :server_item_add in opcodes(reply)

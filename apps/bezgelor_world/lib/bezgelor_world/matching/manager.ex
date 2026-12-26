@@ -363,7 +363,9 @@ defmodule BezgelorWorld.Matching.Manager do
   defp effect(state, {:pvp_reward, match_id, cid, reward}, _now) do
     with %{instance: key} = match when key != nil <- state.core.matches[match_id],
          %{} = m <- match.members[cid] do
-      actions = BezgelorWorld.Pvp.Rewards.actions(reward, m.level)
+      # (and, now and then, housing decor of the retail reward bags)
+      actions =
+        BezgelorWorld.Pvp.Rewards.actions(reward, m.level) ++ BezgelorWorld.Loot.DecorFinds.match()
 
       Logger.info("[Matching] #{m.name} #{reward.result} match #{match.id}: #{inspect(actions)}")
       BezgelorWorld.Zone.Instance.grant_reward(key, cid, actions)

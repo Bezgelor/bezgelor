@@ -118,6 +118,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Equal, 2). 592 of the 610 type-59 conditions name a Spell4Aura id.
       The count is `:aura_stacks` (`%{spell4_id => stacks}`, `Spell.Unit`);
       without it, a spell listed in `:auras` counts 1.
+    * 280 (NexusForever "Spell280", no check; the client's case has not been read) - as 59. Derived from
+      its three rows, each an aura Spell4 in `objectId` and a small count in `value`. Two of them hold the
+      Medic's Surgical to every second cast: its counter 79283 is put on at "79283 < 1" (43687) and spent
+      for the Empower at "79283 > 0" (43688).
     * 19 TradeSkillProfession ("You must have the correct tradeskill tier") -
       `objectId` is a TradeskillTier row; the unit's tier in that row's
       tradeskill (`:tradeskills`, `%{tradeskill_id => tier}`, 0 without it) is
@@ -228,10 +232,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
     * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
-      is not (NotEqual). The server has no volumes, so it answers for four alone, each read as a zone
+      is not (NotEqual). The server has no volumes, so it answers for six alone. Four are read as a zone
       (`@volume_zones`): 8222 and 8457, the boost zones of Snowblower Stoppage in Illium and Thayd, as the zone the
       same rows name beside them, 8011, the bounds of the rowsdower of "Crafty Critter", as Southern Wilderrun,
       and 5467, the jetpack of Mutually Assured Destruction, as the Blasted Fields (a guess).
+      7863, the field of a housing challenge, and 7546, the Corrupted Laboratory's, are read as "in a residence"
+      (`@volume_worlds`).
       Every other volume stays unhandled, and so does the type for `handled?/1`.
 
     * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
@@ -321,6 +327,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # challenges are restricted to 143, Central Whitevale, around it: read as 1242, the Blasted Fields, with the two camps at
   # its edge, which are zones inside it (designed-values.md, "Mutually Assured Destruction").
   @volume_zones %{8_222 => 2_194, 8_457 => 2_554, 8_011 => 1_405, 5_467 => 1_242}
+  # The one read as a World (designed-values.md, "The Price of Clean Energy"): 7863 is the Containment Field of that
+  # housing challenge, which two rows name (35630, 35816), for the Jet Boost of its suit. The residences are one world,
+  # and the challenge's script takes the suit off a player who leaves the field
+  # (`BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy`).
+  # 7546 is the Corrupted Laboratory's: one row names it (32920), for its sky to stay (Spell4 73141) beside the step of
+  # its quest, and its script says when the sky comes and goes (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`).
+  @volume_worlds %{7_863 => 1_229, 7_546 => 1_229}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -368,6 +381,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_health 40
   @type_spell_stack 59
   @type_spell_stack_by_other 60
+  # Spell280 ("Spell requirements not met", as 59): read as 59 (the moduledoc).
+  @type_spell_280 280
   @type_positional 108
   @type_eldan_augmentation 227
   @type_recent_event 92
@@ -449,7 +464,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     other row names them.
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
-  #     the shield rows of 35658, 55872, 55873, 55876 to 55881 and 77251 name it, which nothing casts yet.
+  #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
   @checked_is_creature [
@@ -563,6 +578,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_casting_spell,
                    @type_spell_stack,
                    @type_spell_stack_by_other,
+                   @type_spell_280,
                    @type_positional,
                    @type_item_on_character,
                    @type_inventory,
@@ -671,6 +687,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
+
+  @doc "Is `unit` in WorldZone `zone_id` or in a zone inside it, as InSubZone (26) asks?"
+  @spec in_zone?(pos_integer(), map()) :: boolean()
+  def in_zone?(zone_id, unit),
+    do: condition_met?({@type_in_sub_zone, @equal, 0, zone_id}, unit) == true
 
   @doc """
   Does every condition of prerequisite `id` have a rule here, through the entries an
@@ -1234,7 +1255,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
-  defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
+  defp condition_met?({type, comparison, spell4_id, value}, unit) when type in [@type_spell_stack, @type_spell_280] do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
     compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
   end
@@ -1863,6 +1884,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
            {@type_in_sub_zone, comparison, 0, Map.fetch!(@volume_zones, volume)},
            unit
          )
+
+  # And for those of `@volume_worlds`: as World of that world.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_worlds, volume),
+       do: condition_met?({@type_world, comparison, Map.fetch!(@volume_worlds, volume), 0}, unit)
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),

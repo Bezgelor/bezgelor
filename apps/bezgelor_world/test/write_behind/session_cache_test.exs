@@ -320,7 +320,7 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
 
   defp scenario(:vendor_sell) do
     p = player("Vendorseller", credits: 0)
-    {:ok, _} = BezgelorWorld.Vendor.open(24_491, 77)
+    state = at_vendor(p)
     give(p, @vendor_item)
 
     # bag 1 slot 0, one item
@@ -332,12 +332,12 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
       |> PacketWriter.flush_bits()
       |> PacketWriter.to_binary()
 
-    {[p], fn -> BezgelorWorld.Handler.VendorSellHandler.handle(payload, vendor_state(p)) end}
+    {[p], fn -> BezgelorWorld.Handler.VendorSellHandler.handle(payload, state) end}
   end
 
   defp scenario(:vendor_buy) do
     p = player("Vendorbuyer", credits: 10_000)
-    {:ok, _} = BezgelorWorld.Vendor.open(24_491, 77)
+    state = at_vendor(p)
 
     payload =
       PacketWriter.new()
@@ -346,7 +346,7 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
       |> PacketWriter.flush_bits()
       |> PacketWriter.to_binary()
 
-    {[p], fn -> BezgelorWorld.Handler.VendorPurchaseHandler.handle(payload, vendor_state(p)) end}
+    {[p], fn -> BezgelorWorld.Handler.VendorPurchaseHandler.handle(payload, state) end}
   end
 
   defp scenario(:salvage) do
@@ -448,7 +448,13 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
     }
   end
 
-  defp vendor_state(p), do: %{session_data: %{character_id: cid(p)}}
+  # The player's state beside a unit of Mazzu (24491), whose shop is open in this process.
+  defp at_vendor(p) do
+    {_shop, state} =
+      BezgelorWorld.VendorStand.open(%{session_data: %{character_id: cid(p)}}, 24_491)
+
+    state
+  end
 
   # A random source that replays a list.
   defp seq(values) do

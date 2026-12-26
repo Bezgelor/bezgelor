@@ -204,9 +204,13 @@ defmodule BezgelorWorld.Spell.Unit do
       evading?: (ai && ai.state == :evade) || false,
       bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
-      owner_guid: get_in(spawn_def, [:pet, :owner])
+      owner_guid: owner_guid(spawn_def)
     }
   end
+
+  # The player a creature stands for: a class pet's owner, or whose Tether a placed anchor holds
+  # (Zone.TetherAnchors): between players the anchor is its caster's, so only their foes can break it.
+  defp owner_guid(spawn_def), do: get_in(spawn_def, [:pet, :owner]) || spawn_def[:tether_owner]
 
   @doc "A creature's current state needed to settle an already-rolled damage hit."
   @spec damage_impact_fields(map()) :: map()
@@ -363,7 +367,8 @@ defmodule BezgelorWorld.Spell.Unit do
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners). What the owner's duel and match
       # say of the pet the zone adds, which knows the owner (`Zone.Pets.with_owner_side/2`).
-      owner_guid: get_in(spawn_def, [:pet, :owner]),
+      # So does a player's Tether anchor (`owner_guid/1`).
+      owner_guid: owner_guid(spawn_def),
       # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.

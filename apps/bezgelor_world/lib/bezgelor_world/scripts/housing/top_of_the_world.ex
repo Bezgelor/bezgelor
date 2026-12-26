@@ -25,8 +25,8 @@ defmodule BezgelorWorld.Scripts.Housing.TopOfTheWorld do
 
   require Logger
 
-  alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.Plot
 
   @challenge 753
   @plushie 42_406
@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Scripts.Housing.TopOfTheWorld do
   end
 
   @impl true
-  def on_unload(ctx), do: for(p <- Context.state(ctx).light, do: {:remove_aura, p, @gravity})
+  def on_unload(ctx), do: Plot.aura_off(ctx, @challenge, @gravity, Context.state(ctx).light)
 
   @impl true
   def on_activate(%{guid: player}, _unit, kind, ctx) when kind in [:plain, :activate] do
@@ -84,19 +84,8 @@ defmodule BezgelorWorld.Scripts.Housing.TopOfTheWorld do
   @impl true
   def on_timer(:watch, _data, ctx) do
     s = Context.state(ctx)
-    area = (Context.spawn_data(ctx) || %{})[:area]
-
-    here =
-      for p <- Context.players(ctx),
-          p.alive?,
-          PlugChallenges.inside?(area, p.position),
-          into: MapSet.new(),
-          do: p.guid
-
-    gone = for guid <- MapSet.difference(s.light, here), do: {:remove_aura, guid, @gravity}
-    come = for guid <- MapSet.difference(here, s.light), do: {:apply_aura, guid, @gravity}
-
-    {gone ++ come ++ [{:timer, :watch, watch_ms()}], %{s | light: here}}
+    {gravity, here} = Plot.aura_here(ctx, @challenge, @gravity, s.light)
+    {gravity ++ [{:timer, :watch, watch_ms()}], %{s | light: here}}
   end
 
   def on_timer(_name, _data, _ctx), do: :ok

@@ -91,13 +91,18 @@ defmodule BezgelorWorld.Combat.AmpResourceKillProcsTest do
     end)
   end
 
-  test "the three AMPs listen on triggers 103 and 2; the other rows on them do not" do
-    for {spell4, row, trigger} <- [{58_882, 147_248, 103}, {59_014, 141_630, 2}, {56_655, 136_386, 2}] do
+  test "the four AMPs listen on triggers 103 and 2; the other rows on them do not" do
+    # (58919 is Running on Empty: running_on_empty_zone_test.exs)
+    for {spell4, row, trigger} <- [
+          {58_882, 147_248, 103},
+          {58_919, 141_523, 103},
+          {59_014, 141_630, 2},
+          {56_655, 136_386, 2}
+        ] do
       assert Procs.listens?(%{spell4_id: spell4, effect_id: row, proc: %{trigger: trigger}}), "row #{row}"
     end
 
-    # Running on Empty (its effect is ModifySpell rows), an Engineer milestone, the PvP item set.
-    refute Procs.listens?(%{spell4_id: 58_919, effect_id: 141_523, proc: %{trigger: 103}})
+    # An Engineer milestone, the PvP item set.
     refute Procs.listens?(%{spell4_id: 38_626, effect_id: 83_399, proc: %{trigger: 103}})
     refute Procs.listens?(%{spell4_id: 79_925, effect_id: 210_979, proc: %{trigger: 2}})
   end

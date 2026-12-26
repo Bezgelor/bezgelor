@@ -80,7 +80,20 @@ defmodule BezgelorWorld.Spell.SpellModification do
     179_193,
     205_149,
     200_475,
-    208_792
+    208_792,
+    # Engineer, Thresher's tier 4 buff (70549, cast by `Spell.DesignedLinks`): "decreases $(spell=52133)'s
+    # Volatility cost by $(spell=70549.lasData00pct)" (half, not below 1, on spell group 495: Thresher).
+    179_296,
+    # Medic, AMP 654 Running on Empty's buff (60674, cast by the AMP's trigger-103 proc): "While at 0
+    # Actuators, your Shield Surge, Crisis Wave, and Rejuvenator have no Actuator cost. Shield Surge and
+    # Crisis Wave have a 5s cooldown instead." The costs: bases 16757 (146738), 25579 (220579) and 24867
+    # (220600). The cooldowns: 16757 (220580) and 25579 (220581), a type 2 bound of at least 5000 ms.
+    # Each holds while Actuators are at most 0 (target persistence 38658).
+    146_738,
+    220_579,
+    220_600,
+    220_580,
+    220_581
   ]
 
   # The verified ModifySpellEffect rows, by the tooltip that names them.

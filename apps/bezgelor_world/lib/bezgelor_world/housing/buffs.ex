@@ -13,8 +13,8 @@ defmodule BezgelorWorld.Housing.Buffs do
   "Housing"):
 
     * every placed decor counts (the tables don't say which decor is "inside");
-      the buffs a player gets are the distinct spells of the placed decor;
-    * per category only the best spell counts, so the five categories add up
+      the spells of the placed decor are taken once each;
+    * per category only the best spell counts (and is the buff a player gets), so the five categories add up
       to at most 5 x 0.6 = 3.0;
     * inside the interior a character's rested pool grows at the offline rate
       (`BezgelorProtocol.RestedXp`: 5% of the level's experience span per hour)
@@ -47,14 +47,18 @@ defmodule BezgelorWorld.Housing.Buffs do
 
   def interior_spells(_), do: []
 
+  @doc "The best spell of each category (sorted): the buffs a player has. The three of a category share a Spell4StackGroup of one."
+  @spec best([non_neg_integer()]) :: [non_neg_integer()]
+  def best(spells) do
+    spells
+    |> Enum.group_by(&category/1)
+    |> Enum.map(fn {_category, spells} -> Enum.max_by(spells, &value/1) end)
+    |> Enum.sort()
+  end
+
   @doc "The rested bonus (0.0 and up) of a set of interior spells: the best of each category, added."
   @spec rested_bonus([non_neg_integer()]) :: float()
-  def rested_bonus(spells) do
-    spells
-    |> Enum.group_by(&category/1, &value/1)
-    |> Enum.map(fn {_category, values} -> Enum.max(values) end)
-    |> Enum.sum()
-  end
+  def rested_bonus(spells), do: spells |> best() |> Enum.map(&value/1) |> Enum.sum()
 
   @doc "A buff spell's category (\"Comfort\", ...) from its description (\"Comfort - Small - Housing Decor - Tier 1\")."
   @spec category(non_neg_integer()) :: String.t()

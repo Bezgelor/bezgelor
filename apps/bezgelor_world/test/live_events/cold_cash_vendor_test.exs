@@ -52,6 +52,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   # and the Orbitron ground mount 100 (as the mount flair and the pets, the top client price).
   @own_prices %{85_109 => 5, 85_293 => 100}
   @own_stock [85_109, 85_293]
+  @decor [50_455, 92_056, 92_057, 92_058, 92_094, 92_095, 92_096, 92_097, 92_098, 92_099]
 
   # The client's ColdCash price of each item.
   @prices %{
@@ -152,9 +153,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       assert {:ok, %{items: stock}} =
                BezgelorData.Store.get_vendor_inventory_for_creature(@vendor)
 
-      assert Enum.map(stock, & &1.item_id) == @own_stock ++ @stock
+      # (then the holiday's decor no source tells of: BezgelorData.DecorSources)
+      assert Enum.map(stock, & &1.item_id) == @own_stock ++ @stock ++ @decor
 
-      # The shop the client is sent offers them in the same order, index 1..69.
+      # The shop the client is sent offers them in the same order, index 1..69, and the decor while the holiday is on.
       assert {:ok, %{items: items}} = Vendor.stock(@vendor)
       assert Enum.map(items, & &1.item_id) == @own_stock ++ @stock
       assert Enum.map(items, & &1.index) == Enum.to_list(1..69)
@@ -269,14 +271,18 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         character: character,
         guid: guid,
         vendor_unit: vendor_unit,
-        state: %{
-          session_data: %{
-            character_id: character.id,
-            world_id: world,
-            instance_id: 1,
-            entity_guid: guid
-          }
-        },
+        state:
+          BezgelorWorld.VendorStand.beside(
+            %{
+              session_data: %{
+                character_id: character.id,
+                world_id: world,
+                instance_id: 1,
+                entity_guid: guid
+              }
+            },
+            vendor_unit
+          ),
         items: items
       }
     end
@@ -481,6 +487,11 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
             item <- opened.items,
             Enum.find(source, &(&1.index == item.index)) != item,
             do: {creature, item.item_id}
+
+      # The housing decor of our own rule (`housing/decor_vendor_test.exs`).
+      decor = BezgelorData.DecorSources.prices()
+      {decor, changed} = Enum.split_with(changed, fn {_creature, item} -> is_map_key(decor, item) end)
+      assert decor != []
 
       # The trade goods priced in credits (`schematic_prices_test.exs`) are sold by many vendors.
       {trade_goods, own} =

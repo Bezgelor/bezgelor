@@ -133,6 +133,20 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     assert count(cid, @feretory) == 0
   end
 
+  # The reward of "Snowbound Survivors" (quest 10484): one of the six decor items the client lists before it.
+  test "Elby's Decor Bag gives one piece of the refugee camp's decor", %{c: c, cid: cid} do
+    pieces = [85_935, 85_936, 85_937, 85_939, 85_940, 85_941]
+    decor = Enum.map(pieces, &HousingData.item_decor/1)
+
+    for {roll, piece} <- [{0.0, hd(pieces)}, {0.99, List.last(pieces)}] do
+      assert {:ok, _packets, [{^piece, 1}]} = open(c, give(cid, 85_942), rand: fn -> roll end)
+      assert count(cid, piece) == 1
+    end
+
+    assert count(cid, 85_942) == 0
+    assert bag_decor(cid) == Enum.sort([hd(decor), List.last(decor)])
+  end
+
   test "the Shardspire Canyon FABKit Unlock gives its FABkit in the account inventory", %{
     c: c,
     cid: cid,

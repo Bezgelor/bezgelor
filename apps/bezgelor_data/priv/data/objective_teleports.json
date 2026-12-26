@@ -438,10 +438,11 @@
    "quest": null,
    "label": "Wilderrun, the Ancient Crash Site: the 'Air Vent' out of the Cassian wreck (the Explorer door's exit, mission 1610)",
    "to": {
-    "world_location": 22612
+    "world_location": 22616
    },
-   "provenance": "derived",
-   "derived": "Creature2 49609 is described 'm1610/ m1679 - Explorer Door - Exit Creature' and its yes/no spell 52020 'leave wreckage', which is Activate only. WorldLocation2 22612 is the surface marker (worldLocation2IdSurfaceRevealed) of PathExplorerDoorEntrance 69, the entrance of mission 1610's door (PathExplorerDoor 46): the Door Cutter Controls (29172), 22 m from the vent, outside the cut door. The row names no inside unit, so the explorer_door rule has no pair for it. No quest gate, so nobody is kept inside."
+   "provenance": "guess",
+   "basis": "No client row names the vent's exit. WorldLocation2 22616 is the last of the five markers for this door (22611, 22612, 22614, 22615, 22616) and the only point marker of them on the ground outside the wreck. A recording of the vent's use would settle it.",
+   "derived": "Creature2 49609 is described 'm1610/ m1679 - Explorer Door - Exit Creature' and its yes/no spell 52020 'leave wreckage', which is Activate only. The way out itself is in no row: the entrance of mission 1610's door (PathExplorerDoor 46, PathExplorerDoorEntrance 69) names no inside unit. WorldLocation2 22616 is the last of five markers with neighbouring ids for that door: 22611 the crash site as an area, 22612 the entrance, 22614 and 22615 in the inner zone 2702, 22616 on the ground outside. It lies on the client's terrain at height -760.4, about 25 m lower than the vent room, and no table refers to it. That it is the vent's exit is our reading. The marker the entrance row does name, 22612, is not outside: it is the ledge of the Door Cutter Controls (29172) in the hull, and the drop from it ends in the closed room of the door (player reports 3720 and 3932). No quest gate, so nobody is kept inside."
   },
   {
    "creature": 22819,

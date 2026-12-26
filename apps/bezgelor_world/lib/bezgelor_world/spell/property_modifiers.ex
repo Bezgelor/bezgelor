@@ -18,7 +18,9 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       are not yet released and stay as they were;
     * tank stance effect 220114 adds a share of the caster's Support Power
       (parameter type 13) to Strikethrough. The stance's periodic proxy
-      refreshes the amount when it reapplies the aura;
+      refreshes the amount when it reapplies the aura. Healing Salve's
+      Tier 8 rows 129904 and 129905 add it to Maximum Health the same way,
+      fixed when the aura lands;
     * a modifier is flat (plus level scaling) when dataBits03 or an item
       budget or Support Power amount is set, else a percentage when
       dataBits02 is; level scaling applies alongside either.
@@ -34,6 +36,8 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   # SpellEffectParameterType ItemBudget
   @item_budget 18
   @support_power 13
+  # The tank stance's Strikethrough, and Healing Salve Tier 8's Maximum Health (normal, surged).
+  @support_power_rows [220_114, 129_904, 129_905]
   @unit_property_conversion 0x91
 
   # Build 16042 class tooltips with explicit per-stack amounts. The stack
@@ -41,10 +45,13 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   @verified_stack_flats [
     91_462,
     96_025,
+    135_046,
+    135_127,
     138_554,
     138_560,
     138_561,
     145_187,
+    147_246,
     147_730,
     147_783,
     148_125,
@@ -155,12 +162,14 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   defp percentage(effect), do: float(Map.get(effect, :dataBits02, 0))
 
   # Build 16042 tooltip 733241 and row 220114 agree on Support Power, not raw rating.
+  # Tooltip 508690 prints 129904's parameter as its amount ("Increases Maximum Health by
+  # $(eff=129904.input0pct)"), a share of Support Power; 129905 is the same row of the surged cast.
   # Other property auras with parameter 13 do not share this verified interpretation.
   defp support_amount(
-         %{id: 220_114, parameterType00: @support_power, parameterValue00: scale},
+         %{id: id, parameterType00: @support_power, parameterValue00: scale},
          caster
        )
-       when is_number(scale),
+       when id in @support_power_rows and is_number(scale),
        do: DamageCalculator.support_power(caster) * scale
 
   defp support_amount(_effect, _caster), do: 0.0

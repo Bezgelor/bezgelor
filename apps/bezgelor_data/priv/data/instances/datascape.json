@@ -66,6 +66,17 @@
    "provenance": "derived"
   },
   {
+   "kind": "housing_portal",
+   "label": "Datascape Raid Portal, housing plug",
+   "creature_id": 51185,
+   "instance_portal_id": 83,
+   "world_id": 1229,
+   "dialog": false,
+   "trigger_radius": 3.0,
+   "basis": "Creature2 51185 \"Housing - Datascape - Entrance\", the portal of the housing plug Datascape Raid Portal (HousingPlugItem 118, whose text 466775 says it leads a group straight to Datascape), with its own InstancePortal row 83 \"Entrance to Datascape\" (from level 50), type 0, which the client offers no click for: it is walked into. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Plugs). dialog false: straight in, as the raid's portal in Western Grimvault (guess). trigger_radius 3.0: the raised disc in the middle of the platform (designed)",
+   "provenance": "derived"
+  },
+  {
    "kind": "exit_portal",
    "creature_id": 65316,
    "world_id": 1333,

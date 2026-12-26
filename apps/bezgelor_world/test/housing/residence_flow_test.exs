@@ -46,7 +46,14 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
           1
         )
 
-    make = fn prefix, level ->
+    # (visitors of another account: the owner's other characters are roommates)
+    {:ok, other} =
+      Accounts.create_account(
+        "guest#{System.unique_integer([:positive])}@test.com",
+        "password123"
+      )
+
+    make = fn prefix, account ->
       {:ok, c} =
         Characters.create_character(account.id, %{
           realm_id: realm.id,
@@ -55,7 +62,7 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
           race: 1,
           class: 1,
           faction_id: 166,
-          level: level,
+          level: 14,
           world_id: @open,
           world_zone_id: 0,
           location_x: 10.0,
@@ -66,9 +73,10 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
       c
     end
 
-    owner = make.("Owner", 14)
-    visitor = make.("Visitor", 14)
-    stranger = make.("Stranger", 14)
+    owner = make.("Owner", account)
+    alt = make.("Alt", account)
+    visitor = make.("Visitor", other)
+    stranger = make.("Stranger", other)
 
     on_exit(fn ->
       for {world, id} <- [{@open, 1}] ++ Enum.map(Instances.list(), & &1.key) do
@@ -84,7 +92,7 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
       session_data: %{account_id: account.id}
     }
 
-    {:ok, owner: owner, visitor: visitor, stranger: stranger, state: state}
+    {:ok, owner: owner, alt: alt, visitor: visitor, stranger: stranger, state: state}
   end
 
   defp log_in(state, character) do
@@ -446,13 +454,93 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
              Housing.visit(stranger_state, %{player_name: owner.name, target: {0, 0}})
 
     :ok = Db.link(rid, owner.id, elem(Housing.ensure_residence(visitor), 1).id, visitor.id)
-    assert Housing.may_visit?(Db.get(rid), visitor.id)
-    refute Housing.may_visit?(Db.get(rid), stranger.id)
+    assert Housing.may_visit?(Db.get(rid), visitor)
+    refute Housing.may_visit?(Db.get(rid), stranger)
 
     # Back to public: the random list offers it to the stranger, by its owner's identity.
     assert [] = Housing.set_privacy(state.session_data, 0)
     [list] = Housing.random_list(stranger_state.session_data)
     assert Enum.any?(list.residences, &(&1.id == owner.id and &1.name == "Sky Hut"))
+  end
+
+  # The owner at home with `n` decor in the crate: `{state, zone key, residence id, decor ids}`.
+  defp home_with_decor(state, owner, n) do
+    {:ok, %{id: rid}} = Housing.ensure_residence(owner)
+    {:ok, ^n} = Housing.add_decor(rid, 29, n, :gm, owner.id)
+    {_packets, state} = log_in(state, owner)
+    {_packets, state} = Commands.run(["home"], state)
+    state = enter_world(state)
+    {state, state.session_data.zone_key, rid, decor_ids(rid)}
+  end
+
+  defp decor_ids(rid), do: Db.load(rid).decor |> Enum.map(& &1.id) |> Enum.sort()
+
+  # A decor request of `character`, in the residence, and what its connection (`forwarder/1`) stands for.
+  defp decorate(state, key, character, op, entries) do
+    session = %{
+      state.session_data
+      | character: character,
+        character_id: character.id,
+        entity_guid: EntityId.player(character.id)
+    }
+
+    _ = Housing.zone_request(session, {:decor_update, op, entries})
+    # (the request is a cast: the summary comes after it)
+    _ = summary(key)
+    :ok
+  end
+
+  test "a roommate places and crates decor, but can't destroy it; the owner can", %{
+    owner: owner,
+    visitor: roommate,
+    state: state
+  } do
+    {state, key, rid, [first, _second] = ids} = home_with_decor(state, owner, 2)
+    :ok = Db.put_neighbour(rid, roommate.id, 1)
+    :ok = GenServer.call(Instance.via_tuple(elem(key, 0), elem(key, 1)), {:housing, :neighbours_changed})
+    join(key, roommate, forwarder(:roommate))
+    placed = decor_entry(rid, first, decor_info_id: 29)
+
+    decorate(state, key, roommate, 1, [placed])
+    assert %{decor_type: 4} = Enum.find(Db.load(rid).decor, &(&1.id == first))
+
+    decorate(state, key, roommate, 2, [placed])
+    assert decor_ids(rid) == ids
+    # Told why (Neighbour_InvalidPermissions), and that the decor still stands.
+    assert_receive {:roommate, :server_housing_result}, 1_000
+
+    decorate(state, key, roommate, 1, [%{placed | decor_type: 0, plot_index: 0x7FFF_FFFF}])
+    assert %{decor_type: 0} = Enum.find(Db.load(rid).decor, &(&1.id == first))
+
+    decorate(state, key, owner, 2, [placed])
+    assert decor_ids(rid) == ids -- [first]
+  end
+
+  test "the owner's other character decorates the house without an invite, and may enter it when it is for roommates", %{
+    owner: owner,
+    alt: alt,
+    stranger: stranger,
+    state: state
+  } do
+    {state, key, rid, [id]} = home_with_decor(state, owner, 1)
+    placed = decor_entry(rid, id, decor_info_id: 29)
+
+    # Another account's character may not.
+    join(key, stranger, forwarder(:stranger))
+    decorate(state, key, stranger, 1, [placed])
+    assert [%{decor_type: 0}] = Db.load(rid).decor
+
+    join(key, alt, forwarder(:alt))
+    assert_receive {:alt, :server_housing_ownership}, 2_000
+    decorate(state, key, alt, 1, [placed])
+    assert [%{decor_type: 4}] = Db.load(rid).decor
+
+    {:ok, _} = Db.update(rid, %{privacy_level: 2})
+    assert Housing.may_visit?(Db.get(rid), alt)
+    refute Housing.may_visit?(Db.get(rid), stranger)
+    # Private is the owner's alone.
+    {:ok, _} = Db.update(rid, %{privacy_level: 3})
+    refute Housing.may_visit?(Db.get(rid), alt)
   end
 
   test "relog inside the residence: back in it; recall to house; take me home", %{
@@ -588,5 +676,52 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert world_of(packets) == @house
     assert Housing.residence_of(young.id)
     wait_until(fn -> Instances.list() != [] end)
+  end
+
+  # Names are of two words in the client ("Casero Novato").
+  test "!house visit and !house neighbour take a name of two words", %{
+    owner: owner,
+    state: state
+  } do
+    host = named_like(owner, "Two Words#{System.unique_integer([:positive])}")
+    mate = named_like(owner, "Room Mate#{System.unique_integer([:positive])}")
+    {:ok, %{id: residence}} = Housing.ensure_residence(host)
+
+    {_, state} = log_in(state, owner)
+
+    {packets, state} =
+      Commands.run(["visit" | host.name |> String.downcase() |> String.split()], state)
+
+    assert List.keyfind(packets, :server_world_enter, 0), "no visit to #{host.name}"
+    assert world_of(packets) == @house
+    state = enter_world(state)
+    key = state.session_data.zone_key
+
+    assert [%{owner: {:residence, ^residence}}] =
+             Enum.filter(Instances.list(), &(&1.key == key))
+
+    {_, state} = Commands.run(["neighbour" | String.split(host.name)], state)
+    {_, _state} = Commands.run(["neighbour" | String.split(mate.name)] ++ ["roommate"], state)
+
+    assert Db.neighbours(Housing.residence_of(owner.id).id)
+           |> Enum.map(&{&1.name, &1.permission})
+           |> Enum.sort() == [{mate.name, 1}, {host.name, 0}]
+  end
+
+  defp named_like(%{account_id: account, realm_id: realm}, name) do
+    {:ok, character} =
+      Characters.create_character(account, %{
+        realm_id: realm,
+        name: name,
+        sex: 0,
+        race: 1,
+        class: 1,
+        faction_id: 166,
+        level: 14,
+        world_id: @open,
+        world_zone_id: 0
+      })
+
+    character
   end
 end

@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -269,6 +269,23 @@
         "center_height": 0.0,
         "provenance": "derived",
         "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 35884,
+      "spell4_id": 39926,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "call_id": 3633,
+      "provenance": "derived",
+      "basis": "Creature2 35884 \"Q7434 - Pure Loftite Crystals - Malgrave Tract 2 - DY\" and Spell4 39926 \"Q7434 - Loftite Aura  - Malgrave Tract 2 - Jump and Speed boost - DY\": the same tag in their internal names. The spell's two rows (JumpHeight x8.0 and a visual) last 30 s. Two recordings show it: a player who touches a crystal gets a crystal icon that counts down from 30 s and starts again with the next crystal, the crystal breaks and goes, with A Purer Form (7434) open or not (smiley, 2021-10-02, https://www.youtube.com/watch?v=EJV3XS8Dx1Y&t=948); each counts 5% of the quest, and the first one, before the quest is taken, rings Communicator call 3633, which offers it, within 0.3 s (GuruGaming, 2015, https://www.youtube.com/watch?v=1j4MISrmt3Q&t=695).",
+      "trigger": {
+        "radius": 2.6,
+        "center_height": 3.4,
+        "provenance": "guess",
+        "basis": "Measured in the client: the crystal hangs 2.7 to 6.4 m above its spawn point and is about 2 m wide. The player's position is its feet and the body is 1.9 m tall, so the body meets the crystal with the feet 0.8 to 6.4 m above the spawn point. Who walks under it takes nothing; a plain jump reaches it."
       }
     },
     {

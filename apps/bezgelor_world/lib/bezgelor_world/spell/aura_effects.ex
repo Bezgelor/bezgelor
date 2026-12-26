@@ -52,6 +52,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       ("Prevents damage taken from breaking Stealth") and Clone Stealth 61259 ("damage does not
       break Stealth") have 1; Concealment Seal 31473 has 0, and the one text of a "concealing
       sigil" (221029, matched by name) says "taking damage will remove you from stealth".
+    * RestedXpDecorBonus (109), the buff of a house's decor: kept so the client shows it; the
+      bonus itself is `BezgelorWorld.Zone.HousingBuffs`.
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
       float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * ReputationModify (37), lasting: `reputation_override` `{faction, amount}` (players:
@@ -111,8 +113,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModification}
-  alias BezgelorWorld.Spell.ThreatControl
+  alias BezgelorWorld.Spell.{DesignedLinks, ForcedAction, PersonalSpellModifiers, SpellModification}
+  alias BezgelorWorld.Spell.{ThreatControl, Transfusion}
 
   # Scene states a script puts on its players until it takes them off: the client's own flavor
   # spells for a scripted scene. Hycrest's intro: "Transimulator Synchronization" (57750, the
@@ -135,6 +137,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # UnitStateSet (NexusForever 0x0F, no handler there): a lasting state the client shows as the spell's buff (Wrathbone's
   # Shielded, 76815: dataBits00 22). The state itself is not acted on; the buff is.
   @effect_unit_state_set 0x0F
+  # RestedXpDecorBonus (NexusForever 0x6D, no handler there): the buff of a house's decor ("Comfort - Small", 38096). It
+  # is kept on the player so the client shows it, with its own text ("Provides a small decor bonus to your rested XP.",
+  # Spell4.localizedTextIdCasterIconSpellText); the bonus itself is `Zone.HousingBuffs`.
+  @effect_rested_xp_decor_bonus 0x6D
   @effect_scale 0x12
   @effect_item_visual_swap 0x4C
   @effect_proxy 0x1A
@@ -192,6 +198,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_unit_property_modifier,
     @effect_fluff,
     @effect_unit_state_set,
+    @effect_rested_xp_decor_bonus,
     @effect_proc,
     @effect_threat_transfer,
     @effect_delay_death,
@@ -729,7 +736,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # (These Kicks 72268, a Fluff row alone, brings a bar: `weapon_bar/1`)
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
+       when type in [
+              @effect_fluff,
+              @effect_unit_state_set,
+              @effect_rested_xp_decor_bonus,
+              @effect_scale,
+              @effect_item_visual_swap,
+              @effect_facility_modification
+            ],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
 
   # Disguise (31): the holder looks like Creature2 dataBits02 while the row lasts (NexusForever's
@@ -741,7 +755,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # duration or flag 0x2). A unit a player used shows its display by itself, for a timed row of its own activate
   # spell (`used_look/4`).
   defp run(@effect_disguise, effect, effect_id, t, index, spell4, caster, acc) do
-    disguise = %{disguise: Map.get(effect, :dataBits02) || 0}
+    disguise = Map.put(weapon_bar(spell4.id), :disguise, Map.get(effect, :dataBits02) || 0)
 
     if lasting?(effect),
       do: lasting(effect, effect_id, t, index, spell4, caster, acc, Map.merge(disguise, used_look(t, effect, spell4, caster))),
@@ -777,15 +791,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         acc
     end
   end
-
-  # What this execution has put on the unit before its SpellForceRemove row stays: the row takes an earlier
-  # cast's (an Experience Station's row names its own Spell4Base, 12446, after the row with the bonus; 171
-  # spells name themselves this way, most of them a sky, a song or a look that replaces the one before).
-  defp landed_before({_targets, actions, _proxies}, guid),
-    do: for({:apply_aura, ^guid, %{effect_unique_id: id}} <- actions, do: id)
-
-  defp keep_own(opts, []), do: opts
-  defp keep_own(opts, ids), do: Keyword.put(opts, :keep, ids)
 
   # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
   # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum
@@ -977,6 +982,32 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(_type, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
 
+  # What this execution has put on the unit before its SpellForceRemove row stays: the row takes an earlier
+  # cast's (an Experience Station's row names its own Spell4Base, 12446, after the row with the bonus; 171
+  # spells name themselves this way, most of them a sky, a song or a look that replaces the one before).
+  defp landed_before({_targets, actions, _proxies}, guid),
+    do: for({:apply_aura, ^guid, %{effect_unique_id: id}} <- actions, do: id)
+
+  defp keep_own(opts, []), do: opts
+  defp keep_own(opts, ids), do: Keyword.put(opts, :keep, ids)
+
+  # Tier 8 Nerve Induction's bonus row (Spell4 88227) names the spell group 783 (dataBits05): Discharge,
+  # Collider, Atomize and Fissure, the four spells its tooltip lists (texts 767420, 767421). The bonus
+  # "now stacks" (text 768223), so the aura's stacks add to it (`Auras.personal_mods/1`).
+  @nerve_induction_bonus 230_911
+
+  defp generic_personal_modifier(%{id: @nerve_induction_bonus} = effect) do
+    %{
+      personal_mod: %{
+        code: effect.dataBits00,
+        multiplier: float(effect.dataBits02, 1.0),
+        at_impact: false,
+        group: effect.dataBits05,
+        stacking: true
+      }
+    }
+  end
+
   defp generic_personal_modifier(effect) do
     code = Map.get(effect, :dataBits00, 0)
     multiplier = float(Map.get(effect, :dataBits02, 0), 1.0)
@@ -1070,14 +1101,21 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # combat, as Spell Surge's buff goes below 25 Spell Power (36425).
   defp persistence(_effect, %{id: id}) when id in @scene_spells, do: []
 
+  # Transfusion's heal is on an ally and asks for the Medic's health: its ticks check it (`Transfusion.heals?/2`).
   defp persistence(effect, spell4) do
     row = BezgelorData.Store.get_spell4_aura(spell4.id)
 
+    # A passive its ability's channel holds (Meditate's 55281) ends with the channel, not by this row.
+    row_caster =
+      if DesignedLinks.while_channeling?(spell4.id),
+        do: 0,
+        else: Map.get(row, :prerequisiteIdCasterPersistence, 0)
+
     [
       Map.get(effect, :prerequisiteIdTargetPersistence, 0),
-      Map.get(effect, :prerequisiteIdCasterPersistence, 0),
+      if(Transfusion.caster_condition?(effect), do: 0, else: Map.get(effect, :prerequisiteIdCasterPersistence, 0)),
       Map.get(row, :prerequisiteIdTargetPersistence, 0),
-      Map.get(row, :prerequisiteIdCasterPersistence, 0)
+      row_caster
     ]
     |> Enum.filter(&(is_integer(&1) and &1 > 0))
     |> Enum.uniq()
@@ -1273,11 +1311,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) == @tank_root and
         match?(%{shown_as: {_, _}}, caster)
 
-  # What the units of three housing plugs do to the player who uses them, each one row aimed at the target: the drinks
+  # What the units of four housing plugs do to the player who uses them, each one row aimed at the target: the drinks
   # of the Tiki Lounge, Spell4 45013 "Packs a Punch" (Knockdown), 45014 "Blackout" (Blind) and 45015 "Disorient", 8 s
   # each (Scripts.Housing.TikiLounge), the Hobo Train's 47135 "Blind Drunk", 4 s (Scripts.Housing.HoboTrain), and the
   # Containment Unit's 75581 "Ghastly Distraction" (Disorient), 18 s (Scripts.Housing.ContainmentUnit).
-  @housing_plug_cc [45_013, 45_014, 45_015, 47_135, 75_581]
+  # And the Marauder Cove's vial, 82232 "Drinking" (Stun), 2 s (Scripts.Housing.MarauderCove).
+  @housing_plug_cc [45_013, 45_014, 45_015, 47_135, 75_581, 82_232]
   defp plug_cc?(t, spell4, caster),
     do: t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in @housing_plug_cc
 
@@ -1509,7 +1548,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # client holds: set 1532, one button with another kick (71680, "Cosmic Kick"), stands in for it, and
   # its button casts the Strain Maw's (`bar_spell/2`). Designed (docs/design/designed-values.md, "Give
   # 'Em the Boot").
-  @weapon_bars %{47_730 => 448, 72_268 => 1532}
+  #
+  # The Bot Workshop's Spiderbot Disguise (41433) is one of the spells the client draws no buff icon for (Spell4 uiFlags
+  # 0x2), so there is nothing to right-click, and no set of the client holds its own "Housing - Remove Disguise" (77189).
+  # Set 416, one button with a cross (44749, which takes a Squirg off), stands in: of the client's buttons that
+  # take something off, the one that may be pressed under the disguise's Ability Restriction. Designed
+  # (docs/design/designed-values.md, "Bot Workshop").
+  @weapon_bars %{47_730 => 448, 72_268 => 1532, 41_433 => 416}
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
@@ -1518,7 +1563,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   # Aura => the spells its bar's buttons cast in place of the ones the client's set names.
-  @bar_stand_ins %{72_268 => %{71_680 => 72_335}}
+  @bar_stand_ins %{72_268 => %{71_680 => 72_335}, 41_433 => %{44_749 => 77_189}}
 
   @doc """
   The spell a bar button that names `spell4_id` casts for a player with these auras

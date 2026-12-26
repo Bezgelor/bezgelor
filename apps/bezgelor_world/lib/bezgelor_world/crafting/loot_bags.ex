@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   give go to the bags, decor and FABkits alike: the player sends decor from the bags to the crate (the client's
   `ItemSentToCrate`), and the Shardspire Canyon FABKit Unlock gives an account item. Their contents are
   reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture Sets, the Feretory of
-  Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess (the Housing Decor Bag,
+  Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock, Elby's Decor Bag) or a guess (the Housing Decor Bag,
   the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags) (designed-values.md, "Loot
   bags"). The same list holds the Expedition Supplies (loot bags of decor and dyes, 55396-55398 and their later
   rows 92630-92632): one item per open, weighted by the archived Jabbithole pages' records.

@@ -106,7 +106,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
     end
   end
 
-  test "main's own definitions are left as they were" do
+  test "the other public events keep their definitions alongside the mall" do
     file =
       :bezgelor_data
       |> :code.priv_dir()
@@ -114,16 +114,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
       |> File.read!()
       |> Jason.decode!()
 
-    # main's 22, plus the mall's and the Snowtron Smash's two (733 and 776, which another Winterfest
-    # change adds to this file). Anything else in the file is a change to main's own set.
-    added = [@event, 733, 776]
-    kept = Enum.reject(file["events"], &(&1["id"] in added))
-    assert length(kept) == 22
-    assert [%{"id" => 154} | _] = file["events"]
-    assert @event in Enum.map(file["events"], & &1["id"])
-    assert Enum.map(kept, & &1["id"]) == Enum.uniq(Enum.map(kept, & &1["id"]))
+    # Keep the original definitions and Exo-Lab 14 (245). A fixed count would reject
+    # a new event but miss one that replaces an existing event.
+    existing =
+      [49, 96, 100, 142, 147, 150, 154, 163, 169, 177, 245, 252] ++
+        [372, 437, 491, 586, 590, 593, 641, 847, 852, 855, 870]
 
-    for event <- kept do
+    ids = Enum.map(file["events"], & &1["id"])
+    assert existing -- ids == []
+    assert [%{"id" => 154} | _] = file["events"]
+    assert @event in ids
+    assert ids == Enum.uniq(ids)
+
+    # Check every other definition, including future additions. 733 and 776 are Snowtron Smash.
+    for event <- file["events"], event["id"] not in [@event, 733, 776] do
       assert Definitions.get(event["id"]).name == event["name"],
              "definition #{event["id"]} changed"
 

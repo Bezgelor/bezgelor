@@ -113,4 +113,37 @@ defmodule BezgelorWorld.Spell.ForcedActionTest do
     assert ForcedAction.next_crits(auras, 59) == [{88_014, {0, 63_050}}]
     assert ForcedAction.next_crits(auras, 60) == []
   end
+
+  # Row 212457 (Surgical's Empower, 79275); 212458 is the same with group 746 (Triage).
+  @surgical %{
+    id: 212_457,
+    spellId: 79_275,
+    effectType: 24,
+    durationTime: 2_000,
+    dataBits00: 1,
+    dataBits01: 100,
+    dataBits03: 1_065_353_216,
+    dataBits04: 2,
+    dataBits05: 745
+  }
+
+  test "Surgical's Empower names the spell groups that crit while it lasts" do
+    assert ForcedAction.rule(@surgical) == {:group_crit, 745}
+    assert ForcedAction.rule(%{@surgical | id: 212_458, dataBits05: 746}) == {:group_crit, 746}
+
+    # Another row of the shape, a deflect, another chance: not this rule.
+    refute ForcedAction.rule(%{@surgical | id: 228_321})
+    refute ForcedAction.rule(Map.put(@surgical, :dataBits02, 1))
+    refute ForcedAction.rule(%{@surgical | dataBits03: 1_056_964_608})
+
+    auras = %{
+      1 => %{spell4_id: 79_275, forced_action: {:group_crit, 745}, expires_at: 60},
+      2 => %{spell4_id: 79_275, forced_action: {:group_crit, 746}, expires_at: 60},
+      3 => %{spell4_id: 88_014, forced_action: ForcedAction.rule(@rive), expires_at: 60}
+    }
+
+    assert Enum.sort(ForcedAction.group_crits(auras, 59)) == [745, 746]
+    assert ForcedAction.group_crits(auras, 60) == []
+    assert ForcedAction.next_crits(auras, 59) == [{88_014, {0, 63_050}}]
+  end
 end

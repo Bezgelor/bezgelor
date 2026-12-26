@@ -9,7 +9,11 @@ defmodule BezgelorProtocol.RateLimit do
   (chat lines, channel commands, emotes), **interaction** (selecting, talking to,
   activating and looting units, vendors, quest accept and complete) and **other**.
   The wrappers (ClientEncrypted, ClientPackedWorld) are not counted; the message
-  inside them is.
+  inside them is. A wrapper may hold another wrapper (the client sends
+  ClientPackedWorld inside ClientEncrypted), but a message more than eight
+  wrappers deep is dropped unread in every mode (`wrapper/2`): each ClientEncrypted
+  layer is decrypted in full, so one frame of wrappers nested thousands deep would
+  cost seconds of work without ever being counted.
 
   ClientHousingPlaceDecor, the client's report of the decor it attached itself (the
   house's door, outside and inside, and the Remodel panel's preview), has its own
@@ -41,6 +45,11 @@ defmodule BezgelorProtocol.RateLimit do
   alias BezgelorProtocol.TrustChecks
 
   @wrappers [:client_encrypted, :client_packed_world]
+
+  # How many wrappers deep a message may be (docs/design/designed-values.md, "Trust checks").
+  @max_wrapper_depth 8
+  # The wrappers the connection process is inside of while it handles one frame.
+  @wrapper_depth :bezgelor_wrapper_depth
 
   # The decor report's own allowance, apart from the families. A report within 0.5 m
   # of the last one passed on, with the same decor info and operation, is that decor
@@ -146,6 +155,44 @@ defmodule BezgelorProtocol.RateLimit do
         send(self(), {:disconnect, :packet_flood})
         {:ok, state}
     end
+  end
+
+  @doc """
+  Run `fun`, a wrapper's handler opening its wrapper and handing on the message inside
+  (ClientEncrypted, ClientPacked, ClientPackedWorld), unless that message would be more
+  than eight wrappers deep: then the wrapper is dropped unread and answers
+  `{:ok, state}`. The first one on a connection is logged, and all are counted in the
+  session (`:wrapper_depth_drops`). The depth is that of the frame being handled: it is
+  back at 0 when the outermost wrapper returns.
+  """
+  @spec wrapper(map(), (-> term())) :: term()
+  def wrapper(state, fun) do
+    depth = Process.get(@wrapper_depth, 0)
+
+    if depth >= @max_wrapper_depth do
+      {:ok, too_deep(state)}
+    else
+      Process.put(@wrapper_depth, depth + 1)
+
+      try do
+        fun.()
+      after
+        Process.put(@wrapper_depth, depth)
+      end
+    end
+  end
+
+  defp too_deep(state) do
+    drops = (state.session_data || %{})[:wrapper_depth_drops] || 0
+
+    if drops == 0 do
+      Logger.warning(
+        "[RateLimit] #{who(state)}: a message inside more than #{@max_wrapper_depth} wrappers; " <>
+          "dropped (later ones are counted, not logged)"
+      )
+    end
+
+    put_in(state.session_data[:wrapper_depth_drops], drops + 1)
   end
 
   @doc "Count message `opcode` against its family's limit at `now` (ms)."

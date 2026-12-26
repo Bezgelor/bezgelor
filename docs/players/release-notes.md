@@ -7,6 +7,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ## 2026-12-24: 1.2.10: The Contributors release: about a hundred class AMPs, 18 quest battles, the whole Hycrest Insurrection and story cinematics
 
+> 🔧 **Hotfix 1.2.10.2** (2026-12-24)
+>
+> - Correcting a mistake on the sign-up page no longer uses up your sign-up attempts, and more people can sign up from a shared connection.
+> - Entering a house with a lot of decor no longer disconnects you or leaves you stuck on a loading screen.
+
 > 🔧 **Hotfix 1.2.10.1** (2026-12-24)
 >
 > - Soldiers can start holdouts again. Since 1.2.10, a holdout stopped the moment a Soldier began it. One that got stuck this way starts afresh the next time a Soldier uses it.

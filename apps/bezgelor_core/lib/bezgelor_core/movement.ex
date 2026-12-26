@@ -192,9 +192,9 @@ defmodule BezgelorCore.Movement do
 
   # The segments' lengths added left to right from 0.0, the same sum in the same order as
   # `Vector3.distance/2` over each pair of waypoints, so it rounds the same way. Walked on the
-  # tuples: no pair lists and no Vector3 structs are built. This runs for every moving creature
-  # each time its position is asked for (through `interpolate_path/2`), so what it leaves for the
-  # garbage collector matters as much as its steps.
+  # tuples: no pair lists and no Vector3 structs are built. This runs each time a creature
+  # sets off (`AI` keeps the length with the path), and in `interpolate_path/2` for a path whose length
+  # nobody kept, so what it leaves for the garbage collector matters as much as its steps.
   defp sum_segments(_previous, [], acc), do: acc
 
   # Every coordinate a float, as in nearly every path: with the guards the compiler keeps the
@@ -255,13 +255,19 @@ defmodule BezgelorCore.Movement do
   def interpolate_path(path, progress) when progress <= 0.0, do: hd(path)
   def interpolate_path(path, progress) when progress >= 1.0, do: List.last(path)
 
-  def interpolate_path(path, progress) do
-    total_length = path_length(path)
-    target_distance = total_length * progress
+  def interpolate_path(path, progress), do: interpolate_path(path, progress, path_length(path))
 
-    [first | rest] = path
-    find_position_at_distance(first, rest, target_distance, 0.0)
-  end
+  @doc """
+  `interpolate_path/2` for a caller that has kept the path's length (`path_length/1`), so it is not added up again.
+  """
+  @spec interpolate_path(path(), float(), float()) :: position()
+  def interpolate_path([], _progress, _length), do: {0.0, 0.0, 0.0}
+  def interpolate_path([single], _progress, _length), do: single
+  def interpolate_path(path, progress, _length) when progress <= 0.0, do: hd(path)
+  def interpolate_path(path, progress, _length) when progress >= 1.0, do: List.last(path)
+
+  def interpolate_path([first | rest], progress, length),
+    do: find_position_at_distance(first, rest, length * progress, 0.0)
 
   @doc """
   The part of a path still ahead at a given progress (0.0 to 1.0 of its length): the

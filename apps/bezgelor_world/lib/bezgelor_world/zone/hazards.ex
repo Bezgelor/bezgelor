@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
   the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's
-  and the Strain Mine's only by their spell base's names, "Strainpod Proximity" and "Strain Mine"), and a
+  and the Strain Mine's only by their spell base's names, "Strainpod Proximity" and "Strain Mine", the Land Mine's by the
+  ability its archived page names, "Land Mine Proximity"), and a
   zone test shows that the cast hurts a player in reach. Reach and period are designed values.
 
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
@@ -56,7 +57,12 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Proximity (42183: 1.25 s cast, 5 m telegraph, damage and a knock-up; the pod despawns itself
     # 400 ms later). Not a recorded ability: the spell's base is named for the pod, no table links them.
     # Destroying a pod from its 4 m activate range stays safe.
-    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000}
+    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000},
+    # Land Mine of the Volatile Field (Malgrave; Buried Shinies! Exploding Mines! 7149, GitHub #3465): Land Mine
+    # Proximity (39279: 1.25 s cast, 5 m telegraph, a knock-up at once, damage 250 ms and DespawnUnit 400 ms after the
+    # cast). In a retail recording (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1194) a player who comes within the
+    # circle's 5 m sets one off, who runs on is out of it in time, and the mines beside it stay.
+    34_807 => %{spell: 39_279, reach: 5.0, every_ms: 10_000}
   }
 
   @doc "The designed hazard list."
@@ -125,7 +131,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   # Strainpod's 5 m circle (42183, row 2011) followed the player who stepped on the pod while the
   # blast hit round the pod (1.2.4 test, GitHub #1955). Cast at the unit itself, both are round
   # the unit; such a spell reaches the player through its telegraph rows (Spell4Effects
-  # targetFlags 0x4). Of the list only 42183 has such a row: the others are drawn on the caster
+  # targetFlags 0x4). Of the list only 42183 and the Land Mine's 39279 have such a row (2011, both): the others are drawn on the caster
   # (0x1), at its InitialPosition (falling rock, 0x1000) or at the field point (the tendril, 0x8),
   # and the beam's, the Snap Trap's and the Bee Swarm's hits are on the primary target itself.
   @drawn_at_position 0x1000

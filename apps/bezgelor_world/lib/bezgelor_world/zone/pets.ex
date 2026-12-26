@@ -516,11 +516,23 @@ defmodule BezgelorWorld.Zone.Pets do
   # The Figment's attack (41906): its AMP's tooltip (text 364188) says that attack's damage row
   # (94422) is dealt "per second". No table holds the interval; the spell's global cooldown (750 ms)
   # is only the least it could be.
-  @attack_intervals %{41_906 => 1_000}
+  #
+  # The Engineer's bots, by the tooltips of all their tiers: the Artillerybot (34521, text 390382) and
+  # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
+  # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
+  # (49983, 390229) "every 3s".
+  @attack_intervals %{
+    41_906 => 1_000,
+    34_521 => 2_000,
+    34_429 => 2_000,
+    35_503 => 2_000,
+    49_983 => 3_000
+  }
 
   @doc """
-  The time (ms) between two of a pet's attacks with `attack`, where the client says it in words
-  only; nil for the pets that keep the creatures' pace (`CreatureCombat`, at least 2.5 s).
+  The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
+  (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
+  (`CreatureCombat`, at least 2.5 s).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
   def attack_interval(attack), do: Map.get(@attack_intervals, attack)

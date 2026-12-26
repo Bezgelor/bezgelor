@@ -1370,10 +1370,12 @@
      "match": "@kept_when_used",
      "ids": [
       24931,
-      24934
+      24934,
+      39272,
+      39273
      ],
      "issue": "#1479",
-     "reason": "The two consoles of Terminated! (5696) stay in view once used, as the recording of the quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+     "reason": "The two consoles of Terminated! (5696) and the two panels of Symptoms May Include (7754, #3344) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
@@ -2158,6 +2160,38 @@
      ],
      "issue": "#3327",
      "reason": "The client names the nests of Eager Egg Hunt (9304) \"Vind Eggs (1)\", \"(2)\" and \"(3)\" (Creature2 53548 to 53550); the archive's four places of the first and six of the others, taken as the second, hold the 16 eggs of 17787 (derived; docs/design/designed-values.md, Imbuements)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
+      13216,
+      34794
+     ],
+     "issue": "#3465",
+     "reason": "For 13216 (Buried Shinies! Exploding Mines! 7149) the use of a Dirt Pile 34794, a member of the TargetGroup 8664, does not count: the treasure it uncovers does when it is taken, and the loot of the Lootback that comes out. Seen in a retail recording's tracker (docs/design/designed-values.md, Quests)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@crystals",
+     "ids": [
+      38425,
+      38445,
+      38446
+     ],
+     "issue": "#3470",
+     "reason": "The primal crystals of Power Denied (7728) and Cut Off the Source (7729): a recording of the retail quest (https://www.youtube.com/watch?v=4euUaA8luac&t=1864) shows one broken crystal do the whole step of ten, while the fragments that fall as it is mined count for nothing (reference; docs/design/designed-values.md, \"The primal crystals of Tanglevine Village\")."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
+      16322,
+      16512,
+      52619
+     ],
+     "issue": "#3428",
+     "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
     }
    ],
    "next_experiment": "",

@@ -49,7 +49,8 @@ defmodule BezgelorWorld.Script.Actions do
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
+      door's gate), `socket_id:` (the plot of a residence it belongs to, a plug unit's own
+      `Context` view has it: some units are offered to the residence's owner only), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
@@ -102,12 +103,16 @@ defmodule BezgelorWorld.Script.Actions do
       creature cast it at `who`; `{:apply_aura, who, spell4_id, caster, opts}` with
       `parent:` a spell the caster is casting (the cast is sent as that spell's proxy,
       its root and parent), `origin:` a unit the cast comes from (a Tether it lands
-      is anchored on that unit, `BezgelorWorld.Spell.Tether`) and `subdue_at:` the point
+      is anchored on that unit, `BezgelorWorld.Spell.Tether`), `subdue_at:` the point
       where a Subdue it lands drops the player's weapon (`BezgelorWorld.Zone.SubdueHooks`)
+      and `keep_cast: true` (a cast the caster has under way that lasts longer goes on, and it
+      keeps its facing until that one ends)
     * `{:move_to, who, {x, y, z}}`, `{:move_to, who, position, speed}` - walk
       or run there (ServerEntityCommand path)
     * `{:face, who, {x, y, z}}` - turn where it stands to look at the point (yaw and pitch);
       `{:face, who, {x, y, z}, ms}` takes `ms` over the turn
+    * `{:put, who, {x, y, z}}` - creatures stand at the point at once, without a walk (a thing the Grapply Hook has
+      brought goes back to its place: `BezgelorWorld.Scripts.AllBrokeUp`)
     * `{:turn, who, radians, ms}` - turn where it stands by `radians` of yaw over `ms` (positive left,
       negative right; more than half a turn goes the long way round): a sweeping cone turns a step at a time
     * `{:patrol, who, [positions], opts}` - patrol the points (`speed:`,
@@ -261,6 +266,10 @@ defmodule BezgelorWorld.Script.Actions do
       stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
       piles throw their diver out
 
+    * `{:residence_keeps, key, value}` - the residence the zone is keeps `value` (numbers, strings and lists of them) under
+      the string `key`, also when the zone closes (nil: no longer); `Context.kept/2` reads it. Keys start with the plot
+      they are for, "3:pumera" (`BezgelorWorld.Scripts.Housing.PumeraDen`)
+
   ## Public events and phases
 
     * `{:public_event, :start, event_id}` (or `{:public_event, :start, event_id, :stays}`: it does not
@@ -268,6 +277,7 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :advance, event_id, objective_id, amount}`,
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
+      `{:public_event, :members, event_id, [player]}` (who takes part in an event of `scope` "script"),
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
       a battleground's victory points), `{:public_event, :drain, event_id,
       {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
@@ -338,9 +348,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
       (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
       also lists each player as the cast's target, with no effect, so the spell's target visuals (a
-      buff's glow and sound) play on them
+      buff's glow and sound) play on them; `as_target: ms` has it last that long on them, its icon counting down
+      (a delayed signal of a server script: Living Grounds, `BezgelorWorld.Scripts.TerrainTremors`)
     * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
       as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
+      `{:player_cast, who, spell4_id, target, pressed: true}` also starts the spell's global cooldown and has the
+      caster-state and prerequisite checks of a pressed ability; a spell of globalCooldownEnum 0 or 2 waits for a
+      cooldown that runs. The range is not checked as the cast starts: the script does that
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
@@ -375,13 +389,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
+  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
             set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
-            award touch settle pose face turn mount dismount halt_platform launch_platform)a
+            award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

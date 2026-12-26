@@ -82,6 +82,24 @@ defmodule BezgelorWorld.TestHelpers do
     do_wait(fun, deadline)
   end
 
+  @doc "Does `fun` come true within `timeout` ms? For an assertion with a message of its own (`wait_until/2` flunks)."
+  def soon?(fun, timeout \\ 2_000),
+    do: soon_by?(fun, System.monotonic_time(:millisecond) + timeout)
+
+  defp soon_by?(fun, deadline) do
+    cond do
+      fun.() ->
+        true
+
+      System.monotonic_time(:millisecond) > deadline ->
+        false
+
+      true ->
+        Process.sleep(20)
+        soon_by?(fun, deadline)
+    end
+  end
+
   @doc """
   Waits until the running `Telemetry.SysMonitor` has counted every garbage collection there was before this call. The
   VM hands them on in order through a process of its own, so one made here comes after them.
