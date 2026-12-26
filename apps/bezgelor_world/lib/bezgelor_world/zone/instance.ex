@@ -3042,8 +3042,9 @@ defmodule BezgelorWorld.Zone.Instance do
         Logger.debug("[Discovery] #{guid} pressed uncovered indicator #{unit_id}")
         {:noreply, state}
 
-      refused_by_script?(state, guid, unit_id) ->
-        # A public event's script refuses the press before its cast (a Shop gift the shopper has no room for).
+      refused_by_script?(state, guid, unit_id) or spent_in_view?(state, guid, unit_id) ->
+        # Refused before its cast: a press on a spent unit that `PlayerQuests.kept_when_used?/1` keeps in view
+        # (`spent_in_view?/3`), or one that a script refuses (a Shop gift the shopper has no room for).
         refuse_cast(
           state,
           guid,
@@ -12308,6 +12309,21 @@ defmodule BezgelorWorld.Zone.Instance do
         if cast_unit == unit_id and now() - started <= @harvest_cast_wait_ms,
           do: Harvest.used(state, guid, cast_unit, &unit_activated/3),
           else: state
+    end
+  end
+
+  # A cast on a unit that stays in view once used (`PlayerQuests.kept_when_used?/1`) is refused while the unit is spent for
+  # the player (`PlayerQuests.unit_spent?/3`): a further cast on Corporal Maxog (5530) would show his panel again. A unit
+  # that an unfinished step can still use is not spent: the Eldan Power Controller of "Terminated!" (5696) starts its fight
+  # again after a lost one.
+  defp spent_in_view?(state, guid, unit_id) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
+           Creatures.get(state.zone_creatures, unit_id, now()),
+         true <- PlayerQuests.kept_when_used?(creature_id) do
+      PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
+    else
+      _ -> false
     end
   end
 

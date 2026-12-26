@@ -5656,6 +5656,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   The panel before it is closed first (ServerStoryPanelHide): the client's StoryPanel add-on keeps the timer of a panel
   that is replaced, which then closes the new one early (in our client a panel opened 5 s after another was gone after
   5 s; in the recordings each text stays for its 10 s or until the next).
+  Two texts have no StoryPanel row and are shown as the recordings show Maxog's: Corporal Maxog, dead in Outbreak Fen (24572,
+  "No Man Left For Dead", 5530), tells of his flamethrower (text 206530) in the Center window for **5 s** as he is used
+  (GitHub #2992; recordings of 2014-03-05, https://www.youtube.com/watch?v=jVKOYzpU7ks&t=64, and of the final client,
+  https://www.youtube.com/watch?v=a5wGoCJZEX8&t=219), and so does his Dominion twin Lieutenant Jareus (25031, 5717, text
+  209924). Each is shown only to a player who has its quest accepted or achieved (designed). Status: reference (Maxog; the
+  window's kind is the one of the client's that stands where the recordings have it, its style read from its look), derived (Jareus).
   Left out, because the text does not settle the object or the moment: the Fallen Surveyors (26656 to 26658, quest
   5970: three units, three rows 1784 to 1786), the Low-Powered Datachrons (39422 to 39425 and 43113 to 43116: "The
   datachron's battery dies...", 2038, follows a message no table ties to them), the Torine Pumera Relic (29736, row
@@ -6283,7 +6289,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   path mission target, no quest it gives that they have not taken, no unfinished
   quest holdout that starts with it (the consoles of 4853, the charge of 6900), no console of
   "Terminated!" (5696) and no panel of "Symptoms May Include" (7754) and none of the four units of "Closing the Circuit" (4825;
-  `PlayerQuests.kept_when_used?/1`: they stay in the recordings), and no active
+  `PlayerQuests.kept_when_used?/1`: they stay in the recordings, as Corporal Maxog of 5530 does, and a cast on one is
+  refused while it is spent for the player, with CastResult SpellPreRequisites, designed; his Dominion twin of 5717 is kept
+  too, derived), and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -7412,9 +7420,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   spell on a creature credits it, whichever way the spell was cast (the
   activate packet, a ClientSideInteraction, an item). An activation cast also
   credits at its first execution when no Activate row names the unit, unless it opens
-  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts. Such a
+  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts. A
+  multiphase spell whose Activate row waits for a later phase credits there and not before, so a use broken off counts
+  nothing. This is so for 12 of the 18 multiphase activate spells of units, among them "Burn Corpse" (45693, 5531 and
+  5718), "Disarming" of the trapped corpses of 7455 and 7458 (39706) and the Recombinator of 6623 (35336). A recording of 5531 shows the count after
+  the 3 s cast (https://www.youtube.com/watch?v=jVKOYzpU7ks&t=78; reference). Such an activation
   cast ignores the global cooldown, and a re-press replaces the cast in
-  flight. Where: `spell/caster.ex`. Status: designed.
+  flight. A cast whose unit is gone before the execution that would credit it (removed by another player's use, for example)
+  counts nothing. Where: `spell/caster.ex`. Status: designed.
 - **A 3-kill objective completes on the third kill** (progress
   `floor(kills x 1000 / count)`, exactly 1000 on the last). NF stops at 999
   per mille. Where: `quest/quest_log.ex`. Status: NF deviation.

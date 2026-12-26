@@ -1399,6 +1399,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@flamethrower_owners",
+     "ids": [24572, 25031],
+     "issue": "#2992",
+     "reason": "Corporal Maxog of No Man Left For Dead (5530) stays in view once used in two recordings of the quest; Lieutenant Jareus is his Dominion twin (5717). No table tells which used units stay."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@kept_when_used",
      "ids": [
       24931,
