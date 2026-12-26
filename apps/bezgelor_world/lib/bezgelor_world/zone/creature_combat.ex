@@ -1095,9 +1095,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
       alone? = Map.get(pack.fighters, target_guid, 1) <= 1
-      ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now, alone?), now)
-      c = Map.put(c, :ability_ready, ready)
-
+      %{ability_ready: ready} = c = first_uses(c, abilities, alone?, now)
       clock = ability_clock(profile, target_guid, pack, now)
 
       due =
@@ -1150,6 +1148,26 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     else
       {c, []}
     end
+  end
+
+  # The creature with the times its abilities first come up at, sooner when it fights its target `alone?` and no
+  # recording shows what it begins with (`opener/3`: those keep the recorded time). A pack that
+  # attacks together looks alone in its first tick (the zone counts by the last one): a creature that is joined before
+  # its first cast goes by the times of a pack, from the same start.
+  defp first_uses(c, abilities, alone?, now) do
+    since = Map.get(c, :alone_since)
+
+    cond do
+      Map.get(c, :ability_ready) == nil -> first_uses_from(c, abilities, alone?, now)
+      since != nil and not alone? and Map.get(c, :ability_last_at) == nil -> first_uses_from(c, abilities, false, since)
+      true -> c
+    end
+  end
+
+  defp first_uses_from(c, abilities, alone?, from) do
+    alone? = alone? and BezgelorData.CreatureAbilities.opens(c.entity.creature_id) == nil
+    ready = opener(c, CreatureAbilityRotation.start(abilities, from, alone?), from)
+    c |> Map.put(:ability_ready, ready) |> Map.put(:alone_since, if(alone?, do: from))
   end
 
   # A kit's abilities leave room for the others on the same player (`CreatureAbilityRotation.kit_clock/4`).

@@ -296,7 +296,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   @doc "The first times of `start/2` with `spell4_id` (one of them, or nil) up before every other."
   @spec opening(%{pos_integer() => integer()}, pos_integer() | nil, integer()) :: %{pos_integer() => integer()}
   def opening(ready, spell4_id, now) when is_map_key(ready, spell4_id),
-    do: Map.put(ready, spell4_id, min(now + @first_use_min_ms, ready |> Map.values() |> Enum.min()) - 1)
+    do: Map.put(ready, spell4_id, now + @first_use_min_ms - 1)
 
   def opening(ready, _spell4_id, _now), do: ready
 

@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Combat.CreatureAbilityRotationTest do
       end
     end
 
-    test "a creature that fights alone begins sooner, and its opener still comes first" do
+    test "a creature that fights alone begins sooner" do
       t = Rotation.timings()
       {low, high} = t.alone_first_use_ms
       assert high <= elem(t.first_use_ms, 0)
@@ -67,8 +67,6 @@ defmodule BezgelorWorld.Combat.CreatureAbilityRotationTest do
       for _ <- 1..50 do
         ready = Rotation.start([ability(1), ability(2)], 1_000, true)
         for {_, at} <- ready, do: assert(at >= 1_000 + low and at <= 1_000 + high)
-        opened = Rotation.opening(ready, 2, 1_000)
-        assert opened[2] < opened[1]
       end
     end
 

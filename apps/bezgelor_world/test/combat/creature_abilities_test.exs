@@ -79,8 +79,8 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
     t1 = now()
 
-    # Not in the opening window (the first ability comes up 4 to 8 s after it reaches the player).
-    {low, _high} = CreatureAbilityRotation.timings().first_use_ms
+    # Not in the opening window (the first ability of one that fights alone comes up 2 to 4 s after it reaches the player).
+    {low, _high} = CreatureAbilityRotation.timings().alone_first_use_ms
     assert t1 - t0 >= low, "cast #{t1 - t0} ms into the fight"
 
     # It stands for the 3 s cast bar.

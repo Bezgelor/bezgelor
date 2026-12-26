@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Combat.CreatureKitPackTest do
   @start 1_000_000
   @tick_ms 250
   @first_ms CreatureAbilityRotation.timings().first_use_ms
+  @alone_ms CreatureAbilityRotation.timings().alone_first_use_ms
+  # The time between two swings of the creatures here.
+  @swing_ms 2_500
   # Between two casts at a player three of them fight: 6 s for each of the other two.
   @pack_of_three_ms 12_000
 
@@ -121,14 +124,27 @@ defmodule BezgelorWorld.Combat.CreatureKitPackTest do
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.map(fn [a, b] -> b - a end)
 
-  test "a creature alone casts it 4 to 8 s into the fight" do
-    {_low, high} = @first_ms
+  test "a creature alone casts it 2 to 4 s into the fight, or in place of the next swing after that" do
+    {low, high} = @alone_ms
 
-    assert [{first, 1} | _] =
-             ability_casts([{@splintertooth, 1}], %{1 => player_at(@at)}, @root_eruption, 30_000)
+    for _ <- 1..10 do
+      assert [{first, 1} | _] =
+               ability_casts([{@splintertooth, 1}], %{1 => player_at(@at)}, @root_eruption, 30_000)
 
-    # (it is cast in place of the next swing)
-    assert first in 4_000..(high + 4_000)
+      assert first in low..(high + @swing_ms + @tick_ms)
+    end
+  end
+
+  # Attacking together, neither knows of the other in its first tick.
+  test "two that attack together keep the times of a pack" do
+    {low, _high} = @first_ms
+    CreatureAbilities.put_index(Map.put(CreatureAbilities.index(), @snowstalker, {:ours, [@charged_attack]}))
+    pack = List.duplicate({@snowstalker, 1}, 2)
+
+    for _ <- 1..10 do
+      casts = ability_casts(pack, %{1 => player_at(@at)}, @charged_attack, 30_000)
+      assert casts |> hd() |> elem(0) >= low, inspect(casts)
+    end
   end
 
   test "three on one player take turns: 12 s between two casts, whoever casts" do

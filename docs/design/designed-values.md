@@ -4209,7 +4209,8 @@ Within each area the most gameplay-relevant entries come first.
     (`CastMethod.stand_ms/1`), as script casts do;
   - each ability first comes up 4 to 8 s (at random) after the creature first
     reaches its target in a fight, 2 to 4 s when no other creature fights that
-    target (designed: a creature of the level often dies before 8 s); one that recordings show it begin with is up
+    target and no recording shows how it begins (designed: a creature of the player's level often dies before 8 s);
+    one that recordings show it begin with is up
     first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
     Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
   - an ability's cooldown is its Spell4 `spellCoolDown`, at least 10 s, plus
