@@ -170,6 +170,13 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   @designed_targets %{36_683 => [33_483]}
 
+  # The reach of a link of the file whose spell has no range and whose unit wears no ring, where the default is too
+  # short (spell4 id => metres). Static Charge of Snowblower Stoppage (10034 Illium, 10035 Thayd) for the Winterfest
+  # Snowblower 70903: the machines hang 10 to 34 m above the street, so at 25 m five of Thayd's ten gave a player on
+  # foot nothing (GitHub #3171). The client casts it on the player and checks no distance. A guess, to be looked at
+  # again when the suit's Jet Boost lifts players (docs/design/designed-values.md, "Static Charge reaches 35 m").
+  @reaches %{80_406 => 35.0, 83_522 => 35.0}
+
   # "Roast Falkrin Eggs with the Lopp Egg Cooker" (Over Easy 7405, Malgrave, 13745: SucceedCSI on the Falkrin Egg
   # 36545, count 60; GitHub #923, report 3090). The eggs have nothing to press, and Spell4 42957 "Q7405 - Loop Egg
   # Cooker" (a 5 s channel pulsing every 500 ms, AoE TargetGroup 5637 = the egg and the brides, 15 m) is granted by
@@ -258,6 +265,16 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @spec spends_unit?(non_neg_integer()) :: boolean()
   def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, link_spell(spell4_id))
 
+  # Rowsdower Roundup turns the Rowsdower it rounds up friendly (the recording of "Rowsdower at Stake": a wild one's
+  # nameplate is neutral before, friendly after), so one already friendly to the player counts as rounded up (its
+  # target prerequisite 12467, "That rowsdower has already been rounded up!"): the Amorous and Lost Rowsdowers
+  # (33411, 45892) and the quest's own (33385). Designed.
+  @friendly_spent [36_312]
+
+  @doc "Is a unit already friendly to the player one the ability has done (Rowsdower Roundup)?"
+  @spec friendly_spent?(non_neg_integer()) :: boolean()
+  def friendly_spent?(spell4_id), do: link_spell(spell4_id) in @friendly_spent
+
   @doc false
   def parse(%{"abilities" => abilities}) do
     %{
@@ -307,7 +324,11 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     %{
       data
       | links: Map.merge(links, Map.new(designed, fn {o, {spell, _}} -> {o, spell} end)),
-        radii: Map.merge(Map.new(designed, fn {_, {spell, r}} -> {spell, r} end), radii),
+        radii:
+          designed
+          |> Map.new(fn {_, {spell, r}} -> {spell, r} end)
+          |> Map.merge(@reaches)
+          |> Map.merge(radii),
         aimed: MapSet.union(aimed, MapSet.new(@aimed)),
         targets: Map.merge(@designed_targets, targets)
     }

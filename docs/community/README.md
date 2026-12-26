@@ -55,4 +55,5 @@ each.
 
 - [linux-client.md](linux-client.md): Linux, through Proton, with an installer script, a launcher and a `doctor` command. In testing.
 - [steam-deck.md](steam-deck.md): Steam Deck, through Proton, with a controller layout. Untested.
-- [macos.md](macos.md): macOS, through Wine with DXVK, CrossOver or Apple's Game Porting Toolkit. Untested.
+- [macos.md](macos.md): macOS, through Wine with DXVK, with an installer script, an application and a `doctor` command;
+  CrossOver and Apple's Game Porting Toolkit as alternatives. In testing.

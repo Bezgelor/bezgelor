@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -38,6 +38,27 @@
    "provenance": "derived",
    "derived": "the Deradune arrival of the client's own 'Teleport to Deradune from Skymap' spell (Spell4 39106, its Teleport effect's WorldLocation2 20092, Bloodfire Village); the controls' name says the ship goes to Deradune. Production reports 7 and 9, bez-in1x.",
    "used_unit": 39962
+  },
+  {
+   "objective": 13691,
+   "quest": 5707,
+   "label": "Mutually Assured Destruction (Exile): 'Escape from the Terraformer', to Raxen's Holdout after the cutscene",
+   "to": {
+    "world_location": 17772
+   },
+   "provenance": "guess",
+   "derived": "the marker of Raxen's Holdout, WorldLocation2 17772 (radius 88, zone 1251), the row after the one of Inception's Stand where the Dominion's player arrives; no recording of the Exile quest was found (issue 3349).",
+   "basis": "No recording of the Exile quest was found (issue 3349). WorldLocation2 17772, the marker of Raxen's Holdout, is the row after 17771, where the Dominion's player arrives in a recording. A recording of the Exile quest would settle it."
+  },
+  {
+   "objective": 13692,
+   "quest": 5727,
+   "label": "Mutually Assured Destruction (Dominion): 'Escape from the Terraformer', to Inception's Stand after the cutscene",
+   "to": {
+    "world_location": 17771
+   },
+   "provenance": "derived",
+   "derived": "the marker of Inception's Stand, WorldLocation2 17771 (radius 137, zone 1249): in a recording (youtube uueIsInCGe8, 47:51) the player arrives beside the Field Medic 45582, who is captured 2.9 m from it, and the view from there in the client is the recording's (issue 3349)."
   },
   {
    "objective": 8999,
@@ -417,10 +438,11 @@
    "quest": null,
    "label": "Wilderrun, the Ancient Crash Site: the 'Air Vent' out of the Cassian wreck (the Explorer door's exit, mission 1610)",
    "to": {
-    "world_location": 22612
+    "world_location": 22616
    },
-   "provenance": "derived",
-   "derived": "Creature2 49609 is described 'm1610/ m1679 - Explorer Door - Exit Creature' and its yes/no spell 52020 'leave wreckage', which is Activate only. WorldLocation2 22612 is the surface marker (worldLocation2IdSurfaceRevealed) of PathExplorerDoorEntrance 69, the entrance of mission 1610's door (PathExplorerDoor 46): the Door Cutter Controls (29172), 22 m from the vent, outside the cut door. The row names no inside unit, so the explorer_door rule has no pair for it. No quest gate, so nobody is kept inside."
+   "provenance": "guess",
+   "basis": "No client row names the vent's exit. WorldLocation2 22616 is the last of the five markers for this door (22611, 22612, 22614, 22615, 22616) and the only point marker of them on the ground outside the wreck. A recording of the vent's use would settle it.",
+   "derived": "Creature2 49609 is described 'm1610/ m1679 - Explorer Door - Exit Creature' and its yes/no spell 52020 'leave wreckage', which is Activate only. The way out itself is in no row: the entrance of mission 1610's door (PathExplorerDoor 46, PathExplorerDoorEntrance 69) names no inside unit. WorldLocation2 22616 is the last of five markers with neighbouring ids for that door: 22611 the crash site as an area, 22612 the entrance, 22614 and 22615 in the inner zone 2702, 22616 on the ground outside. It lies on the client's terrain at height -760.4, about 25 m lower than the vent room, and no table refers to it. That it is the vent's exit is our reading. The marker the entrance row does name, 22612, is not outside: it is the ledge of the Door Cutter Controls (29172) in the hull, and the drop from it ends in the closed room of the door (player reports 3720 and 3932). No quest gate, so nobody is kept inside."
   },
   {
    "creature": 22819,
@@ -503,6 +525,86 @@
    "derived": "WorldLocation2 46290, 0.7 m from the entrance lever (Creature2 62142): the Pilgrim's Promenade entry of the QuestDirections that lead into the Secret Ops Center (2154 of The Arkship Heist 9502, and those of 9481, 9485, 9489, 9497, 9712, 9739, 10498). Its activate spell 'Thayd - Teleport FROM Exile War Room - CSI' (Spell4 71918) is Activate only. No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 38466,
+   "quest": null,
+   "label": "Western Grimvault: the Fist of Azrion Entry Console (Cryoship Down 7887)",
+   "to": {
+    "world_location": 30459
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30459, a point of WorldZone 2081 (Fist of Azrion) that no other table names, on the gangway 5.8 m from the ship's exit console; recording Bfzosh-Ny0w (2017) at 0:55 shows the player there, facing as the row does. The console's prompt 'Enter the Fist of Azrion?' (Spell4 49872) is Activate only. No quest gate."
+  },
+  {
+   "creature": 38467,
+   "quest": null,
+   "label": "The Fist of Azrion, the way back: the Fist of Azrion Exit Console",
+   "to": {
+    "world_location": 32779
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 32779, the marker of the steps 'Enter the Fist of Azrion' (14321) and of those at its exit, 2.4 m from the entry console (Creature2 38466). Spell4 49873 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 46791,
+   "quest": null,
+   "label": "Western Grimvault: the Widowmaker Entry Console (Cryoship Down 8094)",
+   "to": {
+    "world_location": 32610
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 32610, a point of WorldZone 2309 (Widowmaker) that no other table names, on the gangway 7.3 m from the ship's exit console, facing down it; recording O73R1erF2sA (2015) from 6:06 shows the player arrive there. The console's prompt 'Enter the Widowmaker?' (Spell4 51364) is Activate only. No quest gate."
+  },
+  {
+   "creature": 46792,
+   "quest": null,
+   "label": "The Widowmaker, the way back: the Widowmaker Exit Console",
+   "to": {
+    "world_location": 38258
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38258, the marker of the step 'Enter the Widowmaker' (14618), 3.2 m from the entry console (Creature2 46791). Spell4 51368 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 38482,
+   "quest": null,
+   "label": "The Fist of Azrion's sick bay: the Department YYZ Entry Console (Beneath, Between, and Behind 7688)",
+   "to": {
+    "world_location": 30492
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30492, on the teleporter of the client's map (prp_quest_teleporter_000) in front of the department's exit console (Creature2 38481); no other table names it. Spell4 49874 is Activate only. No quest gate."
+  },
+  {
+   "creature": 38481,
+   "quest": null,
+   "label": "Department YYZ, the way back: the Department YYZ Exit Console",
+   "to": {
+    "world_location": 30497
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 30497, in front of the entry console (Creature2 38482) in the ship's sick bay, where the teleporter stands; no other table names it. Spell4 49875 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 46796,
+   "quest": null,
+   "label": "The Widowmaker's sick bay: the Department 5150 Entry Console (Beneath, Between, and Behind 8102)",
+   "to": {
+    "world_location": 38045
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38045, on the teleporter of the client's map (prp_quest_teleporter_000) in front of the department's exit console (Creature2 46797); no other table names it. Spell4 51366 is Activate only. No quest gate."
+  },
+  {
+   "creature": 46797,
+   "quest": null,
+   "label": "Department 5150, the way back: the Department 5150 Exit Console",
+   "to": {
+    "world_location": 38044
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38044, in front of the entry console (Creature2 46796) in the ship's sick bay, where the teleporter stands; recording iut8KFnDgkQ (2015) at 10:59 shows the player arrive on it. Spell4 51367 is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
    "creature": 62188,
    "quest": null,
    "label": "Illium: the door to the Enigma Chamber's Reception",
@@ -561,6 +663,30 @@
    },
    "provenance": "derived",
    "derived": "WorldLocation2 16478, the map marker of 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) in the lodge, 4.4 m from the vending machine (Creature2 22832). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 20386,
+   "quest": null,
+   "label": "Calling the Arkship (4926): the 'Secret Door' on the peak of Mount Tempest (Upper Secret Door) down to Tempest Refuge",
+   "to": {
+    "world_location": 15114,
+    "loading_screen": false
+   },
+   "challenge": 184,
+   "provenance": "derived",
+   "derived": "WorldLocation2 15114, 2.9 m from the 'Secret Door' at the foot of the mountain (Creature2 20385, 'Lower Secret Door - Galeras - Tract 1 - Tempest Refuge'), named by no table. A recording of the live game (youtube p02b2-jlGXQ, 2016, at 2:26) shows the player beside that door after using this one. The activate spell (Spell4 1817) is Activate only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks; the landing is inside the circle that starts it. Report 3379."
+  },
+  {
+   "creature": 20385,
+   "quest": null,
+   "label": "The 'Secret Door' in Tempest Refuge (Lower Secret Door), the way back up to the peak of Mount Tempest",
+   "to": {
+    "world_location": 15115,
+    "loading_screen": false
+   },
+   "challenge": 184,
+   "provenance": "derived",
+   "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only) and prerequisiteIdAnimState (7360), and its activate text (175384) reads the same as the upper one's (175386). The way up is read from these tables: the recording shows the way down only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks: the landing is 2.3 m from its finish."
   },
   {
    "creature": 47912,
@@ -760,6 +886,16 @@
    "provenance": "guess",
    "basis": "Creature2 33884 'Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop' stands 1.1 m from WorldLocation2 25605, the place of the quest's last step 'Leave the Recombination Chamber' (12845). It is drawn lit (AP_State1_Idle) only under prerequisite 12104, objective 2 of quest 6882 done, which is the use of the Exit Teleporter Panel 33443; until then, and for everyone else, it is dark and moves nobody (PortalPads, 'Lit and dim'). No table names where it leads: WorldLocation2 25084 on Level Two is the spot of the 'Ellevar Teleporter - T2E3 - Active Prop Q6882' (62934), the pad that leads into the chamber, and the place the step's own direction (QuestDirection 133) names for that floor.",
    "derived": "The panel itself moved the player until a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, from 14:45) showed that it does not: the player uses it, sees Calidor's cinematic, and stands at the panel again with the step 'Leave the Recombination Chamber' to do. No quest gate on the entry: the pad's own light decides (issue 2747)."
+  },
+  {
+   "creature": 40754,
+   "quest": null,
+   "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
+   "to": {
+    "world_location": 30514
+   },
+   "provenance": "derived",
+   "derived": "Creature2 40754 'Luminai Hybridization Complex - Wilderrun - Tract 2 - RR' stands under the teleport pad in the middle of the Strange Glade, on WorldLocation2 32354, the last entry of every direction into the complex (QuestDirection 2067 of step 18042, 'Meet the Caretaker inside the Luminai Hybridization Complex'): the way in for anyone outside. The complex's exit marker (WorldZone 2184, WorldLocation2 32360) is 5 m over WorldLocation2 30514, on the same teleport pad model below (prp_floor_pod_teleport_002, both ends in the map's geometry). The unit has no activate spell and no activation prompt, so it is walked into; it is drawn lit (AP_State1_Idle) only under prerequisite 28898, step 18042 open or quest 7760 achieved or completed, and dark it moves nobody (PortalPads, 'Lit and dim'). No quest gate on the entry: the pad's own light decides (issue 3149). The way back is luminai-hybridization-complex:out in eldan_teleporters.json."
   },
   {
    "objective": 9621,

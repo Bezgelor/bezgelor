@@ -132,6 +132,30 @@ defmodule BezgelorWorld.WhyTest do
       assert texts(reasons) == ["you have already finished it"]
     end
 
+    test "a work order done in another town today says so; one of an earlier day is no reason" do
+      # Capstone Crafts of Thermock Hold (10368, which names itself) and of Thayd (10369)
+      reasons = fn id, reset ->
+        done = QuestLog.new([%{id: 10_368, state: 3, flags: 0, objectives: [], reset: reset}])
+        # An Apprentice Weaponsmith
+        {:ok, reasons} =
+          Quest.blockers(id, snap(%{log: done, unit: %{tradeskills: %{1 => 2}}}))
+
+        texts(reasons)
+      end
+
+      now = BezgelorCore.WallClock.now()
+      today = DateTime.add(now, 1, :hour)
+      earlier = DateTime.add(now, -1, :hour)
+
+      assert [other_town] = reasons.(10_369, today)
+      assert other_town =~ "you did this order in another town today"
+      assert reasons.(10_369, earlier) == []
+
+      assert [wait] = reasons.(10_368, today)
+      assert wait =~ "you can do it again later"
+      assert reasons.(10_368, earlier) == []
+    end
+
     test "an open quest has no reasons" do
       {id, _, _} = open_quest()
       assert {:ok, []} = Quest.blockers(id, snap())
@@ -178,6 +202,16 @@ defmodule BezgelorWorld.WhyTest do
       {:ok, {:objectives, todo}} = Quest.hand_in(id, snap(%{log: log([{id, 1, 0}])}))
       assert todo != []
       assert Enum.all?(todo, &is_binary/1)
+    end
+
+    test "a step's text names the item of a schematic, without the client's markup" do
+      # Weaponsmith Training (10348); 20277 is "Obtain $m(schematic=5619) to be delivered to Thayd"
+      order = %{id: 10_348, state: 1, flags: 0, objectives: [2], reset: nil, drawn: 20_277}
+
+      assert {:ok, {:objectives, todo}} =
+               Quest.hand_in(10_348, snap(%{log: QuestLog.new([order])}))
+
+      assert todo == ["Obtain Apprentice's Training Chargers to be delivered to Thayd (2 of 6)"]
     end
 
     test "a finished quest is ready, or its receiver is far", %{id: id} do
@@ -325,17 +359,29 @@ defmodule BezgelorWorld.WhyTest do
     test "a unit the player's quest ability is for says so first, before its peace (Rowsdower at Stake 7000)" do
       # Retest r12 N6: an Exile at 0/3 on QuestObjective 12751 targeted a Rowsdower and read only
       # "at peace with you, so you cannot attack it". Rowsdower Roundup (36312, 15 m) is the step's
-      # tool: it works on 32882 (faction 367) and on 33385 and 33411 (faction 368).
+      # tool: it works on the wild 32882 (faction 367, neutral); 33385 and 33411 (faction 368) are friendly already,
+      # as a rounded-up one is, and it does not work on them.
       open = QuestLog.new([%{id: 7000, state: 1, flags: 2, objectives: [0, 0, 0], reset: nil}])
 
-      for {creature_id, faction} <- [{32_882, 367}, {33_385, 368}, {33_411, 368}] do
-        target = creature(%{creature_id: creature_id, name: "Rowsdower", faction: faction, level: 9})
+      for {creature_id, faction, works?} <- [
+            {32_882, 367, true},
+            {33_385, 368, false},
+            {33_411, 368, false}
+          ] do
+        target =
+          creature(%{creature_id: creature_id, name: "Rowsdower", faction: faction, level: 9})
+
         {lines, _, _} = Why.run("", snap(%{level: 9, log: open, target: target}))
         text = Enum.join(lines, "\n")
         # The first line after the heading, ahead of whatever it says about attacking or clicking it.
         assert [_heading, first | _] = lines, "#{creature_id}: #{text}"
         assert first =~ "Your quest ability for"
-        assert first =~ "within 15 m, press the button beside that step on the quest tracker"
+
+        if works?,
+          do:
+            assert(first =~ "within 15 m, press the button beside that step on the quest tracker"),
+          else: assert(first =~ "does not work on it: it is already friendly to you")
+
         refute first =~ "<text"
       end
 

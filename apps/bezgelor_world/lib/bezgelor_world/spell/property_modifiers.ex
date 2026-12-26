@@ -18,7 +18,9 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       are not yet released and stay as they were;
     * tank stance effect 220114 adds a share of the caster's Support Power
       (parameter type 13) to Strikethrough. The stance's periodic proxy
-      refreshes the amount when it reapplies the aura;
+      refreshes the amount when it reapplies the aura. Healing Salve's
+      Tier 8 rows 129904 and 129905 add it to Maximum Health the same way,
+      fixed when the aura lands;
     * a modifier is flat (plus level scaling) when dataBits03 or an item
       budget or Support Power amount is set, else a percentage when
       dataBits02 is; level scaling applies alongside either.
@@ -34,18 +36,25 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   # SpellEffectParameterType ItemBudget
   @item_budget 18
   @support_power 13
+  # The tank stance's Strikethrough, and Healing Salve Tier 8's Maximum Health (normal, surged).
+  @support_power_rows [220_114, 129_904, 129_905]
   @unit_property_conversion 0x91
 
   # Build 16042 class tooltips with explicit per-stack amounts. The stack
   # group sets the cap, not the modifier rule (docs/design/designed-values.md).
   @verified_stack_flats [
     91_462,
+    96_025,
+    135_046,
+    135_127,
     138_554,
     138_560,
     138_561,
     145_187,
+    147_246,
     147_730,
     147_783,
+    148_125,
     148_057,
     148_058,
     148_059,
@@ -60,7 +69,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     229_866,
     229_930
   ]
-  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 221_395]
+  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
 
   # Siege Morale's six auras write their one outgoing damage penalty to both
   # attack categories and damage types. Keep the category auras but count
@@ -86,11 +95,14 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     126_484
   ]
 
+  @threat_multiplier 132
+  @hyper_wave_threat_rows 178_272..178_280
+
   @doc "The modifier fields an aura needs, from its Spell4Effects row and the caster's current properties."
   @spec from_effect(map()) :: map()
   @spec from_effect(map(), map()) :: map()
   def from_effect(effect, caster \\ %{}) do
-    property = Map.get(effect, :dataBits00, 0)
+    property = property(effect)
 
     %{
       property: property,
@@ -100,7 +112,15 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
+    |> then(&if(weightless?(effect), do: Map.put(&1, :zero, true), else: &1))
   end
+
+  # A row that multiplies GravityMultiplier by nothing: Drone Glide 55659 (row 132815), whose drone hangs in the air in a
+  # recording. In the rows of other properties a multiplier of 0 is read as none.
+  defp weightless?(%{dataBits00: 130, dataBits01: 1} = effect),
+    do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
+
+  defp weightless?(_effect), do: false
 
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
@@ -132,16 +152,24 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
   def conversion_from_effect(_effect), do: nil
 
+  # Hyper Wave's "Threat Generation buff" (70333-70341, one row per tier) names property 135, the Focus cost, and
+  # an Engineer has no Focus. Its tooltip says "increase Threat generation by N%" and prints the row's own amount
+  # (dataBits03: 1% at tier 1, 9% at tier 9), and every other threat buff names 132.
+  defp property(%{id: id}) when id in @hyper_wave_threat_rows, do: @threat_multiplier
+  defp property(effect), do: Map.get(effect, :dataBits00, 0)
+
   defp percentage(%{id: id}) when id in @redundant_morale_category_rows, do: 0.0
   defp percentage(effect), do: float(Map.get(effect, :dataBits02, 0))
 
   # Build 16042 tooltip 733241 and row 220114 agree on Support Power, not raw rating.
+  # Tooltip 508690 prints 129904's parameter as its amount ("Increases Maximum Health by
+  # $(eff=129904.input0pct)"), a share of Support Power; 129905 is the same row of the surged cast.
   # Other property auras with parameter 13 do not share this verified interpretation.
   defp support_amount(
-         %{id: 220_114, parameterType00: @support_power, parameterValue00: scale},
+         %{id: id, parameterType00: @support_power, parameterValue00: scale},
          caster
        )
-       when is_number(scale),
+       when id in @support_power_rows and is_number(scale),
        do: DamageCalculator.support_power(caster) * scale
 
   defp support_amount(_effect, _caster), do: 0.0
@@ -190,6 +218,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
       value =
         cond do
+          Map.get(m, :zero, false) -> 0.0
           flat != 0.0 -> value + flat
           m.percentage != 0.0 -> value * m.percentage
           true -> value

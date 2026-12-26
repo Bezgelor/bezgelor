@@ -406,7 +406,7 @@ TRASH = [
            ('Stomp', 49943, 14000, 20000, 'target')]),
     trash('enslaved-augmentor', 'Enslaved Augmentor', nv(37113, 37114),
           [('Rejuvenate', 40740, 6000, 22000, 'wounded_ally'), ('Dual Saw', 44468, 9000, 18000, 'target')], armor=2,
-          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal goes to the most wounded of its side within 40 m (the spell's range), herself when no one is hurt (a community tester: it healed no one); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast'),
+          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal goes to the most wounded of its side within 40 m (the spell\'s range), herself when no one is hurt (a community tester: it healed no one); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast'),
     trash('enslaved-protector', 'Enslaved Protector', nv(37110, 37111),
           [('Exterminate', 40727, 8000, 24000, 'target'), ('Lockdown', 40712, 7000, 24000, 'target'),
            ('Resupply', 40713, 14000, 42000, 'self', {'actions': [{'spawn': nv(37791, 37792), 'count': 2, 'radius': 3.0, 'tag': 'probes', 'attack': True, 'faction': 691, 'level': LEVEL}]})],
@@ -529,10 +529,20 @@ def new_spawns():
 ENTRANCES = [
     {'kind': 'open_world_portal', 'label': 'Enter the Ruins of Kel Voreth (Auroria)', 'world_id': 22, 'creature_id': 33528,
      'instance_portal_id': 26, 'position': [-756.65, -794.98, -435.66], 'yaw': 58.5, 'source': 'derived',
-     'basis': 'creature_spawns.json world 22: creature 33528 (entity type 14, InstancePortal 26 "Enter the Ruins of Kel Voreth", levels 22-25), rotation 1.021 rad; NF world DB Olyssia/Auroria.sql line 34443'},
+     'basis': 'creature_spawns.json world 22: creature 33528 (entity type 14, InstancePortal 26 "Enter the Ruins of Kel Voreth", levels 22-25), rotation 1.021 rad; NF world DB Olyssia/Auroria.sql line 34443',
+     'triggers': [
+         {'position': [-746.48, -811.74, -441.74], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'The floor under the portal the client draws. Map/Olyssia prop 1053944 (Instance_Vortex_BLU.m3, a standing disc of radius 16.81 at scale 1.98, so 33 m) stands exactly at the unit; its floor, the platform at -811.7, lies 17 m below the unit, and the model\'s own collision box stands 11 m behind the disc, so what a player walks into is the strip of floor between the disc and that wall, 11 m deep and as wide as the platform. Report 3524 stood there, at (-753.1, -811.7, -434.4), 3.7 m behind the disc, and nothing happened. One of four circles in a row that cover the strip (7 m apart, centres 5.5 m behind the disc).'},
+         {'position': [-750.13, -811.71, -435.78], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [-753.79, -811.71, -429.81], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [-757.44, -811.74, -423.84], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+     ]},
     {'kind': 'exit_portal', 'label': 'Leave the Ruins of Kel Voreth', 'world_id': 1336, 'creature_id': 40771,
-     'instance_portal_id': 42, 'position': [-33.6, -732.9, 1009.73], 'yaw': 137.2, 'source': 'derived',
-     'basis': 'Creature2 40771 "e161 - Leave the Ruins of Kel Voreth - Portal" (InstancePortal 42, portal type 3 = exit); placed at the unassigned anchor WL48146 beside Trogun (guess)'},
+     'instance_portal_id': 42, 'position': [-15.03, -733.58, 1009.12], 'yaw': -44.3, 'spawned_by': 'script', 'source': 'reference',
+     'basis': 'Creature2 40771 "e161 - Leave the Ruins of Kel Voreth - Portal" (InstancePortal 42, portal type 3 = exit; derived). Spawned by the map script (Scripts.RuinsOfKelVoreth) when Trogun is down, not before (a community tester, retail), entity type 14 with the display of the entrance portal 33528 (guess); place: the tester\'s in-game /loc in retail after free-to-play (x, y, z, yaw), kept at that height.'},
 ]
 
 

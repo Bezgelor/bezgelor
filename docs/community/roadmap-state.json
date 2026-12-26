@@ -43,7 +43,7 @@
       "how_tested": "Automated levelling runs: a scripted character for each class and faction runs from level 3 to 15, takes quests, fights, loots and equips upgrades, and every quest it cannot finish is recorded. Full playthroughs of each class and faction within an eight-hour budget. Headless group tests of the dungeons and expeditions in range. Races are covered in levels 1 to 15 by the race lanes. Manual play in the real client checks what automation cannot.",
       "challenges": [
         "Some quests cannot be finished by the automated player. The bug budget is on the coverage matrix.",
-        "The Steam Deck and macOS clients have not been run."
+        "The Steam Deck client has not been run, and the macOS client has been tested on one Mac only."
       ],
       "progress": {
         "untested": 2,
@@ -573,7 +573,7 @@
               "title": "Housing",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Community plots, challenge plots and mannequins are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs, mannequins.",
+              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -582,7 +582,7 @@
               "title": "Pets and costumes",
               "state": "validated",
               "state_label": "Validated",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record; mannequins.",
+              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1"
             }
@@ -1146,14 +1146,14 @@
               "title": "Housing",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Community plots, challenge plots and mannequins are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs, mannequins."
+              "note": "Not complete: Community plots and challenge plots are not built yet. Tested by an automated client over the real protocol; no person has played it yet. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, challenge and expedition plugs."
             },
             {
               "label": "Pets and costumes",
               "title": "Pets and costumes",
               "state": "validated",
               "link": "/community/docs/fidelity-map",
-              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record; mannequins."
+              "note": "Tested by an automated client over the real protocol; no person has played it yet. Rests on: Costumes, dyes, vanity pets, flair and account items, over the wire. Missing: A rules audit against the retail record."
             }
           ]
         },

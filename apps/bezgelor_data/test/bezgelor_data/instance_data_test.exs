@@ -257,8 +257,9 @@ defmodule BezgelorData.InstancesTest do
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
     # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all;
-    # the end's ring, 69886, and the ladder out, 36660, are objects.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660], s.entity_type != 4,
+    # the end's ring, 69886, and the ladder out, 36660, are objects, and so are the units bound to the parked ships, 34156,
+    # which the capture has without a faction on other maps.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660, 34_156], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
@@ -348,6 +349,55 @@ defmodule BezgelorData.InstancesTest do
     assert Enum.all?(hive, &(&1["phase"] == 2))
     assert %{23_514 => 17, 23_536 => 2, 23_500 => 12} == Enum.frequencies_by(hive, & &1["creature_id"])
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [29_612, 29_703]))
+  end
+
+  describe "a spawn that stands in for an earlier one of the same person (`replaces`)" do
+    # The client has a Creature2 for each part of one person; the earlier part has to leave when the next one comes
+    # (reports 2901, 3129: Captain Hugo ran for the ship and also stayed behind at the Creche's door).
+    defp named(instance) do
+      for s <- instance["spawns"] || [], s["name"] && is_list(s["position"]), do: s
+    end
+
+    defp normal(%{"normal" => id}), do: id
+    defp normal(id), do: id
+
+    test "names a creature of the same name which an earlier phase of the document brings in" do
+      replacing = for i <- Instances.all(), s <- named(i), s["replaces"], do: {i, s}
+      assert replacing != []
+
+      for {i, s} <- replacing do
+        assert Enum.any?(named(i), fn earlier ->
+                 normal(earlier["creature_id"]) == s["replaces"] and earlier["name"] == s["name"] and
+                   earlier["phase"] < s["phase"]
+               end),
+               "#{i["slug"]}: #{s["id"]} replaces #{s["replaces"]}, which no earlier phase spawns under its name"
+      end
+    end
+
+    test "is said of every friendly person two phases put on the same spot" do
+      unsaid =
+        for i <- Instances.all(),
+            {_who, spawns} <- Enum.group_by(named(i), &{&1["name"], &1["event"], &1["variant"]}),
+            a <- spawns,
+            b <- spawns,
+            a["role"] in ["npc", nil] and b["role"] in ["npc", nil],
+            (a["phase"] || 0) < (b["phase"] || 0),
+            normal(a["creature_id"]) != normal(b["creature_id"]),
+            Enum.zip(a["position"], b["position"])
+            |> Enum.all?(fn {p, q} -> abs(p - q) < 1.0 end),
+            b["replaces"] != normal(a["creature_id"]),
+            do: {i["slug"], b["id"], a["id"]}
+
+      assert unsaid == []
+    end
+
+    test "reaches the spawn list" do
+      hugo = Instances.get("fragment-zero") |> Instances.phase_spawns(:normal, 7)
+      assert [%{creature_id: 68_854, replaces: 68_886}] = hugo
+
+      assert [%{replaces: 68_886}] =
+               Instances.get("fragment-zero") |> Instances.phase_spawns(:veteran, 7)
+    end
   end
 
   test "validation names what is missing" do

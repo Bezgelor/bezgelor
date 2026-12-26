@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Zone.Harvest do
         companion_guid -> Creatures.remove(zone_creatures, companion_guid)
       end
 
-    state = %{state | zone_creatures: zone_creatures}
+    state = HousingPlugs.gathered(%{state | zone_creatures: zone_creatures}, spawn_def)
 
     # A wurm (`OreWurms`) and an active relic node (`ActiveRelicNodes`) do not come back (the plain
     # node they came from does), and the nodes of a Wurm Tunnel or an Omniplasm Laboratory are there

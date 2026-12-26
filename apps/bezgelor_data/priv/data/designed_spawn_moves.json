@@ -366,6 +366,66 @@
    ],
    "label": "Maestro Mundus - Shindig Hollow, Thayd (Shade's Eve quest 9592; owner's test 2026-12-20)",
    "basis": "designed: the capture's facing (-2.846428) is that of the Shindig Hollow festival group on its deck, whose props the client's world lacks, and the owner's test of 1.2.7 saw Maestro Mundus facing away from the plaza. Turned half a turn, in place (the same turn as Doctor Pryzraka and Lyratha Pricklethorn above). The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 16585,
+   "from": [
+    1288.361,
+    -722.7178,
+    -1809.678
+   ],
+   "label": "Soldier Holdout Ring - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
+   "basis": "derived: Creature2 16585 (\"Soldier Holdout Ring - Global Soldier Holdout Unit\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28301,
+   "from": [
+    1287.038,
+    -724.2178,
+    -1810.92
+   ],
+   "label": "Vigilant Aspirant - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
+   "basis": "derived: Creature2 28301 (\"Vigilant Aspirant - Wilderrun - Q6340  - Trial of Courage\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28301,
+   "from": [
+    1288.348,
+    -724.236,
+    -1811.36
+   ],
+   "label": "Vigilant Aspirant - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
+   "basis": "derived: Creature2 28301 (\"Vigilant Aspirant - Wilderrun - Q6340  - Trial of Courage\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28301,
+   "from": [
+    1289.527,
+    -724.3356,
+    -1799.248
+   ],
+   "label": "Vigilant Aspirant - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
+   "basis": "derived: Creature2 28301 (\"Vigilant Aspirant - Wilderrun - Q6340  - Trial of Courage\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 40266,
+   "from": [
+    1296.058,
+    -724.1058,
+    -1801.1
+   ],
+   "label": "Vigilant Petitioner - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
+   "basis": "derived: Creature2 40266 (\"Vigilant Petitioner - Wilderrun - Dominion Camp 1 - Q6340\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
   }
  ]
 }

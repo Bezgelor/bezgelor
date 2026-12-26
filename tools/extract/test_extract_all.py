@@ -125,6 +125,24 @@ class SpellCasting(unittest.TestCase):
             {"ID": 1, "propertyFlags": 0x10000200},
         ])
 
+    def test_casting_keeps_the_existing_damage_flag_alongside_persistence(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        rows = [
+            {"ID": 1, "propertyFlags": 0x8},
+            {"ID": 2, "propertyFlags": 0x08000008},
+            {"ID": 3, "propertyFlags": 0x08000000},
+        ]
+        self.assertEqual(transform(rows + [{"ID": 4, "propertyFlags": 0x2}]), rows)
+
+    def test_persistent_flag_alone_keeps_a_casting_row(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        self.assertEqual(transform([
+            {"ID": 1, "propertyFlags": 0x08000100},
+            {"ID": 2, "propertyFlags": 0x02000800},
+        ]), [
+            {"ID": 1, "propertyFlags": 0x08000100},
+        ])
+
     def test_cast_prerequisites_keep_rows_without_costs_or_flags(self):
         transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
         self.assertEqual(transform([

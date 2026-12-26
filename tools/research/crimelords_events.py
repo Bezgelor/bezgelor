@@ -26,9 +26,10 @@ def both(cs):
     return out
 
 
-def U(stage, cid, n, at, r=4.0, role='enemy', note=None, ids_=None, yaw=0.0):
-    """A unit group: `n` creatures of `cid` (+ its veteran row) on a circle of `r` around `at`, arriving with step `stage` of the chain."""
-    return {'stage': stage, 'cid': cid, 'n': n, 'at': list(at), 'r': r, 'role': role, 'note': note, 'ids': ids_}
+def U(stage, cid, n, at, r=4.0, role='enemy', note=None, ids_=None, yaw=0.0, replaces=None):
+    """A unit group: `n` creatures of `cid` (+ its veteran row) on a circle of `r` around `at`, arriving with step `stage` of the chain;
+    `replaces`: the creature that leaves as they arrive (the same person's row for the step before)."""
+    return {'stage': stage, 'cid': cid, 'n': n, 'at': list(at), 'r': r, 'role': role, 'note': note, 'ids': ids_, 'replaces': replaces}
 
 
 # the districts of Thermock (no anchors: guess, points on rings around the hub)
@@ -381,7 +382,7 @@ for eid, (hc, freed, hn) in HOST.items():
     for (lab, at), (get, find, free, prot, talk) in zip(LOCS, HRES[eid]):
         vs.append((lab, [[get], [free], [talk]], [U(1, hc, 1, off(at, 6, 4), 0, 'npc', '%s, held captive (objective %d)' % (hn, free)),
                                                   U(1, 23842, 3, off(at, -8, 6), 8, 'enemy', 'Redmoon Deckhand: the captors'), U(1, 23840, 2, off(at, 10, -6), 8, 'enemy', 'Redmoon Privateer'),
-                                                  U(2, freed, 1, off(at, 6, 4), 0, 'npc', '%s, freed (objective %d)' % (hn, talk))]))
+                                                  U(2, freed, 1, off(at, 6, 4), 0, 'npc', '%s, freed (objective %d)' % (hn, talk), replaces=hc)]))
     ev(eid, 'Hostage Rescue (%s)' % hn, 'interlude', vs,
        credit={**{f[2]: activate(hc) for f in HRES[eid]}, **{f[4]: interact(freed) for f in HRES[eid]}}, enter=[f[0] for f in HRES[eid]],
        notes='Get to a prison (the Meatlocker, the Void\'s Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.')

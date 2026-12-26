@@ -113,7 +113,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {46_431, "Bee Swarm", 167},
         {23_155, "Cactoid of Deradune", 166},
         {48_281, "Cactoid of the Defile", 167},
-        {39_170, "Strainpod of Vitara's Refuge", 166}
+        {39_170, "Strainpod of Vitara's Refuge", 166},
+        {34_807, "Land Mine of the Volatile Field", 167}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,
@@ -146,6 +147,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067):
   # the unit's name, then the base's name.
   @named_by_base %{
+    34_807 => {"Q7149 - Landmine", "Land Mine Proximity"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"}
   }

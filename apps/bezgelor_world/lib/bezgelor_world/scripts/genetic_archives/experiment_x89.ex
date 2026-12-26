@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
       objective 410 (guess; "Skywalker" counts 36 = "more than 35 lost", so
       there are more than 36);
     * a player whose position is on no standing platform for two floor checks
-      in a row (1 s apart: the server has no floor geometry, so one stride over
+      in a row (1 s apart: the check reads no floor geometry, so one stride over
       a gap is allowed; designed) falls: killed.
 
   **What destroys platforms** (reference: the wiki and Origination guides):

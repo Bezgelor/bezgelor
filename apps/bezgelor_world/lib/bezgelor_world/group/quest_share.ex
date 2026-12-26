@@ -27,7 +27,9 @@ defmodule BezgelorWorld.Group.QuestShare do
     * 20 "You must be in a group to share quests.": not grouped and no player
       targeted.
     * 25 "The quest $2n cannot be shared.": the quest is the sharer's but its
-      `questShareEnum` is 0.
+      `questShareEnum` is 0, it belongs to a live event that is off
+      (`BezgelorWorld.Quest.LiveEventGivers`), or it is withdrawn (`shareable?/1`): nobody could
+      accept it.
     * 28 "$1n accepts your quest." / 27 "$1n rejects your quest.": the answer,
       28 only once the quest is in the recipient's log.
 
@@ -43,7 +45,7 @@ defmodule BezgelorWorld.Group.QuestShare do
   alias BezgelorCore.EntityId
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Quest.{Info, LiveEventGivers, QuestLog}
 
   @offer_ms 5 * 60 * 1000
 
@@ -171,13 +173,21 @@ defmodule BezgelorWorld.Group.QuestShare do
   @doc "After a declined share: 27 to the sharer."
   def rejected(sharer, guid, quest_id), do: [{sharer, result(quest_id, @rejected, guid)}]
 
-  @doc "Quest.CanShare: shareable quest (questShareEnum) the player has accepted, achieved or completed."
+  @doc """
+  Quest.CanShare: shareable quest (questShareEnum, and its live event on if it has one) the player has
+  accepted, achieved or completed.
+  """
   def can_share?(log, quest_id),
     do: QuestLog.quest_state(log, quest_id) in [1, 2, 3] and shareable?(quest_id)
 
+  # Not a quest nobody takes in (`Info.unreceived?/1`, "Torine Battlecall" 6558 alone): it is withdrawn, its giver
+  # not placed, and a shared quest needs no giver, so a player who still holds it could pass it on (#3001).
   defp shareable?(quest_id) do
     case Info.get(quest_id) do
-      {:ok, info} -> Info.field(info, :questShareEnum) != 0
+      {:ok, info} ->
+        Info.field(info, :questShareEnum) != 0 and LiveEventGivers.offerable?(quest_id) and
+          not Info.unreceived?(info)
+
       _ -> false
     end
   end

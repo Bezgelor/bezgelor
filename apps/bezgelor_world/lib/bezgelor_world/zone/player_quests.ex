@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   alias BezgelorProtocol.Packets.World.{
     LootItem,
+    ServerChannelUpdateLoot,
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
@@ -38,6 +39,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     FinishedQuestSteps,
     Foes,
     Info,
+    KillClusters,
+    KillDrops,
+    LiveEventGivers,
     ObjectiveRules,
     PrimalLifeEnergy,
     QuestLog,
@@ -49,6 +53,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.QuestRefusal
 
   require Logger
@@ -75,11 +80,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
-  client got at login (`QuestLog.seed/2`).
+  client got at login (`QuestLog.seed/2`). A call of a live event that is over is left out
+  (`QuestLog.withdraw_closed_calls/1`).
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
-    log = id |> Store.impl().load() |> QuestLog.new()
+    {:ok, log, _events} =
+      id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
+
     %{log | seed: Map.get(character, :daily_seed)}
   end
 
@@ -196,6 +204,25 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The Achieved quests the client has no way to hand in (`Info.unreceived?/1`: over the datachron, with no
+  creature to call) are handed in by the server. Asked after every change of the log and on entering a
+  zone (`entered/1`), so a player who already has one Achieved is done with it at the next login.
+  """
+  @spec hand_in_unreceived(map()) :: {map(), outbound()}
+  def hand_in_unreceived(info) do
+    achieved = QuestLog.state(:achieved)
+
+    for {quest_id, %{state: ^achieved}} <- log(info).quests,
+        {:ok, quest_info} <- [Info.get(quest_id)],
+        Info.unreceived?(quest_info),
+        reduce: {info, []} do
+      {info, out} ->
+        {info, more} = finish(info, quest_id)
+        {info, out ++ more}
+    end
+  end
+
+  @doc """
   Carry out a change a tester command made to the log (`BezgelorWorld.Zone.QuestCommands`: the results of
   `QuestLog.force_accept/2`, `achieve/2`, `mark_completed/3` and `forget/2`) as every change is: the
   packets, the store, the experience and items, the objectives other quests take from it.
@@ -246,6 +273,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  # A work order whose items left the bags after it was ready: back to what they hold, and the player is told.
+  defp turn_in(info, quest_id, op, {:error, :work_order_items} = result, ctx) do
+    recounted = QuestLog.recount_order(log(info), quest_id, &item_count(info, &1))
+    {info, out} = run(info, :recount, quest_id, recounted)
+    {info, said} = run(info, op, quest_id, result, ctx)
+    {info, out ++ said}
+  end
+
   defp turn_in(info, quest_id, op, result, ctx),
     do: atomically(info, quest_id, fn -> run(info, op, quest_id, result, ctx) end)
 
@@ -278,7 +313,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     if is_integer(id) and Enum.any?(events, &item_event?/1) do
       model =
         Enum.reduce_while(events, Inventory.load(id), fn
-          {:take_item, item_id, count}, model when count > 0 ->
+          {kind, item_id, count}, model when kind in [:take_item, :hand_in_item] and count > 0 ->
             {:cont, Inventory.remove_count(model, item_id, count, :quest)}
 
           {kind, item_id, count}, model when kind in [:item, :push_item] and count > 0 ->
@@ -464,16 +499,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The player killed (got credit for) creature `creature_id` (NexusForever
   `UnitEntity.RewardKiller`: KillCreature, KillCreature2, KillTargetGroup(s)),
-  plus the kill rules of `BezgelorWorld.Quest.ObjectiveRules` (VirtualCollect,
-  ActivateEntity by TargetGroup, ...) and the creature's quest item drops
-  (`quest_drops/2`).
+  plus the kill rules of `BezgelorWorld.Quest.ObjectiveRules` (ActivateEntity by
+  TargetGroup, a hidden VirtualCollect, ...) and the creature's quest item drops
+  (`quest_drops/2`). A VirtualCollect whose item the kill leaves as loot moves at the
+  pickup (`kill_drops/3`, `virtual_looted/4`).
   """
   # `unit_key` (the zone's key of the unit killed, or nil): an objective its activation already
   # advanced for the player does not count its death too (`QuestLog.objective_update_unless_used/4`).
-  @spec creature_killed(map(), non_neg_integer(), term()) :: {map(), outbound()}
-  def creature_killed(info, creature_id, unit_key \\ nil) do
+  # `standing`: the units of its kill cluster that still live (`Zone.KillClusters.standing/3`), which leave a
+  # cluster step open.
+  @spec creature_killed(map(), non_neg_integer(), term(), [non_neg_integer()]) :: {map(), outbound()}
+  def creature_killed(info, creature_id, unit_key \\ nil, standing \\ []) do
     before = log(info)
-    {info, out} = kill_event(info, creature_id, unit_key)
+    {info, out} = kill_event(info, creature_id, unit_key, standing)
     {info, imbued} = complete_imbuements(info)
     {info, drops} = give_drops(info, creature_id, nil, before)
     {info, out ++ imbued ++ drops}
@@ -486,9 +524,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec imbuements_changed(map()) :: {map(), outbound()}
   def imbuements_changed(info) do
-    # With nothing worn that has an imbuement quest there is nothing to give or to finish, and
-    # the equipment is not read: this runs in the zone for every looted item.
-    if Enum.any?(worn_item_ids(info), &Imbuements.offered?/1), do: give_and_complete(info), else: {info, []}
+    # With nothing worn that asks for an imbuement quest, or none but quests that are under way, there is nothing to
+    # give or to finish, and the equipment is not read: this runs in the zone for every looted item.
+    accepted = QuestLog.state(:accepted)
+    log = log(info)
+
+    if Enum.any?(worn_items(info), fn item ->
+         quest_id = Imbuements.next_quest(item)
+         quest_id != nil and QuestLog.quest_state(log, quest_id) != accepted
+       end),
+       do: give_and_complete(info),
+       else: {info, []}
   end
 
   defp give_and_complete(info) do
@@ -578,10 +624,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # The Item2 ids worn, from `BezgelorDb.WornCache`; [] without a character or on error, as `worn/1`.
-  defp worn_item_ids(info) do
+  # The Item2 ids worn (`worn_items/1`).
+  defp worn_item_ids(info), do: Enum.map(worn_items(info), & &1.item_id)
+
+  # What is worn, from `BezgelorDb.WornCache`; [] without a character or on error, as `worn/1`.
+  defp worn_items(info) do
     case character_id(info) do
-      id when is_integer(id) -> Enum.map(BezgelorDb.WornCache.equipped(id), & &1.item_id)
+      id when is_integer(id) -> BezgelorDb.WornCache.equipped(id)
       _ -> []
     end
   rescue
@@ -706,12 +755,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     before = log(info)
     {info, out} = creature_event(info, {:activate, creature_id}, unit_guid, checklist_bit)
     {info, ordered} = ordered_activation(info, creature_id)
+    {info, imbued} = complete_imbuements(info)
     # Collecting from a source is also a way to get its quest item: the
     # Loftite Crystals of "By Leaps and Bounds" (faction 219, not attackable)
     # are collected "by jumping through" them, never killed. `owner`, the used
     # unit's guid, is where the item flies from (`collected_flight/5`).
     {info, drops} = give_drops(info, creature_id, owner, before)
-    {info, out ++ ordered ++ drops}
+    {info, out ++ ordered ++ imbued ++ drops}
   end
 
   @doc """
@@ -924,15 +974,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # pressing one unit N times). The unit is recorded in the quest
   # (`QuestLog.objective_update_by_unit/4`, `quest.used_units`) and saved with
   # its progress, so it holds across a relog or a zone change for the life of
-  # the quest. Only objectives that moved record the unit, so sequential steps
+  # the quest. An objective records the unit when it moves, or when the use left
+  # its item as loot (`use_dropped/3`), so sequential steps
   # sharing a unit ("Use Prototype Veggie Cannon 2.0 ... 5.0", quest 2716) still
   # chain on the same unit. `unit_key` nil (a caller without a unit, a test)
   # keeps the every-activation-counts behaviour, and so do kills.
   defp creature_event(info, {kind, creature_id} = event, unit_key, checklist_bit) do
     groups = MapSet.new(Relations.target_groups(creature_id))
 
+    # (A step whose item the use leaves as loot moves at the pickup: `use_drops/3`, `virtual_looted/4`.)
     match? = fn quest_id, o ->
-      ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id)
+      ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id) and
+        not (kind == :activate and KillDrops.use_leaves?(o, creature_id))
     end
 
     {info, out} = credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit)
@@ -953,19 +1006,29 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  defp kill_event(info, creature_id, unit_key) do
+  defp kill_event(info, creature_id, unit_key, standing) do
     groups = MapSet.new(Relations.target_groups(creature_id))
 
+    # (A step whose item the kill leaves as loot moves at the pickup: `kill_drops/3`, `virtual_looted/4`.)
     match? = fn quest_id, o ->
-      ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
+      not KillDrops.drops?(o) and ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and
+        not KillClusters.unfinished?(o, creature_id, standing) and
+        imbuement_worn?(info, quest_id)
     end
 
-    # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
-    result = QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
+    # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`); a primal crystal gives
+    # all its fragments as it breaks (`ObjectiveRules.crystal_item/1`).
+    progress =
+      if ObjectiveRules.crystal_item(creature_id),
+        do: use_progress(creature_id),
+        else: {:kill, creature_id}
+
+    result = QuestLog.objective_update_unless_used(log(info), match?, progress, unit_key)
     {info, out} = run(info, :kill, creature_id, result)
 
-    # A step the defeat itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
-    # defeating her, `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
+    # A step the kill itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
+    # defeating her; "Destroy Trilius Pates" after a "Check on" he did not live to give,
+    # `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
     if ObjectiveRules.follow_on_unit?(creature_id) do
       follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
       {info, more} = run(info, :kill, creature_id, QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id}))
@@ -975,10 +1038,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  defp use_progress(creature_id) do
+    case ObjectiveRules.pieces(creature_id) do
+      1 -> 1
+      n -> {:pieces, n}
+    end
+  end
+
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
     # A kill carries its creature: a dynamic kill objective weighs it by the creature's
-    # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1.
-    progress = if kind == :kill, do: {:kill, creature_id}, else: 1
+    # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1, but for a used
+    # object that holds several of a virtual item (`ObjectiveRules.pieces/1`).
+    progress = if kind == :kill, do: {:kill, creature_id}, else: use_progress(creature_id)
 
     result =
       if unit_key == nil,
@@ -1143,10 +1214,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # Whether the player holds `item_id` in the bags (read only when an accept asks: a quest with a
   # starter item, `QuestLog.check_starter/2`).
-  defp holds_item?(info, item_id) do
+  defp holds_item?(info, item_id), do: item_count(info, item_id) > 0
+
+  defp item_count(info, item_id) do
     case character_id(info) do
-      nil -> false
-      id -> Inventory.item_count(Inventory.load(id), item_id) > 0
+      nil -> 0
+      id -> Inventory.item_count(Inventory.load(id), item_id)
     end
   end
 
@@ -1264,9 +1337,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # materials, the supply satchel (gathered and looted materials go there).
   defp collected_changed(info, item_ids) do
     wanted =
-      for {_quest, info_q} <- accepted_quests(log(info)),
+      for {quest, info_q} <- accepted_quests(log(info)),
           o <- info_q.objectives,
-          item = Info.collect_item(o),
+          item = WorkOrders.item(o, quest),
           item != nil and (item_ids == :all or item in item_ids),
           uniq: true,
           do: item
@@ -1282,11 +1355,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         model = Inventory.load(id)
 
         satchel =
-          if Enum.any?(wanted, &SupplySatchel.material_id/1), do: SupplySatchel.load(id), else: %{}
+          if Enum.any?(wanted, &SupplySatchel.material_id/1),
+            do: SupplySatchel.load(id),
+            else: %{}
 
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
           count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
-          match? = fn _q, o -> Info.collect_item(o) == item_id end
+          quests = log(info).quests
+          match? = fn quest_id, o -> WorkOrders.item(o, quests[quest_id]) == item_id end
 
           {info, more} =
             run(info, :collect, item_id, QuestLog.objective_set(log(info), match?, count))
@@ -1303,7 +1379,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   is inside are done, and so are EnterZone objectives whose WorldZone
   (`ObjectiveRules.destination_zone/1`) the player is in already (the zone of its
   last ClientZoneChange, or one inside it): a quest taken, or a step reached, in the
-  zone it asks to enter. Cheap when the player has none.
+  zone it asks to enter. An optional step the player skipped is done at its designed place
+  (`ObjectiveRules.skipped_at?/3`). Cheap when the player has none.
   """
   @spec moved(map(), non_neg_integer(), {number(), number(), number()}) :: {map(), outbound()}
   def moved(info, world_id, position), do: moved(info, world_id, position, [], 8)
@@ -1322,8 +1399,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     reached =
       for {quest_id, o} <- watch,
           arrived?(o, zones, world_id, position),
-          into: MapSet.new(),
-          do: {quest_id, o.id}
+          do: {quest_id, o}
+
+    reached = MapSet.new(one_skipped(reached), fn {quest_id, o} -> {quest_id, o.id} end)
 
     if MapSet.size(reached) == 0 do
       {info, out}
@@ -1353,6 +1431,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def energy_delivered(info),
     do: run(info, :location, PrimalLifeEnergy.quest_id(), PrimalLifeEnergy.deliver(log(info)))
 
+  # Of a quest's skipped steps one a round, in their order, as retail announced them: "Speak to a friendly Protostar
+  # Housing Representative (Completed)", then "Take the Protostar Tram (Completed)". (One update goes from the last
+  # step to the first.)
+  defp one_skipped(reached) do
+    {skipped, others} = Enum.split_with(reached, fn {_quest_id, o} -> is_map_key(o, :skipped_at) end)
+    others ++ Enum.uniq_by(skipped, &elem(&1, 0))
+  end
+
+  # A step completed for a player who skipped it: at its designed place, not at its own markers.
+  defp arrived?(%{skipped_at: _} = objective, _zones, world_id, position),
+    do: ObjectiveRules.skipped_at?(objective, world_id, position)
+
   # A marker objective that a designed zone also completes (`Quest.DesignedAreas`, `"also": true`) is
   # done anywhere in that zone, as an EnterZone is: a step reached in the zone it asks for (#1609).
   defp arrived?(objective, zones, world_id, position) do
@@ -1380,7 +1470,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     watch =
       for {quest, info_q} <- accepted_quests(log),
           {o, index} <- Enum.with_index(info_q.objectives),
-          ObjectiveRules.location_objective?(o) or ObjectiveRules.destination_zone(o) != nil,
+          is_map_key(o, :skipped_at) or ObjectiveRules.location_objective?(o) or
+            ObjectiveRules.destination_zone(o) != nil,
           Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
           do: {quest.id, o}
 
@@ -1498,6 +1589,28 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The player touched a unit that rings server-started call `call_id` (`Zone.SpeedPads`, `call_id`): it is
+  sent when the player meets its conditions (`Communicator.touch_call?/2`: the quest it delivers can be
+  taken and is not Mentioned yet) and no call rang within `call_gap_ms/0`. A call the client did not answer
+  rings again at a later touch.
+  """
+  @spec touch_call(map(), non_neg_integer(), map()) :: {map(), outbound()}
+  def touch_call(info, call_id, ctx \\ %{}) do
+    now = Map.get(ctx, :now) || System.monotonic_time(:millisecond)
+    last = Map.get(info, :last_call_at)
+    player = communicator_player(info, Map.get(ctx, :unit, %{}))
+
+    if (last == nil or now - last >= call_gap_ms()) and Communicator.touch_call?(call_id, player) do
+      Logger.info("[Quest] Character #{Map.get(info.character, :id)} communicator call #{call_id}")
+      emit(info, :communicator_call, %{call_id: call_id, world_zone_id: Map.get(info, :world_zone_id)})
+      call = player(%ServerCommunicatorMessage{communicator_messages_id: call_id, check_conditions: true})
+      {Map.put(info, :last_call_at, now), [call]}
+    else
+      {info, []}
+    end
+  end
+
+  @doc """
   The zone's server-started calls (`zone_calls/2`), but only when a quest's state changed since
   `old_log` (accept, achieve, complete, abandon, and Mentioned or Ignored): an objective tick or a
   kill credit changes no state, so it checks nothing. A call held back by the call gap waits for
@@ -1560,6 +1673,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       _ ->
         {info, []}
     end
+  end
+
+  @doc """
+  A live event started or ended (`BezgelorWorld.LiveEvents`): the calls of one that ended are taken back
+  (`QuestLog.withdraw_closed_calls/1`), and a call of one that started rings where the player stands
+  (`zone_calls/2`), without waiting for the next zone entry.
+  """
+  @spec live_events_changed(map(), map()) :: {map(), outbound()}
+  def live_events_changed(info, ctx \\ %{}) do
+    {info, withdrawn} =
+      run(info, :withdraw_calls, 0, QuestLog.withdraw_closed_calls(log(info)))
+
+    {info, calls} = zone_calls(info, ctx)
+    {info, withdrawn ++ calls}
   end
 
   @doc """
@@ -1643,6 +1770,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   recorded in the quest (`quest.used_units`), so the zone can take it out of the player's
   view once it has nothing left for them (`unit_spent?/3`). Objectives without a
   TargetGroup still count the cast once.
+
+  A step done by a pad's launch (`ObjectiveRules.launch_step?/2`: "Jump on the Airshroom") counts the launch's own
+  cast, which hits only the player.
   """
   @spec spell_succeeded(map(), non_neg_integer(), [
           non_neg_integer() | {non_neg_integer(), term(), non_neg_integer() | nil}
@@ -1652,7 +1782,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def spell_succeeded(info, spell4_id, [{_, _, _} | _] = units) do
     if has_spell_objective?(info, spell4_id) do
       cast_only? = fn _q, o ->
-        o.type in @spell_success_types and o.data == spell4_id and o.target_group == 0
+        (o.type in @spell_success_types and o.data == spell4_id and o.target_group == 0) or
+          ObjectiveRules.launch_step?(o, spell4_id)
       end
 
       first =
@@ -1684,8 +1815,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> MapSet.new()
 
     match? = fn _q, o ->
-      o.type in @spell_success_types and o.data == spell4_id and
-        (o.target_group == 0 or o.target_group in groups)
+      (o.type in @spell_success_types and o.data == spell4_id and
+         (o.target_group == 0 or o.target_group in groups)) or
+        ObjectiveRules.launch_step?(o, spell4_id)
     end
 
     if has_spell_objective?(info, spell4_id),
@@ -1693,11 +1825,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       else: {info, []}
   end
 
-  @doc "Does an accepted quest of the player have a SpellSuccess objective for Spell4 `spell4_id`?"
+  @doc "Does an accepted quest of the player have a SpellSuccess objective, or a launch step, for Spell4 `spell4_id`?"
   @spec has_spell_objective?(map(), non_neg_integer()) :: boolean()
   def has_spell_objective?(info, spell4_id) do
     Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
-      Enum.any?(info_q.objectives, &(&1.type in @spell_success_types and &1.data == spell4_id))
+      Enum.any?(
+        info_q.objectives,
+        &((&1.type in @spell_success_types and &1.data == spell4_id) or
+            ObjectiveRules.launch_step?(&1, spell4_id))
+      )
     end)
   end
 
@@ -1764,15 +1900,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec objective_advanced(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def objective_advanced(info, objective_id, amount) do
-    match? = fn _q, o -> o.id == objective_id end
+    match? = fn quest_id, o -> o.id == objective_id and imbuement_worn?(info, quest_id) end
 
-    run(
-      info,
-      :advance,
-      objective_id,
-      QuestLog.objective_update_matching(log(info), match?, max(amount, 1))
-    )
+    result = QuestLog.objective_update_matching(log(info), match?, max(amount, 1))
+    {info, out} = run(info, :advance, objective_id, result)
+    {info, imbued} = complete_imbuements(info)
+    {info, out ++ imbued}
   end
+
+  @doc """
+  A script takes objective `index` of quest `quest_id` back to 0 (`QuestLog.objective_reset/3`): the step's units can
+  be used again.
+  """
+  @spec objective_reset(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def objective_reset(info, quest_id, index),
+    do: run(info, :reset, quest_id, QuestLog.objective_reset(log(info), quest_id, index))
 
   @doc """
   A QuestAdvanceObjective spell effect (SpellEffectType 0x2A) hit the player: `dataBits00` is the
@@ -1856,7 +1998,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp quest_accepted(info, quest_id) do
     case Info.get(quest_id) do
       {:ok, info_q} ->
-        items = for o <- info_q.objectives, item = Info.collect_item(o), item != nil, do: item
+        quest = log(info).quests[quest_id]
+
+        items =
+          for o <- info_q.objectives, item = WorkOrders.item(o, quest), item != nil, do: item
+
         {info, out} = if items == [], do: {info, []}, else: collected_changed(info, items)
 
         # "Equip the $(item=...)" objectives are done at once when the item is equipped already.
@@ -1976,13 +2122,23 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The player entered the zone: what every change of the log would credit is credited now, so a
   log saved short of it (a step whose terminal the player is bound to already,
-  `credit_bound_terminal/1`) is mended at the next login or zone change.
+  `credit_bound_terminal/1`) is mended at the next login or zone change. So is the count of a work
+  order: one saved before it named its item starts from what the bags hold.
   """
   @spec entered(map()) :: {map(), outbound()}
   def entered(info) do
     {info, out} = run(info, :entered, 0, {:ok, log(info), []})
     {info, imbued} = imbuements_changed(info)
-    {info, out ++ imbued}
+    {info, counted} = collected_changed(info, order_items(info))
+    {info, handed} = hand_in_unreceived(info)
+    {info, out ++ imbued ++ counted ++ handed}
+  end
+
+  # The items the player's accepted work orders ask for.
+  defp order_items(info) do
+    for {quest, info_q} <- accepted_quests(log(info)),
+        {item_id, _count} <- WorkOrders.hand_in(info_q, quest),
+        do: item_id
   end
 
   # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
@@ -2060,6 +2216,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp source_label({:public_event, event_id}), do: "public event #{event_id}"
   defp source_label(quest_id), do: "quest #{quest_id}"
+
+  # The chat line of the money a quest pays, "You receive 74 Silver, 84 Copper", which the client writes for looted
+  # money too (ServerChannelUpdateLoot). Not for what public events, challenges and matches pay (`reward/2`) nor for
+  # another currency: no recording of their lines was found.
+  @credits 1
+  defp paid_line(info, @credits, amount) when amount > 0 do
+    if Map.get(info, :reward_source, :quest) == :quest,
+      do: [player(%ServerChannelUpdateLoot{currency_id: @credits, amount: amount})],
+      else: []
+  end
+
+  defp paid_line(_info, _currency_type, _amount), do: []
 
   # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
   # as the recordings show); every other account gets the amount.
@@ -2247,6 +2415,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       communicator_offers?: &Communicator.offers?(&1, communicator_player(info, unit)),
       # Whether the player holds an item in the bags: a quest started by an item is accepted with it held.
       holds_item?: &holds_item?(info, &1),
+      # How many of an item the bags hold: a work order is handed in only with all it asks for.
+      item_count: &item_count(info, &1),
       item: nil,
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
@@ -2298,6 +2468,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     deliverable? = fn quest_id ->
       with nil <- QuestLog.quest_state(log, quest_id),
+           true <- LiveEventGivers.offerable?(quest_id),
            {:ok, info_q} <- Info.get(quest_id) do
         QuestLog.meets_prerequisites?(log, info_q, player)
       else
@@ -2353,12 +2524,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     shown = Map.get(info, :quest_spells) || Abilities.wanted(log(info))
     info = info |> Map.put(:quest_spells, shown) |> Map.put(:quests, log)
 
-    {info, out} =
-      Enum.reduce(events, {info, []}, fn event, {info, out} ->
-        {info, more} = perform(info, event)
-        {info, out ++ more}
-      end)
-
+    {info, out} = carry_out(info, events)
     {info, counted} = count_finished_quests(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
@@ -2368,6 +2534,31 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
     {info, removals ++ out ++ counted ++ credited ++ additions}
+  end
+
+  # The events in their order. At a hand-in the player is told the quest is completed before they are told of its
+  # rewards, as on retail: the chat has "Quest Completed", then the experience, then the money. Only that packet goes
+  # ahead: what follows from the state change here comes after the rewards, where its event is.
+  @reward_events ~w(item xp currency reputation tradeskill_xp account_currency grant_tradeskill rotation_essence)a
+  defp carry_out(info, events) do
+    completed = QuestLog.state(:completed)
+
+    {info, out, _rewards_at} =
+      Enum.reduce(events, {info, [], nil}, fn event, {info, out, rewards_at} ->
+        {info, more} = perform(info, event)
+
+        case event do
+          {:send, %ServerQuestStateChange{state: ^completed}} when is_integer(rewards_at) ->
+            [told | follows] = more
+            {info, List.insert_at(out, rewards_at, told) ++ follows, rewards_at}
+
+          _ ->
+            rewards_at = rewards_at || if(elem(event, 0) in @reward_events, do: length(out))
+            {info, out ++ more, rewards_at}
+        end
+      end)
+
+    {info, out}
   end
 
   # A quest handed in moves the steps of other quests that count finished quests
@@ -2480,6 +2671,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, [player(packet) | more]}
   end
 
+  # A work order Accepted again (`QuestLog.recount_order/3`): no new accept, so nothing it sets off.
+  defp perform(info, {:reopened, packet}), do: {info, [player(packet)]}
+
   defp perform(info, {:send, packet}), do: {info, [player(packet)]}
 
   # A quest's stored state is always the log's current one: the events a change
@@ -2541,12 +2735,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             })
 
             {info,
-             [
-               player(%ServerCombatReward{
-                 stat: ServerCombatReward.currency_stat(currency_type),
-                 new_value: total
-               })
-             ]}
+             paid_line(info, currency_type, amount) ++
+               [
+                 player(%ServerCombatReward{
+                   stat: ServerCombatReward.currency_stat(currency_type),
+                   new_value: total
+                 })
+               ]}
 
           {:error, reason} ->
             Logger.warning(
@@ -2563,7 +2758,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   defp perform(info, {kind, item_id, count})
-       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item, :return_item] do
+       when kind in [
+              :item,
+              :push_item,
+              :take_item,
+              :hand_in_item,
+              :quest_drop,
+              :supply_item,
+              :return_item
+            ] do
     packets = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id(info), item_id, count)
     {info, more} = collected_changed(info, [item_id])
     {info, Enum.map(packets, &player/1) ++ more}
@@ -2580,7 +2783,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # Quest2 reputation rewards (Info.reward_reputations): the tracker applies them.
+  # A quest's reputations (`QuestLog.rewards/3`): the tracker applies them.
   defp perform(info, {:reputation, faction, amount}) do
     publish(info, {:reputation_gain, faction, amount, :quest})
     {info, []}
@@ -2730,22 +2933,44 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     do: unit_recorded?(info, unit_key) and not unit_usable?(info, creature_id, unit_key)
 
   @doc """
-  Does the unit's own interaction read its checklist bit: its `prerequisiteIdAnimState`, followed
-  through the type 11 references it holds, has a type 94 condition (the unit's bit in a checklist's
-  progress, `checklist_shown?/3`)? The Signal Flare of "Lighting the Way" (26016) does, through
-  11686, so the client stops offering it while its bit is set. A unit whose gate does not read its
-  bit (a Trapped Scanbot, 25036, whose gate 8509 is a quest state) is offered as it was before the
-  bit was set, so a unit spent by its own use is not kept in view by the bit (#1324).
+  Does the client stop offering the unit by itself, its checklist bit `checklist_bit` being set: its `prerequisiteIdAnimState`,
+  followed through the type 11 references it holds, has a type 94 condition (the unit's bit in the progress of a quest's
+  objective), and the bit is set in the objective that condition names? The Signal Flare of "Lighting the Way" (26016) does,
+  through 11686. A unit whose gate does not read its bit (a Trapped Scanbot, 25036, whose gate 8509 is a quest state) is
+  offered as it was before the bit was set, so a unit spent by its own use is not kept in view by the bit (#1324). Nor is one
+  whose gate reads another objective than the one that counts it: Gizmo's parts (70247 to 70249, "All Broke Up" 9958) count
+  for the third step and their gate 37306 reads the sixth, a hidden one (#3491).
   """
-  @spec interaction_reads_checklist_bit?(non_neg_integer()) :: boolean()
-  def interaction_reads_checklist_bit?(creature_id) do
+  @spec interaction_shut_by_bit?(map(), non_neg_integer(), term()) :: boolean()
+  def interaction_shut_by_bit?(info, creature_id, checklist_bit) do
     with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id),
          id when is_integer(id) and id > 0 <- Map.get(creature, :prerequisiteIdAnimState) do
-      prerequisite_reads_bit?(id, 4)
+      Enum.any?(checklist_conditions(id, 4), fn {quest_id, index} ->
+        with %{} = quest <- Map.get(log(info).quests, quest_id),
+             {:ok, info_q} <- Info.get(quest_id),
+             %{} = objective <- Enum.at(info_q.objectives, index) do
+          QuestLog.checklist_bit?(quest, objective, index, checklist_bit)
+        else
+          _ -> false
+        end
+      end)
     else
       _ -> false
     end
   end
+
+  # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
+  # Mutagenic Deconstructor of "Symptoms May Include" (7754).
+  @kept_when_used [24_931, 24_934, 39_272, 39_273]
+
+  @doc """
+  Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of
+  "Terminated!" (5696) do in the recording of the quest: the client draws each done by a gate of its own (Creature2
+  `prerequisiteIdPriority00`: 8346, the first step of 5696; 12091, the quest achieved), and it offers no use of them.
+  So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in.
+  """
+  @spec kept_when_used?(non_neg_integer()) :: boolean()
+  def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """
   Does the client give the unit of `creature_id` a look of its own once its checklist bit is set:
@@ -2769,21 +2994,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  defp prerequisite_reads_bit?(_id, 0), do: false
+  defp prerequisite_reads_bit?(id, depth), do: checklist_conditions(id, depth) != []
 
-  defp prerequisite_reads_bit?(id, depth) do
+  # The `{quest, objective index}` of the type 94 conditions of prerequisite `id` and of those it refers to.
+  defp checklist_conditions(_id, 0), do: []
+
+  defp checklist_conditions(id, depth) do
     case BezgelorData.Store.get_prerequisite(id) do
       {:ok, row} ->
-        Enum.any?(0..2, fn i ->
+        Enum.flat_map(0..2, fn i ->
           case Map.get(row, :"prerequisiteTypeId#{i}") do
-            94 -> true
-            11 -> prerequisite_reads_bit?(Map.get(row, :"objectId#{i}"), depth - 1)
-            _ -> false
+            94 -> [{Map.get(row, :"objectId#{i}"), Map.get(row, :"value#{i}") || 0}]
+            11 -> checklist_conditions(Map.get(row, :"objectId#{i}"), depth - 1)
+            _ -> []
           end
         end)
 
       _ ->
-        false
+        []
     end
   end
 
@@ -2809,6 +3037,96 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         QuestLog.objective_active?(log, quest.id, index),
         uniq: true,
         do: o.data
+  end
+
+  @doc """
+  What the kill of the unit (`creature_id`, `unit_key`) leaves for the player to pick up, `{virtual item, pieces}` a
+  bag: for each active step of their accepted quests that the kill serves and whose item is loot
+  (`BezgelorWorld.Quest.KillDrops`). An item two steps want is left once, the pickup counts for both. As for a step the
+  kill counts for, a unit whose use already did the step leaves nothing. Bags still on the ground are not looked at:
+  recordings show more of them than the step needs.
+  """
+  @spec kill_drops(map(), non_neg_integer(), term()) :: [{non_neg_integer(), pos_integer()}]
+  def kill_drops(info, creature_id, unit_key) do
+    log = log(info)
+    groups = MapSet.new(Relations.target_groups(creature_id))
+
+    wanted =
+      for {quest, info_q} <- accepted_quests(log),
+          {o, index} <- Enum.with_index(info_q.objectives),
+          KillDrops.drops?(o),
+          QuestLog.objective_active?(log, quest.id, index),
+          not (unit_key != nil and QuestLog.unit_used?(quest, o.id, unit_key)),
+          ObjectiveRules.matches?(o, {:kill, creature_id}, groups),
+          imbuement_worn?(info, quest.id),
+          do: o
+
+    for o <- Enum.uniq_by(wanted, & &1.data), pieces <- KillDrops.bags(o, creature_id), do: {o.data, pieces}
+  end
+
+  @doc "Does an active step of the player's accepted quests collect virtual item `virtual_id`?"
+  @spec collecting?(map(), non_neg_integer()) :: boolean()
+  def collecting?(info, virtual_id) do
+    log = log(info)
+
+    Enum.any?(accepted_quests(log), fn {quest, info_q} ->
+      info_q.objectives
+      |> Enum.with_index()
+      |> Enum.any?(fn {o, index} ->
+        o.type == 32 and o.data == virtual_id and QuestLog.objective_active?(log, quest.id, index)
+      end)
+    end)
+  end
+
+  @doc """
+  What the use of the unit (`creature_id`, `unit_key`) leaves for the player to pick up, `{virtual item, pieces}` a bag:
+  for each active step of their accepted quests whose item that unit holds (`KillDrops.use_leaves?/2`) and that has not
+  had this unit yet. `use_dropped/3` records the use.
+  """
+  @spec use_drops(map(), non_neg_integer(), term()) :: [{non_neg_integer(), pos_integer()}]
+  def use_drops(info, creature_id, unit_key) do
+    log = log(info)
+
+    wanted =
+      for {quest, info_q} <- accepted_quests(log),
+          {o, index} <- Enum.with_index(info_q.objectives),
+          KillDrops.use_leaves?(o, creature_id),
+          QuestLog.objective_active?(log, quest.id, index),
+          not (unit_key != nil and QuestLog.unit_used?(quest, o.id, unit_key)),
+          do: o
+
+    for o <- Enum.uniq_by(wanted, & &1.data),
+        pieces = KillDrops.use_bag(o, creature_id),
+        pieces > 0,
+        do: {o.data, pieces}
+  end
+
+  @doc "The unit has left its bag (`use_drops/3`): it is used for the steps it did so for, which have not moved yet."
+  @spec use_dropped(map(), non_neg_integer(), term()) :: {map(), outbound()}
+  def use_dropped(info, creature_id, unit_key) do
+    match? = fn _quest_id, o -> KillDrops.use_leaves?(o, creature_id) end
+    run(info, :activate, creature_id, QuestLog.record_use(log(info), match?, unit_key))
+  end
+
+  @doc """
+  The player picked up `count` of virtual item `virtual_id`: the VirtualCollect (32) steps that collect it progress. What
+  a kill left (`source` `:kill`) counts only for the steps that are done this way: a hidden step of the same item (the
+  tallies of "Scrolls of Flamedancer Lore", 7380) has counted the kill already. An imbuement's item is worn for the
+  pickup too, and the last one finishes the imbuement ("Waste Not, Want Not", 9281). A fragment that fell off a primal
+  crystal (`:mined`, `BezgelorWorld.Zone.QuestCrystals`) counts for nothing: the crystal's break does the step.
+  """
+  @spec virtual_looted(map(), non_neg_integer(), pos_integer(), atom()) :: {map(), outbound()}
+  def virtual_looted(info, _virtual_id, _count, :mined), do: {info, []}
+
+  def virtual_looted(info, virtual_id, count, source) do
+    match? = fn quest_id, o ->
+      o.type == 32 and o.data == virtual_id and (source != :kill or KillDrops.drops?(o)) and
+        imbuement_worn?(info, quest_id)
+    end
+
+    {info, out} = run(info, :objective, 32, QuestLog.objective_update_matching(log(info), match?, count))
+    {info, imbued} = complete_imbuements(info)
+    {info, out ++ imbued}
   end
 
   @doc """
@@ -2853,9 +3171,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # of the uniform's bar, and one use counts both of its steps (21177 and 18733 / 21178 and 18730), so a
   # player who took it off or left the zone had no uniform to put on for five minutes (#2937).
   @delivery_uniforms [67_652, 67_866]
+  # The Snowblower Power Suits of Snowblower Stoppage (10034, 10035) too: the jumpstarts are a button of the suit's bar,
+  # and the quest has a step of its own for it, "Re-equip the Snowblower Power Suit ... if it's removed" (the optional
+  # 19133 and 21155). The suit belongs to the city's quest and stays there (`Scripts.SnowblowerSuitCity`, #3059).
+  @power_suits [70_902, 72_523]
+  # And the polymorph potions of Crafty Critter (8910): the polymorph ends when the player enters combat, and the step
+  # after says "Drink Viscous Polymorph Potion, then trigger Explosives". The client offers each while its own step or
+  # the next is active and the player is not under it (Creature2 `prerequisiteIdAnimState` 27923, 27925).
+  @polymorph_potions [50_364, 50_369]
+  # And the Projectionbot Supplies of 6346 and 6440: every later step is done with the bot
+  # (`BezgelorWorld.Quest.RemoteProbes`). And the Flank Tanks of 7664 and 8054, for who comes back without one
+  # (`BezgelorWorld.Quest.FlankTanks`).
 
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
-    (creature_id in @delivery_uniforms or vehicle_unit?(creature_id)) and
+    (creature_id in @delivery_uniforms or creature_id in @power_suits or
+       BezgelorWorld.Quest.RemoteProbes.supply?(creature_id) or BezgelorWorld.Quest.FlankTanks.activator?(creature_id) or
+       creature_id in @polymorph_potions or vehicle_unit?(creature_id)) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()

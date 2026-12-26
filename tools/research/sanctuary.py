@@ -736,7 +736,17 @@ def spawns_new():
 ENTRANCES = [
     {'kind': 'open_world_portal', 'label': 'Enter the Sanctuary of the Swordmaiden (Wilderrun)', 'world_id': 22, 'creature_id': 52411,
      'instance_portal_id': 52, 'position': [549.62, -520.93, -3800.95], 'yaw': -99.8, 'provenance': 'derived',
-     'basis': 'creature_spawns.json world 22: creature 52411 (InstancePortal 52 "Enter the Sanctuary of the Swordmaiden", levels 37-40), rotation -1.7424 rad; NF world DB capture Olyssia/Wilderrun.sql line 30814'},
+     'basis': 'creature_spawns.json world 22: creature 52411 (InstancePortal 52 "Enter the Sanctuary of the Swordmaiden", levels 37-40), rotation -1.7424 rad; NF world DB capture Olyssia/Wilderrun.sql line 30814',
+     'triggers': [
+         {'position': [544.59, -539.5, -3792.64], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'The floor under the portal the client draws, as at the Ruins of Kel Voreth (33528: the same model at the same size). Map/Olyssia prop 2479831 (Instance_Vortex_BLU.m3, scale 1.98) stands at (550.84, -519.47, -3802.72), 2.6 m from the unit; its floor lies 19 m below the unit, and the model\'s own collision box stands 11 m behind the disc. One of four circles in a row that cover the strip of floor between the two (7 m apart, centres 5.5 m behind the disc).'},
+         {'position': [545.1, -539.78, -3799.62], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [545.6, -539.46, -3806.6], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [546.11, -538.45, -3813.58], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+     ]},
     {'kind': 'exit_portal', 'label': 'Leave the Sanctuary of the Swordmaiden', 'world_id': 1271, 'creature_id': 41148,
      'instance_portal_id': 53, 'position': [4241.08, -793.92, -3296.56], 'yaw': 0.0, 'provenance': 'guess',
      'basis': 'Creature2 41148 "e166 - Leave the Sanctuary of the Swordmaiden - Portal" (InstancePortal 53, portal type 3 = exit); placed next to Selene\'s spot WL22128 (guess)'},

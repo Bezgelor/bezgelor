@@ -45,33 +45,6 @@
    "radius_basis": "Spell4 33426 targetMaxRange"
   },
   {
-   "quest_id": 6440,
-   "objective_id": 9915,
-   "spell4_id": 33665,
-   "provenance": "derived",
-   "basis": "Spell4 33665 is tagged Q6440, has a player tooltip and is granted by no table; its cast group (TargetGroup 3243) holds the creatures of SucceedCSI objective 9915, which have no activate spell",
-   "radius": 30.0,
-   "radius_basis": "Spell4 33665 targetMaxRange"
-  },
-  {
-   "quest_id": 6440,
-   "objective_id": 9916,
-   "spell4_id": 33665,
-   "provenance": "derived",
-   "basis": "Spell4 33665 is tagged Q6440, has a player tooltip and is granted by no table; its cast group (TargetGroup 3243) holds the creatures of SucceedCSI objective 9916, which have no activate spell",
-   "radius": 30.0,
-   "radius_basis": "Spell4 33665 targetMaxRange"
-  },
-  {
-   "quest_id": 6440,
-   "objective_id": 9917,
-   "spell4_id": 33665,
-   "provenance": "derived",
-   "basis": "Spell4 33665 is tagged Q6440, has a player tooltip and is granted by no table; its cast group (TargetGroup 3243) holds the creatures of SucceedCSI objective 9917, which have no activate spell",
-   "radius": 30.0,
-   "radius_basis": "Spell4 33665 targetMaxRange"
-  },
-  {
    "quest_id": 6532,
    "objective_id": 10131,
    "spell4_id": 33426,

@@ -7,9 +7,10 @@ defmodule BezgelorWorld.VehicleRoutes do
   These vehicles are Taxis (EntityType 9) whose client never gets out by itself
   (`BezgelorWorld.Zone.VehicleSeats`). No client table names where they go; the client's
   Spline2 table holds splines nothing else uses that start at the vehicle and end where its
-  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived) or designs a path
-  (a guess) into `priv/data/vehicle_routes.json`; the rules are in its docstring and the
-  numbers in docs/research/2026-10-21-quest-vehicle-routes.md.
+  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; a guess
+  where the rider is let off in the air) or designs a path (a guess) into
+  `priv/data/vehicle_routes.json`; the rules are in its docstring and the numbers in
+  docs/research/2026-10-21-quest-vehicle-routes.md.
 
   A ride with a route is a taxi flight (`BezgelorProtocol.TaxiFlight`): in the player's
   connection, in a copy of the vehicle (the creature, its UnitVehicle, the spawn's display and
@@ -22,6 +23,13 @@ defmodule BezgelorWorld.VehicleRoutes do
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
   for the others. Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
 
+  A route whose spline ends in the air (`let_off_event`: Ish'amel's Leaky Blimp of "So, Ye Wanna Be a Pirate") lets
+  its rider off at the spline's numbered node: `vehicle_route_set_down_ms` after it the rider leaves the seat, in the
+  air, and falls with no fall damage (`BezgelorWorld.Zone.FallDamage` exempts who comes off a vehicle). The
+  `destination` is the ground under the node, and the rider's stored place until they are down
+  (`BezgelorProtocol.PositionSave.let_off/4`). The vehicle goes on along the spline, to its end at most, and is
+  removed `vehicle_route_park_ms` after the rider left it.
+
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
   rider as it gets there (`lines/2`).
@@ -30,6 +38,7 @@ defmodule BezgelorWorld.VehicleRoutes do
   alias BezgelorCore.Spline
   alias BezgelorData.Store
   alias BezgelorWorld.Taxi
+  alias BezgelorWorld.Zone.TaxiVehicle
 
   # A route starts beside its vehicle (the generator's START_RANGE, and some slack): another
   # spawn of the same creature elsewhere has none.
@@ -53,6 +62,7 @@ defmodule BezgelorWorld.VehicleRoutes do
       %{
         splines: hops,
         lines: lines(route, hops),
+        let_off: let_off(route, hops),
         origin: %{position: unit.position, rotation: Map.get(unit, :rotation)},
         destination: %{
           world_id: world_id,
@@ -126,6 +136,21 @@ defmodule BezgelorWorld.VehicleRoutes do
   end
 
   defp lines(_route, _hops), do: []
+
+  # Where and when (ms from the start of the spline) the rider of a route with a `let_off_event` is let off. The
+  # zone takes the rider out of the seat a beat later (`TaxiVehicle.route_set_down_ms/0`), when the vehicle, which
+  # flies on, is that much farther: the place is where it is then.
+  defp let_off(%{let_off_event: event, spline_ids: [spline_id]}, [%Spline{} = spline]) do
+    case reached(spline_id, spline) do
+      %{^event => ms} ->
+        %{ms: ms, position: Spline.position_at(spline, ms + TaxiVehicle.route_set_down_ms())}
+
+      _ ->
+        nil
+    end
+  end
+
+  defp let_off(_route, _hops), do: nil
 
   # When the vehicle reaches each numbered node of its spline (the first and the last node are the
   # curve's control points: `BezgelorCore.Spline`).

@@ -14,8 +14,10 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
       `NoGroup` otherwise. A message on it is relayed to the sender's group members as they are when it
       is sent, with the sender's name: the addon-to-addon channel addons use to talk to their group
       (Eldan UI sends its interrupt cooldowns). A member whose client has not joined the channel answers
-      ClientICCommChannelNotJoined and drops it. Any other channel is refused with `BadName`: nothing
-      else is relayed between players.
+      ClientICCommChannelNotJoined and drops it.
+    * The group finder's Global channel `BezgelorLFG` (`BezgelorWorld.Matching.Board`) is opened for any
+      player: a message on it asks how many players are queued, and is answered to that player only.
+    * Any other channel is refused with `BadName`: nothing else is relayed between players.
     * `FieldKitHandler.Message` - ClientICCommMessage. On the player's Field Kit channel: one JSON
       request (`BezgelorWorld.FieldKit.Protocol`), answered by `BezgelorWorld.FieldKit.Requests`
       with ServerICCommDirectedMessage to this player only. Every message is acknowledged with
@@ -25,11 +27,12 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
     * `FieldKitHandler.NotJoined` - ClientICCommChannelNotJoined: the client no longer has the
       channel (the addon was turned off and the UI reloaded): the session forgets it.
 
-  A player may send at most 30 requests in 10 seconds; more are answered `throttled`. The window
-  is kept per connection in a session key of its own (`:field_kit_limits`), which a join, a channel
-  taken up again and ClientICCommChannelNotJoined leave alone, so closing and reopening the channel
-  does not start it afresh. Joins of the Field Kit's channel are limited too, to 5 in 10 seconds
-  (more are ignored), and the join reply's resends are scheduled once per channel, not once per join.
+  A player may send at most 30 requests in 10 seconds (10 on the group finder's channel); more are
+  answered `throttled`. The window is kept per connection in a session key of its own
+  (`:field_kit_limits`), which a join, a channel taken up again and ClientICCommChannelNotJoined leave
+  alone, so closing and reopening the channel does not start it afresh. Joins of the Field Kit's channel
+  are limited too, to 5 in 10 seconds (more are ignored), and the join reply's resends are scheduled once
+  per channel, not once per join.
   """
 
   alias BezgelorProtocol.{PacketReader, PacketWriter}
@@ -46,6 +49,7 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
 
   alias BezgelorWorld.FieldKit
   alias BezgelorWorld.FieldKit.{Protocol, Requests}
+  alias BezgelorWorld.Matching.Board
 
   require Logger
 
@@ -66,6 +70,8 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
   # Group channels: "GC" in the top bytes, the rest a hash of the name.
   @group_tag 0x4743_0000_0000_0000
   @max_group_message 1_024
+  # Questions to the group finder per @window_ms: an open window asks every 10 seconds.
+  @max_board_per_window 10
 
   defmodule Join do
     @moduledoc false
@@ -116,6 +122,10 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
     cond do
       type == ICComm.channel_type(:group) ->
         join_group_channel(join, character_id, state)
+
+      name == Board.channel_name() and type == global and is_integer(character_id) ->
+        joined = %ServerChannelJoin{type: type, channel_id: Board.channel_id(), name: name}
+        {:reply_world_encrypted, :server_ic_comm_channel_join, encode(joined), state}
 
       name != FieldKit.channel_name() or type != global ->
         Logger.debug(
@@ -288,9 +298,44 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
   end
 
   defp do_message(%ClientMessage{channel_id: channel_id} = message, state) do
-    if group_channel?(channel_id),
-      do: relay_group(message, state),
-      else: field_kit_message(message, adopt(channel_id, state))
+    cond do
+      group_channel?(channel_id) -> relay_group(message, state)
+      channel_id == Board.channel_id() -> board_message(message, state)
+      true -> field_kit_message(message, adopt(channel_id, state))
+    end
+  end
+
+  # The group finder's channel: the same id for everyone, so nothing is kept but the request window.
+  defp board_message(%ClientMessage{channel_id: channel_id} = message, state) do
+    now = System.monotonic_time(:millisecond)
+    limits = state.session_data[@limits_key] || %{}
+
+    with {:character, true} <- {:character, is_integer(state.session_data[:character_id])},
+         {:ok, window} <- allow(limits[:board], now, @max_board_per_window) do
+      packets =
+        case FieldKit.directed(channel_id, Board.answer(message.message)) do
+          {:ok, packet} -> [packet]
+          :error -> []
+        end
+
+      {:reply_multi_world_encrypted, [message_result(message, :sent) | packets],
+       put_limits(state, Map.put(limits, :board, window))}
+    else
+      {:character, false} ->
+        {:reply_multi_world_encrypted, [message_result(message, :not_in_channel)], state}
+
+      :throttled ->
+        throttled(message, state)
+    end
+  end
+
+  defp message_result(%ClientMessage{} = message, result) do
+    {:server_ic_comm_message_result,
+     encode(%ServerMessageResult{
+       channel_id: message.channel_id,
+       message_id: message.message_id,
+       result: ICComm.message_result(result)
+     })}
   end
 
   # The same request window as the Field Kit's (its own count), so a client cannot flood its group.

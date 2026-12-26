@@ -399,6 +399,63 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
     end
   end
 
+  describe "Hostage Rescue" do
+    # The hostage held captive and the same person freed are two Creature2 rows at one place: the captive has to go when
+    # the freed one comes, or two of them stand in each other.
+    @everywhere 100_000.0
+    @hostages [
+      {308, 38_621, 42_897, [{1147, 1176, 1178}, {1179, 1181, 1183}, {1184, 1186, 1188}]},
+      {320, 38_619, 42_896, [{1189, 1191, 1193}, {1194, 1196, 1198}, {1199, 1201, 1203}]},
+      {321, 38_618, 42_895, [{1204, 1206, 1208}, {1209, 1211, 1213}, {1214, 1216, 1218}]}
+    ]
+
+    for {event, captive, freed, prisons} <- @hostages do
+      test "event #{event}: the freed hostage takes the captive's place" do
+        {event, captive, freed, prisons} = unquote(Macro.escape({event, captive, freed, prisons}))
+        zone = adventure_zone()
+        player = join(zone, position: {4650.0, -934.0, -230.0})
+        signal(zone, "event_#{event}")
+
+        active = fn ->
+          Enum.find(prisons, fn {get_there, _, _} ->
+            status_of(zone, event, get_there) == :active
+          end)
+        end
+
+        step_until(zone, active, "a prison is chosen")
+        {get_there, free, talk} = active.()
+
+        standing = fn id ->
+          length(creatures_of(zone, id, {4500.0, -900.0, -600.0}, @everywhere))
+        end
+
+        advance(zone, event, get_there, 1)
+        step_until(zone, fn -> status_of(zone, event, free) == :active end, "free the hostage")
+
+        assert eventually(fn -> standing.(captive) == 1 end, 3_000),
+               "the captive is in the prison"
+
+        assert standing.(freed) == 0
+
+        # The player frees them by using the captive, who goes while the use is still being counted.
+        [%{entity: held}] = creatures_of(zone, captive, {4500.0, -900.0, -600.0}, @everywhere)
+        Instance.player_moved(zone, player, held.position, nil)
+        Instance.activate_unit(zone, player, held.guid, :cast, 1)
+        # (the use is a 4 s cast)
+        talk? = fn -> status_of(zone, event, talk) == :active end
+        step_until(zone, talk?, "talk to the hostage", 12_000)
+
+        assert eventually(fn -> standing.(freed) == 1 end, 3_000),
+               "the freed hostage is there to talk to"
+
+        assert eventually(fn -> standing.(captive) == 0 end, 3_000),
+               "the captive still stands where the freed one is"
+
+        assert script_errors(zone) == []
+      end
+    end
+  end
+
   describe "a boss whose kill wins its sub-event" do
     @kozrek 39_096
 

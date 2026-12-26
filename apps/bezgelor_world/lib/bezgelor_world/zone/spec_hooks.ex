@@ -107,9 +107,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # A class's "On Start" spell (Spell4 "<Class> - On Start", Spell4Base spellClass 40), a lasting
   # passive the character carries from its entry into the world: it holds the class's procs. The
   # Warrior's 46707 gives Breaching Strikes' Fluff 54378 on a critical hit (trigger 145), which
-  # the ability's cast prerequisite (22726) asks for. The Engineer's 58450 and the Medic's 52081
-  # supply their Multi-Hit rows (trigger 251; the Medic's lights Atomize), each conditioned on
-  # the ability being on the action set. The Medic's Multi-Heal row (253) likewise readies slotted
+  # the ability's cast prerequisite (22726) asks for, and Shield Burst's Tier 8 marker 54379 on
+  # casting Bolstering Strike or Emergency Reserves (trigger 10, row 128641). The Engineer's 58450
+  # and the Medic's 52081 supply their Multi-Hit rows (trigger 251; the Medic's lights Atomize), each
+  # conditioned on the ability being on the action set. The Medic's Multi-Heal row (253) likewise readies slotted
   # Dual Shock. Incoming Glance readies slotted Atomic Spear and Feedback
   # through the Warrior and Engineer passives (trigger 249). Medic row 212574 refunds an
   # Actuator for Tier 8 Gamma Rays hits. Its group 622 contains only that rank and its lines.
@@ -118,9 +119,11 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # Burst's Crit Fluff 69706 on a group-333 critical while Flame Burst is on the action set, which the
   # ability's cast prerequisite (29143) asks for (reports 1354, 1469, 1588, 1635); its rows on
   # trigger 214 do not fire (`Spell.Procs`). Stalker's row 179699 resets slotted Decimate on a
-  # deflect, once every three seconds. Esper 75261 is not cast.
+  # deflect, once every three seconds. The Esper's 75261 is cast for its row 205153 (trigger 87):
+  # "Pyrokinetic Flame is now instant" (78231) at 3 Psi Points while the ability is on the action
+  # set (GitHub #2911). Its rows on triggers 206 and 11 do not fire (`Spell.Procs`).
   # Designed values: "Class On Start passives".
-  @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081, 5 => 70_634, 7 => 69_704}
+  @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
 
   defp class_start(class) do
     case Map.get(@class_start, class) do

@@ -140,7 +140,7 @@ QUOTED = re.compile(r'"([^"]+)"')
 # The designed stand-ins limited to audited rows, as `ObjectiveRules` `@sole_step_stand_ins` and
 # `@follow_up_stand_ins`: objective id -> (class, tracker issue).
 STAND_INS = {4855: ('sole_step', 'bez-8fzv'), 13062: ('follow_up', 'bez-83i0'), 6459: ('follow_up', '-'),
-             13692: ('follow_up', '-'), 21182: ('follow_up', '-'), 21183: ('follow_up', '-')}
+             21182: ('follow_up', '-'), 21183: ('follow_up', '-')}
 STORE_ISSUE = 'bez-5n9o'
 
 

@@ -208,8 +208,6 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     b = enter(ctx.port, pb)
     cid_a = pa.character.id
     cid_b = pb.character.id
-    guid_a = BezgelorCore.EntityId.player(cid_a)
-    guid_b = BezgelorCore.EntityId.player(cid_b)
 
     # -- the group finder: a forced match in the Slaughterdome's open 2v2 map
     a = chat(a, "!matching force #{@map} #{pb.character.name}")
@@ -247,6 +245,8 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     assert %{state: :in_progress, rules: :pool, pool: %{0 => 2, 1 => 2}, teams: %{^cid_a => 0, ^cid_b => 1}} = Instance.pvp_info(key)
 
     # -- the places: Red at the south end, Blue at the north; the forcefield doors stand and are open
+    guid_a = BezgelorCore.EntityId.player(cid_a)
+    guid_b = BezgelorCore.EntityId.player(cid_b)
     {:ok, ea} = Instance.get_entity(key, guid_a)
     {:ok, eb} = Instance.get_entity(key, guid_b)
     assert elem(ea.position, 2) < -40.0, "Red starts at the south end: #{inspect(ea.position)}"
@@ -270,6 +270,7 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     # (the respawn wait is 700 ms) Blue is sent to the map again and comes back, taking one respawn
     {b, @slaughterdome} = change_world(b)
     b = loaded(b)
+    guid_b = BezgelorCore.EntityId.player(cid_b)
     assert eventually(fn -> match?({:ok, %{health: h}} when h > 3, Instance.get_entity(key, guid_b)) end, 15_000)
     {:ok, back} = Instance.get_entity(key, guid_b)
     assert elem(back.position, 2) > 40.0, "back at the Blue start: #{inspect(back.position)}"
@@ -286,6 +287,7 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     b = TestClient.send_packet(b, :client_resurrect_accept, Wire.resurrect_accept(guid_b, 1))
     {b, @slaughterdome} = change_world(b)
     b = loaded(b)
+    guid_b = BezgelorCore.EntityId.player(cid_b)
     assert eventually(fn -> match?({:ok, %{health: h}} when h > 3, Instance.get_entity(key, guid_b)) end, 15_000)
     assert Instance.pvp_info(key).pool == %{0 => 2, 1 => 0}
     {a, _} = TestClient.collect(a, 500)

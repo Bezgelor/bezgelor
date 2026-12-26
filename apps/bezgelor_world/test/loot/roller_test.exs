@@ -55,6 +55,129 @@ defmodule BezgelorWorld.Loot.RollerTest do
     assert Profile.for_creature(nil, 3) == nil
   end
 
+  # "[Rare] Fool's Gold", a solo Superior of Blighthaven with a list of twenty items of its own.
+  @fools_gold 59_851
+
+  test "a rare boss gives at least one piece of its own list a kill, by the recorded counts" do
+    list = Loot.boss_items(@fools_gold)
+    assert length(list) == 20
+    profile = Profile.for_creature(@fools_gold, 50)
+
+    gear = for kill <- kills(profile, 2_000, []), do: for(%{source: :gear} = d <- kill, do: d.item_id)
+    assert Enum.all?(gear, &(&1 != []))
+    counts = gear |> List.flatten() |> Enum.frequencies()
+    assert MapSet.subset?(MapSet.new(Map.keys(counts)), MapSet.new(list, & &1.id))
+
+    # The most recorded item (100 of 976) against the least (5 of 976).
+    {most, least} = {hd(list), List.last(list)}
+    total = Enum.sum(Map.values(counts))
+    weight = Enum.sum(Enum.map(list, & &1.n))
+    assert_in_delta counts[most.id] / total, most.n / weight, 0.03
+    assert Map.get(counts, least.id, 0) < counts[most.id]
+  end
+
+  # "[RARE] Pusbelly" and "[RARE] Flood" of The Defile, and the world boss Gargantua.
+  @pusbelly 54_868
+  @flood 54_927
+  @gargantua 56_829
+  @dominion 166
+  @exile 167
+
+  defp multiplied(gear), do: Map.put(config(), :multipliers, %{credits: 1.0, gear: gear, junk: 1.0, materials: 1.0})
+  defp gear_of(kill), do: for(%{source: :gear} = d <- kill, do: d.item_id)
+  defp faction_of(item_id), do: elem(BezgelorData.get_item(item_id), 1).faction_required
+
+  test "the realm gear multiplier is the chance of a rare boss's one piece" do
+    profile = Profile.for_creature(@pusbelly, 50)
+    share = fn gear -> kills = kills(profile, 2_000, config: multiplied(gear)); Enum.count(kills, &(gear_of(&1) != [])) / 2_000 end
+
+    assert share.(0.0) == 0.0
+    # The tier's own half chance (9.7 %), else one at 50 %.
+    assert_in_delta share.(0.5), 0.55, 0.04
+    assert share.(1.0) == 1.0
+  end
+
+  test "a boss's piece is one the looter can use by class and faction" do
+    profile = Profile.for_creature(@pusbelly, 50)
+
+    for looter <- [{@warrior, @dominion}, {@esper, @exile}], kill <- kills(profile, 400, classes: [looter]), id <- gear_of(kill) do
+      item = Loot.gear_item(id)
+      assert item, "#{id} is in no table"
+      assert Loot.usable_by?(item, elem(looter, 0))
+      assert faction_of(id) in [0, elem(looter, 1)]
+    end
+
+    # A mixed group: one of the two can use each piece, by class and by faction.
+    pair = [{@warrior, @exile}, {@esper, @dominion}]
+    for kill <- kills(profile, 400, classes: pair), id <- gear_of(kill), do: assert(Enum.any?(pair, &Loot.usable_by?(Loot.gear_item(id), &1)))
+  end
+
+  test "world gear does not go to the faction that cannot wear it" do
+    profile = %Profile{level: 20}
+    rand = seeded(7)
+    ids = for _ <- 1..1_000, item = Roller.gear_item(profile, 4, config(), [{@warrior, @dominion}], rand), do: item.id
+    assert length(ids) == 1_000
+    assert Enum.all?(ids, &(faction_of(&1) in [0, @dominion]))
+    # (there are such items in the band, or the check proves nothing)
+    assert Enum.any?(Loot.gear(4, 17, 20), &(Map.get(&1, :faction, 0) == @exile))
+  end
+
+  test "a looter with nothing in the boss's list gets world gear, drawn once a piece" do
+    flood = Profile.for_creature(@flood, 50)
+    list = MapSet.new(Loot.boss_items(@flood), & &1.id)
+
+    for kill <- kills(flood, 200, classes: [@esper]) do
+      assert [_ | _] = ids = gear_of(kill)
+      assert Enum.all?(ids, &(&1 not in list and Loot.usable_by?(Loot.gear_item(&1), @esper)))
+    end
+
+    # With a Warrior, who can use the list, a world piece is always the Esper's.
+    world = for kill <- kills(flood, 400, classes: [@warrior, @esper]), id <- gear_of(kill), id not in list, do: id
+    assert world != []
+    assert Enum.all?(world, &Loot.usable_by?(Loot.gear_item(&1), @esper))
+
+    # Three pieces of one kill are not all for the same looter.
+    gargantua = Profile.for_creature(@gargantua, 50)
+    only = fn ids, class -> Enum.any?(ids, &(Loot.usable_by?(Loot.gear_item(&1), class) and not Loot.usable_by?(Loot.gear_item(&1), @warrior + @esper - class))) end
+    assert Enum.any?(kills(gargantua, 200, classes: [@warrior, @esper]), &(only.(gear_of(&1), @warrior) and only.(gear_of(&1), @esper)))
+  end
+
+  test "a smart roll keeps its looter when a boss has no usable item" do
+    flood = Profile.for_creature(@flood, 50)
+    list = MapSet.new(Loot.boss_items(@flood), & &1.id)
+    # Only rolls that selected the Esper take the fallback. All others use the boss list.
+    rolls = kills(flood, 200, classes: [@esper], config: config(%{smart_loot: 0.5}))
+    {boss, world} = rolls |> Enum.flat_map(&gear_of/1) |> Enum.split_with(&(&1 in list))
+
+    assert boss != []
+    assert world != []
+    assert Enum.all?(world, &Loot.usable_by?(Loot.gear_item(&1), @esper))
+  end
+
+  test "every boss with a list of its own stands in world 1061 once; Gargantua comes with his event" do
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(1061)
+    ids = Enum.map(captured, & &1.creature_id) ++ Enum.map(BezgelorWorld.DesignedSpawns.for_world(1061), & &1.creature_id)
+    tables = Application.app_dir(:bezgelor_data, "priv/data/loot/imbuements.json") |> File.read!() |> Jason.decode!()
+
+    for {creature, _list} <- tables["bosses"], id = String.to_integer(creature), id != @gargantua do
+      assert Enum.count(ids, &(&1 == id)) == 1, "#{id}"
+    end
+  end
+
+  test "every listed item has an imbuement the server offers" do
+    tables = Application.app_dir(:bezgelor_data, "priv/data/loot/imbuements.json") |> File.read!() |> Jason.decode!()
+    bosses = for {_creature, %{"items" => items}} <- tables["bosses"], item <- items, do: item["id"]
+    world = Enum.map(tables["world"], & &1["id"])
+    assert length(world) > 200 and length(bosses) > 200
+    assert for(id <- world ++ bosses, not BezgelorWorld.Imbuements.offered?(id), do: id) == []
+  end
+
+  test "an item with an imbuement that many creatures dropped is in the gear pool of its level" do
+    # Shiny Loppstuff (40288, "Incongruous Implications" 9276): blue, required level 35.
+    assert Enum.any?(Loot.gear(4, 32, 35), &(&1.id == 40_288))
+    assert Loot.boss_items(@snowstalker) == []
+  end
+
   test "credits scale with level squared and the difficulty weight" do
     cfg = config()
     low = Profile.for_creature(@snowstalker, 3)

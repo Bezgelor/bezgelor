@@ -20,14 +20,15 @@ defmodule BezgelorWorld.Why.Target do
       talk, no path or door click, only targeting. The entry is evaluated for the player
       (0x14049bf10 passes the player unit). "Rowsdower at Stake" (7000, Celestion): the
       Rowsdowers (33385) carry entry 18, base faction Dominion, so an Exile (every holder of the
-      quest in production) can select them but never pet them: Exiles round them up with the quest ability (36312). Reported only when the server's
+      quest in production) can select them but never pet them. Reported only when the server's
       evaluator decides the entry fails; an entry it cannot read adds nothing.
     * **A dead creature with no loot for the player**: whether its loot belongs to another
       party (the first player to hit a tough creature tags it).
     * **A unit a quest ability of the player's is for** (`BezgelorWorld.Quest.ZoneAbilities`),
-      said first: the button on the quest tracker uses it whatever its faction or its own click
-      say ("Rowsdower Roundup" on the Rowsdowers of "Rowsdower at Stake" 7000, which an Exile
-      can neither click nor attack).
+      said first: the button on the quest tracker uses it whatever its own click says
+      ("Rowsdower Roundup" on a wild Rowsdower of "Rowsdower at Stake" 7000), or that it does
+      not work on one friendly already, as one it has rounded up is
+      (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`).
 
   Pure over the snapshot. `explain/1` returns
   `%{name, findings: [%{kind: :blocked | :info | :unknown, text}], quest_ids: [integer]}`;
@@ -234,7 +235,7 @@ defmodule BezgelorWorld.Why.Target do
 
   # A living creature that an unfinished objective's zone ability (Quest.ZoneAbilities, on the
   # tracker while the objective is open: Quest.Abilities.wanted/1) would use when cast at it.
-  defp quest_ability_findings(%{dead?: false, creature_id: creature_id}, snap)
+  defp quest_ability_findings(%{dead?: false, creature_id: creature_id} = target, snap)
        when is_integer(creature_id) and creature_id > 0 do
     open = for {_spell4_id, objective_id} <- Abilities.wanted(snap.log), into: MapSet.new(), do: objective_id
     groups = Relations.target_groups(creature_id)
@@ -249,18 +250,40 @@ defmodule BezgelorWorld.Why.Target do
           ObjectiveRules.matches?(o, {:activate, creature_id}, groups) do
       step = with text when is_binary(text) <- Context.objective_text(o.id), do: BezgelorWorld.Why.Hidden.plain(text)
 
-      %{
-        kind: :info,
-        quest_ids: [quest.id],
-        text:
-          "Your quest ability for #{Quest.quote_title(quest.id)}#{if step, do: " (\"#{step}\")", else: ""} works on it: " <>
-            "with it targeted, within #{format_m(ZoneAbilities.radius(spell4_id))} m, press the button beside that step on the quest tracker."
-      }
+      ability =
+        "Your quest ability for #{Quest.quote_title(quest.id)}#{if step, do: " (\"#{step}\")", else: ""}"
+
+      if friendly_done?(spell4_id, target, snap) do
+        # (Rowsdower Roundup: one it rounds up turns friendly, so a friendly one is done: `ZoneAbilities.friendly_spent?/1`)
+        %{
+          kind: :blocked,
+          quest_ids: [quest.id],
+          text:
+            "#{ability} does not work on it: it is already friendly to you, which is what the ability does."
+        }
+      else
+        %{
+          kind: :info,
+          quest_ids: [quest.id],
+          text:
+            "#{ability} works on it: " <>
+              "with it targeted, within #{format_m(ZoneAbilities.radius(spell4_id))} m, press the button beside that step on the quest tracker."
+        }
+      end
     end
     |> Enum.take(@max_quests)
   end
 
   defp quest_ability_findings(_target, _snap), do: []
+
+  defp friendly_done?(spell4_id, target, snap) do
+    ZoneAbilities.friendly_spent?(spell4_id) and
+      Faction.at_peace?(
+        Map.get(snap.character, :faction_id) || 0,
+        BezgelorWorld.Progress.ReputationCache.get(Map.get(snap.character, :id)),
+        %{faction: target.faction, creature_id: target.creature_id}
+      )
+  end
 
   # -- an emote's unit ---------------------------------------------------------------------
 

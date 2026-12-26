@@ -651,24 +651,42 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 3, 2: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Cheap Shot's proc spell 60887 has target prerequisite 37296: NotEqual, objectId 209687, its own 6000 ms Spell4Effects row; tooltip 526986 says it can only occur once per that row's duration per target",
+     "source": "Spell4Prerequisites.tbl, Prerequisite.tbl 37296 and Spell4Effects.tbl 209687"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 103"
+      "Prerequisite 37296 and Cheap Shot tooltip 526986",
+      "Prerequisites 10333 and 37424 pair type 103 with type 50 on the same spell"
      ],
-     "statement": "The condition tests what the failure text names ('Spell effect requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The unit is under the Spell4Effects row objectId, put on it by the other unit. That the caster must be the other unit is inferred, not read in the client."
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell effect requirements not met'.",
+   "meaning": "For Cheap Shot's prerequisite 37296, the target is under Spell4Effects row objectId put on it by the caster. The other uses are not enabled.",
    "name": "SpellEffect103",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
-   "special_cases": [],
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares, and whether it reads the aura's caster.",
+   "special_cases": [
+    {
+     "ids": [
+      37296
+     ],
+     "issue": "#2911",
+     "match": "@checked_spell_effect_by_other",
+     "reason": "Cheap Shot's proc may go off once in 6 seconds per target: its target must not be under its own effect row 209687. Other rows using type 103 are unchanged.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/combat/cheap_shot_test.exs"
+   ]
   },
   "104": {
    "consumers": [],
@@ -753,7 +771,9 @@
    "tests": []
   },
   "106": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -772,26 +792,41 @@
     },
     {
      "kind": "data-correlation",
-     "note": "10 conditions; comparisons {1: 10}",
+     "note": "10 conditions; comparisons {1: 10}; objectId 0 in all ten, value 0 in eight",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-table",
+     "note": "type 106 Equal is its only condition, and its own failure text is 'Your target is not in your party'",
+     "source": "Prerequisite.tbl 14680 localizedTextIdFailure 349234"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "the traps of Rejuvenator (40653) and Mirage (40682, through 37377) ask it of the unit that sets them off, and the abilities' tooltips say 'party member'",
+     "source": "Spell4Effects.tbl, SummonTrap rows, dataBits05"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 106"
+     "confidence": "medium",
+     "counter_evidence": [
+      "40265 and 40266 set a value (83847, 83848); whether the client reads it is not known"
      ],
-     "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "evidence": [
+      "Prerequisite.tbl 14680 and its failure text 349234",
+      "the tooltips of Mirage and Rejuvenator"
+     ],
+     "statement": "The unit is in the party of the other unit of the check; objectId and value are not read"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'.",
+   "meaning": "Probably: the unit is in the other unit's party (Equal) or is not (NotEqual, which no row uses). Read from the tables and texts; the client's function has not been read. The server leaves it undecided when there is no other unit.",
    "name": "Unknown106",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Decompile the client's per-type function named in the evidence (0x14049e900): it should compare the two units' groups. Whether a raid counts as the party, and whether value is read, would follow from it.",
    "special_cases": [],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/spell/ally_trap_test.exs"
+   ]
   },
   "107": {
    "consumers": [
@@ -1192,7 +1227,9 @@
    "tests": []
   },
   "115": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1213,24 +1250,37 @@
      "kind": "data-correlation",
      "note": "18 conditions; comparisons {3: 6, 4: 7, 5: 2, 6: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-table",
+     "note": "named 'Unit Property Compare Prereq test'; it uses 6411 and 6412",
+     "source": "Spell4.tbl 28339"
+    },
+    {
+     "kind": "client-table",
+     "note": "43986 (objectId 36 SupportRating > value 35 AssaultRating, in combat) is the cast prerequisite of 87530, 'Esper - [Generic] Focus Point Add (1) - Caster - Combat Check'; Bolster's tooltip (243895): 'If your Support Power is greater than your Assault Power generate a Psi Point'",
+     "source": "Spell4Casting.tbl 87530, Prerequisite.tbl 43986"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 115"
+      "the name of Spell4 28339",
+      "the rating pairs in the data: 35 and 36 in 22156, 22157 and 43986; 29, 34 and 57 in 39839 to 39841; 33 and 58 in 39856 and 39857"
      ],
-     "statement": "The condition tests what the failure text names ('Unit requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "objectId and value are both UnitProperty2 ids, and the unit's two values are compared"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Unit requirement not met'.",
+   "meaning": "The unit's UnitProperty2 `objectId` compared with its UnitProperty2 `value`.",
    "name": "Unit",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 to confirm that both fields are properties and which value of each (base or modified) it reads.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/bolster_psi_point_test.exs"
+   ]
   },
   "116": {
    "consumers": [
@@ -4536,7 +4586,9 @@
    "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle how the player's flair count is compared with the value the row's unlockBitIndex01 gives (1 or 2)."
   },
   "191": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4557,24 +4609,32 @@
      "kind": "data-correlation",
      "note": "11 conditions; comparisons {1: 6, 2: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "18228 (191 = 41872) is the persistence of Bosun Octog's Ink Bomb 36613 (Spell4Aura), and 41872 is his own 'Ink Shield - Dance 2': the bomb lasts while he casts it. 17704 (191 = 0) gates Payback's rows on trigger 236 (its cast was interrupted), which hold right after an interrupt; it is also the persistence of the Engineer's 1.25 s movement speed 70518 and the Esper PvP rune buff 82441",
+     "source": "Prerequisite.tbl, Spell4Aura.tbl, Spell4Effects.tbl"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 191"
+      "Prerequisite 18228 / Spell4Aura 36613 (Ink Bomb persists while 'Ink Shield - Dance 2' 41872 is cast)",
+      "Prerequisite 17704 on Payback's interrupt rows"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The Spell4 the unit is casting right now (a cast time or a channel; 0 when none) equals (1) / differs from (2) `value`"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirement not met'.",
+   "meaning": "The Spell4 the unit is casting right now (0: none) equals / differs from `value`.",
    "name": "Spell191",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 to confirm it reads the unit's current cast; a retail capture of Bosun Octog's Ink Bomb ending with his Ink Shield cast would also settle it.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/combat/amp_interrupt_procs_test.exs"
+   ]
   },
   "192": {
    "consumers": [],
@@ -7846,7 +7906,9 @@
    "tests": []
   },
   "27": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7884,12 +7946,46 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition.",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads five of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; and 7863 as the residences' world (1229).",
    "name": "InTriggerVolume",
-   "next_experiment": "Extract the trigger volumes from the map files; until then the condition is not evaluated (the client's own manager answers 0 for it, so it only has meaning on a server).",
-   "special_cases": [],
+   "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
+   "special_cases": [
+    {
+     "ids": [
+      8222,
+      8457,
+      5467
+     ],
+     "issue": "#322",
+     "match": "@volume_zones",
+     "reason": "The boost zones of Snowblower Stoppage's power suits in Illium and Thayd: each of the four rows that name the volume (37925, 37943, 39804, 39805) names a WorldZone beside it with the same comparison, so the volume is read as that zone. 5467 (rows 18259 and 18260, the thrust of the jetpack of Mutually Assured Destruction, 5707 and 5727, #3349) has no zone beside it in those rows: read as 1242, the Blasted Fields, a guess.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      8011
+     ],
+     "issue": "#3324",
+     "match": "@volume_zones",
+     "reason": "The bounds of the rowsdower of Crafty Critter (47578, Prerequisite 36553). No row names a zone beside the volume; it is read as 1405, the zone the speed row of the same spell names (Prerequisite 20272).",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      7863
+     ],
+     "issue": "#1020",
+     "match": "@volume_worlds",
+     "reason": "The Containment Field of the housing challenge The Price of Clean Energy (1114): two rows name it (35630, 35816), for the Jet Boost of the challenge's suit, with no zone beside it. It is read as the residences' world (1229), since the challenge's script takes the suit off a player who leaves the field.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/housing/power_generator_challenge_test.exs",
+    "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs",
+    "apps/bezgelor_world/test/quest/crafty_critter_test.exs"
+   ]
   },
   "270": {
    "consumers": [],
@@ -8273,7 +8369,9 @@
    ]
   },
   "280": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8298,20 +8396,24 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 280"
+      "PrerequisiteType.tbl 280 has the failure text of type 59",
+      "The Medic's Surgical ('Every second cast of Gamma Rays and Triage will grant an Empower', text 533151): Proc row 208502 casts the counter 79283 under 43687 (79283 < 1, and not the Empower 79275), row 228541 casts the Empower under 43688 (79283 > 0), and the Empower's row 228542 removes the counter; read as a stack count, the pair gives every second cast"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The condition compares the unit's stack count of the aura Spell4 objectId with value, as type 59; what sets it apart from 59 is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirements not met'.",
+   "meaning": "The unit's stack count of the aura Spell4 objectId, compared with value, as type 59.",
    "name": "Spell280",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares, and how it differs from type 59.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs",
+    "apps/bezgelor_world/test/combat/amp_surgical_test.exs"
+   ]
   },
   "281": {
    "consumers": [],
@@ -9231,6 +9333,59 @@
      "issue": "#2820",
      "match": "@checked_is_creature",
      "reason": "Prerequisite 26653 (22374, 22373 or 61710, the Murgh of \"Storm the Gates\" 4670) is checked: it gates Rocket Barrage 36177's damage row 74589, three times the target's maximum health; unchecked, the quest bike killed any enemy with one shot. No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      26687,
+      26688,
+      30005
+     ],
+     "issue": "#1020",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 26687 (Osun Acolyte 46782), 26688 (Hammerlord 46783) and 30005 (Warhound 46784) are checked: they gate the damage and Snare rows of Tower Defender's Orbital Strike 45405 and towers 45452, 45459 and 45460, one share of the target's health for each kind of Osun; unchecked, every Osun took all three. No other spell names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      22204,
+      38919
+     ],
+     "issue": "#238",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 22204 and 38919 (any unit but creature 51075; 38919 also asks type 179) are checked: they stand on the damage and Taunt rows of the Bruiser Bot's Blitz (51322, 56367 to 56374), whose area takes the ability's own invisible unit 51075 too. No other spell names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      43916,
+      43918,
+      43919,
+      43920
+     ],
+     "issue": "#2962",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 43916 (75487), 43918 (75489), 43919 (75498) and 43920 (75496) are checked: they gate the Disguise rows of 87572 and 87571, the look of the robbed Drunkard and the beaten Pugilist of \"So, Ye Wanna Be a Pirate\"; unchecked, no look landed. No other row names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      20339,
+      20340,
+      33930
+     ],
+     "issue": "#963",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 20339 (anyone but the Monolith Mauler 48892), 20340 (the Mauler alone) and 33930 (neither 39644 nor 58620, asked for by both) are checked: they gate the two damage rows of the Flank Tank's Ring of Fire 41118, 0.8 and 0.2 of the target's health, and that of Propane Blast 57794; unchecked, every unit took both of the Ring's, where recordings show one number. No other row names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      22151
+     ],
+     "issue": "#2911",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the shield rows of Shield Boost's channel (35658, 55872, 55873, 55876 to 55881), for the same allies, and of 77251.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
@@ -11580,7 +11735,9 @@
    "tests": []
   },
   "93": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11599,26 +11756,34 @@
     },
     {
      "kind": "data-correlation",
-     "note": "5 conditions; comparisons {1: 5}",
+     "note": "5 conditions; comparisons {1: 5}; objectId 38 in 23731 and 43043, 36 in 23732, 24119 and 43044; value 0 in all",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 93"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell conditions not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-table",
+     "note": "36 and 38 are the Spell4Base.spellClass values BuffDispellable and DebuffDispellable, the classes the SpellDispel rows beside these prerequisites take: Antidote 52480 (row 124056 class 38, refund row 144208 gated on 23731), Expulsion 50262 (cleanse 139681 class 38 and extra hit 119602 on 23731; purge 177346 class 36 and extra hit 139679 on 23732)",
+     "source": "Spell4Effects.tbl, Spell4Base.tbl"
+    },
+    {
+     "kind": "client-table",
+     "note": "Expulsion's tier text 517443: extra damage 'if you successfully cleanse a debuff' and again 'if you successfully purge a buff from a foe'; Antidote's 514550: 'Dispelling a debuff ... will refund the focus cost'",
+     "source": "LocalizedText 517443, 514550"
+    },
+    {
+     "kind": "client-table",
+     "note": "43043 and 43044 are the preferred targets of Antidote, Catharsis and Purify, chosen before any dispel runs, so the condition reads the spells on the unit and not the result of a dispel",
+     "source": "Spell4.tbl prerequisiteIdAoePreferredTarget"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell conditions not met'.",
+   "hypotheses": [],
+   "meaning": "The unit is under an active spell whose Spell4Base.spellClass is `objectId` (Equal), or under none (NotEqual); `value` is 0 in every row and is not read. Inferred from the tables; the client's inline case has not been read.",
    "name": "SpellCondition93",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares: the reading holds if it walks the unit's spells (+0x15c8) and compares each one's Spell4Base.spellClass with objectId.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_spell_class_test.exs"
+   ]
   },
   "94": {
    "consumers": [

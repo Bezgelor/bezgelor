@@ -4,9 +4,9 @@ defmodule BezgelorData.PageChecks do
 
   The generated pages (`docs/community/wildstar-delta.md`, `docs/community/semantic-registry.md`) are regenerated once
   for each batch of merged pull requests, so a pull request does not carry them and a stale page is no fault of its
-  own. The comparison runs on `main`, on a `batch/*` branch and on a tag (CircleCI sets `CIRCLE_BRANCH` and
-  `CIRCLE_TAG`), and anywhere `BEZGELOR_CHECK_PAGES=1` is set (the daily batch run on a build machine, or a person
-  who wants to see it). On other branches and on a person's own machine the test is skipped, and says so in the
+  own. The comparison runs on `main`, on a `batch/*` branch and on a tag (`.github/workflows/checks.yml` sets
+  `CHECKS_BRANCH` and `CHECKS_TAG`), and anywhere `BEZGELOR_CHECK_PAGES=1` is set (the daily batch run on a build
+  machine, or a person who wants to see it). On other branches and on a person's own machine the test is skipped, and says so in the
   test summary. `BEZGELOR_CHECK_PAGES=0` skips it everywhere. The checks of entries and special cases never use this.
   """
 
@@ -24,8 +24,8 @@ defmodule BezgelorData.PageChecks do
     cond do
       env["BEZGELOR_CHECK_PAGES"] == "1" -> true
       env["BEZGELOR_CHECK_PAGES"] == "0" -> false
-      present?(env["CIRCLE_TAG"]) -> true
-      true -> branch(env["CIRCLE_BRANCH"] || "")
+      present?(env["CHECKS_TAG"]) -> true
+      true -> branch(env["CHECKS_BRANCH"] || "")
     end
   end
 

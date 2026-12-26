@@ -104,7 +104,7 @@ def event_spawns():
                              % (u['note'] or nm, eid, e['name'], label, u['stage'], cid, 'and its veteran row %s' % vet_of(cid) if vet_of(cid) else '(no veteran row)',
                                 'the objective\'s WorldLocation2 anchor or a point on a ring around one (guess)'))
                     out.append(spawn_entry('cw-%d-%d-%d-%d' % (eid, vi + 1, ui, k), ids(cid), nm, p, 0, basis, role=u['role'], phase=phase_of(eid, vi, u['stage']),
-                                           event=eid, variant=vi + 1))
+                                           event=eid, variant=vi + 1, **({'replaces': u['replaces']} if u['replaces'] else {})))
     return out
 
 

@@ -7,7 +7,7 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
   ```
   Guid u32, Categories count u32, Category[] {Index u32, LocalisedTextId u32},
   Items count u32, Item[] {Index u32, Unknown1 4, ItemId u32, Unknown3 u32,
-    Unknown4 u32, Unknown5 17, Unknown6 u32, CategoryIndex u32, Unknown8 u32,
+    Unknown4 u32, PrerequisiteId 17, Unknown6 u32, CategoryIndex u32, Unknown8 u32,
     Unknown9 u64, UnknownA u32,
     ExtraCost1/2 {ExtraCostType 3, Quantity u32, ItemOrCurrencyId u32}},
   BuyPriceMultiplier f32, SellPriceMultiplier f32, Unknown2 bool,
@@ -22,7 +22,15 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
   0x140675763 multiply the item's sell value by +0x36e0. Read from the disassembly (the method
   names from the client's Lua tables); The Genesis Prime's schema (Jim Daily) has the same order.
 
-  Items are `%{index, item_id, category_index}` with optional `:extra_cost1`
+  The 17-bit field (NexusForever's Unknown5) is a Prerequisite row id. The client's
+  vendor window checks it for each good (`bMeetsPreq` of the item in `Vendor.lua`):
+  a good whose requirement the player does not meet is shown in red and cannot be
+  bought. A reputation vendor's goods ask for a standing with it (`:prerequisite_id`).
+
+  A category is a heading of the window by its LocalizedText id; the client puts a
+  good whose `category_index` no category has under "General".
+
+  Items are `%{index, item_id, category_index}` with optional `:prerequisite_id`, `:extra_cost1`
   and `:extra_cost2` (`%{type, quantity, item_or_currency_id}`); the unknown
   fields are 0 as in NexusForever. NexusForever sends Unknown2 = Unknown3 =
   true, Unknown4 = false.
@@ -76,7 +84,7 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
     |> PacketWriter.write_uint32(item.item_id)
     |> PacketWriter.write_uint32(0)
     |> PacketWriter.write_uint32(0)
-    |> PacketWriter.write_bits(0, 17)
+    |> PacketWriter.write_bits(Map.get(item, :prerequisite_id, 0), 17)
     |> PacketWriter.write_uint32(0)
     |> PacketWriter.write_uint32(item.category_index)
     |> PacketWriter.write_uint32(0)

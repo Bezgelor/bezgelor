@@ -1,8 +1,8 @@
 defmodule BezgelorProtocol.Packets.World.ServerChannelUpdateLoot do
   @moduledoc """
-  ServerChannelUpdateLoot (0x00DD): money looted, for the loot chat channel
-  (NexusForever `CurrencyManager.CurrencyAddAmount` with `isLoot`, sent before
-  the new total's ServerCombatReward).
+  ServerChannelUpdateLoot (0x00DD): money looted, or paid by a quest, for the
+  loot chat channel. Sent before the new total's ServerCombatReward.
+  NexusForever sends it from `CurrencyManager.CurrencyAddAmount` with `isLoot`.
 
   `currency_id` 4 bits (CurrencyType, 1 = Credits), `amount` uint64,
   `signature_bonus` uint64.

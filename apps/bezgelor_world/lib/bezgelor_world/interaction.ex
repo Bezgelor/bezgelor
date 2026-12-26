@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Interaction do
   @moduledoc """
-  What a service request (bank, repair, bind) needs to know about the unit the
+  What a service request (bank, repair, a vendor exchange, bind) needs to know about the unit the
   player is dealing with: is it in the player's zone, what creature is it, and
   is it within reach?
 

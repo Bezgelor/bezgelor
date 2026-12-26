@@ -149,7 +149,7 @@ player achievements are in implemented types.
 | 15 | 29 | script: interacted with a scripted object (datacubes, lockboxes) |
 | 16 | 21 | script: lore journals (checklist of datacube ids) |
 | 22 | 1 | script: lit lanterns at night |
-| 26 | 5 | script: ate a quest food N times |
+| 26 | 5 | implemented: casts of a spell (count) |
 | 33 | 44 | tradeskill: salvaged items |
 | 35 | 797 | tradeskill: crafted items (797 achievements) |
 | 37 | 45 | tradeskill: reached a tradeskill tier |

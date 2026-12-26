@@ -41,7 +41,7 @@ Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
   * travels at least MIN_LENGTH;
   * starts (its first travelled node, ordinal 1) within START_RANGE of the vehicle, sideways;
   * ends (its last travelled node) within END_RANGE, sideways, of a place the quest goes (for an
-    objective's marker, of the MARKER_RADIUS the server counts the smallest marker in): the quest's
+    objective's marker, of the circle it counts in: its own radius, at least MARKER_RADIUS): the quest's
     receiver location (Quest2 WorldLocation2IdReceiver and the alternate receivers), a map marker of
     one of its objectives (QuestObjective worldLocationsIdIndicator00-03), or the receiver location or
     an objective marker of a quest that follows it (one with this quest in preq_quest0-02).
@@ -49,6 +49,13 @@ Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 Of several, the one that starts nearest, then the one that ends nearest. The rider is set down at
 the spline's end (`destination`), unless it hovers more than HOVER above the nearest unit standing
 within STANDING of it sideways (and at most DROP below): then at that unit's height.
+
+A ride that ends in the air: an end with no such unit, more than DROP over the terrain. The rider is let off at
+the spline's last numbered node (Spline2Node `eventId`, `let_off_event`) and falls to the terrain below it
+(`destination`), while the vehicle flies on. Of all the ridden splines only the two of Ish'amel's Leaky Blimp
+(75500, 75504) end so, 25 m up; each has one numbered node, the last but one of its travelled nodes, 27 and 21 m
+over the terrain. That
+the rider was let go there is read from this, not seen: such a route is a guess.
 
 A timed path: a linear Spline2 (splineType 0) with a field of view on its nodes and a `frameTime` on each. The
 world's own ships fly such paths in the captures (8301 and 20280 in world 22, 20341 and 20342 in world 51, all at
@@ -106,6 +113,8 @@ MIN_LENGTH = 50.0        # shorter splines are a creature's fidget, not a ride
 STANDING = 15.0          # the rider lands at the height of the nearest unit this close to the end, sideways ...
 DROP = 15.0              # ... and at most this far below it, when the end hovers more than HOVER above it
 HOVER = 3.0
+LET_OFF_BASIS = (' That the rider is let off at that numbered node is a guess from the spline\'s end in the air; a recording '
+                 'of the ride would settle it.')
 STEP = 10.0              # designed route: a point every STEP along the line
 CRUISE = 20.0            # ... this far above the highest terrain within CLEARANCE of it
 CLEARANCE = 20.0
@@ -288,13 +297,14 @@ def targets(t, world, qid, oid):
     """Where quest `qid` goes, objective `oid` being the ride: [(what, WorldLocation2 id, position, rank, reach)],
     rank 0 for the quest's receiver, 1 for a marker of a later objective, 2 for a following quest's place
     and 3 for a marker of the ride's own or an earlier objective (a loop back to the vehicle); `reach`, how
-    far from the position the place counts (MARKER_RADIUS for an objective's marker)."""
+    far from the position the place counts (an objective's marker: its own radius, at least MARKER_RADIUS)."""
     out = []
 
     def add(what, wid, rank, marker=False):
         loc = t.location(wid)
         if loc and loc[0] == world:
-            out.append((what, wid, loc[1], rank, MARKER_RADIUS if marker else 0.0))
+            reach = max(MARKER_RADIUS, t.locations[wid].get('radius') or 0.0) if marker else 0.0
+            out.append((what, wid, loc[1], rank, reach))
 
     for wid in t.receivers(qid):
         add('the receiver of %d' % qid, wid, 0)
@@ -371,6 +381,20 @@ def ground_under(t, world, end):
     near = sorted((h(end, p), p[1]) for w, _c, p in t.spawns
                   if w == world and h(end, p) <= STANDING and 0.0 <= end[1] - p[1] <= DROP)
     return (end[0], near[0][1], end[2]) if near and end[1] - near[0][1] > HOVER else end
+
+
+def let_off(nodes, end, height):
+    """(eventId, the terrain under it, metres over it) of the last numbered node of a spline whose `end` hangs more
+    than DROP over the terrain, or None."""
+    ground = height(end[0], end[2]) if height else None
+    if ground is None or end[1] - ground <= DROP:
+        return None
+    for n in reversed(travelled(nodes)):
+        if n.get('eventId'):
+            x, y, z = pos(n)
+            below = height(x, z)
+            return (n['eventId'], (x, below, z), y - below) if below is not None else None
+    return None
 
 
 def heading(a, b):
@@ -490,6 +514,10 @@ def build(d, terrain_dir, report=False):
             others = ', '.join('%d (starts %.0f m away)' % (o['spline_id'], o['start']) for o in found[1:])
             dest = ground_under(t, world, c['last'])
             drop = c['last'][1] - dest[1]
+            off = let_off(t.nodes[c['spline_id']], dest, height)
+            if off:
+                dest = off[1]
+                record['let_off_event'] = off[0]
             speed, speed_basis = route_speed(t, cid, c['points'], height)
             if c['seconds']:
                 speed = {**speed, 'speed': OWN_TIMES}
@@ -499,16 +527,20 @@ def build(d, terrain_dir, report=False):
                 'destination': [r(v) for v in dest],
                 'destination_yaw': r(heading(c['points'][-2], c['points'][-1]), 4),
                 **speed,
-                'provenance': 'derived',
+                'provenance': 'guess' if off else 'derived',
                 'basis': ('%sSpline2 %d, which nothing else uses, starts %.1f m from the vehicle and ends %.1f m from %s '
-                          '(WorldLocation2 %d%s), %.0f m of travel; the rider gets off at its end%s (rule `spline`).%s%s'
+                          '(WorldLocation2 %d%s), %.0f m of travel; the rider %s (rule `spline`).%s%s'
                           % ('Boarded by using %d, its twin (same name, model and display), whose spawn it takes. '
                              % twin if twin else '',
                              c['spline_id'], c['start'], c['end'], c['goal'], c['goal_wl'],
                              ', which counts within %.0f m' % c['reach'] if c['end'] > END_RANGE else '',
                              length(c['points']),
-                             ', %.1f m down on the ground the units beside it stand on' % drop if drop > 0.05 else '',
-                             speed_basis, ' Also matching: %s.' % others if others else '')),
+                             'is let off at its numbered node %d, %.1f m over the ground' % (off[0], off[2])
+                             if off else 'gets off at its end' + (
+                                 ', %.1f m down on the ground the units beside it stand on' % drop
+                                 if drop > 0.05 else ''),
+                             speed_basis + (LET_OFF_BASIS if off else ''),
+                             ' Also matching: %s.' % others if others else '')),
             })
             if c['spline_id'] in LINES:
                 record['lines'] = [{'event': event, 'text_ids': ids}
@@ -538,7 +570,8 @@ def build(d, terrain_dir, report=False):
         '_comment': ('The route each quest vehicle flies with its rider (BezgelorWorld.VehicleRoutes): generated by '
                      'tools/vehicle_routes/generate.py from the client tables, the spawns and the terrain (the rules '
                      'are in its docstring). `spline_ids`: the Spline2 the vehicle follows; `points`: a designed path '
-                     'instead; `destination`: where the rider is set down, facing `destination_yaw`; `at`: the '
+                     'instead; `destination`: where the rider is set down, facing `destination_yaw`; '
+                     '`let_off_event`: the spline\'s numbered node where the rider is let off in the air, over `destination`; `at`: the '
                      'vehicle the route starts from; `speed`: the vehicle model\'s own (runLand on the `ground`, '
                      'runAir in the air), else the taxi speed; `lines`: the LocalizedText ids the vehicle says at the '
                      'spline\'s numbered nodes (Spline2Node eventId). Flown with the taxi\'s takeoff and landing '

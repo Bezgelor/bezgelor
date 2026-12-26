@@ -588,6 +588,43 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # Spell4Modification: what a ModifySpell (55) effect row changes in the spells it selects
+    'Spell4Modification.tbl': {
+        'output': 'Spell4Modification.json',
+        'key': 'spell4modification',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'spell4EffectsId', 'modificationParameterEnum', 'priority',
+                              'modificationTypeEnum', 'data00', 'data01', 'data02', 'data03'])
+            for r in records],
+        'compact': True
+    },
+    # Spell4EffectModification: what a ModifySpellEffect (56) row changes in the effect rows it
+    # selects; SpellEffectType: how each effect type's dataBits are read (float, signed, unsigned);
+    # Spell4EffectGroupList: the effect groups of an effect row (its spell4EffectGroupListId)
+    'Spell4EffectModification.tbl': {
+        'output': 'Spell4EffectModification.json',
+        'key': 'spell4effectmodification',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'spell4EffectsId', 'effectTypeEnum', 'modificationParameterEnum',
+                              'priority', 'modificationTypeEnum', 'data00', 'data01', 'data02', 'data03'])
+            for r in records],
+        'compact': True
+    },
+    'SpellEffectType.tbl': {
+        'output': 'SpellEffectType.json',
+        'key': 'spelleffecttype',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    'Spell4EffectGroupList.tbl': {
+        'output': 'Spell4EffectGroupList.json',
+        'key': 'spell4effectgrouplist',
+        'transform': lambda records: [
+            {'ID': r['ID'],
+             'groups': [v for k, v in r.items() if k.startswith('spell4EffectGroupId') and v]}
+            for r in records],
+        'compact': True
+    },
     'Spell4Thresholds.tbl': {
         'output': 'Spell4Thresholds.json',
         'key': 'spell4thresholds',
@@ -605,6 +642,9 @@ TABLE_CONFIG = {
     # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
     # cast queue reads, kept as before; bits 0x10 and 0x1, which let the spell
     # be cast while another cast runs, Spell.CastMethod.cast_while_casting?).
+    # Keep the damage interruption bit (0x8) and the persistent effect bit
+    # (0x08000000) even when no other field selects the spell. Both are
+    # present in the casting data used by the 1.2.10 release.
     # A Healing Hand's medkit 34519 needs its target below 100% health, which the
     # client checks before sending the cast (Zone.WoundedUnits). Retain rows with
     # a caster or target cast prerequisite, vital requirement, cost, cast-event
@@ -2039,7 +2079,7 @@ def transform_spell_casting(records: list) -> list:
         has_vital_requirement = (record.get('casterInnateRequirement0')
                                  or record.get('casterInnateRequirement1'))
         has_casting_data = (has_vital_requirement or record.get('innateCostType0')
-                            or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x251)
+                            or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x08000259)
                             or record.get('prerequisiteIdCasterCast') or record.get('prerequisiteIdTargetCast')
                             or record.get('targetBeginInnateRequirement'))
         if not (has_casting_data or cast_events):

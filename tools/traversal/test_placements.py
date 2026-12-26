@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from placements import collision_states, nearby, placed
+from placements import HIDDEN_BY_PLUG, collision_states, nearby, placed
 
 
 def area(*rows):
@@ -37,6 +37,12 @@ class PlacementsTest(unittest.TestCase):
         self.assertEqual((placement.uid, placement.path), (1021, "art/chair.m3"))
         np.testing.assert_allclose(placed(np.array([1, 0, 0]), placement.transforms), [12, 0, 8])
         self.assertFalse(list(nearby(data, (33, -8, 33), (34, 8, 34))))
+
+    def test_the_cells_and_the_flags_of_a_record(self):
+        data = bytearray(area(CHILD, PARENT))
+        struct.pack_into("<4HI", data, 8 + 8 + 4 + 0x3C, 1024, 1023, 1025, 1026, 6)
+        placement, = nearby(bytes(data), LOW, HIGH)
+        self.assertEqual((placement.cells, placement.flags & HIDDEN_BY_PLUG), ((1024, 1023, 1025, 1026), 2))
 
     def test_missing_or_cyclic_parent_and_truncated_tables(self):
         loop = (31, 21, *PARENT[2:])

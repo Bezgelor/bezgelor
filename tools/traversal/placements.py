@@ -14,6 +14,11 @@ class Placement:
     path: str
     dressing: int
     transforms: tuple  # local first, world last
+    cells: tuple = ()  # the record's rectangle of 32 m map cells: x, z, end x, end z
+    flags: int = 0     # HIDDEN_BY_PLUG: gone while a plug lies on its cell
+
+
+HIDDEN_BY_PLUG = 2     # (client build 16042, 0x1402e9110)
 
 
 def _tables(data):
@@ -91,7 +96,8 @@ def nearby(data, lower, upper):
                 scale, *values = struct.unpack_from("<8f", table, rec + 0x1C)
                 chain.append((scale, tuple(values[4:]), tuple(values[:4])))
                 key, = struct.unpack_from("<I", table, rec + 4)
-            yield Placement(uid, path, dressing, tuple(chain))
+            flags, = struct.unpack_from("<I", table, pos + 0x44)
+            yield Placement(uid, path, dressing, tuple(chain), (x, z, right, bottom), flags)
 
 
 def collision_states(data):

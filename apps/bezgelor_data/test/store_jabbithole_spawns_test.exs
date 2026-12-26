@@ -37,6 +37,20 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert 58_369 in placed
   end
 
+  test "each faction's Work Order Board stands at its own base on Farside" do
+    # 32280 "Work Order Board - Farside - Exile", 32281 "... - Dominion": one creature in the archive. Their
+    # work orders are handed in at WorldLocation2 33030 and 33047.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+
+    for {board, faction, location} <- [{32_280, 171, 33_030}, {32_281, 170, 33_047}] do
+      assert [%{position: [x, _, z], faction1: ^faction, faction2: ^faction}] =
+               Enum.filter(zone.creature_spawns, &(&1.creature_id == board))
+
+      assert {:ok, at} = Store.get(:world_locations, location)
+      assert :math.sqrt(:math.pow(x - at.position0, 2) + :math.pow(z - at.position2, 2)) < 6.0
+    end
+  end
+
   test "the Northern Wastes' and the Crimson Badlands' quest givers stand there" do
     # Varynn Longstar 33952 gives They'll Thank You Later (7076); Zami Tel 35872 gives Slash And Burn (7456).
     for {world, giver} <- [{@northern_wastes, 33_952}, {@crimson_badlands, 35_872}] do
@@ -74,5 +88,22 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     worlds = [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands]
     assert Enum.map(doc["zone_spawns"], & &1["world_id"]) == worlds
     assert Enum.all?(doc["skipped"], &(Map.get(&1, "world_id", @farside) in worlds))
+  end
+
+  test "a name several units share does not put the wrong one there" do
+    # The archive does not name a creature's Creature2 row, and the import took the lowest id: 9875 for the Supply
+    # Crates beside two holdouts, Tract 2's Meteorite Fall 45161 for Tract 1's 45961 in Bio-Dome 4, and the Thayd sim
+    # core's Transimulator Interface 53480 for the adventure hub's 70221, which quest 9956 has markers for.
+    {:ok, farside} = Store.get_creature_spawns(@farside)
+    {:ok, basin} = Store.get_creature_spawns(@star_comm_basin)
+
+    z = fn unit ->
+      for %{creature_id: ^unit, position: [_, _, z]} <- farside.object_spawns, do: z
+    end
+
+    assert z.(45_161) != [] and Enum.all?(z.(45_161), &(&1 < -2976.0))
+    assert z.(45_961) != [] and Enum.all?(z.(45_961), &(&1 > -2976.0))
+    refute 9_875 in MapSet.new(farside.creature_spawns, & &1.creature_id)
+    refute 53_480 in MapSet.new(basin.creature_spawns, & &1.creature_id)
   end
 end

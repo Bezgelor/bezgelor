@@ -892,7 +892,7 @@ def render(ctx, events):
              'Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged '
              'wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective\'s marker '
              'in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): '
-             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343) and '
+             'neither waits for such a run now, nor does any other of the %d quests of the kind. See [#343](%s343) and '
              '[#2020](%s2020).\n' % (sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES, ISSUES))
 
     # --- mechanics built -----------------------------------------------------------------------
@@ -909,7 +909,8 @@ def render(ctx, events):
              'paths but not public events or challenges (`Zone.Instance`); it does now.')
     L.append('* **A quest is not held by a run of another world** (`ObjectiveRules.unserved?/1`): a CompleteEvent that names '
              'an event of an adventure, dungeon or arena of a world that is none of the quest\'s is stood in for by the '
-             'objective\'s marker like an event the server does not run, at any level (designed; #343, then #2020). %d quests.' % sum(
+             'objective\'s marker like an event the server does not run, or done by the script that runs the step\'s '
+             'fight, at any level (designed; #343, then #2020). %d quests.' % sum(
                  1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'))
     L.append('* **A quest that waits for an event restarts it**: an event resting after a run starts again for a player in its '
              'area (or zone) whose quest has an unfinished CompleteEvent objective naming it (`QuestLog.waiting_for_event?/2`).')
@@ -984,7 +985,8 @@ def render(ctx, events):
     # --- instanced quests ----------------------------------------------------------------------------
     L.append('## Quests that still wait for an instance run (#343, #2020)\n')
     L.append('A CompleteEvent objective whose event is defined and instanced in a world that is none of the quest\'s is '
-             'stood in for by its marker (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`): the 15 quests listed '
+             'stood in for by its marker (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`), unless a script '
+             'runs the step\'s fight, as for In Too Deep: the 15 quests listed '
              'here until #2020 (In Too Deep, Field Study, the Overlord quests, Heresy Cubed and others) have a marker in the '
              'open world and an objective text that describes an open-world task. Any left below have no marker, or name '
              'an instance of their own world:\n')

@@ -1,15 +1,14 @@
 defmodule BezgelorWorld.Zone.LiveEventAuras do
   @moduledoc """
   The world auras of a live event: a player in the right zone while the event is on has them, without
-  anybody casting them. For the events we run they are Winterfest's skies of Thayd (Spell4 83708) and
-  Illium (83709).
+  anybody casting them. For the events we run they are the skies of Thayd and Illium for Winterfest
+  (Spell4 83708, 83709) and for Shade's Eve (75744, 75799).
 
-  **Which spells.** The client's tables hold the two spells and name no caster for them, so that the
+  **Which spells.** The client's tables hold the spells and name no caster for them, so that the
   server puts them on, and when, is our own choice (docs/design/designed-values.md, "Live event world
   auras"). The spells themselves are read from the rows: every effect row of the spell is gated, on
   applying and on persisting, by one prerequisite that asks for a live event (LiveEvent167) and a zone
-  (InSubZone) and nothing else, and the event is one of ours (`BezgelorWorld.LiveEvents`). Shade's Eve's
-  skies (75744, 75799, live event 8) have the same shape and join when an event of ours carries that id.
+  (InSubZone) and nothing else, and the event is one of ours (`BezgelorWorld.LiveEvents`).
 
   **When.** `Zone.Instance` asks `missing/1` where the answer can change: a player joins the map
   (login, relog, a world change), the client reports another WorldZone, a live event starts or ends.
@@ -91,17 +90,24 @@ defmodule BezgelorWorld.Zone.LiveEventAuras do
   cast lands its aura in a later message, and the client's zone report comes right behind the entry.
   """
   @spec missing(map() | nil) :: [pos_integer()]
-  def missing(%{character: character, caster: caster} = info) do
-    held = for {_id, %{spell4_id: spell}} <- info[:auras] || %{}, do: spell
-    coming = for {_cast_id, %{spell4: %{id: spell}}} <- caster.pending, do: spell
+  def missing(%{character: character, caster: _} = info) do
+    there = on_or_coming(info)
     # As `Zone.Instance` gives it to the persistence check: the zone the client last reported.
     unit = %{world_zone_id: info[:world_zone_id] || Map.get(character, :world_zone_id)}
 
     for {spell, gate} <- spells(),
-        spell not in held and spell not in coming,
+        spell not in there,
         Prerequisite.met?(gate, unit),
         do: spell
   end
 
   def missing(_info), do: []
+
+  @doc "The spells whose auras the player has, and those it is casting (their auras land in a later message)."
+  @spec on_or_coming(map()) :: [pos_integer()]
+  def on_or_coming(%{caster: caster} = info) do
+    held = for {_id, %{spell4_id: spell}} <- info[:auras] || %{}, do: spell
+    coming = for {_cast_id, %{spell4: %{id: spell}}} <- caster.pending, do: spell
+    held ++ coming
+  end
 end

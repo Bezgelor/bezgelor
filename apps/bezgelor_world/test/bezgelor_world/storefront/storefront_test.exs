@@ -232,6 +232,27 @@ defmodule BezgelorWorld.Storefront.StorefrontTest do
       assert a == character.id and b == character.id
     end
 
+    test "a unit id names its character with none in play, whichever of the character's two ids it is",
+         %{
+           ctx: ctx,
+           offer: offer,
+           character: character
+         } do
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
+      ctx = %{ctx | character_id: nil, character: nil}
+      first = BezgelorCore.EntityId.player(character.id)
+
+      for unit_id <- [first, BezgelorCore.EntityId.other(first)] do
+        {packets, _} = Shop.purchase(ctx, request(offer, %{character_id: unit_id}))
+        assert %{success: true} = result(packets)
+      end
+
+      assert Enum.map(AccountItems.list(ctx.account_id), & &1.character_id) == [
+               character.id,
+               character.id
+             ]
+    end
+
     test "with no character in play such an identity is refused, and the log says why", %{
       ctx: ctx,
       offer: offer

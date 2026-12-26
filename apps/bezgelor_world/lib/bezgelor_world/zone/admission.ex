@@ -1,0 +1,133 @@
+defmodule BezgelorWorld.Zone.Admission do
+  @moduledoc """
+  Login under the account lock. Only the connection waits for other processes.
+  The destination accepts a handover before the old zone retires the exact
+  visit. The last zone with the old unit owns the single cancellation gate.
+  """
+
+  alias BezgelorWorld.{ProcessLookup, Progress, WorldManager, ZoneRegistry}
+
+  def enter(zone, key, entity, character, session, spells, timeout) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    timer = get_in(session, [:ability_entry, :timer])
+    ref = session.map_entry_ref
+    probe = {:enter, entity, %{prepare_login: timer}, self(), %{}, ref, spells}
+    gate = :atomics.new(1, [])
+
+    with :ready <- prepare(zone, probe, deadline),
+         {:ok, tracker} <- Progress.reserve_login(character, gate, remaining(deadline)) do
+      guard = %{zone: zone, timer: timer, deadline: deadline, tracker: tracker, gate: gate}
+      request = {:enter, entity, character, self(), %{}, ref, spells}
+
+      try do
+        with {:ok, old} <- previous(WorldManager.other_visit(session, key), entity.guid, deadline),
+             {:ok, _, _} = success <- admit(request, old, guard),
+             :ok <- Progress.await_login(tracker, gate) do
+          success
+        end
+      after
+        Progress.release_login(tracker, gate)
+      end
+    end
+  end
+
+  defp prepare(zone, request, deadline) do
+    GenServer.call(zone, request, remaining(deadline))
+  catch
+    :exit, _ -> {:error, :zone_unavailable}
+  end
+
+  defp previous(nil, _, _), do: {:ok, nil}
+
+  defp previous({key, pid, ref}, guid, deadline) do
+    case ProcessLookup.whereis(ZoneRegistry, key) do
+      nil ->
+        {:ok, nil}
+
+      old ->
+        # Drain the queue without removing anything. The player can keep
+        # acting while the destination decides, so drain again at retirement.
+        case prepare(old, {:check_visit, guid, pid, ref}, deadline) do
+          :present -> {:ok, {old, {:leave_visit, guid, pid, ref}}}
+          :absent -> {:ok, nil}
+          {:error, _} = error -> if Process.alive?(old), do: error, else: {:ok, nil}
+        end
+    end
+  end
+
+  defp admit(request, nil, guard), do: ask(guard.zone, request, guard)
+
+  defp admit(request, {old, leave}, guard) do
+    with :drain <- ask(guard.zone, request, Map.put(guard, :handover, true)) do
+      case ask(old, leave, guard) do
+        :retired ->
+          install(request, guard)
+
+        :absent ->
+          admit(request, nil, guard)
+
+        {:error, :zone_down} ->
+          if :atomics.get(guard.gate, 1) == 1,
+            do: install(request, guard),
+            else: admit(request, nil, guard)
+
+        {:error, _} = error ->
+          error
+      end
+    end
+  end
+
+  # The destination has accepted and the old zone won the gate. As with
+  # same-zone entry after claim, only process failure can interrupt install.
+  defp install(request, guard) do
+    GenServer.call(guard.zone, {:install_login, request, guard}, :infinity)
+  catch
+    :exit, _ -> {:error, :zone_down}
+  end
+
+  # A GenServer timeout alone leaves a live request in the queue. Race
+  # cancellation against dequeue, not against the reply. If the callback
+  # already took the request, collect its answer or the monitored PID's DOWN.
+  defp ask(zone, request, guard) do
+    id = :gen_server.send_request(zone, Tuple.insert_at(request, tuple_size(request), guard))
+
+    case :gen_server.wait_response(id, remaining(guard.deadline)) do
+      :timeout ->
+        case :atomics.compare_exchange(guard.gate, 1, 0, 2) do
+          :ok ->
+            :gen_server.receive_response(id, 0)
+            {:error, :timeout}
+
+          1 ->
+            response(:gen_server.receive_response(id, :infinity))
+        end
+
+      result ->
+        response(result)
+    end
+  end
+
+  defp response({:reply, result}), do: result
+  defp response({:error, _}), do: {:error, :zone_down}
+
+  defp remaining(deadline), do: max(0, deadline - System.monotonic_time(:millisecond))
+
+  @doc false
+  def current?(nil), do: true
+  def current?(timer), do: Process.read_timer(timer) not in [false, 0]
+
+  @doc false
+  def take?(guard, caller, character_id) do
+    # All messages ahead of this request have now submitted their writes.
+    # Keep the current unit if the writer cannot finish them in time.
+    live?(guard, caller) and
+      BezgelorDb.WriteBehind.flush(character_id, [:quests], remaining(guard.deadline)) == :ok and
+      live?(guard, caller) and :atomics.compare_exchange(guard.gate, 1, 0, 1) == :ok
+  end
+
+  @doc false
+  def live?(guard, caller) do
+    Process.alive?(caller) and Process.alive?(guard.zone) and Process.alive?(guard.tracker) and
+      current?(guard.timer) and remaining(guard.deadline) > 0
+  end
+end

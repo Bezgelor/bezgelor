@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines of two climbs (kind trampoline, on_foot). A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_pad: the ramps of the hoverboard courses.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -150,10 +150,80 @@
       "provenance": "derived",
       "basis": "Creature2 37703 and Spell4 40649: the same tag in their internal names (\"Jumpshroom - Celestion - Tract 1, Tract 2, Tract 3 - KMS\"). The mushroom has no activate spell. The spell halves GravityMultiplier (130) and doubles MoveSpeedMultiplier (100) for 7000 ms, with a forced move and two proxies.",
       "trigger": {
-        "radius": 3.2,
+        "radius": 2.3,
         "center_height": 2.9,
-        "provenance": "guess",
-        "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
+        "provenance": "derived",
+        "basis": "Centred on the cap's top, 2.9 m from the spawn point along the unit's own axis; the radius as for the Airshroom 28047, the same mushroom: its rim does not launch. The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2)."
+      }
+    },
+    {
+      "creature_id": 28047,
+      "spell4_id": 32685,
+      "kind": "mushroom",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 28047 \"Airshroom - Wilderrun - MXP\" and Spell4 32685 \"Wilderrun Trampoline Spell - MXP\": the same tag in their internal names. ForcedMove kind 11, arc 30 m, with GravityMultiplier x0.5 and MoveSpeedMultiplier x2.0 for 7 s and protection from falling (28076) after 3 s. 33 captured, Platform units.",
+      "trigger": {
+        "radius": 2.3,
+        "center_height": 2.9,
+        "provenance": "derived",
+        "basis": "The mushroom of 37703 (display 26872, PRP_Mushroom_JumpShroom_000.m3): the cap is about 6 m across and its top 2.9 m above the spawn point. Only the middle of the cap launches: in a retail recording (youtube zzzW24AIrSA, 45:12 to 45:24, 2018) a player stands on the rim of an Airshroom twice, 2.3 to 2.6 m from the middle, and is not launched, then lands 1.5 m and later 0.7 m from it and is, at once; in another (qIj2TrJiHzk, 7:24, 2015) a player running over the cap is launched about 2.1 m from the middle. Distances on the ground, read from the frames by the size of the cap, good to about 0.4 m; the rim is lower than the top, so there the feet are 2.4 to 2.8 m from it. A sphere of 2.3 m round the top holds the ones that launched and none of the others."
+      }
+    },
+    {
+      "creature_id": 28417,
+      "spell4_id": 32685,
+      "kind": "mushroom",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 28417 \"Airshroom - Wilderrun - Quest Giver\", the Airshroom that gives Gotta Bounce (6385, 8027). The data of the quest's step \"Jump on the Airshroom\" (QuestObjective 9811, 14506) is Spell4 32685, and its TargetGroup 8872 is this creature. 5 captured, Platform units.",
+      "trigger": {
+        "radius": 2.3,
+        "center_height": 2.9,
+        "provenance": "derived",
+        "basis": "As 28047."
+      }
+    },
+    {
+      "creature_id": 37681,
+      "spell4_id": 40649,
+      "kind": "mushroom",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 37681 \"Jumpshroom - Sylvan Glade ONLY (smaller size) - Celestion - Tract 2 - KMS\" and Spell4 40649 \"Jumpshroom Spell - Celestion - Tract 1, Tract 2, Tract 3 - KMS\": the same tag in their internal names, as 37703.",
+      "trigger": {
+        "radius": 2.1,
+        "center_height": 2.6,
+        "provenance": "derived",
+        "basis": "As 28047, times modelScale 0.9."
+      }
+    },
+    {
+      "creature_id": 51462,
+      "spell4_id": 52236,
+      "kind": "mushroom",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 51462 \"Jumpshroom - Grimvault T3 Settler Buff - RVN\" and Spell4 52236 \"Jumpshroom Spell - Grimvault T3 - RVN\": the same tag in their internal names. ForcedMove kind 11, arc 10 m, with GravityMultiplier x0.5 for 4 s.",
+      "trigger": {
+        "radius": 2.3,
+        "center_height": 2.9,
+        "provenance": "derived",
+        "basis": "As 28047."
+      }
+    },
+    {
+      "creature_id": 70184,
+      "spell4_id": 79488,
+      "kind": "mushroom",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 70184 \"Jumpshroom - Generic - DO NOT EDIT - Global - MLB10\" and Spell4 79488 \"Jumpshroom Spell - Generic - DO NOT EDIT - Global - MLB10\": the same tag in their internal names. ForcedMove kind 11, arc 30 m, with GravityMultiplier x0.5 for 7 s. 48 captured in Grimvault.",
+      "trigger": {
+        "radius": 2.3,
+        "center_height": 2.9,
+        "provenance": "derived",
+        "basis": "As 28047."
       }
     },
     {
@@ -202,6 +272,39 @@
       }
     },
     {
+      "creature_id": 35884,
+      "spell4_id": 39926,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "call_id": 3633,
+      "provenance": "derived",
+      "basis": "Creature2 35884 \"Q7434 - Pure Loftite Crystals - Malgrave Tract 2 - DY\" and Spell4 39926 \"Q7434 - Loftite Aura  - Malgrave Tract 2 - Jump and Speed boost - DY\": the same tag in their internal names. The spell's two rows (JumpHeight x8.0 and a visual) last 30 s. Two recordings show it: a player who touches a crystal gets a crystal icon that counts down from 30 s and starts again with the next crystal, the crystal breaks and goes, with A Purer Form (7434) open or not (smiley, 2021-10-02, https://www.youtube.com/watch?v=EJV3XS8Dx1Y&t=948); each counts 5% of the quest, and the first one, before the quest is taken, rings Communicator call 3633, which offers it, within 0.3 s (GuruGaming, 2015, https://www.youtube.com/watch?v=1j4MISrmt3Q&t=695).",
+      "trigger": {
+        "radius": 2.6,
+        "center_height": 3.4,
+        "provenance": "guess",
+        "basis": "Measured in the client: the crystal hangs 2.7 to 6.4 m above its spawn point and is about 2 m wide. The player's position is its feet and the body is 1.9 m tall, so the body meets the crystal with the feet 0.8 to 6.4 m above the spawn point. Who walks under it takes nothing; a plain jump reaches it."
+      }
+    },
+    {
+      "creature_id": 30974,
+      "spell4_id": 35740,
+      "kind": "firefly",
+      "on_foot": true,
+      "activates": true,
+      "targets_unit": true,
+      "provenance": "derived",
+      "basis": "Creature2 30974 \"Q6680 - Fireflies- Celestion - Tract 1 (Quest Target)\" and Spell4 35740 \"Q6680 - Firefly Flourish - Celestion - Tract 1\": the same tag in their internal names. The spell gives its caster JumpHeight, MoveSpeedMultiplier and property 180 modifiers for 15 s and has a DespawnUnit row (0x61, 250 ms) on its target, so the player casts it at the swarm. Two recordings show it: a player who jumps through a swarm sets off a burst on it, gets a 15 s buff and a sixth of the quest, and the swarm goes (Wintherman, 'Wildstar Nature`s Nightlight', 2016-10-11, https://www.youtube.com/watch?v=xoa7GNAP874&t=62; Queen Aga, 2014-05-13, before the launch, https://www.youtube.com/watch?v=WsK4_CD6v_A&t=110).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The unit's hit radius (Creature2ModelInfo 1551: 1.0) plus the 2 m reach of the other units a player moves through (Zone.PassThrough). In the 2016 recording the six bursts start about 0 to 3 m from the player, measured against the character's height."
+      }
+    },
+    {
       "creature_id": 53190,
       "spell4_id": 56991,
       "kind": "trampoline",
@@ -244,6 +347,90 @@
       }
     },
     {
+      "creature_id": 38965,
+      "spell4_id": 41115,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 38965 'Jump Pad' and Spell4 41115 'Custodial Jump Pad Mid Spell': the same tag in their internal names, the jump pads aboard the crashed ships of Western Grimvault. Kind 11 arc 45 m, doubled by its GravityMultiplier 0.5 to 90 m; the ship's decks lie 42 and 62 m apart.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
+      "creature_id": 39001,
+      "spell4_id": 41115,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 39001 'Jump Pad Delux' has the model and scale of 38965 and no spell of its own name, so it takes that pad's 'Mid' spell, 41115. One of the jump pads aboard the crashed ships of Western Grimvault.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
+      "creature_id": 39048,
+      "spell4_id": 41209,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 39048 'Jump Pad Junior' and Spell4 41209 'Custodial Jump Pad Junior Mid Spell': the same tag in their internal names, the jump pads aboard the crashed ships of Western Grimvault. Kind 11 arc 10 m, doubled to 20 m.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
+      "creature_id": 39156,
+      "spell4_id": 41143,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 39156 'Jump Pad 45' and Spell4 41143 'Custodial Jump Pad 45 Top Spell': the same tag in their internal names, the jump pads aboard the crashed ships of Western Grimvault. Kind 11 arc 60 m, doubled to 120 m.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
+      "creature_id": 40163,
+      "spell4_id": 41861,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 40163 'C700 C1006 - Mega Jump Pad' and Spell4 41861 'C700 - Mega Jump Pad 45': the challenge Might as Well Jump (700, 1006). Kind 11 arc 50 m, doubled to 100 m.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
+      "creature_id": 53787,
+      "spell4_id": 58694,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 53787 'C700 C1006 - Big Jump Pad' and Spell4 58694 'C700 - Big Jump Pad': the challenge Might as Well Jump (700, 1006). Kind 11 arc 36 m, doubled to 72 m.",
+      "trigger": {
+        "radius": 4.6,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: its model is 3.08 m to each side by its header bounds (as the Thayd vista's), times modelScale 1.5 = 4.6."
+      }
+    },
+    {
       "creature_id": 39097,
       "spell4_id": 41263,
       "kind": "trampoline",
@@ -255,6 +442,123 @@
         "center_height": 2.1,
         "provenance": "guess",
         "basis": "The barrel (display 22570, PRP_Barrel_SegmentedPlate_SilverCharcoal_001.m3) is 1.14 m to each side and 2.81 m high by its header bounds, times modelScale 1.5: 1.7 and 4.2 m. A sphere round its middle that holds a player on its top and one on the ground touching its side."
+      }
+    },
+    {
+      "creature_id": 56907,
+      "spell4_id": 63395,
+      "kind": "directed_platform",
+      "on_foot": true,
+      "jump_target_id": 49666,
+      "jumps": [
+        {
+          "x": 4306.3,
+          "z": -4731.1,
+          "to": [
+            4272.2,
+            -812.0,
+            -4694.5
+          ]
+        },
+        {
+          "x": 4277.0,
+          "z": -4701.4,
+          "to": [
+            4310.4,
+            -811.0,
+            -4738.6
+          ]
+        },
+        {
+          "x": 4350.2,
+          "z": -4688.9,
+          "to": [
+            4314.2,
+            -811.0,
+            -4654.2
+          ]
+        },
+        {
+          "x": 4350.5,
+          "z": -4702.7,
+          "to": [
+            4316.4,
+            -811.0,
+            -4739.2
+          ]
+        },
+        {
+          "x": 4323.3,
+          "z": -4706.2,
+          "to": [
+            4343.0,
+            -917.0,
+            -4728.8
+          ]
+        },
+        {
+          "x": 4319.6,
+          "z": -4731.9,
+          "to": [
+            4357.9,
+            -812.0,
+            -4699.8
+          ]
+        },
+        {
+          "x": 4277.4,
+          "z": -4688.2,
+          "to": [
+            4313.3,
+            -811.0,
+            -4653.5
+          ]
+        },
+        {
+          "x": 4302.8,
+          "z": -4684.1,
+          "to": [
+            4281.6,
+            -917.0,
+            -4662.9
+          ]
+        }
+      ],
+      "provenance": "derived",
+      "basis": "Creature2 56907 \"Jump Platform - Grimvault - T4 - m3239 - Explorer Trampoline - Flat - Angled Jump - WG\" and Spell4 63395 \"Grimvault - T4 - m3239 - Directed Trampoline Jump Spell w/ Safe Fall (8 secs) - WG\": the same path mission, zone and author in their internal names. The spell's ForcedMove (kind 15) flies the caster to the cast's target with an arc of 10 m. The targets are the captured Invisible Jumping Targets (49666): each of the eight platforms faces one of them to within 0.02 rad, exactly 50.0 m away on the ground (30.0 m for the two lower platforms) and 35 m up. No two platforms face the same one; the ninth target is nobody's.",
+      "trigger": {
+        "radius": 3.1,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The platform the player sees is that of 53189 (display 27979, PRP_Quest_JumpPad_003.m3, 3.08 m to each side by its header bounds) at modelScale 1.0."
+      }
+    },
+    {
+      "creature_id": 56909,
+      "spell4_id": 47694,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 56909 \"Jump Platform - Grimvualt - T4 - m3239 - Explorer Trampoline - Flat - Vertical Jump - WG\", the first platform of the vista, and Spell4 47694 \"Jump Platform - Global - Explorer Trampoline Buff (Flat/Vertical Jump - Apex 30) - WG\": the same words and author in their internal names. Kind 11 arc 15 m, doubled by its GravityMultiplier 0.5 to 30 m; in the client it lifts a player 26 m, 10 m over the next platform, which stands 16 m up and 19 m away. The directed spell of 56907 (63395) threw a player from here a different way each time.",
+      "trigger": {
+        "radius": 3.1,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The platform the player sees is that of 53187 (display 26896, PRP_Quest_JumpPad_001.m3, 3.08 m to each side by its header bounds) at modelScale 1.0."
+      }
+    },
+    {
+      "creature_id": 63400,
+      "spell4_id": 73051,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 63400 \"Angled Trampoline - Levian Bay PPC - q9394 - Explorer - Angled Platform - Angled Jump - WG\" and Spell4 73051 \"Angled Platform Jump - Levian Bay PCP - q9394 - Explorer Trampoline Buff (Angled Jump - Apex 15) - WG\": the same quest, zone and author in their internal names. Kind 11 arc 15 m, doubled by its GravityMultiplier 0.5 to 30 m.",
+      "trigger": {
+        "radius": 3.1,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The platform the player sees is that of 53190 (display 26897, PRP_Quest_JumpPad_002.m3, 3.16 m to each side by its header bounds) at modelScale 1.0."
       }
     },
     {"creature_id": 68923, "spell4_id": 78054, "kind": "shop_speed_pad", "script_opened": true, "on_foot": true, "trigger": {"radius": 0.7, "center_height": 0.0, "provenance": "derived", "basis": "Spell4 80273 (the pad's Speed Boost Aura) has telegraphs 15180 and 15181, circles of radius 0.2 m (param00). The player's hit radius is 0.5 m, so 0.2 + 0.5 = 0.7 m: a touch. Centred on the spawn point on the ground."}, "provenance": "derived", "basis": "Creature2 68923 (Shop/Drop speed pad). Its aura Spell4 80273 sits on the pad (effect 212413, type 17, target flag 1 = the caster; effect 212414, type 81 RavelSignal, target flag 4 = everybody in the telegraph). A shopper who touches the 0.7 m trigger sets off the signal, and the rider gets Spell4 78054 (type 11, property 100, 1.5 for 5 s) cast on itself, as the other on-foot pads do. Derived from those rows; the closed-station gating is the Shop's."},

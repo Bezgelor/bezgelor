@@ -222,6 +222,16 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.overkill > 0
   end
 
+  # (the zone keeps it at 1 health: `Zone.Creatures.damage/5`)
+  test "no hit is told as the killing one of a creature that gives up instead of dying" do
+    for chance <- [0.0, 1.0] do
+      assert {_, [%{damage: %{killed: killed}}], _} = kick(warrior(chance), enemy(1))
+      assert killed in [true, 1]
+      assert {_, [%{damage: %{killed: spared}}], _} = kick(warrior(chance), Map.put(enemy(1), :yields?, true))
+      assert spared in [false, 0]
+    end
+  end
+
   # Atomize is lit by the client while the Fluff is on the player (cast prerequisite 22952).
   test "Atomize's prerequisite is refused without the Fluff and met with it" do
     {:ok, %{prerequisiteTypeId0: 15, value0: @atomize_fluff}} = Store.get_prerequisite(@atomize_prerequisite)

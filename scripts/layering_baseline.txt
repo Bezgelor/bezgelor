@@ -69,6 +69,7 @@ bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Bank
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Crafting
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Harvest.StarterTools
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Housing.Login
+bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.LiveEvents.Plugs
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Quest.QuestLog
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Recall
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Spell.PlayerProperties

@@ -58,6 +58,13 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
     assert [{:to_player, :server_show_action_bar, _hide}] = out
   end
 
+  test "in a residence a bar's slot goes back to the house's own bar (#3387)" do
+    {bar, _} = StepBars.plan(@guid, info(), near(), free())
+    home = BezgelorWorld.Zone.HouseBar.entered(info([1, 0], %{step_bar: bar}))
+    assert {nil, [back]} = StepBars.plan(@guid, home, far(), free())
+    assert back == BezgelorWorld.Zone.PlayerAuras.action_bar(@guid, @slot, 1553)
+  end
+
   test "a bar shown is not wiped when another source has taken its slot since" do
     {bar, _} = StepBars.plan(@guid, info(), near(), free())
 

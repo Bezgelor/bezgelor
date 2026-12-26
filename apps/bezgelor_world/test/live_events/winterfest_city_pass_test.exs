@@ -6,8 +6,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     1. every unit of `designed_live_event_spawns.json` (`events.winterfest.spawns`) is in the zone,
        once, at its place (the hook's own spawn in an empty zone, and a started zone instance);
     2. every unit stands on the ground: its y is within #{1.5} m of the terrain under its x, z
-       (`BezgelorData.Terrain`, `BEZGELOR_TERRAIN_DIR`), or it is one of the three listed kinds of
-       exception: a unit that hovers by its Creature2 flag (0x1000, the "Failed Delivery" packages),
+       (`BezgelorData.Terrain`, `BEZGELOR_TERRAIN_DIR`), or it is one of the four listed kinds of
+       exception: a Snowblower that hangs over the street (70903, at the 25 captured places of
+       `BezgelorWorld.SnowblowerSpots`, each a prop of the client's plug scenery), a unit that hovers by its Creature2 flag (0x1000, the "Failed Delivery" packages),
        a unit on a raised floor the terrain files do not hold (a client WorldLocation2 row within
        30 m at that height, the rule `winterfest_city_units_test.exs` already uses), or a unit
        named in `@off_ground` below, which no data we have explains: those are listed, not hidden,
@@ -27,7 +28,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
 
   alias BezgelorData.{Store, Terrain}
   alias BezgelorProtocol.Packets.World.{ClientEntityInteract, ServerDialogStart}
-  alias BezgelorWorld.{Instances, LiveEvents}
+  alias BezgelorWorld.{Instances, LiveEvents, SnowblowerSpots}
   alias BezgelorWorld.Handler.NpcHandler
   alias BezgelorWorld.Quest.{LiveEventGivers, QuestLog, Relations}
   alias BezgelorWorld.Zone.{Creatures, Instance, LiveEventHooks, PortalPads}
@@ -42,6 +43,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   @hover_flag 0x1000
   # No hovering unit is further than this over the terrain (the Failed Delivery packages reach 37.5 m).
   @hover_max 40.0
+
+  # Snowblower Stoppage's machine.
+  @snowblower 70_903
 
   # Units more than #{@tolerance} m off the terrain that no hover flag and no client row explains:
   # `{world, creature, position}` => what is known. They are retail positions of the contributor's
@@ -170,7 +174,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   defp tuple({_, _, _} = t), do: t
   defp fmt({x, y, z}), do: "{#{x}, #{y}, #{z}}"
 
-  # How a unit stands: :ground, {:hover, dy}, {:raised_floor, row_id} or {:off, dy}.
+  # The 25 places where a Winterfest Snowblower hangs in the air, `[{world, place}]`.
+  defp hanging_places do
+    {other_zone, _spot} = SnowblowerSpots.other_zone()
+
+    [{@illium, other_zone}] ++
+      for world <- [@illium, @thayd],
+          {place, _spot} <- SnowblowerSpots.hanging(world),
+          do: {world, place}
+  end
+
+  defp hangs?(world, id, position),
+    do:
+      id == @snowblower and
+        Enum.any?(hanging_places(), fn {w, at} -> w == world and distance(at, position) < 0.05 end)
+
+  # How a unit stands: :ground, {:hang, dy}, {:hover, dy}, {:raised_floor, row_id} or {:off, dy}.
   defp stance(world, creature_id, {x, y, z} = position) do
     ground = Terrain.height_at(world, x, z)
     hovers = (creature(creature_id).flags &&& @hover_flag) != 0
@@ -184,6 +203,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     cond do
       ground == nil -> {:no_terrain, position}
       abs(y - ground) <= @tolerance -> :ground
+      y > ground and hangs?(world, creature_id, position) -> {:hang, y - ground}
       hovers and y - ground > 0 and y - ground <= @hover_max -> {:hover, y - ground}
       floor -> {:raised_floor, floor.id}
       true -> {:off, y - ground}
@@ -232,6 +252,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
               :ground ->
                 {problems, seen}
 
+              {:hang, _} ->
+                {problems, seen}
+
               {:hover, _} ->
                 {problems, seen}
 
@@ -261,6 +284,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
             do: "#{inspect(key)} (#{why}) is no longer off the ground"
 
       assert problems ++ stale == [], Enum.join(Enum.reverse(problems) ++ stale, "\n")
+    end
+
+    test "a Snowblower hangs at each of its 25 places, and nothing else hangs" do
+      hanging =
+        for world <- [@illium, @thayd],
+            unit <- placed(world),
+            match?({:hang, _}, stance(world, unit.entity.creature_id, unit.entity.position)),
+            do: {world, unit.entity.position}
+
+      assert length(hanging_places()) == 25
+      assert Enum.sort(hanging) == Enum.sort(hanging_places())
     end
 
     test "the hovering units are the Failed Delivery packages and nothing else" do
@@ -349,6 +383,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
                 :ground -> :ground
                 {:hover, _} -> :hover
                 {:raised_floor, _} -> :raised
+                {:hang, _} -> :hanging
                 {:off, _} -> :off
                 {:no_terrain, _} -> :no_terrain
               end)
@@ -619,7 +654,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
           Instance.client_side_interaction(key, player, cast_id, 1)
           :ok
       after
-        4_000 -> :silence
+        4_000 -> {:silence, instead(key, player)}
       end
 
     # Let the cast and its despawn/respawn run; the unit must stand again, not busy.
@@ -652,6 +687,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       ],
       &is_nil/1
     )
+  end
+
+  # What there was instead of an answer: the packets that came, what the zone was doing and how long it took
+  # to get to a call after the press, and the state of the player's casts.
+  defp instead(key, player) do
+    pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
+    {:messages, messages} = Process.info(self(), :messages)
+    {:message_queue_len, waiting} = Process.info(pid, :message_queue_len)
+    {:current_stacktrace, stack} = Process.info(pid, :current_stacktrace)
+    {took_us, state} = :timer.tc(fn -> :sys.get_state(pid, 60_000) end)
+    info = state.player_info[player] || %{}
+
+    %{
+      packets: Enum.frequencies(for {:sent, opcode, _, _} <- messages, do: opcode),
+      results: for({:sent, :server_spell_cast_result, data, _} <- messages, do: data),
+      zone_queue: waiting,
+      zone_ms: div(took_us, 1_000),
+      zone_at: for({module, name, arity, _} <- Enum.take(stack, 8), do: {module, name, arity}),
+      at: state.entities[player] && state.entities[player].position,
+      ghost: info[:ghost],
+      pending: info[:caster] && map_size(info.caster.pending)
+    }
   end
 
   defp persons_of(world) do

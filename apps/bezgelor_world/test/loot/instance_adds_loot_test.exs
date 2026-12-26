@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     # A group boss drops one blue for sure; group trash drops nothing (so any item is boss loot).
     nothing = %{junk: 0.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0}
 
+    # (and no housing decor, which a boss has besides: `loot/decor_finds_test.exs`)
     Application.put_env(:bezgelor_world, :loot, %{
+      decor: 0.0,
       tiers: %{
         group_boss: Map.merge(nothing, %{gear_guaranteed: 1, gear_weights: [{4, 1}]}),
         group_elite: nothing,
@@ -126,28 +128,32 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
   # An add (a creature another unit summoned or a creature script spawned: its spawn def's `summon` or `add_of`) goes
   # with its summoner and drops nothing at all; a boss the instance names drops even when a script brought it out.
   test "a summoned add drops nothing, not even trash loot; a summoned boss still drops", ctx do
-    trash = %{junk: 1.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0}
-    boss_tier = Map.merge(trash, %{junk: 0.0, gear_guaranteed: 1, gear_weights: [{4, 1}]})
-    Application.put_env(:bezgelor_world, :loot, %{tiers: %{group_boss: boss_tier, group_trash: trash}})
+    # (housing decor as often as it can be: every kill that gives loot has some)
+    trash = %{junk: 1.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{2, 1}]}
+    boss_tier = Map.merge(trash, %{junk: 0.0, gear_weights: [{4, 1}]})
+    Application.put_env(:bezgelor_world, :loot, %{decor: 1.0e4, tiers: %{group_boss: boss_tier, group_trash: trash}})
+    decor = fn guid -> Enum.filter(items(ctx.pid, guid), &(&1.drop.source == :decor)) end
 
     me = join(ctx.zone, player("Summoned", level: 10))
 
-    # (the control is not a Flameling: its `"loot": "none"` makes it drop nothing anywhere, summoned or not)
+    # (Fire Totems, not Flamelings, whose `"loot": "none"` makes them drop nothing anywhere, summoned or not)
     loose = spawn_creature(ctx.zone, @fire_totem)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, loose, me, 100)
     assert drops(ctx.pid, loose) != [], "a Fire Totem with no summoner drops as trash"
+    assert decor.(loose) != [], "a Fire Totem with no summoner gives decor"
 
     summoner = spawn_creature(ctx.zone, @wrathbone)
-    add = spawn_creature(ctx.zone, @flameling, summon: summoner)
+    add = spawn_creature(ctx.zone, @fire_totem, summon: summoner)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, add, me, 100)
-    assert drops(ctx.pid, add) == [], "a summoned Flameling dropped: #{inspect(drops(ctx.pid, add))}"
+    assert drops(ctx.pid, add) == [], "a summoned Fire Totem dropped: #{inspect(drops(ctx.pid, add))}"
 
-    script_add = spawn_creature(ctx.zone, @flameling, add_of: summoner)
+    script_add = spawn_creature(ctx.zone, @fire_totem, add_of: summoner)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, script_add, me, 100)
-    assert drops(ctx.pid, script_add) == [], "a script's Flameling dropped: #{inspect(drops(ctx.pid, script_add))}"
+    assert drops(ctx.pid, script_add) == [], "a script's Fire Totem dropped: #{inspect(drops(ctx.pid, script_add))}"
 
     boss = spawn_creature(ctx.zone, @wrathbone, summon: summoner)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, boss, me, 100)
-    assert [%{drop: %{quality: 4}}] = items(ctx.pid, boss)
+    assert [%{drop: %{quality: 4}}] = items(ctx.pid, boss) -- decor.(boss)
+    assert decor.(boss) != []
   end
 end

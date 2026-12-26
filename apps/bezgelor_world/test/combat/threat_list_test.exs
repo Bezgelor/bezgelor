@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Combat.ThreatListTest do
   @moduledoc """
   The creature threat list a client is sent (ServerEntityThreatListUpdate), in a real zone
   instance: only to the players who target the creature, when it or the creature's target changed,
-  on selecting a creature in a fight, and empty once the creature evades or dies.
+  on selecting a creature in a fight, and empty once the creature evades, gives up or dies.
   """
   use BezgelorDb.DataCase
 
@@ -140,5 +140,16 @@ defmodule BezgelorWorld.Combat.ThreatListTest do
 
     engage(ctx)
     assert next_list(1) == {creature, [{one, 100}]}
+  end
+
+  test "a creature that gives up sends an empty list", ctx do
+    %{one: one, creature: creature} = ctx
+    :ok = Instance.update_creature(ctx.zone, creature, &put_in(&1, [:spawn_def, :yields_at], 25))
+    select(ctx, one, creature)
+    engage(ctx)
+    assert next_list(1) == {creature, [{one, 100}]}
+
+    {:ok, :damaged, %{yielded: true}} = Instance.damage_creature(ctx.zone, creature, one, 1_000_000)
+    assert lists() == [{1, {creature, []}}]
   end
 end

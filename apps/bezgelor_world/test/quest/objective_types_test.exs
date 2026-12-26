@@ -24,6 +24,14 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
   @tower_crystal {4105.993, -695.3643, -5835.212}
   @icefury {4393.8, -719.1, -5282.5}
 
+  # The first zone entry consults these indexes before sending quest credit.
+  setup_all do
+    BezgelorWorld.Challenge.warm()
+    BezgelorWorld.Zone.LiveEventAuras.spells()
+    Relations.warm_faction_groups()
+    :ok
+  end
+
   setup context do
     # Map markers (WorldLocation2) belong to a world: tests that need them run
     # in a Northern Wilds (426) instance of their own (instance id).
@@ -82,8 +90,10 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
   end
 
   defp enter(zone, position, character \\ %{}) do
+    id = Map.get(character, :id, @character_id)
+
     player = %Entity{
-      guid: EntityId.player(@character_id),
+      guid: EntityId.player(id),
       type: :player,
       name: "Tester",
       level: 3,
@@ -95,17 +105,17 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
 
     character =
       Map.merge(
-        %{id: @character_id, class: 1, race: 1, level: 3, total_xp: 1710, faction_id: 167},
+        %{id: id, class: 1, race: 1, level: 3, total_xp: 1710, faction_id: 167},
         character
       )
 
     :ok = Instance.enter(zone, player, character, fake_connection())
-    EntityId.player(@character_id)
+    player.guid
   end
 
-  defp seed(quest_id, state, objectives),
+  defp seed(quest_id, state, objectives, id \\ @character_id),
     do:
-      MemoryStore.save_quest(@character_id, %{
+      MemoryStore.save_quest(id, %{
         id: quest_id,
         state: state,
         flags: 2,
@@ -220,10 +230,14 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     zone: zone,
     world_id: w
   } do
+    # Vacuuming crystals also picks up gold and items, which require a persisted character.
+    {_, character} = account_with_character()
+    on_exit(fn -> MemoryStore.reset(character.id) end)
+
     # "The Tower" (its prerequisite) is done.
-    seed(3667, 3, [])
+    seed(3667, 3, [], character.id)
     spawn_creature(w, 11194, @control_panel_pos, 1000, %{faction1: 219, faction2: 219})
-    guid = enter(zone, @control_panel_pos)
+    guid = enter(zone, @control_panel_pos, %{id: character.id})
 
     Instance.quest_accept(zone, guid, 3486)
     assert %{quest_id: 3486, state: 1} = receive_packet(:server_quest_state_change, 5_000)
@@ -232,6 +246,8 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     # power cables are followed doesn't count.
     early = spawn_creature(w, 11925, @control_panel_pos, 10, %{faction1: 311, faction2: 311})
     {:ok, :killed, _} = Instance.damage_creature(w, early, guid, 10)
+    # (nor does it leave its crystal)
+    refute Enum.any?(Instance.loot_list(GenServer.whereis(Instance.via_tuple(elem(w, 0), elem(w, 1)))).drops, &(&1.drop.kind == :virtual))
     refute_receive {:sent, :server_quest_objective_update, _}, 300
 
     # Follow the cables north: inside WorldLocation2 7807.
@@ -254,14 +270,21 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     Instance.player_moved(zone, guid, before_crystal, nil)
     refute_receive {:sent, :server_quest_objective_update, _}, 300
 
+    # (to where the guardians stand: loot is taken from within 30 m)
+    Instance.player_relocated(zone, guid, @guardian_pos, nil)
+
     for n <- 2..5 do
       guardian = spawn_creature(w, 11925, @guardian_pos, 10, %{faction1: 311, faction2: 311})
       {:ok, :killed, _} = Instance.damage_creature(w, guardian, guid, 10)
+      # Its crystal is loot: the step moves when it is taken.
+      refute_receive {:sent, :server_quest_objective_update, _}, 100
+      Instance.loot(zone, guid, :vacuum)
       assert %{quest_id: 3486, index: 1, completed: ^n} = receive_packet(:server_quest_objective_update)
     end
 
     assert %{quest_id: 3486, state: 2} = receive_packet(:server_quest_state_change)
-    assert %{quests: %{3486 => %{state: 2, objectives: [1, 5]}}} = MemoryStore.dump(@character_id)
+    assert %{quests: %{3486 => %{state: 2, objectives: [1, 5]}}} = MemoryStore.dump(character.id)
+    assert :ok = BezgelorDb.WriteBehind.flush(character.id)
     drain_and_check()
   end
 

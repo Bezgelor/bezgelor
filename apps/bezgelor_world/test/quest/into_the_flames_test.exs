@@ -47,6 +47,12 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
+  # A yaw of 0 looks along -z. Facing: the place is within 60 degrees of where the unit looks.
+  defp facing?(%{position: {x, _, z}, rotation: {yaw, _, _}}, {px, _, pz}) do
+    ahead = -:math.sin(yaw) * (px - x) - :math.cos(yaw) * (pz - z)
+    ahead > 0.5 * distance({x, 0.0, z}, {px, 0.0, pz})
+  end
+
   defp units(zone, creature_id, at, range) do
     zone
     |> Instance.creatures_in_range(at, range, true)
@@ -199,6 +205,7 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
       # He stands a few steps from where the player arrives.
       [toric] = units(state.session_data.zone_key, @toric, marker(@receiver_inside), 1.0)
       assert distance(toric.position, position(state, character)) < 12.0
+      assert facing?(toric, position(state, character)), "Toric has his back to the arriving player"
       wait_until(fn -> gate_open?(state, character) end)
 
       # The client is told the briefing is open: it judges the hologram's gate itself.

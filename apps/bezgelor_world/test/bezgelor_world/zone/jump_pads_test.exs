@@ -125,20 +125,20 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     end
 
     # The Heat Vent's 45372 and 69482 are self rows (targetFlags 1): cast by the player they are the
-    # player's own row, which is not listed.
+    # player's own jump (#322).
     for spell <- [45_372, 69_482] do
       effect = jump_row(spell)
       target = %{unit: rider, flags: 1, effects: []}
       acc = {[target], [], []}
 
-      assert {[%{effects: []}], [], []} =
+      assert {[%{effects: [%{entry: ^effect}]}], [], []} =
                SupportEffects.apply(3, effect, 1, target, 0, %{id: spell}, rider, [], acc)
     end
   end
 
   # #951: a kind 11 row lifts a player from a non-player, non-pet caster that is not hostile to the
   # player, or from a hostile one when the spell does no damage (its own rows and its proxied spells).
-  # A player's own rows stay dropped.
+  # A player's own rows are listed too (#322, client_flown_moves_test.exs).
   defp faction_rider(faction) do
     %{
       guid: 7,
@@ -203,16 +203,17 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     end
   end
 
-  test "a player's own kind 11 self row does not lift the player" do
+  # Until #322 this row was dropped as a class self-buff ("Onslaught"). Spell4 47961 is "Superjump Module Knockup"; no
+  # class ability a player can cast has a kind 11 row.
+  test "a player's own kind 11 self row lifts the player" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
 
-    # Onslaught (47961), a class self row on the caster.
     effect = jump_row(47_961)
     assert %{dataBits00: 11} = effect
     target = %{unit: rider, flags: 1, effects: []}
     acc = {[target], [], []}
 
-    assert {[%{effects: []}], [], []} =
+    assert {[%{effects: [%{entry: ^effect}]}], [], []} =
              SupportEffects.apply(3, effect, 1, target, 0, %{id: 47_961}, rider, [], acc)
   end
 

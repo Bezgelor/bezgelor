@@ -59,6 +59,13 @@ defmodule BezgelorWorld.Zone.VanityPetsTest do
     assert VanityPets.position(pet, 1_000) == {1097.0, 10.0, 1000.0}
   end
 
+  test "a leg of another length has its own speed" do
+    # (9 m to the point 3 m beside the owner)
+    owner = {1012.0, 10.0, 1000.0}
+    assert {:walk, {1009.0, 10.0, 1000.0}, speed} = VanityPets.leg(@start, owner, 600)
+    assert_in_delta speed, 15.0, 0.01
+  end
+
   test "a pet near its owner stays where it is" do
     assert {%{to: @start}, []} = VanityPets.follow(pet(), {1004.9, 10.0, 1000.0}, 1_000)
   end

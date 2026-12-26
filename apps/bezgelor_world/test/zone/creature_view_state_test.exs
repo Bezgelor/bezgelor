@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"node_display", plain, Map.put(plain, :node_display, 12_345)},
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
+      {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
+      {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
       {"door_open", plain, Map.put(plain, :door_open, true)},
       {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},
@@ -67,6 +69,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"spawn_def pet owner", put_spawn(plain, :entity_type, 24),
        plain |> put_spawn(:entity_type, 24) |> put_spawn(:pet, %{owner: EntityId.player(7), level: 3})},
       {"spawn_def birth", plain, put_spawn(plain, :birth, true)},
+      # (`:keep_scale`: a ball of snow the player's casts have made larger)
+      {"spawn_def scale", plain, put_spawn(plain, :scale, 1.5625)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
       {"a patrol spline", plain, spline_patrol(plain)},
       # (A corpse is sent without its rest pose: the case shows that the AI's state goes along.)

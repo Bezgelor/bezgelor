@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     * the **challenges**: a death fails 840 (and 838 in the cavern), Tugga eating meat 941,
       a tremor that hit a player on the ground 942, Octog dying with fewer than ten Broken
       Armor 943, a blinded player or an overload that did not blind Mordechai 944, a Dark
-      Fireball that hit a player 839; Tugga skipped fails 941 at the end;
+      Fireball that hit a player 839; Tugga skipped fails 941 at the end. 943 is veteran's:
+      only that fight has the Monkey Mines that give Broken Armor, so on normal it does not
+      open and gold is lower by its points;
     * optional objectives with no spell: the Jailors freeing Prisoners (336, three each),
       the Primal Fire Essences (337, `Skullcano.Essence`) and every trash kill towards Kill
       Enemies (5345, designed);
@@ -63,6 +65,8 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   @obj_bosun 943
   @obj_starin 944
   @obj_kill_enemies 5345
+  # Its points (the client's row): what gold is less on normal, where it does not open.
+  @bosun_points 300
   @challenges [838, 839, 840, 841, 941, 942, 943, 944]
 
   @kaskalak [33_452, 24_788]
@@ -106,8 +110,26 @@ defmodule BezgelorWorld.Scripts.Skullcano do
 
     Logger.info("[Dungeon] Skullcano started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})", zone_id: @world)
 
-    {[{:public_event, :start, @event}] ++ door_spawns(), state}
+    {[{:public_event, :start, @event}] ++ normal_medal(difficulty) ++ door_spawns(), state}
   end
+
+  # "Bury the Bosun" (943) wants ten Broken Armor, which only the Monkey Mines give, and those are the veteran fight's:
+  # on normal it is not opened, and gold is the event's less its points, so gold can be had there as on veteran
+  # (docs/design/designed-values.md, "Skullcano").
+  defp normal_medal(1), do: []
+
+  defp normal_medal(_) do
+    gold =
+      case BezgelorWorld.PublicEvent.Definitions.get(@event) do
+        %{thresholds: [b, s, g]} -> [{:public_event, :thresholds, @event, [b, s, g - @bosun_points]}]
+        _ -> []
+      end
+
+    [{:public_event, :deactivate, @event, @obj_bosun} | gold]
+  end
+
+  defp challenges(1), do: @challenges
+  defp challenges(_), do: List.delete(@challenges, @obj_bosun)
 
   # -- signals ---------------------------------------------------------------------------------
 
@@ -143,7 +165,7 @@ defmodule BezgelorWorld.Scripts.Skullcano do
 
   defp signal("tremor_hit", _data, state, ctx), do: fail(state, @obj_jump, "Seismic Tremor hit a player on the ground", ctx)
 
-  defp signal("octog_down", %{"stacks" => stacks} = data, state, ctx) do
+  defp signal("octog_down", %{"stacks" => stacks} = data, %{difficulty: 1} = state, ctx) do
     goal = data["goal"] || 10
     if stacks >= goal, do: {[], state}, else: fail(state, @obj_bosun, "Octog died with #{stacks} Broken Armor (#{goal} wanted)", ctx)
   end
@@ -363,7 +385,7 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     event = BezgelorWorld.Zone.PublicEvents.get(ctx.z).events[@event]
     points = if event, do: BezgelorWorld.PublicEvent.medal_points(event), else: 0
     medal = if event && result == :success, do: BezgelorWorld.PublicEvent.medal_tier(event, 0), else: 0
-    won = MapSet.difference(MapSet.new(@challenges), s.lost) |> MapSet.size()
+    won = MapSet.difference(MapSet.new(challenges(s.difficulty)), s.lost) |> MapSet.size()
 
     for p <- Context.players(ctx) do
       Bezgelor.Events.emit(:instance_completed, %{
@@ -541,9 +563,10 @@ defmodule BezgelorWorld.Scripts.Skullcano.Prisoner do
   def on_timer(:go, _data, _ctx), do: [{:despawn, :self}]
   def on_timer(_name, _data, _ctx), do: :ok
 
-  defp near?(ctx, position) do
+  # Seen from above: a Jailor hovers, and his corpse comes to rest on the floor under him (Zone.CorpseFall).
+  defp near?(ctx, {x, _, z}) do
     case owner(ctx) do
-      %{position: mine, alive?: true} -> Context.distance(mine, position) <= @near
+      %{position: {mx, _, mz}, alive?: true} -> Context.distance({mx, 0.0, mz}, {x, 0.0, z}) <= @near
       _ -> false
     end
   end

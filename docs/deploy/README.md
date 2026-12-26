@@ -265,7 +265,7 @@ ssh root@<server> bezgelor-release --instance production eval 'BezgelorDb.Releas
 The release carries `apps/bezgelor_data/priv/data` as it is in the checkout it was built from. Tables
 extracted from a client ([tools/extract/README.md](../../tools/extract/README.md)) are not in the public
 repository; when the build checkout lacks them, copy your extracted tables to the server, and the terrain
-heights if you have them:
+heights and floors of buildings if you have them:
 
 ```bash
 rsync -a --chown=bezgelor:bezgelor <your data dir>/ root@<server>:/var/lib/bezgelor/production/data/

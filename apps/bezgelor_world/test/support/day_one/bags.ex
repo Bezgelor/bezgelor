@@ -125,7 +125,7 @@ defmodule BezgelorWorld.DayOne.Bags do
       acc ->
         pushed = for {id, _} <- Info.pushed_items(info), do: id
         activation = Info.activation_items(info)
-        collected = for o <- info.objectives, id = Info.collect_item(o), is_integer(id), do: id
+        collected = Enum.flat_map(info.objectives, &Info.collect_items/1)
         acc |> MapSet.union(MapSet.new(pushed ++ activation ++ collected))
     end
   end

@@ -279,7 +279,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       file: "macos.md",
       group: :hosting,
       summary:
-        "Untested. Running your own WildStar client on a Mac through Wine with DXVK: setup steps, CrossOver and Apple's Game Porting Toolkit as alternatives, troubleshooting and a tester checklist."
+        "In testing. Running your own WildStar client on a Mac through Wine with DXVK: an installer script and application, CrossOver and Apple's Game Porting Toolkit as alternatives, troubleshooting and a tester checklist."
     }
   ]
 

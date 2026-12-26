@@ -23731,6 +23731,7 @@
    "phase": 308102,
    "event": 308,
    "variant": 1,
+   "replaces": 38621,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -23883,6 +23884,7 @@
    "phase": 308202,
    "event": 308,
    "variant": 2,
+   "replaces": 38621,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -24035,6 +24037,7 @@
    "phase": 308302,
    "event": 308,
    "variant": 3,
+   "replaces": 38621,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26164,6 +26167,7 @@
    "phase": 320102,
    "event": 320,
    "variant": 1,
+   "replaces": 38619,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26316,6 +26320,7 @@
    "phase": 320202,
    "event": 320,
    "variant": 2,
+   "replaces": 38619,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26468,6 +26473,7 @@
    "phase": 320302,
    "event": 320,
    "variant": 3,
+   "replaces": 38619,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26620,6 +26626,7 @@
    "phase": 321102,
    "event": 321,
    "variant": 1,
+   "replaces": 38618,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26772,6 +26779,7 @@
    "phase": 321202,
    "event": 321,
    "variant": 2,
+   "replaces": 38618,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26924,6 +26932,7 @@
    "phase": 321302,
    "event": 321,
    "variant": 3,
+   "replaces": 38618,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"

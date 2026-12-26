@@ -20,7 +20,7 @@
       "challenges": [
         "Some quests cannot be finished by the automated player. The bug budget is on the coverage matrix.",
         {"text": "Some classes have not yet reached level 15 in both factions; their items say which.", "while": "classes_unlevelled"},
-        "The Steam Deck and macOS clients have not been run."
+        "The Steam Deck client has not been run, and the macOS client has been tested on one Mac only."
       ],
       "accomplishments_note": "Each accomplishment is a fact the page can show, with its evidence page. Counts are computed from the repository and the reports when the page is built.",
       "components": [
@@ -632,7 +632,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Community plots, challenge plots and mannequins are not built yet."
+                "reason": "Community plots and challenge plots are not built yet."
               }
             },
             {

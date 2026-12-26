@@ -8,8 +8,9 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.{Challenge, ObjectiveTeleports}
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Instance, PlayerChallenges}
 
   @world 22
 
@@ -171,6 +172,47 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     end
   end
 
+  # The crashed ships of Western Grimvault (reports 3045 and 3549, issues 2536 and 3267) and the department
+  # behind each sick bay: consoles whose prompts are Activate only.
+  # {name, creature, where the player stands, where it lands (the WorldLocation2)}
+  @ship_doors [
+    {"the Fist of Azrion Entry Console", 38_466, {691.1, -1009.3, -4120.0},
+     {1533.38, -1529.92, -4261.98}},
+    {"the Fist of Azrion Exit Console", 38_467, {1535.6, -1529.7, -4266.8},
+     {691.09, -1009.31, -4120.0}},
+    {"the Widowmaker Entry Console", 46_791, {804.7, -1044.6, -4141.8},
+     {2030.7, -1530.09, -4262.52}},
+    {"the Widowmaker Exit Console", 46_792, {2035.6, -1529.7, -4266.8},
+     {804.7, -1044.56, -4141.81}},
+    {"the Department YYZ Entry Console", 38_482, {1255.0, -1426.1, -4134.9},
+     {977.87, -1345.33, -3919.71}},
+    {"the Department YYZ Exit Console", 38_481, {982.5, -1345.5, -3915.6},
+     {1255.02, -1426.26, -4136.61}},
+    {"the Department 5150 Entry Console", 46_796, {1754.3, -1426.1, -4135.0},
+     {977.87, -1345.48, -3707.23}},
+    {"the Department 5150 Exit Console", 46_797, {982.5, -1345.5, -3707.6},
+     {1754.56, -1426.26, -4137.42}}
+  ]
+
+  for {name, creature, at, to} <- @ship_doors do
+    test "#{name} moves a player with no quest", %{id: id} do
+      zone =
+        start_zone(world_id: 1061, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 50], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 1061
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
   # Retest r11 E1 (2026-12-03): the trap door credits "Enter the Hideout" (13895), after which no step of
   # 5387 uses it, so it was hidden from the player as a spent unit (bez-g3x) for its 5 minute respawn: a
   # player who climbed back out before killing McManus found no door. A door is used again; it stays.
@@ -197,6 +239,152 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
 
     refute_receive {:connection_message, {:hide_creature, ^door}}, 500
   end
+
+  # Player report 3379 (issue 2881), "Calling the Arkship" (4926): the Secret Door on the peak of Mount Tempest
+  # (Creature2 20386, "Upper Secret Door", Spell4 1817 Activate only) did nothing. A recording of the live game shows
+  # it used with the call made (the quest achieved): the player stands beside the "Lower Secret Door" (20385). The
+  # landings are WorldLocation2 15114 and 15115, one beside each door.
+  for {name, quests, creature, at, to} <- [
+        {"the Secret Door on Mount Tempest down to Tempest Refuge, the arkship called",
+         [{4926, 2, [1, 1]}], 20_386, {5249.4, -771.1, -2406.2}, {5294.15, -861.32, -2417.19}},
+        {"the Secret Door on Mount Tempest, for a player without the quest", [], 20_386,
+         {5249.4, -771.1, -2406.2}, {5294.15, -861.32, -2417.19}},
+        {"the Secret Door in Tempest Refuge back up to the peak", [], 20_385,
+         {5294.1, -861.3, -2417.2}, {5249.93, -771.06, -2406.69}}
+      ] do
+    test "#{name} moves the player", %{id: id} do
+      for {quest, state, objectives} <- unquote(Macro.escape(quests)) do
+        MemoryStore.save_quest(id, %{
+          id: quest,
+          state: state,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
+      end
+
+      zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 17], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 51
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
+  # The race "Scaling Mount Tempest" (184): its start marker is 28 m from the lower door, its finish 4 m from the upper.
+  @race 184
+
+  test "the Secret Doors cut from one end to the other, without a loading screen" do
+    for door <- [20_386, 20_385],
+        do: assert(%{to: %{loading_screen: false}} = ObjectiveTeleports.exit_unit(door, nil))
+
+    refute Map.has_key?(ObjectiveTeleports.exit_unit(22_832, nil).to, :loading_screen)
+  end
+
+  test "the lower Secret Door carries nobody up while the race up the mountain runs", %{id: id} do
+    {zone, guid} = racer(id, {5294.1, -861.3, -2417.2}, 1114)
+
+    Instance.activity(
+      zone,
+      guid,
+      {:challenge, %{challenge_id: @race, choice: :activate, data: 0}}
+    )
+
+    assert eventually(fn -> racing?(zone, guid) end, 3_000)
+
+    press(zone, guid, unit(zone, 20_385, {5294.1, -861.3, -2417.2}))
+    refute_receive {:teleport_to, _}, 2_000
+  end
+
+  test "coming down by the upper Secret Door does not start the race", %{id: id} do
+    {zone, guid} = racer(id, {5249.4, -771.1, -2406.2}, 32)
+    # (the check after the entry only records: one more on the peak)
+    Process.sleep(2_200)
+    press(zone, guid, unit(zone, 20_386, {5249.4, -771.1, -2406.2}))
+    assert_receive {:teleport_to, location}, 8_000
+
+    Instance.player_relocated(zone, guid, location.position, nil)
+    Instance.zone_entered(zone, guid, 1114)
+    Process.sleep(3_200)
+    refute racing?(zone, guid)
+
+    # Whoever then walks away and in again, into the circle round the start (WorldLocation2 15676), starts it.
+    Instance.player_moved(zone, guid, {5245.4, -882.4, -2349.5}, nil)
+    assert eventually(fn -> @race not in challenges(zone, guid).inside end, 5_000)
+    refute racing?(zone, guid)
+    Instance.player_moved(zone, guid, {5315.0, -860.4, -2420.0}, nil)
+    assert eventually(fn -> racing?(zone, guid) end, 3_000)
+  end
+
+  # An accepted offer has no start-place check: taken along to the peak it would end at the finish at once.
+  test "a group member's offer of the race ends when the door lands the player" do
+    now = System.system_time(:millisecond)
+    other = 415
+    {s, _} = Challenge.offered(%Challenge{inside: MapSet.new()}, @race, 7, now)
+    {s, _} = Challenge.offered(s, other, 7, now)
+
+    state = %{
+      player_challenges: %{1 => %{challenges: s, character_id: nil, zones: [32]}},
+      player_info: %{1 => %{connection: self()}}
+    }
+
+    ctx = %{zones: [32], position: {5249.9, -771.1, -2406.7}, world_id: 51}
+    {taken, _} = Challenge.accept_shared(s, @race, now, ctx)
+    assert Challenge.active?(taken, @race), "without the door the offer starts it"
+
+    state = state |> PlayerChallenges.by_door(1, @race) |> PlayerChallenges.door_landed(1)
+    landed = state.player_challenges[1].challenges
+    {landed, _} = Challenge.accept_shared(landed, @race, now, ctx)
+    refute Challenge.active?(landed, @race)
+    assert Map.keys(landed.shares) == [other]
+    assert_receive {:"$gen_cast", {:send_packet, :server_challenge_share_timeout, _}}
+    refute_receive {:"$gen_cast", {:send_packet, :server_challenge_share_timeout, _}}, 50
+  end
+
+  # The door's move can wait at the connection (`BezgelorProtocol.Teleport.wait_ms/1`), after the door was asked.
+  test "a race begun between the door's use and the landing ends at the landing, no other does" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.activate(%Challenge{inside: MapSet.new()}, @race, now, %{force: true})
+    assert Challenge.active?(s, @race)
+
+    state = %{
+      player_challenges: %{1 => %{challenges: s, character_id: nil, zones: [32]}},
+      player_info: %{1 => %{connection: self()}},
+      zone_id: 51
+    }
+
+    # Moved by anything else (a recall): it runs on.
+    moved = PlayerChallenges.door_landed(state, 1)
+    assert Challenge.active?(moved.player_challenges[1].challenges, @race)
+
+    landed = state |> PlayerChallenges.by_door(1, @race) |> PlayerChallenges.door_landed(1)
+    refute Challenge.active?(landed.player_challenges[1].challenges, @race)
+    assert_receive {:"$gen_cast", {:send_packet, :server_challenge_result, _}}
+  end
+
+  defp racer(id, at, world_zone) do
+    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    character = [level: 17, faction_id: 167, world_zone_id: world_zone]
+    guid = enter(zone, connection(), id: id, position: at, character: character, health: 10_000)
+
+    assert eventually(
+             fn -> match?(%{unlocked: true}, challenges(zone, guid).records[@race]) end,
+             5_000
+           )
+
+    collect_packets_for(200)
+    {zone, guid}
+  end
+
+  defp racing?(zone, guid), do: is_map_key(challenges(zone, guid).active, @race)
+  defp challenges(zone, guid), do: activity(zone, {:player_challenges, guid}).challenges
 
   # Player report 2138 (level 11 Exile): the Sylvan Glade Spider Burrow (Creature2 48214, "Surface
   # Entrace - DJU", Spell4 1817 Activate only) did nothing. It leads into Shadow Queen's Den by its micro

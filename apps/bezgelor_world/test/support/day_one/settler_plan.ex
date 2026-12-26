@@ -67,6 +67,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
 
     options =
       for group <- PathData.improvement_groups(hub.id),
+          needs_no_other?(group),
           improvement = Settler.tier(group, 0),
           do: option(hub, group, improvement, remaining)
 
@@ -103,6 +104,9 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
       depot: group.creature2IdDepot
     }
   end
+
+  # The zone refuses a group whose outpost does not stand (`Settler.outpost_ready?/3`), and a plan is one build.
+  defp needs_no_other?(group), do: Settler.outpost_ready?(group, %{}, 0)
 
   defp total_cost(o), do: o.costs |> Enum.map(&elem(&1, 1)) |> Enum.sum()
   defp missing_items(o, node_items), do: for({item, _} <- o.costs, item not in node_items, do: item)
@@ -156,6 +160,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
     options =
       for group <- groups,
           group.pathSettlerHubId in episode_hubs,
+          needs_no_other?(group),
           hub = PathData.row(:settler_hub, group.pathSettlerHubId),
           improvement = Settler.tier(group, 0),
           o = option(hub, group, improvement, 1),

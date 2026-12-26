@@ -188,9 +188,9 @@ glue section.
 
 ### Not done (and why)
 
-* **Auras across relog / zone change**: not kept. No Spell4 or effect field
-  marks an aura as saved, and NexusForever keeps none; passives come back on
-  entry. Timed buffs are lost on a teleport (open question 7).
+* **Auras across relog**: not kept; passives come back on entry. (Over a
+  change of world the persistent ones are, since 2026-12-24: Spell4
+  propertyFlags 0x08000000, `BezgelorWorld.Spell.CarriedBuffs`.)
 * **Castmethod Aura (10)** spells (Defense Grid, Unsteady Miasma's aura,
   Nullifier's field) cast like normal spells whose effects land once on the
   units in their telegraphs and last the spell's duration; a field that
@@ -270,6 +270,9 @@ entry `character.clear_auras`. Tests:
    while the buff is on, and does the cooldown show on the ability after a
    surged cast (surged and normal versions keep separate cooldowns here)?
 7. **Relog/teleport**: losing timed buffs on a zone change acceptable?
+   Answered on 2026-12-24: no, a recording of the live game shows buffs kept over a
+   change of world; which ones is read from Spell4 propertyFlags 0x08000000
+   (docs/design/designed-values.md, "persistent spells").
 8. **Pets**: does the Artillerybot appear (Pet entity type 24) with its
    frame (ServerPetSpawned), follow, and fire at your target? Does the
    Geist vanish after 15 s?

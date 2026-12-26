@@ -69,8 +69,8 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
     end
 
     test "a world whose units are sent as other entity types (entity_types:) has its own list" do
-      # Alizar's own (the snow mound, InstanceHooks), and a vehicle sent as another type: the type is
-      # set before VehicleSeats.mark/2 reads it.
+      # A vehicle and another creature sent as another type: the type is set
+      # before VehicleSeats.mark/2 reads it.
       {:ok, %{defs: defs}} = with_cache(fn -> SpawnDefs.fetch(51) end)
       vehicle = Enum.find(defs, &VehicleSeats.vehicle_spawn?/1)
       assert vehicle, "no vehicle spawn in world 51"

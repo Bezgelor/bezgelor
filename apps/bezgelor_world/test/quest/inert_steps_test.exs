@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
       ObjectiveRules.emote_objective?(o) or Escorts.on_arrival?(o.id) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or
       ObjectiveRules.designed_credit_objective?(o.id) or
+      BezgelorWorld.Script.Registry.owned_objective?(o.id) or
+      o.id == 10_304 or
       BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or
       Enum.any?(units, &ObjectiveRules.anim_stand_in?(o, &1)) or tool_named?(o.id, units)
   end

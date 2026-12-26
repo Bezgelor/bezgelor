@@ -21,7 +21,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
 
   alias BezgelorData.Store
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks}
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks, VisibilityGates}
 
   @illium 22
   @thayd 51
@@ -109,7 +110,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
     :ok
   end
 
-  # The event's units a world puts up: the real hook applied to an empty zone of it.
+  # The units a player with no quest to hand in does not see: the event leaves them for the others
+  # (`Zone.LiveEventHooks`).
+  defp kept_back(state) do
+    state
+    |> Map.get(:event_hand_ins, %{})
+    |> VisibilityGates.hand_in_hidden(QuestLog.new())
+  end
+
+  # The event's units a world puts up, for a player with no quest to hand in: the real hook applied to
+  # an empty zone of it.
   defp placed(world_id) do
     {state, _added} =
       LiveEventHooks.sync(%{
@@ -118,7 +128,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
         zone_creatures: %Creatures{world_id: world_id}
       })
 
-    for {_guid, %{spawn_def: %{live_event: _}} = unit} <- state.zone_creatures.creatures,
+    kept = kept_back(state)
+
+    for {guid, %{spawn_def: %{live_event: _}} = unit} <- state.zone_creatures.creatures,
+        not MapSet.member?(kept, guid),
         do: unit
   end
 
@@ -319,7 +332,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
   describe "the units in a real zone" do
     @describetag :database
 
-    # The unit ids standing in a zone, by creature.
+    # The unit ids standing in a zone for a player with no quest to hand in, by creature.
     defp standing({world_id, instance_id}) do
       case BezgelorWorld.ProcessLookup.whereis(
              BezgelorWorld.ZoneRegistry,
@@ -329,7 +342,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
           %{}
 
         pid ->
-          for {_guid, c} <- :sys.get_state(pid).zone_creatures.creatures, reduce: %{} do
+          state = :sys.get_state(pid)
+          kept = kept_back(state)
+
+          for {guid, c} <- state.zone_creatures.creatures,
+              not MapSet.member?(kept, guid),
+              reduce: %{} do
             acc -> Map.update(acc, c.entity.creature_id, 1, &(&1 + 1))
           end
       end

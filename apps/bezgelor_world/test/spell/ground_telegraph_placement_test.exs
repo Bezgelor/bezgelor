@@ -153,6 +153,15 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     assert [%{position: @pos}] = Caster.telegraphs(barrage, thrower)
   end
 
+  test "the GOOP Cannon's circles are at the point, not at the feet of who fires it (#1446)" do
+    # Its rows: 11173, the reticle, with no flag (under the caster until #1735), and 2120, with the target's.
+    {:ok, cannon} = Store.get(:spells, 36_528)
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(15.0)
+
+    assert [%{position: ^point}, %{position: ^point}] = Caster.telegraphs(cannon, thrower, point)
+  end
+
   # TelegraphDamage.telegraphDamageFlags 0x100: the ground reticle, shown while the player aims.
   @reticle 0x100
   @ground_spell 4

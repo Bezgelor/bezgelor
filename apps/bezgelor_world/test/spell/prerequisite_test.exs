@@ -10,6 +10,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
   @relentless 18309
   @menacing 39339
 
+  test "the two Bruiserbot summons choose one model by base faction even with a temporary faction" do
+    for current <- [391, 392, 166, 167], {base, own, other} <- [{166, 30_101, 30_100}, {167, 30_100, 30_101}] do
+      unit = %{faction: current, base_faction: base}
+      assert Prerequisite.met?(own, unit)
+      refute Prerequisite.met?(other, unit)
+    end
+  end
+
   test "no prerequisite is always met" do
     assert Prerequisite.met?(0, %{})
     assert Prerequisite.met?(nil, %{})
@@ -65,6 +73,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
 
     # Without :aura_stacks a listed aura counts 1.
     assert Prerequisite.met?(33154, %{auras: [42569]})
+  end
+
+  test "type 280 counts an aura's stacks, as 59 (Surgical's every second cast)" do
+    # 43687: the counter 79283 below 1, and not under the Empower 79275; 43688: the counter above 0.
+    none = %{auras: [], aura_stacks: %{}}
+    counted = %{auras: [79_283], aura_stacks: %{79_283 => 1}}
+    empowered = %{auras: [79_275], aura_stacks: %{79_275 => 1}}
+
+    assert Prerequisite.met?(43_687, none)
+    refute Prerequisite.met?(43_687, counted)
+    refute Prerequisite.met?(43_687, empowered)
+
+    refute Prerequisite.met?(43_688, none)
+    assert Prerequisite.met?(43_688, counted)
+    refute Prerequisite.met?(43_688, empowered)
   end
 
   # 43686 (Mending Probes' preferred AoE targets): type 130, NotEqual, Spell4Group 743, the

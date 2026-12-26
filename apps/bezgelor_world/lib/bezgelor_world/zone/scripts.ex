@@ -35,7 +35,8 @@ defmodule BezgelorWorld.Zone.Scripts do
             override: nil,
             depth: 0,
             timer_seq: 0,
-            held: %{}
+            held: %{},
+            renamed: %{}
 
   @type t :: %__MODULE__{}
 
@@ -400,6 +401,36 @@ defmodule BezgelorWorld.Zone.Scripts do
       %{i | timers: %{}}
     end)
   end
+
+  @doc """
+  The player `old` came back as `new` (`BezgelorWorld.Zone.ReturningPlayer`): the instances' state, timer names,
+  spawn tags and players in range name them by the new id, and so do the timers still on their way (`current/2`).
+  """
+  @spec rename_player(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def rename_player(%__MODULE__{} = s, old, new) do
+    rename = &BezgelorWorld.Zone.ReturningPlayer.rename(&1, old, new)
+
+    instances =
+      Map.new(s.instances, fn {key, i} ->
+        {key,
+         %{
+           i
+           | state: rename.(i.state),
+             timers: Map.new(i.timers, fn {name, timer} -> {rename.(name), timer} end),
+             spawned: Map.new(i.spawned, fn {tag, units} -> {rename.(tag), units} end),
+             in_range: rename.(i.in_range)
+         }}
+      end)
+
+    %{s | instances: instances, renamed: s.renamed |> Map.delete(new) |> Map.put(old, new)}
+  end
+
+  @doc "A timer's name or data as it was sent, with the ids the players have now."
+  @spec current(t(), term()) :: term()
+  def current(%__MODULE__{renamed: renamed}, term) when map_size(renamed) == 0, do: term
+
+  def current(%__MODULE__{renamed: renamed}, term),
+    do: BezgelorWorld.Zone.ReturningPlayer.rename(term, renamed)
 
   @doc "A timer message arrived: is it still current? (Drops it from the instance if so.)"
   def take_timer(%__MODULE__{} = s, key, name, token) do

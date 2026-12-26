@@ -9,7 +9,7 @@ defmodule BezgelorData.CreatureAbilitiesTest do
 
   alias BezgelorData.CreatureAbilities
 
-  @record_keys ~w(abilities source provenance basis jabbithole_only)
+  @record_keys ~w(abilities unwarned source provenance basis jabbithole_only)
 
   setup do
     dir = Path.join(System.tmp_dir!(), "creature_abilities_#{System.unique_integer([:positive])}")
@@ -88,6 +88,13 @@ defmodule BezgelorData.CreatureAbilitiesTest do
 
       if rec["source"] in ~w(ours both),
         do: assert(rec["basis"] =~ "quanticascience", "creature #{id}: capture credit")
+
+      # (cast although they hit as their telegraph appears: spells of the list, and the basis says who shows it)
+      if ids = rec["unwarned"] do
+        assert ids != [] and ids -- rec["abilities"] == [], "creature #{id}: unwarned"
+        assert rec["basis"] =~ "recording", "creature #{id}: unwarned"
+        assert CreatureAbilities.unwarned(String.to_integer(id)) == ids
+      end
 
       # Captured spells win: a page spell that was not captured is named, never cast.
       if ids = rec["jabbithole_only"] do

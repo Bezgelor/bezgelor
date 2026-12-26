@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   The key is `{{BezgelorWorld.Zone.SpawnDefs, world_id}, generation, entity_types}`. `generation/0`
   names the data load, the code that builds the list and the settings it reads, so a data reload,
   a hot code load or a changed setting gives a new key. `entity_types` are the creatures the
-  zone sends as another entity type (`Zone.InstanceHooks.entity_types/1`, which Alizar has):
+  zone sends as another entity type (`Zone.InstanceHooks.entity_types/1`):
   the list is built with them, as the zone's own load applies them before its per-spawn steps. A key a running zone may use is never replaced
   or erased: replacing or erasing a `:persistent_term` key makes the VM copy the old value into
   every process that still points at it. Old keys stay until the next restart; `prune/0` is for

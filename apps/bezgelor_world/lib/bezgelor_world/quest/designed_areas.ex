@@ -10,13 +10,9 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
       so being inside one completes it like any marker (`ObjectiveRules.at_location?/3`);
     * `zones` - WorldZone ids; entering one of them (or a sub-zone, `PlayerQuests.zone_entered/4`)
       completes the objective, for places the data names only as a zone;
-    * `columns` - the ground under a marker in the air: being within `radius` of WorldLocation2
-      `world_location` sideways, no higher than it and at most `depth` below, completes the objective
-      (`ObjectiveRules.at_location?/3`). The client's map shows the marker, so this is where it sends.
 
   A record with `"also": true` adds its places to an objective that has markers of its own (the
-  objective completes at either): for a marker the player cannot reach, such as Spatial Anomaly's
-  (5684) 75 m above the ground.
+  objective completes at either): for a marker the player cannot reach.
 
   A record with `"replace": true` takes the place of the markers the objective has: The Final Showdown's
   (3930) chamber and lair steps carry only the quest's marker in the mine, and completed there.
@@ -28,6 +24,15 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
   A record with `"place": true` is for an ActivateEntity whose `data` is not what the step is about (a placeholder
   creature, or one that stands elsewhere): the step is done at the record's places only, as one without `data` is.
   "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874, #2742) names "[PH] Warmaster Vek".
+
+  A record with `"skipped": true` is for an optional step of the way to a place, of any type: being at the record's
+  places completes it without it being done, as retail did as a player who had not taken it came in. The step keeps
+  its own markers and is still done its own way too: "Take the Protostar Tram" to the Housing of the Future (17643,
+  17644; `ObjectiveRules.skipped_at?/3`).
+
+  A record with `"replace": true` may give a `"height"` (metres): how far above and below its places a player may be, in
+  place of the markers' own height; and a `"radius"` (metres) in place of the markers' own and its floor of 15 m. "Get to
+  the top of the Terraformer" (13414, 13421) is done on landing on the platform, not in flight over it or past it.
 
   A record may name a `"switch"` (one of `@switches`): `config :bezgelor_world, <switch>: false` leaves it
   out. Quest infos are built at boot (`Quest.Info.warm/0`), so a switch is read then.
@@ -79,14 +84,13 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
          quest_id: a["quest_id"],
          world_locations: a["world_locations"] || [],
          zones: a["zones"] || [],
-         columns:
-           for c <- a["columns"] || [] do
-             %{world_location: c["world_location"], radius: c["radius"], depth: c["depth"]}
-           end,
          also: a["also"] == true,
          replace: a["replace"] == true,
          stand_in: a["stand_in"] == true,
          place: a["place"] == true,
+         skipped: a["skipped"] == true,
+         height: a["height"],
+         radius: a["radius"],
          switch: switch(a["switch"], a["objective_id"]),
          provenance: a["provenance"],
          basis: a["basis"]
