@@ -182,7 +182,8 @@ defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
           do: one
 
     assert too_much == []
-    assert length(checked) > 900
-    assert Enum.count(checked, &elem(&1, 4)) > 400
+    # Of the 1,215 pairs, those of a spell that casts others (331) or ticks (1) are left to the tool.
+    assert length(checked) > 800
+    assert Enum.count(checked, &elem(&1, 4)) > 350
   end
 end

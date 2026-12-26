@@ -4218,7 +4218,7 @@ Within each area the most gameplay-relevant entries come first.
   is placed", CRB_Clynch); the cadence of an ordinary creature's abilities is
   not recorded. Where: `Zone.CreatureAbilityRotation` (`@first_use_min_ms`,
   `@first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
-  `@not_ability`), `Zone.CreatureCombat` `use_ability/6`,
+  `@not_ability`), `Zone.CreatureCombat` `use_ability/7`,
   `BezgelorData.CreatureAbilities`. Status: to tune.
 
   Held back: an ability that would hit as its telegraph appears, or 250 ms or
@@ -4268,13 +4268,14 @@ Within each area the most gameplay-relevant entries come first.
     28 and 37 % at once from a runner. For comparison, on creatures whose abilities are recorded 36 of 454
     captured abilities and 112 of 1,369 from archived pages are above 25 or 50 %; those
     stay as recorded;
-  - **no creature of this list of level 6 or lower kills a new player**: while the first
+  - **no creature of this list of level 6 or lower, alone and on average, kills a new player in
+    its first 12 s** (critical hits not counted): while the first
     **12 s** of a fight with it take more than **80 %** of the health from a player of its
     level who stands still in nothing but the starting gear (the class it leaves weakest:
     1,395 health at level 6), it loses its heaviest ability, then the next. The 80 % are
     the average over the rotation's dice; the worst throw found is 97 %. A creature of
     level 6 to 9 is measured at 6. This takes 11 abilities from 9 creatures, among them
-    both of Analyst Spector (47076; 152 % before), whose swings alone take 46 %. The pace
+    both of Analyst Spector (47076; 151 % before), whose swings alone take 46 %. The pace
     stays as it is. Creatures with a recorded list are not measured: 8 of 128 up to level 6
     take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
     (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
