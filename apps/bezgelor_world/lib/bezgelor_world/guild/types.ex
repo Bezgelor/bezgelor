@@ -81,7 +81,8 @@ defmodule BezgelorWorld.Guild.Types do
   # The client sets the size of a guild and a circle: it silently blanks the guild window when the
   # roster message (ServerGuildRoster, sent whole) is over about 89,700 bytes.
   # 500 always fits, even with 24-letter names and 32-character notes (measured
-  # 81,958 bytes in game). Going higher needs the roster sent in pieces first.
+  # 81,958 bytes in game). The 29 letters a name may have add 10 bytes a member, about 5,000 in all,
+  # which still fits. Going higher needs the roster sent in pieces first.
   def max_members(1), do: 500
   def max_members(2), do: 500
   def max_members(3), do: 30

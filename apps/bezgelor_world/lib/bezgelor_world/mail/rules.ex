@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Mail.Rules do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorDb.Schema.Mail
+  alias BezgelorDb.Schema.{Character, Mail}
 
   # NexusForever MailFlag
   @flag_read 0x02
@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Mail.Rules do
   @max_attachments 10
   @max_subject 128
   @max_message 4_096
-  @max_name 24
+  @max_name Character.name_length_range().last
   @default_expiry_days 30
   @max_inbox 200
   @send_limit {10, 60_000}
