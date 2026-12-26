@@ -290,17 +290,69 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
        when is_map_key(@last_kill_only, id) and creature_id != :erlang.map_get(id, @last_kill_only),
        do: false
 
+  # A step with a tool is done with the tool, never by killing its unit (`tool_only?/1`).
+  defp event_matches?(%{id: _} = objective, {:kill, _} = event, groups) do
+    not tool_only?(objective) and general_match?(objective, event, groups)
+  end
+
+  defp event_matches?(objective, event, groups), do: general_match?(objective, event, groups)
+
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
-  defp event_matches?(%{id: objective_id} = objective, event, groups) do
+  defp general_match?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       not passed_over?(objective_id, event) and
       (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
-  defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+  defp general_match?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # -- steps done with a tool ---------------------------------------------------------
+
+  # Steps on units the player can fight whose tool is an item the quest supplies: "Use the Experimental
+  # Loftite Railgun against Dominion Analysts, Researchers, and Scientists" (Up, Up, and Away 3769), "Use the
+  # Roan Prod on Galehorn Roan" (Roan, Roan on the Range 4748), "Use the Buzzbing Capture Device on a Honeysting
+  # buzzbing" (Show and Tell 4766). The accept is refused when the item does not fit, and a lost, destroyed
+  # or never received one is given again (`Zone.PlayerQuests`, `resupply/1`).
+  @item_tool_steps [4849, 6589, 6606]
+
+  # Steps on the bodies of creatures the player kills, whose TargetGroup names the living one as well: "Rig dead
+  # Corrupted Cankertails to explode" (Garbage Collection 7669 and 8059). The kill leaves the body
+  # (`BezgelorWorld.Zone.QuestCorpses`), and the body has a use of its own.
+  @body_steps [14_394, 14_584]
+
+  @doc """
+  Is `objective` done with its quest's tool alone (GitHub #923)? Steps of three types count the kill of their
+  units as well as the use (ActivateEntity 5, Unknown10 10 and VirtualCollect 32), so a step whose units the player
+  can fight was done by killing, and its tool was never needed. True for such a step with a quest ability
+  (`BezgelorWorld.Quest.ZoneAbilities.tool_only?/1`), for the three whose tool is an item the quest supplies and for
+  the two done on the body a kill leaves (Garbage Collection 7669 and 8059). A kill step keeps its kills whatever
+  ability it has (System Sweep 8582).
+  Designed: that the tool alone counts is our choice (docs/design/designed-values.md, "Quest abilities").
+  """
+  @spec tool_only?(map()) :: boolean()
+  def tool_only?(%{id: id, type: type})
+      when type in [@activate_entity, @unknown10, @virtual_collect],
+      do:
+        id in @item_tool_steps or id in @body_steps or
+          BezgelorWorld.Quest.ZoneAbilities.tool_only?(id)
+
+  def tool_only?(_objective), do: false
+
+  @doc """
+  Does `objective`'s unit stay in the player's view once its tool was used on it? The tools that are only aimed at
+  a unit (`ZoneAbilities.spends_unit?/1`: a used Blackheart Detonator goes on fighting) and the three quest items
+  above, whose units the player can fight as well.
+  """
+  @spec keeps_unit?(map()) :: boolean()
+  def keeps_unit?(%{id: id}) do
+    spell = BezgelorWorld.Quest.ZoneAbilities.spell_for(id)
+
+    id in @item_tool_steps or
+      (spell != nil and not BezgelorWorld.Quest.ZoneAbilities.spends_unit?(spell))
+  end
 
   # Kill objectives of which one unit of the TargetGroup counts alone: objective id => creature id.
   # "WANTED: Bashing the Beastlord" (8110), "Kill Beastlord Renkel and his pets" (14657, count 1): TargetGroup 5232 is

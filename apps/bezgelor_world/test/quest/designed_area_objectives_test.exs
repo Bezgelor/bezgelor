@@ -131,6 +131,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's chamber and lair, in place of the quest's marker in the mine.)
+      # (19313, 19318: Alpha Sanctum Expedition's last chamber, in place of the portal's marker in the city.)
       # (16621, 17645, 17874, 17877: the Exanite Resonance Tower of The Game's Afoot and Endgame, #2742.)
       # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
@@ -165,7 +166,9 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  17910,
                  18773,
                  18799,
-                 18801
+                 18801,
+                 19313,
+                 19318
                ]
 
       for {id, a} <- areas do

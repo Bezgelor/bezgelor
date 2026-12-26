@@ -7318,6 +7318,46 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
   cast?).
+- **Quest abilities whose cast group holds the step's units (2026-12-22, issue 2486, reports 2978 and 3239).**
+  `tools/quest_zone_abilities.py`'s eleventh rule (derived): a tooltip-bearing Spell4 granted by no table, with the
+  quest's tag anywhere in its description, whose cast group holds every creature of the TargetGroup an
+  ActivateTargetGroup objective of that quest names, none of them with an activate spell, is that objective's ability.
+  It links the squirt gun of Frozen Assets (7081 Dominion, 7082 Exile): Water Spout 38083 and 38065 (3 s, 10 m, 5 s
+  cooldown) for "Freeze Spybots and Beacons" (12978, 12979), which had nothing to press. A spell that asks for a dead
+  target (Spell4Conditions on the target, bit 1) is left out, since the server looks for a living unit: the Moodie Device
+  33888 of 6515. As for the other abilities, the cast uses the unit it is aimed at, else the
+  nearest in reach, once per unit. That the gun is given on the tracker, not as an item, is ours. Status: designed, not
+  checked in a client.
+- **A unit a quest ability uses up leaves when the spell's DespawnUnit says (2026-12-22, issue 2486).** It went from the
+  player's view as the cast ended, so the ice of the Water Spouts was never seen: none of the four units has a look of its
+  own for done (`PlayerQuests.done_look?/1` reads a checklist bit, and theirs is an ordinary count). The spell has the time
+  itself: its DespawnUnit row has `delayTime` 5000 (38083, 38065), and the unit now stays that long. The same holds for
+  the two Cryoflashes, linked before: 32661 (Cosmotail on the Rocks 6250, 6533, 9650, 9651) and 33426 (Cosmoling Chaser
+  6410, 6532, 9652, 9653), 5000 too; their creatures 27997 and 28530 have no spawns yet, so nobody can see it. Two more
+  linked spells have the row, with little or no effect here: the Deletion Grenade 43117 (System Sweep 8582, 1500), whose
+  step is a kill, so its unit is never recorded as used and is not taken from the view; and Winterfest's 83263 (500),
+  whose packages count again, so that only the last one is taken, half a second later than before. A spell without the
+  row takes its unit at once, as before. The row itself removes the unit for every player, until it respawns
+  (`Creatures.do_despawn_unit`). Where: `ZoneAbilities.leaves_after_ms/1`, `zone/instance.ex`
+  `spell_cast_hook/4`. Status: derived.
+- **Quest abilities for units only their spell can be cast at (2026-12-22, issue 923, report 1675).**
+  `tools/quest_zone_abilities.py`'s twelfth rule (derived): a Spell4 granted by no table, with the quest's tag anywhere in
+  its description and a RavelSignal or an Activate for its target, whose cast group holds every creature of the
+  TargetGroup of an ActivateEntity objective of that quest, is that objective's ability when none of the creatures has an
+  activate spell and all have Creature2 `flags` bit 0. With that bit the client refuses any spell whose cast group does
+  not hold the unit (Spell4CastResult 89, `BezgelorData.UnitFlags`), so the spell is the one way the client gives to act on
+  it. A spell that asks for a dead target is left out here too. It links Freebot Refuel 8166 (14953, Spell4 42691), Due
+  Process 5386 (7942, 30042), Researcher Rescue 7881 and Rocket Rescue 7880 (14502 and 14283, 43968), Overgrowth 7858 and Taming The Forest 7859 (14227 and 14383, 43886), Last
+  Man Standing 5026 (7180, 29093), Survival of the Fittest 3295 (4282, 8298), and finds the designed links of 9447 and
+  13944 by itself, with the same reach. The units of all ten are placed: those of 7858, 7859 and 7880 from the Jabbithole
+  archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 34 of 38850), the seven of 7881 by the marker rule.
+  7880 and 7881 have no giver: creatures of the area drop the item that starts them (`quest_starter_drops.json`).
+  **Ours**: the reach is the spell's targetMaxRange but at least 5 m (30042 has 1 m, 8298 3 m, 29093 1 m; the client measures between hit circles,
+  the server between centres); the unit a cast used goes from the player's view, as for the other abilities (not 13944's, who is still to be killed), and 7081's and
+  7082's (38083, 38065) for every player after 5 s, by the spell's DespawnUnit row; a spell with
+  its own QuestAdvanceObjective for the step (42691, 29093: `advances_step` in the file) counts its unit, not a second time
+  by that row. A kill of such a unit counts nothing, as for every step with a tool (`ObjectiveRules.tool_only?/1`). Status: derived (the links) / designed (reach, view), not
+  checked in a client.
 - **Quest grenades that despawn a unit of the kill's group (2026-12-12).** `tools/quest_zone_abilities.py`'s
   seventh rule (derived): a quest-tagged, tooltip-bearing Spell4 granted by no table, whose effects are a
   DespawnUnit and only DespawnUnits, Fluffs and RavelSignals, and whose base's cast group (TargetGroup) holds
@@ -7364,8 +7404,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   frozen animals" (Thawing Out the Wildlife 5061, objective 7231, TargetGroup 4127: the same four
   Warm-Weather creatures) and the Shock Collar (31756) to "Shock the Plumclaw Prowlers" (A Shocking
   Solution 5924, objective 8920); nothing else in the tables has the shape. The reach is each spell's
-  targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach, which then leaves
-  the player's view, as for the other zone abilities. Not modelled: the melter's target prerequisite
+  targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach. A thawed animal
+  then leaves the player's view, as for the other zone abilities; a shocked Prowler stays (`spends_unit: false`,
+  written by the rule for units the player can fight; ours), since it may be fighting the player and is wanted for
+  the quest's second step (8932) as well. Not modelled: the melter's target prerequisite
   7900 (the target wears Deep Freeze 28262, "This creature is frozen in suspended animation"), which
   no spawn of these creatures carries; the server does not check it
   (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
@@ -7435,6 +7477,60 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
   the player's view, or made untargetable, is not a candidate. Designed. Where: `Zone.Instance.zone_ability_unit/4`.
+- **Steps with a tool are done with the tool alone (2026-12-22, #923).** An ActivateEntity (5), Unknown10 (10) or
+  VirtualCollect (32) step counts the kill of its units as well as their use, so a step whose units the player can
+  fight ("Implant Tracking Chips on Dusktail Harts", Conservation Efforts 5881) was done by killing, and nothing
+  gave the player its tool. Two parts:
+  - The tool (derived). A further rule of `tools/quest_zone_abilities.py` finds it: a Spell4 that names the quest, by
+    its tag or by a QuestAdvanceObjective effect, that no table grants, and whose cast group (or area group) holds a
+    unit of the step. It links 34 steps of 25 quests, with the basis of each in `quest_zone_abilities.json`; two of
+    them, 7797 and 9752, have no giver, so players meet 32. The reach is the spell's targetMaxRange, plus 3 m for a
+    spell cast at one unit: the client measures from one hit circle to the other and the server from centre to
+    centre. The 3 m are ours. So is that the use alone does not take the unit away (it may be fighting the player),
+    also when the tool's own Activate effect used it (32748 on a Blackheart Detonator, 6332), and that the units of
+    the three steps with an item stay (`ObjectiveRules.keeps_unit?/1`); it counts once per player. A spell with a
+    DespawnUnit row of its own does take the unit away, for every player and until it respawns: 34626 (6710) and the
+    Vortex Bomb 40913 (7925) after 4 s, 41780 (8000) after 2 s, 76172 (9752, no giver) after 8 s. The Vortex Bomb can be
+    cast in subzones 2035 and 2036 only (Prerequisite 31637); the step's three markers lie there. Of the creatures of
+    9376's step 63524 and 63444 are not in the area group of its tool (65242); the others placed are enough for the 8 it asks for. A spell for an
+    area counts every unit it hits, also one it kills. It takes only units of the area group its Spell4Base names:
+    40913 (7925) group 4763, 41754 (7722, 7723) group 12175, 65242 (9376) group 8865 and 42792 (8214) group 5540,
+    the last in a circle round the player, since its mechanic starts the area at the caster.
+  - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; no recording
+    shows what a kill did. It holds for each step of the three types with a quest ability, for those linked before
+    as well, and for three whose tool is an item the quest supplies (3769, 4748, 4766: `@item_tool_steps`).
+    A quest ability comes from the quest log, so it cannot be lost or destroyed, needs no bag space or action bar
+    slot, and is there after a login and for a quest taken earlier. The three items are supplied again when they
+    are missing (`PlayerQuests.resupply/1`). Of the steps linked before, two on units the player can fight lose
+    their kill: 8920 of A Shocking Solution 5924 (the shock collar on a Razortail) and 10326 of Hearts To Grow 6594
+    (the ball kicked at a Darkwood Fester). A kill counted for the whole group; a use counts for who makes it.
+  - Two steps on the body a kill leaves (2026-12-23): "Rig dead Corrupted Cankertails to explode", Garbage Collection
+    7669 and 8059 (`@body_steps`). The giver of 8059 says "Kill scrab and inject their corpses with this", and the
+    client has the body as a creature of its own: 39225, with the model, scale and difficulty of the living 37965 and
+    the activate spell 41350 "Planting Explosives" (reference). No capture shows it. Ours (`Zone.QuestCorpses`): the
+    body comes 2 s after the kill, when the creature has fallen and its loot is out, and lies for 60 s, twice an
+    ordinary corpse's 30 s; each player who takes quest credit for the kill and has the step open gets a body that only
+    they see, so one kill serves a whole group. The kill itself no longer counts. The 30 smaller dead ones (39197) that
+    lie on the two battlefields count as before.
+  - What the client asks for (its Spell4 rows). Tracking Chip Implantation 31721 (5881) wants an animal that is not
+    fighting, 5 to 25 m away; the Roan Prod 26688 (4748) one that is not fighting, within 10 m; the Caretaker's
+    message 65242 (9376) a player who is not fighting. All three can be had by not attacking first.
+
+  One step has the tool and keeps its kill as well: Control, Halt, Defeat 5041 (7367). The client refuses the Hotfix
+  28447 until the Freebot's health is at 45 % or less (`targetBeginInnateRequirement` 1, value 45), and a strong
+  player kills it with one hit. No other tool of these steps has a health condition. The generator writes the
+  condition to the file (`target_health`), and a step with one keeps its kill.
+
+  These steps keep their kills, because the tool cannot be had for certain or is not for a living unit: Burn the
+  Brides 7411 and objective 12664 of 6966 (the tool is for a corpse), 9287 and 9840 (they scan the dead), 7668 and
+  8058 (Big Mama only does damage), 6514, 6534, 9648 and 9649 (their Cryoflash works
+  in zone 871 only, where the step has no marker), 6947 (its serum is marked post-launch and the text says to kill),
+  9178, 9184, 5993 and 5924's 8932 (the text names no tool), 5393, 9758 and 9759 (the button is on another unit's
+  bar), 4670, 5390, 5489, 5535, 6161, 6170, 6493, 6502 and 7184 (a vehicle, turret or gun, done by killing), 9267,
+  9308 and 9313 (a taunt before the kill) and 7041 (no such spell in the client).
+  Where: `Quest.ObjectiveRules.tool_only?/1`, `Quest.ZoneAbilities`, `Zone.Instance.use_units_hit/4`,
+  test/quest/tool_only_steps_test.exs. Status: designed, client check pending (does the button aim at a unit that is
+  fighting the player?).
 
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
   nothing grants is the ability of the objective whose marker zone its cast
@@ -7541,8 +7637,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   14:52.8 and 17:47.3, every 21.8 s, the east wall 0.8 s after the west one. The blast is Creature2 28143 "Invis Unit -
   Detonator FX UNIT". Designed: the next one appears 2 s after the last has set off, the blast unit stands until the
   next blast, the routes rest while no player is within 250 m of the field, a detonator does not turn on a player who
-  hits it and everyone who hit it shares its kill, and one held up on its way (a stun) blows up when it reaches the
-  wall, up to 20 s late. Before, the four captured units ran once or not at all. Where:
+  hits it and everyone who hit it shares its kill (experience and challenge 430: 6332 is done with its explosives and 6346 with
+  the probe's Clone, not by the kill), and one held up on its way (a stun) blows up when it reaches the wall, up to 20 s
+  late. Before, the four captured units ran once or not at all. Where:
   `scripts/blackheart_detonators.ex`. Status: reference (routes, speed, period), designed (the rest).
 - **The GOOP Cannon's panel ("GOOPed!" 6975, `BezgelorWorld.Scripts.GoopCannon`).** Its spell 69964 signals a server
   script of retail's (RavelSignal 18189) that we do not have. A beta recording of 2014-01-17
@@ -11539,6 +11636,38 @@ Harbinger was placed beside the portal, at the step's outer marker. No capture o
   the way in, and nothing is placed there. 5398 is the one quest of this shape. Status: derived.
 - **Not modelled:** PublicEvent 105 itself (its panel and its timing) and anything Cyros says. Status: not done.
 
+## Alpha Sanctum (quests 10096 and 10097, "Alpha Sanctum Expedition")
+
+The Mysterious Portals at the breaches in Thayd (Creature2 71609) and Illium (71610) led nowhere, and the last step,
+"Make your way through the Alpha Sanctum" (19313, 19318), counted beside the portal, so both quests were done in the
+city. The sanctum is World 3391 (`Map/WorldStory00`). `apps/bezgelor_data/priv/data/instances/alpha-sanctum.json` is
+the way through it (kind micro). No capture of the map exists.
+
+- **Both portals lead to World 3391.** Basis: their activate spells (82280, 82281) are named "Teleport to Alpha Sanctum",
+  and 3391 is the only world with zones of that name (4799 to 4812). The InstancePortal rows (235, 236) name no world.
+  Status: derived.
+- **Players arrive on WorldLocation2 50124, facing in.** Basis: it lies on the top of the map's own teleporter pad in the
+  Sanctum Vestibule (0.15 m above its collision mesh) and is the anchor of PublicEvent 777. No table names the arrival.
+  Status: derived.
+- **The three doors on the way (70904, 70905, 70906) stand open from the start.** Each is bound to the map's own door prop
+  (ActivePropId), because the client draws an unbound door prop shut. A search over the map's collision meshes finds a way
+  from the arrival to the last chamber and back with all three open, and none past any one of them shut. In the client's
+  data two of them open with objectives 4881 and 4905 of PublicEvent 777, or for a player outside that event. Status:
+  derived (units, places, props) / designed (open from the start).
+- **"Make your way through the Alpha Sanctum" is done within 15 m of WorldLocation2 50555, in the Temple of Perfection.**
+  Basis: it is a marker of the last chamber on the way; the step's only marker (50601, 50602) is the portal's, which the
+  step before it uses. That the step ends in this room is a guess. Where: `designed_quest_areas.json` (`replace`),
+  `quest/info.ex` `put_designed_area/1`. `/c tp next` goes to the portal from outside and to the chamber from inside.
+  Status: guess.
+- **An exit panel stands 8.6 m from the arrival (71611) and another 6.1 m from 50555 (72097).** Basis: both units are the
+  sanctum's exits (InstancePortal 237, type 3, clicked; spell 82279 "Teleport from Alpha Sanctum"). Their places are ours:
+  level floor beside the way. They work from the first moment. Status: derived (the units) / guess (the places).
+- **Up to five players, no lockout.** The default of a micro instance (`Instances.Rules`). Status: guess.
+- **Not modelled:** PublicEvent 777 "Secrets of the Alpha Sanctum": the expedition members, the Primal Knowledgebases, the
+  Primordial Warden, the exhibits, the Culture Construct, the Sanctum Curator, the captives, the datacubes, the two optional
+  rooms and the cinematics. The tables give no places for most of its units, and neither quest asks for them. Nothing
+  inside attacks. Status: not done.
+
 ## The Arkship Heist and the way into the Enigma Chamber (quests 9501 and 9502)
 
 The third step of the first attunement's Genesis Key (42222, 42223) sends each side to the museum of the other side's
@@ -13110,7 +13239,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   instance portal counts only when the server knows where it leads (an exit, or a portal an instance's data lists;
   `Instances.portal/1`), and a unit counts only when a player on the step's quest, and no other, is shown it (a
   visibility prerequisite of QuestState conditions, as `Zone.VisibilityGates` applies it). Alpha Sanctum's Mysterious
-  Portals (71609, 71610, shown only on "Alpha Sanctum Expedition" and leading nowhere the server knows) stood as the
+  Portals (71609, 71610, shown only on "Alpha Sanctum Expedition", and at the time leading nowhere) stood as the
   mover of the ten Drusera steps (quests 8869-8873, 9084-9090), the Truthbound Exo-Lab's portal 59861 (no
   destination) of "The Ascendant Champion" 8051, and the spaceport transport terminals (no destinations) of "Just
   the Beginning" 21196 and 21198; those thirteen steps are gaps now, and each gap's `unknown` names what stands there
@@ -24989,6 +25118,28 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   - Not done: the beast's movements in the scene, nothing found names them. The red light of the room until it is
     dead is the client's own (seen in a client).
   Where: `Scripts.ShipDepartments`, `Cinematic.DepartmentWeapon`, `Zone.ShipDepartmentsTest`.
+
+## The Primal Air Vortices of the Bloodtalon Perch
+
+- **A Primal Air Vortex launches any player who steps into it** (GitHub #510, 2026-12-23). The 23 vortices of the
+  Bloodtalon Perch in Deradune (Creature2 25225) are captured, but have no activate spell and did nothing. Where:
+  `speed_pads.json` (kind `trampoline`); test `primal_air_vortex_test.exs`.
+  - **Which spell.** Spell4 31082 "Deradune Tract 2 Trampoline Spell - dmarsh". The creature's internal name is "Primal
+    Air Vortex - Deradune - Tract 2 - dmarsh": the same zone, tract and author. Deradune's only other trampoline spell,
+    36164 "Deradune Tract 2 Trampoline Spell - Base - CLD", does nothing but cast 31082 every 500 ms (row 74547). No table
+    links the creature to either. Status: derived.
+  - **How high.** The row's arc is 40 m, doubled by the spell's half gravity to 80 m; the run speed is doubled for 7 s and
+    a fall does no damage from 3 s on for 12 s (28076). The vortices stand on the ground of the Perch (-862 to -855 m)
+    and on its ledges up to -747 m, most of them 10 to 60 m under another one.
+  - **Trigger.** 5 m round the spawn point: Spell4 78888, the later copy of 31082 with the same rows, has the telegraph
+    14708, a circle of that radius. Status: derived.
+  - **Whom the spell takes.** Its rows aim at the units in a telegraph (target flags 4) and it has no Spell4Telegraph row.
+    The player who stepped in casts it on itself, as with every pad, and counts as the unit in the circle
+    (`Spell.Caster.select_targets/5`). That holds only for a pad's spell without a telegraph row; no other pad's spell
+    has rows with that flag. Status: designed.
+  - **Whom it leaves alone.** A player who is still on the loading screen (`Zone.Arrival`) and one whom a taxi or a vehicle
+    carries, whose ride moves them. This holds for every record of kind `trampoline`. Status: designed.
+  - **Not checked in a client.** The launch is upward, the player steers.
 
 ## Waterspout launches
 

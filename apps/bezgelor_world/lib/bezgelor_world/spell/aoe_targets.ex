@@ -142,6 +142,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #   * The Flank Tanks' (7664, 8054): Tank Wave 40918 and 47598 group 6860 (Desolate Leachers and Deadly Desolate Peeps),
   #     Ring of Fire 41118 and Propane Blast 57794 group 11065 (those, Creeping Crawlers and the Monolith Mauler), Tank
   #     Stomp 42050 group 6861 (the Peeps and the Crawlers).
+  #   * The area tools of quest steps, each for the units of its step: the Vortex Bomb 40913 (7925) group 4763, whose
+  #     despawn row would take any foe beside them away; 41754 (7722, 7723) group 12175 and 65242 (9376) group 8865,
+  #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition.
   @aoe_groups %{
     31_757 => 2329,
@@ -161,7 +164,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     47_598 => 6860,
     41_118 => 11_065,
     57_794 => 11_065,
-    42_050 => 6861
+    42_050 => 6861,
+    40_913 => 4763,
+    41_754 => 12_175,
+    65_242 => 8865,
+    42_792 => 5540
   }
   # A group of groups (type 11) is followed this deep.
   @group_depth 3
@@ -239,6 +246,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     disposition =
       cond do
         spell4.id == 34_573 -> :horn
+        is_map_key(@aoe_groups, spell4.id) -> disposition(spell4)
         telegraph_effect?(spell4, [@effect_threat_transfer]) -> :threat_givers
         true -> disposition(spell4)
       end

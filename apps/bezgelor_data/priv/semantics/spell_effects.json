@@ -13113,9 +13113,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@round_player_spells",
-          "ids": [32900],
+          "ids": [32900, 42792],
           "issue": "#3209",
-          "reason": "Derived: Detonate's area (constraints 169) lies round the player who presses it, whatever they have targeted."
+          "reason": "Derived: the area of Detonate (constraints 169) and of the tool of quest 8214 lies round the player who presses it, whatever they have targeted."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",

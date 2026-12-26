@@ -902,6 +902,27 @@
      "reason": "Designed reach, our choice and not retail evidence (docs/design/designed-values.md, \"Static Charge reaches 35 m\"): Static Charge of Snowblower Stoppage (10034, 10035) counts for a Winterfest Snowblower 70903 within 35 m in place of the default 25 m, because the machines hang 10 to 34 m above the street and the spell has no range of its own. To be looked at again when the suit's Jet Boost lifts players."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@item_tool_steps",
+     "ids": [
+      4849,
+      6589,
+      6606
+     ],
+     "issue": "#923",
+     "reason": "Designed (docs/design/designed-values.md, the steps done with a tool): Up, Up, and Away 3769, Roan, Roan on the Range 4748 and Show and Tell 4766 ask for the use of an item the quest supplies, so the use counts and a kill does not. The item is no quest ability, so no link in quest_zone_abilities.json says it. That the use alone counts follows the steps' texts; no recording shows what a kill did."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@body_steps",
+     "ids": [
+      14394,
+      14584
+     ],
+     "issue": "#923",
+     "reason": "Designed (docs/design/designed-values.md, the steps done with a tool): Garbage Collection 7669 and 8059 ask to rig dead Corrupted Cankertails. The step's TargetGroup names the living creature as well as its body 39225, so the use of the body counts and the kill does not; the kill leaves the body (Zone.QuestCorpses)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@item_objectives",
      "issue": "#1684",

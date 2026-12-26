@@ -275,6 +275,23 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # Such an ActivateEntity whose own marker counts it somewhere it is not done (`"replace": true`): "Make your
+  # way through" (Alpha Sanctum Expedition, 19313 and 19318) has only the marker of the portal, in the city, that
+  # the step before it uses. `/c tp next` knows both: in the city it goes to the portal, inside to the place.
+  defp put_designed_area(
+         %{type: @activate_entity, data: 0, target_group: 0, locations: [_ | _] = locations} = o
+       ) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{replace: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(locations ++ area.world_locations)
+
+      _ ->
+        o
+    end
+  end
+
   # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
   # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
   # or defeating its units still counts.

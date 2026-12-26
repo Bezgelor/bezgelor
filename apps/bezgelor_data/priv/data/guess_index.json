@@ -2056,6 +2056,7 @@
   "6022": 13
  },
  "instances": {
+  "alpha-sanctum": {"name":{"text_id":685310},"kind":"micro","world_id":3391},
   "bay-of-betrayal": {"name":{"text_id":628157},"kind":"adventure","world_id":3176,"level":"2"},
   "combat-training-room": {"name":{"text_id":686697},"kind":"micro","world_id":3406},
   "crimelords-of-whitevale": {"name":{"text_id":205684},"kind":"adventure","world_id":1323,"level":"2"},
@@ -9899,6 +9900,7 @@
   "71538": {"instance":"protogames-academy","encounter":{"text_id":628705},"name":{"text_id":628705},"guesses":[{"what":"the fight as a whole","basis":"derived (spells, telegraphs, interrupt armor, Moment of Opportunity, donut casts, Meteor Fire's chain) / reference (health, Annihilate, Meteor Fire, Shield a..."},{"what":"the fight as a whole","basis":"Energy Bolt only, no mechanics, until 66% (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08)"},{"what":"the fight as a whole","basis":"Annihilate, then Meteor Fire and Shield and Destroy together (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08;"},{"what":"the fight as a whole","basis":"the same set once more, then Energy Bolt only until he dies (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08)"}],"placed":[1,1]},
   "71580": {"guesses":[{"what":"drops"}]},
   "71582": {"guesses":[{"what":"drops"}]},
+  "71611": {"instance":"alpha-sanctum","guesses":[{"what":"the fight as a whole","basis":"Its place is a guess: on the level floor to the right of the arrival pad, in view on arrival and off the way in."}],"placed":[1,1],"name":{"text_id":700271}},
   "71633": {"guesses":[{"what":"it appears in the public event \"Evil from the Ether (expedition, world 3404)\"","basis":"designed. the trigger of each phase, the creature that completes each activation or kill objective (from the target groups) and the medal rules are designs (..."}]},
   "71634": {"guesses":[{"what":"it appears in the public event \"Evil from the Ether (expedition, world 3404)\"","basis":"designed. the trigger of each phase, the creature that completes each activation or kill objective (from the target groups) and the medal rules are designs (..."}]},
   "71683": {"guesses":[{"what":"drops"}]},
@@ -9949,6 +9951,7 @@
   "72056": {"guesses":[{"what":"drops"}]},
   "72080": {"guesses":[{"what":"drops"}]},
   "72082": {"guesses":[{"what":"drops"}]},
+  "72097": {"instance":"alpha-sanctum","guesses":[{"what":"the fight as a whole","basis":"Its place is a guess: 6 m beside WorldLocation2 50555, where the quests' last step is done."}],"placed":[1,1],"name":{"text_id":720734}},
   "72107": {"guesses":[{"what":"drops"}]},
   "72109": {"guesses":[{"what":"drops"}]},
   "72114": {"guesses":[{"what":"drops"}]},
