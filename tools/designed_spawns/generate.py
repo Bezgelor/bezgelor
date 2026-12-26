@@ -412,6 +412,10 @@ CORRECTED_PLACES = {
     (51, 42664, 8241, (723.317, 2554.509)): ((724.82, -957.06, 2555.01),
                                              "the ring's unit stood inside a dead branch; the placement check's nearest "
                                              "standing spot"),
+    # "Descent Into Madness" (9017): Elyona the Mad. Her marker, WorldLocation2 41267, has no facing.
+    (1061, 52295, 9017): ((2539.015, -1194.991, -8822.056),
+                          "on her marker, which has no facing: she faces the way in, 248 m off at WorldLocation2 41266, as "
+                          "the actors of her opening scene at the same place do", math.pi),
     # "Q9014", objective 16300: the fifth Holographic Recording Panel. The other four are captured, each on its marker and
     # bound to the map's own panel there (ACTIVE_PROPS); the map has one on this marker too. Jabbithole's users saw it there.
     (1061, 52589, 9014, (2525.668, -6843.823)): ((2525.668, -1248.725, -6843.823),

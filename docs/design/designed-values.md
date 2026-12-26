@@ -28583,6 +28583,7 @@ https://www.youtube.com/watch?v=pELeR-F4CAE (uploaded in 2019). Where: `Bezgelor
 | Interrupt armour | infinite | `reference` | C at 0:31, the sign on her target frame |
 | Which damage rows | the veteran row for the bolt, the normal ones for the circles and Blinding Dark; Afflicted Soil has one row for both | `derived` | B: bolts of 4.9k to 8.5k after armour, where the normal row gives 3,566 before it; Defilement about 9k, Blinding Dark 7k, which the veteran rows (17.8k, 26.7k) overshoot |
 | Leash | 100 m | `guess` | The archive saw her up to 95 m from her place |
+| The way she faces | the way in, half a turn from the unturned model | `derived` | The actors of her scene (65421 to 65554), made for her place, have to be turned so for the scene's cameras; her marker, WorldLocation2 41267, has no facing |
 | Return after death | 120 s | `guess` | C: alive at 0:31, dead by 2:08, back at 3:21, so 73 to 170 s |
 | The Portal to Surface | 3.5 s after her death, until she is back | `reference` | A 13:02.5 to 13:06, C 5:06.5 to 5:09.5 and 3:21.3 |
 | Where the portal leads | WorldLocation2 41221, before the Nursery Tower's door | `derived` | `objective_teleports.json`; no recording shows the arrival |

@@ -34,6 +34,9 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
 
   defp spec, do: ElyonaTheMad.encounter()
 
+  defp placed,
+    do: Enum.find(BezgelorWorld.DesignedSpawns.for_world(1061), &(&1.creature_id == @elyona))
+
   defp chamber(opts \\ []) do
     zone =
       start_zone(
@@ -205,6 +208,15 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
     end
   end
 
+  describe "the way she faces" do
+    test "is the way in, as in her scene" do
+      assert %{rotation: [yaw, _, _]} = placed()
+      # (half a turn either way is the same)
+      way_in = BezgelorCore.Telegraph.angle_to(@centre, @arrival)
+      assert_in_delta :math.cos(yaw - way_in), 1.0, 0.001
+    end
+  end
+
   describe "her death" do
     test "counts for everybody who fought her" do
       ids = [77_901, 77_902]
@@ -265,11 +277,7 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
     end
 
     test "she is back after two minutes" do
-      assert %{respawn_time_ms: 120_000} =
-               Enum.find(
-                 BezgelorWorld.DesignedSpawns.for_world(1061),
-                 &(&1.creature_id == @elyona)
-               )
+      assert %{respawn_time_ms: 120_000} = placed()
     end
   end
 
