@@ -49,6 +49,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   @first_use_min_ms 4_000
   @first_use_max_ms 8_000
+  # Of a creature that fights its target alone.
+  @alone_first_use_min_ms 2_000
+  @alone_first_use_max_ms 4_000
   @min_cooldown_ms 10_000
   @cooldown_jitter_ms 3_000
   @gap_ms 5_000
@@ -84,6 +87,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   def timings,
     do: %{
       first_use_ms: {@first_use_min_ms, @first_use_max_ms},
+      alone_first_use_ms: {@alone_first_use_min_ms, @alone_first_use_max_ms},
       min_cooldown_ms: @min_cooldown_ms,
       cooldown_jitter_ms: @cooldown_jitter_ms,
       gap_ms: @gap_ms,
@@ -278,20 +282,21 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   @doc """
   When each ability first comes up in a fight that reaches its target at `now`:
-  `%{spell4_id => ready_at}`.
+  `%{spell4_id => ready_at}`. Sooner (2 to 4 s, not 4 to 8) when no other creature fights that target (`alone?`): in a
+  short fight the later one never comes.
   """
-  @spec start([ability()], integer()) :: %{pos_integer() => integer()}
-  def start(abilities, now) do
-    Map.new(abilities, fn a ->
-      {a.spell4_id,
-       now + @first_use_min_ms + :rand.uniform(@first_use_max_ms - @first_use_min_ms + 1) - 1}
-    end)
+  @spec start([ability()], integer(), boolean()) :: %{pos_integer() => integer()}
+  def start(abilities, now, alone? \\ false) do
+    {first, last} =
+      if alone?, do: {@alone_first_use_min_ms, @alone_first_use_max_ms}, else: {@first_use_min_ms, @first_use_max_ms}
+
+    Map.new(abilities, fn a -> {a.spell4_id, now + first + :rand.uniform(last - first + 1) - 1} end)
   end
 
   @doc "The first times of `start/2` with `spell4_id` (one of them, or nil) up before every other."
   @spec opening(%{pos_integer() => integer()}, pos_integer() | nil, integer()) :: %{pos_integer() => integer()}
   def opening(ready, spell4_id, now) when is_map_key(ready, spell4_id),
-    do: Map.put(ready, spell4_id, now + @first_use_min_ms - 1)
+    do: Map.put(ready, spell4_id, min(now + @first_use_min_ms, ready |> Map.values() |> Enum.min()) - 1)
 
   def opening(ready, _spell4_id, _now), do: ready
 

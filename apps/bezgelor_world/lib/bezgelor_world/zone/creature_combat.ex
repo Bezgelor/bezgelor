@@ -1094,7 +1094,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     abilities = Map.get(profile, :abilities, [])
 
     if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
-      ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now), now)
+      alone? = Map.get(pack.fighters, target_guid, 1) <= 1
+      ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now, alone?), now)
       c = Map.put(c, :ability_ready, ready)
 
       clock = ability_clock(profile, target_guid, pack, now)
