@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
   What the staged fights (`Zone.Sparring`, off by default, GitHub #1364, player report 195) do to the players round them,
   in the Northern Wilds: the yetis attack the Crash Survivors, who cower as the captures show them; nobody loses health
   or dies; who only watches gets no experience, loot or quest credit; who stands more than 40 m away is sent nothing;
-  a player who comes near a yeti or hits it has its fight, as without the staged ones.
+  a yeti lets a player come near, as its faction is neutral to both sides, and fights the one who hits it. In
+  Whitevale's prison riot an inmate, whose faction is hostile to the Dominion, turns on a Dominion player who comes near.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -32,7 +33,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
 
     zone =
       start_zone(
-        world_id: @world,
+        world_id: Map.get(context, :world, @world),
         instance_id: 995_000 + System.unique_integer([:positive]),
         load_timeout: 60_000
       )
@@ -177,7 +178,7 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     end
   end
 
-  test "a yeti still turns on a player who comes near, and its survivor is left out of it", ctx do
+  test "a yeti lets a player come near and goes on with its survivor; killed, it leaves the survivor out of it", ctx do
     %{zone: zone} = ctx
     {yeti, survivor} = hd(pairs(zone))
     {yeti_id, survivor_id} = {yeti.entity.guid, survivor.entity.guid}
@@ -185,33 +186,67 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     see(conn, [yeti, survivor])
 
     player = enter_above(zone, conn, yeti, 30.0, 9_304)
-    {player_health, _player_max} = full_bar(zone, player)
+    player_bar = full_bar(zone, player)
 
-    assert eventually(fn -> Map.get(unit(zone, yeti_id), :spar_stance, false) end, 10_000),
-           "the yeti never swung"
-
-    # The bar it starts from, before the yeti notices it.
-    assert bar(zone, player) == {player_health, player_health}
+    # Faction 1208 is neutral to both sides (Faction2Relationship 2362: level 5 towards 165, the parent of 166 and 167).
+    for side <- [166, 167], do: refute(BezgelorWorld.Faction.disposition(1208, side) == :hostile)
 
     {x, y, z} = yeti.entity.position
     Instance.player_moved(zone, player, {x + 2.0, y, z}, {0.0, 0.0, 0.0})
+    _ = collect_packets_for(500)
+    near = collect_packets_for(12_000)
 
-    assert eventually(fn -> unit(zone, yeti_id).ai.state == :combat end, 10_000),
-           "the yeti ignores the player"
+    assert Enum.uniq(starts(near, [yeti, survivor])) == [{yeti_id, survivor_id}]
+    assert unit(zone, yeti_id).ai.state == :idle
+    assert bar(zone, player) == player_bar
 
-    assert eventually(fn -> health(zone, player) < player_health end, 20_000),
-           "it never hit the player"
-
-    assert health(zone, player) > 0
-
-    # The fight is the player's: the survivor neither joins it nor is hurt.
-    assert Map.keys(unit(zone, yeti_id).ai.threat_table) == [player]
     damage(zone, yeti_id, player, 1_000_000)
     assert eventually(fn -> AI.dead?(unit(zone, yeti_id).ai) end, 5_000)
 
     left = unit(zone, survivor_id)
     assert left.ai.state == :idle
     assert left.entity.health == left.entity.max_health
+    assert script_errors(zone) == []
+  end
+
+  # Whitevale's prison riot: the inmate of captured spawn 6288 and the guard of 1876 it squares off with (a second guard,
+  # 1850, stands nearer and looks past it).
+  @inmate 37_545
+  @guard 22_602
+  @inmate_spawn {1211.384, -945.0089, 169.6415}
+  @guard_spawn {1207.755, -944.0055, 169.808}
+
+  @tag world: 51
+  test "in Whitevale both sides swing, and an inmate turns on a Dominion player who comes near", ctx do
+    %{zone: zone} = ctx
+    inmate = placed_at(zone, @inmate, @inmate_spawn)
+    guard = placed_at(zone, @guard, @guard_spawn)
+    {inmate_id, guard_id} = {inmate.entity.guid, guard.entity.guid}
+    assert {inmate[:spar_partner], guard[:spar_partner]} == {guard_id, inmate_id}
+
+    conn = connection()
+    see(conn, [inmate, guard])
+    player = enter_above(zone, conn, inmate, 30.0, 9_309)
+    {health, _max} = full_bar(zone, player)
+
+    # Each strikes the other, and nobody is hurt or in a fight.
+    packets = watcher_packets(20_000, &(length(Enum.uniq(starts(&1, [inmate, guard]))) == 2))
+    assert Enum.sort(Enum.uniq(starts(packets, [inmate, guard]))) == Enum.sort([{inmate_id, guard_id}, {guard_id, inmate_id}])
+
+    for id <- [inmate_id, guard_id], c = unit(zone, id) do
+      assert c.ai.state == :idle
+      assert c.entity.health == c.entity.max_health
+    end
+
+    assert bar(zone, player) == {health, health}
+
+    # The inmate leaves its show for the player; the guard, a friend, stays out of it.
+    {x, y, z} = inmate.entity.position
+    Instance.player_moved(zone, player, {x + 2.0, y, z}, {0.0, 0.0, 0.0})
+    assert eventually(fn -> unit(zone, inmate_id).ai.state == :combat end, 10_000), "the inmate ignores the player"
+    assert Map.keys(unit(zone, inmate_id).ai.threat_table) == [player]
+    assert eventually(fn -> health(zone, player) < health end, 20_000), "it never hit the player"
+    refute Map.has_key?(unit(zone, guard_id).ai.threat_table, player)
     assert script_errors(zone) == []
   end
 
