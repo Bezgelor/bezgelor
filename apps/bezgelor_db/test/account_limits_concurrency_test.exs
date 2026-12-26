@@ -28,6 +28,7 @@ defmodule BezgelorDb.AccountLimitsConcurrencyTest do
     limit = %{
       entitlement_id: 27,
       max: 1,
+      tier: 0,
       account: 0,
       character: 1,
       units: %{93 => {:character, 1}},

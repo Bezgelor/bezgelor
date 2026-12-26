@@ -8,6 +8,8 @@ defmodule BezgelorDb.AccountLimits do
       %{
         entitlement_id: 27,
         max: 8,
+        # What the account has of it without a stored count.
+        tier: 0,
         # What the items asked about give, by whom they give it to.
         account: 0,
         character: 1,
@@ -35,6 +37,7 @@ defmodule BezgelorDb.AccountLimits do
   @type limit :: %{
           entitlement_id: integer(),
           max: non_neg_integer(),
+          tier: non_neg_integer(),
           account: non_neg_integer(),
           character: non_neg_integer(),
           units: %{integer() => {:account | :character, non_neg_integer()}},
@@ -65,7 +68,8 @@ defmodule BezgelorDb.AccountLimits do
     account_side =
       Map.new(limits, fn limit ->
         id = limit.entitlement_id
-        {id, Map.get(held, id, 0) + units(limit, waiting, :account) + limit.account}
+        has = max(Map.get(held, id, 0), limit.tier)
+        {id, has + units(limit, waiting, :account) + limit.account}
       end)
 
     Enum.all?(limits, &(&1.account == 0 or account_side[&1.entitlement_id] <= &1.max)) and

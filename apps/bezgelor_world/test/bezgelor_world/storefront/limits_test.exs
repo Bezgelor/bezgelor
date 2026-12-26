@@ -12,12 +12,15 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
   alias BezgelorDb.{
     AccountCurrencies,
     AccountItems,
+    Accounts,
+    Authorization,
     Characters,
     CharacterServices,
     Entitlements,
     Storefront
   }
 
+  alias BezgelorDb.Authorization.Sync
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.Account.{Currencies, Items}
   alias BezgelorWorld.Storefront, as: Shop
@@ -29,6 +32,10 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
   @bank_offer 1547
   @bank_bundle 2509
   @costume_offer 1550
+  # A character slot (Entitlement 12), the Aurin Engineer (62) and the Chua Warrior (61), and a
+  # pack of two character slots, a bank slot, Fortune Coins and three items.
+  @tier_offers [{1545, 12}, {2720, 62}, {2721, 61}]
+  @adventure_pack 2615
 
   setup do
     {account, character} = account_with_character()
@@ -217,6 +224,47 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
     Mode.put(:free)
     :ok = Entitlements.set_character(c.id, @bank, 8)
     assert_refused(ctx, @bank_offer, %{price: 0.0})
+  end
+
+  describe "what the account's tier gives it already" do
+    # The Player role makes an account Signature.
+    defp signature!(account_id) do
+      ExUnit.CaptureIO.capture_io(fn -> Sync.run() end)
+      Accounts.grant_default_role(Accounts.get_by_id(account_id))
+      assert Authorization.has_permission?(account_id, "account.signature")
+    end
+
+    test "is not sold to it, and nothing is stored for it", %{ctx: ctx} do
+      signature!(ctx.account_id)
+
+      for {offer, entitlement} <- @tier_offers do
+        assert_refused(ctx, offer)
+        refute Map.has_key?(Entitlements.list_account(ctx.account_id), entitlement)
+      end
+    end
+
+    test "is sold to an account of the other tier, once for a combination", %{ctx: ctx} do
+      refute Authorization.has_permission?(ctx.account_id, "account.signature")
+      for {offer, _} <- @tier_offers, do: assert(sold?(buy(ctx, offer)), "offer #{offer}")
+
+      assert_refused(ctx, 2720)
+      assert_refused(ctx, 2721)
+      assert sold?(buy(ctx, 1545))
+    end
+
+    test "does not hold back a pack that gives other things too", %{ctx: ctx} do
+      signature!(ctx.account_id)
+      assert sold?(buy(ctx, @adventure_pack))
+    end
+
+    test "counts only when the purchase gives nothing else" do
+      tier = %{12 => 12, 61 => 1, 62 => 1}
+      assert [%{entitlement_id: 12, tier: 12, account: 1}] = Limits.of([133], tier)
+      assert [%{tier: 12}, %{tier: 1}] = Limits.of([133, 2184], tier)
+      assert [%{tier: 0}, %{tier: 0}] = Limits.of([133, 93], tier)
+      assert [%{tier: 0}] = Limits.of([133, 249], tier)
+      assert [%{tier: 0}] = Limits.of([133])
+    end
   end
 
   test "an offer without an entitlement has no limit" do

@@ -42,8 +42,9 @@ defmodule BezgelorWorld.Storefront do
 
   alias BezgelorData.Store
   alias BezgelorDb.{Characters, Storefront}
+  alias BezgelorProtocol.Handler.CharacterListHandler
   alias BezgelorProtocol.Packets.World
-  alias BezgelorWorld.Account.{Currencies, Delivery}
+  alias BezgelorWorld.Account.{Currencies, Delivery, Tier}
   alias BezgelorWorld.Rewards
   alias BezgelorWorld.Storefront.{Catalog, Featured, Limits, Mode}
 
@@ -554,7 +555,7 @@ defmodule BezgelorWorld.Storefront do
           mode: mode,
           account_item_ids: item_ids,
           history_account_item_ids: history_ids,
-          limits: Limits.of(history_ids),
+          limits: Limits.of(history_ids, tier_entitlements(gift, ctx)),
           currency_grants: currency_grants,
           character_id: ctx[:character_id],
           bound_character_id: bound,
@@ -569,6 +570,12 @@ defmodule BezgelorWorld.Storefront do
       {:error, detail} ->
         refuse(ctx, request, :generic, detail)
     end
+  end
+
+  # What the tier of the account that receives the purchase gives it.
+  defp tier_entitlements(gift, ctx) do
+    receiver = if gift, do: gift.account_id, else: ctx.account_id
+    CharacterListHandler.tier_entitlements(Tier.of(receiver) > 0)
   end
 
   defp complete_purchase(ctx, request, offer, params, gift) do
