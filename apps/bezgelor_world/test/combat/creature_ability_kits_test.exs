@@ -40,7 +40,9 @@ defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
   test "a creature of a kit casts it in a fight and swings between" do
     packet_log()
     {zone, world_id} = start_zone()
-    player = enter_player(zone, 1, position: @pos, yaw: 0.0, health: 1_000_000)
+    # A player who outlives the fight: the zone works out the health from the level.
+    player = enter_player(zone, 1, position: @pos, yaw: 0.0, level: 50)
+    full = player(zone, player).health
 
     creature =
       spawn_creature(world_id, ahead(@pos, 0.0, 3.0),
@@ -59,7 +61,7 @@ defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
       "the creature never cast its ability"
     )
 
-    eventually(fn -> player(zone, player).health < 1_000_000 end, 6_000, "never hit")
+    eventually(fn -> player(zone, player).health < full end, 6_000, "never hit")
     assert_consistent(zone)
   end
 
