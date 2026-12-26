@@ -20,7 +20,12 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
     * two abilities of one creature are at least 5 s apart;
     * an ability takes the creature's next swing: it is cast only when a
       swing is due, and the next swing waits for the swing interval or the
-      ability's cast bar, whichever is longer.
+      ability's cast bar, whichever is longer;
+    * a creature whose list was worked out (`creature_ability_kits.json`) leaves room for
+      its pack: for each other creature on the same player its abilities come up 6 s later,
+      and as long after the last such ability of any of them on that player
+      (`kit_clock/4`). Whoever fights whom, 6 s pass after another one's cast at that player
+      or at one beside them (`crossed?/5`), so that two casts do not fall together.
 
   Of the listed spells, the creature leaves out its auto-attacks, passives
   (`usable?/1`), spells with no effects, and spells another listed spell
@@ -47,6 +52,11 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   @min_cooldown_ms 10_000
   @cooldown_jitter_ms 3_000
   @gap_ms 5_000
+  # An ability of a kit waits this long for each other creature on its target.
+  @pack_wait_ms 6_000
+  # Players this near each other can both stand in the marks of one creature. The marks of the heaviest casts of a kit
+  # reach as far from their caster (Ice Field, 49880); this is from player to player, so one between two reaches farther.
+  @beside 26.0
   # A telegraphed hit this soon after its telegraph, or sooner, gives no time to step out.
   @min_warning_ms 250
 
@@ -77,6 +87,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
       min_cooldown_ms: @min_cooldown_ms,
       cooldown_jitter_ms: @cooldown_jitter_ms,
       gap_ms: @gap_ms,
+      pack_wait_ms: @pack_wait_ms,
       min_warning_ms: @min_warning_ms
     }
 
@@ -306,6 +317,39 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   defp reaches?(%{range: range}, edge_distance) when range > 0, do: edge_distance <= range
   defp reaches?(_ability, _edge_distance), do: true
+
+  @doc """
+  The time `pick/5` goes by for a creature of a kit: `now` less 6 s for each of the `others`, the
+  creatures that fight the same player besides it. nil while the last ability of a kit on that player
+  (at `last_kit_at`, whoever cast it) is not that long ago. `more` counts as further ones: a Prime,
+  which hits two and a half times as hard as a Grunt, leaves room for itself as well.
+  """
+  @spec kit_clock(non_neg_integer(), non_neg_integer(), integer() | nil, integer()) ::
+          integer() | nil
+  def kit_clock(others, more, last_kit_at, now) do
+    clock = now - @pack_wait_ms * (others + more)
+    if is_integer(last_kit_at) and last_kit_at > clock, do: nil, else: clock
+  end
+
+  @typedoc "The last ability of a kit cast at each player: when, by which creature, and where the player stood."
+  @type kit_casts :: %{
+          non_neg_integer() => {integer(), non_neg_integer(), {float(), float(), float()}}
+        }
+
+  @doc """
+  Would an ability of a kit of creature `me` at player `target`, who stands at `position`, fall together with
+  another creature's? One was cast less than 6 s ago at that player, wherever they stood, or at one beside them.
+  """
+  @spec crossed?(kit_casts(), non_neg_integer(), non_neg_integer(), tuple(), integer()) ::
+          boolean()
+  def crossed?(kit_casts, me, target, position, now) do
+    Enum.any?(kit_casts, fn {player, {at, caster, there}} ->
+      caster != me and now - at < @pack_wait_ms and (player == target or beside?(there, position))
+    end)
+  end
+
+  defp beside?({x1, y1, z1}, {x2, y2, z2}),
+    do: (x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2 <= @beside ** 2
 
   @doc "After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter)."
   @spec used(map(), ability(), integer()) :: map()

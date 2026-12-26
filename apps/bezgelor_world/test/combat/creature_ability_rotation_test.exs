@@ -149,4 +149,38 @@ defmodule BezgelorWorld.Combat.CreatureAbilityRotationTest do
       end
     end
   end
+
+  describe "kit_clock/4 (the abilities of a kit in a pack)" do
+    test "a creature alone goes by the time itself, each other one on the player puts it back by 6 s" do
+      wait = Rotation.timings().pack_wait_ms
+      assert Rotation.kit_clock(0, 0, nil, 100_000) == 100_000
+      assert Rotation.kit_clock(2, 0, nil, 100_000) == 100_000 - 2 * wait
+      # A Prime leaves room for itself as well.
+      assert Rotation.kit_clock(0, 1, nil, 100_000) == 100_000 - wait
+    end
+
+    test "after a cast at the player nobody of the pack casts another for as long" do
+      wait = Rotation.timings().pack_wait_ms
+      assert Rotation.kit_clock(2, 0, 100_000, 100_000 + 2 * wait - 1) == nil
+      assert Rotation.kit_clock(2, 0, 100_000, 100_000 + 2 * wait) == 100_000
+      # The others are gone.
+      assert Rotation.kit_clock(0, 0, 100_000, 100_000) == 100_000
+    end
+
+    test "another creature's cast at the player, or at one beside them, is let pass first" do
+      wait = Rotation.timings().pack_wait_ms
+      at = {0.0, 0.0, 0.0}
+      casts = %{1 => {100_000, 7, at}}
+
+      assert Rotation.crossed?(casts, 8, 1, at, 100_000 + wait - 1)
+      refute Rotation.crossed?(casts, 8, 1, at, 100_000 + wait)
+      # The player ran away from there.
+      assert Rotation.crossed?(casts, 8, 1, {60.0, 0.0, 0.0}, 100_000)
+      # Its own cast is no other's.
+      refute Rotation.crossed?(casts, 7, 1, at, 100_000)
+      # Another player, 26 m from where the first one stood, and 27 m.
+      assert Rotation.crossed?(casts, 8, 2, {26.0, 0.0, 0.0}, 100_000)
+      refute Rotation.crossed?(casts, 8, 2, {27.0, 0.0, 0.0}, 100_000)
+    end
+  end
 end

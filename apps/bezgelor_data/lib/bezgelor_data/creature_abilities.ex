@@ -26,7 +26,15 @@ defmodule BezgelorData.CreatureAbilities do
   A record can name in `opens` the one of its `abilities` that recordings show it cast first in a fight: it comes up
   before the others.
 
-  A creature with no record keeps its auto-attack only. Which of the listed spells
+  A second file, `creature_ability_kits.json` (`tools/ground_truth/creature_ability_kits.py`),
+  lists hostile creatures of the open world the first one does not have:
+
+    * `page`: the ability list of its archived Jabbithole page, of the zones the first file
+      does not cover (provenance `reference`);
+    * `kit`: spells the client names after its body or weapon and its role, which others of
+      its race, weapon and role are known to cast (provenance `derived`).
+
+  A creature with no record in either keeps its auto-attack only. Which of the listed spells
   it actually casts (auto-attacks, passives and hits with no warning are left out)
   is decided by the world (`BezgelorWorld.Zone.CreatureAbilityRotation`), which can
   see the Spell4 rows.
@@ -37,6 +45,7 @@ defmodule BezgelorData.CreatureAbilities do
   require Logger
 
   @file_name "creature_abilities.json"
+  @kits_file_name "creature_ability_kits.json"
   @key {__MODULE__, :index}
   @unwarned_key {__MODULE__, :unwarned}
   @opens_key {__MODULE__, :opens}
@@ -44,10 +53,12 @@ defmodule BezgelorData.CreatureAbilities do
     "jabbithole" => :jabbithole,
     "ours" => :ours,
     "both" => :both,
-    "designed" => :designed
+    "designed" => :designed,
+    "page" => :page,
+    "kit" => :kit
   }
 
-  @type source :: :jabbithole | :ours | :both | :designed
+  @type source :: :jabbithole | :ours | :both | :designed | :page | :kit
 
   @doc "The ability Spell4 ids listed for a Creature2 id ([] when none are known)."
   @spec spell_ids(term()) :: [pos_integer()]
@@ -136,16 +147,17 @@ defmodule BezgelorData.CreatureAbilities do
   @spec build(String.t()) :: %{non_neg_integer() => {source(), [pos_integer()]}}
   def build(path), do: path |> read_creatures() |> abilities()
 
-  # The indexes by their cache key, from one read of the file.
+  # The indexes by their cache key, from one read of the files. A record of the first file goes before one of the kits.
   defp load do
     creatures = read_creatures(DataDir.resolve(@file_name))
+    kits = DataDir.resolve(@kits_file_name) |> read_creatures() |> abilities()
 
     unwarned =
       for {id, %{"unwarned" => [_ | _] = spells}} <- creatures, into: %{}, do: {to_id(id), spell4_ids(spells)}
 
     opens = for {id, %{"opens" => spell}} when is_integer(spell) <- creatures, into: %{}, do: {to_id(id), spell}
 
-    %{@key => abilities(creatures), @unwarned_key => unwarned, @opens_key => opens}
+    %{@key => Map.merge(kits, abilities(creatures)), @unwarned_key => unwarned, @opens_key => opens}
   end
 
   defp read_creatures(path) do

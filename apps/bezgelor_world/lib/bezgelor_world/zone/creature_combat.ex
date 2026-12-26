@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Abilities**: an unscripted creature with known abilities
       (`BezgelorData.CreatureAbilities`) casts one in place of a swing when
       one is due (`BezgelorWorld.Zone.CreatureAbilityRotation`), standing still
-      for its cast bar. Scripted creatures keep their scripts' rotations.
+      for its cast bar. Scripted creatures keep their scripts' rotations. Those of a kit
+      (`creature_ability_kits.json`) take turns within a pack (`t:pack/0`).
     * **Leash and evade**: farther than #{40.0} units from where combat started
       (NexusForever `LeashPosition`), or with no one left on its threat list,
       it drops all threat, runs back there and heals to full, then resumes its
@@ -76,7 +77,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   """
 
   alias BezgelorCore.AI
-  alias BezgelorData.Store
+  alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorData.Tradeskills
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
@@ -142,6 +143,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   @type players :: %{non_neg_integer() => map()}
   @type cast :: {non_neg_integer(), map()}
+  @typedoc """
+  What a creature is told of the others that fight the same player: how many creatures fight each player
+  (`fighters`), and the last ability of a kit cast at it (`kit_casts`).
+  """
+  @type pack :: %{
+          fighters: %{non_neg_integer() => pos_integer()},
+          kit_casts: CreatureAbilityRotation.kit_casts()
+        }
+  @alone %{fighters: %{}, kit_casts: %{}}
 
   # -- entering combat --------------------------------------------------------------
 
@@ -647,19 +657,26 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   @doc "One combat or evade tick. Returns the new state and the casts to run."
-  @spec tick(map(), players(), integer()) :: {map(), [cast()]}
-  def tick(%{ai: %{state: :combat}} = c, players, now) do
+  @spec tick(map(), players(), integer(), pack()) :: {map(), [cast()]}
+  def tick(c, players, now, pack \\ @alone)
+
+  def tick(%{ai: %{state: :combat}} = c, players, now, pack) do
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate),
         do: c |> stop_held(now) |> freeze_facing(players, now) |> held_tick(players, now),
-        else: fight(c, players, now)
+        else: fight(c, players, now, pack)
 
     {c |> sync_threat_list(players) |> sync_hostility(), casts}
   end
 
-  def tick(%{ai: %{state: :evade}} = c, players, now),
+  def tick(%{ai: %{state: :evade}} = c, players, now, _pack),
     do: {c |> evade(now) |> sync_threat_list(players) |> sync_hostility(), []}
-  def tick(c, _players, _now), do: {c, []}
+  def tick(c, _players, _now, _pack), do: {c, []}
+
+  @doc "The player this creature cast an ability of a kit at in its tick at `now`, or nil."
+  @spec kit_cast_at(map(), integer()) :: non_neg_integer() | nil
+  def kit_cast_at(%{ability_last_at: now, profile: %{kit: _}, announced_target: target}, now), do: target
+  def kit_cast_at(_c, _now), do: nil
 
   # -- the threat list ----------------------------------------------------------------
 
@@ -938,7 +955,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:threat_seen, Map.take(seen, Map.keys(threat)))
   end
 
-  defp fight(c, players, now) do
+  defp fight(c, players, now, pack) do
     position = current_position(c, now)
     # A player whose client is no longer shown the creature drops off (BezgelorWorld.Sight): out of
     # view range, or kept from them; so does one in a plane it does not see. A stealthed player does
@@ -1016,7 +1033,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             c = stop(c, position, target_guid)
             edge = distance(position, target.position) - bodies(profile, target)
 
-            case use_ability(c, target_guid, target, edge, profile, now) do
+            case use_ability(c, target_guid, target, edge, profile, now, pack) do
               {c, []} -> {c, []}
               cast -> cast
             end
@@ -1059,7 +1076,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             c = stop(c, position, target_guid)
             edge = distance(position, target.position) - bodies(profile, target)
 
-            case use_ability(c, target_guid, target, edge, profile, now) do
+            case use_ability(c, target_guid, target, edge, profile, now, pack) do
               # (A wurm still under the ground swings at nobody: it comes up with its Undermine.)
               {c, []} -> if ore_wurm?(c) and BezgelorWorld.Zone.OreWurms.burrowed?(c), do: {c, []}, else: attack(c, target_guid, profile, now)
               cast -> cast
@@ -1073,14 +1090,26 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # up a few seconds after it first reaches its target; an evade or a respawn starts
   # them again (`start_evade/3`, `Zone.Creatures.respawn/2`), so a fight's timers are
   # kept when another player joins it.
-  defp use_ability(c, target_guid, target, edge, profile, now) do
+  defp use_ability(c, target_guid, target, edge, profile, now, pack) do
     abilities = Map.get(profile, :abilities, [])
 
     if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
       ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now), now)
       c = Map.put(c, :ability_ready, ready)
 
-      case CreatureAbilityRotation.pick(abilities, ready, Map.get(c, :ability_last_at), edge, now) do
+      clock = ability_clock(profile, target_guid, pack, now)
+
+      due =
+        clock &&
+          CreatureAbilityRotation.pick(
+            abilities,
+            ready,
+            Map.get(c, :ability_last_at),
+            edge,
+            clock
+          )
+
+      case if(due && not crossed?(profile, c, target_guid, target, pack, now), do: due) do
         nil ->
           {c, []}
 
@@ -1121,6 +1150,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       {c, []}
     end
   end
+
+  # A kit's abilities leave room for the others on the same player (`CreatureAbilityRotation.kit_clock/4`).
+  defp ability_clock(%{kit: more}, target_guid, pack, now) do
+    others = max(Map.get(pack.fighters, target_guid, 1) - 1, 0)
+    last_at = with {at, _caster, _place} <- Map.get(pack.kit_casts, target_guid), do: at
+    CreatureAbilityRotation.kit_clock(others, more, last_at, now)
+  end
+
+  defp ability_clock(_profile, _target_guid, _pack, now), do: now
+
+  # Asked only once an ability is due.
+  defp crossed?(%{kit: _}, c, target_guid, target, pack, now),
+    do:
+      CreatureAbilityRotation.crossed?(pack.kit_casts, guid(c), target_guid, target.position, now)
+
+  defp crossed?(_profile, _c, _target_guid, _target, _pack, _now), do: false
 
   # An ability with a cast bar is cast facing the target, held for the bar (`hold_facing/2`),
   # telegraph or not: a cast with no telegraph (the Landing Site yeti's Freeze Breath, 47146, a
@@ -2586,13 +2631,29 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   # Its abilities (Zone.CreatureAbilityRotation), looked up once, when it first fights
-  # (`entered_combat/2` caches the profile); [] for an object or a pet.
+  # (`entered_combat/2` caches the profile); [] for an object or a pet. A kit's abilities, which
+  # others like it are known to cast, only come on top of a swing: a unit with nothing to hit with
+  # stays passive (`no_attack?/2`, owner decision, 2026-12-05).
   defp with_abilities(profile, c) do
-    Map.put_new_lazy(profile, :abilities, fn ->
-      if profile.object? or Map.has_key?(c, :pet_attack),
-        do: [],
-        else: CreatureAbilityRotation.for_creature(c.entity.creature_id, profile.attacks)
-    end)
+    source = CreatureAbilities.source(c.entity.creature_id)
+
+    profile =
+      Map.put_new_lazy(profile, :abilities, fn ->
+        if profile.object? or Map.has_key?(c, :pet_attack) or (profile.attacks == [] and source == :kit),
+          do: [],
+          else: CreatureAbilityRotation.for_creature(c.entity.creature_id, profile.attacks)
+      end)
+
+    if source in [:kit, :page],
+      do: Map.put(profile, :kit, if(prime?(c.entity.creature_id), do: 1, else: 0)),
+      else: profile
+  end
+
+  defp prime?(id) do
+    case Store.get(:creatures, id) do
+      {:ok, %{difficulty_id: difficulty}} -> elem(Profile.rank_group(difficulty), 0) == :prime
+      _ -> false
+    end
   end
 
   @doc """

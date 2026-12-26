@@ -4234,6 +4234,110 @@ Within each area the most gameplay-relevant entries come first.
   (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25).
   Status: designed.
 
+- **Open-world creatures no source lists cast their kit.** 4,491 hostile
+  creatures of the open world have neither a capture nor a page of the levelling
+  zones. `creature_ability_kits.json`
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 856 of
+  them; `creature_abilities.json` goes first. 15 have an archived page of
+  another zone (`page`, reference). The other 841 (`kit`, derived) rest on
+  the client's names for its creature spells, which say what body or weapon and
+  what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
+  Triple Threat"): a creature gets those that creatures of its race, weapon in
+  hand and role are known to cast. The bounds are ours:
+  - at least 2 other names cast the spell, and at least 30 % of the names known;
+    a humanoid whose race gives nothing takes the kit of its weapon and role from
+    the other humanoid races;
+  - one of its casters is of the creature's rank or a lower one and at most 5
+    levels above it;
+  - at most 2 spells a creature, the most common ones, none held back for want of
+    a warning;
+  - **what it takes from a player of the creature's level** (the class that
+    loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield, at the spot
+    where the spell hits hardest, looked for 0.25 m apart; phases that hit different places
+    do not add up, all count when the cast moves the player; hits less than 0.2 s apart are
+    one; a player's level ends at 50): up to rank
+    Superior (Creature2Difficulty 5) at most **25 %** of the health with one hit and
+    **50 %** with a whole cast; from rank Prime on **40 %** and **80 %**.
+    A cast above 40 % that leaves less than a second to get out of its mark, 0.2 s to see it
+    not counted, is held too. So is, at every rank, one that takes more than **80 %** from a
+    player who stands still until its first hit and then runs straight away at 7 m/s (tried
+    from every place 0.5 m apart, in 24 directions): 9 creatures lose one that takes 81 to 155 %, five of them ordinary ones (44938, 61840, 62206,
+    59666, 38579). 48 ordinary creatures keep one that takes 51 to 76 % from a runner and
+    19 to 44 % from a player who stays. One hit is measured for a player who stays: Furious
+    Charge (53506) of 30172 at level 2 and Tsunami Strike (71903) of 63445 at level 50 take
+    28 and 37 % at once from a runner. For comparison, on creatures whose abilities are recorded 35 of 454
+    captured abilities and 86 of 1,369 from archived pages are above 25 or 50 %; those
+    stay as recorded;
+  - **no creature of this list of level 6 or lower kills a new player**: while the first
+    **12 s** of a fight with it take more than **80 %** of the health from a player of its
+    level who stands still in nothing but the starting gear (the class it leaves weakest:
+    1,395 health at level 6), it loses its heaviest ability, then the next. The 80 % are
+    the average over the rotation's dice; the worst throw found is 97 %. A creature of
+    level 6 to 9 is measured at 6. This takes 11 abilities from 9 creatures, among them
+    both of Analyst Spector (47076; 152 % before), whose swings alone take 46 %. The pace
+    stays as it is. Creatures with a recorded list are not measured: 8 of 129 up to level 6
+    take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
+    (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
+  - nothing takes the place of a held spell. 226 are held from 199 creatures, each
+    with its reason under `held_back`; 97 of these creatures keep only their swing;
+  - before that, whoever the creature is: no spell that hits one spot for more than
+    15 auto-attacks of an ordinary creature within a second or 20 in all (Augmented
+    Leap, 58617: 31), and none whose crowd control lasts until it can be cast again;
+  - a kit only comes on top of a swing: a unit with no attack of its own stays
+    passive (`CreatureCombat.with_abilities/2`);
+  - a group boss ("[BAM]" or "Group Boss" in the client's own description) is left out: the
+    rule was not made for one;
+  - in a pack they take turns: for each other creature on the same player a kit's
+    (or page's) abilities come up 6 s later, and as long after the last such
+    ability of any of them on that player; a Prime counts as one more
+    (`CreatureAbilityRotation.kit_clock/4`). Whoever fights whom, **6 s** pass after another
+    one's cast at that player, or at a player who stood within **26 m** of them (`crossed?/5`),
+    as far as the marks of their heaviest casts reach from the caster (Ice Field, 49880). The
+    26 m are measured from player to player, so the mark round a creature that stands between
+    two players farther apart can still reach both. In a crowd this is one such cast in 6 s
+    for everybody within 26 m, so many creatures there only swing. Creatures of
+    `creature_abilities.json` count among the others and do not wait themselves;
+  - **two casts together** are measured where two such creatures stand within **12 m** of
+    each other. That is our choice, after the distance at which a creature notices a
+    player (`CreatureCombat`): two up to 24 m apart can both notice one between them, and
+    hits, a heal, a summons or an event's spawn bring creatures in from farther (none
+    calls another). Counted is the most each takes from a player who stays or runs away at
+    its first hit, added up although that may take a different player for each, **100 %**
+    or more in all. Nine creatures of this list stand so with another of it (34171, 34880,
+    38882, 44435, 47653, 48914, 54901, 54912, 54913; 102 to 160 %). They take turns by the
+    6 s above, so the first hit of one comes no sooner than the last of the other. Nothing
+    is held for that, and a player who gets out of neither still loses both. Players
+    farther apart than 26 m can still meet two at once: one who runs out of the one
+    straight into the other. A creature with a recorded list does not wait. Where one
+    stands beside a creature of this list at a **quarter** of its places or more, that one
+    loses the cast: Palehusk Reaver (36001). Six more
+    have such a neighbour at one to three places of 5 to 21 and keep theirs (34000, 36401,
+    38975, 38978, 46294, 50260). Where: `creature_ability_kits.py` `beside`, `neighbours`
+    (`NOTICE_RANGE`, `USUALLY`). Status: ours.
+
+  Basis: on the 222 creatures with captured casts the rule can judge, each time
+  without the creatures of the same name, 189 of the 326 spells it picks (58 %)
+  were captured of that creature, and 148 creatures (67 %) get at least one that
+  was. The archived page of the same creature agrees with its capture on 40 %.
+  Which spells a given creature cast in retail is not known. The pace is the
+  client's (each spell's own cooldown) with the general rule of the entry above.
+
+  What it does to a fight, as a share of the health of a player in quest gear and
+  light armor of the creature's level, shield down, who never dodges and never
+  heals (computed from the tables, median). "Stepping out": the same player is out of every
+  mark 1.2 s after it appears.
+
+  | Level | One alone, 12 s: swings only | With abilities | Stepping out | Three, 24 s: swings only | With abilities | Stepping out |
+  |---|---|---|---|---|---|---|
+  | Below 16 | 10 % | 21 % | 11 % | 28 % | 43 % | 30 % |
+  | 16 to 34 | 12 % | 24 % | 13 % | 39 % | 61 % | 38 % |
+  | 35 to 49 | 15 % | 29 % | 14 % | 37 % | 53 % | 35 % |
+  | 50 | 14 % | 29 % | 17 % | 51 % | 77 % | 55 % |
+
+  Of the three, one dies after 8 s, one after 16 s, the last after 24 s; "swings only"
+  counts the abilities a recorded creature among them has. Status: designed; a capture
+  or a page replaces a kit.
+
 ## Hazards
 
 - **The puddle of a Poison Barrel** (Creature2 21627, `Scripts.PoisonBarrels`): Hazard 50 "Poison". A [recording of
