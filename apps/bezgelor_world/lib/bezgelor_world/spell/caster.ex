@@ -46,8 +46,9 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:unit_activated, player_guid, unit_guid}` - an Activate effect (0x07) of a
       player's spell hit a creature: the activation succeeded, so it counts (quest,
       path and activity objectives, scripts, lore). Once per activation cast: a cast
-      started by ClientActivateUnitCast (`activate_unit` in the request) whose spell has
-      Activate row naming the unit emits it at the cast's first execution instead.
+      started by ClientActivateUnitCast (`activate_unit` in the request) that no
+      Activate row credits can emit it too, at the execution `credit_index/2` gives
+      (`activation_actions/5`).
     * `{:set_busy, guid, busy?, duration_ms}` / `{:despawn_unit, guid, delay_ms}` - a SetBusy
       (0x6B) or DespawnUnit (0x61) effect hit a creature (`Spell.UnitEffects`)
     * `{:quest_advance_by_unit, target_guid, quest_id, objective_index, amount, unit_guid}` -
@@ -3005,8 +3006,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # activation counts when the spell executes, not when the client asked. The quest steps
   # it takes count the unit once (`:quest_advance_by_unit`); a spell with no Activate
   # effect row (464 of the 8,658) credits the unit at its first execution instead, unless
-  # it opens a minigame that has the row (`minigame_activates?/1`).
-  defp activation_actions(actions, %{activate_unit: unit_id}, spell4, unit, index)
+  # it opens a minigame that has the row (`minigame_activates?/1`). A multiphase spell whose
+  # Activate row waits for a later phase ("Burn Corpse" 45693, the end of its 3 s) credits
+  # the unit there and not before (`credit_index/2`): a use broken off counts nothing.
+  defp activation_actions(actions, %{activate_unit: unit_id} = cast, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
     actions =
       Enum.map(actions, fn
@@ -3020,7 +3023,8 @@ defmodule BezgelorWorld.Spell.Caster do
     # The Activate row did not name the unit: the spell has none (464 of 8,658), or it
     # targets "yourself or an ally" (169; the unit named by the client is not the
     # spell's target then, `select_targets/4`).
-    if index == 0 and not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
+    if index == credit_index(cast, spell4) and
+         not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
          not minigame_activates?(spell4) and
          spell4.id != @first_feeding,
        do: actions ++ [{:unit_activated, unit.guid, unit_id}],
@@ -3050,6 +3054,15 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp activation_actions(actions, _cast, _spell4, _unit, _index), do: actions
+
+  # The execution at which a cast credits the unit its Activate row did not name: the first phase of a multiphase spell
+  # that such a row runs in, else the first execution. 12 of the units' 18 multiphase spells have the row in a later phase.
+  defp credit_index(%{kind: :multiphase, steps: steps}, spell4) do
+    rows = Enum.filter(Store.get_spell4_effects(spell4.id), &(effect_type(&1) == @effect_activate))
+    Enum.find_index(steps, fn step -> Enum.any?(rows, &CastMethod.in_phase?(&1, step.phase)) end) || 0
+  end
+
+  defp credit_index(_cast, _spell4), do: 0
 
   # An activate spell that only opens a minigame: it has no Activate row and proxies a
   # ClientSideInteraction spell that has one (12 of the units' spells, all of them adventures'
