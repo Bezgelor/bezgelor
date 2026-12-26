@@ -75,8 +75,8 @@ defmodule BezgelorWorld.Zone.Hazards do
     # (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4), and the player's own hit radius is added, as for
     # every hazard. Not a recorded ability: the spell's base is named for the trap, no table links them. It is
     # ready again 25 s after it sprang, but not for the player it caught before they have left it (`once`): who
-    # is away from the keyboard would die in it. It is a plant drawn as an attached effect: the unit itself is an
-    # invisible box with no pose of its own.
+    # is away from the keyboard would die in it. Its open plant is a picture attached to an invisible box, which no
+    # pose reaches: the plant that closes is a second unit (`Scripts.SprungTraps`).
     49_808 => %{spell: 47_818, reach: 1.4, every_ms: 25_000, once: true},
     # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
     # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658

@@ -4408,8 +4408,17 @@ Within each area the most gameplay-relevant entries come first.
   Its reach is its model's size (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4: 1.4 m, and the player's hit
   radius of 1 m on top, as for every hazard; the report was made 1.9 m from the trap), and its period is ours too:
   it is ready again 25 s after it sprang, and it leaves the player it caught alone until they have been out of its
-  reach, so that who is away from the keyboard is not caught every 25 s and killed in it. The unit is a plant drawn
-  as an attached effect, an invisible box with no pose of its own: it never sends a StandState.
+  reach, so that who is away from the keyboard is not caught every 25 s and killed in it. The unit itself is an
+  invisible box that wears the open plant as an attached picture, and its animation priority (Creature2) wins over the
+  poses that would close it. The plant that closes (2026-12-26, `Scripts.SprungTraps`) is a second creature of
+  the client's, "Wilderrun Trap - Spell Effect" (49811), with the same model as its own body. That the two belong
+  together is derived: the name, the model, the faction (840, to which the trap's ReputationModify row makes the caught
+  player a friend) and a captured 49811 that stands 4 m from a captured trap; no table links them. Its poses are the
+  model's: StandState 3 has it in the ground, 4 has it rise in one second (animation 1109) and stay up (1120). Ours: it
+  comes where the player was caught, rises 250 ms later (a client that gets both poses at once may show no movement), stays
+  for the whole hold and is gone with it, or within 250 ms when the player is freed, dies, is moved away or leaves. A
+  shield takes its share of the trap's damage first: of the third of the health,
+  a shield that takes 62.5 % of a hit leaves about an eighth.
   The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
