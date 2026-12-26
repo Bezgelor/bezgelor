@@ -1,0 +1,226 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quests 10096 and 10097, from the client tables: World 3391 Map/WorldStory00, WorldZone 4799 4800 4806-4812, WorldLocation2 50124 50555 50601 50602, Creature2 70904 70905 70906 71609 71610 71611 72097, InstancePortal 235 236 237, QuestObjective 19313 19314 19317 19318, PublicEvent 777, and the map's layout and collision meshes",
+ "slug": "alpha-sanctum",
+ "name": "Alpha Sanctum",
+ "kind": "micro",
+ "level": {
+  "portal_level_range": [
+   15,
+   20
+  ],
+  "provenance": "derived",
+  "basis": "InstancePortal 235 and 236 minLevel and maxLevel; both quests are level 15"
+ },
+ "world_id": 3391,
+ "world_asset": "Map/WorldStory00",
+ "zone_ids": [
+  4799,
+  4800,
+  4806,
+  4807,
+  4808,
+  4809,
+  4810,
+  4811,
+  4812
+ ],
+ "public_event_ids": [
+  777
+ ],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules); both quests are individual",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Alpha Sanctum portal, Thayd",
+   "world_id": 51,
+   "creature_id": 71609,
+   "instance_portal_id": 235,
+   "quest_id": 10096,
+   "position": [
+    3958.54,
+    -817.675,
+    -2660.66
+   ],
+   "provenance": "derived",
+   "basis": "Creature2 71609 (InstancePortal 235, type 1, clicked), shown only on quest 10096, whose step 19314 is using it and whose next step passes through the breach into the Alpha Sanctum. Its activate spell is 82280, a teleport with a yes/no question. World 3391 is the only world with zones of that name; no table links the portal's row to it. The position is the unit's in designed_spawns.json"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Alpha Sanctum portal, Illium",
+   "world_id": 22,
+   "creature_id": 71610,
+   "instance_portal_id": 236,
+   "quest_id": 10097,
+   "position": [
+    -3677.7,
+    -851.33,
+    -1046.07
+   ],
+   "provenance": "derived",
+   "basis": "Creature2 71610 (InstancePortal 236, type 1, clicked), the Dominion's: shown only on quest 10097 (step 19317); activate spell 82281, a teleport with a yes/no question. The world as for 71609. The position is the unit's in designed_spawns.json"
+  },
+  {
+   "kind": "start",
+   "label": "Sanctum Vestibule, teleporter pad",
+   "world_id": 3391,
+   "world_location_id": 50124,
+   "position": [
+    0.099,
+    6.43,
+    -19.819
+   ],
+   "yaw": 180.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 50124 (world 3391, zone 4806 Sanctum Vestibule), the anchor of PublicEvent 777: it lies 0.15 m over the top of the map's own teleporter pad (PRP_Floor_Pod_Teleport_002) and faces into the sanctum. No table names the portal's arrival"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Exit panel, Sanctum Vestibule",
+   "world_id": 3391,
+   "creature_id": 71611,
+   "instance_portal_id": 237,
+   "position": [
+    5.0,
+    4.98,
+    -13.0
+   ],
+   "dialog": false,
+   "provenance": "guess",
+   "basis": "Creature2 71611 (InstancePortal 237, type 3, an exit the client offers a click for; activate spell 82279): derived. Its place is a guess: on the level floor to the right of the arrival pad, in view on arrival and off the way in. No table or capture places it"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Exit panel, Temple of Perfection",
+   "world_id": 3391,
+   "creature_id": 72097,
+   "instance_portal_id": 237,
+   "position": [
+    6.0,
+    -22.68,
+    381.0
+   ],
+   "dialog": false,
+   "provenance": "guess",
+   "basis": "Creature2 72097 (InstancePortal 237, type 3; its visibility prerequisite 38958 shows it to a player who is not in event 777): derived. Its place is a guess: 6 m beside WorldLocation2 50555, where the quests' last step is done. No table or capture places it"
+  }
+ ],
+ "notes": [
+  "Only the way through is built: the arrival, the three doors on the way (all open), the last chamber and two exit panels. Nobody stands inside and nothing attacks.",
+  "PublicEvent 777 is not modelled: its fights, its captives, the datacubes 71000 to 71002, the optional rooms and the cinematics. The client tables name its units and objectives, but give no place of their own to most of them. Neither quest asks for any of it.",
+  "The steps 19313 and 19318 are done at WorldLocation2 50555 (designed_quest_areas.json)."
+ ],
+ "spawns": [
+  {
+   "id": "door-vestibule-hall",
+   "creature_id": 70904,
+   "name": "Entrance to the Hall of Primal Powers",
+   "position": [
+    0.0,
+    3.2,
+    39.61
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "role": "door",
+   "entity_type": 4,
+   "display_info": 22090,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 6403803250400,
+   "open": true,
+   "provenance": "derived",
+   "basis": "Creature2 70904 (display 22090, from display group 24677) names this door. The map's layout places it as prop 1491 (PRP_Door_LargeEldanDungeon_000); its area file places the layout at the origin as prop 7012064, so the ActivePropId is (1491 << 32) | 7012064 (position and rotation: derived). It is bound because the client keeps an unbound door prop shut, and shut it closes the only way on: the route search over the map's collision mesh stops at it. WorldLocation2 50636 lies on it. Open from the start: designed (event 777, which retail opened the doors by, is not modelled)"
+  },
+  {
+   "id": "door-hall-orders",
+   "creature_id": 70905,
+   "name": "Hall of Primal Powers to Chamber of the Orders",
+   "position": [
+    -0.27,
+    1.37,
+    146.02
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "role": "door",
+   "entity_type": 4,
+   "display_info": 22090,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 6395213315808,
+   "open": true,
+   "provenance": "derived",
+   "basis": "Creature2 70905 (display 22090, from display group 24677) names this door. The map's layout places it as prop 1489 (PRP_Door_LargeEldanDungeon_000); its area file places the layout at the origin as prop 7012064, so the ActivePropId is (1489 << 32) | 7012064 (position and rotation: derived). It is bound because the client keeps an unbound door prop shut, and shut it closes the only way on: the route search over the map's collision mesh stops at it. Its two looks are State1 (open) once an objective of event 777 is done or for a player outside that event, and State0 (shut) otherwise (the rows' prerequisiteIdPriority00, 38338 and 38339), so with no event the client's own rule draws it open. Open from the start: designed (event 777, which retail opened the doors by, is not modelled)"
+  },
+  {
+   "id": "door-orders-temple",
+   "creature_id": 70906,
+   "name": "Chamber of the Orders to Temple of Perfection",
+   "position": [
+    0.0,
+    4.15,
+    262.99
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "role": "door",
+   "entity_type": 4,
+   "display_info": 22090,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 6408098217696,
+   "open": true,
+   "provenance": "derived",
+   "basis": "Creature2 70906 (display 22090, from display group 24677) names this door. The map's layout places it as prop 1492 (PRP_Door_SmallEldanDungeon_001); its area file places the layout at the origin as prop 7012064, so the ActivePropId is (1492 << 32) | 7012064 (position and rotation: derived). It is bound because the client keeps an unbound door prop shut, and shut it closes the only way on: the route search over the map's collision mesh stops at it. Its two looks are State1 (open) once an objective of event 777 is done or for a player outside that event, and State0 (shut) otherwise (the rows' prerequisiteIdPriority00, 38338 and 38339), so with no event the client's own rule draws it open. Open from the start: designed (event 777, which retail opened the doors by, is not modelled). The unit's own display is the large door's; a unit bound to a prop is drawn as the prop"
+  },
+  {
+   "id": "exit-panel-vestibule",
+   "label": "Exit panel",
+   "creature_id": 71611,
+   "entity_type": 14,
+   "position": [
+    5.0,
+    4.98,
+    -13.0
+   ],
+   "yaw": 35.8,
+   "phase": 0,
+   "role": "portal",
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "the exit_portal entrance above (Creature2 71611); it faces the arrival pad"
+  },
+  {
+   "id": "exit-panel-temple",
+   "label": "Exit panel",
+   "creature_id": 72097,
+   "entity_type": 14,
+   "position": [
+    6.0,
+    -22.68,
+    381.0
+   ],
+   "yaw": 33.7,
+   "phase": 0,
+   "role": "portal",
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "the exit_portal entrance above (Creature2 72097); it faces the way in"
+  }
+ ],
+ "encounters": []
+}

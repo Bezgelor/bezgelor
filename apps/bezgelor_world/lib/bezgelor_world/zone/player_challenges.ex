@@ -21,14 +21,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerChallengeShareTimeout
+  alias BezgelorProtocol.Packets.World.{ServerChallengeShareTimeout, ServerQuestSpellShortcut}
   alias BezgelorWorld.{Challenge, CreatureProperties}
   alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.HousingPlugs
+  alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
@@ -291,6 +291,17 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   def activated(state, _guid, _creature_id, _effect, _except), do: state
 
   @doc """
+  A player used a unit that gives a challenge (`Challenge.given_by/1`): it unlocks and starts. The caller
+  has checked that the unit is offered to the player (`Zone.Instance`).
+  """
+  def given(state, guid, challenge_id, effect) do
+    update(state, guid, effect, fn p, now ->
+      {s, out} = Challenge.given(p.challenges, challenge_id, now, ctx(state, guid, p))
+      {%{p | challenges: s}, out}
+    end)
+  end
+
+  @doc """
   A player touched a unit (caught a challenge NPC, `{:touch, player, unit}` from a script): a
   General challenge whose challenge NPCs include `creature_id` counts it, and starts on it
   (`Challenge.touch_creatures/1`).
@@ -331,11 +342,27 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "A player's spell executed (Ability, General)."
-  def cast(state, guid, spell4_id, effect) do
+  @doc """
+  May the player's running challenge have `spell4_id` cast at unit `target_id`, 0 or nil for none
+  (`Challenge.ability_aimed?/3`)?
+  """
+  @spec ability_aimed?(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) ::
+          boolean()
+  def ability_aimed?(state, guid, spell4_id, target_id) do
+    creature_id =
+      state.zone_creatures |> Creatures.creature_ids(List.wrap(target_id)) |> List.first()
+
+    case players(state)[guid] do
+      %{challenges: s} -> Challenge.ability_aimed?(s, spell4_id, creature_id)
+      _ -> false
+    end
+  end
+
+  @doc "A player's spell executed (Ability, General) on the units `hit_guids`."
+  def cast(state, guid, spell4_id, hit_guids, effect) do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
       update(state, guid, effect, fn p, now ->
-        ctx = ctx(state, guid, p)
+        ctx = state |> ctx(guid, p) |> Map.put(:hit, Creatures.creature_ids(state.zone_creatures, hit_guids))
         {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx, ctx.elsewhere)
         {%{p | challenges: s}, out}
       end)
@@ -505,15 +532,44 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         state
 
       p ->
-        # No ServerQuestSpellShortcut for an Ability challenge's spell: the challenge tracker's
-        # button resolves only reason 0, and the client's handler (0x1403b9fb0) fires
-        # PlayerPathMissionUpdate for every reason-0 add or removal with the path mission of the
-        # source id, nil for a challenge id; ZoneMap, MiniMap, PathTracker and FloatText then raise
-        # Lua errors when the challenge starts and ends.
         {p, out} = fun.(p, now())
+        {p, out} = sync_ability_shortcuts(p, out)
         state = put_players(state, Map.put(players(state), guid, settle(state, guid, p)))
         apply_out(state, guid, out, effect)
     end
+  end
+
+  # An Ability challenge gives the player the spell it counts while it runs, and takes it back when
+  # it ends (completed, failed or abandoned): ServerQuestSpellShortcut, reason 4, source the
+  # challenge id, which is what the challenge tracker's button looks up (`Challenge.ability_shortcuts/1`).
+  # Never reason 0: that is a path mission's, and the client then fires PlayerPathMissionUpdate
+  # with no mission, on which four add-ons raise Lua errors. The removals go before the change's
+  # own packets, as a quest's do (#1954).
+  defp sync_ability_shortcuts(p, out) do
+    shown = Map.get(p, :shortcuts) || MapSet.new()
+    wanted = Challenge.ability_shortcuts(p.challenges)
+
+    if MapSet.equal?(shown, wanted) do
+      {p, out}
+    else
+      removals =
+        shown |> MapSet.difference(wanted) |> Enum.sort() |> Enum.map(&shortcut(&1, false))
+
+      additions =
+        wanted |> MapSet.difference(shown) |> Enum.sort() |> Enum.map(&shortcut(&1, true))
+
+      {Map.put(p, :shortcuts, wanted), removals ++ out ++ additions}
+    end
+  end
+
+  defp shortcut({spell4_id, challenge_id}, add) do
+    {:send,
+     %ServerQuestSpellShortcut{
+       spell4_id: spell4_id,
+       reason: ServerQuestSpellShortcut.reason_challenge(),
+       source_id: challenge_id,
+       add: add
+     }}
   end
 
   defp apply_out(state, guid, out, effect),

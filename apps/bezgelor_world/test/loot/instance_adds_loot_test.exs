@@ -156,4 +156,54 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     assert [%{drop: %{quality: 4}}] = items(ctx.pid, boss) -- decor.(boss)
     assert decor.(boss) != []
   end
+
+  # Did the kill send the player experience? (`:sys.get_state`: the zone has sent all of the kill's packets.)
+  defp experience?(ctx, guid, me) do
+    flush()
+    {:ok, :killed, _} = Instance.damage_creature(ctx.zone, guid, me, 100)
+    :sys.get_state(ctx.pid)
+    Enum.any?(sent(300), &match?({:"$gen_cast", {:send_packet, :server_experience_gained, _}}, &1))
+  end
+
+  defp sent(wait) do
+    receive do
+      {:sent, message} -> [message | sent(wait)]
+    after
+      wait -> []
+    end
+  end
+
+  defp flush, do: sent(0)
+
+  test "a boss's add gives no experience; the boss, a loose creature and another creature's add do", ctx do
+    me = join(ctx.zone, player("Taught", level: 10))
+    boss = spawn_creature(ctx.zone, @wrathbone)
+    totem = spawn_creature(ctx.zone, @fire_totem)
+
+    refute experience?(ctx, spawn_creature(ctx.zone, @fire_totem, summon: boss), me), "a boss's summon"
+    refute experience?(ctx, spawn_creature(ctx.zone, @fire_totem, add_of: boss), me), "a boss's script's spawn"
+
+    assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem), me), "nobody's"
+    assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem, add_of: totem), me), "of a creature that is no boss"
+    assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem, add_of: 1), me), "its summoner is gone"
+    assert experience?(ctx, spawn_creature(ctx.zone, @wrathbone, summon: boss), me), "a boss that a boss brought"
+    assert experience?(ctx, boss, me), "the boss"
+  end
+
+  # A fight that brings a fixed number of adds says how many (`experience: n`): so many of a kind pay in one run,
+  # whichever boss of theirs is up, and however often the fight begins again.
+  test "of a boss's adds with a number, the first so many of their kind give experience in a run", ctx do
+    me = join(ctx.zone, player("Counted", level: 10))
+    boss = spawn_creature(ctx.zone, @wrathbone)
+    add = fn owner -> spawn_creature(ctx.zone, @fire_totem, add_of: owner, experience: 2) end
+
+    assert experience?(ctx, add.(boss), me), "the first"
+    assert experience?(ctx, add.(boss), me), "the second"
+    refute experience?(ctx, add.(boss), me), "the third"
+    # (the boss is gone, or another stands there: still the same run)
+    refute experience?(ctx, add.(1), me), "one whose summoner is gone"
+    refute experience?(ctx, spawn_creature(ctx.zone, @fire_totem, add_of: boss), me), "an add without a number"
+    assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem), me), "nobody's"
+    assert experience?(ctx, boss, me), "the boss"
+  end
 end

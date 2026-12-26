@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
   defp fight(creature_id, spec, boss_at, player_at, opts \\ []) do
     scripts = [{:map, :all, Driver, nil}, {:creature, [creature_id], Encounter, spec}] ++ Keyword.get(opts, :extra, [])
     zone = start_zone(scripts: scripts)
-    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy))
+    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy), character: Keyword.get(opts, :character, []))
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, boss_at, Keyword.get(opts, :level, 40)}})
 
     guid =
@@ -161,6 +161,50 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
         assert eventually(fn -> state_of(zone, guid).phase == phase end, 2_000)
         assert eventually(fn -> length(creatures_of(zone, 23_839, {0.0, 0.0, 0.0}, 40.0)) >= total end, 3_000), "wave of phase #{phase}"
       end
+    end
+
+    # Did the kill of `guid` send its killer experience?
+    defp pays?(zone, player, guid) do
+      packets_so_far(zone, player)
+      assert {:ok, :killed, _} = damage(zone, guid, player, @sturdy)
+      Enum.any?(packets_so_far(zone, player), &match?({:server_experience_gained, _}, &1))
+    end
+
+    # The three waves of Barugh's fight, each killed as it comes: which of the troopers paid.
+    defp waves_paid(zone, player, boss) do
+      for {pct, phase} <- [{74, 2}, {49, 3}, {24, 4}], reduce: [] do
+        paid ->
+          health_pct(zone, boss, player, pct)
+          assert eventually(fn -> state_of(zone, boss).phase == phase end, 2_000)
+          live = fn -> Enum.reject(creatures_of(zone, 23_839, {0.0, 0.0, 0.0}, 60.0), &(&1.ai.state == :dead)) end
+          assert eventually(fn -> length(live.()) == 3 end, 3_000), "wave of phase #{phase}"
+          paid ++ for(c <- live.(), do: pays?(zone, player, c.entity.guid))
+      end
+    end
+
+    test "Cap'n Barugh: his nine troopers give their experience once in a run, not again after a wipe; he does" do
+      id = creature_id("barugh")
+      sp = spec(id, abilities: [])
+      {zone, first, boss} = fight(id, sp, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, character: [level: 40]) |> pull()
+      assert waves_paid(zone, first, boss) == List.duplicate(true, 9)
+
+      # A wipe: he is back at full health, and the fight begins again with another player.
+      Instance.scripts(zone, {:signal_maps, :kill_player, first})
+
+      assert eventually(
+               fn ->
+                 c = Instance.get_creature(zone, boss)
+                 state_of(zone, boss).phase == nil and c.entity.health == c.entity.max_health
+               end,
+               15_000
+             ),
+             "Barugh did not reset"
+
+      second = join(zone, id: 7_702, position: {4.0, 0.0, 0.0}, character: [level: 40])
+      {:ok, :damaged, _} = damage(zone, boss, second, 1)
+      assert waves_paid(zone, second, boss) == List.duplicate(false, 9)
+      assert pays?(zone, second, boss)
+      assert script_errors(zone) == []
     end
 
     test "Bad Cop Skarn: the K-9 Attack Hound arrives at 70% and again at 35%" do
