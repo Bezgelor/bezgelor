@@ -78,7 +78,9 @@ HOSTILE = 2  # Faction2Relationship factionLevel: up to neutral, a creature can 
 # "[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) - Triple Threat - Prog - Tier 1": body, variant
 KIT = re.compile(r'^\[TELEGRAPH\]\s*\(ct\)\s*(?P<body>[^()]+?)\s*\((?P<variant>[^)]*)\)\s*-', re.I)
 BOSS = re.compile(r'\bboss\b', re.I)
-GROUP_BOSS = re.compile(r'\[BAM\]|Group Boss', re.I)  # Creature2 description
+# A boss made for a group, by its Creature2 description; from rank 7 (Creature2Difficulty) on these words mean one too.
+GROUP_BOSS = re.compile(r'\[BAM\]|Group Boss', re.I)
+GROUP_RANK, GROUP_RANK_BOSS = 7, re.compile(r'\bboss\b|\[SUPERRARE\]|\bleviathan\b', re.I)
 UNARMED = 'Humanoid Unarmed'
 
 # The sources of creature_abilities.json that are evidence of a cast (not `designed`).
@@ -314,7 +316,7 @@ class Spells(creature_damage.Model):
         longest = max((e.get('durationTime') or 0 for _, e, _, _ in self.executions(spell)
                        if e['effectType'] == creature_damage.CC_STATE_SET
                        and (e.get('targetFlags') or 0) & creature_damage.HITS_OTHERS), default=0)
-        return longest > max(MIN_COOLDOWN_MS, self.cooldowns.get(spell) or 0)
+        return longest >= max(MIN_COOLDOWN_MS, self.cooldowns.get(spell) or 0)
 
 
 def weapon(display):
@@ -497,6 +499,12 @@ def tables(db, data_dir):
     return kits, listed, pets
 
 
+def group_boss(row):
+    words = row['description'] or ''
+    return bool(GROUP_BOSS.search(words) or
+                row['creature2DifficultyId'] >= GROUP_RANK and GROUP_RANK_BOSS.search(words))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--client-db', default=os.environ.get('WILDSTAR_DB') or os.path.join(g.DATA_HOME, 'client-data', 'DB'))
@@ -518,7 +526,7 @@ def main():
     fights = fightable(db)
     wanted = sorted(i for i in open_world_creatures(db) - scripted_creatures() - pets - set(listed)
                     if i in rows and rows[i]['creature2DifficultyId'] and fights(rows[i]['factionId'])
-                    and not GROUP_BOSS.search(rows[i]['description'] or ''))
+                    and not group_boss(rows[i]))
     existing = json.load(open(args.out, encoding='utf8')) if os.path.exists(args.out) else {'creatures': {}}
     pages = page_lists()
     if pages is None:

@@ -161,9 +161,20 @@ class Damage(unittest.TestCase):
     def test_crowd_control_that_outlasts_the_wait_is_out(self):
         def snare(ms, cooldown=0):
             return spell([effect(kind=0x04, durationTime=ms)], [circle(1)], cooldown).bearable(1)
-        self.assertTrue(snare(10_000))
-        self.assertFalse(snare(12_000))
+        self.assertTrue(snare(9_000))
+        self.assertFalse(snare(10_000))
         self.assertTrue(snare(12_000, cooldown=15_000))
+
+
+class GroupBosses(unittest.TestCase):
+    """Bosses made for a group get no kit."""
+
+    def test_by_the_words_of_the_description_and_from_rank_7_on_by_boss_too(self):
+        for words, rank, out in (('[BAM] Sigma Destroyer', 3, True), ('Q1 - Group Boss', 5, True),
+                                 ('D6 Stemdragon Boss', 11, True), ('D6 Stemdragon Boss', 5, False),
+                                 ('Embossed Shield Bearer', 11, False), ('[SUPERRARE] Karnox', 12, True), ('', 12, False)):
+            row = dict(description=words, creature2DifficultyId=rank)
+            self.assertIs(kits.group_boss(row), out, words)
 
 
 class Health(unittest.TestCase):

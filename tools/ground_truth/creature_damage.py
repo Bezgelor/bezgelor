@@ -393,7 +393,8 @@ class Model:
     def late(self, sid, effect):
         """How long after its execution, which waits for the spell's first row, a row lands (Spell.Caster `late/2`, a
         ticking one Spell.Auras `late_start/2`). A creature casts what a Proxy row names at once, whatever its delay, unless
-        its script says otherwise (Living Fireball, 29287, never waits); only one that repeats starts its ticks later."""
+        its script says otherwise (Living Fireball, 29287, never waits); only one that repeats starts its ticks later.
+        Until the server has those two, all rows of an execution land with its first; the kits are the same either way."""
         if sid in LANDS_WITH_THE_FIRST:
             return 0
         ms = (effect.get('delayTime') or 0) - min(e.get('delayTime') or 0 for e in self.effects[sid])

@@ -4234,12 +4234,12 @@ Within each area the most gameplay-relevant entries come first.
   (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25).
   Status: designed.
 
-- **Open-world creatures no source lists cast their kit.** 4,491 hostile
+- **Open-world creatures no source lists cast their kit.** 4,462 hostile
   creatures of the open world have neither a capture nor a page of the levelling
   zones. `creature_ability_kits.json`
-  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 856 of
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 850 of
   them; `creature_abilities.json` goes first. 15 have an archived page of
-  another zone (`page`, reference). The other 841 (`kit`, derived) rest on
+  another zone (`page`, reference). The other 835 (`kit`, derived) rest on
   the client's names for its creature spells, which say what body or weapon and
   what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
   Triple Threat"): a creature gets those that creatures of its race, weapon in
@@ -4261,7 +4261,7 @@ Within each area the most gameplay-relevant entries come first.
     A cast above 40 % that leaves less than a second to get out of its mark, 0.2 s to see it
     not counted, is held too. So is, at every rank, one that takes more than **80 %** from a
     player who stands still until its first hit and then runs straight away at 7 m/s (tried
-    from every place 0.5 m apart, in 24 directions): 9 creatures lose one that takes 81 to 155 %, five of them ordinary ones (44938, 61840, 62206,
+    from every place 0.5 m apart, in 24 directions): 8 creatures lose one that takes 81 to 155 %, five of them ordinary ones (44938, 61840, 62206,
     59666, 38579). 47 ordinary creatures keep one that takes 51 to 76 % from a runner and
     19 to 44 % from a player who stays. One hit is measured for a player who stays: Furious
     Charge (53506) of 30172 at level 2 and Tsunami Strike (71903) of 63445 at level 50 take
@@ -4279,15 +4279,15 @@ Within each area the most gameplay-relevant entries come first.
     stays as it is. Creatures with a recorded list are not measured: 8 of 128 up to level 6
     take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
     (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
-  - nothing takes the place of a held spell. 226 are held from 199 creatures, each
-    with its reason under `held_back`; 97 of these creatures keep only their swing;
+  - nothing takes the place of a held spell. 216 are held from 191 creatures, each
+    with its reason under `held_back`; 93 of these creatures keep only their swing;
   - before that, whoever the creature is: no spell that hits one spot for more than
     15 auto-attacks of an ordinary creature within a second or 20 in all (Augmented
-    Leap, 58617: 31), and none whose crowd control lasts until it can be cast again;
+    Leap, 58617: 31), and none whose crowd control lasts as long as its wait, or longer;
   - a kit only comes on top of a swing: a unit with no attack of its own stays
     passive (`CreatureCombat.with_abilities/2`);
-  - a group boss ("[BAM]" or "Group Boss" in the client's own description) is left out: the
-    rule was not made for one;
+  - a group boss ("[BAM]" or "Group Boss" in the client's own description, from rank 7 on also
+    "boss", "[SUPERRARE]" or "leviathan") is left out: the rule was not made for one;
   - in a pack they take turns: for each other creature on the same player a kit's
     (or page's) abilities come up 6 s later, and as long after the last such
     ability of any of them on that player; a Prime counts as one more
