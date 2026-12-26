@@ -393,6 +393,22 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
       assert Enum.sort(created) == [65_421, 65_422, 65_553, 65_554]
       assert Cinematic.ElyonaTheMadIntro.duration_ms() == 13_333
     end
+
+    # The client plays the sound event of a text the scene shows (WildStar64.exe 0x1405cecb0): 558142 is her line, with
+    # the voice 61454, 4.73 s long. Nothing else carries that voice, so it is there once.
+    test "she speaks her line in the third shot, over before the scream, with the scene's music",
+         %{player: player} do
+      viewer = %{guid: player, position: @near}
+      packets = viewer |> Cinematic.ElyonaTheMadIntro.build() |> Cinematic.packets(viewer)
+
+      assert [{6_333, 558_142}, {11_063, 0}] ==
+               for(%{localized_text_id: id, delay: at} <- packets, do: {at, id})
+
+      sounds = for %{visual_effect_id: id, delay: at} <- packets, do: {id, at}
+
+      for sound <- [21_853, 42_649, 42_650],
+          do: assert(Enum.count(sounds, &(&1 == {sound, 0})) == 1)
+    end
   end
 
   defp hidden(zone, player),
