@@ -3841,10 +3841,12 @@ Within each area the most gameplay-relevant entries come first.
 - **Between a player (or a player's pet) and a creature, hostility is the
   player's view of the creature's faction, in both directions** (who may hurt
   whom); between creatures, and for a creature's own aggression, NexusForever's
-  rule stays. The player's view is the client's own rule, read from the
-  decompiled client: `CFactionTable::GetFactionLevel` (0x140787760) counts only
-  rows of the unit's own faction or its ancestors towards the other faction or
-  its ancestors, else Beloved for its own faction and Neutral for any other;
+  rule stays. The player's view is read from the
+  decompiled client: `CFactionTable::GetFactionLevel` (0x140787760) counts the
+  rows between the unit's own faction or its ancestors and the other faction or
+  its ancestors, else Beloved for its own faction and Neutral for any other. The client
+  files a row under both of its factions (0x1407171f0, found 2026-12-25); the server counts
+  only rows of the unit's own faction here, so it calls some units neutral that the client shows as hostile;
   the Lua `Unit:GetDispositionTo` (0x140654830) always answers from the
   player's side. Players' factions have rows towards few factions, so "Friendly
   To All" (219) units are neutral to players and can be fought (those no content
@@ -9438,7 +9440,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **A "Defeat" step on its own unit counts that unit's kill** (2026-12-04, reports 358, 536, 919). An
   ActivateEntity step whose `data` is the unit it names, and whose short text begins with "Defeat" or "Challenge
   and Defeat", is done by killing that unit: "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767 (data
-  and TargetGroup 7021, a fighter with no activate spell); also Deathbringer Kala (9618, 9774), Augmented Kevo
+  and TargetGroup 7021, a fighter with no activate spell); also Augmented Kevo
   (13670, 13899) and Elder Gorganoth (17908). Other ActivateEntity steps on their own unit (a ride, a scan, a
   conversation) still do not count its kill. Basis: the step's text; no client field marks the step as a fight.
   Where: `quest/objective_rules.ex` `defeat_step?/1`. Status: designed.
@@ -9895,28 +9897,46 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   holds; the other faction sees both. The units of the later camp come back **60 s** after a death, so that the quest can be
   handed in. Where: `BezgelorWorld.Scripts.Swallowed`, `RESPAWNING_NPCS` in `tools/designed_spawns/generate.py`. Status:
   derived, designed (the 60 s).
-- **The listening after Deathbringer Kala's defeat counts with the defeat** (2026-12-14, GitHub #2104). "Enemy at the
-  Gates" (6373, Dominion) and its Exile twin (6175), Wilderrun: "Challenge and Defeat Deathbringer Kala" (9774 / 9618)
-  is followed by "Listen to Deathbringer Kala at the Everpool Sanctum" (17957 / 17953, ActivateEntity, TargetGroup 8820
-  = Kala 28167 alone). In retail she yielded and spoke; here the defeat is her death, so there was no one to listen to
-  and the quest stopped. The kill that defeats her counts for the listening too: it is offered once more to the step
-  the defeat opened (`ObjectiveRules.follow_on_kill?/1`, `PlayerQuests` kill event). Basis: our reading of the two
-  steps, not a client row. Where: `quest/objective_rules.ex` `@follow_on_kills`; `zone/player_quests.ex`. Test:
-  `test/quest/enemy_at_the_gates_test.exs`. Status: designed, not checked in a client.
-- **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366). "Challenge and Defeat Deathbringer Kala"
-  (6175 Exile, 6373 Dominion, Wilderrun): her flag 58529 did nothing, and a player who came after her defeat waited 5
-  minutes for her. From the client's tables (derived): the flag's activate spell 68534 "Q6175 & Q6373 Custom Activate" is
-  offered while the step is open (Prerequisite 28184); Kala 28167 is neutral; her lines are Creature2ActionText 498 (372285,
-  372286 on entering combat, 372287, 372288 on her defeat). Reference: the patch notes of 20 June 2014 ("She can now be attacked at
-  any time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes
-  if she is left alone in the middle of her vignette. Her flag should reset in all cases."). Designed here: using the flag
-  makes the Kala who stands there attack the player; with none alive, one comes to her captured place and attacks, and
-  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. It answers only
-  a player whose own quest is at that step (the server checks what the client offers it by). The Kala it calls gives quest credit
-  but no experience and no loot. No pause after her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
-  (after her 5 minutes) beside a called one. What she says on killing a player (372289, 372290) and her speech after the
-  defeat are not built. Where: `scripts/deathbringer_kala.ex`. Test:
-  `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: designed, not checked in a client.
+- **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366; as recorded since 2026-12-25, #3312).
+  "Enemy at the Gates" (6175 Exile, 6373 Dominion, Wilderrun), from two recordings of the retail quest (Dominion, 2016:
+  <https://www.youtube.com/watch?v=WH2byMbirFI&t=1539>; 2018: <https://www.youtube.com/watch?v=KmENzJVhUa0&t=1330>).
+  Reference: using the banner 58529 (spell 68534, offered while the step is open, Prerequisite 28184) sets it on fire 0.8 s
+  later (State0 to State1 of its model, which leaves the pole) and takes its mark and prompt away; Kala 28167 says 438283,
+  438284 and 438285, 6 s apart, her hands moving (VisualEffect 131, Default_Talk; so too as she gives the sword), walks down
+  the stairs with the last and waits, neutral, for the player to attack; she can
+  be attacked on her platform too. She does not die: the hit that would kill her ends the fight, she is whole and neutral,
+  "Challenge and Defeat" (9618 / 9774) is done, she says 376701 and gives no experience. 6 s later she walks to the foot of
+  the stairs (WorldLocation2 44625); 1 s after she is there she says 376808 and "Listen to Deathbringer Kala" (17953 /
+  17957) is done, which shows the sword 28662 (Prerequisite 9951); 8 s later she walks off towards the banner and is gone
+  within 2 s. Her pace is her model's walk, 3 m/s (Creature2DisplayInfo 25705). Her cries as a fight starts are
+  Creature2ActionText 498, said by the client. Reference too: the patch notes of 20 June 2014 ("She can now be attacked at any
+  time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes if
+  she is left alone in the middle of her vignette. Her flag should reset in all cases.").
+  Designed: 3 minutes left alone; she is back 5 minutes after she has gone (the captured respawn), or at once on the banner; no
+  loot; who gets the credit (as for a kill, group members included); a player who left before she gave the sword fights her
+  again. Her shield (3,813, Stat 20) is not there, as with every creature. Before, the banner made her attack at once and she
+  died, which did both steps (GitHub #2104). Where: `scripts/deathbringer_kala.ex`. Test:
+  `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: reference, designed for the values named; checked in the
+  client.
+- **The Torine after The Deathbringer's Sword** (2026-12-25, GitHub #3312). Handing the sword (6424, both sides) in to
+  Vesta the Tamer gives 32,000 with "Wilderrun - Torine Sisterhood Aggressive" (Faction2 1240), the faction of the wild
+  Torine of Wilderrun, for good. Reference: a 2016 recording shows "+32000 Wilderrun - Torine Sisterhood Aggressive Rep" after
+  the hand-in's other lines (<https://www.youtube.com/watch?v=WH2byMbirFI&t=1662>), and yellow names of that faction from then
+  on, none of which starts a fight (<https://www.youtube.com/watch?v=_JDAID1mIcA&t=1004>); while the sword is still carried
+  the names are red and they attack (<https://www.youtube.com/watch?v=KmENzJVhUa0&t=2070>). No client table and no reward
+  pane has the amount. The result is Neutral, not Beloved, as the client starts an entry at the amount of the level its
+  relationship rows give (0x140787690, amounts at 0x1407a2950), here Reviled, -32,000, and files each row under both of its
+  factions (0x140716f5f, 0x140716f74, 0x140717365). The server now starts there too, for a hostile faction
+  outside the reputation window; every other still starts at 0 (our choice). They can still be attacked. A
+  character who handed the quest in before gets it at the next zone change; retail had a condition for the same, Prerequisites
+  28614 (reputation with 1240 below 0 and 6424 completed), which no table names. It is given without a share for the main
+  faction. A second hand-in gives nothing more. Other quests with such a condition are not built: The
+  Hybrid Synthesis (7763, faction 1304; 28859), Everything You Ever Wanted to Know (8784, faction 1105; 19657), Servants of the
+  Torine (6236) and Ask the Pell (6241), both with faction 1135 (40289, 40290), and A Captain's Parley (6274, 6486, faction 966;
+  35564, 35565). Where:
+  `Quest.Info.unlisted_reputations/1`, `Progress.Reputation.starting_amount/2`, `Progress.ReputationOverrides.peaceful?/2`,
+  `Zone.PlayerQuests`. Test: `test/quest/deathbringers_sword_test.exs`, `test/progress/reputation_test.exs`.
+  Status: reference; checked in the client (red names before the hand-in, yellow after it).
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
@@ -20179,8 +20199,9 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   client does not track** (Faction2 flag bit 0, or no name) is not stored or
   sent: the client ignores those updates. Where: `Progress.Engine`. Status:
   client rule.
-- **Reputation does not yet change what creatures do** (dispositions, vendor
-  discounts). `BezgelorWorld.Faction` still ignores it. Status: open.
+- **Reputation does not yet change vendor prices, and seldom which creatures start a fight.** Two standings keep theirs from it: the Coldburrow
+  Skeech's and the Torine's of Wilderrun (`Progress.ReputationOverrides`). Whom a player can hurt does follow the
+  player's reputation (`BezgelorWorld.Faction`). Status: open.
 
 ## Abilities: action sets, tiers, AMPs, stance
 

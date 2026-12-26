@@ -1026,8 +1026,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     result = QuestLog.objective_update_unless_used(log(info), match?, progress, unit_key)
     {info, out} = run(info, :kill, creature_id, result)
 
-    # A step the kill itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
-    # defeating her; "Destroy Trilius Pates" after a "Check on" he did not live to give,
+    # A step the kill itself opened and that the same kill does too ("Destroy Trilius Pates" after a "Check on" he did not live to give,
     # `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
     if ObjectiveRules.follow_on_unit?(creature_id) do
       follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
@@ -1511,6 +1510,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, supplied} = resupply(info)
     out = out ++ supplied
     held_awards(info)
+    owed_reputations(info)
 
     emit(info, :zone_entered, %{
       world_id: world_id,
@@ -2593,6 +2593,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     :ok
   end
 
+  # The reputations of quests completed before the server gave them (`Info.unlisted_reputations/1`). Only at a zone
+  # change, so the hand-in itself never gives them twice; the tracker gives one to a character without any amount.
+  defp owed_reputations(info) do
+    held = BezgelorWorld.Progress.ReputationCache.get(character_id(info))
+
+    for {quest_id, reputations} <- Info.unlisted_reputations(),
+        QuestLog.quest_state(log(info), quest_id) == QuestLog.state(:completed),
+        {faction, amount} <- reputations,
+        not Map.has_key?(held, faction),
+        do: publish(info, {:reputation_owed, faction, amount})
+
+    :ok
+  end
+
   # CompleteQuest (24) objectives of an Accepted quest whose quest is already
   # Completed. A sequential one waits for the steps before it, which may finish
   # after the accept ("All In Good Faith" 6587: the trust of one Pell was gained
@@ -2784,8 +2798,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # A quest's reputations (`QuestLog.rewards/3`): the tracker applies them.
+  # One no table has makes a hostile faction neutral, once: a second hand-in (a tester's `/c quest reset`) adds nothing.
   defp perform(info, {:reputation, faction, amount}) do
-    publish(info, {:reputation_gain, faction, amount, :quest})
+    if Enum.any?(Info.unlisted_reputations(), fn {_quest, given} -> {faction, amount} in given end),
+      do: publish(info, {:reputation_owed, faction, amount}),
+      else: publish(info, {:reputation_gain, faction, amount, :quest})
+
     {info, []}
   end
 
