@@ -11,6 +11,10 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
   second, where the walks start) and of the ticks between them, how many creatures were due, and how many packets one
   player gets a second.
 
+  A zone is a process of its own, and the time of its ticks holds the garbage collection of its own heap. So each
+  half of the 200 seconds is measured in a new process, which holds that zone's creatures and nothing else, and the
+  two take turns at being first (with, without, without, with): on one heap each would pay for what the other left.
+
   The players are seen: every creature near them looks for someone to fight. They are of level 50, too high
   for nearly all of Alizar's to attack.
   """
@@ -80,13 +84,25 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
     )
   end
 
-  # Microseconds of a tick with the idle pass and of one between two (median, 99th percentile, slowest), and the mean
-  # number of due creatures.
-  defp measure(cs, players) do
+  # What these seconds of a zone's creatures cost, in a process of their own, with those before.
+  defp measure({cs, before}, players, seconds) do
+    task = Task.async(fn -> run(cs, players, seconds) end)
+    {cs, idle, between, due} = Task.await(task, :infinity)
+
+    {cs,
+     %{
+       idle: idle ++ before.idle,
+       between: between ++ before.between,
+       due: due + before.due
+     }}
+  end
+
+  # Microseconds of each tick with the idle pass and of each between two, and the number of due creatures.
+  defp run(cs, players, seconds) do
     positions = for {_guid, p} <- players, do: p.position
 
-    {_cs, idle, between, due} =
-      Enum.reduce(1..@ticks, {cs, [], [], 0}, fn n, {cs, idle, between, due} ->
+    {cs, idle, between, due} =
+      Enum.reduce(seconds, {cs, [], [], 0}, fn n, {cs, idle, between, due} ->
         now = 1_000_000 + n * 1_000
         due = due + length(CreatureWander.due(cs.wanderers, positions, @sight, now))
         {us, cs} = tick(cs, players, now, true)
@@ -100,8 +116,12 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
         {cs, [us | idle], between, due}
       end)
 
-    %{idle: spread(idle), between: spread(between), due: due / @ticks}
+    {cs, idle, between, due}
   end
+
+  # The median, the 99th percentile and the slowest, and the mean number of due creatures.
+  defp summary({_cs, %{idle: idle, between: between, due: due}}),
+    do: %{idle: spread(idle), between: spread(between), due: due / @ticks}
 
   defp tick(cs, players, now, idle?) do
     {us, {cs, _casts}} =
@@ -157,9 +177,17 @@ defmodule BezgelorWorld.Zone.CreatureWanderBenchTest do
     for {name, positions} <- groups do
       players = players(positions)
       pids = watch(walkers, players)
-      with_walks = measure(cs, players)
+      nothing = %{idle: [], between: [], due: 0}
+      half = div(@ticks, 2)
+
+      with_walks = measure({cs, nothing}, players, 1..half)
+      without = measure({still, nothing}, players, 1..half)
+      without = measure(without, players, (half + 1)..@ticks)
+      with_walks = measure(with_walks, players, (half + 1)..@ticks)
+
+      with_walks = summary(with_walks)
+      without = summary(without)
       packets = sent(pids)
-      without = measure(still, players)
       for pid <- pids, do: CreatureViewers.remove_all(pid)
 
       IO.puts(

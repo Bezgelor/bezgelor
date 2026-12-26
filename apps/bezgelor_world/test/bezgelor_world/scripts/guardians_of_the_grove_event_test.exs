@@ -825,6 +825,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
         )
 
       assert eventually(fn -> event(zone).members == 2 end, 10_000)
+
       # (neither falls: a player enters with the bar of its level, and the Sproutlings strike the unit too)
       :ok =
         Instance.update_entity(
