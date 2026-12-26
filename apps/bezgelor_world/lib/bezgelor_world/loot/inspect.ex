@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Loot.Inspect do
   @doc """
   A creature's loot table at `level`: its profile, the tier's rates (with the
   realm multipliers), the credits range, the junk pool, the materials and the
-  gear candidates per quality, with the boss's own list (`boss`). `{:error, :unknown_creature}` when unknown.
+  gear candidates per quality up to the place's item level (`item_level_cap`, nil without one), with the boss's own list (`boss`). `{:error, :unknown_creature}` when unknown.
   """
   @spec creature_table(non_neg_integer(), pos_integer(), non_neg_integer() | nil) :: {:ok, map()} | {:error, atom()}
   def creature_table(creature_id, level, class_id \\ nil) do
@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Loot.Inspect do
            materials: materials(profile),
            signs: Loot.signs() |> Enum.filter(&(&1.pl <= max(level, 1))) |> Enum.take(-7),
            gear: gear,
+           item_level_cap: Map.get(config.item_level_caps, profile.place),
            boss: boss,
            boss_list?: Loot.boss_items(creature_id) != []
          }}

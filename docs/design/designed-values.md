@@ -5004,22 +5004,25 @@ table or NF data has drop rates) and **to tune**.
   `build_gear`; `Loot.Config` `gear_level_band`, `gear_widen`. Status:
   derived (pool) / designed (band).
 - **The highest item level of that gear depends on the place**: 54 from ordinary creatures, in the open world and in
-  instances alike, and from events, challenges and discoveries; 70 from an adventure's bosses; 80 from a dungeon's; no
-  limit in raids and at Prime levels. A boss with a list of its own (below) gives that list. A quality with no piece so
-  low gives one of the next below (legendary begins at 56). Characters keep what they have. Basis: on the archived
+  instances alike, and from events, challenges and discoveries; 70 from an adventure's bosses, with the rival teams and
+  minibosses of Bay of Betrayal; 80 from a dungeon's; no limit in raids and at Prime levels. An expedition's bosses and
+  the world bosses without a list of their own count as ordinary creatures, and so do the champions of War of the Wilds.
+  A boss with a list of its own (below) gives that list, and to a class that can use nothing of it world gear up to the
+  list's highest item level. A quality with no piece so low gives one of the next below (legendary begins at 56). Characters keep what they have. Basis: on the archived
   Jabbithole pages of 5,275 creatures the pool's level 50 pieces are recorded only at 50 (green), 52 (blue) and 54
   (purple); what dropped above came from the bosses' own lists, 68 and 70 in adventures, 78 and 80 in dungeons, 96 to
   120 in raids. Those lists are not in the server yet; until then the bosses draw from the pool up to the same level.
-  The archive shows no drop of a Prime level. Four ordinary kinds of The Defile and Blighthaven (Apprentice Researcher,
-  Collegium Researcher, Collegium Analyst, Nursery Defender) are recorded with nine pieces of 68 and 78 that carry an
-  imbuement; each of them keeps its own (`Loot.Place.recorded/1`). Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
+  The archive shows no drop of a Prime level. Three ordinary kinds of The Defile and Blighthaven (Collegium
+  Researcher, Collegium Analyst, Nursery Defender) are recorded with seven pieces of 68 and 78 that carry an imbuement;
+  each of them keeps its own (`Loot.Place.recorded/1`). The Apprentice Researcher is recorded with three (41078, 41207,
+  50490), all purple, which a Minion's tier never gives. Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
   54 after the archive, 70 and 80 as a bridge.
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
   creatures whose level was the item's required level in the median, 1 below to 3 above in the middle 80 %: they join
   the pool above (as its exceptions: source 0, bind on pickup, three of them quest rewards), with no chance of their
-  own. 225 items, all bind on equip, came from the rare and world bosses of level 50 in Blighthaven and The Defile:
+  own. (55 of them are of item level 68 or 78, above an ordinary creature's limit in the entry before.) 225 items, all bind on equip, came from the rare and world bosses of level 50 in Blighthaven and The Defile:
   each of these 22 bosses has its own list, which takes the place of the pool for its gear. The rest of its recorded
   gear is left out: 1 to 5 % for eleven of them, 13 to 23 % for The Outsider, Deathbite and Gargantua, and 42 to 60 %
   for Tessa, Maldak, Flood, Flametongue, Slab, Final Flight, The Enlightened and Growth, there mostly items with an

@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Loot
-  alias BezgelorWorld.Loot.{Config, Place, Profile, Roller}
+  alias BezgelorWorld.Loot.{Config, Inspect, Place, Profile, Roller}
   alias BezgelorWorld.PublicEvent.Rewards
 
   @classes [1, 2, 3, 4, 5, 7]
@@ -17,7 +17,8 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
   {@hycrest, @arsenax, @townsman} = {1149, 17_928, 17_722}
   # Stormtalon (normal and veteran) and a creature of his lair.
   {@lair, @stormtalon, @stormtalon_veteran, @lair_trash} = {382, 17_163, 33_406, 17_173}
-  @datascape 1333
+  # Datascape and one of its ordinary creatures.
+  {@datascape, @datascape_trash} = {1333, 31_665}
   @open_world 51
 
   defp config, do: Map.put(Config.defaults(), :multipliers, %{credits: 1.0, gear: 1.0, junk: 1.0, materials: 1.0})
@@ -84,12 +85,29 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert Enum.all?(gear, &(&1 in ids))
   end
 
+  test "a class that can use nothing of a boss's own list gets world gear as good as the list" do
+    # "[RARE] Flood" of Blighthaven, whose list of item level 60 has nothing for an Esper (3).
+    assert Enum.all?(Loot.boss_items(54_927), &(&1.pl == 60 and not Loot.usable_by?(&1, 3)))
+    rand = seeded(6)
+    p = profile(:world, 54_927)
+
+    levels =
+      for _ <- 1..600,
+          %{source: :gear} = d <- Roller.roll(p, config: Map.put(config(), :smart_loot, 1.0), classes: [3], rand: rand),
+          do: Loot.gear_item(d.item_id).pl
+
+    assert Enum.max(levels) == 60
+  end
+
   test "a creature recorded with pieces above the cap gives those, and no other creature or reward does" do
-    # Apprentice Researcher, Collegium Researcher and Collegium Analyst of The Defile, Nursery Defender of Blighthaven.
-    for creature <- [54_840, 54_842, 54_844, 51_950] do
+    # Collegium Researcher and Collegium Analyst of The Defile, Nursery Defender of Blighthaven.
+    for creature <- [54_842, 54_843, 63_530, 54_844, 54_845, 51_950, 52_257] do
       recorded = Place.recorded(creature)
       # (each is a piece of the pool, or it could never drop)
       assert Enum.all?(recorded, &(Loot.gear_item(&1).pl in [68, 78]))
+      # (and of a quality its kills roll)
+      tier = Config.tier(config(), Profile.for_creature(creature, 50).tier)
+      assert Enum.all?(recorded, &List.keymember?(tier.gear, Loot.gear_item(&1).q, 0))
 
       rand = seeded(creature)
 
@@ -124,6 +142,18 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert kill.(@lair, %{normal | difficulty: 1}, @stormtalon_veteran) == :dungeon_boss
     assert kill.(@lair, normal, @lair_trash) == :world
 
+    # Ultimate Protogames: Bev-O-Rage is a boss; a Grimvoid Brawler, one of ninety and for one player, is none, though
+    # the round of his wave ends with his kill.
+    assert kill.(2980, normal, 61_463) == :dungeon_boss
+    assert kill.(2980, normal, 61_822) == :world
+
+    # Bay of Betrayal: a rival adventurer and the Augmented Darkclaw Alpha are fights of their own; the lone Augmented
+    # Darkclaw is not. (Their loot is still that of their tier: they are not among the bosses.)
+    assert kill.(3176, normal, 67_574) == :adventure_boss
+    assert kill.(3176, normal, 68_325) == :adventure_boss
+    assert kill.(3176, normal, 69_994) == :world
+    refute MapSet.member?(Place.bosses(BezgelorData.Instances.for_world(3176)), 67_574)
+
     # Raids and Prime levels: any, bosses and the others alike.
     assert kill.(@datascape, normal, @lair_trash) == :uncapped
     assert kill.(@lair, %{normal | prime_level: 1}, @stormtalon) == :uncapped
@@ -135,6 +165,12 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert place.(@snowstalker) == :world
     assert place.(@arsenax) == :adventure_boss
     assert place.(@stormtalon_veteran) == :dungeon_boss
+    assert place.(@datascape_trash) == :uncapped
+    assert place.(61_822) == :world
+
+    assert {:ok, %{item_level_cap: 54, gear: gear}} = Inspect.creature_table(@snowstalker, 50)
+    assert gear[6].count == 0 and Enum.all?(gear[5].sample, &(&1.pl <= 54))
+    assert {:ok, %{item_level_cap: nil}} = Inspect.creature_table(@datascape_trash, 50)
   end
 
   test "events and challenges pay an ordinary creature's item levels, but for raids and Prime levels" do

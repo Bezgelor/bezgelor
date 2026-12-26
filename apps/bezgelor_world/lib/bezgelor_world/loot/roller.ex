@@ -248,9 +248,15 @@ defmodule BezgelorWorld.Loot.Roller do
     looter = if classes != [] and chance?(config.smart_loot, rand), do: pick(classes, rand)
 
     case Enum.filter(list, &(looter == nil or Loot.usable_by?(&1, looter))) do
-      [] -> world_piece(profile, quality, config, looter, rand)
+      [] -> world_piece(profile, quality, as_high_as(config, profile, list), looter, rand)
       items -> weighted(Enum.map(items, &{&1, &1.n}), rand)
     end
+  end
+
+  # A boss with a list of its own is outside the place's cap: who can use nothing of the list gets world gear as good.
+  defp as_high_as(config, %Profile{place: place}, list) do
+    best = list |> Enum.map(& &1.pl) |> Enum.max()
+    Map.update(config, :item_level_caps, %{}, fn caps -> Map.replace_lazy(caps, place, &max(&1, best)) end)
   end
 
   @doc "The looter a character is for `:classes`: its class with its faction, or nil without a class."
