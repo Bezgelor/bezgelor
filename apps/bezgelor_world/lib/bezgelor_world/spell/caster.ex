@@ -6232,15 +6232,20 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp cap_duration(effect, _ms), do: effect
 
-  # A field's periodic damage lasts the field (`AuraEffects.bounded/2`): the Damage and
-  # Transference rows with a tickTime, no durationTime and flag 0x2 of a spell with a duration
-  # (519 rows, 81 of player abilities, all of the Aura cast method: Telekinetic Storm 7 s,
-  # Pyrokinetic Flame 6 s, Unsteady Miasma 3 s). Without a durationTime the row was taken for an
-  # instant hit and struck once. Designed: a spell of endless duration (0xFFFFFFFF, 158 rows)
-  # keeps its single hit rather than tick for good.
   @endless_duration 0xFFFF_FFFF
 
-  defp bound_periodic_damage(effect, spell4) do
+  @doc """
+  A damage row of `spell4` as an execution runs it (`run_effect/6` after this).
+
+  A field's periodic damage lasts the field (`AuraEffects.bounded/2`): the Damage and
+  Transference rows with a tickTime, no durationTime and flag 0x2 of a spell with a duration
+  (519 rows, 81 of player abilities, all of the Aura cast method: Telekinetic Storm 7 s,
+  Pyrokinetic Flame 6 s, Unsteady Miasma 3 s). Without a durationTime the row was taken for an
+  instant hit and struck once. Designed: a spell of endless duration (0xFFFFFFFF, 158 rows)
+  keeps its single hit rather than tick for good.
+  """
+  @spec bound_periodic_damage(map(), map()) :: map()
+  def bound_periodic_damage(effect, spell4) do
     if Map.get(effect, :effectType) in [@effect_damage, @effect_transference] and
          (Map.get(effect, :tickTime) || 0) > 0 and
          (Map.get(spell4, :duration) || 0) < @endless_duration,

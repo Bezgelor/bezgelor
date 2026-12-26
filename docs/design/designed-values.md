@@ -4237,9 +4237,9 @@ Within each area the most gameplay-relevant entries come first.
 - **Open-world creatures no source lists cast their kit.** 4,462 hostile
   creatures of the open world have neither a capture nor a page of the levelling
   zones. `creature_ability_kits.json`
-  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 850 of
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 849 of
   them; `creature_abilities.json` goes first. 15 have an archived page of
-  another zone (`page`, reference). The other 835 (`kit`, derived) rest on
+  another zone (`page`, reference). The other 834 (`kit`, derived) rest on
   the client's names for its creature spells, which say what body or weapon and
   what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
   Triple Threat"): a creature gets those that creatures of its race, weapon in
@@ -4279,8 +4279,8 @@ Within each area the most gameplay-relevant entries come first.
     stays as it is. Creatures with a recorded list are not measured: 8 of 128 up to level 6
     take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
     (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
-  - nothing takes the place of a held spell. 216 are held from 191 creatures, each
-    with its reason under `held_back`; 93 of these creatures keep only their swing;
+  - nothing takes the place of a held spell. 217 are held from 191 creatures, each
+    with its reason under `held_back`; 94 of these creatures keep only their swing;
   - before that, whoever the creature is: no spell that hits one spot for more than
     15 auto-attacks of an ordinary creature within a second or 20 in all (Augmented
     Leap, 58617: 31), and none whose crowd control lasts as long as its wait, or longer;
@@ -4311,7 +4311,7 @@ Within each area the most gameplay-relevant entries come first.
     farther apart than 26 m can still meet two at once: one who runs out of the one
     straight into the other. A creature with a recorded list does not wait. Where one
     stands beside a creature of this list at a **quarter** of its places or more, that one
-    loses the cast: Palehusk Reaver (36001). Three more
+    loses the cast: Palehusk Reaver (36001) and Wawalo the Firesworn (34148). Three more
     have such a neighbour at one of their places and keep theirs (38975, 38978, 46294). Where: `creature_ability_kits.py` `beside`, `neighbours`
     (`NOTICE_RANGE`, `USUALLY`). Status: ours.
 
@@ -4337,6 +4337,71 @@ Within each area the most gameplay-relevant entries come first.
   Of the three, one dies after 8 s, one after 16 s, the last after 24 s; "swings only"
   counts the abilities a recorded creature among them has. Status: designed; a capture
   or a page replaces a kit.
+
+- **Warlord Vogor casts two spells of the kit the client has for him.** No capture or page lists him (Creature2 22356),
+  so he only swung his auto-attack. He is an Osun male with a two-handed hammer and the tank role, and casts Bludgeon
+  (73113) and Leaping Spin Slam (73116) of the kit the client names "Osun Male 2H Hammer (Base - Tank)". Basis:
+  derived. The three captured creatures of his race, weapon and role (30316, 30318, 58256) cast 73113, and 58256, a
+  boss of the same kind, 73116 too; that Vogor had these two is our conclusion from that. The kit's Temper Resolve
+  (73127) and Offensive Healing (73134) were seen cast by none and are left out. Damage, range, warning and phases are
+  the client's rows: the first hits come 0.33 and 2.1 s after the warning, and one whole cast of either deals 2.8 times
+  his power, where the listed spells of creatures of difficulty 5 and 6 and level 18 to 26 have a median of 4.3. How
+  often he casts is the rule of the entry above. Where: `creature_abilities.json`, source `designed`. Status: derived,
+  not seen in a recording.
+
+- **Group bosses no source lists get abilities by a rule.** 170 of the 233 placed creatures the client describes as
+  "[BAM]" or "Group Boss" had no list and only swung. The client names most creature spells by kit ("Gronyx (Base - DPS)
+  - Terra-Maw"), and recorded creatures share kits when they share a body, so such a boss casts the kit spells that at
+  least half of the recorded creatures of the same body (Creature2 model info), race, held weapon and role (archetype)
+  cast. A recorded or hand-written list always wins. The rule finds a kit for 96 bosses. Basis: derived. Tested on the
+  58 group bosses with a recorded kit, three of four spells it picks are right and it finds three of four known ones;
+  the rule was tuned on the same creatures, so that flatters it.
+  Ours are the limits. A spell is held back when one hit takes more than **40 %** of the health of a player of the
+  creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a
+  whole cast more than **80 %**, both of the health of a player who stays where it takes the most, or of one who runs
+  along with it; when a whole cast takes more than **40 %** from a player who stays and its first hit comes less than
+  **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
+  swing does; 9 casts of 9 bosses take 40 to 80 % and stay, because a mark that leaves a second to step out is what
+  such a cast is for); when it gives no warning (the entry above); and, longest first, while a boss's abilities
+  together take a player's control away for more than **3 s**, as its abilities come up every 10 s (Stun Spore, 4.5 s
+  with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the player (Plasma
+  Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable or subdue. A
+  snare (Overgrowth, 10 s), a disorient (Trick Spell, 5 s) and a disarm do not count: the player still moves and acts,
+  and the limit for a whole cast already takes a player who never gets out.
+  Phases that hit different places do not add up for a player who stays. Where a player can stand is worked out from
+  the telegraphs, 0.25 m apart, a cone thicker by half the boss's hit radius as the server has it. All phases count
+  together when the cast moves the player before its last hit. Hits less than **0.2 s** apart are one: Acrobatic Dash
+  (39430) strikes twice within 33 ms where two parts of its lane meet, 74 % and more, and Ravenok Rush (34454) four
+  times within 0.19 s, 51 %. Both are held back.
+  A runner stands still until the first hit and then runs straight away at **7 m/s** (as the bots of `EncounterSim`
+  do), tried from every place 0.5 m apart and in 24 directions. Acrobatic Slam (46405) is why: its five phases move
+  outward 3.5 to 4 m every half second. A player who stays takes two or three of them (37 to 75 %, SCS Prime 88 %),
+  one who runs straight out with them takes all five, 92 to 147 %, so none of the six Eldan protectors casts it.
+  Tsunami Strike (71903) of the Slenderskin Crusher (61635) is held back for a runner too: two of its three cones, 0.1 s
+  apart, take 44 % at level 12, where a player who stays is in one of them. The
+  hardest that stay for a runner are Sweeping Strike (34055) of 62341, 78 %, and Boulder Dash (51827) of the Ultraform
+  Smashers, 75 %. Even if every phase hit, wherever it lands, none of the 132 casts that stay would take more than 78 %,
+  or more than 39 % within 0.2 s.
+  The limits are for one cast. Two different abilities can start 5 s apart; the two hardest of one boss together take
+  at most 79 % from a player who stays (Sandswarm Hive Lord, 62112). Two spells are left out by hand (`LEFT_OUT`):
+  Shock Ring (65456) of the Arid Vortex (62042), which stays on whoever it catches and takes 68 % over 11.5 s wherever
+  they go, and Double Strike (49350) of the Darkspur Enforcers (61751), as public event 532 sends six at once. Two of
+  them on one player who stands still take that player down in about 35 s with swings alone, 29 s with Hack and Slash,
+  15 s with Double Strike as well.
+  That leaves 75 bosses with abilities and holds back 104 spells of 67 bosses, each named with its reason under
+  `held_back` in `creature_abilities.json`; 21 of the 96 keep only their swing. 11 abilities of 11 bosses have no
+  telegraph at all and hit their target 0.3 to 0.5 s after the cast starts (Toss, 55154, up to 35 %): the rule for a
+  hit without warning leaves such a spell alone, as it is aimed at its target and not at an area.
+  Bosses with a recorded list are not measured against these limits. Where: `tools/ground_truth/creature_abilities.py`
+  (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_UNHURRIED`, `LEAST_TIME_MS`, `MOST_CONTROL_MS`,
+  `LEFT_OUT`), `creature_damage.py`. Status: derived (the
+  lists), ours (the limits); not seen in a recording.
+
+- **Darkwitch Hevika casts Firestorm.** No source lists her (Creature2 22355, an Osun female with a staff, caster role),
+  and no recorded creature has her body. The one of her race, weapon and role, Ulgar Slavebreaker (38012), casts
+  Firestorm (55848) of the client's fire staff kit. The client has that kit for six elements and nothing found says which
+  was hers. A whole cast takes about 39 % of the health of a level 22 player. Where: `creature_abilities.json`, source
+  `designed`. Status: guess.
 
 ## Hazards
 

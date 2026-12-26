@@ -87,7 +87,8 @@ defmodule BezgelorWorld.CombatCase do
 
   @doc """
   Enter player `id` into `zone`. Options: `:class` (1 Warrior), `:level` (3),
-  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`.
+  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`, `:equipped`
+  (`%{item_id, slot}` maps: the gear its properties and health come from).
   Returns the player's guid.
   """
   def enter_player(zone, id, opts \\ []) do
@@ -118,6 +119,9 @@ defmodule BezgelorWorld.CombatCase do
       level: level,
       faction_id: Keyword.get(opts, :faction, 166)
     }
+
+    character =
+      if gear = opts[:equipped], do: Map.put(character, :equipped, gear), else: character
 
     :ok = Instance.enter(zone, player, character, conn)
     player.guid

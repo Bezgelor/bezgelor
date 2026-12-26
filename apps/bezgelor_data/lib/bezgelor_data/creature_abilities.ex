@@ -8,7 +8,7 @@ defmodule BezgelorData.CreatureAbilities do
   so the lists are data of our own: `creature_abilities.json` in `priv/data` (or the
   extracted data directory, `BezgelorData.DataDir.resolve/1`), read once and cached.
   `tools/ground_truth/creature_abilities.py` builds it by Creature2 id and Spell4 id
-  (ids only) from two sources, and each record names its `source`:
+  (ids only) from two sources and a rule, and each record names its `source`:
 
     * `ours`: spells seen cast in combat in retail packet captures by
       quanticascience (pull request #429; provenance `reference` on their account),
@@ -18,6 +18,10 @@ defmodule BezgelorData.CreatureAbilities do
     * `jabbithole`: no capture; the ability list of the creature's archived
       Jabbithole page (collected from the retail game by Jabbithole's
       contributors; provenance `reference`);
+    * `derived`: a placed group boss no source lists: the kit spells that at least half
+      of the recorded creatures of its body, race, weapon and role cast, without those
+      that take too much of a player's health (docs/design/designed-values.md; the
+      file's `held_back` names them and is not read here);
     * `designed`: a hand-written override; `"abilities": []` turns abilities off.
 
   A record can name in `unwarned` those of its `abilities` that a recording of the retail game shows it cast although
@@ -53,12 +57,13 @@ defmodule BezgelorData.CreatureAbilities do
     "jabbithole" => :jabbithole,
     "ours" => :ours,
     "both" => :both,
+    "derived" => :derived,
     "designed" => :designed,
     "page" => :page,
     "kit" => :kit
   }
 
-  @type source :: :jabbithole | :ours | :both | :designed | :page | :kit
+  @type source :: :jabbithole | :ours | :both | :derived | :designed | :page | :kit
 
   @doc "The ability Spell4 ids listed for a Creature2 id ([] when none are known)."
   @spec spell_ids(term()) :: [pos_integer()]
