@@ -447,9 +447,10 @@ defmodule BezgelorWorld.Zone.CorpseFallTest do
       c = %{x: x, y: y, z: z}
       flat_terrain(c.x, c.z, c.y - 15.0)
 
-      for {floor, rest} <- [{c.y - 1.0, c.y}, {c.y - 5.0, c.y - 5.0}] do
+      for {floor, rest} <- [{c.y - 0.3, c.y}, {c.y - 1.0, c.y - 1.0}, {c.y - 5.0, c.y - 5.0}] do
         {guid, cs} = loaded(Map.put(spawn, :floor, floor))
-        # In Walk (mode 0) the client lowers it up to 2 m itself: 1 m is no fall.
+        # The client's own correction of up to 2 m in Walk (mode 0) knows the terrain, not a floor: half a metre is the
+        # most a floor leaves to it.
         assert ServerEntityCreate.movement_mode(creature(cs, guid)) == 0
 
         assert {{:ok, :killed, _}, cs} =

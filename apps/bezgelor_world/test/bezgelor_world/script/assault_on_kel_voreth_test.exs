@@ -407,7 +407,10 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
   test "the seventeen cages of the ruins have a number each, so that twelve opened ones count twelve" do
     {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(@world)
     cages = for d <- defs, d[:creature_id] == @cage, do: d[:quest_checklist_idx]
-    assert Enum.sort(cages) == Enum.to_list(0..16)
+    assert length(cages) == 17
+    # (which bits is open: "Heroes of the Osun" (1745) scans the doors too, and five of its units keep theirs)
+    assert Enum.uniq(cages) == cages
+    assert Enum.all?(cages, &(&1 in 0..31))
   end
 
   # -- the start --
@@ -484,7 +487,7 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
 
   @tag timeout: 600_000
   test "from Toric's window to \"Cool the Castle\", in the ruins as they stand" do
-    Bezgelor.Events.subscribe([:public_event_finished])
+    Bezgelor.Events.TestHelpers.subscribe([:public_event_finished])
 
     zone =
       zone(
@@ -958,7 +961,7 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
   end
 
   test "who did nothing for it is not paid" do
-    Bezgelor.Events.subscribe([:public_event_finished])
+    Bezgelor.Events.TestHelpers.subscribe([:public_event_finished])
     zone = zone()
     passer_by = somebody(zone)
     fighter = somebody(zone)
@@ -982,7 +985,7 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
 
   @tag timeout: 120_000
   test "who fights while Toric walks, or fetched a part that was never handed in, is paid" do
-    Bezgelor.Events.subscribe([:public_event_finished])
+    Bezgelor.Events.TestHelpers.subscribe([:public_event_finished])
     zone = zone()
     fetches = somebody(zone)
     fights = somebody(zone)

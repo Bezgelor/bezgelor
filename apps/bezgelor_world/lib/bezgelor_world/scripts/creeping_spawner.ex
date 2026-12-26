@@ -16,7 +16,9 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
     * The spawner casts when it notices a player, by the rules any creature of its level starts a fight by
       (`Context.noticed/1`: within 12 m, 11 m for a player one to three levels above it, never one of four levels or
       more above; not a stealthed or dead one, nor one on a taxi), or when a player hits it; and again every
-      `period_ms/0` (the spell's cooldown) while that holds and fewer than `most/0` of its crawlers live. It neither moves nor has an attack of its own.
+      `period_ms/0` (the 2 s of the cast, the spell's cooldown of 18 s, which runs from the end of the cast, and a
+      second to spare: a cast asked for too early is refused, and the next would wait another period) while that holds
+      and fewer than `most/0` of its crawlers live. It neither moves nor has an attack of its own.
     * The cast itself strikes, by the client's rows: at its end, players 10 to 25 m ahead of the spawner (a quarter
       circle) are knocked down for 1 s. The client draws that area on the ground from the start of the cast, 2 s
       before (TelegraphDamage 4287: `displayFlags` 0xE, no hidden flag). Its damage row reads a parameter we do not
@@ -49,7 +51,7 @@ defmodule BezgelorWorld.Scripts.CreepingSpawner do
   # One, so that a player alone can destroy a spawner (ours: a level 46 player in quest gear needs about 25 s for a
   # crawler and 45 to 65 s for the spawner; three at a time take a tenth of that player's health each second).
   @most 1
-  @period_ms 18_000
+  @period_ms 21_000
   @pulse_ms 1_000
   # The spell's rows: each crawler's direction (degrees round from the spawner's facing) and how far (m).
   @directions [0, 45, 315]

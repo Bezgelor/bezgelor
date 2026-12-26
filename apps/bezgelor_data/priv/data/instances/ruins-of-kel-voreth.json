@@ -1798,7 +1798,7 @@
    "faction2": 691,
    "provenance": "reference",
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -881.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the wall round the Blood Pit; the terrain lies 0.5 m under it."
@@ -2350,7 +2350,7 @@
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
    "faction2": 219,
-   "height": {
+   "settled_height": {
     "was": -759.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.1 m over the sighting, which lies under the ground with no floor near it."
@@ -2375,7 +2375,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -738.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 3.0 m under it."
@@ -2456,7 +2456,7 @@
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
    "faction2": 219,
-   "height": {
+   "settled_height": {
     "was": -774.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.4 m over the sighting, which lies under the ground with no floor near it."
@@ -2540,7 +2540,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -859.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 2.9 m under it, and the middle of the cell lies in the tower's upper part, so it stands on the cell's edge, half a metre off."
@@ -2605,7 +2605,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -859.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 6.8 m under it."
@@ -2630,7 +2630,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -859.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 19.1 m under it."
@@ -2752,7 +2752,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -856.21,
     "provenance": "derived",
     "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
@@ -2778,7 +2778,7 @@
    "faction2": 219,
    "keep_height": true,
    "in_prop": 1338598,
-   "height": {
+   "settled_height": {
     "was": -859.45,
     "provenance": "derived",
     "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
@@ -2803,7 +2803,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -855.02,
     "provenance": "derived",
     "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
@@ -2828,7 +2828,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -845.83,
     "provenance": "derived",
     "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
@@ -2853,7 +2853,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -858.36,
     "provenance": "derived",
     "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
@@ -3085,7 +3085,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -871.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the crate; the terrain lies 1.4 m under it."
@@ -3123,7 +3123,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -737.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the walkway; the terrain lies 9.1 m under it."
@@ -3145,7 +3145,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -880.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 17.2 m under it."
@@ -3167,7 +3167,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -881.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 1.8 m under it."
@@ -3189,7 +3189,7 @@
    "faction1": 219,
    "faction2": 219,
    "keep_height": true,
-   "height": {
+   "settled_height": {
     "was": -732.5,
     "provenance": "derived",
     "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 4.2 m under it."

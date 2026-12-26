@@ -77,10 +77,12 @@ defmodule BezgelorWorld.Spell.CasterTest do
     {caster, _} = Caster.cast(Caster.new(), Map.put(kick, :user_initiated, false), @unit, 1_000)
     assert caster.pressed_at == nil
 
-    {caster, _} = Caster.cast(Caster.new(), kick, @unit, 2_000)
+    {caster, actions} = Caster.cast(Caster.new(), kick, @unit, 2_000)
     assert caster.pressed_at == 2_000
 
-    # (its cooldown runs for 20 s)
+    # (its cooldown runs for 20 s once it has gone off)
+    [cast_id] = for {:schedule, _delay, id} <- actions, do: id
+    {caster, _} = Caster.execute(caster, cast_id, @unit, 2_000)
     {caster, _} = Caster.cast(caster, kick, @unit, 5_000)
     assert caster.pressed_at == 2_000
   end

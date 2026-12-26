@@ -150,7 +150,13 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_576,
       10_577,
       10_578,
-      10_579
+      10_579,
+      # Housing weeklies: Out of Harm's Way ("Complete a Housing Expedition") and Watch Party (five players round
+      # a television)
+      10_634,
+      10_635,
+      10_638,
+      10_639
     ],
     # Code of the Convoy: its call waits for two quests (7806, 7807) whose giver stands nowhere
     call: [7809],

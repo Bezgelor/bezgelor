@@ -257,7 +257,7 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       walk_to(zone, player, 8.0)
       assert eventually(fn -> length(crawlers(zone)) == CreepingSpawner.most() end, 10_000)
 
-      # (the next cast is due 18 s after the first: not while the first lives)
+      # (the next cast is due 21 s after the first: not while the first lives)
       for _ <- 1..44 do
         _ = collect_packets_for(500)
         assert length(crawlers(zone)) == CreepingSpawner.most()

@@ -4221,8 +4221,8 @@ Within each area the most gameplay-relevant entries come first.
   the quests' eight spawners: a level 46 player in quest gear does an estimated 600 to 900 damage per second, so
   45 to 65 s for a spawner (40,078 health) and 21 to 32 s for a crawler (about 19,000), while each crawler takes
   about 3% of that player's 26,000 health per second from one who does nothing about it; three take a tenth, and
-  replace themselves faster than one player kills them. An estimate, to be measured on the test world; 18 s from one cast to the next, the cooldown of the
-  spell; that only the missing ones come; that they attack the player who set the spawner off, or a nearer
+  replace themselves faster than one player kills them. An estimate, to be measured on the test world; 21 s from one cast to the next: the 2 s of
+  the cast, the spell's cooldown of 18 s, which runs from its end, and a second to spare; that only the missing ones come; that they attack the player who set the spawner off, or a nearer
   member of that player's group who fights already, and nobody else; that of two spawners within 15 m of each other
   (two pairs stand 11 m apart) one at a time has crawlers out; that a crawler comes out
   4 m beside the spawner where the ground at the spell's distance is unknown (12 of the 59 stand in caves), more than
@@ -5688,7 +5688,7 @@ first; everything after them is ours and gives way to any recording of the event
   four walk to the monument and fire at the captured statue (32252) four times, 2.5 s apart, and it falls; at the latest
   120 s after the step opened, whatever became of them. The beam hurts nobody. The two fires (31406 at the captured
   ground target, 32256 on the statue) are the client's units, their places are ours.
-- **The cages** (derived): the capture gives none of the 17 a number of its own, so they get 0 to 16
+- **The cages** (derived): the capture gives none of the 17 a number of its own, so they get a bit each
   (`Quest.ChecklistIndex`). Which cage had which number is not known, and any distinct numbers behave the same.
 - **Argratha the Dark Witch (30434) and Warherald Mal'Aroth (30436)** (guess): they come at their objectives' markers when
   their steps open, at level 22, the level of the captured troops. Their health is the client's own by the rule that
@@ -7087,10 +7087,6 @@ first; everything after them is ours and gives way to any recording of the event
   prompt or gossip, friendly to the player. Coming up to one (4 m past the hit radius) does
   the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
-- **One Rations Flare is enough for the Exile's Supply Drop** (2026-12-22, 7443, Crimson Badlands). Hidden steps count the two
-  flares of TargetGroup 8286 (36412, 36985) one by one. The Dominion's row for the second (7442, 13817) is optional, the
-  Exile's (13814) is not, and players of retail saw 36412 at both drop points and 36985 at neither. The text asks for one
-  drop, so a use of 36412 counts for 13814 too. Where: `Quest.ObjectiveRules` (`@designed_credit_units`). Status: designed.
 - **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
   spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
   spell. Designed: each is its step's quest ability (`@designed` in `quest/zone_abilities.ex`); a cast is for the

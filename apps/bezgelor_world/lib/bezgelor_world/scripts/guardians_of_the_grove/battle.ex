@@ -667,7 +667,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
   defp ejected(ctx) do
     s = %{state(ctx) | phase: :over}
 
-    {[{:cast, {:creature_id, @ejector}, @ejection, :self, %{visual_only: true}}] ++
+    {[{:cast, {:creature_id, @ejector}, @ejection, :self, [visual_only: true]}] ++
        panel(ctx, @interrupted, :urgent) ++ [{:timer, :ejected, @ejection_ms}], s}
   end
 

@@ -1676,13 +1676,6 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp respawn_rotation(creature_state), do: creature_state.entity.rotation
 
-  # Under its old unit id, as a zone spawns it. (Its corpse has gone by now; a client that still has it
-  # is told so first, or it would draw the corpse sliding over.)
-  defp respawn_elsewhere(cs, guid, place) do
-    {:ok, creature_state} = spawn_creature_from_def(Map.put(place, :guid, guid), cs.world_id)
-    cs |> despawn_corpse(guid) |> put(creature_state)
-  end
-
   @doc """
   A DespawnUnit effect (`Spell.UnitEffects`): a living creature leaves. Its viewers are sent
   ServerEntityDestroy and forget it, it drops out of every range query and it is dead to the AI

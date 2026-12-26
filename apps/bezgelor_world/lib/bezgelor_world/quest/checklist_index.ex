@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   A public event objective that counts one bit per unit (types 4 and 18, `BezgelorWorld.PublicEvent.credit/6`) has the
   same need where the capture numbers none of its units: the 17 Voreth Cage Doors (31496) of the Assault on Kel
   Voreth's "Release Voreth prisoners" (objective 733, count 12) all read 0, so one opened cage counted for all of
-  them, and the client drew all 17 open. They get 0 to 16. It counts as an objective here (`{:event, objective_id}`)
+  them, and the client drew all 17 open. They get a bit each. It counts as an objective here (`{:event, objective_id}`)
   only then: a unit without an index of its own (an instance document's, a script's) stays without
   (`event_unit/1`), and one numbered unit leaves the whole objective to the data.
 

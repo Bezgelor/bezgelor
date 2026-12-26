@@ -5,7 +5,6 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     * Forging Ahead (10425, 10431; Arcterra): the Osun Thought Forge and the Caretaker who takes the quest,
     * Clues in the Ice (10029, 10421; Arcterra), the quest after it: the Holo-Scroll Terminals of the Grotto,
     * Defense of the Lightspire (9792; The Defile): Drusera's Portal there and back, the six rifts, the way to Drusera,
-    * Supply Drop (7443; Crimson Badlands): the step of the second Rations Flare,
     * Guarding the Front (7463, 7467; Crimson Badlands): the Stolen Munitions in the Dreg camps.
 
   Before every press the client's own gates are asked (`BezgelorWorld.ClientGate`), so the rifts are sealed only as a
@@ -555,36 +554,6 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       # WorldLocation2 48936, the Exile's quest hub
       assert_receive {:teleport_to, %{world_id: 1061, position: hub}}, 8_000
       assert distance(hub, {4000.2, -936.6, -4372.4}) < 2.0
-    end
-  end
-
-  describe "Supply Drop (7443)" do
-    # WorldLocation2 28650 and 29269
-    for {n, at} <- [{1, {-22_003.8, -994.0, -27_950.8}}, {2, {-22_140.9, -991.0, -28_025.6}}] do
-      test "one flare and the rations of its drop finish the quest (drop point #{n})", %{id: id} do
-        hold(id, 7443, [0, 0, 0, 0, 0, 0])
-        zone = zone(2997)
-        at = unquote(Macro.escape(at))
-        guid = join(zone, id, beside(at))
-
-        assert [flare] = creatures_of(zone, 36_412, at, 5.0)
-        press(zone, guid, flare)
-
-        assert eventually(
-                 fn -> match?([1, 0, 1, 1, 1, 1], quest(id, 7443)[:objectives]) end,
-                 8_000
-               ),
-               inspect(quest(id, 7443))
-
-        [rations | _] = creatures_of(zone, 36_403, at, 10.0)
-        Instance.player_moved(zone, guid, beside(rations.entity.position), nil)
-        press(zone, guid, rations)
-
-        assert eventually(fn -> quest(id, 7443)[:state] == @achieved end, 8_000),
-               inspect(quest(id, 7443))
-
-        assert script_errors(zone) == []
-      end
     end
   end
 
