@@ -4342,7 +4342,7 @@ Within each area the most gameplay-relevant entries come first.
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
   | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
   | Land Mine, the Volatile Field (34807) | 39279 | 5 m | 10 s |
-  | Sunderstone Proximity Mine (23151) | 72840, then 29856 | 0.5 m | 10 s |
+  | Sunderstone Proximity Mine (23151) | 34072 (picture only), then 29856 | 0.5 m | 10 s |
   | Soulrot Canister, Kel Ulgar (38434) | 69079 | 5 m | 0.5 s |
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
@@ -4386,8 +4386,11 @@ Within each area the most gameplay-relevant entries come first.
   would always come first otherwise, and the challenge could not be won by who walks right up to it. Ours too: whom a
   blast has caught no other mine hurts for 3 s (up to five of them reach one point, more than a player's health in
   all), and Exiles neither set a mine off nor are hurt by it (they laid the mines, and both quests are the
-  Dominion's). Its warning is the client's Proximity Mine Arming (72840: a circle
-  of 5 m that fills for 2 s, no damage), which belongs to a mine of the Grimvault. A mine that is disarmed while it
+  Dominion's). Its warning is the picture alone of the client's Asteroid
+  Environmental Hazard (34072: a cast of 2 s with a red circle that grows to its 5 m in the first of them; none of its
+  effects runs, and the cast is over with its Go), which belongs to Farside. The Proximity Mine Arming of the Grimvault (72840) was the warning before: a player's own mine, whose
+  circle the client draws green for everybody (Spell4Base `telegraphFlagsEnum` 1 with TelegraphDamage
+  `telegraphSubtypeEnum` 1; WildStar64.exe 0x14054cf70). A mine that is disarmed while it
   is armed does not go off; one that went off stays, and arms again. A fuse more than 1 s past its end goes out
   without a blast, as does one held by a player who has left (no zone ticks without players), and a blast spares who
   is still loading and, as the mine itself, who is more than 3 m above or below it. A player who has disarmed a mine

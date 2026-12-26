@@ -3287,7 +3287,7 @@ defmodule BezgelorWorld.Spell.Caster do
     hold =
       Enum.max(
         [
-          min(finish_hold(spell4) + Map.get(cast, :go_shift, 0), @max_finish_hold)
+          own_finish_hold(cast, spell4)
           | for({:impact, ms, _, _, _} <- effect_actions, do: min(ms, @max_finish_hold))
         ] ++
           Enum.map(late_auras, fn {ms, _} -> min(ms + @aura_margin, @max_finish_hold) end) ++
@@ -3304,6 +3304,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
     {caster, cleanup ++ [{:schedule_finish, hold, cast_id}]}
   end
+
+  # How long the rows of its own spell hold a cast (`finish_hold/1`): not at all when it `ends_at_go`.
+  defp own_finish_hold(%{ends_at_go: true}, _spell4), do: 0
+
+  defp own_finish_hold(cast, spell4),
+    do: min(finish_hold(spell4) + Map.get(cast, :go_shift, 0), @max_finish_hold)
 
   defp new_finishing, do: %{due: false, held: false, children: 0, parent: nil}
 
@@ -4812,6 +4818,8 @@ defmodule BezgelorWorld.Spell.Caster do
       taxi_node: Map.get(request, :taxi_node),
       # (a cast for its visuals alone, `visual_only: true`: a staged scene's; no effect row runs)
       visual_only: Map.get(request, :visual_only, false),
+      # (and over with its Go, `ends_at_go: true`: none of its rows runs, so nothing of them holds its Finish)
+      ends_at_go: Map.get(request, :ends_at_go, false),
       # (and its target listed in the Go, `visual_target: true`: `visual_target/2`)
       visual_target: Map.get(request, :visual_target, false),
       visual_ms: Map.get(request, :visual_ms),
