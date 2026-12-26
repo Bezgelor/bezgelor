@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Loot.Inspect do
   """
 
   alias BezgelorData.Loot
-  alias BezgelorWorld.Loot.{Config, Profile, Roller}
+  alias BezgelorWorld.Loot.{Config, Place, Profile, Roller}
 
   @doc """
   A creature's loot table at `level`: its profile, the tier's rates (with the
@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Loot.Inspect do
         {:error, :unknown_creature}
 
       profile ->
+        profile = %{profile | place: Place.of_creature(profile)}
         tier = if profile.tier, do: Config.tier(config, profile.tier), else: %{}
         m = config.multipliers
         base = Roller.base_credits(profile, config) * m.credits
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Loot.Inspect do
         gear =
           for q <- 3..6, into: %{} do
             band = config.gear_level_band
-            items = Loot.gear(q, level - band, level)
+            items = q |> Loot.gear(level - band, level) |> Roller.within_cap(profile, config)
             items = if class_id, do: Enum.filter(items, &Loot.usable_by?(&1, class_id)), else: items
             {q, %{count: length(items), sample: Enum.take(items, 8)}}
           end
@@ -119,6 +120,7 @@ defmodule BezgelorWorld.Loot.Inspect do
         {:error, :unknown_creature}
 
       profile ->
+        profile = %{profile | place: Place.of_creature(profile)}
         # Seeds the calling process's generator (the portal's LiveView process).
         seed = Keyword.get(opts, :seed, :erlang.unique_integer([:positive]))
         :rand.seed(:exsss, {seed, seed + 1, seed + 2})

@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Loot.Roller do
       highest tier at or below the level, or a meat named after the family;
     * **a sign** (tier chance): a runecrafting elemental sign of the level's tier;
     * **gear**: pieces of the world gear pool (`Loot.gear/3`) of the rolled quality
-      whose required level is within the band below the creature's level,
+      whose required level is within the band below the creature's level and
+      whose item level is within the cap of the place (`BezgelorWorld.Loot.Place`),
       usable by the looter (`:classes`) - armor weight and weapon by
       ItemProficiency, and the faction an item asks for - for the `smart_loot`
       share of rolls. A rare or world boss with a list of its own
@@ -38,6 +39,9 @@ defmodule BezgelorWorld.Loot.Roller do
 
   alias BezgelorData.Loot
   alias BezgelorWorld.Loot.{Config, DecorFinds, Profile}
+
+  # The lowest quality of the gear pool (Good).
+  @lowest_gear 3
 
   @type drop :: %{
           kind: :cash | :item,
@@ -262,7 +266,7 @@ defmodule BezgelorWorld.Loot.Roller do
     world_piece(profile, quality, config, looter, rand)
   end
 
-  defp world_piece(%Profile{level: level}, quality, config, class, rand) do
+  defp world_piece(%Profile{level: level} = profile, quality, config, class, rand) do
     band = config.gear_level_band
     usable = fn items -> if class, do: Enum.filter(items, &Loot.usable_by?(&1, class)), else: items end
 
@@ -272,7 +276,21 @@ defmodule BezgelorWorld.Loot.Roller do
         found -> found
       end
 
-    if candidates == [], do: nil, else: pick(candidates, rand)
+    case within_cap(candidates, profile, config) do
+      # A quality that has no piece so low (legendary begins at 56) gives one of the next below.
+      [] when candidates != [] and quality > @lowest_gear -> world_piece(profile, quality - 1, config, class, rand)
+      [] -> nil
+      items -> pick(items, rand)
+    end
+  end
+
+  @doc "The pieces of gear that may come from where the profile's creature is killed, by their item level."
+  @spec within_cap([map()], Profile.t(), map()) :: [map()]
+  def within_cap(items, %Profile{place: place}, config) do
+    case config |> Map.get(:item_level_caps, %{}) |> Map.get(place) do
+      nil -> items
+      cap -> Enum.filter(items, &(&1.pl <= cap))
+    end
   end
 
   # -- path resources ----------------------------------------------------------------

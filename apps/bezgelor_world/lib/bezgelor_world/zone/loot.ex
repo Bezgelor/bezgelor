@@ -73,7 +73,7 @@ defmodule BezgelorWorld.Zone.Loot do
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
-  alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
@@ -228,7 +228,7 @@ defmodule BezgelorWorld.Zone.Loot do
     tag = Map.get(loot(state).tags, creature.guid)
     state = forget(state, creature.guid)
     config = Config.get()
-    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
+    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
     if Profile.lootable?(profile) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
@@ -290,9 +290,14 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  defp placed(nil, _state), do: nil
+
+  defp placed(profile, state),
+    do: %{profile | place: Place.of_kill(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]), profile)}
+
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{} = doc -> MapSet.member?(instance_bosses(doc), id)
+      %{} = doc -> MapSet.member?(Place.bosses(doc), id)
       _ -> false
     end
   end
@@ -342,7 +347,7 @@ defmodule BezgelorWorld.Zone.Loot do
   defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
     case doc do
       %{"kind" => kind} when kind != "world_boss" ->
-        bosses = instance_bosses(doc)
+        bosses = Place.bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
       _ ->
@@ -351,17 +356,6 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp instance_add_tier(profile, _doc), do: profile
-
-  defp instance_bosses(doc) do
-    named =
-      for %{"role" => role, "creature_id" => c} <- doc["spawns"] || [],
-          role in ["boss", "miniboss"],
-          id <- if(is_map(c), do: Map.values(c), else: [c]),
-          is_integer(id),
-          do: id
-
-    doc |> BezgelorData.Instances.encounter_creatures() |> Map.keys() |> Enum.concat(named) |> MapSet.new()
-  end
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
   defp parties(state, profile, tag, contributors, position, config) do

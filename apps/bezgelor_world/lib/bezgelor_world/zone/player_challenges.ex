@@ -628,7 +628,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         tiers,
         level,
         BezgelorWorld.Loot.Roller.looter(character),
-        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class})
+        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}),
+        BezgelorWorld.Loot.Place.of_reward(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]))
       )
 
     # What the challenge gave in retail: housing decor or a dye collection (Loot.DecorFinds).
