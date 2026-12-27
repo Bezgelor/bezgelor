@@ -49,6 +49,26 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   @doc "Player `guid` moved to `position`: carry it through a pad it stepped into."
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}, cast()) :: map()
   def moved(state, guid, position, cast \\ fn state, _spell -> state end) do
+    if quiet?(state, guid, position),
+      do: state,
+      else: step(state, guid, position, cast)
+  end
+
+  # A step with no pad near (`Teleporters.any_within?/4`, within the near-miss margin) by a player
+  # disarmed for none and near none: it fires nothing, logs nothing, and the sets `step/4` would store
+  # are the empty ones the player has. Most steps of a walk in the open world.
+  defp quiet?(state, guid, position) do
+    with %{teleporters: %MapSet{} = disarmed, teleporter_near: %MapSet{} = near} <-
+           state.player_info[guid],
+         0 <- MapSet.size(disarmed),
+         0 <- MapSet.size(near) do
+      not Teleporters.any_within?(state.zone_id, position, Teleporters.near_margin())
+    else
+      _ -> false
+    end
+  end
+
+  defp step(state, guid, position, cast) do
     with [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :teleporters)
@@ -76,7 +96,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   """
   @spec fall_exempt(map(), non_neg_integer(), tuple()) :: map()
   def fall_exempt(state, guid, position) do
-    with [_ | _] = pads <- Teleporters.live(state.zone_id),
+    # A pad fires only for a player inside its sphere: with none about the step, nothing can.
+    with true <- Teleporters.any_within?(state.zone_id, position, 0.0),
+         [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid],
          {%{} = fired, _} <- Teleporters.step(pads, position, Map.get(info, :teleporters)),
          true <- available?(state, guid, fired) do

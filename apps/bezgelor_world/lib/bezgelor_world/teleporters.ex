@@ -263,6 +263,27 @@ defmodule BezgelorWorld.Teleporters do
   # How far beyond its radius a player still counts as near a pad (the near-miss log).
   @near_margin 4.0
 
+  @doc "How far beyond its radius a player still counts as near a trigger (`near/3`)."
+  @spec near_margin() :: float()
+  def near_margin, do: @near_margin
+
+  @doc """
+  Is any trigger of world `world_id` within its sphere's radius plus `margin` of `position`,
+  sideways? Every trigger of the world counts, switched off or held off or not, and height is
+  left out, so with none a step meets no trigger of `live/1`: it stands in none (`inside/3`) and is
+  near none within `margin` (`near/3`, with `near_margin/0`). A cheap test made before them.
+  """
+  @spec any_within?(non_neg_integer(), position(), float(), float()) :: boolean()
+  def any_within?(world_id, {x, _, z}, margin, radius \\ radius()) do
+    within? = fn %{position: {tx, _, tz}} = t ->
+      r = trigger_radius(t, radius) + margin
+      (tx - x) * (tx - x) + (tz - z) * (tz - z) <= r * r
+    end
+
+    Enum.any?(Map.get(all(), world_id, []), within?) or
+      Enum.any?(Map.get(marker_triggers(), world_id, []), within?)
+  end
+
   @doc """
   The teleporters `position` is near without being inside: `{t, distance}` for each whose sphere
   it misses by at most #{@near_margin} units sideways (within the standing band), `distance` its
