@@ -86,10 +86,19 @@ defmodule BezgelorDb.CharactersTest do
       assert {:error, :invalid_name} = Characters.create_character(account.id, attrs)
     end
 
+    test "creates and renames characters at the length limits", %{account: account} do
+      name = String.duplicate("a", 29)
+      character = create_character!(account.id, %{name: name})
+      assert character.name == name
+      assert {:ok, %{name: "Ash"}} = Characters.rename_character(account.id, character.id, "Ash")
+      assert {:ok, %{name: ^name}} = Characters.rename_character(account.id, character.id, name)
+      assert {:ok, %{original_name: ^name}} = Characters.delete_character(account.id, character.id)
+    end
+
     test "rejects name too long", %{account: account} do
       attrs = %{
         realm_id: ensure_realm().id,
-        name: String.duplicate("a", 25),
+        name: String.duplicate("a", 30),
         sex: 0,
         race: 1,
         class: 0,
@@ -398,7 +407,7 @@ defmodule BezgelorDb.CharactersTest do
     end
 
     test "a name of the wrong shape is refused", %{account: account, character: character} do
-      for bad <- ["Ab", String.duplicate("a", 25), "Bad_Chars!", "Two  Spaces", " Leading", nil] do
+      for bad <- ["Ab", String.duplicate("a", 30), "Bad_Chars!", "Two  Spaces", " Leading", nil] do
         assert {:error, :invalid_name} = Characters.rename_check(account.id, character.id, bad)
 
         assert {:error, :invalid_name} =
