@@ -7,7 +7,7 @@ Bezgelor is a WildStar server built from what the game client and earlier commun
 
 ## What is different on purpose
 
-These are choices, not gaps. The table was last checked against release 1.2.11 (26 December 2026).
+These are choices, not gaps. The table was last checked against release 1.2.11 (27 December 2026).
 
 | What | In the original | In Bezgelor |
 |---|---|---|

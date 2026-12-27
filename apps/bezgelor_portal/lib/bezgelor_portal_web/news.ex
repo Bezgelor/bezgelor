@@ -10,7 +10,7 @@ defmodule BezgelorPortalWeb.News do
   @posts [
     %{
       id: "since-1-0",
-      date: ~D[2026-12-26],
+      date: ~D[2026-12-27],
       category: "Update",
       tone: :cyan,
       title: "What has changed since 1.0",
