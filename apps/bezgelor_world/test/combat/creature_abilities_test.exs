@@ -79,8 +79,8 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
     t1 = now()
 
-    # Not in the opening window (the first ability comes up 4 to 8 s after it reaches the player).
-    {low, _high} = CreatureAbilityRotation.timings().first_use_ms
+    # Not in the opening window (the first ability of one that fights alone comes up 2 to 4 s after it reaches the player).
+    {low, _high} = CreatureAbilityRotation.timings().alone_first_use_ms
     assert t1 - t0 >= low, "cast #{t1 - t0} ms into the fight"
 
     # It stands for the 3 s cast bar.
@@ -111,13 +111,54 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
              )
     end
 
-    # The Algoroc boulderback's Rumble and Shake: its first phase runs as its circles appear.
-    {:ok, instant} = BezgelorData.Store.get(:spells, 53268)
+    # The Toxic Fraz's Ethereal Emission: its first phase runs 250 ms after its circles appear, and no recording shows
+    # an ordinary creature cast it.
+    {:ok, instant} = BezgelorData.Store.get(:spells, 53985)
     assert CreatureAbilityRotation.unwarned?(instant)
-    assert 53268 in CreatureAbilityRotation.held_back(2409, CreatureCombat.auto_attacks(2409))
+    assert 53985 in CreatureAbilityRotation.held_back(23301, CreatureCombat.auto_attacks(23301))
     # A 3 s cast is a warning.
     {:ok, charged} = BezgelorData.Store.get(:spells, @charged_attack)
     refute CreatureAbilityRotation.unwarned?(charged)
+  end
+
+  test "a series of hits that recordings show is cast, although its first hit comes as the telegraph appears" do
+    CreatureAbilities.reload()
+
+    casts =
+      &Enum.map(CreatureAbilityRotation.for_creature(&1, CreatureCombat.auto_attacks(&1)), fn a ->
+        a.spell4_id
+      end)
+
+    # Ground Pound: four hits, 0.2, 0.67, 1.1 and 1.6 s after its telegraph.
+    {:ok, pound} = BezgelorData.Store.get(:spells, 34262)
+    assert CreatureAbilityRotation.unwarned?(pound)
+
+    # The Grimstone Digger was recorded casting it; the Shadetree Growler's archived page lists it.
+    assert casts.(4148) == [34262]
+    assert 34262 in casts.(32754)
+
+    # The Crimson Spiderbot's Phaser Combo and the Slenderskin Crawler's Careful Coating.
+    for {creature, spell} <- [{18901, 72728}, {30541, 57287}],
+        do: assert(casts.(creature) == [spell])
+
+    # Held: all of the Thundercall Guardian's Inner Fire lands at once, the Redmoon Corsair's snare lasts until its
+    # next cast, the Firestorm Flamebot, the Icemaw Frostclaw and the Needlebrook Brute meet new players, the Creeping
+    # Eyestalk's beam takes 104 % of a player's health, the warbots' Radiation Leak and Charged Blast 81 and 132 %, and the
+    # Shoveljaw Boulderback's Rumble and Shake, which only a page lists, 36 %.
+    for {creature, spell} <- [
+          {14468, 75793},
+          {61894, 53223},
+          {51083, 72728},
+          {16632, 53034},
+          {30325, 53034},
+          {38057, 46789},
+          {2409, 53268},
+          {24273, 58547},
+          {24273, 58549},
+          {24282, 58547},
+          {24282, 58549}
+        ],
+        do: refute(spell in casts.(creature))
   end
 
   test "no creature casts its own swing, an auto-attack or a pet's list" do
@@ -163,7 +204,8 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
     # The Algoroc boulderback 2409: its archived page lists six abilities.
     assert 2409 in casting
-    # 1,825: captured spells only where there is a capture, and none that hits unwarned.
+
+    # Of the spells that hit unwarned, only those that `unwarned` names count.
     assert length(casting) > 1_800, "#{length(casting)} creatures"
   end
 

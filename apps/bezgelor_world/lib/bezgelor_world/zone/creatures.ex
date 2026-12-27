@@ -85,7 +85,9 @@ defmodule BezgelorWorld.Zone.Creatures do
             active: nil,
             autonomous: nil,
             by_creature: nil,
-            far_view: MapSet.new()
+            far_view: MapSet.new(),
+            # player guid => the last ability of a kit cast at it (`CreatureCombat.t:pack/0`)
+            kit_casts: %{}
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -2595,12 +2597,44 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec tick(t(), map(), integer(), keyword()) :: {t(), [{non_neg_integer(), map()}]}
   def tick(%__MODULE__{} = cs, players, now, opts \\ []) do
     cs = ensure_indexes(cs)
-    ctx = tick_ctx(players, opts)
+    ctx = players |> tick_ctx(opts) |> Map.put(:fighters, fight_counts(cs))
 
     if Keyword.get(opts, :mode, tick_mode()) == :relevant and indexed?(cs),
       do: tick_relevant(cs, ctx, now),
       else: tick_walk(cs, ctx, now)
   end
+
+  # How many creatures fight each player (the one each is turned to since its last tick).
+  defp fight_counts(%{creatures: creatures} = cs) do
+    guids = if is_map(cs.active), do: Map.keys(cs.active), else: Map.keys(creatures)
+
+    for guid <- guids,
+        %{ai: %{state: :combat}, announced_target: target} when target != nil <- [Map.get(creatures, guid)],
+        reduce: %{},
+        do: (counts -> Map.update(counts, target, 1, &(&1 + 1)))
+  end
+
+  @kit_casts_kept_ms 300_000
+  defp note_kit_cast(cs, creature_state, players, now) do
+    with target when target != nil <- CreatureCombat.kit_cast_at(creature_state, now),
+         %{position: position} <- Map.get(players, target) do
+      recent =
+        Map.filter(kit_casts(cs), fn {_player, {at, _caster, _place}} ->
+          now - at < @kit_casts_kept_ms
+        end)
+
+      Map.put(
+        cs,
+        :kit_casts,
+        Map.put(recent, target, {now, creature_state.entity.guid, position})
+      )
+    else
+      _ -> cs
+    end
+  end
+
+  # (a zone that was running when the field came has none)
+  defp kit_casts(cs), do: Map.get(cs, :kit_casts, %{})
 
   @doc false
   # The tick's mode from the config (`CREATURE_TICK_CULL`, read in config/runtime.exs).
@@ -2735,10 +2769,10 @@ defmodule BezgelorWorld.Zone.Creatures do
           |> CreatureRest.disturbed()
           |> recharge_armor(now)
 
-        {creature_state, new_casts} =
-          CreatureCombat.tick(creature_state, with_fought_pets(cs, creature_state, players, now), now)
-
-        cs = put(cs, creature_state)
+        fought = with_fought_pets(cs, creature_state, players, now)
+        pack = %{fighters: ctx.fighters, kit_casts: kit_casts(cs)}
+        {creature_state, new_casts} = CreatureCombat.tick(creature_state, fought, now, pack)
+        cs = cs |> put(creature_state) |> note_kit_cast(creature_state, fought, now)
 
         cs =
           if before == :combat and creature_state.ai.state == :evade,

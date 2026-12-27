@@ -40,8 +40,10 @@ defmodule BezgelorData.CreatureAbilitiesTest do
           "11441" => %{"abilities" => [3943, 7935], "source" => "jabbithole"},
           "2" => %{"abilities" => [20, 21], "source" => "both", "jabbithole_only" => [21]},
           "3" => %{"abilities" => [30], "source" => "ours"},
-          "4" => %{"abilities" => [], "source" => "designed"}
+          "4" => %{"abilities" => [], "source" => "designed"},
+          "7" => %{"abilities" => [70], "source" => "derived"}
         },
+        "held_back" => %{"7" => %{"71" => "one hit takes 50 % of the health at level 50"}},
         "conflicts" => %{"5" => %{"jabbithole" => [50], "ours" => [51]}}
       })
 
@@ -49,7 +51,8 @@ defmodule BezgelorData.CreatureAbilitiesTest do
              11441 => {:jabbithole, [3943, 7935]},
              2 => {:both, [20, 21]},
              3 => {:ours, [30]},
-             4 => {:designed, []}
+             4 => {:designed, []},
+             7 => {:derived, [70]}
            }
   end
 
@@ -83,7 +86,7 @@ defmodule BezgelorData.CreatureAbilitiesTest do
       assert Map.keys(rec) -- @record_keys == [], "creature #{id}: only ids and tags"
       assert rec["abilities"] != [] or rec["source"] == "designed", "creature #{id}: empty list"
       assert Enum.all?(rec["abilities"], &(is_integer(&1) and &1 > 0)), "creature #{id}: ids"
-      assert rec["source"] in ~w(jabbithole ours both designed), "creature #{id}: source"
+      assert rec["source"] in ~w(jabbithole ours both derived designed), "creature #{id}: source"
       assert rec["provenance"] in ~w(reference derived guess), "creature #{id}: provenance"
 
       if rec["source"] in ~w(ours both),
@@ -114,6 +117,29 @@ defmodule BezgelorData.CreatureAbilitiesTest do
     assert by_source["jabbithole"] > 1_000
     assert by_source["both"] > 100
     assert by_source["ours"] > 100
+  end
+
+  test "a derived list says so and names its peers, and what it leaves out is listed" do
+    %{"creatures" => creatures, "held_back" => held_back} = shipped()
+    derived = for {id, %{"source" => "derived"} = rec} <- creatures, do: {id, rec}
+
+    # The generator's result: a new number is a change to look at (docs/design/designed-values.md names it too).
+    assert length(derived) == 75
+
+    for {id, rec} <- derived do
+      assert rec["provenance"] == "derived", "creature #{id}"
+      assert rec["basis"] =~ "same body, race, weapon and role", "creature #{id}"
+
+      for {spell, why} <- Map.get(held_back, id, %{}) do
+        assert why != "", "creature #{id}"
+        refute String.to_integer(spell) in rec["abilities"], "creature #{id} casts #{spell}"
+      end
+    end
+
+    # A recorded or hand-written list always wins over the rule.
+    for id <- Map.keys(held_back), rec = creatures[id], do: assert(rec["source"] == "derived")
+    assert %{"source" => "designed", "abilities" => [73113, 73116]} = creatures["22356"]
+    refute Map.has_key?(creatures, "30321")
   end
 
   test "a creature whose page and capture share nothing casts the captured spells" do

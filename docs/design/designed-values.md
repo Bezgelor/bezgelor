@@ -4301,6 +4301,12 @@ Within each area the most gameplay-relevant entries come first.
   fights stays where it stands (the `:stationary` script flag). Where:
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
+- **An ordinary creature of the open world swings harder: a tenth more for each level from 6, 1.5 times from level 10
+  on.** Creature2Difficulty 1 to 5, its auto-attack on a player only: abilities, group creatures and instances stay as
+  the client's formula gives them. Basis: in recordings of level 6 with the character sheet in view, two kinds of
+  creatures hit for 1.50 times what the formula gives before armor, and armor took what ours takes; no client table
+  explains the difference. From level 7 on it is an estimate, and up to 5 it is left out so that beginners' fights stay
+  as they are. Where: `spell/damage_calculator.ex` `swing_scaled/4`, `swing_factor/1`. Status: designed.
 - **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit
   players harder or softer: `config :bezgelor_world, creature_damage_multiplier: x`, or
   `CREATURE_DAMAGE_MULTIPLIER=2.0` in the environment when the server starts (`config/runtime.exs`;
@@ -4330,8 +4336,8 @@ Within each area the most gameplay-relevant entries come first.
   Spell4 id: the spells seen cast in combat in retail packet captures by
   quanticascience (#429: at least 5 casts by at least 2 units; reference on
   their account, not checked against captures of ours), and the ability lists
-  of the archived Jabbithole creature pages (reference; with thanks to
-  Jabbithole's contributors). Captured spells win: a creature with any casts
+  of the archived Jabbithole creature pages (reference, or derived where the record's
+  `unwarned` names a spell; with thanks to Jabbithole's contributors). Captured spells win: a creature with any casts
   only those (source `ours`, or `both` when a page lists it too, its other page
   spells named in `jabbithole_only`); the page list is used only for a creature
   with no capture (`jabbithole`). `designed` is a hand-written override, where
@@ -4348,7 +4354,10 @@ Within each area the most gameplay-relevant entries come first.
     whichever is longer; the creature stands for the cast bar
     (`CastMethod.stand_ms/1`), as script casts do;
   - each ability first comes up 4 to 8 s (at random) after the creature first
-    reaches its target in a fight; one that recordings show it begin with is up
+    reaches its target in a fight, 2 to 4 s when no other creature fights that
+    target, the creature is above level 6 and no recording shows how it begins (designed: a creature of the player's
+    level often dies before 8 s; up to level 6 a new player in starting gear would lose too much, `@beginner_level`);
+    one that recordings show it begin with is up
     first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
     Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
   - an ability's cooldown is its Spell4 `spellCoolDown`, at least 10 s, plus
@@ -4363,8 +4372,8 @@ Within each area the most gameplay-relevant entries come first.
   ("Everytime the creature is going to cast an impactful ability, a red decal
   is placed", CRB_Clynch); the cadence of an ordinary creature's abilities is
   not recorded. Where: `Zone.CreatureAbilityRotation` (`@first_use_min_ms`,
-  `@first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
-  `@not_ability`), `Zone.CreatureCombat` `use_ability/6`,
+  `@first_use_max_ms`, `@alone_first_use_min_ms`, `@alone_first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
+  `@not_ability`), `Zone.CreatureCombat` `use_ability/7`,
   `BezgelorData.CreatureAbilities`. Status: to tune.
 
   Held back: an ability that would hit as its telegraph appears, or 250 ms or
@@ -4377,8 +4386,191 @@ Within each area the most gameplay-relevant entries come first.
   cast. A multiphase spell's phases run from the start of the cast in this
   server, whatever its cast time, so some with a cast bar are held too.
   A spell a recording shows the creature cast is not held: its record in `creature_abilities.json` names it
-  (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25).
+  (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25). Since 2026-12-26 that goes
+  for every captured spell within the limits below: 72 creatures. Another 123, whose archived page lists a spell that was
+  captured of another creature, cast it too (derived). Nearly all are a series of three to eight hits with one telegraph.
+  What lands 0 to 0.25 s after it is 7 to 23 % of the damage (SpellPhase phaseDelay; Slashing Strikes, 54241: 43 %; four
+  spells: none, only an effect without damage). There is no time to step out of that; most later hits can be left.
+  Held all the same (`why_still_held`, bounds ours): a spell with more than half its damage that early, or with none; one
+  whose crowd control lasts until it can be cast again (the 15 s snare of 53223); and one that takes too much of the health
+  of a player in quest gear where it hits hardest: more than 25 % with one hit or 50 % with a whole cast up to rank
+  Superior, 40 and 80 % from rank Prime on, and 25 % with a whole cast when only a page says the creature casts it. By hand
+  (`STILL_HELD`): the Phaser Combo (72728) of the Firestorm Flamebot 51083, which would take a new player in starting gear
+  past the 80 % a creature may take in its first 12 s, the Shouting Frenzy (53034) of the Icemaw Frostclaw 16632, whose
+  Boom Slap is past it already, and that of the Needlebrook Brute 30325, level 7: 130 % with it, 88 % without. Where:
+  `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
+
+- **Open-world creatures no source lists cast their kit.** 4,462 hostile
+  creatures of the open world have neither a capture nor a page of the levelling
+  zones. `creature_ability_kits.json`
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 849 of
+  them; `creature_abilities.json` goes first. 15 have an archived page of
+  another zone (`page`, reference). The other 834 (`kit`, derived) rest on
+  the client's names for its creature spells, which say what body or weapon and
+  what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
+  Triple Threat"): a creature gets those that creatures of its race, weapon in
+  hand and role are known to cast. The bounds are ours:
+  - at least 2 other names cast the spell, and at least 30 % of the names known;
+    a humanoid whose race gives nothing takes the kit of its weapon and role from
+    the other humanoid races;
+  - one of its casters is of the creature's rank or a lower one and at most 5
+    levels above it;
+  - at most 2 spells a creature, the most common ones, none held back for want of
+    a warning;
+  - **what it takes from a player of the creature's level** (the class that
+    loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield, at the spot
+    where the spell hits hardest, looked for 0.25 m apart; phases that hit different places
+    do not add up, all count when the cast moves the player; hits less than 0.2 s apart are
+    one; a player's level ends at 50): up to rank
+    Superior (Creature2Difficulty 5) at most **25 %** of the health with one hit and
+    **50 %** with a whole cast; from rank Prime on **40 %** and **80 %**.
+    A cast above 40 % that leaves less than a second to get out of its mark, 0.2 s to see it
+    not counted, is held too. So is, at every rank, one that takes more than **80 %** from a
+    player who stands still until its first hit and then runs straight away at 7 m/s (tried
+    from every place 0.5 m apart, in 24 directions): 8 creatures lose one that takes 81 to 155 %, five of them ordinary ones (44938, 61840, 62206,
+    59666, 38579). 47 ordinary creatures keep one that takes 51 to 76 % from a runner and
+    19 to 44 % from a player who stays. One hit is measured for a player who stays: Furious
+    Charge (53506) of 30172 at level 2 and Tsunami Strike (71903) of 63445 at level 50 take
+    28 and 37 % at once from a runner. For comparison, on creatures whose abilities are recorded 36 of 454
+    captured abilities and 112 of 1,369 from archived pages are above 25 or 50 %; those
+    stay as recorded;
+  - **no creature of this list of level 6 or lower, alone and on average, kills a new player in
+    its first 12 s** (critical hits not counted): while the first
+    **12 s** of a fight with it take more than **80 %** of the health from a player of its
+    level who stands still in nothing but the starting gear (the class it leaves weakest:
+    1,395 health at level 6), it loses its heaviest ability, then the next. The 80 % are
+    the average over the rotation's dice; the worst throw found is 97 %. A creature of
+    level 6 to 9 is measured at 6. This takes 11 abilities from 9 creatures, among them
+    both of Analyst Spector (47076; 151 % before), whose swings alone take 46 %. The pace
+    stays as it is. Creatures with a recorded list are not measured: 8 of 128 up to level 6
+    take more than 100 %. Where: `creature_ability_kits.py` `too_much_at_first`
+    (`BEGINNER_LEVEL`, `FIRST_MS`, `MOST_AT_FIRST`). Status: ours;
+  - nothing takes the place of a held spell. 217 are held from 191 creatures, each
+    with its reason under `held_back`; 94 of these creatures keep only their swing;
+  - before that, whoever the creature is: no spell that hits one spot for more than
+    15 auto-attacks of an ordinary creature within a second or 20 in all (Augmented
+    Leap, 58617: 31), and none whose crowd control lasts as long as its wait, or longer;
+  - a kit only comes on top of a swing: a unit with no attack of its own stays
+    passive (`CreatureCombat.with_abilities/2`);
+  - a group boss ("[BAM]" or "Group Boss" in the client's own description, from rank 7 on also
+    "boss", "[SUPERRARE]" or "leviathan") is left out: the rule was not made for one;
+  - in a pack they take turns: for each other creature on the same player a kit's
+    (or page's) abilities come up 6 s later, and as long after the last such
+    ability of any of them on that player; a Prime counts as one more
+    (`CreatureAbilityRotation.kit_clock/4`). Whoever fights whom, **6 s** pass after another
+    one's cast at that player, or at a player who stood within **26 m** of them (`crossed?/5`),
+    as far as the marks of their heaviest casts reach from the caster (Ice Field, 49880). The
+    26 m are measured from player to player, so the mark round a creature that stands between
+    two players farther apart can still reach both. In a crowd this is one such cast in 6 s
+    for everybody within 26 m, so many creatures there only swing. Creatures of
+    `creature_abilities.json` count among the others and do not wait themselves;
+  - **two casts together** are measured where two such creatures stand within **12 m** of
+    each other. That is our choice, after the distance at which a creature notices a
+    player (`CreatureCombat`): two up to 24 m apart can both notice one between them, and
+    hits, a heal, a summons or an event's spawn bring creatures in from farther (none
+    calls another). Counted is the most each takes from a player who stays or runs away at
+    its first hit, added up although that may take a different player for each, **100 %**
+    or more in all. Nine creatures of this list stand so with another of it (34171, 34880,
+    38882, 44435, 47653, 48914, 54901, 54912, 54913; 102 to 160 %). They take turns by the
+    6 s above, so the first hit of one comes no sooner than the last of the other. Nothing
+    is held for that, and a player who gets out of neither still loses both. Players
+    farther apart than 26 m can still meet two at once: one who runs out of the one
+    straight into the other. A creature of `creature_abilities.json`, recorded or worked
+    out by a rule, does not wait. Where one stands beside a creature of this list at a
+    **quarter** of its places or more, that one loses the cast: Palehusk Reaver (36001)
+    and Wawalo the Firesworn (34148). Five more have such a neighbour at fewer of their
+    places and keep theirs (34000, 38975, 38978, 46294, 50260). Where: `creature_ability_kits.py` `beside`, `neighbours`
+    (`NOTICE_RANGE`, `USUALLY`). Status: ours.
+
+  Basis: on the 222 creatures with captured casts the rule can judge, each time
+  without the creatures of the same name, 189 of the 326 spells it picks (58 %)
+  were captured of that creature, and 148 creatures (67 %) get at least one that
+  was. The archived page of the same creature agrees with its capture on 40 %.
+  Which spells a given creature cast in retail is not known. The pace is the
+  client's (each spell's own cooldown) with the general rule of the entry above.
+
+  What it does to a fight, as a share of the health of a player in quest gear and
+  light armor of the creature's level, shield down, who never dodges and never
+  heals (computed from the tables, median). "Stepping out": the same player is out of every
+  mark 1.2 s after it appears.
+
+  | Level | One alone, 12 s: swings only | With abilities | Stepping out | Three, 24 s: swings only | With abilities | Stepping out |
+  |---|---|---|---|---|---|---|
+  | Below 16 | 10 % | 21 % | 11 % | 28 % | 43 % | 30 % |
+  | 16 to 34 | 12 % | 24 % | 13 % | 39 % | 61 % | 38 % |
+  | 35 to 49 | 16 % | 28 % | 15 % | 38 % | 53 % | 35 % |
+  | 50 | 18 % | 29 % | 18 % | 51 % | 76 % | 59 % |
+
+  Of the three, one dies after 8 s, one after 16 s, the last after 24 s; "swings only"
+  counts the abilities a recorded creature among them has. Status: designed; a capture
+  or a page replaces a kit.
+
+- **Warlord Vogor casts two spells of the kit the client has for him.** No capture or page lists him (Creature2 22356),
+  so he only swung his auto-attack. He is an Osun male with a two-handed hammer and the tank role, and casts Bludgeon
+  (73113) and Leaping Spin Slam (73116) of the kit the client names "Osun Male 2H Hammer (Base - Tank)". Basis:
+  derived. The three captured creatures of his race, weapon and role (30316, 30318, 58256) cast 73113, and 58256, a
+  boss of the same kind, 73116 too; that Vogor had these two is our conclusion from that. The kit's Temper Resolve
+  (73127) and Offensive Healing (73134) were seen cast by none and are left out. Damage, range, warning and phases are
+  the client's rows: the first hits come 0.33 and 2.1 s after the warning, and one whole cast of either deals 2.8 times
+  his power, where the listed spells of creatures of difficulty 5 and 6 and level 18 to 26 have a median of 4.3. How
+  often he casts is the rule of "Unscripted creatures cast their abilities". Where: `creature_abilities.json`, source
+  `designed`. Status: derived,
+  not seen in a recording.
+
+- **Group bosses no source lists get abilities by a rule.** 170 of the 233 placed creatures the client describes as
+  "[BAM]" or "Group Boss" had no list and only swung. The client names most creature spells by kit ("Gronyx (Base - DPS)
+  - Terra-Maw"), and recorded creatures share kits when they share a body, so such a boss casts the kit spells that at
+  least half of the recorded creatures of the same body (Creature2 model info), race, held weapon and role (archetype)
+  cast. A recorded or hand-written list always wins. The rule finds a kit for 96 bosses. Basis: derived. Tested on the
+  58 group bosses with a recorded kit, three of four spells it picks are right and it finds three of four known ones;
+  the rule was tuned on the same creatures, so that flatters it.
+  Ours are the limits. A spell is held back when one hit takes more than **40 %** of the health of a player of the
+  creature's level (the class that loses the most, in quest gear as `EncounterSim.Kit` dresses it, no shield), or a
+  whole cast more than **80 %**, both of the health of a player who stays where it takes the most, or of one who runs
+  along with it; when a whole cast takes more than **40 %** from a player who stays and its first hit comes less than
+  **1.2 s** after its telegraph (1 s to step out, 0.2 s to see it; one below 40 % keeps the client's timing, as a
+  swing does; 9 casts of 9 bosses take 40 to 80 % and stay, because a mark that leaves a second to step out is what
+  such a cast is for); when it gives no warning (250 ms or less, as for every unscripted creature); and, longest first, while a boss's abilities
+  together take a player's control away for more than **3 s**, as its abilities come up every 10 s (Stun Spore, 4.5 s
+  with no telegraph). A damage row that lasts its spell counts with every tick, as it goes with the player (Plasma
+  Slam, 70632: ten ticks, 115 %). Control means a stun, sleep, polymorph, fear, hold, knockdown, disable or subdue. A
+  snare (Overgrowth, 10 s), a disorient (Trick Spell, 5 s) and a disarm do not count: the player still moves and acts,
+  and the limit for a whole cast already takes a player who never gets out.
+  Phases that hit different places do not add up for a player who stays. Where a player can stand is worked out from
+  the telegraphs, 0.25 m apart, a cone thicker by half the boss's hit radius as the server has it. All phases count
+  together when the cast moves the player before its last hit. Hits less than **0.2 s** apart are one: Acrobatic Dash
+  (39430) strikes twice within 33 ms where two parts of its lane meet, 74 % and more, and Ravenok Rush (34454) four
+  times within 0.19 s, 51 %. Both are held back.
+  A runner stands still until the first hit and then runs straight away at **7 m/s** (as the bots of `EncounterSim`
+  do), tried from every place 0.5 m apart and in 24 directions. Acrobatic Slam (46405) is why: its five phases move
+  outward 3.5 to 4 m every half second. A player who stays takes two or three of them (37 to 75 %, SCS Prime 88 %),
+  one who runs straight out with them takes all five, 92 to 147 %, so none of the six Eldan protectors casts it.
+  Tsunami Strike (71903) of the Slenderskin Crusher (61635) is held back for a runner too: two of its three cones, 0.1 s
+  apart, take 44 % at level 12, where a player who stays is in one of them. The
+  hardest that stay for a runner are Sweeping Strike (34055) of 62341, 78 %, and Boulder Dash (51827) of the Ultraform
+  Smashers, 75 %. Even if every phase hit, wherever it lands, none of the 132 casts that stay would take more than 78 %,
+  or more than 39 % within 0.2 s.
+  The limits are for one cast. Two different abilities can start 5 s apart; the two hardest of one boss together take
+  at most 79 % from a player who stays (Sandswarm Hive Lord, 62112). Two spells are left out by hand (`LEFT_OUT`):
+  Shock Ring (65456) of the Arid Vortex (62042), which stays on whoever it catches and takes 68 % over 11.5 s wherever
+  they go, and Double Strike (49350) of the Darkspur Enforcers (61751), as public event 532 sends six at once. Two of
+  them on one player who stands still take that player down in about 35 s with swings alone, 29 s with Hack and Slash,
+  15 s with Double Strike as well.
+  That leaves 75 bosses with abilities and holds back 104 spells of 67 bosses, each named with its reason under
+  `held_back` in `creature_abilities.json`; 21 of the 96 keep only their swing. 11 abilities of 11 bosses have no
+  telegraph at all and hit their target 0.3 to 0.5 s after the cast starts (Toss, 55154, up to 35 %): the rule for a
+  hit without warning leaves such a spell alone, as it is aimed at its target and not at an area.
+  Bosses with a recorded list are not measured against these limits. Where: `tools/ground_truth/creature_abilities.py`
+  (`by_rule`, `safe`, `MOST_PER_HIT`, `MOST_PER_CAST`, `MOST_UNHURRIED`, `LEAST_TIME_MS`, `MOST_CONTROL_MS`,
+  `LEFT_OUT`), `creature_damage.py`. Status: derived (the
+  lists), ours (the limits); not seen in a recording.
+
+- **Darkwitch Hevika casts Firestorm.** No source lists her (Creature2 22355, an Osun female with a staff, caster role),
+  and no recorded creature has her body. The one of her race, weapon and role, Ulgar Slavebreaker (38012), casts
+  Firestorm (55848) of the client's fire staff kit. The client has that kit for six elements and nothing found says which
+  was hers. A whole cast takes about 39 % of the health of a level 22 player. Where: `creature_abilities.json`, source
+  `designed`. Status: guess.
 
 ## Hazards
 
