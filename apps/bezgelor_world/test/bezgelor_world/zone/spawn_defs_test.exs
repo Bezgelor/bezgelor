@@ -313,7 +313,7 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
   end
 
   # (A unit that has set out in one load and not in the other still differs.)
-  defp set_out(%{ai: %{patrol_started_at: at}} = c) when is_integer(at), do: put_in(c.ai.patrol_started_at, :clock)
+  defp set_out(%{ai: %{movement_start_time: at} = ai} = c) when is_integer(at), do: %{c | ai: %{ai | movement_start_time: :clock}}
   defp set_out(c), do: c
 
   defp replace_guids(term, ranks) when is_integer(term) do
