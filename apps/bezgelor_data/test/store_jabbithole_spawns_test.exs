@@ -74,6 +74,39 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert Enum.sort(at_landing) == [{36_023, 171}, {62_316, 171}, {62_316, 171}, {62_316, 171}, {62_316, 171}]
   end
 
+  # GitHub #3892: the client writes this unit's name with its plural ("Shard of Aggregor{p:Shards of Aggregor}"), so the
+  # extract, which went by whole names, had no Creature2 row for it and it stood nowhere.
+  test "the Shards of Aggregor stand in the markers of Boulders to Pebbles" do
+    assert {:ok, zone} = Store.get_creature_spawns(@crimson_badlands)
+    shards = Enum.filter(zone.creature_spawns, &(&1.creature_id == 36_138))
+    looks = for s <- shards, do: {s.faction1, s.faction2, s.display_info}
+    assert length(shards) == 19
+    assert Enum.uniq(looks) == [{310, 310, 24_388}]
+
+    # The steps of 7572 (Exile) and 7573 (Dominion) have the same three markers, 80 m round each.
+    for step <- [13_787, 13_788] do
+      {:ok, step} = Store.get(:quest_objectives, step)
+
+      fields = [
+        :worldLocationsIdIndicator00,
+        :worldLocationsIdIndicator01,
+        :worldLocationsIdIndicator02
+      ]
+
+      markers =
+        for field <- fields,
+            {:ok, at} = Store.get(:world_locations, Map.fetch!(step, field)),
+            do: at
+
+      near? = fn [x, _y, z], at ->
+        :math.sqrt(:math.pow(x - at.position0, 2) + :math.pow(z - at.position2, 2)) <= at.radius
+      end
+
+      inside = Enum.count(shards, fn s -> Enum.any?(markers, &near?.(s.position, &1)) end)
+      assert inside == 16, "#{inside} of 19 stand in the markers of step #{step.id}"
+    end
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)
