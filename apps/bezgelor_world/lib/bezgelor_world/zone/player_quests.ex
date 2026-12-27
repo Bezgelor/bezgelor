@@ -1964,6 +1964,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def objective_reset(info, quest_id, index),
     do: run(info, :reset, quest_id, QuestLog.objective_reset(log(info), quest_id, index))
 
+  @doc "A script's `{:fail_quest, player, quest_id}`: see `QuestLog.fail/2`."
+  @spec fail(map(), non_neg_integer()) :: {map(), outbound()}
+  def fail(info, quest_id), do: run(info, :fail, quest_id, QuestLog.fail(log(info), quest_id))
+
   @doc """
   A QuestAdvanceObjective spell effect (SpellEffectType 0x2A) hit the player: `dataBits00` is the
   Quest2 id, `dataBits01` the 0-based index of the objective in the quest's list, `dataBits02` the

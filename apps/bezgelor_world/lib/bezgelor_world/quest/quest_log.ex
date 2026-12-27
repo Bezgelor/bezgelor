@@ -40,7 +40,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
       triggers on state changes (the client runs those itself). The one
       exception is the tester command `/c quest prep`, whose skipped steps
       ring no calls (`BezgelorWorld.Zone.PlayerQuests.mention_missed_calls/3`).
-    * Quest timers (MaxTimeAllowedMS) aren't run.
+    * Quest timers (MaxTimeAllowedMS) aren't run. A script whose quest has one fails it with `fail/2`
+      (`BezgelorWorld.Scripts.SunkenTemple`).
   """
 
   import Bitwise
@@ -1078,6 +1079,27 @@ defmodule BezgelorWorld.Quest.QuestLog do
       {:ok, put_quest(log, quest), [objective_packet(quest, objective, index), {:save, quest}]}
     else
       _ -> {:ok, log, []}
+    end
+  end
+
+  @doc """
+  An Accepted quest fails: a step's time is up (QuestObjective maxTimeAllowedMS; only a script says so, see the
+  moduledoc). It is Botched with nothing done of it and no unit used, so the next accept (ClientQuestRetry, or its giver,
+  who offers an inactive quest again) begins it anew, also after a relog. A quest in any other state does not change.
+  """
+  @spec fail(t(), non_neg_integer()) :: {:ok, t(), [event()]}
+  def fail(%__MODULE__{quests: quests} = log, quest_id) do
+    case Map.get(quests, quest_id) do
+      %{state: @accepted} = quest ->
+        quest =
+          quest
+          |> Map.merge(%{state: @botched, objectives: Enum.map(quest.objectives, fn _ -> 0 end)})
+          |> Map.drop([:checklist, :used_units])
+
+        {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+
+      _ ->
+        {:ok, log, []}
     end
   end
 
