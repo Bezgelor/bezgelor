@@ -188,8 +188,8 @@ glue section.
 
 ### Not done (and why)
 
-* **Auras across relog**: not kept; passives come back on entry. (Over a
-  change of world the persistent ones are, since 2026-12-24: Spell4
+* **Auras across relog / zone change**: not kept; passives come back on
+  entry. (Since 2026-12-24 the persistent ones are, over both: Spell4
   propertyFlags 0x08000000, `BezgelorWorld.Spell.CarriedBuffs`.)
 * **Castmethod Aura (10)** spells (Defense Grid, Unsteady Miasma's aura,
   Nullifier's field) cast like normal spells whose effects land once on the

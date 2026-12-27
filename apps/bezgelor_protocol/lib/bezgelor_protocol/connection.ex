@@ -502,9 +502,14 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, BezgelorProtocol.MovementCheck.speed_property(state, property, value)}
   end
 
-  # The periodic save of time played (BezgelorProtocol.PlayedTime).
-  def handle_info({:save_played, token}, state),
-    do: {:noreply, %{state | session_data: BezgelorProtocol.PlayedTime.tick(state.session_data, token)}}
+  # The periodic save of time played (BezgelorProtocol.PlayedTime), and of the time the long persistent buffs have left.
+  def handle_info({:save_played, token}, state) do
+    with %{played_token: ^token, zone_key: zone_key, entity_guid: guid} when zone_key != nil and guid != nil <-
+           state.session_data,
+         do: BezgelorWorld.Zone.Instance.keep_buffs(zone_key, guid)
+
+    {:noreply, %{state | session_data: BezgelorProtocol.PlayedTime.tick(state.session_data, token)}}
+  end
 
   # A logout confirmed before its countdown ended (Handler.LogoutConfirmHandler).
   def handle_info({:logout_due, token}, state) do
