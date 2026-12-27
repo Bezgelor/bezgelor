@@ -36,7 +36,7 @@ Of the **31,759** pieces of generated data on this page, **6,190** (19.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 15,037 | 47.3% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,532 | 33.2% |
 
-Besides the data, 3,430 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 856 of them are guesses or still to be tuned.
+Besides the data, 3,431 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 856 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -150,7 +150,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,306 | 7 | 39 | 1.7% | 63 / 501 |
+| [Combat and classes](#combat-and-classes) | 2,306 | 7 | 39 | 1.7% | 63 / 502 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 325 | 515 | 333 | 28.4% | 84 / 444 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,067 | 3,370 | 1,478 | 25.0% | 63 / 340 |
@@ -161,7 +161,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 85 | 453 | 18 | 3.2% | 71 / 140 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 111 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 429 / 1,165 |
-| **All** | 6,190 | 15,037 | 10,532 | 33.2% | 856 / 3,430 |
+| **All** | 6,190 | 15,037 | 10,532 | 33.2% | 856 / 3,431 |
 
 ## Combat and classes
 
@@ -206,7 +206,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-501 entries in the [designed-values register](../design/designed-values.md): 63 guess or to tune, 262 designed with a stated basis, 16 deviations from NexusForever, 160 taken from the client.
+502 entries in the [designed-values register](../design/designed-values.md): 63 guess or to tune, 262 designed with a stated basis, 16 deviations from NexusForever, 161 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -219,7 +219,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: position save | 6 | 4 | 2 | 0 | 0 |
 | Movement: search squares | 5 | 1 | 4 | 0 | 0 |
 | Movement: sprint and dash | 16 | 3 | 11 | 0 | 2 |
-| Spells: auras and effects | 242 | 24 | 118 | 2 | 98 |
+| Spells: auras and effects | 243 | 24 | 118 | 2 | 99 |
 
 The guesses and the values still to tune:
 
@@ -1660,12 +1660,12 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-340 entries in the [designed-values register](../design/designed-values.md): 63 guess or to tune, 181 designed with a stated basis, 8 deviations from NexusForever, 88 taken from the client.
+340 entries in the [designed-values register](../design/designed-values.md): 63 guess or to tune, 180 designed with a stated basis, 8 deviations from NexusForever, 89 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Designed spawns (#102) | 108 | 17 | 58 | 0 | 33 |
-| Mounts | 21 | 2 | 10 | 3 | 6 |
+| Mounts | 21 | 2 | 9 | 3 | 7 |
 | Public events | 103 | 24 | 55 | 4 | 20 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 87 | 17 | 44 | 0 | 26 |
