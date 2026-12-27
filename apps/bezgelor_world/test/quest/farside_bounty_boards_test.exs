@@ -7,6 +7,10 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
   the moon, and the four themselves stood beside Big Graw, on the marker of his kill step.
 
   Each board stands on the job board of the client's own map, bound to it (`BezgelorWorld.PropBindings`).
+
+  The second tract, the moon, has a board for each side: 28961 the Exiles' (6170, 6444, 6446) and 29129 the Dominion's
+  (6502, 6445, 6447). The Dominion's stood beside Deathclaw, on the marker of his kill step, and the Exiles' in the three
+  Dominion camps.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -33,20 +37,47 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
     {7734, @exile, 38_118, 37_893},
     {7735, @dominion, 38_118, 37_895},
     {7948, @exile, 38_254, 37_913},
-    {8014, @dominion, 38_254, 37_914}
+    {8014, @dominion, 38_254, 37_914},
+    {6445, @dominion, 28_743, 28_785},
+    {6447, @dominion, 29_149, 28_785}
   ]
 
-  # The Exiles' jobs of the second tract: {job, the job it follows, objective type, its data, who takes it in}
+  # The second tract's boards: {board, its side's players, the camps of its side it stands in}
+  @moon_camps [
+    {28_961, @exile,
+     [{3495.0, -740.5, -5532.0}, {4344.0, -714.5, -5710.0}, {4632.0, -604.5, -6965.0}]},
+    {29_129, @dominion,
+     [{3571.0, -739.5, -5390.0}, {4071.0, -722.5, -5224.0}, {4740.0, -598.5, -7187.0}]}
+  ]
+  # (its two hub camps are the first tract's)
+  @moon_north -5000.0
+
+  # Its jobs: {job, side, the job it follows, objective type, its data, who takes it in, that one's place}
   @moon_jobs [
-    {6170, 6162, 12, 28_319, 27_404},
-    {6444, nil, 2, 28_743, 28_738},
-    {6446, nil, 2, 29_149, 28_738}
+    {6170, @exile, 6162, 12, 28_319, 27_404, {3491.0, -739.5, -5504.0}},
+    {6444, @exile, nil, 2, 28_743, 28_738, {3458.0, -738.5, -5520.0}},
+    {6446, @exile, nil, 2, 29_149, 28_738, {3458.0, -738.5, -5520.0}},
+    {6502, @dominion, 6494, 12, 29_427, 27_957, {3568.6, -737.9, -5403.9}},
+    {6445, @dominion, nil, 2, 28_743, 28_785, {3586.0, -737.5, -5372.0}},
+    {6447, @dominion, nil, 2, 29_149, 28_785, {3586.0, -737.5, -5372.0}}
   ]
 
   describe "the places" do
     setup do
       {:ok, defs, _designed} = Creatures.world_spawn_defs(@farside)
       {:ok, defs: defs}
+    end
+
+    for {board, _side, camps} <- @moon_camps do
+      test "on the moon board #{board} stands in its side's camps and nowhere else", %{defs: defs} do
+        spots =
+          for %{creature_id: unquote(board), position: [x, _y, z] = at} <- defs,
+              z < @moon_north do
+            assert Enum.any?(unquote(Macro.escape(camps)), &(distance(at, &1) < 2.0)), "#{x} #{z}"
+          end
+
+        assert length(spots) == unquote(length(camps))
+      end
     end
 
     for {board, _side, jobs, receiver} <- @camps do
@@ -161,9 +192,32 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
       end
     end
 
-    for {job, before, type, data, receiver} <- @moon_jobs do
-      test "job #{job}: an Exile takes it at a board on the moon and hands it in", ctx do
+    for {board, side, camps} <- @moon_camps, camp <- camps do
+      test "a player of side #{side} takes the kill jobs of board #{board} at #{inspect(camp)}",
+           %{id: id, zone: zone} do
+        camp = unquote(Macro.escape(camp))
+        guid = arrive(zone, id, unquote(side), camp)
+        assert [%{entity: %{guid: unit}}] = creatures_of(zone, unquote(board), camp, 2.0)
+        refute MapSet.member?(Instance.hidden_units(zone, guid), unit)
+
+        jobs = for {job, unquote(side), nil, 2, _data, _receiver, _at} <- @moon_jobs, do: job
+        assert length(jobs) == 2
+
+        for job <- jobs do
+          assert unquote(board) in Relations.givers(job)
+          Instance.quest_accept(zone, guid, job)
+        end
+
+        assert eventually(fn -> Enum.all?(jobs, &(state(id, &1) == 1)) end, 5_000),
+               inspect(MemoryStore.dump(id))
+      end
+    end
+
+    for {job, side, before, type, data, receiver, at} <- @moon_jobs do
+      test "job #{job}: a player of side #{side} takes it at a board on the moon and hands it in",
+           ctx do
         %{id: id, zone: zone} = ctx
+        at = unquote(Macro.escape(at))
 
         if unquote(before),
           do:
@@ -175,8 +229,11 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
               reset: nil
             })
 
-        guid = arrive(zone, id, @exile, place(unquote(receiver)))
-        assert [_board] = creatures_of(zone, 28_961, place(unquote(receiver)), 50.0)
+        guid = arrive(zone, id, unquote(side), at)
+        board = if unquote(side) == @exile, do: 28_961, else: 29_129
+        assert board in Relations.givers(unquote(job))
+        assert [_board] = creatures_of(zone, board, at, 50.0)
+        assert [_receiver] = creatures_of(zone, unquote(receiver), at, 5.0)
         Instance.quest_accept(zone, guid, unquote(job))
 
         assert eventually(fn -> state(id, unquote(job)) == 1 end, 5_000),
