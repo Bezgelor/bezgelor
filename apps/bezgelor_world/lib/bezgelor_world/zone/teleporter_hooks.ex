@@ -49,18 +49,18 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   def moved(state, guid, position, cast \\ fn state, _spell -> state end) do
     with [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid] do
-      {fired, disarmed} = Teleporters.step(pads, position, Map.get(info, :teleporters))
+      prior = Map.get(info, :teleporters)
+      {fired, disarmed} = Teleporters.step(pads, position, prior)
+      disarmed = at_the_door(state, pads, prior, disarmed)
 
       info =
         info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
 
       state = put_in(state.player_info[guid], info)
 
-      cond do
-        fired == nil -> state
-        available?(state, guid, fired) -> use_pad(state, guid, info, fired, cast)
-        true -> held_back(state, guid, fired)
-      end
+      if fired && available?(state, guid, fired),
+        do: use_pad(state, guid, info, fired, cast),
+        else: state
     else
       _ -> state
     end
@@ -161,11 +161,17 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
   defp available?(_state, _guid, _pad), do: true
 
-  # A player who waits at the shut door goes through as it opens, without backing off first.
-  defp held_back(state, guid, %{id: @water_temple_in = id}),
-    do: update_in(state.player_info[guid].teleporters, &MapSet.delete(&1, id))
-
-  defp held_back(state, _guid, _pad), do: state
+  # A player who waited at the shut door, or logged in at it (`prior` nil), goes through as it opens, without backing off
+  # first: no way sets a player down in that portal.
+  defp at_the_door(state, pads, prior, disarmed) do
+    with true <- MapSet.member?(disarmed, @water_temple_in),
+         %{position: portal} <- Enum.find(pads, &(&1.id == @water_temple_in)),
+         true <- prior == nil or not WaterTempleDoor.open?(state, portal) do
+      MapSet.delete(disarmed, @water_temple_in)
+    else
+      _ -> disarmed
+    end
+  end
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
   # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the

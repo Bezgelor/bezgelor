@@ -147,6 +147,17 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert script_errors(zone) == []
     end
 
+    test "a player who logs in at the shut door goes through as it opens" do
+      zone = lake()
+      {_id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
+      Instance.player_moved(zone, guid, @at_the_door, nil)
+      # (a player who stands still has made no move)
+      Instance.player_moved(zone, guid, {-2649.5, -858.1, -3148.9}, nil)
+      assert eventually(fn -> open?(zone) end, 3_000)
+      Instance.player_moved(zone, guid, @in_the_portal, nil)
+      assert_receive {:teleport_to, _}, 3_000
+    end
+
     test "a player already in the temple with the step open gets it at the next login" do
       zone = lake()
       {id, guid} = swimmer(zone, @terminal_at, [{@boon, 1, [0]}])
@@ -174,7 +185,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       {_other, friend} = swimmer(zone, @in_the_lake, [{@boon, 1, [0]}])
       swim(zone, friend, @at_the_door)
       assert open?(zone)
-      Instance.player_moved(zone, guid, @in_the_portal, nil)
+      Instance.player_moved(zone, guid, @at_the_door, nil)
       assert_receive {:teleport_to, _}, 3_000
       assert script_errors(zone) == []
     end
