@@ -132,8 +132,8 @@ defmodule BezgelorDb.Schema.Character do
     field :recall_ready_at, :utc_datetime
     # When the death dialog's Wake Here cooldown ends (BezgelorWorld.Death).
     field :wake_here_ready_at, :utc_datetime
-    # A Provisionary mount licence's buff: the licence spell and when the buff ends
-    # (BezgelorWorld.Zone.RentalMountHooks; nil when there is none).
+    # A Provisionary mount licence as an older release keeps it: its spell and when it ends. Written and read by
+    # BezgelorDb.CharacterBuffs alone, so that a server can go back a release.
     field :rental_mount_spell, :integer
     field :rental_mount_until, :utc_datetime
     # When the Stuck window's free death cooldown ends (BezgelorWorld.Recall).
