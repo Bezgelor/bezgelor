@@ -23,13 +23,13 @@ defmodule BezgelorWorld.Warmup do
 
   # The two tables a first spell cast and a first zone entry wait for come first: the activate spells (every
   # Creature2 row, about a second in a zone: the Spellslinger's Gate cast took 656 ms in production) and the
-  # quest step forms (every Spell4Effect row, 66 to 150 ms).
+  # quest step forms (every Spell4Effect row, 66 to 150 ms). The lists from the designed spawns on took 50 to
+  # 370 ms each when nothing had built them; a list that takes less stays lazy.
   @steps [
     {:activate_spells, &BezgelorWorld.Spell.AuraEffects.activate_spells/0},
     {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
     {:pets, &BezgelorWorld.Zone.Pets.warm/0},
     {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
-    {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
     {:live_event_auras, &BezgelorWorld.Zone.LiveEventAuras.spells/0},
     {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
     {:kill_clusters, &BezgelorWorld.Quest.KillClusters.warm/0},
@@ -49,7 +49,13 @@ defmodule BezgelorWorld.Warmup do
     {:loot, &BezgelorData.Loot.families/0},
     {:creature_abilities, &BezgelorData.CreatureAbilities.index/0},
     {:creature_data, &__MODULE__.creature_data/0},
-    {:persistent_buffs, &BezgelorWorld.Spell.CarriedBuffs.check_data/0}
+    {:persistent_buffs, &BezgelorWorld.Spell.CarriedBuffs.check_data/0},
+    {:designed_spawns, &BezgelorWorld.DesignedSpawns.all/0},
+    {:harvest_tools, &BezgelorWorld.Harvest.Tools.warm/0},
+    {:quest_salvage, &BezgelorWorld.Crafting.QuestSalvage.warm/0},
+    {:combat_training_room, &BezgelorWorld.Scripts.CombatTrainingRoom.warm/0},
+    {:instances, &BezgelorData.Instances.warm/0},
+    {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0}
   ]
 
   @doc false

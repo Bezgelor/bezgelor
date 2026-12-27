@@ -142,6 +142,74 @@ defmodule BezgelorDb.AccountsTest do
     end
   end
 
+  describe "matching_password/2" do
+    defp account_with_password(password) do
+      email = "match#{System.unique_integer([:positive])}@example.com"
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(email, password)
+
+      %Account{}
+      |> Account.changeset(%{email: email, salt: salt, verifier: verifier})
+      |> Repo.insert!()
+    end
+
+    test "the full entry matches" do
+      account = account_with_password("abc12345")
+      assert Accounts.matching_password(account, "abc12345") == {:ok, "abc12345"}
+    end
+
+    test "only the first 16 characters match a long entry" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      entry = "Aa1bcdefghijklmnopqrst"
+      assert Accounts.matching_password(account, entry) == {:ok, "Aa1bcdefghijklmn"}
+    end
+
+    test "neither the full entry nor its first 16 match" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmXopqrst") == :error
+    end
+
+    test "a stored old password longer than 16 still matches by its full entry" do
+      old = "Aa1bcdefghijklmnopqrst"
+      account = account_with_password(old)
+      assert Accounts.matching_password(account, old) == {:ok, old}
+      assert Accounts.matching_password(account, old <> "more") == :error
+    end
+
+    test "an entry of exactly 16 characters matches or is refused" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmn") == {:ok, "Aa1bcdefghijklmn"}
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmX") == :error
+    end
+
+    test "an entry of 15 characters matches or is refused" do
+      account = account_with_password("Aa1bcdefghijklm")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklm") == {:ok, "Aa1bcdefghijklm"}
+      assert Accounts.matching_password(account, "Aa1bcdefghijklX") == :error
+    end
+
+    test "the part the client's box holds is counted in UTF-16 units" do
+      kept = "Aa1bcde" <> String.duplicate("\u{1F600}", 4)
+      # 15 units, and the next emoji would need two more
+      account = account_with_password(kept)
+      entry = kept <> "\u{1F600}f"
+      assert Accounts.matching_password(account, entry) == {:ok, kept}
+    end
+  end
+
+  describe "client_password/1" do
+    test "keeps up to 16 UTF-16 units and cuts no character in half" do
+      assert Accounts.client_password("") == ""
+      assert Accounts.client_password("Aa1bcdefghijklmn") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password("Aa1bcdefghijklmno") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password(String.duplicate("\u{E4}", 17)) == String.duplicate("\u{E4}", 16)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 8)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 9)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password("a" <> String.duplicate("\u{1F600}", 8)) == "a" <> String.duplicate("\u{1F600}", 7)
+      # An umlaut written as a letter and a mark is two units
+      assert Accounts.client_password(String.duplicate("a\u{308}", 9)) == String.duplicate("a\u{308}", 8)
+    end
+  end
+
   describe "create_account/2" do
     test "creates account with salt and verifier" do
       email = "new#{System.unique_integer([:positive])}@example.com"

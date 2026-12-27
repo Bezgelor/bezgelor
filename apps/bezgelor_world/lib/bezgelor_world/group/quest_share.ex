@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Group.QuestShare do
   alias BezgelorCore.EntityId
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Quest.{Info, LiveEventGivers, QuestLog}
+  alias BezgelorWorld.Quest.{Info, LiveEventGivers, QuestLog, TaskHandIn}
 
   @offer_ms 5 * 60 * 1000
 
@@ -181,12 +181,13 @@ defmodule BezgelorWorld.Group.QuestShare do
     do: QuestLog.quest_state(log, quest_id) in [1, 2, 3] and shareable?(quest_id)
 
   # Not a quest nobody takes in (`Info.unreceived?/1`, "Torine Battlecall" 6558 alone): it is withdrawn, its giver
-  # not placed, and a shared quest needs no giver, so a player who still holds it could pass it on (#3001).
+  # not placed, and a shared quest needs no giver, so a player who still holds it could pass it on (#3001). Nor a task
+  # that is not handed out any more (`Quest.TaskHandIn`): the other player's accept would be refused.
   defp shareable?(quest_id) do
     case Info.get(quest_id) do
       {:ok, info} ->
         Info.field(info, :questShareEnum) != 0 and LiveEventGivers.offerable?(quest_id) and
-          not Info.unreceived?(info)
+          not Info.unreceived?(info) and TaskHandIn.offered?(info)
 
       _ -> false
     end

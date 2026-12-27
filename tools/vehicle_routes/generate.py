@@ -63,6 +63,15 @@ speed -1, which plays the nodes' times). Seven that nothing uses, 20325, 20328, 
 within 7 m of the seven housing trams and end at the exhibits' doors. A timed path comes before any other
 candidate of a Taxi boarded from its twin, and `speed` is -1.
 
+A vehicle that takes its rider in the air (`taken_in_air`): a Taxi with a passenger seat that has no spawn and no twin,
+and whose internal description names a quest with a VirtualCollect step (QuestObjective type 22, which the server
+counts by itself). The step's marker stands for the vehicle: the record is the best spline from it, `at` is that
+spline's first travelled node, and a script puts the player in it there. The spline's own times (`speed` -1) when they
+are not its nodes' distances. `passenger_spell4_id` is the Spell4 that has the vehicle's own tags in its description
+("Q7414 - Freefall - Malgrave - 2 - RBG - Tier 1"): the rider's look on the way. One of these Taxis has such a spline: 58809 "Freefall - Q7414 - Malgrave", for "Leap from the top of
+Scourwind Peak" (13779): 20031 starts 23 m under the marker and ends beside the receiver, 25.6 s, as a recording of the
+ride shows it (docs/design/designed-values.md, "What Goes Up...: the leap from Scourwind Peak").
+
 Rule `designed` (guess), for a vehicle with no such spline: a straight line from the vehicle to its
 quest's receiver location in the same world, else the first marker of a later objective of the
 quest, else of a following quest. Points every STEP, each CRUISE above the highest terrain within
@@ -146,6 +155,8 @@ OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 CREATURE_LINK = re.compile(r'\$\(creature=(\d+)\)')
 SCRIPT_SPAWNED = re.compile(r'\b(?:ravel )?spawn(?:ed)?\b')
 LINEAR = 0               # Spline2 splineType
+VIRTUAL_COLLECT = 22     # QuestObjectiveType: a virtual item, given by the server's own scripts
+QUEST_TAG = re.compile(r'\bq(\d{4,5})\b', re.I)
 OWN_TIMES = -1.0         # `speed`: the client plays the spline by its nodes' frameTime
 
 
@@ -207,6 +218,7 @@ class Tables:
         for i in range(1, 5):
             for c in load(d, 'creatures_part%d.json' % i):
                 self.creatures[c['ID']] = c
+        self.spells = load(d, 'spells.json')
         self.vehicles = {v['ID']: v for v in load(d, 'UnitVehicle.json')}
         self.models = {m['ID']: m for m in load(d, 'Creature2ModelInfo.json')}
         self.spawns = []
@@ -371,6 +383,73 @@ def candidates(t, world, at, goals, scripted=False):
                             reach=ends[0][3], last=last, points=points,
                             seconds=tn[-1]['frameTime'] - tn[0]['frameTime'] if own_times else None))
     out.sort(key=lambda c: (c['seconds'] is None, round(c['start'], 3), round(c['end'], 3), c['spline_id']))
+    return out
+
+
+def own_seconds(ns):
+    """The time of a spline's travelled nodes `ns` when it is their own: None when the frameTimes are the distances
+    travelled (within a tenth), as on the splines nobody timed."""
+    tn = travelled(ns)
+    seconds = tn[-1].get('frameTime', 0.0) - tn[0].get('frameTime', 0.0)
+    metres = length([pos(n) for n in tn])
+    return seconds if seconds > 0 and abs(seconds - metres) > metres / 10 else None
+
+
+def last_heading(points):
+    """The heading of the last segment that goes anywhere (a spline can end on one point twice)."""
+    for a, b in reversed(list(zip(points, points[1:]))):
+        if h(a, b) > 0.01:
+            return heading(a, b)
+    return 0.0
+
+
+def tags(description):
+    return {part.strip().lower() for part in (description or '').split(' - ')}
+
+
+def rider_spell(t, cid):
+    """The one Spell4 whose description has every tag of creature `cid`'s, or None."""
+    wanted = tags(t.creatures[cid].get('description'))
+    found = [s['id'] for s in t.spells if wanted <= tags(s.get('description'))]
+    return found[0] if len(found) == 1 else None
+
+
+def taken_in_air(t, spawned, boarded):
+    """The routes of the vehicles that take their rider in the air (see the docstring)."""
+    out = []
+    for cid, c in sorted(t.creatures.items()):
+        if cid in spawned or cid in boarded or not t.is_ridden_taxi(cid):
+            continue
+        for qid in sorted({int(q) for q in QUEST_TAG.findall(c.get('description') or '')} & set(t.quests)):
+            for oid in t.quest_objectives(qid):
+                if t.objectives[oid]['type'] != VIRTUAL_COLLECT:
+                    continue
+                for wid in t.markers(oid):
+                    world, at = t.location(wid)
+                    found = candidates(t, world, at, [g for g in targets(t, world, qid, oid) if g[3] == 0])
+                    if not found:
+                        continue
+                    s = found[0]
+                    seconds = own_seconds(t.nodes[s['spline_id']])
+                    spell = rider_spell(t, cid)
+                    out.append({
+                        'creature_id': cid, 'world_id': world, 'quest_id': qid, 'objective_id': oid,
+                        'at': [r(v) for v in s['points'][0]],
+                        'taken_in_air': True,
+                        'spline_ids': [s['spline_id']],
+                        'destination': [r(v) for v in ground_under(t, world, s['last'])],
+                        'destination_yaw': r(last_heading(s['points']), 4),
+                        **({'speed': OWN_TIMES, 'ground': False} if seconds else {}),
+                        **({'passenger_spell4_id': spell} if spell else {}),
+                        'provenance': 'derived',
+                        'basis': ('No spawn: its description names quest %d. Spline2 %d, which nothing else uses, starts '
+                                  '%.1f m from the step\'s marker (WorldLocation2 %d), %.1f m under it, and ends %.1f m from '
+                                  '%s (WorldLocation2 %d), %.0f m of travel%s.'
+                                  % (qid, s['spline_id'], s['start'], wid, at[1] - s['points'][0][1], s['end'], s['goal'],
+                                     s['goal_wl'], length(s['points']),
+                                     ' in %.1f s by its nodes\' own times' % seconds if seconds else '')
+                                  + (' Its rider has Spell4 %d, which has the same tags.' % spell if spell else '')),
+                    })
     return out
 
 
@@ -566,13 +645,16 @@ def build(d, terrain_dir, report=False):
                       % (dest[0], dest[1], h(at, dest[2]), CRUISE, CLEARANCE)),
         })
         routes.append(record)
+    routes += taken_in_air(t, spawned, {cid for cid, _world in boarded_from})
+    routes.sort(key=lambda route: (route['creature_id'], route['world_id']))
     return {
         '_comment': ('The route each quest vehicle flies with its rider (BezgelorWorld.VehicleRoutes): generated by '
                      'tools/vehicle_routes/generate.py from the client tables, the spawns and the terrain (the rules '
                      'are in its docstring). `spline_ids`: the Spline2 the vehicle follows; `points`: a designed path '
                      'instead; `destination`: where the rider is set down, facing `destination_yaw`; '
                      '`let_off_event`: the spline\'s numbered node where the rider is let off in the air, over `destination`; `at`: the '
-                     'vehicle the route starts from; `speed`: the vehicle model\'s own (runLand on the `ground`, '
+                     'vehicle the route starts from; `taken_in_air`: no such vehicle stands anywhere, a script puts the '
+                     'player in it there, in the air; `passenger_spell4_id`: the spell the rider has on the way; `speed`: the vehicle model\'s own (runLand on the `ground`, '
                      'runAir in the air), else the taxi speed; `lines`: the LocalizedText ids the vehicle says at the '
                      'spline\'s numbered nodes (Spline2Node eventId). Flown with the taxi\'s takeoff and landing '
                      '(docs/design/designed-values.md, "Quest vehicles fly a route").'),

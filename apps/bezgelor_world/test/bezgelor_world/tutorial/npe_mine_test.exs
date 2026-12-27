@@ -41,14 +41,7 @@ defmodule BezgelorWorld.Tutorial.NpeMineTest do
 
   # The objectives in order: a test of the second or third mine has the ones before it done (`@tag done:`).
   setup ctx do
-    id = 62_000 + System.unique_integer([:positive])
-    MemoryStore.reset(id)
-    on_exit(fn -> MemoryStore.reset(id) end)
-
-    # The chain before it is done; The Face of the Enemy is at the mines (the Daguns done).
-    for q <- [10_521, 10_532, 10_533], do: MemoryStore.save_quest(id, %{id: q, state: 3, flags: 0, objectives: [], reset: nil})
-    mines = for i <- 1..3, do: if(i <= Map.get(ctx, :done, 0), do: 1, else: 0)
-    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 0, objectives: [5 | mines] ++ [0, 0], reset: nil})
+    id = at_the_mines(Map.get(ctx, :done, 0))
 
     zone =
       start_zone(
@@ -58,6 +51,17 @@ defmodule BezgelorWorld.Tutorial.NpeMineTest do
       )
 
     {:ok, id: id, zone: zone}
+  end
+
+  # A character with the chain before it done; The Face of the Enemy is at the mines (the Daguns done), `done` of them armed.
+  defp at_the_mines(done) do
+    id = 62_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    for q <- [10_521, 10_532, 10_533], do: MemoryStore.save_quest(id, %{id: q, state: 3, flags: 0, objectives: [], reset: nil})
+    mines = for i <- 1..3, do: if(i <= done, do: 1, else: 0)
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 0, objectives: [5 | mines] ++ [0, 0], reset: nil})
+    id
   end
 
   # The bindings the registry makes from the instance data (the mines' `units` entries).
@@ -185,15 +189,23 @@ defmodule BezgelorWorld.Tutorial.NpeMineTest do
 
   @tag done: 2
   test "a mine that has gone off does not go off again", %{id: id, zone: zone} do
-    {creature_id, danger_zone, at, _i} = @hard
-    guid = enter_dominion(zone, id, {60.0, -872.09, 395.19})
-    mine = arm(zone, guid, id, @hard)
-    _ = collect_packets(300)
+    {creature_id, danger_zone, at, index} = @hard
+    other_id = at_the_mines(2)
+    players = for i <- [id, other_id], do: enter_dominion(zone, i, {60.0, -872.09, 395.19})
+    mine = mine_at(zone, creature_id, at)
+    for guid <- players, do: stand(zone, guid, at, 1.5)
 
-    # A second use while it is going off: no second Danger Zone.
-    Instance.activate_unit(zone, guid, mine, :cast, 8)
-    packets = collect_packets(2_500)
-    refute Enum.any?(starts(packets), &(&1.spell4_id == danger_zone and &1.caster == mine))
+    # Two players arm it, half a second apart: the second is through while it is going off.
+    for guid <- players do
+      Instance.activate_unit(zone, guid, mine, :cast, 7)
+      Process.sleep(500)
+    end
+
+    # (A fixed time, not a time of quiet: the people round it send an emote or a stand state every second.)
+    packets = collect_packets_for(4_000)
+    assert for(i <- [id, other_id], do: Enum.at(quest(i).objectives, index)) == [1, 1], "both have armed it"
+    zones = for s <- starts(packets), s.spell4_id == danger_zone, s.caster == mine, uniq: true, do: s.cast_id
+    assert [_] = zones
     assert eventually(fn -> creatures_of(zone, creature_id, at, 3.0) == [] end, 3_000)
   end
 end

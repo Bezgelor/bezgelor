@@ -124,7 +124,10 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     {229_864, 141, 0.03},
     {229_865, 142, 0.03},
     {229_866, 143, 0.03},
-    {229_930, 101, 0.075}
+    {229_930, 101, 0.075},
+    {231_832, 136, -0.04},
+    {231_836, 136, -0.04},
+    {231_841, 136, -0.04}
   ]
   @multiplier [
     {137_162, 42, 0.025},
@@ -162,6 +165,13 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     # 147242 (Spell4 60801) is the same Tech Damage buff at 1%; the AMP's augment casts 60803 (row 147246).
     assert %{142 => value} = PropertyModifiers.apply(%{142 => 1.0}, [modifier(147_242, 4)], 50)
     assert_in_delta value, 1.01, 0.0001
+  end
+
+  test "Atomic Rush's rows do not opt in another Cooldown Reduction row" do
+    # 137190's tooltip (551334) names one amount and no stacks.
+    assert %{136 => one} = PropertyModifiers.apply(%{136 => 1.0}, [modifier(137_190, 1)], 50)
+    assert one < 1.0
+    assert %{136 => ^one} = PropertyModifiers.apply(%{136 => 1.0}, [modifier(137_190, 2)], 50)
   end
 
   defp modifier(effect_id, stacks) do

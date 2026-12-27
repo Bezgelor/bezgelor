@@ -710,7 +710,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # DisguiseOutfit (112): the Creature2OutfitInfo in dataBits00 is worn over the unit's gear while the aura lasts (on a player:
   # `Zone.OutfitAuras`, Fragment Zero's Space Helmet), and the ItemDisplay in dataBits01 in the main weapon's place (the
-  # Bone Pit's Spirit Zapper, the Galeras rocket launchers).
+  # Bone Pit's Spirit Zapper, the Galeras rocket launchers). dataBits02 is an ItemDisplay too, worn in its own slot (the
+  # Engineer's ExoSuit). A creature's viewers are shown the outfit and the weapon (`CreatureView.worn/1`), but
+  # not of a row of its own activate spell that lasts until removed, as with a Disguise row (`used_look/4`): nothing would
+  # take the healed one's clothes off the Wounded Alchemists (66484, quest 6412) and Researchers (66599, 8841) again.
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
     do:
       lasting(
@@ -721,12 +724,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         spell4,
         caster,
         acc,
-        Map.merge(
-          %{
-            outfit_info: Map.get(effect, :dataBits00, 0),
-            weapon_display: Map.get(effect, :dataBits01, 0)
-          },
-          weapon_bar(spell4.id)
+        if((Map.get(effect, :durationTime) || 0) == 0 and used_unit?(t, effect, spell4, caster),
+          do: %{},
+          else:
+            Map.merge(
+              %{
+                outfit_info: Map.get(effect, :dataBits00, 0),
+                weapon_display: Map.get(effect, :dataBits01, 0),
+                body_display: Map.get(effect, :dataBits02, 0)
+              },
+              weapon_bar(spell4.id)
+            )
         )
       )
 
