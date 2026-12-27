@@ -64,7 +64,8 @@ defmodule BezgelorWorld.Zone.Pets do
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
+          `@stances`): Assist (the default) attacks the owner's target once the two fight
+          (`joined?/4`), not when it is only selected (GitHub #3551); Stay as Assist, from
           the spot where it was given; Passive attacks nothing; Defensive the owner's target
           when it fights the owner, else the nearest creature that does (30 m); Aggressive
           the owner's target, else the nearest hostile creature (15 m). The client names the
@@ -1189,8 +1190,18 @@ defmodule BezgelorWorld.Zone.Pets do
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
       _assist_or_stay ->
-        owners
+        if owners && joined?(state, owners.guid, owner, pet), do: owners
     end
+  end
+
+  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
+  # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
+  defp joined?(state, guid, owner, pet) do
+    c = Map.get(state.zone_creatures.creatures, guid)
+
+    not bot?(pet) or fighting?(state, guid, owner) or
+      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
   end
 
   # A creature in combat with `owner` on its threat list.
