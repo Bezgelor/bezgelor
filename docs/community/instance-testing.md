@@ -77,18 +77,16 @@ The last layer is the only one that can say whether a fight feels right: whether
 
 ## How tuning is done
 
-Each encounter in an instance's data file has a `tuning` block, per difficulty:
+An encounter can override health or damage by difficulty. For example, Blade-Wind on Normal uses this health value:
 
 ```json
-"tuning": {"normal": {"health": 117600, "damage_scale": 0.08}, "veteran": {"health": 1000000}}
+{"tuning": {"normal": {"health": 117590}}}
 ```
 
-* **Health.** Bezgelor targets the final live game. The server's creature formula (BaseHealth' + 14 x Stamina' from the creature's level row, multipliers and Creature2OverrideProperties; [semantic registry](semantic-registry.md)) reproduces the final-era retail captures and most archived pages, so a boss without a tuned health uses it. Older guides and archived pages that differ (Dulfy 2014, Jabbithole Drop 5) are an earlier era: the final build's rows are higher, and we keep the final build's value. Where we set a number ourselves (a simulator tuning) it is labelled designed. Stormtalon's Lair normal is tuned above the formula, which gives the archived figures exactly (117,590 for Blade-Wind, 137,250 for Aethros, 225,000 for Stormtalon), because the bots have unlimited resources (#171).
-* **Damage scale.** A multiplier on everything the boss deals. Normal-difficulty dungeon bosses use **0.08**.
+* **Health.** The default comes from the creature's level row, multipliers and Creature2OverrideProperties (BaseHealth' + 14 × Stamina'; see the [semantic registry](semantic-registry.md)). The three Normal bosses in Stormtalon's Lair use recorded health: 117,590 for Blade-Wind, 137,250 for Aethros and 225,000 for Stormtalon.
+* **Damage scale.** An optional multiplier on damage dealt. Without an override the server uses the creature and spell formulas, including applicable buffs and mitigation.
 
-**Why 0.08.** Found by the simulator ([#169](https://github.com/jrimmer/bezgelor/issues/169)): five level 20 bots in level 18 to 20 green gear (about 11,500 health each) wiped against every Stormtalon's Lair boss within 20 to 90 seconds at the damage the client's creature formula gives, whatever they did. A scale of 0.08 is the value at which the simulated group clears the bosses with few deaths. It is a designed value, labelled as such, not a retail one.
-
-**Was the formula wrong?** We checked, and found no formula bug. With the damage calculator on the real spell rows, the inputs match the client's shape and NexusForever's; one of Aethros's veteran Torrent rows comes out at 20,500 to 28,200 after a level 50 player's armor, against the guide's "about 20k"; and the ratio of a hit to a player's health is the same at level 20 and level 50. What the bots lack that players have is what probably caused the wipes: shields, upgraded abilities and AMPs, defensive cooldowns, call-outs for interrupts and positions, and a healer that heals. So **the damage scale is a tuning knob for what the bots cannot do, not a fix for a formula**, and the per-encounter values stay in `tuning`. We expect them to move toward 1.0 as the simulator learns to play better; #169 stays open for that. One real bug turned up on the way and is fixed: scripted spawns without a captured level took a random level from 1 to 50, so Kraggar spawned at level 11.
+**Earlier simulations.** Five level 20 bots in green gear wiped within 20 to 90 seconds against each boss at full damage. The earlier simulation used a 0.08 multiplier for Blade-Wind and Stormtalon and 0.05 for Aethros. The bots had limited healing and defensive abilities. These results do not establish retail damage. Normal Stormtalon's Lair now omits the simulator multipliers on all five encounters. A party in level-appropriate gear still needs to verify survival and clear times.
 
 **Target kill times.** The Stormtalon's Lair test asserts a kill within 5 minutes for Blade-Wind, 6 for Aethros and Stormtalon, and 4 for the minibosses; these are designed upper bounds, because retail times are only roughly known (next section). For Kraggar the target is a kill by 20 bots within 10 minutes with most of the group alive, inside a 5 to 15 minute range that is a guess. Within those bounds, health stays at the reference value until the simulator models resources; then we retune from a new run.
 
@@ -128,7 +126,7 @@ How to read the columns:
 * **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal difficulty. "(formula)" means no override: the server's creature formula (the final build's tables, BaseHealth' + 14 x Stamina'; [semantic registry](semantic-registry.md)) at the instance's normal level. A damage scale of 0.08 means a boss deals 8% of the damage the client formula gives (see how tuning is done).
 * **Simulated kill**: median and range over the simulator runs of the newest report, and how many of the runs killed the boss. The bots are not players: read it as a relative measure, not a prediction.
 * **Wipes / deaths**: totals over all runs.
-* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate otherwise (Sanctuary of the Swordmaiden: only the Ravager's veteran health is published), and the damage scale is the 0.08 of Stormtalon's Lair; no simulation has tuned either for these dungeons.
+* Simulator results describe the settings used for the linked run. The Stormtalon's Lair run predates the changes to boss health and the removal of the damage reductions. Its kill times and wipe counts need a new run with the current settings.
 * **Retail reference (label)**: what the report compares against. Always **guess**: see "How we compare with retail".
 
 ## Dungeons
@@ -139,11 +137,11 @@ Fidelity level 3. Simulated with report [stormtalons-lair-sim-2026-10-13.md](tes
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Blade-Wind the Invoker | 3 | 117,600 | 0.08 | 2:30 (2:29 to 2:30), 2 of 2 killed | 0 / 0 | 2-3 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Aethros | 3 | 220,000 | 0.05 | 3:11 (3:08 to 3:13), 2 of 2 killed | 0 / 5 | 2.5-3.5 min, two Tempests (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Stormtalon | 3 | 650,000 | 0.08 | 3:37 (3:19 to 3:55), 2 of 2 killed | 0 / 0 | 3-4 min, two Static Waves (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Arcanist Breeze-Binder (optional, random) | 2 | 260,000 | 0.08 | 1:25 (1:24 to 1:27), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Overseer Drift-Catcher (optional, random) | 2 | 260,000 | 0.08 | 1:09 (1:08 to 1:10), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Blade-Wind the Invoker | 3 | 117,590 (sim ran at 117,600) | 1.0 (default) | 2:30 (2:29 to 2:30), 2 of 2 killed | 0 / 0 | 2-3 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Aethros | 3 | 137,250 (sim ran at 220,000) | 1.0 (default) | 3:11 (3:08 to 3:13), 2 of 2 killed | 0 / 5 | 2.5-3.5 min, two Tempests (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Stormtalon | 3 | 225,000 (sim ran at 650,000) | 1.0 (default) | 3:37 (3:19 to 3:55), 2 of 2 killed | 0 / 0 | 3-4 min, two Static Waves (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Arcanist Breeze-Binder (optional, random) | 2 | 260,000 | 1.0 (default) | 1:25 (1:24 to 1:27), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Overseer Drift-Catcher (optional, random) | 2 | 260,000 | 1.0 (default) | 1:09 (1:08 to 1:10), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
 
 Issues: [#179](https://github.com/jrimmer/bezgelor/issues/179) (client test); #169 damage scale, #170 telegraph sizes, #171 simulator limits, #168 leftovers.
 

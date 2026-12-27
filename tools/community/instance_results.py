@@ -494,9 +494,9 @@ def render_section():
       'of the runs killed the boss. The bots are not players: read it as a relative measure, '
       'not a prediction.')
     w('* **Wipes / deaths**: totals over all runs.')
-    w('* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate '
-      'otherwise (Sanctuary of the Swordmaiden: only the Ravager\'s veteran health is published), and the '
-      'damage scale is the 0.08 of Stormtalon\'s Lair; no simulation has tuned either for these dungeons.')
+    w('* Simulator results describe the settings used for the linked run. The Stormtalon\'s Lair run '
+      'predates the changes to boss health and the removal of the damage reductions. Its kill times '
+      'and wipe counts need a new run with the current settings.')
     w('* **Retail reference (label)**: what the report compares against. Always **guess**: see '
       '"How we compare with retail".')
     w('')
