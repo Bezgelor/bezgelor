@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   """
 
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames}
+  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames, WaterTempleDoor}
   alias BezgelorWorld.{Stuck, Teleporters}
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
@@ -41,6 +41,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   # How long after the pad fires the arrival effect is still the pad's (a refused teleport
   # leaves the mark behind; another teleport later must not play it).
   @carry_window_ms 15_000
+
+  @water_temple_in "water-temple:in"
 
   @doc "Player `guid` moved to `position`: carry it through a pad it stepped into."
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}, cast()) :: map()
@@ -54,9 +56,11 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
       state = put_in(state.player_info[guid], info)
 
-      if fired && available?(state, guid, fired),
-        do: use_pad(state, guid, info, fired, cast),
-        else: state
+      cond do
+        fired == nil -> state
+        available?(state, guid, fired) -> use_pad(state, guid, info, fired, cast)
+        true -> held_back(state, guid, fired)
+      end
     else
       _ -> state
     end
@@ -145,13 +149,23 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  # Only the inbound pad is gated. Leave the return trip and the legacy
+  # Only the inbound pads are gated. Leave the return trip and the legacy
   # location fallback available even when no event data is installed.
   defp available?(state, guid, %{id: "exo-lab-prime-genesis-chamber:in"}) do
     OpeningDoors.chamber_open?(lab_run(state, guid))
   end
 
+  # The portal behind the Water Temple's door on the lake bed.
+  defp available?(state, _guid, %{id: @water_temple_in, position: position}),
+    do: WaterTempleDoor.open?(state, position)
+
   defp available?(_state, _guid, _pad), do: true
+
+  # A player who waits at the shut door goes through as it opens, without backing off first.
+  defp held_back(state, guid, %{id: @water_temple_in = id}),
+    do: update_in(state.player_info[guid].teleporters, &MapSet.delete(&1, id))
+
+  defp held_back(state, _guid, _pad), do: state
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
   # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the

@@ -259,6 +259,17 @@
    "basis": "Saving Captain Sabes (Dominion, level 48): 'Use a Beam Tether Anchor to jump to the lower deck aboard the Fist of Azrion' carries the marker of the ship's door outside (32779), where it was done on walking up. WorldLocation2 34064 is on the lower deck where Captain Sabes waits for the next step (Jabbithole's users saw him in the same metre). The Exile twin's step (15841) has its marker there, on the Widowmaker's lower deck."
   },
   {
+   "objective_id": 11518,
+   "quest_id": 6794,
+   "world_locations": [
+    24445
+   ],
+   "radius": 5.25,
+   "replace": true,
+   "provenance": "reference",
+   "basis": "The Sunken Temple (Dominion, level 9; GitHub #3715): the step of the transporter (text 279420; EnterArea, data = TriggerVolume2 3826) carries the marker of the temple's door on the lake bed (WorldLocation2 24552), the way there from outside, where it was done on coming out through the drain. Its QuestDirection (2214) puts it at WorldLocation2 24445, on the Eldan Teleporter (31897) in the main room. A recording on the retail servers (youtube sS__6KsjlCk, 3:06) has the player walk onto that pad, be carried to the other one and the step done with it. The radius is the pad's trigger (eldan_teleporters.json)."
+  },
+  {
    "objective_id": 14634,
    "quest_id": 8102,
    "world_locations": [

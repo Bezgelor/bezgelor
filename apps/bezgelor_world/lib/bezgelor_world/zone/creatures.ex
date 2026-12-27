@@ -452,6 +452,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
   # BezgelorWorld.Scripts.PanelDoors), and the force fields of Western Grimvault (51768 and 51770, "Power Corrupts"
   # 8600; 51713 and 51827 to 51829, "Big Game Hunters" 8583), lowered by their switches (BezgelorWorld.Scripts.ContainmentFields).
+  # The Eldan Door on the bed of Lake Larallen (31358, the Water Temple's, "Boon of Hydris" 6785) opens by itself for who
+  # has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor).
   # The switches in the ships also control the paddock fields (42455, 46982, BezgelorWorld.Scripts.ShipDepartments).
   # The Sinkhole over Grimbone Tomb (37377, "Corrupted Reconnaissance" 7616) is a hole a player climbs into, not a way
   # that opens: it moves its user as an exit unit of `objective_teleports.json` does.
@@ -470,6 +472,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     28_556,
     30_039,
     31_244,
+    31_358,
     31_746,
     31_974,
     33_410,
@@ -500,13 +503,6 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Tideborn (30885, prerequisite 13048: Knock Knock 6734 taken), in front of the quest's teleporter
   # into the tower (#996), is the one such door of the captures. Designed
   # (docs/design/designed-values.md, "Research Station Tideborn").
-  # Doors whose frame holds a portal of the map, spawned open: the Eldan Door on the bed of Lake Larallen (31358,
-  # "Q6785"), whose frame holds the map's instance_portal_flat_GRY prop (1608899), the way into the Water Temple of
-  # "Boon of Hydris" (6785) and "The Sunken Temple" (6794), issue 1029. Nothing in the client's data opens it (no
-  # activate spell, no prerequisite) and it is the one captured door with a portal in its frame; the portal is the
-  # designed teleporter "water-temple:in" (eldan_teleporters.json). Designed (docs/design/designed-values.md,
-  # "The Water Temple's way in").
-  @portal_doors [31_358]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
@@ -573,7 +569,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or placed_platform?(s),
+          scripted_door?(s) or quest_door?(s) or crafting_station?(s) or placed_platform?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -584,7 +580,6 @@ defmodule BezgelorWorld.Zone.Creatures do
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       placed_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
-      portal_door?(s) -> Map.put(s, :door_open, true)
       true -> s
     end
   end
@@ -606,9 +601,6 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp quest_door?(_), do: false
-
-  defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
-  defp portal_door?(_), do: false
 
   # One with a record in `speed_pads.json` too: the Airshrooms of Wilderrun (28047, 28417), which launch whoever
   # jumps on them (`Zone.SpeedPads`).

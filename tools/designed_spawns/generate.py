@@ -681,7 +681,10 @@ SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
 # (a client test).
-PLACED_ELSEWHERE = {(51, 18409, 4899)}
+# The Sunken Temple (6794): its receiver location (WorldLocation2 24552) is the door on the bed of Lake Larallen, the way
+# to Artemis Zin (31857), who stands captured in the temple. A second one stood in the doorway, under water; two
+# recordings of the live game have nobody there (youtube jI__2rhHVUw at 2:23:00, sS__6KsjlCk at 0:50; GitHub #3715).
+PLACED_ELSEWHERE = {(51, 18409, 4899), (22, 31857, 6794)}
 # The target of the Soldier mission "Kill the Protector" (1029; a path mission's units have quest 0): Eldan Protector Mark II
 # walks the upper floor of Exo-Lab 14 (designed_scenery.json), as its briefing says ("Enter the exo-lab", text 201996) and where
 # Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's

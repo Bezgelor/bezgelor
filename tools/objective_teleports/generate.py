@@ -363,7 +363,12 @@ def main():
             return []
         return [qe[d['questDirectionEntryId%02d' % i]] for i in range(16) if d['questDirectionEntryId%02d' % i] in qe]
 
+    # A step done at a designed place instead of its own markers (designed_quest_areas.json, `replace`).
+    moved_steps = {a['objective_id']: a['world_locations'] for a in load('designed_quest_areas.json') if a.get('replace')}
+
     def places(o):
+        if o['ID'] in moved_steps:
+            return [(wl[i]['worldId'], pos(wl[i])) for i in moved_steps[o['ID']] if i in wl]
         ids = [o['worldLocationsIdIndicator%02d' % i] for i in range(4) if o['worldLocationsIdIndicator%02d' % i]]
         # A direction's entry for "anywhere else" (zone 0) is the way to the area (a lab's outer door, the quest
         # hub), not the step's own teleporter.

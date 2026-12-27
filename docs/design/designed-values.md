@@ -13707,24 +13707,31 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `default_off` and `config :bezgelor_world, :teleporters_on` stay for a future pad (`Teleporters.held_off?/1`). Where: `eldan_teleporters.json` (`squirg-cave:in`, `squirg-cave:out`),
   `test/bezgelor_world/zone/squirg_cave_test.exs`. Status: derived (the cave, the landing) / designed (the trigger,
   the way out's landing).
-- **The Water Temple's way in: the Eldan Door on the bed of Lake Larallen stands open, and the portal in its frame
-  leads into the temple; the Drain Exit leads back out** (2026-12-14, issue 1029, "The Sunken Temple" 6794; "Boon of
-  Hydris" 6785 is handed in inside too). The Water Temple (WorldZone 402) is a building 100 m under the hill beside the
-  lake (the map's STR_Exolab_002 at -2519, -860, -2921) with no tunnel to it. Its directions (QuestDirection 2212 to
-  2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose
-  frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's "MicroEntrance -
-  watertemple entrance FX" 31863 stands). The zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2
-  24295, 5 m from the "Drain Exit from micro" pad (31719). No table moves a player through either, and nothing in the
-  client's data opens the door (no activate spell, no prerequisite): unspawned, the client drew it shut. Designed: the
-  door is spawned open for everyone (`Zone.Creatures` `@portal_doors`; of the 79 captured door units it is the only
-  one with a portal in its frame); the portal is a trigger 4 units round the portal prop's centre that lands on 24295
-  (`water-temple:in`); the Drain Exit pad is a trigger 11.25 units round the pad (its display's hitRadius 15.0 times
-  its modelScale 0.75, the rule of the temple's other pads), which holds 24295, and lands on 24552, inside the
-  portal's trigger (an arrival does not fire a pad; `water-temple:out`). The way in lands 5 m off the drain pad, on the
-  exit marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
-  `eldan_teleporters.json` (rule designed, kept by `tools/teleporters/generate.py`), `zone/creatures.ex`,
-  `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: derived (both ends) / designed (the open door) / guess
-  (the triggers' positions and sizes).
+- **The Water Temple's way in: the Eldan Door on the bed of Lake Larallen opens for who has something to do inside, and
+  the portal in its frame leads into the temple; the Drain Exit leads back out** (2026-12-14, issue 1029; 2026-12-27,
+  GitHub #3715, "Boon of Hydris" 6785 and "The Sunken Temple" 6794). The Water Temple (WorldZone 402) is a building
+  100 m under the hill beside the lake (the map's STR_Exolab_002 at -2519, -860, -2921) with no tunnel to it. Its
+  directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door
+  (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3,
+  where the capture's "MicroEntrance - watertemple entrance FX" 31863 stands). The zone's exit marker (WorldZone 402
+  worldLocation2IdExit) is WorldLocation2 24295, 5 m from the "Drain Exit from micro" pad (31719). No table moves a
+  player through either, and nothing in the client's data opens the door (no activate spell, no prerequisite).
+  Reference, from recordings of the live game (youtube sS__6KsjlCk 0:08 to 3:57, jI__2rhHVUw 2:20:20 to 2:32:10,
+  gfuqSdXShMw 2:18 to 2:36): the door is shut; it opens by itself in half a second for a player with 6785 who swims up
+  to it; for a player at arm's length with neither quest to be seen, and after both quests, it stays shut; the step of
+  6785 (11479, whose reward pane names the Rusty Frame 31371 that nobody uses) is done on arriving in the temple; the
+  drain carries the player off the bright disc in its middle (2 m) and out in front of the shut door, looking away from
+  it. Measured from the frames against the client's: the door opens within REACH m of the middle of its opening, and the
+  way out lands LANDING m in front of it. Designed: "something to do" is 6785 or 6794 in the quest log until 6794 is
+  completed (a player who has done 6785 comes back for 6794, which only Artemis Zin in the temple gives, three levels
+  later); the door is one for everybody, open while a player it opens for is near, so who swims in beside them is
+  carried as well (no recording has a second player there); it looks at who is near every 0.5 s; a player who logs in
+  in the temple with the step open gets it then. The way in is the portal, a trigger 4 units round the prop's centre,
+  shut with the door; it lands 5 m off the drain pad, on the exit marker (`teleporters_test.exs` `@lands_off_pad`). Both
+  pads are on; there is no switch. Where: `scripts/water_temple_door.ex`, `scripts/sunken_temple.ex`,
+  `zone/teleporter_hooks.ex`, `eldan_teleporters.json` (rule designed, kept by `tools/teleporters/generate.py`),
+  `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: reference (when the door opens, the step, where the ways
+  land) / designed (who else gets in, the way in's trigger).
 - **The Water Temple's terminal takes the player to the circuits and back** (2026-12-22, GitHub #2697 and #2699, "The
   Sunken Temple" 6794). The Circuit Controllers (31416, 31558) of "Route the circuitry to power the Generator" (11491)
   stand in a room of their own (WorldZone 2562, WorldLocation2 26770) shut off from the main room, and the texts say
@@ -14292,6 +14299,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   * "The Sunken Temple" 6794 / 11518 ("Enter the Transporter in the Water Temple"): was unknown (the direction points
     at the transporter, WorldLocation2 24445, and the next objectives stay in the same zone at the same height).
     Covered since 2026-12-02 by an Eldan pad pair (Teleporters, rule `twin_quest_pads`, below).
+    The step is done on that pad (`designed_quest_areas.json`), as in a recording of the live game (youtube
+    sS__6KsjlCk 3:06), not at its map marker 24552 by the lake door (2026-12-27, GitHub #3715).
   Skipped on purpose: the two arkship tutorials (worlds 1537, 1634; not offered at character creation) and "Pillar
   Hop" 9527 (Grimvault, its conLevel 1 a placeholder). Since 2026-12-02 the reading and the coverage test span
   every level, and `next_enter_zone` needs the next objective's marker in another world or more than 20 units from
