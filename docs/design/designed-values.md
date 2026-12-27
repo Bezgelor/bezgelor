@@ -493,6 +493,24 @@ Within each area the most gameplay-relevant entries come first.
   protects against the next strike, including a Multi-Hit (2026-12-12, #1597). This is a design
   choice implemented in `zone/player_resources.ex` by `add_absorb/3`, `consume_absorb/3`,
   `retain_absorbs/2` and `active_absorb/2`. Status: designed.
+- **Stat 22 is read as what a unit's absorb has left**, sent to everyone who sees a player when it changes and with
+  the player's create (2026-12-27). NexusForever leaves the stat unnamed (`Unknown22`). Basis: its stat types after
+  InterruptArmour (21) are integer (22), float (23 to 25) and integer (26), which lines up with its vitals after
+  InterruptArmor: Absorption, Resource8 to Resource10 and HealingAbsorption (leaving out the public resources and
+  Volatility between them). Of the 48,270 captured spawns that carry the stat, it is not 0 on five: three Defense
+  Turrets (17714; 1116, 1116 and 1170), whose 77552 casts an Absorption effect (77554), a Doomtide Arcanist (26091;
+  4110), whose 56539 does (71246), and a Doomtide Rain-Hoarder (26104; 4110) 8.6 m from that Arcanist. The value is
+  the active pool's, the part that can take the next strike, as `absorb_left/2` answers; pools waiting behind it are
+  not added. Where: `zone/player_resources.ex` `show_absorb/3`, `server_entity_create.ex` `from_character/2`.
+  Status: derived; not yet checked in the client. Open:
+  - *A bar may still not be drawn.* The client's TargetFrame, Nameplates and RaidFrameBase add-ons ask
+    `Unit:GetAbsorptionMax` first and read `GetAbsorptionValue` only when it is above 0. Where the client gets that
+    maximum is unknown: no unit property and no message for it is known, so none is sent.
+  - *Group members are not covered.* ServerGroupMemberStatUpdate (0x0466) has fields for a member's absorb and its
+    maximum, which the group window (GroupDisplay) draws from. The server leaves them 0, as it does the shield's:
+    `group/zone_hooks.ex` `report/1` gives no vital but health.
+  - *The five captured creatures above* are created with their captured stat 22 (`server_entity_create.ex`
+    `@spawn_stat_types`), an absorb the server does not simulate. That was so before this change.
 - **Tier 8 Bolster's and Tier 8 Warden's absorbs add up.** Each tick's grant goes on top of what the caster's
   earlier ticks have left, and the pool lasts for the newest grant's duration. Basis: tooltips 507879 ("Grants
   ... absorb each tick. Stacks up to $(spell=87531.sc) times") and 507952 (the same for 56072), with
