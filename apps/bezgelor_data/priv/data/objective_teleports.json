@@ -775,10 +775,10 @@
    "quest": null,
    "label": "Illium: the door to the Enigma Chamber's Reception",
    "to": {
-    "world_location": 45974
+    "world_location": 45956
    },
    "provenance": "derived",
-   "derived": "WorldLocation2 45974, the client's exit marker of WorldZone 4366 (Enigma Chamber Reception), 0.7 m inside the Reception's outer door. The door's activate spell is 'Illium - Teleport to Enigma Reception - CSI' (Spell4 71933), which has an Activate effect only, so nothing in the client data moves the player. The Dominion twin of Thayd's lever 62142. No quest gate."
+   "derived": "WorldLocation2 45956, in the Enigma Chamber's Reception 6.9 m behind its outer door (Creature2 62189) and facing into the room, as an arrival does. The exit marker of the Reception's WorldZone 4366 (45974), used before, is no landing: it lies 0.7 m in front of that door, on the side away from the room, on a floor that ends 17 m behind the player (reports 3668 and 4171). The door's activate spell is 'Illium - Teleport to Enigma Reception - CSI' (Spell4 71933), which has an Activate effect only, so nothing in the client data moves the player. The Dominion twin of Thayd's lever 62142. No quest gate."
   },
   {
    "creature": 62189,
@@ -795,10 +795,10 @@
    "quest": null,
    "label": "The Enigma Chamber's Reception: the elevator to the Enigma Chamber",
    "to": {
-    "world_location": 45975
+    "world_location": 46291
    },
    "provenance": "derived",
-   "derived": "WorldLocation2 45975, the client's exit marker of WorldZone 4367 (Enigma Chamber), behind the elevator door of the chamber. Its activate spell 'Illium - Teleport to Enigma Chamber - CSI' (Spell4 71937) is Activate only. No quest gate."
+   "derived": "WorldLocation2 46291, in WorldZone 4367 (Enigma Chamber) 6 m from the chamber's elevator control (Creature2 62187) and facing into the room, as an arrival does. It is inside the room. The exit marker of the zone (45975), used before, lies 5.9 m on the other side of the elevator door, and on the client's collision no way on foot leads from it into the room. Its activate spell 'Illium - Teleport to Enigma Chamber - CSI' (Spell4 71937) is Activate only. No quest gate."
   },
   {
    "creature": 62187,
