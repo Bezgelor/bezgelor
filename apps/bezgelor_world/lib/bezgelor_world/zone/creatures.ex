@@ -1474,6 +1474,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         not fights?(creature_state) ->
           creature_state
 
+        scripted_duel?(cs, creature_state, attacker_guid) ->
+          creature_state
+
         AI.in_combat?(creature_state.ai) ->
           %{creature_state | ai: AI.add_threat(creature_state.ai, attacker_guid, amount)}
           |> CreatureCombat.touch(attacker_guid, now)
@@ -1580,8 +1583,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       creature_state ->
         # (A scripted unit fights as its script says, whatever its model.)
-        if fights?(creature_state) or
-             (Map.has_key?(creature_state, :script_flags) and not plain_object?(creature_state)),
+        if (fights?(creature_state) or
+              (Map.has_key?(creature_state, :script_flags) and not plain_object?(creature_state))) and
+             not scripted_duel?(cs, creature_state, target_guid),
            do: put(cs, enter_combat_state(creature_state, target_guid, now)),
            else: cs
     end
@@ -1618,6 +1622,20 @@ defmodule BezgelorWorld.Zone.Creatures do
        }}
     end
   end
+
+  # Blows between a creature its script has fight other creatures (`{:set_flags, who, %{fights_creatures: true}}`)
+  # and one of those: they take health, but neither gets the other on its threat list. The AI fights players only:
+  # a creature whose list held no player gave the fight up on its next tick, went home and was at full health
+  # again, so the blows of Rage Logic's hacked Drillers did nothing on either side.
+  defp scripted_duel?(cs, creature_state, other_guid) do
+    case Map.get(cs.creatures, other_guid) do
+      nil -> false
+      other -> fights_creatures?(creature_state) or fights_creatures?(other)
+    end
+  end
+
+  defp fights_creatures?(%{script_flags: %{fights_creatures: true}}), do: true
+  defp fights_creatures?(_creature_state), do: false
 
   # Does a hit put it in combat? Not an object spawned as a creature, nor a pet or a companion
   # (CreatureCombat.combatant?/1), and not a plain world object (mailbox, bind point, portal,

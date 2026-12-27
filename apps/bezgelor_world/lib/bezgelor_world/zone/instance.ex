@@ -15723,8 +15723,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state |> unit_activated(guid, unit_id) |> hide_spent_unit(guid, unit_id)
   end
 
-  # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Hycrest's Securitybots): the
-  # player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
+  # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Hycrest's Securitybots, Rage Logic's
+  # speeders): the player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
   # parked one first: the ride is its own unit, which the client moves.
   defp ride_parked(state, guid, %{guid: unit_id, creature_id: creature_id} = parked) do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")

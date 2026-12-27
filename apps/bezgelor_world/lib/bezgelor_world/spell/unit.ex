@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Script.HeldHazards
   alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
   alias BezgelorWorld.Zone.CreatureShield
 
@@ -333,9 +334,9 @@ defmodule BezgelorWorld.Spell.Unit do
       follows_target: Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm),
       # The difficulty of the encounter it belongs to (0 normal, 1 veteran; nil outside one): Prerequisite type 143.
       # A unit a script spawned carries its spawner's (`Zone.ScriptHooks`).
-      difficulty:
-        get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]) ||
-          get_in(creature_state, [Access.key(:spawn_def, %{}), :difficulty]),
+      difficulty: difficulty(creature_state),
+      # Spell4 id of the damage row => the damage scale it is held at, or nil (`Script.HeldHazards`).
+      held_attacks: HeldHazards.attacks(entity.creature_id, difficulty(creature_state)),
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
       # read by Prerequisite type 76.
       script_counters: get_in(creature_state, [Access.key(:script_flags, %{}), :counters]) || %{},
@@ -433,6 +434,13 @@ defmodule BezgelorWorld.Spell.Unit do
   """
   @spec storable(map()) :: map()
   def storable(unit), do: Map.delete(unit, :creature_near?)
+
+  @doc "The difficulty of the encounter a creature's state belongs to: 0 normal, 1 veteran, nil outside one."
+  @spec difficulty(map()) :: integer() | nil
+  def difficulty(creature_state) do
+    get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]) ||
+      get_in(creature_state, [Access.key(:spawn_def, %{}), :difficulty])
+  end
 
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """

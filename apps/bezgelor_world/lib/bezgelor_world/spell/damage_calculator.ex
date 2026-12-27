@@ -838,6 +838,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       (UnitProperty2 140 + damageType), at least 1 for every type but Damage,
       Transference and DamageShields.
 
+  A creature's held attack is lowered by a scale of ours on top (`Script.HeldHazards`).
+
   The value is a float; `base_damage/1` truncates it (the client's tooltip
   rounds; what the server did is not known).
   """
@@ -872,11 +874,17 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     {stat_part, typed} =
       if npc?(attacker), do: npc_normalise(attacker, effect, stat_part, typed), else: {stat_part, typed}
 
-    floor = if type in [@damage, @transference, @damage_shields], do: 0.0, else: 1.0
+    hurts? = type in [@damage, @transference, @damage_shields]
+    floor = if hurts?, do: 0.0, else: 1.0
+    held = if hurts?, do: held(attacker, effect), else: 1.0
     index = field(effect, :damageType) + 140
     dealt_multiplier = if index < @property_count, do: property(attacker, index), else: 0.0
-    max(floor, dealt_multiplier) * (stat_part + typed)
+    max(floor, dealt_multiplier) * held * (stat_part + typed)
   end
+
+  # The scale of a creature's attack that is held (`Spell.Unit`, `held_attacks`), which is no client rule; 1.0 for any other.
+  defp held(%{held_attacks: %{} = scales}, effect), do: Map.get(scales, Map.get(effect, :spellId), 1.0)
+  defp held(_attacker, _effect), do: 1.0
 
   # The client's EffectValue skips the normalisation for players and ghosts
   # (unit entity type 20 / 23); a unit map without an entity type is a player

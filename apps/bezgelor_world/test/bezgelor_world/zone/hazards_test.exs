@@ -147,7 +147,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #3644):
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955, #2067, #3644, #356):
   # the unit's name, then the base's name.
   @named_by_base %{
     49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
@@ -155,7 +155,9 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     38_434 => {"Wilderrun - 2 - Q7907 - Soulrot Survivor - Soulrot Canister", "Soulrot Mist"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"},
-    23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"}
+    23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"},
+    32_376 => {"w1627 - Fire Hazard", "Flame Spout"},
+    32_377 => {"w1627 - Electrified Puddle", "Puddle Shock"}
   }
 
   # The client colours the circle a creature's spell draws (WildStar64.exe 0x14054cf70): with bit 0x1 of the spell base's

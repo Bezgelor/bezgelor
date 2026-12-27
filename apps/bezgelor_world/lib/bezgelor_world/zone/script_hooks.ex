@@ -1633,11 +1633,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :skip_proxies,
           :stand,
           :hold_finish_ms,
+          :finish_ms,
           :every_area,
           :field,
           :stand_ms
         ])
       )
+
+    # (`telegraphs_from:` where its telegraphs lie, as a cast at a point of a line has them)
+    extra =
+      case opts[:telegraphs_from] do
+        {{_, _, _} = position, yaw} -> Map.put(extra, :proxy_point, %{position: position, yaw: yaw})
+        nil -> extra
+      end
 
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       creature_cast(state, guid, spell4_id, target_guid, effect, extra)

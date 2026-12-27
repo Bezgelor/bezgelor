@@ -57,11 +57,11 @@ defmodule BezgelorWorld.Scripts.Gargantua do
   @bubble_offset 30.0
   @bubble_ms 30_000
   @bubble_tick_ms 2_000
-  @bubble_power 1.0
+  @bubble_power {82_938, 1.0}
   @euthanize_ms 27_000
   @spores_cast_ms 3_000
   @spores_ms 30_000
-  @spores_power 1.0
+  @spores_power {82_917, 1.0}
   @isolation_delay_ms 2_000
   @isolation_ms 7_100
   @lethargic_ms 10_000

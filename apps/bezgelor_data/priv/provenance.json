@@ -320,6 +320,15 @@
     "anomaly_chases"
    ]
   },
+  "held_attacks.json": {
+   "area": "Instances and bosses: Attacks held at the old damage scale",
+   "sections": [
+    "places",
+    "bosses",
+    "hazards",
+    "attacks"
+   ]
+  },
   "spell_effect_overrides.json": {
    "area": "Open world and spawns: Speed pads",
    "sections": [

@@ -323,8 +323,11 @@
         }
       },
       "phase_on": [],
+      "no_complete": [
+        781
+      ],
       "provenance": "guess",
-      "basis": "designed. The one objective, 781 \"Choose a Vehicle\", is the client table (derived); choosing a speeder (activating one of the three Speeder units, Creature2 32249 / 43809 / 43810) ends the event and the map script starts event 214 on the asteroid and takes the group there (guess: no source says how the retail mission moved from the Positron to the asteroid; the two events and their two areas, 1250,9,-1789 and -297,-709,-35, are the tables')"
+      "basis": "designed. The one objective, 781 \"Choose a Vehicle\", is the client table (derived); boarding one of the three Speeder units (Creature2 32249 / 43809 / 43810) counts for it. The event goes on until the group has driven through the hatch (no_complete; reference: a player's account of the retail mission), then Scripts.RageLogicSpeeders ends it, starts event 214 and takes the group to the asteroid (the two events and their two areas, 1250,9,-1789 and -297,-709,-35, are the tables')"
     },
     {
       "id": 214,
@@ -336,8 +339,6 @@
       "medal": "bonus",
       "bonus": [
         1493,
-        1496,
-        1499,
         4704
       ],
       "hold_unless_failed": [],
@@ -345,7 +346,6 @@
       "counts": {
         "783": 50,
         "789": 20,
-        "788": 10,
         "1493": 6,
         "1496": 3,
         "1499": 3,
@@ -354,9 +354,7 @@
       },
       "sequence": [
         [
-          783
-        ],
-        [
+          783,
           784
         ],
         [
@@ -364,8 +362,7 @@
         ],
         [
           787,
-          789,
-          788
+          789
         ],
         [
           1529
@@ -384,57 +381,33 @@
         "783": {
           "kill": [
             32302,
-            32303,
-            32324,
-            32325,
-            43273,
-            43276,
-            43284,
-            43827,
-            32370,
             69096,
-            69098,
+            32324,
             69097,
-            69100,
-            69103,
-            69104,
-            69105,
+            43827,
             69106,
-            69102
+            32322,
+            69095,
+            32323,
+            69094,
+            44232,
+            69107
           ]
         },
         "789": {
           "kill": [
-            32302,
-            32324,
             43273,
-            43276,
-            43284,
-            32370,
-            69096,
-            69097,
             69103,
+            43276,
             69104,
-            69105,
-            69102
-          ]
-        },
-        "788": {
-          "kill": [
-            32323,
-            69094
+            43284,
+            69105
           ]
         },
         "1493": {
           "kill": [
             43827,
             69106
-          ]
-        },
-        "1496": {
-          "activate": [
-            32325,
-            69100
           ]
         },
         "1499": {
@@ -456,6 +429,10 @@
           "on": "start"
         },
         {
+          "phase": 4,
+          "on": "succeeded:783"
+        },
+        {
           "phase": 2,
           "on": "active:786"
         },
@@ -464,11 +441,25 @@
           "on": "succeeded:790"
         }
       ],
+      "radii": {
+        "786": 21.5
+      },
       "locations": {
         "790": 24994
       },
+      "alongside": {
+        "787": [
+          1496
+        ]
+      },
+      "abilities": {
+        "1496": {
+          "spell4_id": 43616,
+          "creatures": []
+        }
+      },
       "provenance": "guess",
-      "basis": "designed. The 17 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order (the asteroid's Ragebots, the three thrusters, the factory's entrance, the factory, the signal relay, the teleporter, Axiom's control room, Axiom) follows the objective texts, the quest directions (790: 2345, 791: 514) and the map's geography (the surface, the Rage Factory 2361, Axiom's Control Room 2362) (guess). The hoverbike objective 4688 (ram 100 Ragebots) and the broadcast transmitter 4691 (a veteran boss) are not built; the gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704"
+      "basis": "designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player's account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory's entrance (786, the whole group) when 783 and 784 are both done, within the client's blue ring there (Creature2 58819 \"Gather Marker - PE214 - Cave\", whose model has a radius of 21.5 m: derived; that it stands on the objective's WorldLocation2 is a guess); the factory (787), its defenders (789) and the optional drillers (1496) together; then the signal relay (1529), the teleporter (790), Axiom's control room (5107) and Axiom (791). The infected Freebots' objective (788, the client's NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where 783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) is opened on veteran alone, by Scripts.RageLogicAsteroid (reference: two retail recordings and the archived wiki page). The broadcast transmitter 4691 (a veteran boss) is not built. The drillers are hacked with the tracker's ability Spell4 43616 (derived: \"W1627 Rage Driller Spell - Hack\", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704"
     },
     {
       "id": 390,

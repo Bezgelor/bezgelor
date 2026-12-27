@@ -126,7 +126,12 @@ defmodule BezgelorWorld.Zone.Hazards do
     },
     # Soulrot Canister (Wilderrun, Kel Ulgar; Soulrot Survivor 7907, GitHub #3644): its standing aura, the Soulrot Mist
     # (69079), by its Damage row: 0.2 of the target's maximum health every 500 ms in its 5 m circle.
-    38_434 => %{spell: 69_079, reach: 5.0, every_ms: 500, standing: true}
+    38_434 => %{spell: 69_079, reach: 5.0, every_ms: 500, standing: true},
+    # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
+    # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth or a tenth of the
+    # maximum health. The spells are named for them, no table links them; the reach and the pause are guesses.
+    32_376 => %{spell: 35_914, reach: 1.5, every_ms: 2_000},
+    32_377 => %{spell: 35_913, reach: 2.0, every_ms: 2_000}
   }
 
   @doc "The designed hazard list."
