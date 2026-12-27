@@ -1658,6 +1658,15 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `landing_results/2`, `leave/4`,
   `zone/spell_finish.ex`. Status: derived (when), guess (cap,
   margin, re-check, waiting for proxied casts).
+- **Buffs of rows that only tick.** A VitalModifier or Proxy row with a tickTime and a duration is listed in the
+  ServerSpellGo with its time, as every other lasting row: the client makes the buff from that entry (0x140718120).
+  Without it Invigorate (Tier 8 Shred and Whiplash), Fatal Wounds, Follow Up, Regeneration and Nano Virus's regeneration
+  had no icon. Basis: in 979 retail fights on WildStar Logs, 27 of the 29 spells whose lasting rows are all of these two
+  kinds were logged as a buff or debuff (70831, 79002 for 5.0 s, 60868 and 60900 for 6.0 s, 40935 up to 8 s); the
+  other two (55242, 61167) have few casts. NexusForever leaves every Proxy out. A Proxy that is cast once and an instant
+  VitalModifier stay out. So does a ticking row beside an instant ModifySpellCooldown row (Fixation from its fifth tier,
+  Recharge): the instant entry would be sent with the buff's time, and what the client does with such a cooldown change
+  is not known. Where: `spell/aura_effects.ex` `ticking/8`. Status: reference (listed), designed (the exception).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets

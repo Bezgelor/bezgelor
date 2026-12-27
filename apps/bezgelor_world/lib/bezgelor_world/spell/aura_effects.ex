@@ -517,13 +517,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   # A VitalModifier with a tickTime (the Medic's Energize: +1 Actuator every
-  # 2 s for 8 s): each tick changes the holder's vital. Not listed (instant
-  # VitalModifiers aren't either).
-  defp run(@effect_vital_modifier, effect, effect_id, t, _index, spell4, caster, acc) do
-    {targets, actions, proxies} = acc
-    aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic(:vital, effect, spell4, caster)})
-    {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
-  end
+  # 2 s for 8 s): each tick changes the holder's vital. Listed in ServerSpellGo, as any row that
+  # lasts: the client makes the buff from its entry, and the retail client showed the buffs of spells that have
+  # only such rows (docs/design/designed-values.md, "Buffs of rows that only tick"). An instant VitalModifier is not.
+  defp run(@effect_vital_modifier, effect, effect_id, t, index, spell4, caster, acc),
+    do: ticking(effect, effect_id, t, index, spell4, caster, acc, periodic(:vital, effect, spell4, caster))
 
   # HealShields with a tickTime (the Juggernaut stance's shield regeneration).
   defp run(@effect_heal_shields, effect, effect_id, t, index, spell4, caster, acc) do
@@ -541,7 +539,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       else: acc
   end
 
-  defp run(@effect_proxy, effect, effect_id, t, _index, spell4, caster, acc) do
+  defp run(@effect_proxy, effect, effect_id, t, index, spell4, caster, acc) do
     spell = Map.get(effect, :dataBits01, 0)
     {targets, actions, proxies} = acc
 
@@ -563,9 +561,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         # A pulse on its caster (`Caster.pulse_targets/4`): each tick takes the units round it.
         |> then(&if(Map.get(effect, :pulse), do: Map.put(&1, :pulse, true), else: &1))
 
-      # Not listed in ServerSpellGo (proxies aren't, NexusForever SendSpellGo).
-      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
-      {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+      # Listed in ServerSpellGo, as the periodic vital rows (a Proxy that is cast once is not, NexusForever SendSpellGo).
+      ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies}, periodic)
     else
       {targets, actions, proxies}
     end
@@ -1078,6 +1075,25 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     aura = aura(effect, effect_id, spell4, caster, extra)
     acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
   end
+
+  # A periodic vital or Proxy row: its aura, and its ServerSpellGo entry, from which the client makes the buff. Not
+  # listed beside an instant ModifySpellCooldown row (Fixation from its fifth tier, Recharge): an instant entry gets the
+  # buff's time (`Caster` `time_remaining/2`), and whether the client then changes the cooldowns that start in that time
+  # too is not known (a Tier 8 Fixation would clear its group's for 12 s).
+  defp ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies} = acc, periodic) do
+    if instant_cooldown_change?(spell4) do
+      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
+      {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+    else
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{periodic: periodic})
+    end
+  end
+
+  defp instant_cooldown_change?(%{id: id}),
+    do:
+      id
+      |> BezgelorData.Store.get_spell4_effects()
+      |> Enum.any?(&(Map.get(&1, :effectType) == @effect_modify_spell_cooldown and not lasting?(&1)))
 
   @doc """
   The aura for `effect` landing from `caster` (the cast id is filled in by
