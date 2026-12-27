@@ -665,15 +665,15 @@ Within each area the most gameplay-relevant entries come first.
   136 CooldownReductionModifier scales the personal cooldown (rounded) and the
   shared cooldowns (see above) of a spell tagged 1, 2 or 7 (Assault, Support,
   Utility; Spell4 `spell4TagId00-04`), and each ability charge recharge as it
-  starts for such a spell (`spell/charges.ex`; the client scales its recharge
-  bar by the same property, WildStar64.exe 0x1405a6e32 and 0x1405a7160). The
-  client applies the property only to tagged spells: its cooldown start
-  (0x14046b1e0) and its cooldown evaluator (0x14046a810) both call 0x1404823c0
-  before they multiply by the property. For an untagged spell the factor is
+  starts, whatever the spell's tags (`spell/charges.ex`; the client scales its
+  recharge bar by the same property and asks for no tag, WildStar64.exe
+  0x1405a6e32 and 0x1405a7160). For cooldowns the client asks for the tag: its
+  cooldown start (0x14046b1e0) and its cooldown evaluator (0x14046a810) both
+  call 0x1404823c0 before they multiply by the property. For an untagged spell the factor is
   1.0: gadgets, potions, item spells and untagged innates and path abilities
   keep their table cooldown. The extractor writes the tags as
-  Spell4Aura `sharedCooldownUsesReduction` for every spell with a cooldown or
-  charges (and a shared cooldown group): false means known untagged, true
+  Spell4Aura `sharedCooldownUsesReduction` for every spell with a cooldown of
+  its own or a shared cooldown group: false means known untagged, true
   means tagged. An older export that omits the flag keeps the property's effect
   on every spell, as before. A scaled recharge is at least 1 s (our choice).
   It does not scale the global cooldown or ModifySpellCooldown.

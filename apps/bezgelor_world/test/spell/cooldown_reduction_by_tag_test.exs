@@ -1,10 +1,10 @@
 defmodule BezgelorWorld.Spell.CooldownReductionByTagTest do
   @moduledoc """
-  CooldownReductionModifier (UnitProperty2 136) shortens only spells tagged 1, 2 or 7
+  CooldownReductionModifier (UnitProperty2 136) shortens the cooldown only of spells tagged 1, 2 or 7
   (Assault, Support, Utility; Spell4 spell4TagId00-04), as the client's cooldown start
   (0x14046b1e0) and cooldown evaluator (0x14046a810) both call 0x1404823c0 first.
   Spell4Aura's sharedCooldownUsesReduction carries the answer: false is known untagged,
-  true is tagged, and an omitted flag is an older export.
+  true is tagged, and an omitted flag is an older export. Charge recharges ask for no tag.
   """
   use ExUnit.Case, async: false
 
@@ -150,10 +150,10 @@ defmodule BezgelorWorld.Spell.CooldownReductionByTagTest do
     end
   end
 
-  test "a charge's recharge follows the same tag flag" do
+  test "a charge's recharge is shortened whatever the tags say, as the client's recharge bar" do
     assert recharge_delay(true) == 12_000
     assert recharge_delay(:missing) == 12_000
-    assert recharge_delay(false) == 15_000
+    assert recharge_delay(false) == 12_000
   end
 
   test "the untagged gadget Vanish keeps its 60 s cooldown at 0.8" do

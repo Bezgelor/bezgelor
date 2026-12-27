@@ -1622,7 +1622,6 @@ def spell4_aura(record: dict) -> dict:
     if (
         any(record.get(f"spellCoolDownId0{i}") for i in range(3))
         or (record.get("spellCoolDown") or 0) > 0
-        or (record.get("abilityChargeCount") or 0) > 0
     ):
         # False is known untagged. An omitted flag means an older export.
         out["sharedCooldownUsesReduction"] = any(

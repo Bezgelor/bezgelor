@@ -98,7 +98,6 @@ class SharedCooldowns(unittest.TestCase):
                     {"ID": 2, "spellCoolDownId00": 133, "sharedCooldownUsesReduction": False},
                     {"ID": 4, "sharedCooldownUsesReduction": True},
                     {"ID": 5, "sharedCooldownUsesReduction": False},
-                    {"ID": 6, "sharedCooldownUsesReduction": False},
                 ])
 
 
