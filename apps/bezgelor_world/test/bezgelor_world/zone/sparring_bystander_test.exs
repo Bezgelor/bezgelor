@@ -250,6 +250,8 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     refute Map.has_key?(unit(zone, guard_id).ai.threat_table, player)
 
     # The bout is over for the guard too: it leaves the inmate alone while that fights, and once it is dead.
+    # (An inmate that killed the player would go back to its show, so the player gets a bar that outlasts the test.)
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: 1_000_000, max_health: 1_000_000})
     _ = collect_packets_for(500)
     assert starts(collect_packets_for(7_000), [guard]) == [], "the guard strikes at an inmate that fights a player"
     damage(zone, inmate_id, player, 1_000_000)
