@@ -102,18 +102,25 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
   @delete_ms 13_000
   @impossible_ms 18_000
   @gone_ms 21_500
-  @green_out_ms 7_000
+  @hologram_out_ms 6_300
+  @green_out_ms 7_200
   @farewell_ms 7_750
 
   # Ours: from the call of a wave, with the spawners' flash, to its foes standing there.
-  @arrive_ms 1_100
+  @arrive_ms 1_750
 
-  # The deletion: the Safety Avatar reaches out for 2 s and holds for 3 s, the other is thrown back meanwhile (the gestures
-  # of the Caretaker's "PurifierActivation", Spell4 29068, which ends with its caster's death and so is not cast here).
-  @reach_out 11_278
-  @hold_out 11_246
-  @thrown_back 11_282
-  @hold_ms 2_000
+  # The deletion, for 5 s: the Safety Avatar reaches out (Default_Cast_Channel_05) and a green shock with its lightning sits on
+  # the other's chest; 2 s in he is thrown back, his arms wide (Default_Cast_Action_01), with more lightning about him. No
+  # spell of the client's is this scene: the rows are chosen by their look beside the recordings.
+  @reach_out 24_166
+  @shock 35_074
+  @thrown_back 677
+  @lightning 30_904
+  # (An effect shows about half a second after it is sent.)
+  @thrown_ms 1_500
+  @let_go_ms 17_800
+  # The hologram goes out over the projector (AP_State1_State2), then the projector goes.
+  @hologram_out 782
 
   # A foe follows its player over the whole roof.
   @leash 150.0
@@ -164,11 +171,13 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
     end
   end
 
-  defp avatar(ctx, player, creature, at, yaw) do
+  # (`birth: true`: the projector comes in first, and the hologram over it)
+  defp avatar(ctx, player, creature, at, yaw, opts \\ []) do
     if Context.spawned(ctx, {creature, player}) == [],
       do: [
         {:spawn, creature, at,
-         only_for: player, tag: {creature, player}, yaw: yaw, level: @level, keep_height: true},
+         [only_for: player, tag: {creature, player}, yaw: yaw, level: @level, keep_height: true] ++
+           opts},
         {:set_flags, {:spawned, {creature, player}}, %{passive: true, invulnerable: true}}
       ],
       else: []
@@ -231,7 +240,8 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
       {:green_in, @green_in_ms},
       {:disappointed, @disappointed_ms},
       {:delete, @delete_ms},
-      {:thrown_back, @delete_ms + @hold_ms},
+      {:thrown_back, @delete_ms + @thrown_ms},
+      {:let_go, @let_go_ms},
       {:impossible, @impossible_ms},
       {:gone, @gone_ms}
     ]
@@ -242,8 +252,11 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
 
   defp talk(@green, :farewell, nil, player, ctx) do
     {say(player, @green, @thanks) ++
-       timers(player, [{:green_out, @green_out_ms}, {:farewell, @farewell_ms}]),
-     Map.put(state(ctx), player, %{left: [], hit?: true, scene: :farewell})}
+       timers(player, [
+         {:hologram_out, @hologram_out_ms},
+         {:green_out, @green_out_ms},
+         {:farewell, @farewell_ms}
+       ]), Map.put(state(ctx), player, %{left: [], hit?: true, scene: :farewell})}
   end
 
   defp talk(_unit, _step, _scene, _player, _ctx), do: :ok
@@ -364,15 +377,24 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
   def on_timer({:meet, player}, _data, _ctx), do: [{:talking_head, player, @meet_call}]
 
   def on_timer({:green_in, player}, _data, ctx),
-    do: avatar(ctx, player, @green, @green_at, @green_yaw)
+    do: avatar(ctx, player, @green, @green_at, @green_yaw, birth: true)
 
   def on_timer({:disappointed, player}, _data, _ctx), do: say(player, @green, @disappointed)
 
   def on_timer({:delete, player}, _data, _ctx),
-    do: say(player, @green, @delete) ++ [visual(player, @green, @reach_out)]
+    do:
+      say(player, @green, @delete) ++
+        [visual(player, @green, @reach_out), visual(player, @red, @shock)]
 
   def on_timer({:thrown_back, player}, _data, _ctx),
-    do: [visual(player, @green, @hold_out), visual(player, @red, @thrown_back)]
+    do: [visual(player, @red, @thrown_back), visual(player, @red, @lightning)]
+
+  def on_timer({:let_go, player}, _data, _ctx),
+    do: [
+      {:visual_effect_end, {:spawned, {@green, player}}, @reach_out},
+      {:visual_effect_end, {:spawned, {@red, player}}, @shock},
+      {:visual_effect_end, {:spawned, {@red, player}}, @lightning}
+    ]
 
   # (nothing for a death nobody fought for)
   def on_timer({:impossible, player}, _data, _ctx) do
@@ -390,6 +412,9 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
        look_at(ctx, player), Map.delete(state(ctx), player)}
   end
 
+  def on_timer({:hologram_out, player}, _data, _ctx),
+    do: [visual(player, @green, @hologram_out)]
+
   def on_timer({:green_out, player}, _data, _ctx), do: [{:despawn, {:spawned, {@green, player}}}]
 
   def on_timer({:farewell, player}, _data, ctx),
@@ -406,8 +431,10 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
       :disappointed,
       :delete,
       :thrown_back,
+      :let_go,
       :impossible,
       :gone,
+      :hologram_out,
       :green_out,
       :farewell
     ]

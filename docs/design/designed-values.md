@@ -5866,7 +5866,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - two waves out of the Construct Spawners: the clones 33786 and 33785, then two N22 Blasters. In one recording they come
     6 s and 17 s after the talk, in the other at the hit and 6 s after it. One rule gives both, and it is our reading: the
     next wave comes **at the player's first hit on a core, with the second line, and 11 s after that**. Ours as well: the
-    foes stand on the spawners **1.1 s** after the wave is called, they follow their player up to **150 m** instead of the
+    foes stand on the spawners **1.75 s** after the wave is called (the burst of VisualEffect 16204 covers them), they follow their player up to **150 m** instead of the
     general 40, and the Blasters are 33788 (33787 has the same name);
   - Tomas' clone speaks 3.4 s after its wave is called and every **8 s**, Ashella's after 5.4 s and every **9 s**, in the
     order of their texts. The recordings hold three of his and four of hers; that 485513 and 485540 come last, and that the
@@ -5876,13 +5876,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - the second talk: 317727 at once, the green Avatar after **4 s**, 305834 after 7 s, 305835 and the lightning after 13 s,
     317700 and the red one's death after 18 s, step 12918 after **21.5 s**. The talk with the green one: 305853 at once, he
     is gone after 7 s, step 13061 after 7.75 s;
+  - the look of the deletion: VisualEffect 24166 on the green one, 35074 on the red one, and 677 with 30904 1.5 s later;
+    782 as the green one goes. No client row names this scene, so they are chosen by their look beside the recordings. The
+    green smoke that hides the red one from 2 s on in the recordings is missing: 33720 has no action set, Spell4 29068, of
+    the same timing, has only red parts, and none of 16 rows tried looks like it;
   - the foes give loot, experience and reputation.
   Neither recording shows two players. The client calls both Avatars "Personal", so each player has their own, seen and
   heard by them alone; the cores are captured units of the world and stay shared. A core counts for who kills it, once in a
   player's quest (its checklist bit), and comes back after **10 s** (`creature_respawns.json`), so a second player waits that long at most; its
   own gate (13491) keeps it from the view of who has destroyed it. The wake after a death and leaving
   the world end the waves; while the step of the cores is open, a hit or talk can call them again. Where: `scripts/caretaker_showdown.ex`. Status: reference (lines, times, waves), designed (the wave
-  rule, the 10 s, the shared cores, the end of the last lines, the 1.1 s, the 150 m, the choice of 33788).
+  rule, the 10 s, the shared cores, the end of the last lines, the 1.75 s, the 150 m, the choice of 33788, the effects).
   Around it, in `designed_scenery.json`: the four Sylvan Explorers who show the way up (34335 to 34338) and the taxi stop on the
   roof after the quest (kiosk 34383, technician 34382 with TaxiNode 79, the parked taxi 34343, explorers 34350 and
   34351), placed from the recordings, each under its own gate but the parked taxi, which is put under 12096 (its own, 12883,

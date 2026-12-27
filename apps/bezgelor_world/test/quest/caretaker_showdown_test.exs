@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
       enter(zone, conn,
         id: id,
         position: @roof,
-        character: [level: 13, faction_id: 166, class: 7],
+        character: [level: 13, faction_id: 167, class: 7],
         health: 500_000
       )
 
@@ -300,7 +300,8 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
              {{:green_in, guid}, 4_000},
              {{:disappointed, guid}, 7_000},
              {{:delete, guid}, 13_000},
-             {{:thrown_back, guid}, 15_000},
+             {{:thrown_back, guid}, 14_500},
+             {{:let_go, guid}, 17_800},
              {{:impossible, guid}, 18_000},
              {{:gone, guid}, 21_500}
            ]
@@ -311,8 +312,16 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
 
     assert Enum.any?(
              actions_of(zone),
-             &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 11_282}, &1)
+             &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 677}, &1)
            )
+
+    fire(zone, {:let_go, guid})
+
+    # What was put on them for the scene is taken off again.
+    for {avatar, effect} <- [{33_887, 24_166}, {33_720, 35_074}, {33_720, 30_904}] do
+      assert {:visual_effect, {:spawned, {avatar, guid}}, effect} in actions_of(zone)
+      assert {:visual_effect_end, {:spawned, {avatar, guid}}, effect} in actions_of(zone)
+    end
 
     # A death in the middle leaves the scene as it is.
     trigger(zone, @script, :on_wake, [%{guid: guid}])
@@ -330,9 +339,12 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     talk(zone, guid, green(zone, guid))
 
     assert List.last(said(zone)) == words(305_853)
-    assert {{:green_out, guid}, 7_000} in timers(zone)
+    assert {{:hologram_out, guid}, 6_300} in timers(zone)
+    assert {{:green_out, guid}, 7_200} in timers(zone)
     assert {{:farewell, guid}, 7_750} in timers(zone)
 
+    fire(zone, {:hologram_out, guid})
+    assert {:visual_effect, {:spawned, {33_887, guid}}, 782} in actions_of(zone)
     fire(zone, {:green_out, guid})
     refute green(zone, guid)
     fire(zone, {:farewell, guid})
