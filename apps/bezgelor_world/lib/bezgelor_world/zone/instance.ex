@@ -5556,6 +5556,10 @@ defmodule BezgelorWorld.Zone.Instance do
     state
   end
 
+  # The field unit of a bot's channel is in the world this long before the channel begins, as an empty-point shot's is
+  # before its area (Spell.Caster `@field_unit_lead_ms`): the client dropped a first cast made in the same instant.
+  @pet_field_lead_ms 100
+
   # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
   # owner's target when they may be sent at it (`pet_cast_target/5`), else at the unit the owner's
   # cast took (`taken`), else at themselves. A spell that takes its targets round its caster (the
@@ -5585,7 +5589,15 @@ defmodule BezgelorWorld.Zone.Instance do
             user_initiated: false
           }
 
-          update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+          case pet_cast_field(state, pet, request) do
+            nil ->
+              update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+
+            field ->
+              request = Map.merge(request, %{target_id: field.guid, field_unit: field, places_field_unit: true, field_spawned: true})
+              actions = [{:spawn_field_unit, field}, {:delayed_cast, @pet_field_lead_ms, request}]
+              perform_creature_actions(state, pet, actions)
+          end
         end)
 
       _ ->
@@ -7090,6 +7102,20 @@ defmodule BezgelorWorld.Zone.Instance do
         nil -> nil
         u -> u.guid
       end
+    else
+      _ -> nil
+    end
+  end
+
+  # The field unit (Spell.FieldUnit) a bot's channel is cast at, where the channel's target stands now, for one whose
+  # area stays on the ground (`DesignedLinks.field_hit/1`: Barrage); nil for any other cast, or at no target.
+  defp pet_cast_field(_state, pet, %{target_id: pet}), do: nil
+
+  defp pet_cast_field(state, pet, %{target_id: target, spell4_id: spell4_id}) do
+    with %{} = hit <- DesignedLinks.field_hit(spell4_id),
+         %{position: {_, _, _} = point} <- spell_world(state).unit.(target),
+         %{} = caster <- spell_world(state).unit.(pet) do
+      FieldUnit.new(hit, point, caster)
     else
       _ -> nil
     end

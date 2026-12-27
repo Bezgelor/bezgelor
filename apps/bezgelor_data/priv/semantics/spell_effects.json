@@ -7060,6 +7060,16 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@field_channels",
+          "ids": [
+            32710,
+            20559
+          ],
+          "issue": "#238",
+          "reason": "Barrage's channel (32710) is cast at the invisible unit its hit (20559, the same tier) names in creature2IdPositionalAoe, placed where the target stands, so the area stays there; only the tooltip (465895) names the two spells together, no client row links the channel to the hit"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@bot_commands",
           "ids": [
             34051,
