@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
   alias BezgelorCore.Entity
   alias BezgelorCore.GroupRenown, as: CoreRenown
   alias BezgelorData.Store
-  alias BezgelorDb.WriteBehind
+  alias BezgelorDb.{BotNames, WriteBehind}
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World.{ServerChannelUpdateLoot, ServerCombatReward}
   alias BezgelorWorld.Group.Manager
@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
         entity = state.entities[guid]
         level = if entity, do: entity.level || 1, else: 1
 
-        info != nil and info[:boost] != true and
+        info != nil and info[:boost] != true and not bot?(info) and
           KillExperience.gives?(creature_id, creature_level, level, state.zone_id)
       end)
 
@@ -60,6 +60,14 @@ defmodule BezgelorWorld.Zone.GroupRenown do
     end
 
     :ok
+  end
+
+  # A bot neither counts toward a group nor is paid; a missing or non-binary name is a person's.
+  defp bot?(info) do
+    case info[:character] do
+      %{name: name} when is_binary(name) -> BotNames.bot?(name)
+      _ -> false
+    end
   end
 
   defp group_players(state, guids) do
