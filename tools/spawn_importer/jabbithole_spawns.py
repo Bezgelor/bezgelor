@@ -109,6 +109,12 @@ units per captured spawn there):
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
+  9. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
+     compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
+     the ones looked up since, with the places step 2 gives their sightings; `add_plural_names` puts the unit on each
+     that has none and takes the archive's rows off the `skipped` list. It runs last, as step 5 to 8 are for units the
+     extract does know.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -119,7 +125,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 9 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -279,6 +285,25 @@ def skip_reason(jh, candidate):
     return None
 
 
+def creature_spawn(spawn_id, candidate, position):
+    """A row of `creature_spawns`."""
+    return {
+        "id": spawn_id,
+        "entity_type": entity_type(candidate),
+        "creature_id": candidate["id"],
+        "quest_checklist_idx": 0,
+        "position": position,
+        "rotation": [0.0, 0.0, 0.0],
+        "area_id": 0,
+        "display_info": display(candidate, position),
+        "outfit_info": 0,
+        "faction1": candidate.get("factionId") or 0,
+        "faction2": candidate.get("factionId") or 0,
+        "respawn_time_ms": RESPAWN_MS,
+        "patrol_path_id": None,
+    }
+
+
 def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
     jh = {int(c["id"]): c for c in extract["jh_creatures"]}
     matched = {m["jh_id"]: m for m in extract["creature2"]}
@@ -331,21 +356,7 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
             taken.add(key)
             position = [p[0], round(p[1], 1), p[2]]
             if etype in CREATURE_TYPES:
-                creature_spawns.append({
-                    "id": len(creature_spawns) + 1,
-                    "entity_type": etype,
-                    "creature_id": candidate["id"],
-                    "quest_checklist_idx": 0,
-                    "position": position,
-                    "rotation": [0.0, 0.0, 0.0],
-                    "area_id": 0,
-                    "display_info": display(candidate, position),
-                    "outfit_info": 0,
-                    "faction1": candidate.get("factionId") or 0,
-                    "faction2": candidate.get("factionId") or 0,
-                    "respawn_time_ms": RESPAWN_MS,
-                    "patrol_path_id": None,
-                })
+                creature_spawns.append(creature_spawn(len(creature_spawns) + 1, candidate, position))
             else:
                 object_spawns.append({
                     "creature_id": candidate["id"],
@@ -918,6 +929,49 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     return done
 
 
+# Step 9: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
+# the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
+# sightings. x and z are the archive's whole metres, y the client's own terrain there: Datacube gives no height.
+PLURAL_NAMES = {
+    # Shard of Aggregor, "Boulders to Pebbles" (quests 7572 and 7573, #3892). 3042 has 111 sightings in Aggregor's Gulch.
+    # 30904 has 4 under the name of Drybore Hollow, on the ground above it: three within 7 m of these places and one
+    # 30 m off, with no height to tell the cave from the gulch. It adds no place.
+    (2997, 36138): ((3042, 30904), [
+        (-22393.0, -989.2, -28173.0), (-22367.0, -988.8, -28141.0), (-22367.0, -976.4, -28027.0),
+        (-22352.0, -977.0, -27995.0), (-22340.0, -990.7, -28143.0), (-22326.0, -990.6, -28202.0),
+        (-22325.0, -991.9, -28170.0), (-22325.0, -982.2, -28015.0), (-22311.0, -984.4, -28039.0),
+        (-22306.0, -979.4, -27955.0), (-22302.0, -988.0, -28074.0), (-22299.0, -988.5, -28099.0),
+        (-22298.0, -989.6, -28140.0), (-22282.0, -985.9, -27985.0), (-22276.0, -989.2, -28044.0),
+        (-22255.0, -988.0, -28080.0), (-22247.0, -985.7, -27964.0), (-22236.0, -989.2, -28141.0),
+        (-22233.0, -989.8, -28201.0)]),
+}
+
+
+def add_plural_names(zone, tables, plural=PLURAL_NAMES):
+    """Step 9 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
+    [(unit, how many)]."""
+    done, listed = [], zone["creature_spawns"]
+    for (world, unit), (_archive, spots) in sorted(plural.items()):
+        if world != zone["world_id"]:
+            continue
+        row = tables["creatures"][unit]
+        stand = [s["position"] for s in listed if s["creature_id"] == unit]
+        free = [p for p in spots if all(math.hypot(p[0] - q[0], p[2] - q[2]) > SAME_PLACE for q in stand)]
+        for p in free:
+            listed.append(creature_spawn(max((s["id"] for s in listed), default=0) + 1, {
+                "id": unit, "creationTypeEnum": row.get("creationTypeEnum") or 0, "factionId": row.get("factionId"),
+                "display_infos": tables["displays"](unit)}, list(p)))
+        if free:
+            done.append((unit, len(free)))
+    return done
+
+
+def still_left_out(skipped, plural=PLURAL_NAMES):
+    """The left-out list without the archive's rows step 9 has a unit for."""
+    found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
+    return [e for e in skipped if (e.get("world_id", WORLD_ID), e["jh_id"]) not in found]
+
+
 def client_tables():
     """The client tables step 5 reads, from BEZGELOR_DATA_DIR or the default place."""
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bezgelor"
@@ -971,7 +1025,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8 and 6 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6 and 9 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -983,12 +1037,14 @@ def finish(zone, tables):
         print("world %d: %d spawn(s) out of places where nobody stands" % (zone["world_id"], cleared))
     for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
+    for unit, n in add_plural_names(zone, tables):
+        print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 9, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
@@ -999,6 +1055,7 @@ def main():
         doc, tables = json.loads(out.read_text()), client_tables()
         for zone in doc["zone_spawns"]:
             finish(zone, tables)
+        doc["skipped"] = still_left_out(doc["skipped"])
         out.write_text(json.dumps(doc, indent=1) + "\n")
         return
     if not args.extract:
@@ -1022,7 +1079,7 @@ def main():
         "provenance": "derived",
         "basis": BASIS,
         "zone_spawns": zones,
-        "skipped": skipped,
+        "skipped": still_left_out(skipped),
     }
     out.write_text(json.dumps(doc, indent=1) + "\n")
     print("world %d: %d creature spawns, %d object spawns, %d archive creatures left out"

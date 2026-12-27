@@ -12090,6 +12090,20 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   their facing (of 285 captured mines of the same model a third face exactly half round and the rest every way). Status:
   reference (the places), derived (that they stood at once, the heights), guess (the facing of a unit without a prop,
   and the level where several floors lie over one another).
+- **19 Shards of Aggregor stand in Aggregor's Gulch** (Crimson Badlands, Creature2 36138; 2026-12-28, GitHub #3892).
+  "Boulders to Pebbles" (7572 Exile, 7573 Dominion) wants 22 Dusty Chips from them, and none stood anywhere: the client
+  writes the name with its plural ("Shard of Aggregor{p:Shards of Aggregor}"), the archive's extract compared whole names,
+  and the import left the unit out. Step 9 of `tools/spawn_importer/jabbithole_spawns.py` (`PLURAL_NAMES`) places it.
+  Basis: 111 retail sightings ([Datacube creatures/3042](https://datacube.nexus/#/creatures/3042), whole metres), of which
+  the import's own rule keeps one for every 25 m; 16 of the 19 lie in the quest's three markers. Recordings of the live game
+  show the Shards along the gulch, several in one view
+  ([2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=786), 13:06 to 16:08;
+  [2014](https://www.youtube.com/watch?v=rqEOnaL9mio&t=305), 5:05 to 6:15). Height is the client's terrain, because Datacube
+  gives none; of 137 units already in the gulch 129 stand within 1 m of it. The chips a Shard leaves need no row of their own:
+  in the 2015 recording the step moves in thirtieths and 14 Shards gave 28 chips, 2.0 each, where the general draw's mean for
+  a count of 30 is 1.95. The last client's count is 22, which makes it 1.43 a Shard, about 16 Shards for the step. They come
+  back by the general rule for their rank, 45 to 75 s ("Respawn by rank"). Status: reference (the places), derived (how many
+  stand at once, the heights), guess (the facing, 0, as for every sighted unit without a prop).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver
