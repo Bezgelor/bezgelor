@@ -167,7 +167,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       zone_state(zone)
     end
 
-    defp assert_charge_ended(zone, guid, cast_id, result) do
+    defp assert_charge_ended(zone, guid, cast_id, result, cooldown? \\ false) do
       assert_receive {:sent, @slinger_id, :server_spell_threshold_clear, _}, 2_000
 
       assert_receive {:sent, @slinger_id, :server_spell_interrupted1,
@@ -179,8 +179,8 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       caster = player_info(zone, guid).caster
       refute Map.has_key?(caster.thresholds, @charge_root)
       refute Map.has_key?(caster.finishing, cast_id)
-      # A cancelled charge costs no cooldown (#2868).
-      refute Map.has_key?(caster.cooldowns, @charge_root)
+      # A cancelled charge costs no cooldown, one that a foe interrupted does (#2868).
+      assert Map.has_key?(caster.cooldowns, @charge_root) == cooldown?
       refute @charged_shot in held_bases(zone, guid)
       refute @charge_root in auras(zone, guid)
     end
@@ -207,7 +207,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       assert_no_charge_stage()
     end
 
-    test "an interrupting knockdown closes the held window and removes its Fluff", %{
+    test "a foe's knockdown closes the held window, removes its Fluff and starts the cooldown", %{
       zone: zone,
       guid: warrior
     } do
@@ -237,7 +237,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
         "Kick never knocked down the caster"
       )
 
-      assert_charge_ended(zone, guid, cast_id, 0x101)
+      assert_charge_ended(zone, guid, cast_id, 0x101, true)
     end
 
     for revive_before_expiry? <- [true, false] do

@@ -732,8 +732,9 @@ Within each area the most gameplay-relevant entries come first.
   has fired the charge, may start another as its own key comes up. A refused press
   (on cooldown, say) is answered with the same Clear, since the client would drop the
   key's next press without one. Status: designed.
-- **A cancelled charge starts no cooldown** (#2868): the client's stop, an interrupt,
-  a dash or death sends ThresholdClear without ProcessCooldown. After it, after a
+- **A cancelled charge starts no cooldown** (#2868): the client's stop, a dash or death
+  sends ThresholdClear without ProcessCooldown. A charge that another unit's crowd control
+  interrupts does start it (`interrupt_controlled/5`, `foe?`). After either, after a
   charge that fired by itself, or after a refused press, the key's release (0x8 on,
   0x2 off) looks like a new press, so a ClientCastSpell of that ability within 2 s is taken as that release and
   casts nothing; its object is dropped with CastResult 0, which shows no message
