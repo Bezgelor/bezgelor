@@ -3086,6 +3086,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
+
+  # The Info Column of "Escape from Junction Snowshadow" (5112): in two recordings of the quest it stays as it is once the code
+  # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
+  def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
+
   def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """

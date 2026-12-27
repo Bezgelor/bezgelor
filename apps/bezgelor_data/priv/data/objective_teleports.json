@@ -1694,6 +1694,16 @@
    "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181). A recording of the live game (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=26) shows the arrival there, with Boyd 7.5 m ahead on the right; BezgelorWorld.Scripts.AvrasLair makes the move, after the agent's blow."
   },
   {
+   "creature": 20368,
+   "quest": 5112,
+   "label": "Escape from Junction Snowshadow: the bunker's back door ('Snowshadow ICI Escape Door', Creature2 20368), used for 'Escape from Junction Snowshadow via the Rear Exit' (7336), leads onto the bunker's roof",
+   "to": {
+    "world_location": 14960
+   },
+   "provenance": "derived",
+   "derived": "Two recordings of the quest have the player on the roof beside its hatch, with the chopper of the next step (52811) before them, as the door's cast ends (https://www.youtube.com/watch?v=cEjp957jYxA&t=1055s and https://www.youtube.com/watch?v=s81vlgryVcE&t=84s). WorldLocation2 14960, the marker of that step (7357), has the hatch and the chopper where the recordings have them, seen the way it faces, matched in the client; the other place on that roof (38516) has them behind the player."
+  },
+  {
    "creature": 21969,
    "quest": 5112,
    "label": "Escape from Junction Snowshadow: Special Agent Boyd at Thermock Hold ('Boyd - Q5112', Creature2 21969), whose 'Go to Avra's Lair? - Yes/No' (Spell4 40565) takes a player on the quest to Avra Darkos",
