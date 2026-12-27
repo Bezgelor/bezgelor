@@ -64,8 +64,8 @@ defmodule BezgelorProtocol.PositionSave do
       (not is_nil(session[:control_guid]) and session[:control_guid] != session[:entity_guid])
   end
 
-  # A rider let off in the air (`BezgelorProtocol.TaxiFlight`, `let_off`) is down well within this: a fall of
-  # 27 m takes 2 to 3 s.
+  # A rider let off in the air (`BezgelorProtocol.TaxiFlight`, `let_off`) counts as falling this long: a fall of
+  # 27 m takes 2 to 3 s. The jump of "High Level Infiltration" (5108), with a rocket pack, takes 12 s and outlasts it.
   @fall_ms 5_000
 
   @doc """

@@ -8033,6 +8033,37 @@ first; everything after them is ours and gives way to any recording of the event
     Avra begins at 8 m and walks to the player's side at 2.4 m/s. Her other two speeches have the times of Thermock
     Hold's; the one of Locus Dawn ends with Thermock Hold's farewell, and the order of the lines of Snowfade Grounds
     is ours. A move that no change of zone confirms is looked at after 12 s on the way in and 4 s on the way out.
+- **Junction Snowshadow** (2026-12-27, GitHub #3833, #3835): the way into the ICI's base, High Level Infiltration (5108), and
+  the way out, Escape from Junction Snowshadow (5112; its end is "Avra's Lair" above). Where: `Scripts.JunctionSnowshadow`,
+  `Cinematic.EscapeFromICIBase`, the routes of 20221 and 20367 in `vehicle_routes.json`, the row of 20368 in
+  `objective_teleports.json`, `CORRECTED_PLACES` of `tools/designed_spawns/generate.py`.
+  - `reference` ([the live game, 2015](https://www.youtube.com/watch?v=cEjp957jYxA&t=670s), read at a quarter to half a
+    second): Agent Hawke's five calls on the way in. They are timed backwards from the jump, since the recording is cut
+    at the boarding: 46.4 s, 30 s and 9.4 s before it, with it, and 8.5 s after it. The rocket pack comes on 0.6 s after
+    the jump, and the step is done 10.8 s after it. The back door leads onto the roof, the chopper there plays a scene,
+    and its subtitles come 3.2, 6.4, 9.2 and 12.2 s in.
+  - `reference` ([the beta, 2014](https://www.youtube.com/watch?v=s81vlgryVcE&t=53s)): after the scene the ride goes on over
+    the base; Hawke's two calls come 9 and 14.7 s into it; the chopper stands over the pads of Thermock Hold for 2 s,
+    and its rider drops the last 22 m unhurt.
+  - `reference` (one sighting each by Jabbithole's users, whole metres; each fits the client's floor, wall or slope): the
+    places of the Info Column, the door's panel and the chopper on the roof. The steps' markers lie 3.6 m under the
+    column's floor, in the middle of the back room and where the player comes out on the roof.
+  - `derived`: that the flights follow Spline2 5468 and 17636, which nothing else uses, at 35.7 and 28.3
+    u/s, measured on the recordings' minimaps against ours at the model's 30; that the scene is made of the
+    client's own "GC063" parts (Creature2 47823 with the camera in its model, and 47825; texts 578507 to
+    578510, VisualEffects 30515, 28289 and 35902) and lasts the 22 s of its models' sequence; its origin (WorldLocation2
+    38516, which no table names); the arrival on the roof (14960, the step's marker, seen the way it faces); that the
+    rocket pack is Spell4 28444 and the unhurt landing 29137.
+  - Chosen: at the use of the chopper on the roof the screen goes black in the recording's second; it leaves the player's view
+    1 s after the use, the scene begins 1.7 s after it, and the flight home 21.5 s into the scene, all in the black. It
+    stands at -693.25 and 1.2 rad, matched in the client against the second recording. On the way in the script waits
+    10 s for the flight to begin. "On the roof" is within 60 m of the hatch. The Info Column stays in view once used (both
+    recordings), and so does the chopper on the roof (ours).
+  - `guess`: a player who left in the middle has the chopper's step open again on the roof, and the door's in the bunker,
+    until they have spoken with Special Agent Boyd: the client offers each only while its step is open.
+  - Not built: the hoverboard (20193), its checkpoints (20194), the tank (22252), the scientist (21691) and the smoke and
+    blasts (21666, 21668, Spell4 29012) that Creature2 has for 5112. Neither recording shows them. The hidden step 15546 has no
+    text; it fills by itself as the others are done.
 - **The rooms of Avra's Lair** (2026-12-26, GitHub #3576): what goes on around the player of The Emissary. Where:
   `BezgelorWorld.Scripts.AvrasLairRooms`, `designed_scenery.json`. Status: checked in a client beside the recording.
   - `reference` (https://www.youtube.com/watch?v=hVUE_kVAb2I, 1:10 to 2:48 and 2:57 to 3:56): the lines of the
@@ -8287,7 +8318,8 @@ first; everything after them is ours and gives way to any recording of the event
   Sylvan Glade", above). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
-  `VehicleRoutes.speed/1`). A route is on the ground when its travelled nodes
+  `VehicleRoutes.speed/1`). 20221 and 20367 fly at speeds measured on recordings
+  ("Junction Snowshadow"). A route is on the ground when its travelled nodes
   stand a median of at most 3 m above the terrain heights (the Greenbough
   Guardian's 9447 0.3 m, the hoverbikes' and the six tours' 0.0 m; the
   Stinger's 5470 69.6 m and the Fire Suppressor's 9066 61.5 m are in the
@@ -11682,8 +11714,8 @@ first; everything after them is ours and gives way to any recording of the event
   In Grimvoid Landing, of which no recording was found, the same number stand by the clotheslines, the footlockers and
   the Redmoon Recruiter within the steps' markers (guess: our choice of spots; a recording of the camp would settle it). The blimps stand at the markers of "Ride in Ish'amel's Leaky Blimp" (WorldLocation2 53134
   and 53133), where Spline2 22897 and 22896 start. Both splines end 25 m over the terrain beside the camp, with no
-  platform or prop of the client's map under them; the splines of the other routes in `vehicle_routes.json` end at most
-  13 m over the terrain. Each of the two has a single numbered node (Spline2Node `eventId` 1), the last but one of its
+  platform or prop of the client's map under them. Each of the two has a single numbered node (Spline2Node
+  `eventId` 1), the last but one of its
   travelled nodes. **Our reading** (guess, on no recording): there the rider is let
   off and falls 21 m (27 m for the Dominion) without fall damage, and the blimp flies on. Boarding counts the ride,
   for the quests that name the blimp later (10590, 10599) too; coming to its marker does not

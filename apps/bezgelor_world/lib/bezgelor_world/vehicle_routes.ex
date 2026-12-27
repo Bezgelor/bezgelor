@@ -7,8 +7,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   These vehicles are Taxis (EntityType 9) whose client never gets out by itself
   (`BezgelorWorld.Zone.VehicleSeats`). No client table names where they go; the client's
   Spline2 table holds splines nothing else uses that start at the vehicle and end where its
-  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; a guess
-  where the rider is let off in the air) or designs a path (a guess) into
+  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; where
+  the rider is let off in the air a guess, or reference when a recording shows it) or designs a path (a guess) into
   `priv/data/vehicle_routes.json`; the rules are in its docstring and the numbers in
   docs/research/2026-10-21-quest-vehicle-routes.md.
 
@@ -16,7 +16,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   connection, in a copy of the vehicle (the creature, its UnitVehicle, the spawn's display and
   faction) that the zone creates where the vehicle stands (`BezgelorWorld.Zone.TaxiVehicle`):
   the takeoff, the route at the vehicle's own speed (`speed/1`: its model's run speed on the
-  ground or in the air, else the taxi speed, `BezgelorWorld.Taxi.flight_speed/0`), the landing
+  ground or in the air, or one measured on a recording, else the taxi speed,
+  `BezgelorWorld.Taxi.flight_speed/0`), the landing
   at the route's `destination`, where the rider is set down by the taxi's leave order. As a
   quest vehicle (`kind: :quest_vehicle`) it turns to `destination_yaw` on the way down, sets the
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
@@ -35,6 +36,9 @@ defmodule BezgelorWorld.VehicleRoutes do
   (`{:ride_route, player, creature_id}`, `taken_in_air/2`), at its spline's first travelled node. It sets off with no
   takeoff, keeps the heading of its spline and is gone once its rider is down: the whirl of "What Goes Up..." (7414,
   `BezgelorWorld.Scripts.WhatGoesUp`).
+
+  A route with `hover_ms` lets its rider off in the air too, that long after its vehicle has come to the end of the spline
+  and stands there: the chopper of "Escape from Junction Snowshadow" (5112, 20367), over the pads of Thermock Hold.
 
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
@@ -88,7 +92,8 @@ defmodule BezgelorWorld.VehicleRoutes do
           passenger_spell4_id: route[:passenger_spell4_id],
           kind: :quest_vehicle,
           park_ms: if(route[:taken_in_air] == true, do: 0),
-          set_down_ms: if(route[:taken_in_air] == true, do: @whirl_stands_ms)
+          set_down_ms:
+            if(route[:taken_in_air] == true and route[:hover_ms] == nil, do: @whirl_stands_ms)
         }
       }
     else
@@ -231,6 +236,16 @@ defmodule BezgelorWorld.VehicleRoutes do
       _ ->
         nil
     end
+  end
+
+  # One that stands in the air at its spline's end first (`hover_ms`), and lets its rider off there.
+  defp let_off(%{hover_ms: hover_ms}, [%Spline{} = spline]) do
+    ms = round(spline.cycle_ms)
+
+    %{
+      ms: ms + max(hover_ms - TaxiVehicle.route_set_down_ms(), 0),
+      position: Spline.position_at(spline, ms)
+    }
   end
 
   defp let_off(_route, _hops), do: nil
