@@ -31,13 +31,6 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
   server keeps a player the terminal sent in the temple's zone (402) until the client reports the room, and keeps the
   room's zone after the way back until the client reports the temple.
 
-  **"Boon of Hydris"** (Quest2 6785, GitHub #3715), the quest that leads here, is done by the arrival: "Locate the origin
-  of the relic somewhere in Lake Larallen" (11479) names no data, and the target group of its reward pane is the Rusty
-  Frame (31371) round the temple's door, which nobody uses. In two recordings of the live game
-  (youtube.com/watch?v=sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05) the step is done as the player comes in, together
-  with the zone's name. Here it is the entry into the temple's zone, which a login in the temple makes too: a
-  player who went in before this step counted gets it there.
-
   **Temple Consolation Prize** (challenge 532, "Debug the Temple Consoles") has its consoles (34191) in the same room.
   It starts by itself on the way in. A player who has debugged one stays until the challenge ends, and the terminal takes
   a player whose challenge runs to the room, also with the quest already done.
@@ -50,11 +43,6 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
   alias BezgelorWorld.Script.Context
 
   @quest 6794
-  @boon_of_hydris 6785
-  @origin_of_the_relic 11_479
-  # WorldZones: the temple, its circuit room.
-  @temple 402
-  @circuits_zone 2562
   @circuits_index 1
   @terminal 31_372
 
@@ -134,21 +122,9 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
   def on_objective_update(_player, _quest, _index, _progress, _ctx), do: :ok
 
   @impl true
-  def on_enter_zone(%{guid: player}, world_zone_id, ctx),
-    do: found(player, world_zone_id, ctx) ++ circuits(player, ctx)
-
-  # The step of "Boon of Hydris": the player is in the temple.
-  defp found(player, zone, ctx) when zone in [@temple, @circuits_zone] do
-    if Context.quest_state(ctx, player, @boon_of_hydris) == 1,
-      do: [{:advance_objective, player, @origin_of_the_relic, 1}],
-      else: []
-  end
-
-  defp found(_player, _zone, _ctx), do: []
-
-  defp circuits(player, ctx) do
+  def on_enter_zone(%{guid: player}, _world_zone_id, ctx) do
     cond do
-      not in_circuits?(ctx, player) -> []
+      not in_circuits?(ctx, player) -> :ok
       wanted_there?(ctx, player) -> [{:timer, {:return, player}, @probe_ms}]
       true -> [{:timer, {:return, player}, @return_ms}]
     end

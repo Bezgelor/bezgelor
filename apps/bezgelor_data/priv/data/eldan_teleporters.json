@@ -100,12 +100,12 @@
    }
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way in: the trigger is the portal, 4 units round the prop's centre, at the height of the door's marker 24552 (the default pad radius; the trigger is a guess), and it carries nobody through the shut door. A player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, as in two recordings of the live game (youtube sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05).",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way in: the trigger is 5 units round a point 4 units behind the door, at the height of its marker 24552, so that its edge lies in the opening over the opening's width (a guess): in the recordings the screen fades once the player is in the opening. It carries nobody through the shut door, and without the effects of the Eldan pads (`plain`), which the recordings do not show here. A player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, as in two recordings of the live game (youtube sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05).",
    "from": {
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
      -2.8531,
@@ -123,7 +123,8 @@
     6785,
     6794
    ],
-   "radius": 4.0,
+   "plain": true,
+   "radius": 5.0,
    "reverse": "water-temple:out",
    "rule": "designed",
    "to": {
@@ -181,9 +182,9 @@
      -3160.977
     ],
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
      0.2038,

@@ -17,12 +17,12 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   none of them is there. The portal behind it (`water-temple:in`, `Zone.TeleporterHooks`) carries nobody through the
   shut door (`open?/1`). `Zone.Creatures` spawns the door shut (`@scripted_doors`).
 
-  Designed (docs/design/designed-values.md, "The Water Temple's way in"): the reach, and that the door is one for all:
-  who swims in beside a player it opened for is carried too. No recording has a second player there. Logs
-  `[WaterTemple]`.
+  The reach is measured from the recordings' frames (7 to 8 m). Designed (docs/design/designed-values.md, "The Water
+  Temple's way in"): that the door is one for all: who swims in beside a player it opened for is carried too. No
+  recording has a second player there. Logs `[WaterTemple]`.
   """
   @door 31_358
-  @reach 10.0
+  @reach 8.0
   # The door's unit stands at the foot of its frame, the middle of the opening this much higher (the portal's prop).
   @middle 5.2
 

@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   re-entry effect, group 4358, `Teleporter_Eldan_ReEntry_GRN`, sound 41024, 4333 ms). The
   client's own scripted teleport spells use the pair the same way: "Return to Entrance?"
   (Spell4 43116, Grimvault) proxies 29073 and teleports 500 ms later; the Datascape's Fire Room
-  teleports (75962, 75963) proxy 29073 and 29569 around their Teleport effect.
+  teleports (75962, 75963) proxy 29073 and 29569 around their Teleport effect. A record with `"plain": true` plays
+  neither: two recordings of the live game show none on a player who swims through the Water Temple's door.
 
   A move costs a lookup of the world's pads (none in most worlds) and, in a world with pads,
   a distance check per pad. The per-player state (`:teleporters` in `player_info`) is the set
@@ -230,6 +231,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
+  # The pad's effect on the player, and the mark for the one on arriving (`landed/3`).
+  defp depart(state, guid, pad, cast) do
+    until = System.monotonic_time(:millisecond) + @carry_window_ms
+
+    state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
+    cast.(state, Teleporters.depart_spell())
+  end
+
   defp use_pad(state, guid, info, pad, cast) do
     case info do
       %{connection: connection} when is_pid(connection) ->
@@ -246,9 +255,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
           %{id: pad.id, rule: pad.rule, provenance: pad.provenance, world_id: state.zone_id}
         )
 
-        until = System.monotonic_time(:millisecond) + @carry_window_ms
-        state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
-        state = cast.(state, Teleporters.depart_spell())
+        state = if Map.get(pad, :plain), do: state, else: depart(state, guid, pad, cast)
 
         # An instance exit goes to the place the player entered from (`Instances.exit_instance/2`, the same
         # call as the exit portal and `/c leave`); any other pad carries the player to its fixed destination.

@@ -384,6 +384,8 @@ defmodule BezgelorWorld.Teleporters do
       # nil takes `radius/0`.
       radius: e["radius"],
       band: e["band"],
+      # No effects of the Eldan Teleporter on the player, on leaving or on arriving (the Water Temple's lake door).
+      plain: e["plain"] == true,
       # A hand-written pad held off until the operator names it (`held_off?/1`).
       default_off: e["default_off"] == true
     }

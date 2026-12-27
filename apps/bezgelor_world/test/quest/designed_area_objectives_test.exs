@@ -137,7 +137,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
       # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
-      # (11518: the transporter of The Sunken Temple, #3715.)
+      # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       assert Enum.sort(Map.keys(areas)) ==
                [
@@ -145,6 +145,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  6571,
                  7536,
                  10202,
+                 11479,
                  11518,
                  12591,
                  12734,

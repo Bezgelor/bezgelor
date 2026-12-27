@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
 
   "Boon of Hydris" (6785), GitHub #3715: its only step (11479) never counted. In two recordings of the live game the
   door is shut, opens by itself for a player with the quest who swims up to it, and the step is done on arriving in the
-  temple (`BezgelorWorld.Scripts.WaterTempleDoor`, `BezgelorWorld.Scripts.SunkenTemple`).
+  temple (`BezgelorWorld.Scripts.WaterTempleDoor`, `designed_quest_areas.json`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
   alias BezgelorWorld.Quest.{DesignedAreas, Info, ObjectiveRules}
   alias BezgelorWorld.Scripts.{SunkenTemple, WaterTempleDoor}
   alias BezgelorWorld.Teleporters
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Instance, TeleporterHooks}
 
   @ellevar 22
   @quest 6794
@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
   @in_the_lake {-2655.4, -858.1, -3176.0}
   @at_the_door {-2649.6, -858.1, -3149.0}
   @in_the_portal {-2648.986, -858.142, -3146.133}
+  # In the opening, inside the edge of the trigger.
+  @in_the_opening {-2649.0, -858.1, -3147.3}
   # The Drain Exit pad inside (31719).
   @drain {-2526.502, -861.0123, -2947.482}
 
@@ -147,37 +149,65 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert close?(location.position, inside.position, 0.01)
       assert %{state: 1, objectives: [0]} = boon_state(id)
 
+      # At once, behind the loading screen: the client shows it with the zone's name.
       Instance.player_relocated(zone, guid, location.position, nil)
-      Instance.zone_entered(zone, guid, 402)
       assert eventually(fn -> match?(%{state: 2, objectives: [1]}, boon_state(id)) end, 3_000)
       assert script_errors(zone) == []
     end
 
-    test "a player who logs in at the shut door goes through with a move once it is open" do
+    test "the door carries the player without the effects of the Eldan pads, the drain with them" do
+      assert casts("water-temple:in", @in_the_portal) == []
+
+      assert casts("water-temple:out", @drain) == [
+               Teleporters.depart_spell(),
+               Teleporters.arrive_spell()
+             ]
+    end
+
+    # What a step onto the pad and the landing cast on the player, the door open.
+    defp casts(id, position) do
+      cast = fn state, spell -> update_in(state.casts, &[spell | &1]) end
+      door = %{door_open: true, ai: %{state: :idle}}
+
+      state = %{
+        zone_id: @ellevar,
+        casts: [],
+        zone_creatures: %{by_creature: %{@door => %{1 => true}}, creatures: %{1 => door}},
+        player_info: %{
+          7 => %{connection: self(), character: %{name: "Swimmer"}, teleporters: MapSet.new()}
+        }
+      }
+
+      state = TeleporterHooks.moved(state, 7, position, cast)
+      assert_receive {:teleport_to, _}, 2_000
+      assert MapSet.member?(state.player_info[7].teleporters, id)
+      TeleporterHooks.landed(state, 7, cast).casts |> Enum.reverse()
+    end
+
+    test "a player who logs in in the shut door goes through with a move once it is open" do
       zone = lake()
-      {_id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
-      Instance.player_moved(zone, guid, @at_the_door, nil)
+      {_id, guid} = swimmer(zone, @in_the_opening, [{@boon, 1, [0]}])
       # (a player who stands still has made no move)
-      Instance.player_moved(zone, guid, {-2649.5, -858.1, -3148.9}, nil)
-      assert eventually(fn -> open?(zone) end, 3_000)
+      Instance.player_moved(zone, guid, {-2649.1, -858.1, -3147.2}, nil)
+      await_door(zone, true)
       Instance.player_moved(zone, guid, @in_the_portal, nil)
       assert_receive {:teleport_to, _}, 3_000
     end
 
     test "so does one whose first move comes when the door is open already: with the second" do
       zone = lake()
-      {_id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
+      {_id, guid} = swimmer(zone, @in_the_opening, [{@boon, 1, [0]}])
       await_door(zone, true)
-      Instance.player_moved(zone, guid, {-2649.5, -858.1, -3148.9}, nil)
+      Instance.player_moved(zone, guid, {-2649.1, -858.1, -3147.2}, nil)
       refute_receive {:teleport_to, _}, 800
       Instance.player_moved(zone, guid, @in_the_portal, nil)
       assert_receive {:teleport_to, _}, 3_000
     end
 
-    test "a player already in the temple with the step open gets it at the next login" do
+    test "a player already in the temple with the step open gets it beside Artemis Zin" do
       zone = lake()
       {id, guid} = swimmer(zone, @terminal_at, [{@boon, 1, [0]}])
-      Instance.zone_entered(zone, guid, 402)
+      Instance.player_moved(zone, guid, {-2514.0, -860.2, -2904.0}, nil)
       assert eventually(fn -> match?(%{state: 2, objectives: [1]}, boon_state(id)) end, 3_000)
     end
 
@@ -185,6 +215,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       zone = lake()
       {id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
       Instance.zone_entered(zone, guid, 77)
+      Instance.player_moved(zone, guid, @in_the_opening, nil)
       _ = Instance.info(zone)
       refute eventually(fn -> not match?(%{state: 1, objectives: [0]}, boon_state(id)) end, 700)
     end
@@ -201,7 +232,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       {_other, friend} = swimmer(zone, @in_the_lake, [{@boon, 1, [0]}])
       swim(zone, friend, @at_the_door)
       await_door(zone, true)
-      Instance.player_moved(zone, guid, @at_the_door, nil)
+      Instance.player_moved(zone, guid, @in_the_opening, nil)
       assert_receive {:teleport_to, _}, 3_000
       assert script_errors(zone) == []
     end
@@ -222,7 +253,6 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
         Instance.player_moved(zone, guid, @in_the_portal, nil)
         assert_receive {:teleport_to, location}, 3_000
         Instance.player_relocated(zone, guid, location.position, nil)
-        Instance.zone_entered(zone, guid, 402)
       end
 
       for {id, _guid} <- players,
