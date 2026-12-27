@@ -186,17 +186,29 @@ defmodule BezgelorWorld.Path.Scientist do
 
   def open_unit?(_row, _progress, _unit_bit, _full?), do: true
 
-  @doc "Mission types whose bits stand for units or creatures of the world (`all_held?/3`)."
-  def bit_types, do: [@scan_checklist, @specimen_survey]
+  @doc "Mission types that can count more units than the world has (`all_held?/3`)."
+  def unit_bound_types, do: [@scan, @scan_checklist, @specimen_survey]
 
   @doc """
-  Is every bit set that a unit in the mission's episode can give? `units` are the targets that stand in
-  its episode, `[{creature_id, checklist index}]`. Some missions need more than that: "Malgrave
-  Anthropology" (2085) has no Statue of Osiric and no Ancient Megadroid in the world. Such a mission is
-  complete with what there is (designed). False where the units say nothing (none, or one without a bit
-  of its own).
+  How many of the units in its episode `all_held?/3` has to know: a Scan ends with its fifth scan, so more than five
+  units change nothing; a mission of bits needs the bit of each.
+  """
+  @spec units_asked(map()) :: pos_integer()
+  def units_asked(%{pathMissionTypeEnum: @scan}), do: div(100, @scan_percent)
+  def units_asked(_row), do: 1_000_000
+
+  @doc """
+  Has the player what the units in the mission's episode can give: every bit, or for a Scan (which counts
+  scans, not units) as many scans as there are units? `units` are the targets that stand in
+  its episode, `[{creature_id, checklist index}]`. Some missions need more than that: "Forgotten
+  Filtration" (1693) needs five scans, and the world has a frame and three valves. Such a mission is
+  complete with what there is (designed). False where there are no units and, for a mission
+  of bits, where one has no bit of its own.
   """
   @spec all_held?(map(), map(), [{non_neg_integer(), non_neg_integer() | nil}]) :: boolean()
+  def all_held?(%{pathMissionTypeEnum: @scan}, progress, units),
+    do: units != [] and progress.objective_flags >= @scan_percent * length(units)
+
   def all_held?(row, progress, units) do
     bits =
       Enum.map(units, fn {creature_id, unit_bit} ->

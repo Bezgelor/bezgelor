@@ -70,6 +70,7 @@ html,body{margin:0;background:#0a0a1a;color:#d9dce6;font-family:system-ui,-apple
 .ring svg{display:block;width:6px;height:6px;visibility:hidden}
 .ring.v{background:#34d399;border-color:#34d399;color:#04140c}.ring.v svg{visibility:visible}
 .ring.s{background:transparent;border-color:#60a5fa;color:#60a5fa}.ring.s svg{visibility:visible}
+.ring.t{background:transparent;border-color:#34d399;color:#34d399}.ring.t svg{visibility:visible}
 .ring.p{background:linear-gradient(90deg,#00f0ff 50%%,transparent 50%%);border-color:#00f0ff}
 .ring.u{border-color:rgba(255,255,255,.4)}
 .foot{margin-top:auto;padding:5px 8px 6px;border-top:1px solid rgba(255,255,255,.14)}
@@ -88,8 +89,9 @@ html,body{margin:0;background:#0a0a1a;color:#d9dce6;font-family:system-ui,-apple
 
 COLOURS = {'reached': '#34d399', 'done': '#34d399', 'release candidate': '#fbbf24', 'current': '#00f0ff',
            'next': '#ff00aa', 'later': '#8a8fa3', 'parallel': '#b06bff'}
-ICON_STATE = {rm.VALIDATED: 'v', rm.SIMULATED: 's', rm.PROGRESS: 'p', rm.UNTESTED: 'u'}
-ICON_COLOUR = {rm.VALIDATED: '#34d399', rm.SIMULATED: '#60a5fa', rm.PROGRESS: '#00f0ff', rm.UNTESTED: '#8a8fa3'}
+ICON_STATE = {rm.VALIDATED: 'v', rm.PLAYED_THROUGH: 't', rm.SIMULATED: 's', rm.PROGRESS: 'p', rm.UNTESTED: 'u'}
+ICON_COLOUR = {rm.VALIDATED: '#34d399', rm.PLAYED_THROUGH: '#34d399', rm.SIMULATED: '#60a5fa', rm.PROGRESS: '#00f0ff',
+               rm.UNTESTED: '#8a8fa3'}
 TICK = ('<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" '
         'stroke-linejoin="round"><path d="M3.2 8.4l3 3 6.4-6.6"/></svg>')
 TROPHY = ('<svg viewBox="0 0 48 48" width="22" height="22" fill="none" stroke="#f5c451" stroke-width="2.4" '
@@ -130,7 +132,7 @@ def bar(m):
     p = m['progress']
     total = p['total'] or 1
     v = round(p['validated'] * 100 / total)
-    s = round(p['simulated'] * 100 / total)
+    s = round((p['simulated'] + p['played through']) * 100 / total)
     return '<div class="bar"><i style="width:%d%%"></i><em style="left:%d%%;width:%d%%"></em></div>' % (v, v, s)
 
 
@@ -184,9 +186,9 @@ def poster_html(state, height=HEIGHT):
     band = ''.join('<div style="--w:%s;--c:%s">%s</div>' % (
         weight(m, release_id), colour(m), html.escape(stage_word(m))) for m in pve)
     preview = ' Preview of the reached state, not the published page.' if state.get('preview') else ''
-    legend = ('<div class="legend"><span>%s validated</span><span>%s simulated</span><span>%s in progress</span>'
+    legend = ('<div class="legend"><span>%s validated</span><span>%s played through</span><span>%s simulated</span><span>%s in progress</span>'
               '<span>%s untested</span></div>') % (
-        ring(rm.VALIDATED), ring(rm.SIMULATED), ring(rm.PROGRESS), ring(rm.UNTESTED))
+        ring(rm.VALIDATED), ring(rm.PLAYED_THROUGH), ring(rm.SIMULATED), ring(rm.PROGRESS), ring(rm.UNTESTED))
     return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Roadmap at a glance</title>
 <style>%s</style></head><body><div class="poster">
 <div class="head"><div><p class="kicker">Bezgelor</p><h1 class="title">Roadmap at a glance</h1></div>

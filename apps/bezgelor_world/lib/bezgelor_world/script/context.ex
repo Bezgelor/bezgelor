@@ -314,6 +314,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
         do: guid
   end
 
+  @doc "The unit a player has selected, as their client last said (`Zone.Instance.set_target/3`), or nil."
+  def target(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :target])
+
   @doc "The WorldZone a player's client last reported (the character's before the first report), or nil."
   def world_zone(%__MODULE__{z: z}, guid) do
     info = z.player_info[guid] || %{}
@@ -357,8 +360,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
   end
 
   @doc """
-  Has the player's use of creature unit `unit_guid` counted for a quest, in the unit's present life
-  (`BezgelorWorld.Zone.PlayerQuests.unit_recorded?/2`)? As for `path_unit_counted?/4`, an `on_activate` hook of kind
+  Does `BezgelorWorld.Zone.PlayerQuests.unit_recorded?/2` hold for the player and creature unit
+  `unit_guid`? As for `path_unit_counted?/4`, an `on_activate` hook of kind
   `:activate` sees its own use.
   """
   def quest_unit_counted?(%__MODULE__{z: z, now: now}, guid, unit_guid) do
@@ -395,6 +398,11 @@ unit the player already used (a taken flag) checks this before acting on the pla
           true -> nil
         end
     end
+  end
+
+  @doc "The pace a creature runs at now, less the strongest Snare on it (m/s), or nil."
+  def running_pace(%__MODULE__{z: z, now: now}, guid) do
+    with %{} = c <- z.zone_creatures.creatures[guid], do: CreatureCombat.running_pace(c, now)
   end
 
   @doc "Does a creature stand for a cast of its own now (not over, nor stopped by an interrupt)?"
@@ -452,6 +460,24 @@ unit the player already used (a taken flag) checks this before acting on the pla
   end
 
   def threat(_ctx), do: []
+
+  @doc """
+  The owner creature's threat list without the pets on it (a Tier 8 Geist, `Zone.Creatures.take_threat/5`): the
+  players as `[{guid, threat}]`, highest first.
+  """
+  def player_threat(%__MODULE__{z: z} = ctx),
+    do: ctx |> threat() |> Enum.filter(fn {unit, _threat} -> is_map_key(z.player_info, unit) end)
+
+  @doc """
+  The unit that tanks the owner creature (or creature `guid`), never a pet, or nil (`Zone.Creatures.tank/3`). For a
+  mechanic that picks or spares the tank; one that is aimed where the creature fights takes its target itself
+  (`unit/2`).
+  """
+  def tank(%__MODULE__{z: z, owner: owner}, guid \\ nil),
+    do: Creatures.tank(z.zone_creatures, guid || owner, z.player_info)
+
+  @doc "The player or the creature with this guid (what a creature fights can be a pet), or nil."
+  def unit(ctx, guid), do: player(ctx, guid) || creature(ctx, guid)
 
   # -- views -----------------------------------------------------------------------
 

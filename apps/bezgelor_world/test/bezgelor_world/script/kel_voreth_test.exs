@@ -1349,6 +1349,27 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> Instance.get_creature(zone, slaver).ai.state == :combat end, 2_000)
     end
 
+    # A Tier 8 Geist (55895) takes 75% of its Esper's threat and the Augmentor turns to it.
+    test "the linked Slaver joins on the tank, not on the Geist the Augmentor fights" do
+      zone = dungeon_zone()
+      player = join(zone, position: {640.0, -863.0, 612.0}, character: [level: 50, class: 3])
+      Instance.scripts(zone, {:signal_maps, :spawn, {37_113, {647.55, -863.08, 612.79}, 25}})
+      [%{entity: %{guid: augmentor}}] = eventually(fn -> creatures_of(zone, 37_113, {647.55, -863.08, 612.79}, 1.0) end, 3_000)
+      :ok = Instance.update_creature(zone, augmentor, &put_in(&1.entity, %{&1.entity | health: 1_000_000_000, max_health: 1_000_000_000}))
+      {:ok, :damaged, _} = damage(zone, augmentor, player, 200_000)
+      :ok = BezgelorWorld.CombatCase.cast(zone, player, {:spell4, 55_895})
+      target = fn -> Instance.get_creature(zone, augmentor).ai.target_guid end
+      assert eventually(fn -> target.() not in [nil, player] end, 3_000), "the Augmentor does not turn to the Geist"
+      geist = target.()
+      assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, geist)
+
+      # The pairs are found once both stand: the Slaver comes now, idle, and the next look links the two.
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_547, {609.72, -863.09, 611.53}, 25}})
+      assert_action(zone, {:engage, _, _}, 3_000)
+      engaged = for {_, {:engage, _, on}} <- actions(zone), uniq: true, do: on
+      assert engaged == [player], "the Slaver joins on #{inspect(engaged)}, the Geist is #{geist}"
+    end
+
     # (a community tester, retail: the Beastmaster and his hounds, the whole group, pull together)
     test "a pack of the instance data pulls together: the hounds join when their Beastmaster is attacked" do
       zone = dungeon_zone()
@@ -1415,6 +1436,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       bombs = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, _}}, &1)) end
       assert eventually(fn -> bombs.() == length(spots) end, 3_000), "one for each place, out of the gate"
+      # (each of the grid gives experience, once in a run)
+      grid = length(spots)
+      assert Enum.all?(for({_, {:spawn, 35_538, ^gate, opts}} <- actions(zone), do: opts.experience == grid))
       # he comes back when the last is gone: phase 3
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [:drokk_bombs_done, nil])
       assert_action(zone, {:signal, {:creature_id, @drokk}, :phase, "3"}, 2_000)
@@ -1462,6 +1486,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:timer, {:drokk_construct, 9}, 45_000}, 2_000)
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_construct, 0}, nil])
       assert eventually(fn -> creatures_of(zone, 35_424, gate, 5.0) != [] end, 3_000), "a construct out of the gate"
+      assert [%{spawn_def: %{experience: 10}} | _] = creatures_of(zone, 35_424, gate, 5.0)
       assert_action(zone, {:cast, {:spawned, {:drokk_construct, 0}}, 63_237, ^player}, 2_000)
       # (the warning with the player's name: "A tracking beacon has been attached to $(Beacon_Target.name)!")
       assert_action(
@@ -1478,7 +1503,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "drokk_bombs", %{}})
       # (the script log keeps the latest 100 actions, and the waves' timers have pushed the grid's out: these are
       # counted by where they fly)
-      at_player = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, %{script_data: %{to: {596.0, _, 930.0}}}}}, &1)) end
+      at_player = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, %{experience: false, script_data: %{to: {596.0, _, 930.0}}}}}, &1)) end
       assert eventually(fn -> at_player.() == 3 end, 3_000), "three Bombshells, to the player"
 
       # a reset takes it all away

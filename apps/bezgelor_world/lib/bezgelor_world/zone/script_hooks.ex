@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     * `zone_loaded/2` (after the static spawns), `reloaded/2`
     * `player_entered/4`, `player_logout/3`, `player_removed/3`,
-      `player_died/3`, `zone_entered/4`
+      `player_died/3`, `player_woke/3`, `zone_entered/4`
     * `creatures_ticked/4` (combat transitions, range checks, `update`)
     * `creature_damaged/6` (enter combat, `on_damaged`, health phases, death)
     * `quests_changed/5`, `spell_cast/5`
@@ -305,6 +305,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "The match is over (`winner` 0, 1 or `:draw`): `on_pvp_match_finish/3` (NF `OnPvpMatchFinish`)."
   def pvp_finish(state, winner, reason, effect),
     do: fire_type(state, :map, :on_pvp_match_finish, [winner, reason], effect)
+
+  @doc "A dead player is alive again: the map scripts' on_wake."
+  def player_woke(state, guid, effect) do
+    case player_view(state, guid) do
+      nil -> state
+      player -> fire_type(state, :map, :on_wake, [player], effect)
+    end
+  end
 
   @doc "ClientZoneChange: map and player on_enter_zone (NF IWorldEntityScript.OnEnterZone)."
   def zone_entered(state, guid, world_zone_id, effect) do
@@ -605,16 +613,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         cond do
           killed? -> creature_died(state, guid, attacker, keys, effect)
-          yielded? -> creature_yielded(state, guid, attacker, effect)
+          yielded? -> creature_yielded(state, guid, attacker, elem(result, 2), effect)
           true -> state
         end
     end
   end
 
-  defp creature_yielded(state, guid, attacker, effect) do
+  # `credited`: who its kill would have given quest credit to (`Instance`'s `credit_kill/3`).
+  defp creature_yielded(state, guid, attacker, info, effect) do
     case state.zone_creatures.creatures[guid] do
-      nil -> state
-      c -> fire_type(state, :map, :on_unit_yield, [Context.creature_view(c), attacker], effect)
+      nil ->
+        state
+
+      %{entity: entity} = c ->
+        fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+        credited =
+          state
+          |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
+          |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+        view = c |> Context.creature_view() |> Map.put(:credited, credited)
+        fire_type(state, :map, :on_unit_yield, [view, attacker], effect)
     end
   end
 
@@ -636,6 +656,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       _ ->
         state
+    end
+  end
+
+  @doc """
+  A creature came back after its death: what was recorded of its last life (`seen`: dead) is dropped, so a fight that
+  starts before the zone has looked at it once alive still fires its `on_enter_combat`.
+  """
+  def creature_respawned(state, guid) do
+    case scripts(state) do
+      %{seen: seen} = s when is_map_key(seen, guid) -> put(state, %{s | seen: Map.delete(seen, guid)})
+      _ -> state
     end
   end
 
@@ -1667,6 +1698,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     update_creatures(state, units(state, key, who), &Map.put(&1, :next_attack_at, max(Map.get(&1, :next_attack_at) || at, at)))
   end
 
+  # Along a client spline, once, from its point nearest to where the creature stands; the client moves it by itself.
+  defp apply_action(state, key, {:follow_spline, who, spline_id, speed}, _e),
+    do: update_creatures(state, units(state, key, who), &Creatures.launch_spline(&1, spline_id, speed))
+
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
     # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,
@@ -1748,6 +1783,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # (`:idle`: the same, without the attack: it starts a fight only by the usual rules, `CreatureCombat.aggro_target/3`)
   defp apply_action(state, key, {:settle, who, :idle}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_settle(&1, now()))
+
+  defp apply_action(state, key, {:leave, who}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      state = effect.(state, {:release_riders, guid})
+      %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
+    end)
+  end
 
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
@@ -3187,14 +3229,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # (its owner's tank, not the pet the owner may be fighting: `Creatures.tank/3`)
   defp aggro_spawn(state, key, guid) do
     target =
-      with owner when is_integer(owner) <- owner_of(state, key),
-           %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
-        t
-      else
-        _ -> nearest_player(state, guid, Map.keys(state.player_info))
-      end
+      Creatures.tank(state.zone_creatures, owner_of(state, key), state.player_info) ||
+        nearest_player(state, guid, Map.keys(state.player_info))
 
     attack(state, guid, target)
   end

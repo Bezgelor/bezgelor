@@ -67,9 +67,17 @@ defmodule BezgelorWorld.Spell.Auras do
   # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
   # Tier 8 Fissure (group 1363, its proxy 60111 alone): like Bolster's, its type-60 condition counts this caster's stacks.
   @per_caster_groups [@bolster_stack_group, 707, 1_363]
+  # A spell kept per caster in a type-1 group whose other spells are not. Annihilation's Tier 8 mark 77045 (group
+  # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
+  # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
+  @per_caster_spells [77_045]
   # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
   # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
-  @tick_on_landing [40_935]
+  # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
+  # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
+  # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
+  # have it.
+  @tick_on_landing [40_935, 69_369, 69_510]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -359,7 +367,8 @@ defmodule BezgelorWorld.Spell.Auras do
       type: type,
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
-      shared: type in [1, 3] and group not in @per_caster_groups
+      shared:
+        type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells
     }
   end
 

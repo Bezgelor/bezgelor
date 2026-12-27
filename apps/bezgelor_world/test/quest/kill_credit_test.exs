@@ -104,6 +104,12 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
     end
   end
 
+  test "a creature without a rank (difficulty 0) counts as one of the count" do
+    # The Shatterforce Outpost Settler Depot 23051, for the count of 12 of Purging the Truth(bound).
+    assert KillCredit.weight(23_051) == 0.0
+    assert kill_on(5397, 7941, [23_051]) == [83]
+  end
+
   describe "Skywatch Must Hold (retail observation)" do
     test "a Stormwing Warrior is worth 18% and a Stormwing Eviscerator 31% of the count-6 objective" do
       {:ok, info} = Info.get(4733)

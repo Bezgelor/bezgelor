@@ -1702,6 +1702,46 @@ defmodule BezgelorWorld.E2E.StoreSessionTest do
     end)
   end
 
+  # Several packs on one account, two of them the same, one bound to the character: every row is
+  # credited once at the first list, in one snapshot, and a later login pays none of them again.
+  test "every pack row an account owns is credited once, and a later login pays none again",
+       ctx do
+    use_retail_catalog()
+    [small, large | _] = @service_token_rows
+
+    owned =
+      for {item, opts} <- [{small, []}, {small, []}, {large, [character_id: ctx.character.id]}] do
+        {:ok, row} = AccountItems.add(ctx.account.id, item, opts)
+        {:ok, %{accountCurrencyAmount: amount}} = BezgelorData.Store.get_account_item(item)
+        {row.id, amount}
+      end
+
+    total = owned |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    assert total > 60
+    before_ids = for t <- AccountCurrencies.transactions(ctx.account.id, limit: 200), do: t.id
+
+    for login <- 1..2 do
+      hold(log_in(ctx), fn client ->
+        credits =
+          for t <- new_transactions(ctx.account.id, before_ids),
+              t.currency_id == @service_token,
+              do: {t.details["row_id"], t.delta, t.reason}
+
+        assert snapshots_in(client.inbox) == [%{@service_token => total}],
+               "login #{login} was told another token balance"
+
+        assert grants_of(client.inbox, @service_token) == []
+        assert AccountCurrencies.balance(ctx.account.id, @service_token) == total
+
+        assert Enum.sort(credits) ==
+                 Enum.sort(for {row, amount} <- owned, do: {row, amount, "account_item_login"}),
+               "login #{login}: the ledger does not hold one credit for each row: #{inspect(credits)}"
+
+        assert rows(ctx.account.id) == []
+      end)
+    end
+  end
+
   # A row on this account bound to another account's character: the currency is this account's,
   # but the binding is not this row's to honour, so the delivery is refused and nothing changes.
   # The other account's own row, balance and ledger stay untouched as well.

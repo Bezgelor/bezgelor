@@ -140,6 +140,14 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     end
   end
 
+  # "Knockback - Nursery Crumbling Floor": the unit in the hall below the floor, friendly to everyone, throws a player who stands near it.
+  test "the Crumbling Floor's knockback throws a player 25 m, and the landing is free" do
+    assert %{dataBits00: 4, dataBits03: 500} = move(70_394)
+    target = unit(9, :creature, 219)
+    assert land(70_394, target, [{player(), 0x04}]) == {%{7 => [4]}, []}
+    assert thrown(70_394, target, player(), 0x04) == [{:thrown, 7, 0, 500}]
+  end
+
   test "a creature is not moved by these kinds" do
     assert %{dataBits00: 6} = move(@meteorite)
     assert land(@meteorite, player(), [{unit(9, :creature, 170), 0x04}]) == {%{9 => []}, []}

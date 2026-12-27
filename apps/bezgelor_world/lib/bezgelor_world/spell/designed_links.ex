@@ -86,8 +86,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       the channel "Strobe - Base" (27143: 42958) proxies, 55049 is "Strobe - Aura" (35782), and no row casts
       either base. The bot casts the base when its move has executed (`on_finish/1`), and the field when the
       base has, each in the tier of the spell before it. The field waits for the base because a spell cast as
-      the move executes is still placed where the bot was. Tier 8's pull (text 491783, spell 56076) is not
-      linked here. Collapse uses the same pull (72356), but this chain only adds the Snare field.
+      the move executes is still placed where the bot was. At Tier 8 (text 491783: foes are "pulled
+      toward" the bot) the base also casts 56076, before the field: its one
+      row is a Pull (133812) on 5 foes within 10 m by the move Collapse's names (72356), and no row casts it.
 
     * Shield Boost (Spell4Base 21307, the Repairbot's button; issue 2911): its tooltips (284889,
       490474 to 490481) "command the" Repairbot "to return to you". The spell its PetCastSpell has
@@ -133,6 +134,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       (`while_channeling/1`): the row's 5 s outlast the 2 s channel of Tier 8 and any interrupted one.
       Its own caster persistence is not asked (`while_channeling?/1`).
 
+    * Whirlwind's Swiftness (Spell4Base 19778, Warrior, every tier; issue 2911): its tooltips (texts
+      251682, 452850 to 452860) promise the one of 79695 for as long as it channels. 79695,
+      "Warrior - Whirlwind - Swiftness", has one row, 25% movement speed for 3 s, and no row casts
+      it. Nor does one cast "Remove Swiftness" (79696), which force-removes it. It goes on and off as
+      Meditate's does: the row's 3 s outlast the 2.5 s channel.
+
     * Regenerative Pulse (Spell4Base 23959, surged 31034, Spellslinger, issue 2911) from Tier 4 and
       at Tier 8. Text 506197: "Cooldown is only triggered if `$(spell=39646)` is cast a second time
       within `$(eff=204584.durationMS)`s"; 204584 is the 5 s Fluff row of "CD Debuff" (78082), whose
@@ -152,6 +159,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       `$(eff=177231.data03pctSub)`", a row of "Void Pact - CDR" (Spell4 70075: ModifySpellCooldown
       x 0.5 on spell groups 559 and 560, on its caster), which no row casts. Cast on the caster
       when the ability executes. Void Pact is in neither group, so its own cooldown stays whole.
+
+    * Thresher (Spell4Base 34347, Engineer, issues 990 and 2911) from displayed Tier 4 up: text
+      491714, "Applies a buff that decreases $(spell=52133)'s Volatility cost by
+      `$(spell=70549.lasData00pct)` for `$(eff=179296.durationMS)`s", the one row of "Engineer -
+      Thresher - T4 Cost Mod" (Spell4 70549: ModifySpell on spell group 495, on its caster;
+      `Spell.SpellModification`), which no row casts. Cast on the caster when the ability executes,
+      after its own cost is paid.
 
     * Obstruct Vision (Spell4Base 34176, Engineer, issue 2911) from displayed Tier 4 up: text
       491787 grants Interrupt Armor "to yourself and `$(spell=70543.aoeTc)` allies within
@@ -185,11 +199,24 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       casts it. Cast on the caster when Bolster executes, if the caster meets that prerequisite
       (`on_finish_if_met/2`: a linked cast's own cast prerequisites are not checked by `Spell.Caster`).
 
+    * Epiphany (Spell4Base 63408, Esper, every tier; issue 2911): its tooltips (769823-769831) say that
+      after 5 s "the thought seed manifests healing the target and up to `$(spell=87963.aoeTc)` allies ...
+      and generating `$(eff=229002.data01rawint)` Psi Point": 229002 is the row of the same 87530, which
+      no row of Epiphany casts. Cast on the caster, as Bolster's, when the seed's heal (63025, one cast for
+      each press) executes; Tier 8's lesser seeds heal with another base (63178) and give none.
+
     * Tier 8 Blade Dance (Spell4 54369, Esper, issue 2911): text 507899 says "On channel end, deal
       an additional tick of damage". "Esper - Blade Dance - T8 Damage" (54385) has the channel's five
       damage rows, its AoE constraints and a cast time of one pulse (500 ms), and no row casts it.
       Cast round the caster when the channel's last pulse executes, so it hits one pulse later. A
       channel that is cut short casts nothing (designed).
+
+    * Tier 8 Frenzy (Spell4 59832, Stalker, issue 2911): text 514857 says "Landing a hit on a foe
+      grants a Defense: Increases Deflect Chance by `$(eff=97831.data03pct)` while channeling", the
+      one row of "Stalker - Frenzy - Deflect Buff" (42872), on its caster and until removed. The one
+      row that casts it is that of "Frenzy - Deflect Buff Proxy" (39657), which no row casts. Cast on
+      the caster when a pulse's damage spell (59840) lands on a foe (`on_hit/1`), and taken off when
+      the channel ends, however it ends (`while_channeling/1`).
 
     * Mortar Strike (Spell4Base 25739, Engineer, issue 2911) from displayed Tier 4 up: text 491672,
       under Overcharge (77119) it is free "and the cooldown is reduced by
@@ -227,6 +254,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       767524 promises half of Magnum's cooldown back, and with Spell Surge 20% damage for 7.5 s, to
       who catches it. That is "Magnum - Recharge" (88041, surged 88308), which no row casts: `casing/1`.
 
+    * Fusion Probe (Spell4Base 63410, Medic, issue 2911): each rank launches the probe (63021) while its
+      Medic is not under "Active Probe Fluff" (88570, Prerequisite 44533) and looks for one to detonate
+      while they are (44532). 88570 also has the rows that make Crisis Wave and Flash crit at Tier 8
+      (231975, 231980; text 769874, "while you have an active" probe; `Spell.ForcedAction`). "Remove
+      Fluff" (88590) takes 88570 off. No row casts either. Cast on the Medic: the marker when the launch
+      executes, the removal when a detonation (63022) does.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -242,7 +276,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     # Triage's Actuator (moduledoc).
     16336 => [42568],
     # Neutralize's Suit Power cost debuff (moduledoc).
-    23218 => [58664]
+    23218 => [58664],
+    # Fusion Probe's launch and detonation: its marker goes on and comes off (moduledoc).
+    63021 => [88570],
+    63022 => [88590]
   }
 
   # Pulse Blast's damage spell (Spell4Base) => `{tier index, bonus}`: cast from that tier index up
@@ -257,7 +294,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Gate, Regenerative Pulse, Quick Draw (these two normal and surged), Disruptive Module, Mortar Strike,
-  # Void Pact and Relentless Strikes:
+  # Void Pact, Thresher, Relentless Strikes and the Diminisherbot's Strobe:
   # `{tier index, spell}`, cast from that tier index up (5 is the displayed Tier 4, 9 is Tier 8).
   @tier_links %{
     20_325 => [{5, 79_822}],
@@ -268,15 +305,19 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     26_010 => [{5, 70_508}],
     25_739 => [{5, 77_128}],
     34_372 => [{5, 70_075}],
+    34_347 => [{5, 70_549}],
     # Relentless Strikes' four hits (moduledoc): the counter of its uses.
     18_309 => [{9, 77_319}],
     18_310 => [{9, 77_319}],
     18_311 => [{9, 77_319}],
-    55_309 => [{9, 77_319}]
+    55_309 => [{9, 77_319}],
+    # "Strobe - Base", cast by the Diminisherbot (moduledoc): its pull.
+    27_143 => [{9, 56_076}]
   }
 
-  # Bolster's Psi Point, by Spell4Base: cast only when the linked spell's own prerequisite holds.
-  @conditional_links %{19_031 => [87_530]}
+  # The Psi Point of Bolster and of Epiphany's heal, by Spell4Base: cast only when the linked spell's own
+  # prerequisite holds.
+  @conditional_links %{19_031 => [87_530], 63_025 => [87_530]}
 
   # Tier 8 Whirlwind's opening hit and pull, by Spell4.
   @cast_links %{48_302 => [53_597]}
@@ -364,8 +405,11 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def on_cast(spell4), do: Map.get(@cast_links, Map.get(spell4, :id), [])
 
   # Spell4Base => `{tier index, spell}`, from that tier index up (5 is the displayed Tier 4, 9 is
-  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness.
-  @hit_links Map.new([27_668, 27_669, 52_216, 52_217], &{&1, [{5, 38_940}]})
+  # Tier 8). Quick Draw's damage spells (Impact Right and Left, normal and surged) => its Swiftness;
+  # Frenzy's => its Defense.
+  @hit_links [27_668, 27_669, 52_216, 52_217]
+             |> Map.new(&{&1, [{5, 38_940}]})
+             |> Map.put(23_700, [{9, 42_872}])
 
   @doc """
   Spell4 ids to cast on the caster when an execution of a Spell4 has landed damage on a unit: once,
@@ -507,26 +551,38 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     21_677 => [{5, 77_226}],
     # Meditate: 55281 (damage taken halved while it channels, `while_channeling/1`).
     19_028 => [{5, 55_281}],
+    # The Warrior's Whirlwind, every tier: 79695 (+25% movement speed while it channels, `while_channeling/1`).
+    19_778 => [{1, 79_695}],
     # The Medic's Crisis Wave (GitHub #2588): 41385 (a Multi-Heal of the wave casts 83461, +1 Actuator).
     25_579 => [{5, 41_385}],
     # The Medic's Collider: 79737 (a hit casts 79729, a stack of Residual Energy; two build an Actuator).
     47_793 => [{5, 79_737}],
+    # The Medic's Dematerialize: 79746 (its purge, 79747, casts 52498, +1 Actuator).
+    25_735 => [{5, 79_746}],
     # The Medic's Quantum Cascade: 79268 (+3% damage dealt while it channels, `while_channeling/1`).
     26_061 => [{9, 79_268}]
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268]
+  @while_channeling [55_281, 79_268, 42_872, 79_695]
+
+  # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
+  # Defense.
+  @channel_hit_buffs %{59_832 => [42_872]}
 
   @doc """
-  The passives of `on_start/1` that end with the ability's channel, whether it runs to its last
-  pulse or is stopped or interrupted before (`Spell.Caster`).
+  The passives of `on_start/1`, and the buffs a channel's own hits give (`on_hit/1`), that end with
+  the ability's channel, whether it runs to its last pulse or is stopped or interrupted before
+  (`Spell.Caster`).
   """
   @spec while_channeling(map()) :: [non_neg_integer()]
-  def while_channeling(spell4), do: Enum.filter(on_start(spell4), &while_channeling?/1)
+  def while_channeling(spell4) do
+    Enum.filter(on_start(spell4), &while_channeling?/1) ++
+      Map.get(@channel_hit_buffs, Map.get(spell4, :id), [])
+  end
 
   @doc """
-  Is Spell4 `id` a passive that lasts while its ability channels (`while_channeling/1`)? The channel
+  Is Spell4 `id` a buff that lasts while its ability channels (`while_channeling/1`)? The channel
   holds it, not the caster persistence of its own Spell4 row: 55281's (prerequisite 43670, type 191
   equal to 0) asks for a caster that casts nothing, which fails for the whole channel.
   """
@@ -538,8 +594,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   Multiphase ability, Arcane Missiles: as its first phase runs): the passives of the
   Spellslinger's Arcane Missiles, Rapid Fire and True Shot at Tier 4 and Tier 8, each a spell
   with a Proc row for the ability's own damage, that of the Medic's Collider at Tier 4 (79737,
-  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), and the damage reduction of the
-  Esper's Meditate at Tier 4. No client row casts them. `root` is the spell of
+  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), the damage reduction of the
+  Esper's Meditate at Tier 4 and the Swiftness of the Warrior's Whirlwind at every tier. No client row casts them. `root` is the spell of
   the ability's first press, which carries the tier: a later tap (Rapid Fire, True Shot) is a
   spell of its own whose tier index is not the ability's.
 
@@ -551,6 +607,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   prints row 220599 of 83461, which "Crisis Wave - T4" (41385) casts on a Multi-Heal of group 497, the
   wave's own ranks from Tier 4 up. Only a deprecated proxy (79430) casts 41385. It lasts 2 s and the
   wave takes 1.25 s, so it goes on with the press, before the heal it listens for.
+
+  The Medic's Dematerialize from Tier 4 up (issue 2911): "Purging a buff builds 1 Actuator" (text 512951)
+  prints row 124105 of 52498, which "Dematerialize - T4 Proc" (79746) casts when the purge 79747 lands. It
+  lasts 500 ms and answers once in 500 ms, so a press builds one Actuator however many buffs it takes.
 
   The Medic's Quantum Cascade at Tier 8 (issue 2911), text 514901: "grants an Empower while channeling.
   $(spell=79268.cTooltip)". 79268, "Medic - Quantum Cascade - T8 Buff", is three rows on its caster (+3%
@@ -778,6 +838,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(spell4),
     do:
       List.wrap(bot_buff_of(spell4)) ++
+        List.wrap(pet_opener(Map.get(spell4, :id))) ++
         List.wrap(Map.get(@interrupt_links, Map.get(spell4, :id))) ++
         on_cast(spell4) ++
         on_hit(spell4) ++
@@ -793,6 +854,19 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
         Map.get(@end_links, Map.get(spell4, :id), []) ++
         on_absorb_end([Map.get(spell4, :id)]) ++
         casing_spells(spell4)
+
+  # A summon (Spell4) => the spell its new pet casts at its owner.
+  @pet_openers %{55_895 => 36_737}
+
+  @doc """
+  The Spell4 that the pet of `summon_spell4_id` casts at its owner as it appears, or nil. Displayed Tier 8 Geist
+  (55895, tier index 9): text 508581, "On summon, Geist takes $(eff=85699.data01pct) of your current Threat",
+  names the one row of "Esper - Pet - Geist - Enrage" (36737), which no row casts. The row aims at the primary
+  target, and the spell is for "yourself or an ally" (Spell4TargetMechanic 4): the unit whose threat is taken.
+  Designed (docs/design/designed-values.md): the link.
+  """
+  @spec pet_opener(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def pet_opener(summon_spell4_id), do: Map.get(@pet_openers, summon_spell4_id)
 
   # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
 

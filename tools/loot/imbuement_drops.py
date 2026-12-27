@@ -40,6 +40,12 @@ KILL_TYPES = {2, 8, 16}                       # QuestObjectiveType, as BezgelorW
 # BezgelorWorld.Imbuements.collecting/0: offered though a step collects something.
 COLLECTING = {9265, 9276, 9281, 9284, 9285, 9297, 9298, 9300, 9301, 9302, 9303, 9304, 9306, 9351, 9543, 9544}
 BOSS = re.compile(r'\[(rare|wb)\]', re.I)
+COMMENT = ('Where items with an imbuement drop (docs/design/designed-values.md, "Loot"). Written by '
+           'tools/loot/imbuement_drops.py from the client tables and Jabbithole\'s archive, read through '
+           'Datacube (https://datacube.nexus). world: joins the gear pool. bosses: Creature2 id -> its own list, '
+           'n = how often the archive recorded the item from it (a weight, not a chance per kill). '
+           'veteran (tools/loot/veteran_imbuements.py, from Jabbithole\'s archived pages): Creature2 id of a '
+           'veteran instance -> the pieces of world above an ordinary creature\'s item level it was recorded with.')
 
 
 def table(data, name):
@@ -139,10 +145,7 @@ def build(archive, data):
         if not placed:
             missing[mine[0]] += item not in had
     out = {
-        '_comment': 'Where items with an imbuement drop (docs/design/designed-values.md, "Loot"). Written by '
-                    'tools/loot/imbuement_drops.py from the client tables and Jabbithole\'s archive, read through '
-                    'Datacube (https://datacube.nexus). world: joins the gear pool. bosses: Creature2 id -> its own list, '
-                    'n = how often the archive recorded the item from it (a weight, not a chance per kill).',
+        '_comment': COMMENT,
         'world': sorted(world, key=lambda g: (g['rl'], g['q'], g['id'])),
         'bosses': {str(c): {'pages': sorted(l['pages']),
                             'items': sorted((v for k, v in l.items() if k != 'pages'), key=lambda g: (-g['n'], g['id']))}
@@ -158,7 +161,10 @@ def dump(out):
     s = '{\n "_comment": %s,\n "world": [\n  %s\n ],\n "bosses": {\n' % (json.dumps(out['_comment']), ',\n  '.join(map(line, out['world'])))
     s += ',\n'.join('  "%s": {"pages": %s, "items": [\n   %s\n  ]}' % (c, line(b['pages']), ',\n   '.join(map(line, b['items'])))
                     for c, b in out['bosses'].items())
-    return s + '\n },\n "without_source": %s\n}\n' % line(out['without_source'])
+    s += '\n },\n'
+    if out.get('veteran'):
+        s += ' "veteran": {\n%s\n },\n' % ',\n'.join('  "%s": %s' % (c, line(items)) for c, items in out['veteran'].items())
+    return s + ' "without_source": %s\n}\n' % line(out['without_source'])
 
 
 def main(argv=None):
@@ -169,6 +175,8 @@ def main(argv=None):
     ap.add_argument('--check', action='store_true')
     args = ap.parse_args(argv)
     out, unmatched = build(args.archive, args.data)
+    if os.path.exists(args.out):  # (tools/loot/veteran_imbuements.py writes this part)
+        out['veteran'] = json.load(open(args.out, encoding='utf8')).get('veteran')
     text = dump(out)
     print('world %d, bosses %d with %d items, offered items without a source: %s'
           % (len(out['world']), len(out['bosses']), sum(len(b['items']) for b in out['bosses'].values()), out['without_source']))

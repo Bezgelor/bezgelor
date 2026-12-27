@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Spell.PyrokineticFlameInstantZoneTest do
   @on_start 75_261
   @instant 78_231
   @instant_row 205_153
+  # Tier 8 Incapacitate's Blind on an interrupt (`IncapacitateBlindTest`).
+  @blind_row 194_025
   @psi 6
 
   setup do
@@ -142,7 +144,7 @@ defmodule BezgelorWorld.Spell.PyrokineticFlameInstantZoneTest do
     refute has?(ctx, guid, @on_start)
   end
 
-  test "of all the procs the passive puts on, only the Pyrokinetic Flame row listens", ctx do
+  test "of the passive's procs, only the Pyrokinetic Flame and Incapacitate rows listen", ctx do
     assert @on_start in SpecHooks.aura_spells(%{class: @esper}, ActionSets.new_state(), 50)
 
     guid = esper(ctx, 88_205)
@@ -165,6 +167,7 @@ defmodule BezgelorWorld.Spell.PyrokineticFlameInstantZoneTest do
              @instant_row
            ]
 
-    assert for(aura <- procs, Procs.listens?(aura), do: aura.effect_id) == [@instant_row]
+    listening = for aura <- procs, Procs.listens?(aura), do: aura.effect_id
+    assert Enum.sort(listening) == [@blind_row, @instant_row]
   end
 end

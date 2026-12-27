@@ -468,6 +468,79 @@ defmodule BezgelorWorld.Zone.MountTest do
     refute :server_vehicle_passenger_remove in ops(collect_for(:rider, 500))
   end
 
+  # The command that puts the rider down: the usual one, with the speed of the fall at its end.
+  defp assert_falls_on(sent, mount, speed) do
+    assert_off_mount_first(sent, mount)
+
+    {_, <<@rider::little-32, time::little-32, _::binary>> = own} =
+      Enum.find(sent, &(unit_of(&1) == @rider and elem(&1, 0) == :server_entity_command))
+
+    assert own ==
+             encode(%BezgelorProtocol.Packets.World.ServerEntityCommand{
+               guid: @rider,
+               time: time,
+               server_controlled: true,
+               commands:
+                 BezgelorProtocol.TaxiFlight.off_vehicle_commands({1030.0, 188.0, 990.0}, {1.0, 0.0, 0.0}) ++
+                   [%{type: :set_velocity_keys, keys: [{time, {0.0, -speed, 0.0}}], blend: false}]
+             })
+  end
+
+  defp ride_at(zone, position) do
+    enter(zone, connection(:rider), @rider, 81)
+    {mount, _} = mount_up(zone)
+    collect_for(:rider, 500)
+    Instance.player_moved(zone, @rider, position, {1.0, 0.0, 0.0})
+    mount
+  end
+
+  defp until_gone(mount),
+    do: collect_until(:rider, &match?({:server_entity_destroy, <<^mount::little-32, _::binary>>}, &1))
+
+  test "a pilot who leaves the mount in the middle of a fall goes on falling", %{zone: zone} do
+    mount = ride_at(zone, {1030.0, 188.0, 990.0})
+    {world_id, instance_id} = zone
+
+    # ClientVehicleDisembark, from a connection whose client says it is in the air at 27.5 m/s downwards.
+    session = %{world_id: world_id, instance_id: instance_id, entity_guid: @rider, velocity: {0.0, -27.5, 0.0}, move_state: 0x04}
+    {:ok, _} = BezgelorProtocol.Handler.VehicleDisembarkHandler.handle(<<>>, %{session_data: session})
+    assert_falls_on(until_gone(mount), mount, 27.5)
+  end
+
+  test "so does one who presses the mount key", %{zone: {world_id, instance_id} = zone} do
+    mount = ride_at(zone, {1030.0, 188.0, 990.0})
+    {:ok, %{base_spell_id: base}} = BezgelorData.Store.get(:spells, @equivar)
+
+    # ClientCastSpell: a cast id, the first mount slot (256), no target, ButtonPressed clear.
+    press = <<1510::little-32, 256::little-16, 0::little-32, 0>>
+
+    session = %{
+      world_id: world_id,
+      instance_id: instance_id,
+      entity_guid: @rider,
+      character_id: 81,
+      mount_abilities: [base],
+      velocity: {0.0, -27.5, 0.0},
+      move_state: 0x04
+    }
+
+    {:ok, _} = BezgelorProtocol.Handler.CastSpellHandler.handle(press, %{session_data: session})
+    assert_falls_on(until_gone(mount), mount, 27.5)
+  end
+
+  test "a pilot who is put back where they boarded gets no speed" do
+    mount = %{
+      guid: 5_000_001,
+      owner: @rider,
+      position: {1.0, 2.0, 3.0},
+      rotation: {0.5, 0.0, 0.0},
+      return_to: {{9.0, 2.0, 9.0}, {0.0, 0.0, 0.0}}
+    }
+
+    [{:all, %{commands: commands}} | _] = BezgelorWorld.Zone.Mounts.dismount(mount, falling: 27.5)
+    assert commands == BezgelorProtocol.TaxiFlight.off_vehicle_commands({1.0, 2.0, 3.0}, {0.5, 0.0, 0.0})
+  end
+
   test "a cast while mounted dismounts first", %{zone: zone} do
     rider = connection(:rider)
     enter(zone, rider, @rider, 81)

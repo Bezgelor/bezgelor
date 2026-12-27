@@ -119,8 +119,11 @@ its description (one or more "Q5061" words), whose effects are all RavelSignals 
 prerequisite, is the ability of each ActivateEntity objective with no `data` of a tagged quest whose
 TargetGroup's creatures are all in the spell's cast group; the reach is the spell's targetMaxRange.
 It also finds "Shock the Plumclaw Prowlers" (A Shocking Solution 5924, QuestObjective 8920) with
-Spell4 31756 "Q5924 - Shock Collar". A spell with a cast prerequisite is left out: Throw Splorg Bait
-(36683, Raving Ravenok 6597) waits on one and its step is a capture and a return, not a cast.
+Spell4 31756 "Q5924 - Shock Collar". Units the player can fight (Creature2 `flags` without bit 0: the
+Prowlers, not the frozen animals) stay in view after the use (`spends_unit` false): one may be fighting the
+player, and the Prowlers are the units of the quest's second step as well. A spell with a cast prerequisite is
+left out: Throw Splorg Bait (36683, Raving Ravenok 6597) waits on one and its step is a capture and a return, not a
+cast.
 
 The server then puts it on the quest tracker for that objective while the objective is unfinished,
 as for SpellSuccess objectives (`BezgelorWorld.Quest.Abilities`); what a cast does is designed there.
@@ -137,6 +140,63 @@ quest, granted by no table but a bar, and aimed at a target (targetFlags 2 or 4)
 every other unit step of that quest whose units have no activate spell. The reach is the spell's
 targetMaxRange when it has one; Static Charge has none (its min and max range are 0), so the
 server's default applies.
+
+A further rule links the tool of a step whose units the player can fight. "Implant Tracking Chips on Dusktail Harts
+and Dusktail Grazers" (Conservation Efforts 5881, QuestObjective 8855) is an ActivateEntity objective on animals
+with nothing to press; its tool, Spell4 31721 "Q5881 - Tracking Chip Implantation" (tooltip "Places a Tracking Chip
+in the target."), is granted by no table, and killing the animals counted instead (GitHub #923). The rule: a Spell4
+with the quest's tag anywhere in its description or a QuestAdvanceObjective effect for the quest, granted by no
+table (a bar of buttons is one), not marked deprecated or post-launch, not for a dead target, without a cast
+prerequisite other than InSubZone, whose required zone (Spell4Base `worldZoneIdZoneRequired`) holds a map marker of
+the step, and whose cast group (or, for a spell without one, its area's group) holds a creature of the step's
+TargetGroup that has no activate spell and that the client lets anybody attack (Creature2 `flags` without bit 0). Of
+several such spells the ones with a tooltip are taken, and a step with more than one left gets none. A step the
+client's text gives another way is left out by hand (`OTHER_WAY`, with the reason), and one VirtualCollect step
+whose text names its tool is taken in by hand (`NAMED_TOOL`). The reach is the spell's targetMaxRange, for a spell
+cast at one unit plus 3 m (ours): the client measures from one hit circle to the other, the server from centre to
+centre. The use does not take the unit away (`spends_unit` false: it may be fighting the player); a DespawnUnit row of
+the spell's own does, for every player, after its delay (6710, 7925, 8000). A spell for an area counts
+every unit it reaches (`every_unit`). A spell that also advances the step itself (a QuestAdvanceObjective effect,
+its own or of a spell it proxies) names the step (`advances_step`), and only the units count. The server counts no
+kill for a step with a tool of this file, with two exceptions: a tool for a dead target (`dead_target`: Incinerate
+Corpse 39937, Burn the Brides 7411), which has to be killed first, and one the client casts only at a target whose
+health is low enough (`target_health`, percent: Hotfix 28447, Control, Halt, Defeat 5041), whom a strong player kills
+before the tool can be used.
+
+An eleventh rule is the third for a spell whose cast group is not the objective's own TargetGroup but a
+second row that holds the same creatures. "Freeze Spybots and Beacons in Ghostpyre Plains" (Frozen Assets
+7081 Dominion, 7082 Exile, QuestObjectives 12978 and 12979: ActivateTargetGroup on TargetGroups 4064 and
+4065) names units with nothing to press; "use a squirt gun to douse the spy gear in water", says the quest.
+Spell4 38083 "dominion water spout - q7081 - hcon" and 38065 "exile water spot - q7082 - hcon" (tooltip
+"Spray equipment with water to freeze it.", 3 s, 10 m) are granted by no table, and their cast groups are
+TargetGroups 4067 and 4066, the same creatures. The rule: a tooltip-bearing, ungranted Spell4 with a quest's
+tag anywhere in its description, in either case ("... - q7081 - ..."), whose cast group holds every creature
+of the TargetGroup an ActivateTargetGroup objective of that quest names, none of them with an activate spell,
+is the ability of that objective; the reach is the spell's targetMaxRange. A spell that asks for a dead target
+(its Spell4Conditions on the target, bit 1) is left out: the server looks for a living unit to use, so the button
+would do nothing. That is Quest2 6515 (Spell4 33888 "Q6515 - Moodie Device", conditions 16), whose three steps
+have the shape of this rule otherwise.
+
+A twelfth rule is the eleventh for ActivateEntity objectives, held to units nothing else can be cast at. "Refuel
+Captive Freebots" (Freebot Refuel 8166, QuestObjective 14953) is ActivateEntity on the Captured Freebots 41906: no
+activate spell, and Creature2 `flags` bit 0, with which the client refuses every cast at a unit whose spell has no
+cast group that holds it (Spell4CastResult 89; `BezgelorData.UnitFlags`). Spell4 42691
+"Freebot Refuel - Q8166 - ..." (3 s, 10 m, an Activate on its target), granted by no table, is the one whose cast
+group does. The rule: an ungranted Spell4 with a quest's tag anywhere in its description, whose cast group holds
+every creature of the TargetGroup of an ActivateEntity objective of that quest (its `data` is not asked: 7942's is
+Alyosh, an unrelated creature), each with flags bit 0 and none with an activate spell, and which has a RavelSignal or
+an Activate for its target, is the ability of that objective; a spell for a dead target is left out here too. It also
+finds "Apply Shock Collars to Prisoners" (Due
+Process 5386, Spell4 30042), "Rescue Trapped Researchers" (Researcher Rescue 7881 and Rocket Rescue 7880, Spell4 43968
+"Toss Jetpack"), "Spray Primal Ragethorn" (7858 and 7859, Spell4 43886), "Pound some courtesy into Bar Hooligans"
+(Last Man Standing 5026, Spell4 29093 "Punch Hooligans"), "Choose to kill the weak Coastal Runt or save it" (Survival
+of the Fittest 3295, Spell4 8298 "Club"), and by itself two links the server had by hand (6215 and 7658). A tooltip
+is not asked for: the last two quests' spells have none, and with the units' bit 0 no other spell of the tables is
+found. Without bit 0 the same shape is a unit the player fights: Conservation Efforts (5881) and others, which the rule
+above links. The reach is the spell's targetMaxRange, at least 5 m (ours): the Shock Collar's 1 m
+is the client's, from one hit circle to the other, and the server measures from centre to centre. A spell that
+advances the objective itself too (42691 has a QuestAdvanceObjective row for 8166) is marked `advances_step`: the
+server then counts its unit only.
 
 The reach (`radius`, derived): how near one of the objective's units a cast must be. The client's
 own check is only the InSubZone prerequisite: the spell targets its caster (Spell4TargetMechanics
@@ -175,6 +235,7 @@ QUEST_TAG_INNER = re.compile(r'\s-\s*Q(\d{3,5})\s*-\s')
 RAVEL_SIGNAL = 0x51
 ACTIVATE = 0x07
 DESPAWN_UNIT = 0x61
+QUEST_ADVANCE_OBJECTIVE = 0x2A
 FLUFF = 0x11
 KILL_CREATURE = 2
 # Effects that give a spell to the player or cast it from another: AddSpell, the Proxy family.
@@ -190,6 +251,10 @@ SPELL_SUCCESS = {11, 13, 35, 36}
 # Action bars the server shows on a quest's vehicle (Zone.Mounts, the projectionbots of 6346 and 6440): their spells
 # are cast from there, as a recording shows, and need no button on the quest tracker.
 VEHICLE_BARS = (265, 271)
+# Spell4Effects targetFlags: the cast's primary target, and the units of its telegraph.
+AT_TARGET = 0x02 | 0x04
+# The shortest reach the twelfth rule gives (metres; ours, see the docstring).
+SHORTEST_REACH = 5.0
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 
 # Rings the designers drew around a quest unit: the model's radius in metres at scale 1, measured
@@ -526,7 +591,7 @@ QUEST_TAG_ANY = re.compile(r'(?<![A-Za-z0-9])Q(\d{3,5})(?!\d)')
 ACTIVATE_ENTITY = 5
 
 
-def unit_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups):
+def unit_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups, creatures):
     """Ability entries for a spell whose cast group holds the units of an ActivateEntity objective with no
     `data` (the ninth rule)."""
     found = []
@@ -558,6 +623,9 @@ def unit_group_abilities(spells, bases, effects_of, granted, quests, objectives,
                                      objective['targetGroupIdRewardPane'])),
                         'radius': float(spell.get('targetMaxRange') or 0) or None,
                         'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
+                        # A unit the player can fight stays: it may be fighting, and may be wanted for another step.
+                        'spends_unit': False if any(not creatures[u]['flags'] & CAST_GROUP_ONLY for u in units
+                                                    if u in creatures) else None,
                     })
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
@@ -676,6 +744,218 @@ def bar_abilities(spells, creatures, effects_of, granted_outside_bars, bars, que
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
 
+# Steps with a tool on units the player can fight (the rule after the tenth).
+QUEST_ADVANCE_OBJECTIVE = 0x2A
+# Spell4Effects type Proxy: the spell casts Spell4 dataBits00 (a Spell4Base when dataBits08 is 1).
+PROXY = 0x1A
+NOT_LIVE = re.compile(r'deprecate|postlaunch', re.IGNORECASE)
+# Creature2 `flags` bit 0: only a spell whose cast group holds the unit can be cast at it, so nobody fights it.
+CAST_GROUP_ONLY = 0x01
+# Spell4 `targetBeginInnateRequirement`: health, in percent; the one row here (28447) compares with 9, at most.
+HEALTH = 1
+# Spell4Conditions bit 0: the target is dead.
+DEAD = 0x01
+# The client measures a range between hit circles, the server between centres (ours, metres).
+HIT_CIRCLES = 3.0
+
+# Steps that find a spell by the rule but are done another way, by the client's own text.
+OTHER_WAY = {
+    6424: 'Storm the Gates 4670: rockets fired from a mortar, to kill Murgh',
+    7977: 'Coming Down Hard 5390: rockets launched from the watchtowers',
+    8281: 'Road Kill 5535: zombies run over with a car',
+    17733: 'Perpetual Emotion 9267: enrage and kill',
+    17793: 'Insult to Injury 9308: insult, then kill',
+    17801: 'Sticks and Moonstones 9313: taunt and kill',
+    18590: 'Vulcarrion Problems 7184: a rifle, to kill the roan',
+    7722: 'You Can Run... 5257: linked in the server (`BezgelorWorld.Quest.ZoneAbilities`)',
+    14323: 'Rallying the Troops 7709: linked in the server, with its Exile twin 8035',
+}
+# "Use the De-Toothing Beam on the Larallen Slanks" (The Tooth that Bites Last 6583): the text names the tool.
+NAMED_TOOL = {10479}
+# A quest tag anywhere in a description, in either case: "dominion water spout - q7081 - hcon" (the eleventh rule).
+QUEST_TAG_ANY_CASE = re.compile(QUEST_TAG_ANY.pattern, re.IGNORECASE)
+
+
+def wants_dead_target(spell, conditions):
+    """Does the spell's target have to be dead (Spell4 spell4ConditionsIdTarget)?"""
+    row = conditions.get(spell.get('spell4ConditionsIdTarget') or 0) or {}
+    return bool((row.get('conditionMask') or 0) & (row.get('conditionValue') or 0) & DEAD)
+
+
+def nested_creatures(groups, group_id, depth=0):
+    """The creatures of a TargetGroup, those of the groups a type 10 or 11 row lists included."""
+    group = groups.get(group_id or 0)
+    if not group or depth > 4:
+        return set()
+    ids = [group['data%d' % i] for i in range(7) if group.get('data%d' % i)]
+    if group['type'] == 1:
+        return set(ids)
+    if group['type'] in (10, 11):
+        return set().union(*[nested_creatures(groups, i, depth + 1) for i in ids]) if ids else set()
+    return set()
+
+
+def foe_abilities(spells, bases, effects_of, granted, quests, objectives, groups, creatures, with_activate,
+                  prerequisites, conditions, locations, parents):
+    """Ability entries for the tool of a step whose units the player can fight."""
+    tagged = {}
+    for spell in spells:
+        description = spell.get('description') or ''
+        if spell['ID'] in granted or NOT_LIVE.search(description) or wants_dead_target(spell, conditions):
+            continue
+        cast = prerequisites.get(spell.get('prerequisiteIdCasterCast') or 0) or {}
+        if any(cast.get('prerequisiteTypeId%d' % i) not in (None, 0, IN_SUB_ZONE) for i in range(3)):
+            continue
+        # The quest in its description, or the one a QuestAdvanceObjective effect of its own advances.
+        named = {int(t) for t in QUEST_TAG_ANY.findall(description.upper())} | {
+            e['dataBits00'] for e in effects_of.get(spell['ID'], []) if e['effectType'] == QUEST_ADVANCE_OBJECTIVE}
+        for tag in named & set(quests):
+            tagged.setdefault(tag, []).append(spell)
+    found = []
+    for quest_id, own in sorted(tagged.items()):
+        for index, key in enumerate(OBJECTIVE_KEYS):
+            objective = objectives.get(quests[quest_id][key] or 0)
+            if not objective or objective['ID'] in OTHER_WAY or not (
+                    objective['type'] == ACTIVATE_ENTITY or objective['ID'] in NAMED_TOOL):
+                continue
+            units = {c for c in nested_creatures(groups, objective.get('targetGroupIdRewardPane'))
+                     if c in creatures and c not in with_activate and c != objective['data']
+                     and not creatures[c]['flags'] & CAST_GROUP_ONLY}
+            markers = [locations[w]['worldZoneId'] for w in
+                       (objective['worldLocationsIdIndicator%02d' % i] for i in range(4)) if w in locations]
+            tools = []
+            for spell in own:
+                base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+                zone = base.get('worldZoneIdZoneRequired') or 0
+                if zone and not any(within(m, zone, parents) for m in markers):
+                    continue
+                aimed = nested_creatures(groups, base.get('targetGroupIdCastGroup'))
+                area = nested_creatures(groups, base.get('targetGroupIdAoeGroup'))
+                if (aimed or area) & units:
+                    tools.append((spell, base, bool(aimed)))
+            if len(tools) > 1:
+                tools = [t for t in tools if t[0].get('localizedTextIdActionBarTooltip')]
+            if len(tools) != 1:
+                continue
+            spell, base, aimed = tools[0]
+            reach = float(spell.get('targetMaxRange') or 0)
+            entry = {
+                'quest_id': quest_id,
+                'objective_id': objective['ID'],
+                'spell4_id': spell['ID'],
+                'provenance': 'derived',
+                'basis': ('Spell4 %d names Q%d and is granted by no table; its %s group (TargetGroup %d) holds '
+                          'creatures of objective %d (TargetGroup %d), which can be fought and have no activate spell'
+                          % (spell['ID'], quest_id, 'cast' if aimed else 'area',
+                             base['targetGroupIdCastGroup' if aimed else 'targetGroupIdAoeGroup'], objective['ID'],
+                             objective['targetGroupIdRewardPane'])),
+                'radius': reach + (HIT_CIRCLES if aimed else 0.0),
+                'radius_basis': 'Spell4 %d targetMaxRange%s' % (
+                    spell['ID'], ' plus 3 m (ours) for the two hit circles' if aimed else ''),
+                'spends_unit': False,
+            }
+            if not aimed:
+                entry['every_unit'] = True
+            own_effects = effects_of.get(spell['ID'], [])
+            cast_on = [e['dataBits00'] for e in own_effects if e['effectType'] == PROXY and e.get('dataBits08') != 1]
+            advanced = sorted({e.get('dataBits01') or 0 for e in own_effects + [c for i in cast_on
+                                                                                 for c in effects_of.get(i, [])]
+                               if e['effectType'] == QUEST_ADVANCE_OBJECTIVE and e['dataBits00'] == quest_id})
+            # Of this step or of a hidden one that counts the same units (Extinguishing the Embers 6710).
+            advanced = [i for i in advanced
+                        if (objectives.get(quests[quest_id][OBJECTIVE_KEYS[i]] or 0) or {}).get(
+                            'targetGroupIdRewardPane') == objective['targetGroupIdRewardPane']]
+            if advanced:
+                entry['advances_step'] = advanced[0]
+            found.append(entry)
+    return found
+
+
+def same_units_abilities(spells, bases, granted, quests, objectives, groups, with_activate, conditions):
+    """Ability entries for a spell whose cast group holds the creatures of an ActivateTargetGroup objective's own
+    group, none of which can be pressed (the eleventh rule)."""
+    found = []
+    for spell in spells:
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        cast_group = group_creatures(groups, base.get('targetGroupIdCastGroup'))
+        if not cast_group or not spell.get('localizedTextIdActionBarTooltip') or spell['ID'] in granted \
+                or wants_dead_target(spell, conditions):
+            continue
+        tags = {int(t) for t in QUEST_TAG_ANY_CASE.findall(spell.get('description') or '')} & set(quests)
+        for quest_id in sorted(tags):
+            for key in OBJECTIVE_KEYS:
+                objective = objectives.get(quests[quest_id][key] or 0)
+                if not objective or objective['type'] != ACTIVATE_TARGET_GROUP:
+                    continue
+                units = group_creatures(groups, objective['data'])
+                if not units or units & with_activate or not units <= cast_group:
+                    continue
+                found.append({
+                    'quest_id': quest_id,
+                    'objective_id': objective['ID'],
+                    'spell4_id': spell['ID'],
+                    'provenance': 'derived',
+                    'basis': ('Spell4 %d is tagged Q%d, has a player tooltip and is granted by no table; its cast '
+                              'group (TargetGroup %d) holds the creatures of ActivateTargetGroup objective %d '
+                              '(TargetGroup %d), none with an activate spell'
+                              % (spell['ID'], quest_id, base['targetGroupIdCastGroup'], objective['ID'],
+                                 objective['data'])),
+                    'radius': float(spell.get('targetMaxRange') or 0) or None,
+                    'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
+                })
+    return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
+def only_way_abilities(spells, bases, effects_of, granted, quests, objectives, groups, creatures, with_activate,
+                       conditions):
+    """Ability entries for a spell whose cast group holds the units of an ActivateEntity objective, units the client
+    lets the player neither press nor cast anything else at (the twelfth rule)."""
+    found = []
+    for spell in spells:
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        cast_group = group_creatures(groups, base.get('targetGroupIdCastGroup'))
+        own = effects_of.get(spell['ID'], [])
+        if not cast_group or spell['ID'] in granted or wants_dead_target(spell, conditions):
+            continue
+        if not any(e['effectType'] in (RAVEL_SIGNAL, ACTIVATE) and (e.get('targetFlags') or 0) & AT_TARGET
+                   for e in own):
+            continue
+        tags = {int(t) for t in QUEST_TAG_ANY_CASE.findall(spell.get('description') or '')} & set(quests)
+        for quest_id in sorted(tags):
+            for index, key in enumerate(OBJECTIVE_KEYS):
+                objective = objectives.get(quests[quest_id][key] or 0)
+                if not objective or objective['type'] != ACTIVATE_ENTITY:
+                    continue
+                units = group_creatures(groups, objective.get('targetGroupIdRewardPane'))
+                if not units or units & with_activate or not units <= cast_group:
+                    continue
+                if any(not ((creatures.get(u) or {}).get('flags') or 0) & CAST_GROUP_ONLY for u in units):
+                    continue
+                ability = {
+                    'quest_id': quest_id,
+                    'objective_id': objective['ID'],
+                    'spell4_id': spell['ID'],
+                    'provenance': 'derived',
+                    'basis': ('Spell4 %d is tagged Q%d and is granted by no table; its cast group '
+                              '(TargetGroup %d) holds the creatures of ActivateEntity objective %d '
+                              '(TargetGroup %d), none with an activate spell, all with Creature2 flags bit 0 (the '
+                              'client refuses any spell without them in its cast group)'
+                              % (spell['ID'], quest_id, base['targetGroupIdCastGroup'], objective['ID'],
+                                 objective['targetGroupIdRewardPane'])),
+                }
+                reach = float(spell.get('targetMaxRange') or 0)
+                if reach:
+                    ability['radius'] = max(reach, SHORTEST_REACH)
+                    ability['radius_basis'] = 'Spell4 %d targetMaxRange' % spell['ID']
+                    if reach < SHORTEST_REACH:
+                        ability['radius_basis'] += ' (%g m), at least %g m (ours)' % (reach, SHORTEST_REACH)
+                if any(e['effectType'] == QUEST_ADVANCE_OBJECTIVE and e['dataBits00'] == quest_id
+                       and e['dataBits01'] == index for e in own):
+                    ability['advances_step'] = index
+                found.append(ability)
+    return found
+
+
 def build(db):
     effects = load(db, 'Spell4Effects')
     creatures = by_id(load(db, 'Creature2'))
@@ -768,7 +1048,7 @@ def build(db):
                      if a['objective_id'] not in linked)
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in unit_group_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
-                                                     objectives, groups)
+                                                     objectives, groups, creatures)
                      if a['objective_id'] not in linked)
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in bar_abilities(by_id(load(db, 'Spell4')), creatures, effects_of,
@@ -776,6 +1056,28 @@ def build(db):
                                               by_id(load(db, 'ActionBarShortcutSet')), quests,
                                               objectives, groups, with_activate)
                      if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    conditions = by_id(load(db, 'Spell4Conditions'))
+    spells = by_id(load(db, 'Spell4'))
+    abilities.extend(a for a in foe_abilities(spells.values(), bases, effects_of, granted, quests, objectives,
+                                              groups, creatures, with_activate, prerequisites, conditions,
+                                              locations, parents)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in same_units_abilities(spells.values(), bases, granted, quests, objectives,
+                                                     groups, with_activate, conditions)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in only_way_abilities(spells.values(), bases, effects_of, granted, quests, objectives,
+                                                   groups, creatures, with_activate,
+                                                   conditions)
+                     if a['objective_id'] not in linked)
+    for a in abilities:
+        if wants_dead_target(spells[a['spell4_id']], conditions):
+            a['dead_target'] = True
+        # The client refuses the button until the target's health is down to this percentage.
+        if spells[a['spell4_id']].get('targetBeginInnateRequirement') == HEALTH:
+            a['target_health'] = spells[a['spell4_id']]['targetBeginInnateRequirementValue']
     abilities.sort(key=lambda a: (a['quest_id'], a['objective_id'], a['spell4_id']))
     return {
         '_comment': ('Quest abilities a zone calls for: generated by tools/quest_zone_abilities.py from the '

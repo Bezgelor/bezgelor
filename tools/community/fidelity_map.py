@@ -15,8 +15,9 @@ in the hand-written page; nothing outside them is touched (the systems tables ar
 
 Reads, with no network and no timestamps (the same inputs give the same bytes):
   * apps/bezgelor_data/priv/data: Quest2 (quests.json), WorldZone (zones.json), texts, the retail spawn
-    captures of the NexusForever world database (creature_spawns.json), designed_spawns.json,
-    PublicEvent (public_events.json) and the events the server runs (public_event_definitions.json);
+    captures of the NexusForever world database (creature_spawns.json), the places where players recorded
+    creatures in worlds without a capture (creature_spawns_jabbithole.json), designed_spawns.json, PublicEvent
+    (public_events.json) and the events the server runs (public_event_definitions.json);
   * docs/community/ground-truth-reconciliation.json (tools/ground_truth/reconcile.py): quest facts and
     vendor stock against the archived pages (creature health against the retail captures is computed here,
     with reconcile.py's rule, for every zone rather than its scope zones);
@@ -69,19 +70,22 @@ ZONES = [
      'The quest the sweep could not try (Complete); quest rewards from the archive (#239); the client tests #109 and #142.',
      [239, 109, 142]),
     ('Algoroc', 'levelling zone', '1+',
-     'The day-one runs levelled through it from 6 to 13 on its quests (52 completed); 12 quests they took still '
-     'stop. Quest facts agree with the archive, creature health with the retail captures, vendors with an archived page sell that list.',
-     'The stopped quests fixed (#178); then reward lists (#239) and drops (#233) from the archive.',
-     [178, 239, 233]),
+     'The levelling runs went through it from level 6 to 13 and completed 105 of its quests; none stopped in the '
+     'newest runs. The coverage sweep played 105 to the hand-in, 4 failed and 9 could not be tried. Quest facts agree '
+     'with the archive, creature health with the retail captures, vendors with an archived page sell that list.',
+     'The 4 quests that failed in the sweep and the 9 it could not try, with a new sweep to show it; then reward lists'
+     ' (#239) and drops (#233) from the archive.',
+     [239, 233]),
     ('Celestion', 'levelling zone', '1+',
-     'The day-one runs levelled through it from 6 to 13 on its quests (50 completed); 10 quests they took still '
-     'stop. Quest facts agree with the archive, creature health with the retail captures, vendors with an archived page sell that list.',
-     'The stopped quests and the Support Training rooms (#178, #158); then reward lists (#239) '
-     'and drops (#233) from the archive.',
-     [178, 158, 239, 233]),
+     'The levelling runs went through it from level 6 to 13 and completed 117 of its quests; 1 stopped. The coverage '
+     'sweep played 114 to the hand-in, 3 failed and 11 could not be tried. Quest facts agree with the archive, '
+     'creature health with the retail captures, vendors with an archived page sell that list.',
+     'The quest that stopped (#178), the 3 that failed in the sweep and the 11 it could not try, with a new sweep to '
+     'show it; then reward lists (#239) and drops (#233) from the archive.',
+     [178, 239, 233]),
     ('Everstar Grove', 'starting zone', '1+',
      'Aurin Esper runs from level 3 (two hours, strict) took the quest chain of the zone, from Nature\'s Uprising and The Arboretum '
-     'to Elderoot\'s Request and Arwick\'s Revenge, and none of the quests they took in the zone stops. The 2026-10-17 sweep played '
+     'to Elderoot\'s Request and Arwick\'s Revenge; of the quests they took in the zone 20 completed and 1 stopped. The 2026-10-17 sweep played '
      '23 of its quests to the hand-in; Elderoot\'s Request failed there and 6 could not be tried (no place found for the quest, or a '
      'prerequisite still unmet). Quest facts, creature health '
      'and vendors agree with the archive and the retail captures. One class, one race; two NPCs of the chain were placed by us.',
@@ -91,7 +95,7 @@ ZONES = [
     ('Crimson Isle', 'starting zone', '1+',
      'A Draken Stalker played it from level 3 in a 50-minute run: 16 quests completed, none stops. The 2026-10-17 sweep played 28 of its '
      'quests to the hand-in with none failing, but could not try 8 (quest givers or receivers with no spawn, no place found for a '
-     'communicator quest). Quest facts, creature health and vendors '
+     'communicator quest). Quest facts and creature health '
      'agree with the archive and the retail captures. One character, one class.',
      'The 8 quests the sweep could not try (Complete); quest rewards agree with the archive (#239) and a run with the client parser on '
      '(this one had it off); other classes and races.',
@@ -104,63 +108,77 @@ ZONES = [
      'classes; the holdout waves are guesses.',
      [239, 308]),
     ('Deradune', 'levelling zone', '1',
-     'Dominion Mechari characters levelled through it from 3 to 12 in the two-hour runs: 51 quests completed, 8 still stop (events of another kind, '
-     'Exo-Lab sub-zones, Tracking Mistclaw, objectives with nothing to activate, and the [GROUP 2+] kills a solo character cannot make). '
-     'Creature health agrees with the retail captures; no archived quest pages exist for the zone.',
-     'The stopped quests (#342, #343, #344, #345); archived quest pages for the zone.',
-     [342, 343, 344, 345]),
+     'The levelling runs went through it from level 3 to 13 and completed 110 of its quests; 2 stopped. The coverage '
+     'sweep played 118 to the hand-in, 7 failed and 14 could not be tried. Creature health agrees with the retail '
+     'captures; no archived quest pages exist for the zone.',
+     'The stopped quests (#178) and a new sweep; archived quest pages for the zone.',
+     [178]),
     ('Ellevar', 'levelling zone', '1',
-     'The Dominion runs reached it at level 11 to 12: 41 quests completed, 10 still stop (Sobering Up, Baiting the Giant, an event objective, '
-     'the same Exo-Lab and [GROUP 2+] causes as Deradune). Creature health agrees with the retail captures.',
-     'The stopped quests (#353, #354, #343, #342); a run that starts in Ellevar at level 11.',
-     [353, 354, 343, 342]),
-    ('Galeras', 'levelling zone', '0+',
-     'Partly played: the runs that reached level 14 completed 32 of its quests, up to level 18, and 5 stopped. '
-     'Creature health agrees with the retail captures.',
-     'A levelling run through to 21 (#308) and the stopped quests (#178).',
-     [308, 178]),
-    ('Auroria', 'levelling zone', '0+',
-     'Creatures and quests are in; no character has levelled this far in a test.',
-     'A levelling run past 15 (#308).',
-     [308]),
-    ('Whitevale', 'levelling zone', '0+',
-     'Creatures and quests are in; no character has levelled this far in a test.',
-     'A levelling run past 15 (#308).',
-     [308]),
-    ('Farside', 'levelling zone', '0',
-     'The client has its 270 quests, but there is no spawn data: only the Mechathorn world boss is placed.',
-     'Spawns for Farside: no retail capture survives, so they would have to be derived from the client tables (#309).',
+     'The levelling runs went through it from level 6 to 14 and completed 96 of its quests; 3 stopped. The coverage '
+     'sweep played 97 to the hand-in, 10 failed and 8 could not be tried. Creature health agrees with the retail '
+     'captures; no archived quest pages exist for the zone.',
+     'The stopped quests (#178) and a new sweep; archived quest pages for the zone.',
+     [178]),
+    ('Galeras', 'levelling zone', '1',
+     'The levelling runs from 15 to 20 went through it and completed 90 of its quests, up to level 21; 5 stopped. The '
+     'coverage sweep played 50 to the hand-in, 2 failed and 4 could not be tried. Creature health agrees with the '
+     'retail captures; no archived quest pages exist for the zone.',
+     'The stopped quests (#178) and a new sweep of the whole zone; archived quest pages for the zone.',
+     [178]),
+    ('Auroria', 'levelling zone', '1',
+     'The levelling runs from 15 to 20 went through it and completed 139 of its quests; none stopped. The coverage '
+     'sweep played 41 to the hand-in, 2 failed and 5 could not be tried. Creature health agrees with the retail '
+     'captures; no archived quest pages exist for the zone.',
+     'A new sweep of the whole zone; archived quest pages for the zone.',
+     []),
+    ('Whitevale', 'levelling zone', '1+',
+     'The levelling runs from 20 to 30 went through it and completed 151 of its quests, up to level 28; 12 stopped. '
+     'All 270 archived quest pages agree on the quest facts, creature health agrees with the retail captures, and all '
+     '30 vendors with an archived page sell that list. No coverage sweep has been run here.',
+     'The 12 stopped quests (#178) and a first coverage sweep (Complete).',
+     [178]),
+    ('Farside', 'levelling zone', '0+',
+     'Its 270 quests are in. Creatures and objects stand where players recorded them in retail from 2014 to 2016; the '
+     'Mechathorn world boss and 133 characters, creatures and objects for quests are placed by the project. No test '
+     'character has levelled through it.',
+     'A levelling run through it (#309).',
      [309]),
     ('Wilderrun', 'levelling zone', '0+',
-     'Creatures and quests are in; no character has levelled this far in a test.',
-     'A levelling run past 15 (#308).',
+     'Creatures and quests are in, and creature health agrees with the retail captures; no test character has levelled'
+     ' this far.',
+     'A levelling run past level 30 (#308).',
      [308]),
     ('Malgrave', 'levelling zone', '0+',
-     'Creatures and quests are in; no character has levelled this far in a test.',
-     'A levelling run past 15 (#308).',
+     'Creatures and quests are in, and creature health agrees with the retail captures; no test character has levelled'
+     ' this far.',
+     'A levelling run past level 30 (#308).',
      [308]),
     ('Grimvault', 'levelling zone: Western and Southern Grimvault, Blighthaven, the Defile', '0+',
-     'Creatures and quests are in; no character has levelled this far in a test.',
-     'A levelling run past 15 (#308).',
+     'Creatures and quests are in, and creature health agrees with the retail captures; no test character has levelled'
+     ' this far.',
+     'A levelling run past level 30 (#308).',
      [308]),
-    ('Northern Wastes', 'level 50 zone', '0',
-     'The client has its quests (under its own branch of the zone tree); there is no spawn data.',
-     'Spawns derived from the client tables (#309).',
+    ('Northern Wastes', 'level 50 zone', '0+',
+     'Creatures and objects stand where players recorded them in retail from 2014 to 2016. No test character has '
+     'played its quests.',
+     'A test run of its quests at level 50 (#309).',
      [309]),
-    ('Crimson Badlands', 'level 50 zone', '0',
-     'The client has its quests (under its own branch of the zone tree); there is no spawn data.',
-     'Spawns derived from the client tables (#309).',
+    ('Crimson Badlands', 'level 50 zone', '0+',
+     'Creatures and objects stand where players recorded them in retail from 2014 to 2016. No test character has '
+     'played its quests.',
+     'A test run of its quests at level 50 (#309).',
      [309]),
-    ('Star-Comm Basin', 'level 50 zone', '0',
-     'The client has its quests; there is no spawn data.',
-     'Spawns derived from the client tables (#309).',
+    ('Star-Comm Basin', 'level 50 zone', '0+',
+     'Creatures and objects stand where players recorded them in retail from 2014 to 2016. No test character has '
+     'played its quests.',
+     'A test run of its quests at level 50 (#309).',
      [309]),
     ('Arcterra', 'level 50 zone', '0',
      'The client has its quests and public events; there is no spawn data.',
      'Spawns derived from the client tables (#309).',
      [309]),
     ('Thayd', 'Exile capital', '0+',
-     'Captured vendors, trainers and services stand where they did; the runs completed 7 capital quests, most '
+     'Captured vendors, trainers and services stand where they did; the runs completed 10 capital quests, most '
      'were not tried.',
      'A run through the capital quests (#308).',
      [308]),
@@ -231,20 +249,34 @@ def running_events():
     return run
 
 
-def world_zone_map(zone, names):
-    """World id -> the zones of ours that the world's captured spawns lie in."""
-    world_zones = collections.defaultdict(set)
-    for zs in g.jload('creature_spawns.json')['zone_spawns']:
+def zone_creatures(zone, names):
+    """(world id, zone name, creature id) of every creature the server spawns in our zones: the retail captures, and in
+    a world with no capture the places where players recorded it in retail (creature_spawns_jabbithole.json, as
+    BezgelorData.Store reads it). Those carry no area id, and each such world is one zone, which the file names."""
+    captured = g.jload('creature_spawns.json')['zone_spawns']
+    for zs in captured:
         for sp in zs['creature_spawns']:
             zn = zone(sp['area_id'])
             if zn in names:
-                world_zones[zs['world_id']].add(zn)
+                yield zs['world_id'], zn, sp['creature_id']
+    held = {zs['world_id'] for zs in captured}
+    for zs in g.jload('creature_spawns_jabbithole.json')['zone_spawns']:
+        if zs['world_id'] not in held and zs['zone_name'] in names:
+            for sp in zs['creature_spawns']:
+                yield zs['world_id'], zs['zone_name'], sp['creature_id']
+
+
+def world_zone_map(zone, names):
+    """World id -> the zones of ours that the world's creatures stand in."""
+    world_zones = collections.defaultdict(set)
+    for world_id, zn, _cid in zone_creatures(zone, names):
+        world_zones[world_id].add(zn)
     return world_zones
 
 
 def open_world_events(zone, names, world_zones, wls):
     """The client's open-world public events (PublicEvent rows of type 0) in our zones: (zone name, row, WorldLocation2).
-    A world whose captured spawns all lie in one of our zones decides first (Camp Icefury's event row names a
+    A world whose creatures all stand in one of our zones decides first (Camp Icefury's event row names a
     Northern Wastes zone, but it runs on the Northern Wilds map)."""
     for pe in g.jload('public_events.json')['publicevent']:
         if pe['publicEventTypeEnum'] != 0:
@@ -277,16 +309,14 @@ def measure():
             if q.get('conLevel'):
                 levels[zn].append(q['conLevel'])
 
-    # creatures: retail captures (NexusForever world database) and designed spawns
+    # creatures: retail captures (NexusForever world database) or, in a world without one, recorded places; and designed
+    # spawns
     creature_zone = collections.defaultdict(set)
     world_zones = collections.defaultdict(set)
-    for zs in g.jload('creature_spawns.json')['zone_spawns']:
-        for sp in zs['creature_spawns']:
-            zn = zone(sp['area_id'])
-            if zn in m:
-                m[zn]['spawns'] += 1
-                creature_zone[sp['creature_id']].add(zn)
-                world_zones[zs['world_id']].add(zn)
+    for world_id, zn, cid in zone_creatures(zone, m):
+        m[zn]['spawns'] += 1
+        creature_zone[cid].add(zn)
+        world_zones[world_id].add(zn)
     wls = {w['ID']: w for w in g.jload('world_locations.json')['worldlocation2']}
     for sp in g.jload('designed_spawns.json')['spawns']:
         q = ours.quests.get(sp.get('quest_id'))
@@ -532,8 +562,9 @@ def render(m, date, runs):
     L.append('### Zone measurements')
     L.append('')
     L.append('* **Quests**: rows of the client\'s Quest2 table in the zone (every faction and type).')
-    L.append('* **Creatures**: spawns from the retail captures of the NexusForever world database, plus the creatures '
-             'we place ourselves for quests whose targets were never captured (designed).')
+    L.append('* **Creatures**: spawns from the retail captures of the NexusForever world database (in Farside, Northern '
+             'Wastes, Crimson Badlands and Star-Comm Basin, which have no capture: from the places where players recorded '
+             'them in retail, in the Jabbithole archive), plus the creatures we place ourselves for quests whose targets were never captured (designed).')
     L.append('* **Day one**: quests the newest headless runs completed, quests they took and could not finish, '
              'and the level of the highest quest completed (the zone\'s level range is in the first table: '
              'the 10th to 90th percentile of its quest levels).')

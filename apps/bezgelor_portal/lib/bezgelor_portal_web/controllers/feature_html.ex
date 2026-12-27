@@ -89,7 +89,7 @@ defmodule BezgelorPortalWeb.FeatureHTML do
     """
   end
 
-  @doc "The four states and what each means (the overview)."
+  @doc "The five states and what each means (the overview)."
   def status_key(assigns) do
     ~H"""
     <dl id="status-key">

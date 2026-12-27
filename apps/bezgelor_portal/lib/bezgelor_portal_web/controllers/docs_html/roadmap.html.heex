@@ -40,6 +40,7 @@
     [data-state="release-candidate"] { --accent: var(--rm-candidate); color: var(--rm-candidate); }
     [data-state="next"] { --accent: var(--rm-next); color: var(--rm-next); }
     [data-state="parallel"] { --accent: var(--rm-parallel); color: var(--rm-parallel); }
+    [data-state="played-through"] { --accent: var(--rm-validated); color: var(--rm-validated); }
     [data-state="simulated"] { --accent: var(--rm-simulated); color: var(--rm-simulated); }
     [data-state="later"], [data-state="untested"] { --accent: var(--rm-untested); color: var(--rm-untested-text); }
 
@@ -116,6 +117,7 @@
       background: color-mix(in srgb, var(--accent) 7%, var(--rm-card)); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
     }
     .rm-chip[data-item-state="validated"] { --accent: var(--rm-validated); }
+    .rm-chip[data-item-state="played-through"] { --accent: var(--rm-validated); }
     .rm-chip[data-item-state="simulated"] { --accent: var(--rm-simulated); }
     .rm-chip[data-item-state="in-progress"] { --accent: var(--rm-progress); }
     .rm-chip:hover, .rm-chip:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--rm-card)); }
@@ -124,14 +126,16 @@
        and is only hidden (visibility), so no state changes the box or its centre. */
     .rm-chip .rm-ring { box-sizing: border-box; flex: none; width: 0.8rem; height: 0.8rem; border-width: 1.5px; }
     .rm-chip .rm-ring svg { display: block; width: 0.5rem; height: 0.5rem; visibility: hidden; }
-    .rm-chip .rm-ring[data-state="validated"] svg, .rm-chip .rm-ring[data-state="simulated"] svg { visibility: visible; }
+    .rm-chip .rm-ring[data-state="validated"] svg, .rm-chip .rm-ring[data-state="played-through"] svg, .rm-chip .rm-ring[data-state="simulated"] svg { visibility: visible; }
     .rm-chip-level { min-width: 1.5rem; justify-content: center; font-weight: 700; }
 
-    /* Check rings: a tick when validated, a hollow tick when simulated, a half ring when in progress, an empty ring otherwise */
+    /* Check rings: a tick when validated, a hollow tick when played through (green) or simulated (blue), a half ring when in progress, an empty ring otherwise */
     .rm-ring { display: inline-grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--ring, var(--rm-untested)); box-sizing: border-box; color: #04140c; }
     .rm-ring svg { width: 0.62rem; height: 0.62rem; display: none; }
     .rm-ring[data-state="validated"] { background: var(--rm-validated); border-color: var(--rm-validated); }
     .rm-ring[data-state="validated"] svg { display: block; }
+    .rm-ring[data-state="played-through"] { background: transparent; border-color: var(--rm-validated); color: var(--rm-validated); }
+    .rm-ring[data-state="played-through"] svg { display: block; }
     .rm-ring[data-state="simulated"] { background: transparent; border-color: var(--rm-simulated); color: var(--rm-simulated); }
     .rm-ring[data-state="simulated"] svg { display: block; }
     .rm-ring[data-state="in-progress"] { --ring: var(--rm-progress); background: linear-gradient(90deg, var(--rm-progress) 50%, transparent 50%); }
@@ -191,6 +195,7 @@
     .rm-items-title { color: var(--rm-head); font-weight: 600; }
     .rm-items-state { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; margin-left: 0.4rem; color: var(--rm-untested-text); }
     .rm-items li[data-state="validated"] .rm-items-state { color: var(--rm-validated); }
+    .rm-items li[data-state="played-through"] .rm-items-state { color: var(--rm-validated); }
     .rm-items li[data-state="simulated"] .rm-items-state { color: var(--rm-simulated); }
     .rm-items li[data-state="in-progress"] .rm-items-state { color: var(--rm-progress); }
     .rm-items-note { grid-column: 2; font-size: 0.86rem; color: var(--rm-muted); line-height: 1.5; }
@@ -266,7 +271,7 @@
                   </span>
                   <span
                     class="rm-bar-sim"
-                    style={"left: #{share(m.progress, :validated)}%; width: #{share(m.progress, :simulated)}%"}
+                    style={"left: #{share(m.progress, :validated)}%; width: #{share(m.progress, :"played through") + share(m.progress, :simulated)}%"}
                   >
                   </span>
                 </span>
@@ -403,7 +408,17 @@
                   stroke-width="2.6"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                ><path d="M3.2 8.4l3 3 6.4-6.6" /></svg></span>Validated: played through by test characters or people
+                ><path d="M3.2 8.4l3 3 6.4-6.6" /></svg></span>Validated: run through by our test characters, or checked by a person
+            </li>
+            <li>
+              <span class="rm-ring" data-state="played-through" aria-hidden="true"><svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ><path d="M3.2 8.4l3 3 6.4-6.6" /></svg></span>Played through: players have finished it on the live server
             </li>
             <li>
               <span class="rm-ring" data-state="simulated" aria-hidden="true"><svg
@@ -466,7 +481,7 @@
               </div>
               <div
                 class="rm-progress-sim"
-                style={"left: #{share(m.progress, :validated)}%; width: #{share(m.progress, :simulated)}%"}
+                style={"left: #{share(m.progress, :validated)}%; width: #{share(m.progress, :"played through") + share(m.progress, :simulated)}%"}
               >
               </div>
             </div>

@@ -11,9 +11,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
+  "Stop the Scouts" when the Perimeter Alarm is investigated, which also brings what the scouts come out of (`props`),
   "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited, "Welcoming Committee" when the
   Platform Control Panel is activated, which also sends the constructs out of the pod (`deliveries`),
-  "Frozen Dinners" when the Signal Flare is used,
+  "Frozen Dinners" when the Signal Flare is used, "Electrical Disturbance" after the World Destroyer Control Panel is
+  used, not at once (its record's `after_ms`, 2.75 s; until that is over neither another use nor a player at its place
+  starts it),
+  "A Rose Forgotten" when the last of her journals is read,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
@@ -32,11 +36,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang). No recording shows
   such a start: that is designed, as is the range. Where using the unit does no other step of the quest ("Gallow's
   Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
-  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners"), using it again starts one.
+  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts"), using it again starts one.
 
-  It is bound to worlds 22, 51, 1061 and 1658; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
 
-  A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
+  A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing, nor does
+  another unit of the creature where the step has a place of its own (`BezgelorWorld.Quest.StepPlaces`: the last of the
+  four journals of "A Rose Forgotten").
 
   A unit of the record's `followers` that a player on the step uses (the cast of the step's quest ability: "Rowsdower
   Roundup") gets them a follower in its place, seen by them alone, up to as many as the run defends. A follower walks
@@ -50,17 +56,22 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   the scene mutters while a player whose step is not done is within that range, and the people of the scene leaving their
   poses.
 
+  With a use that starts it later (`after_ms`) come the lines on it (`used`) and what flies over (`flyover`): the call and
+  the ship of "Supply Drop" (7443, 7442), whose two flares have a holdout each. Winning one does the other's steps too
+  (`also_does`).
+
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061, 1658]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
 
-  alias BezgelorData.QuestHoldouts
+  alias BezgelorCore.Spline
+  alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, StepPlaces}
   alias BezgelorWorld.Script.{Context, Registry}
   alias BezgelorWorld.Scripts.PathHoldout
 
@@ -85,7 +96,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @follower_speed 9.0
   # (one left farther behind, by a teleport or a mount, is put 3 m from there at the next look)
   @follow_far_m 40.0
-  # The machine of `deliveries`: an entity of type Simple, as the captured pod is; its StandStates State0 and State1.
+  # The machine of `deliveries` and the `props`: an entity of type Simple, as the captured Spawner Pods are (43013,
+  # 51907); the machine's StandStates State0 and State1.
   @simple 10
   @closed 3
   @open 4
@@ -155,7 +167,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for %{look: %{idle: idle}} = h <- holdouts,
           do: {:keep_stand_state, {:creature_id, QuestHoldouts.starter(h)}, idle}
 
-    {timers ++ looks, %{ended: %{}, near: %{}, greeted: %{}, mutters: %{}}}
+    {timers ++ looks, %{ended: %{}, near: %{}, greeted: %{}, mutters: %{}, waiting: MapSet.new()}}
   end
 
   @impl true
@@ -193,14 +205,24 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # (the use may not be counted yet when this runs)
   @impl true
   def on_activate(%{guid: guid}, %{creature_id: creature_id} = unit, kind, ctx) do
-    starts =
+    begun =
       for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
           kind in kinds(how),
+          not StepPlaces.elsewhere?(h.objective_id, unit[:position]),
           in_turn?(ctx, guid, h),
-          action <- start(ctx, h, guid),
-          do: action
+          do: h
 
-    starts ++ round_up(ctx, guid, unit, kind)
+    {later, now} = Enum.split_with(begun, &(&1.start_after_ms > 0))
+    starts = for h <- now, action <- start(ctx, h, guid), do: action
+    s = state(ctx)
+
+    # (one that is on already, or about to begin, is not begun again)
+    begins = for %{objective_id: id} = h <- later, id not in s.waiting, not Context.running?(ctx, {:quest_holdout, id}), do: h
+
+    waits = for h <- begins, action <- open(h, guid), do: action
+
+    waiting = for h <- begins, into: s.waiting, do: h.objective_id
+    {starts ++ waits ++ round_up(ctx, guid, unit, kind), %{s | waiting: waiting}}
   end
 
   # A unit the player rounds up ("Rowsdower at Stake": the quest's ability, an Activate) becomes one that follows them,
@@ -253,12 +275,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for h <- QuestHoldouts.in_world(ctx.world_id),
           do: {h, Enum.filter(players(ctx, h, @return_range), &past_loading?(ctx, &1))}
 
-    starts =
+    due =
       for {h, guids} <- here,
+          h.objective_id not in s.waiting,
           rested?(s.ended[h.objective_id], now(ctx)),
           guid = Enum.find(guids, &begun?(ctx, &1, h)),
-          action <- start(ctx, h, guid),
-          do: action
+          not Context.running?(ctx, {:quest_holdout, h.objective_id}),
+          do: {h, guid}
+
+    {opened, plain} = Enum.split_with(due, fn {h, _guid} -> opening?(h) end)
+
+    starts =
+      for({h, guid} <- opened, action <- open(h, guid), do: action) ++
+        for {h, guid} <- plain, action <- start(ctx, h, guid), do: action
+
+    waiting = for {h, _guid} <- opened, into: s.waiting, do: h.objective_id
 
     # (nobody is greeted while the holdout runs, nor within `@retry_ms` of the last greeting, whoever it was for)
     greeted =
@@ -274,7 +305,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     {muttered, mutters} = mutter(ctx, s.mutters)
 
     {[{:timer, :check, @check_ms} | starts ++ greetings ++ muttered],
-     %{s | near: near, greeted: said, mutters: mutters}}
+     %{s | near: near, greeted: said, mutters: mutters, waiting: waiting}}
+  end
+
+  # One that begins some time after its unit was used (`start_after_ms`). If who used it is not there any more, dead or
+  # has dropped the quest, the check starts it for the next player.
+  def on_timer({:begin, objective_id}, guid, ctx) do
+    s = state(ctx)
+    h = QuestHoldouts.get(objective_id)
+
+    starts =
+      if match?(%{alive?: true}, Context.player(ctx, guid)) and on_step?(ctx, guid, h),
+        do: start(ctx, h, guid),
+        else: []
+
+    {starts, %{s | waiting: MapSet.delete(s.waiting, objective_id)}}
   end
 
   # (a greeting stops when the holdout starts)
@@ -404,11 +449,24 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   def on_timer({:delivery, _objective_id, _number} = tag, :there, _ctx), do: [{:despawn, {:spawned, tag}}]
 
+  def on_timer({:flyover, _objective_id} = tag, {way, ms, speed}, _ctx),
+    do: [{:move_path, {:spawned, tag}, way, speed}, {:timer, tag, ms, :there}]
+
+  def on_timer({:flyover, _objective_id} = tag, :there, _ctx), do: [{:despawn, {:spawned, tag}}]
+
   def on_timer({:machine, _objective_id} = tag, {:come, machine}, _ctx),
     do: [{:visual_effect, {:spawned, tag}, machine.comes}, {:timer, tag, Holdout.scale(machine.opens_ms), :open}]
 
   def on_timer({:machine, _objective_id} = tag, :open, _ctx), do: [{:keep_stand_state, {:spawned, tag}, @open}]
   def on_timer({:machine, _objective_id} = tag, :gone, _ctx), do: [{:despawn, {:spawned, tag}}]
+
+  def on_timer({:prop, _objective_id, _number} = tag, {:open, state}, _ctx),
+    do: [{:keep_stand_state, {:spawned, tag}, state}]
+
+  def on_timer({:prop, _objective_id, _number} = tag, {:shut, state, gone_ms}, _ctx),
+    do: [{:keep_stand_state, {:spawned, tag}, state}, {:timer, tag, max(gone_ms, 1), :gone}]
+
+  def on_timer({:prop, _objective_id, _number} = tag, :gone, _ctx), do: [{:despawn, {:spawned, tag}}]
 
   # (at the end of a walk)
   def on_timer({:gait_over, {:leaver, _objective_id, _creature_id, player}}, handles, _ctx),
@@ -455,7 +513,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     # (who followed a player who came in later)
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
 
-    {machine_leaves(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back,
+    {machine_leaves(h) ++ props_leave(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back,
      %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
@@ -606,6 +664,41 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})
 
+  # What comes before one that begins some time after the use, and its beginning.
+  defp open(h, guid),
+    do: [{:timer, {:begin, h.objective_id}, Holdout.scale(h.start_after_ms), guid} | lines(h, :used, [guid])] ++ fly_over(h)
+
+  # Do players see something before it begins (the call and the ship of "Supply Drop")? Then one that starts again by itself has that too.
+  defp opening?(%{start_after_ms: ms, flyover: flyover, lines: lines}),
+    do: ms > 0 and (flyover != nil or Enum.any?(lines, &(&1.on == :used)))
+
+  # What flies over from the use on (one still on its way from the use before goes first), along the curve of its spline.
+  defp fly_over(%{flyover: nil}), do: []
+
+  defp fly_over(%{flyover: %{creature_id: creature_id, spline: spline, speed: speed}, objective_id: objective_id}) do
+    [from, to | _] = points = curve(spline, speed)
+    tag = {:flyover, objective_id}
+
+    [
+      {:cancel_timer, tag},
+      {:despawn, {:spawned, tag}},
+      {:spawn, creature_id, from, Map.merge(%{tag: tag, keep_height: true, far_view: true}, facing(from, to))},
+      {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+      # (once its viewers have it)
+      {:timer, tag, 1, {tl(points), way_ms(points, speed), speed}}
+    ]
+  end
+
+  # The points of a Spline2 row's way, `@curve_ms` apart at a speed.
+  @curve_ms 250
+  defp curve(spline_id, speed) do
+    {:ok, row} = Store.get_spline(spline_id)
+    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
+    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    steps = ceil(spline.cycle_ms / @curve_ms)
+    for i <- 0..steps, do: Spline.position_at(spline, i * spline.cycle_ms / steps)
+  end
+
   defp deliver(%{deliveries: nil}), do: []
 
   defp deliver(%{deliveries: d, objective_id: objective_id} = h),
@@ -640,6 +733,42 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   defp machine_leaves(_h), do: []
+
+  # What stands there only while it runs (one still there after the last run goes first).
+  defp props_come(h) do
+    for {tag, %{at: at, turn: {yaw, pitch, roll}}, props} <- props(h),
+        action <-
+          [
+            {:cancel_timer, tag},
+            {:despawn, {:spawned, tag}},
+            {:spawn, props.creature_id, at,
+             %{
+               tag: tag,
+               entity_type: @simple,
+               yaw: yaw,
+               pitch: pitch,
+               roll: roll,
+               keep_height: true,
+               stand_state: props.stand
+             }},
+            {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
+          ] ++ if(ms = props.opens_ms, do: [{:timer, tag, Holdout.scale(ms), {:open, props.open}}], else: []),
+        do: action
+  end
+
+  # (its timer is the opening's too: a run that ends before it opens nothing)
+  defp props_leave(h) do
+    for {tag, _place, %{shuts_ms: shuts, gone_ms: gone, stand: stand}} <- props(h) do
+      if shuts,
+        do: {:timer, tag, Holdout.scale(shuts), {:shut, stand, Holdout.scale(gone - shuts)}},
+        else: {:timer, tag, Holdout.scale(gone), :gone}
+    end
+  end
+
+  defp props(%{props: nil}), do: []
+
+  defp props(%{props: props, objective_id: objective_id}),
+    do: for({place, i} <- Enum.with_index(props.places), do: {{:prop, objective_id, i}, place, props})
 
   # How long a way takes at a speed, in ms.
   defp way_ms(points, speed) do
@@ -731,7 +860,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for(unit <- followers, do: {:despawn, unit}) ++
         [
           {:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}
-          | appear(h) ++ deliver(h) ++ cutscene(h, players)
+          | appear(h) ++ deliver(h) ++ props_come(h) ++ cutscene(h, players)
         ]
     else
       []
@@ -785,7 +914,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     event = if how == :talk, do: :interact, else: :activate
 
     with {:ok, info} <- Info.get(quest_id) do
-      Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+      # (a step with a place of its own is done by another unit of the creature: the first journals of "A Rose Forgotten")
+      Enum.find_index(
+        info.objectives,
+        &(StepPlaces.place(&1.id) == nil and ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+      )
     else
       _ -> nil
     end

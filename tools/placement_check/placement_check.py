@@ -48,7 +48,8 @@ NEAR_SPOT = 0.35
 # "Snow Bow" of quest 5539: tied to the ears of the snow lopp 30786, 1.45 m up.
 # 52686 is the ring a drone's pilot aims at, laid on the globs of Cankertube Swamp from above ("Rocket Surgery", #1256): the
 # client's own places (QuestDirection 905), as a recording shows them.
-IN_THE_AIR = {72269, 72283, 63663, 63664, 63665, 63736, 63668, 30785, 52686}
+# 31370 is the Rusty Valve on the side of a pipe in Lake Larallen, 0.15 m out of it, as a recording shows it (#3400).
+IN_THE_AIR = {72269, 72283, 63663, 63664, 63665, 63736, 63668, 30785, 52686, 31370}
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
 VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')

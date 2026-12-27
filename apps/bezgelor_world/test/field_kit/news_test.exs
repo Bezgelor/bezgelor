@@ -394,6 +394,78 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
     assert "  2026-12-01 1.1.1: Release 1" in lines
   end
 
+  test "one release too long on its own keeps its first items, says how many more there are, and the fixes stay",
+       %{account: account, character: character, state: state} do
+    fixed_report(account, character)
+    full = News.data(state.session_data, shipped: big_entries(2, 500))
+
+    {data, lines} = News.fit(full, &fits?/2)
+    assert fits?(data, lines)
+    assert lines == News.lines(data)
+    assert data.fixes == full.fixes
+
+    assert [%{title: "1.1.2: Release 2", server: server}, %{title: left_out}] = data.notes
+    assert left_out == "1 older release note is on the website: Community, Release notes."
+
+    {items, [more]} = Enum.split(server, -1)
+    assert items != []
+    all = hd(full.notes).server
+    assert items == Enum.take(all, length(items))
+
+    assert more ==
+             "#{500 - length(items)} more changes are on the website: Community, Release notes."
+
+    # As many as fit: with one more item the reply is too long.
+    [newest | rest] = data.notes
+    one_more = Enum.take(all, length(items) + 1) ++ [more]
+    longer = %{data | notes: [%{newest | server: one_more} | rest]}
+    refute fits?(longer, News.lines(longer))
+  end
+
+  test "the longest list of fixes leaves at least half of a long release, and the count stays right",
+       %{account: account, character: character, state: state} do
+    text = String.duplicate("the Darkspur Smuggler did not count ", 12)
+
+    for _ <- 1..25 do
+      {:ok, _} =
+        account
+        |> fixed_with(character, %{
+          area: "quest",
+          quest_id: 3480,
+          context: %{"quest" => %{"title" => "Reporting for Duty"}},
+          description: text
+        })
+        |> BugReports.update(%{reply_note: String.slice(text, 0, 400)})
+    end
+
+    # The shipped notes, and test entries of 150 and of 500 items.
+    for shipped <- [
+          BezgelorWorld.BugReport.ReleaseNotes.entries(),
+          big_entries(8, 150),
+          big_entries(8, 500)
+        ] do
+      full = News.data(state.session_data, shipped: shipped)
+      assert length(full.fixes) == 20
+      refute fits?(%{full | notes: []}, News.lines(%{full | notes: []}))
+
+      {data, lines} = News.fit(full, &fits?/2)
+      assert fits?(data, lines)
+      assert data.fixes == Enum.take(full.fixes, length(data.fixes))
+
+      all = hd(full.notes).server
+      newest = hd(data.notes)
+      assert newest.title == hd(full.notes).title
+
+      if newest.server != all do
+        {items, [more]} = Enum.split(newest.server, -1)
+        kept = length(items)
+        assert items == Enum.take(all, kept)
+        assert more =~ ~r/^#{length(all) - kept} more changes? (is|are) on the website/
+        assert data.fixes == [] or kept >= div(length(all), 2)
+      end
+    end
+  end
+
   test "news that fits is not cut", %{state: state} do
     full = News.data(state.session_data, shipped: Enum.take(big_entries(), 1))
     assert News.fit(full, &fits?/2) == {full, News.lines(full)}

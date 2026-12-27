@@ -8,7 +8,7 @@ defmodule BezgelorWorld.OpeningDoorsHoloCryptTest do
 
   @player 1718
   @escape %PublicEvent{id: 444, objectives: %{1770 => %{status: :active}}}
-  @entrance {-0.103, -149.63, -294.338}
+  @entrance {0.0, -147.97, -304.185}
 
   test "dying during escape returns the player to the lab pad, clear of the rescue trigger" do
     pad = Teleporters.get("exo-lab-prime-genesis-chamber:out")
@@ -28,6 +28,39 @@ defmodule BezgelorWorld.OpeningDoorsHoloCryptTest do
 
     assert %{world_id: 2189, position: {-3.612, 6.761, 164.803}} =
              wake(2189, %{@player => @escape}, :chosen)
+  end
+
+  # Reports 3246 and 3249 (#2700, #2707): a fall from the chamber's platform, with the quest under way or done.
+  test "a death or /c stuck in the Genesis Chamber leads to the chamber's own pad, with a run or without" do
+    pad = Teleporters.get("exo-lab-prime-genesis-chamber:in")
+    %{position: {_, y, _} = landing} = Teleporters.destination(pad)
+    assert y < -700
+    water = {20.0, -808.0, 200.0}
+    cube = %PublicEvent{id: 444, objectives: %{1757 => %{status: :active}}}
+
+    for runs <- [%{@player => cube}, %{}] do
+      for release <- [:chosen, :forced],
+          do: assert(wake(2173, runs, release, water).position == landing)
+
+      stuck(runs, water)
+      assert_received {:teleport_to, %{source: :stuck, position: ^landing}}
+    end
+
+    assert wake(2173, %{@player => cube}, :chosen).position == @entrance
+  end
+
+  test "/c stuck beside the chamber's pad leads to the instance's start, not out of the instance" do
+    %{position: {x, y, z} = landing} =
+      Teleporters.destination(Teleporters.get("exo-lab-prime-genesis-chamber:in"))
+
+    cube = %PublicEvent{id: 444, objectives: %{1757 => %{status: :active}}}
+    stuck(%{@player => cube}, {x + 3.0, y, z})
+    assert_received {:teleport_to, %{source: :stuck, position: position}}
+    assert position == @entrance
+    refute_received {:run, _, _, _}
+
+    # A death there still wakes on the pad.
+    assert wake(2173, %{@player => cube}, :chosen, {x + 3.0, y, z}).position == landing
   end
 
   test "stuck during the escape returns to the pad or exits without reaching the rescue" do
@@ -62,7 +95,7 @@ defmodule BezgelorWorld.OpeningDoorsHoloCryptTest do
     BezgelorWorld.Stuck.Cooldowns.clear(id)
   end
 
-  defp wake(world, runs, release) do
+  defp wake(world, runs, release, died_at \\ {0.0, -152.0, -215.0}) do
     record = %{
       place: :instance,
       options: Death.flag(:holocrypt),
@@ -73,7 +106,7 @@ defmodule BezgelorWorld.OpeningDoorsHoloCryptTest do
 
     state = %{
       zone_id: world,
-      entities: %{@player => %{position: {0.0, -152.0, -215.0}}},
+      entities: %{@player => %{position: died_at}},
       player_info: %{@player => %{character: %{}, connection: self(), ghost: %{}}},
       death: %{@player => record},
       scripts: %Scripts{instances: %{{:map, OpeningDoors, nil} => %{state: runs}}}

@@ -73,7 +73,7 @@ defmodule BezgelorWorld.Zone.Loot do
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
-  alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
@@ -228,7 +228,7 @@ defmodule BezgelorWorld.Zone.Loot do
     tag = Map.get(loot(state).tags, creature.guid)
     state = forget(state, creature.guid)
     config = Config.get()
-    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
+    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
     if Profile.lootable?(profile) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
@@ -254,9 +254,50 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  @doc """
+  Does a creature that has just died give kill experience, as far as it is a boss's add? With the zone's state, which
+  keeps count.
+
+  An add that a boss of the instance put into the world (its summoner, `summon` or `add_of`, is a boss the instance names,
+  and it is none itself) gives none, as it drops no loot: a boss can bring such adds for as long as the fight lasts. Where
+  a fight brings a fixed number of them, its script says how many (`experience: n` on the spawn, `"experience": n` in the
+  instance's file): the first n of that creature give theirs in one run of the instance, however often the fight begins
+  again. An add whose summoner is gone, and one of a creature that is no boss, pays as before. Designed:
+  docs/design/designed-values.md ("Loot").
+  """
+  @spec add_experience(map(), Entity.t()) :: {boolean(), map()}
+  def add_experience(state, %Entity{guid: guid, creature_id: id} = creature) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{spawn_def: %{experience: most}} when is_integer(most) ->
+        paid = Map.get(state, :paid_adds, %{})
+        n = Map.get(paid, id, 0)
+        if n < most, do: {true, Map.put(state, :paid_adds, Map.put(paid, id, n + 1))}, else: {false, state}
+
+      _ ->
+        {not boss_add?(state, creature), state}
+    end
+  end
+
+  defp boss_add?(state, %Entity{guid: guid, creature_id: id}) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: def} <- Map.get(creatures, guid),
+         owner when not is_nil(owner) <- Map.get(def, :summon) || Map.get(def, :add_of),
+         %{entity: %{creature_id: owner_id}} <- Map.get(creatures, owner) do
+      instance_boss?(state, owner_id) and not instance_boss?(state, id)
+    else
+      _ -> false
+    end
+  end
+
+  defp placed(nil, _state), do: nil
+
+  defp placed(profile, state),
+    do: %{profile | place: Place.of_kill(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]), profile)}
+
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{} = doc -> MapSet.member?(instance_bosses(doc), id)
+      %{} = doc -> MapSet.member?(Place.bosses(doc), id)
       _ -> false
     end
   end
@@ -306,7 +347,7 @@ defmodule BezgelorWorld.Zone.Loot do
   defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
     case doc do
       %{"kind" => kind} when kind != "world_boss" ->
-        bosses = instance_bosses(doc)
+        bosses = Place.bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
       _ ->
@@ -315,17 +356,6 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp instance_add_tier(profile, _doc), do: profile
-
-  defp instance_bosses(doc) do
-    named =
-      for %{"role" => role, "creature_id" => c} <- doc["spawns"] || [],
-          role in ["boss", "miniboss"],
-          id <- if(is_map(c), do: Map.values(c), else: [c]),
-          is_integer(id),
-          do: id
-
-    doc |> BezgelorData.Instances.encounter_creatures() |> Map.keys() |> Enum.concat(named) |> MapSet.new()
-  end
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
   defp parties(state, profile, tag, contributors, position, config) do
@@ -846,16 +876,17 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Map.values()
     |> Enum.filter(&(guid in &1.members))
     |> Enum.sort_by(& &1.id)
-    |> Enum.reduce(state, fn entry, state ->
+    |> Enum.reduce({state, []}, fn entry, {state, taken} ->
       case check_take(state, guid, entry.id, config, :vacuum) do
         {:ok, entry} ->
-          grant(state, entry, guid, :vacuum)
+          {grant(state, entry, guid, :vacuum), [entry.drop | taken]}
 
         {:error, reason} ->
           Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
-          state
+          {state, taken}
       end
     end)
+    |> vacuumed_progress(guid)
   end
 
   def request(state, guid, {:roll, loot_id, action}) do
@@ -907,6 +938,18 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   def request(state, _guid, _other), do: state
+
+  # The quest progress of the virtual items one vacuum took, all pieces of an item at once: the client shows a line for
+  # each update it gets, three seconds each, and a recording of "Xenophobia" (8040) shows one, "(30%)", for the samples
+  # of three kills taken together (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932).
+  defp vacuumed_progress({state, taken}, guid) do
+    taken = for %{kind: :virtual} = drop <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
+    pieces = Enum.group_by(taken, &elem(&1, 0), &elem(&1, 1))
+
+    for {{virtual_id, source} = item, _} <- Enum.uniq_by(taken, &elem(&1, 0)), reduce: state do
+      state -> BezgelorWorld.Zone.Instance.virtual_looted(state, guid, virtual_id, Enum.sum(pieces[item]), source)
+    end
+  end
 
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
     with {:ok, entry} <- fetch(state, loot_id),
@@ -1014,7 +1057,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # A virtual item (`virtual_dropped/5`, `virtual_killed/4`, `virtual_mined/5`): nothing for the bags. The public event
   # objective whose item it is (`Zone.PublicEvents.virtual_picked_up/5`) and the quest step that collects it
-  # (`PlayerQuests.virtual_looted/4`) can progress; a crystal's fragment (`:mined`) moves no quest step.
+  # (`PlayerQuests.virtual_looted/4`) can progress; a crystal's fragment (`:mined`) moves no quest step. A vacuum counts
+  # the quest's pieces together (`vacuumed_progress/2`).
   defp deliver(
          state,
          %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
@@ -1028,7 +1072,10 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        state = BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
+        state =
+          if how == :vacuum,
+            do: state,
+            else: BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(

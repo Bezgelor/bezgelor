@@ -164,11 +164,16 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              :server_movement_control_remove,
              :server_entity_command,
              :server_loading_screen,
-             :server_movement_control
+             :server_movement_control,
+             :server_game_camera_rotation
            ] = opcodes(packets)
 
+    # The camera looks the way the player was turned, a little down.
+    {:server_game_camera_rotation, <<1.5::float-little-32, pitch::float-little-32>>} = List.last(packets)
+    assert pitch < 0
+
     # A door between two places the client has loaded (`loading_screen: false`) cuts from one to the other.
-    near = %{world_id: @world_a, position: {90.0, 50.0, -200.0}, loading_screen: false, source: :objective}
+    near = %{world_id: @world_a, position: {90.0, 50.0, -200.0}, rotation: {1.5, 0.0, 0.0}, loading_screen: false, source: :objective}
     assert {:ok, cut, _state} = Teleport.teleport_to(state, near)
 
     assert [:server_movement_control_remove, :server_entity_command, :server_movement_control] =
@@ -202,7 +207,9 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert {saved.world_id, saved.location_x} == {@world_a, 100.0}
 
     # The next teleport needs no ClientEnteredWorld first.
-    assert {:ok, [_ | _], _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
+    assert {:ok, plain, _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
+    # No rotation named: the camera stays as it is.
+    refute :server_game_camera_rotation in opcodes(plain)
   end
 
   test "a mounted player takes the full world change" do
