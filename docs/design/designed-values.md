@@ -4876,6 +4876,12 @@ docs/research/2026-10-14-death-and-flavour.md.
   Rest areas (cities, housing) aren't distinguished. Where:
   `bezgelor_protocol/rested_xp.ex` `@per_hour`, `@grace_seconds`,
   `@cap_levels`; `quest/experience.ex`. Status: designed.
+- **No rested XP at level 50:** nothing builds up offline, and a pool a
+  character brings there is dropped at its next login. XpPerLevel's row 51 is a
+  placeholder (2,147,483,647), so there is no level to take 5% of. The client's
+  level 50 bar draws the same number as rested Elder Points (XPBar.lua); no
+  source for their retail rate was found, and we grant no Elder Points bonus.
+  Where: `bezgelor_protocol/rested_xp.ex` `accrue/3`. Status: designed.
 - **Level cap 50** (XpPerLevel); no signature (subscriber) XP bonus. Where:
   `quest/experience.ex` `@max_level`. Status: NF-default.
 - **`!character level N` grants the XP the level needs** instead of setting the
