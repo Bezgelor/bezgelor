@@ -568,6 +568,19 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     end
   end
 
+  test "the path a player changes away from is still unlocked in the next zone" do
+    # The path chosen at character creation: active, and never saved until it earns experience.
+    {info, _} = PlayerPaths.request(info(), {:force_unlock, 2})
+    {info, out} = PlayerPaths.request(info, {:change, 2, false})
+    assert [<<0x00>>] = payloads(out, :server_path_change_result)
+    assert info.path.entries[0].unlocked
+
+    next_zone = info(%{active_path: 2})
+    assert next_zone.path.entries[0].unlocked
+    assert next_zone.path.entries[2].unlocked
+    refute next_zone.path.entries[1].unlocked
+  end
+
   describe "paths and service tokens" do
     alias BezgelorDb.AccountCurrencies
     alias BezgelorWorld.Account.Currencies
