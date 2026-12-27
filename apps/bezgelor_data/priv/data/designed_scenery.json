@@ -3616,6 +3616,32 @@
    "provenance": "derived"
   },
   {
+   "world_id": 1061,
+   "creature_id": 43062,
+   "entity_type": 10,
+   "position": [
+    1668.5,
+    -818.4,
+    2914.6
+   ],
+   "rotation": [
+    1.5708,
+    1.5708,
+    3.14159
+   ],
+   "area_id": 427,
+   "display_info": 21366,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 0,
+   "quest_id": 7414,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Whirlygig's body (\"Malgrave - 2 - Flavor - Whirlygig's Body\") beside his head (43061, the receiver of 7414 at WorldLocation2 28766), as a recording of the retail quest shows it on the ground of Area 77 (Kirsti, 2015, https://www.youtube.com/watch?v=Ck4NUoXCSH4&t=586): on his back, an arm up, his legs to the east. The model stands, so it is tilted. Its place was measured on the ground of that frame against the same rocks and barrel in the client, to about half a metre. The client's own gate (Prerequisite 17008: 7414 achieved or completed) shows both",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 33564,
    "entity_type": 0,

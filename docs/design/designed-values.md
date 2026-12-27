@@ -26534,6 +26534,26 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   - **Trigger.** 2.5 m round the rune (a guess): the runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle.
   - In-game check: `/c teleport coordinates 2466.7 -726.3 -3274.6 51`, run along a rune's arrow and over the rune.
 
+## What Goes Up...: the leap from Scourwind Peak (7414, 2026-12-26)
+
+Source, a recording of the live game: Kirsti, "Let's Play WildStar [Part 118]" (2015-06-07),
+https://www.youtube.com/watch?v=Ck4NUoXCSH4&t=508 . Times count from the accept (8:49.9), those of the ride from the step being
+done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.WhatGoesUp`, `BezgelorWorld.VehicleRoutes.taken_in_air/2`,
+`tools/vehicle_routes/generate.py`. Test: `test/quest/what_goes_up_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| What carries the player | Creature2 58809 "Freefall - Q7414", UnitVehicle 537, one passenger, who has Spell4 69791 "Q7414 - Freefall" on the way | `reference` | Their names and the type (a Taxi); the spell's visuals are the white whirl, the gusts and the pose of the recording |
+| Its way | Spline2 20031, by its nodes' own times, 25.6 s | `derived` | It starts 9.9 m beside and 22.6 m under the step's marker (WorldLocation2 28774) and ends 5.2 m from the receiver's (28766); nothing else uses it. The recording's ride takes 25.4 to 26.5 s |
+| Where a fall is caught | within 38 m of the marker, from -414.0 (the height the spline starts at) down to -442, looked for every 250 ms; down to -490 only who has come down 15 m or more since the last look | `guess` | The recording's player passes the marker on a mount and is caught about a second later. In the client's collision mesh the first ground within 38 m of the marker is a ledge from -444 down (mostly -450 to -457), under the whole edge, where players walk; the trail round the peak passes at -507 to -520 |
+| Who is caught | who has the step open | `guess` | No recording shows another leap. Everybody else falls as from any height |
+| The rider's end | off 1.0 s after the end of the spline, the whirl gone with it | `reference` | On the recording the whirl comes to rest at about 9:42.2, the player is off it at about 9:43.2 and the whirl is gone by 9:43.8. The other quest vehicles keep their 0.5 s and their parking |
+| Whirlygig's way | to the rock (1826.9, 3158.9), to the edge (1810.5, 3149.1), the leap to (1800.0, 3147.0) | `derived` | The nodes of Spline2 12991; the archive saw him at (1826, 3158), (1828, 3159) and (1822, 3156): https://datacube.nexus/#/creatures/10002 . Where he stands on the edge was found by standing him at each node in the client beside the recording's frame at 8:58; the nodes after it rise and fall as a leap does |
+| His times | line 396785 at 0.2 s, runs at 0.8, on the rock 3.3 to 4.0, line 396786 at 5.9, arms from 6.3, leaps at 8.7, gone at 10.9 | `reference`; when he leaves the rock and reaches the edge is out of the picture (3.7 to 5.1 s and 5.9 to 6.9 s) | The recording |
+| His arms on the edge | Emotes 60, held until he leaps, his face the way he leaps | `derived` | Of the animations his model has (AgressorBot.m3), Default_MeleeTelegraph_Loop_01 is the one that looks as the recording does; eight others were tried in the client |
+| Whose leap it is | a copy for each player who accepts within 30 m of him; the giver is out of that player's view until both have leapt, or the player has dropped the quest or left the zone | `guess` | The recording has one player. With one Whirlygig for all, the next player would wait for him |
+| His body (43062) | at (1668.5, 2914.6), on his back, his legs to the east | `reference` the unit, `derived` its place | Measured on the ground of the recording's frame at 9:46.4 against the same rocks and barrel in the client, to about half a metre; the client's gate 17008 shows head and body to who has leapt |
+
 ## A crowd-control state on the unit a player used
 
 - **A CCState row on the primary target (Spell4Effects `targetFlags` 2) of a creature's own activate spell lands on the

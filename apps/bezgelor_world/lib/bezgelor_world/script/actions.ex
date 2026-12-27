@@ -122,6 +122,8 @@ defmodule BezgelorWorld.Script.Actions do
       units that walk outdoors; indoors the terrain is not the floor)
     * `{:follow_spline, who, spline_id, speed}` - along that spline of the client's once, at `speed` (m/s), from its point
       nearest to where the creature stands, and it stays at the end (the hologram of `BezgelorWorld.Scripts.RoseForgotten`)
+    * `{:pose, who, samples, :off_ground}` - the track of `{:pose, who, samples}` below, run at the heights given, over a
+      drop too; it stays so at the end (`:settle` puts the unit on the ground again)
     * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
@@ -254,6 +256,9 @@ defmodule BezgelorWorld.Script.Actions do
       off it alive and stay in the zone, but for a taxi or a seat in a world vehicle (a remote-controlled probe,
       `Quest.RemoteProbes`); `at: {x, y, z}` starts the ride there. `{:dismount, player, wreck: true}` leaves the vehicle behind as it dies, with its model's
       death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`)
+    * `{:ride_route, player, creature_id}` - a vehicle takes the player in the air and flies its route with them
+      (`BezgelorWorld.VehicleRoutes.taken_in_air/2`, a `taken_in_air` record of `vehicle_routes.json`); off a mount
+      first. Nothing for one who is dead, flying or in a vehicle already
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -396,7 +401,7 @@ defmodule BezgelorWorld.Script.Actions do
 
   @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
             set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
-            evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
+            evade set_health kill door ride_route advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale

@@ -1774,6 +1774,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &CreatureCombat.script_pose(&1, samples, now(), still: true)
       )
 
+  defp apply_action(state, key, {:pose, who, [_ | _] = samples, :off_ground}, _e),
+    do:
+      update_creatures(
+        state,
+        units(state, key, who),
+        &CreatureCombat.script_pose(&1, samples, now(), off_ground: true)
+      )
+
   defp apply_action(state, key, {:settle, who}, _e) do
     guids = units(state, key, who)
     state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
@@ -2175,6 +2183,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:mount, player, creature_id, opts}, effect),
     do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:mount, &1, creature_id, opts}))
+
+  defp apply_action(state, key, {:ride_route, player, creature_id}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:ride_route, &1, creature_id}))
 
   defp apply_action(state, key, {:dismount, player}, effect),
     do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:dismount, &1}))
