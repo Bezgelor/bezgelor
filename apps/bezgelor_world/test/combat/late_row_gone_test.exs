@@ -125,6 +125,9 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
     test "lands when its caster died and is still in the zone", ctx do
       assert {:ok, :killed} = Instance.death_admin(ctx.zone, ctx.fighter, :kill)
       eventually(fn -> foe_health(ctx) < @full end, @due_ms + 2_000, "the late hit never landed")
+      # The shot kills the foe, and with the zone's next tick nobody is in combat any more.
+      assert %{ai: %{state: :dead}} = foe(ctx)
+      eventually(fn -> MapSet.size(zone_state(ctx.zone).players_in_combat) == 0 end)
       assert_consistent(ctx.zone)
     end
   end
