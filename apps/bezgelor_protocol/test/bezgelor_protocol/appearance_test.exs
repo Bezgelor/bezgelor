@@ -107,8 +107,11 @@ defmodule BezgelorProtocol.AppearanceTest do
 
     test "the head piece" do
       display = BezgelorData.Store.get_item_display_id(@head)
+      # 319 of its own, 0 with tables extracted before the field was kept
+      colours = BezgelorData.Store.get_item_color_set_id(@head)
+      assert colours in [0, 319]
       visuals = Appearance.apply_costume(@gear, costume(%{2 => %{item2_id: @head, dye_data: 0}}))
-      assert {3, ^display, 0, 0} = List.keyfind(visuals, 3, 0)
+      assert {3, ^display, ^colours, 0} = List.keyfind(visuals, 3, 0)
     end
   end
 end

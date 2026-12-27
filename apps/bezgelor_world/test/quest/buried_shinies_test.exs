@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Quest.BuriedShiniesTest do
   @treasure 34_870
   @lootback 58_268
   @mine 34_807
+  @skitter 34_721
   # Beside the pile at (3129.2, -808.5, 4386.5), 7.7 m from the nearest captured mine.
   @at {3128.4, -808.5, 4386.0}
   @field {3126.985, -806.232, 4455.273}
@@ -235,6 +236,53 @@ defmodule BezgelorWorld.Quest.BuriedShiniesTest do
 
       refute gone?.()
       assert eventually(gone?, 5_000)
+    end
+
+    test "a mine that has stunned a creature beside it is gone as soon as any other (GitHub #3709)",
+         %{id: id, zone: zone} do
+      [mine | _] = creatures_of(zone, @mine, @field, 60.0)
+      {x, y, z} = mine.entity.position
+      [skitter | _] = creatures_of(zone, @skitter, @field, 200.0)
+      beside = {x, y, z + 1.0}
+
+      :ok =
+        Instance.update_creature(zone, skitter.entity.guid, fn c ->
+          c
+          |> put_in([:entity, Access.key!(:position)], beside)
+          |> Map.put(:ai, BezgelorCore.AI.new(beside, wander_enabled: false))
+        end)
+
+      conn = connection()
+      BezgelorWorld.CreatureViewers.add(mine.entity.guid, conn)
+
+      player =
+        enter(zone, conn,
+          id: id,
+          position: {x + 4.0, y, z},
+          character: [level: 43],
+          health: 5_000_000
+        )
+
+      <<cast::little-32, _::binary>> = await_spell_start([39_279])
+
+      stunned? = fn ->
+        zone
+        |> Instance.get_creature(skitter.entity.guid)
+        |> Map.get(:auras, %{})
+        |> Map.values()
+        |> Enum.any?(&(&1.spell4_id == 39_279))
+      end
+
+      assert eventually(stunned?, 3_000), "the blast did not reach the Skitter"
+      # The blast's own effects last 0.9 s; its stun lasts 5 s.
+      gone? = fn ->
+        not Enum.any?(living(zone, @mine, {x, y, z}, 1.0), &(&1.entity.guid == mine.entity.guid))
+      end
+
+      assert eventually(gone?, 2_500), "the spent mine still stands there"
+      assert stunned?.(), "the stun ended with the mine"
+      # Its cast has ended on the client, as when nobody stands beside it.
+      assert {:server_spell_finish, <<cast::little-32>>} in packets_so_far(zone, player)
     end
 
     # The dig with what it uncovers given, in place of the draw.
