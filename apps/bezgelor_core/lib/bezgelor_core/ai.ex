@@ -192,7 +192,8 @@ defmodule BezgelorCore.AI do
       ai
       | state: :combat,
         target_guid: target_guid,
-        combat_start_time: now,
+        # One already fighting is still in the same fight: a follow-up it has on its way belongs to that.
+        combat_start_time: (ai.state == :combat && ai.combat_start_time) || now,
         threat_table:
           Map.update(ai.threat_table, target_guid, @opening_threat, &max(&1, @opening_threat)),
         combat_participants: MapSet.put(ai.combat_participants, target_guid)
