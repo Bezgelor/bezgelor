@@ -2325,19 +2325,30 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  defp grant_experience(info, amount, reason) do
-    # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
-    # (reason 1, Cheat).
-    # and the XP bonus of its RewardPropertyModifier auras (the Settler's Experience Stations).
-    amount =
-      if reason == @xp_reason_cheat,
-        do: amount,
-        else:
-          BezgelorWorld.Account.EntitlementEffects.apply_xp(
-            amount,
-            Map.get(info, :xp_bonus, 0.0) + aura_xp_bonus(info)
-          )
+  @doc """
+  Experience that counts for the guild's influence only: a kill by a player at the level cap
+  (`KillExperience.for_guild/3`). The player gains nothing and is told nothing.
+  """
+  @spec guild_experience(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def guild_experience(info, amount, reason) do
+    earn_influence(info, with_bonus(info, amount, reason), reason)
+    {info, []}
+  end
 
+  # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
+  # (reason 1, Cheat).
+  # and the XP bonus of its RewardPropertyModifier auras (the Settler's Experience Stations).
+  defp with_bonus(_info, amount, @xp_reason_cheat), do: amount
+
+  defp with_bonus(info, amount, _reason),
+    do:
+      BezgelorWorld.Account.EntitlementEffects.apply_xp(
+        amount,
+        Map.get(info, :xp_bonus, 0.0) + aura_xp_bonus(info)
+      )
+
+  defp grant_experience(info, amount, reason) do
+    amount = with_bonus(info, amount, reason)
     character = info.character
     level = Map.get(character, :level) || 1
     total = Map.get(character, :total_xp) || 0
@@ -2345,7 +2356,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     rest_pool = Map.get(character, :rest_bonus_xp) || 0
 
     case Experience.grant(level, total, amount, reason, rest_pool) do
+      # Nothing for the player: nothing given, or the level cap, where the guild still counts it.
+      # The rested pool is not spent at the cap, so it adds nothing.
       %{packet: nil} ->
+        earn_influence(info, amount, reason)
         {info, []}
 
       %{
@@ -2366,9 +2380,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         if is_integer(Map.get(character, :id)),
           do: Store.impl().save_experience(character.id, new_total, new_level, rest_pool - used)
 
+        earn_influence(info, packet.total_xp_gained, reason)
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
     end
+  end
+
+  # Experience earned in a guild group is influence for the guild (`Guild.Manager.earned_experience/2`).
+  # Not a GM's grant, and nothing in a battleground or arena (`:pvp_team`).
+  defp earn_influence(info, gained, reason) do
+    id = Map.get(info.character, :id)
+
+    if is_integer(id) and gained > 0 and reason != @xp_reason_cheat and Map.get(info, :pvp_team) == nil,
+      do: BezgelorWorld.Guild.Manager.earned_experience(id, gained),
+      else: :ok
   end
 
   @doc """

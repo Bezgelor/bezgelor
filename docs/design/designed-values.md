@@ -18160,12 +18160,34 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   and the bank's credits decide; the player's own purse is not touched;
   the repair is logged under type 2000.** Where: `Guild.Bank.pay_repair/3`.
   Status: designed.
-- **Influence: one influence for every 10 experience a member earns, added
-  up to the cap (2,500,000, GameFormula 744); a daily bonus pool
-  (GameFormula 1020, 200,000) doubles what is earned until it is used up.** The
-  client names the daily bonus but not how it fills. Where: `Guild.Manager`
-  `influence_for/1` (config `:guild_xp_per_influence`), `Guild.Core.add_influence/4`.
-  Status: designed, to tune.
+- **Influence: one influence for every 10 experience a member gains while its
+  group holds another online member of the same guild, up to 200,000 a day for
+  the guild and 2,500,000 in all.** The rate is our own number (GitHub #2929):
+  retail's was on its servers only and is not on record. What the client gives:
+  "Your guild earns influence whenever you group together and kill monsters for
+  experience. The more guildies in your group, the more you earn!" (text 304490),
+  the most a guild holds (GameFormula 744) and a daily bonus of 200,000
+  (GameFormula 1020), which is taken as the most a guild earns in a day. More
+  guildies earn more without a multiplier: each one near a kill gains the full
+  experience (Groups), and each gain counts. All experience counts, quests'
+  too, as gained (rested bonus included); a GM's grant, battlegrounds and
+  arenas do not. **A level 50 counts too, though it gains none itself (our own
+  choice):** a quest by its own experience, which the level cap alone cuts, and a
+  kill as one at level 49 (1% of what level 49 needs for the next, 24,981 for a
+  Challenger), because the kill formula has no next level to go by at 50; without
+  the rested bonus, whose pool is not spent at the cap. The player gains and is
+  told nothing. A kill that gives no experience below 50 gives the guild nothing
+  at 50 either: a boss's add in an instance (`Zone.Loot.add_experience/2`), a
+  grey creature. Two level 50s earn the guild's 200,000 in about 40 Challenger
+  kills, as two level 49s do. Others in the group
+  change nothing, nor does how far the guildies are apart. The day turns at the
+  server's daily reset, the quests' (10:00 UTC, `Quest.QuestLog.next_reset/2`);
+  the allowance left is sent as the client's "bonus influence remaining". Counted in memory and paid every 10 seconds; a clean stop
+  pays, a crash loses those seconds. Where: `Zone.PlayerQuests.grant_xp/3`,
+  `Zone.PlayerQuests.guild_experience/3`, `KillExperience.for_guild/3`,
+  `Guild.Manager.earned_experience/2` (config `:guild_xp_per_influence`),
+  `Guild.Core.add_influence/4`, `Guild.Rules.influence_left/2`. Status: designed,
+  to tune.
 - **Perk purchase: influence cost, the prerequisite perks and achievement
   from GuildPerk must be done; an activatable perk (`activateInfluenceCost`)
   runs for one day.** The day is ours. Where: `Guild.Core` `@perk_days`.
@@ -18176,8 +18198,17 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 - **A game master unlocks a perk free, ignoring cost and prerequisites
   (`!guild perk`, portal).** Where: `Guild.Core.admin_unlock_perk/5`. Status:
   designed.
-- **Taxes are only the flag** (the UI sets and shows it); no tax is taken.
-  Where: `Guild.Types.flag(:taxes)`. Status: designed gap.
+- **Guild tax: with the switch on, 5% of the money a member loots goes to the
+  guild's bank.** The client: "Guild Tax: 5% of looted money is sent to the guild
+  bank. This does not include item sales, auctions, public event rewards, or
+  quest rewards." (text 620531). Ours: only money picked up from a drop
+  (`Zone.Loot`) is looted money; in a group each member's share is taxed by its
+  own guild; the tax is rounded down (none under 20 copper); the loot line shows
+  what the player got; the bank gets it every 10 seconds, with no line in its log
+  (200 lines are kept, and taxes would push the deposits and withdrawals out); a
+  clean stop pays, a crash loses those seconds. Only guilds (type 1). Where:
+  `Zone.Loot` `give_credits/5`, `Guild.Manager.loot_tax/2`,
+  `Guild.Types.tax_percent/0`. Status: designed (client text).
 - **Elections: `NominateOrVote` by a rank with Vote starts a 24-hour vote
   for a member; one at a time; a new one only 7 days after the last ended;
   it passes when more than half of the members with the Vote permission have
