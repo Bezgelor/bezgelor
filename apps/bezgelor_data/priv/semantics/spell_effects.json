@@ -4545,7 +4545,7 @@
          "reason": "Proc trigger 27 (a spell landed) is read on a hit for the three AMPs whose tooltip says \"landing a hit\" or \"landing a Finisher\"; the item specials and rune sets stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@counted_hit_amps",
          "ids": [57424, 57777], "issue": "#1203",
-         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for each role; the two landings are one hit to them."},
+         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for both twice; the two landings are one hit to them."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@heal_landed_amps",
          "ids": [41593, 57073, 58910, 58946, 58965, 60677], "issue": "#2590",
          "reason": "Proc trigger 27 is read on a direct heal or shield heal for the AMPs whose rows name heals only."},

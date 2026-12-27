@@ -391,15 +391,12 @@ Within each area the most gameplay-relevant entries come first.
   Where: `spell/caster.ex` `select_targets/5`; tests
   `test/combat/paralytic_surge_armor_test.exs`. Status: derived (tooltips and
   shapes), to confirm in the client.
-- **An effect row aimed at the primary target and the area (targetFlags 0x6) takes a unit that is both
-  once** (2026-12-25, GitHub #2911). The primary target that stands in the cast's area is listed for each
-  role, and took such a row twice. Basis: Flash Bang's blast (47202) has one Damage row (110720) and one
-  Blind row (110721, dataBits03 1), both 0x6, and its tooltip destroys 1 Interrupt Armor; a lone foe took
-  two hits and lost 2. Every spell with such a row follows, creatures' included. Two rows, one for each
-  role (Target Acquisition 38093, targetFlags 2 and 4), both land as before, and a script's `every_area`
-  cast still counts each area. No client code states the server's selection. Where: `spell/caster.ex`
-  `run_row/6`; tests `test/combat/flash_bang_targets_test.exs`. Status: derived (row and tooltip), to
-  confirm in the client.
+- **A creature's effect row aimed at the primary target and the area (targetFlags 0x6) takes a unit that is both
+  once** (2026-12-27, GitHub #2911). The primary target that stands in the cast's area is listed for each
+  role, and took such a row twice. Two rows, one for each role, both land, and a script's `every_area` cast still
+  counts each area. The rows of players and of the pets they own land as before, twice, until their side is decided.
+  No client code states the server's selection. Where: `spell/caster.ex` `run_row/6`; test
+  `test/spell/creature_telegraph_test.exs`. Status: designed.
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
