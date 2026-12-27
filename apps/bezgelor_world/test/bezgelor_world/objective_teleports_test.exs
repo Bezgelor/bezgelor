@@ -8,6 +8,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.ObjectiveTeleports
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules}
 
   defp log(quests),
     do: %{
@@ -167,11 +168,17 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert anyone.quest == nil
     assert ObjectiveTeleports.exit_unit(52961, nil).quest == nil
 
-    for {entry, marker} <- [{dominion, 41667}, {exile, 42126}, {anyone, 41667}] do
+    for {entry, marker} <- [{dominion, 41667}, {exile, 42125}, {anyone, 41667}] do
       {:ok, l} = BezgelorData.Store.get_world_location(marker)
       assert entry.to.world_id == 1061
       assert dist(entry.to.position, {l.position0, l.position1, l.position2}) < 0.01
     end
+
+    # The Exile landing (WorldLocation2 42125) stands on open floor 3.2 m from the step's own marker (42126, in a nook
+    # between a couch and a wall panel): the step's EnterArea counts there.
+    {:ok, psychic_rescue} = Info.get(9122)
+    way_out = Enum.find(psychic_rescue.objectives, &(&1.id == 16_579))
+    assert ObjectiveRules.at_location?(way_out, 1061, exile.to.position)
 
     # The two return spots are the two dynamos' sides of the Blighthaven, 280 m apart.
     assert dist(dominion.to.position, exile.to.position) > 200.0

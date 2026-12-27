@@ -936,10 +936,10 @@
    "quest": 9122,
    "label": "Psychic Rescue in Progress (9122): the Psionic Portal out of the Mind of the Globellum, back to the Uncanny Advance",
    "to": {
-    "world_location": 42126
+    "world_location": 42125
    },
    "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42126 is the Exile step's own marker (16579, EnterArea 7021) beside the Exile dynamo (60193, 5.3 m), so arriving credits it."
+   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
   },
   {
    "creature": 52961,
@@ -1523,11 +1523,11 @@
    "quest": null,
    "label": "Explorer door 20: Hatch - Whitevale - T2 - m884 - Explorer Door - Deadrock Prison - Micro Exit",
    "to": {
-    "world_location": 32391
+    "world_location": 16773
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 22 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32391, 4.0 m from the surface entrance Creature2 23183. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 22 lands on WorldLocation2 16773, 9.1 m from the surface entrance Creature2 23183: the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32391 lies on a shut door prop with no way on foot, so the landing is the nearby open ground marker, 5.6 m away. No quest gate.",
    "generated": true
   },
   {
