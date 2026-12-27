@@ -4625,6 +4625,21 @@ Within each area the most gameplay-relevant entries come first.
   the end of its slope it played forever and its sound drowned the zone's. It now leaves there and returns after its
   spawn's respawn time. Only listed creatures do; other units on one-way paths (walkers, quest givers, props) stay.
   Where: `@leaves_at_path_end` in `BezgelorWorld.Zone.Creatures`. Status: designed.
+- **Captured units on a spline of speed -1 take the time of the client's table** (2026-12-27). NexusForever's captured spawns
+  give 41 spawned units of 16 creatures a spline with speed -1: the client times such a spline by the `frameTime` of its nodes
+  (Spline2Node), as it does for the platforms that already moved so. The units went along the nodes as waypoints at 3 m/s
+  instead (all but the Exile Patrolship 23417): ships over Thermock Hold, Thayd, Illium, Whitevale, Deradune and Galeras took up to
+  33 minutes for a round of under two minutes. They now take the table's time in the mode of the capture: a closed round
+  (2), there and back (1, 6) or once (0), after which a unit stands at the end. (Two avalanches of Whitevale, 26621, have one as well; they belong to an
+  Explorer event the server does not run and are not spawned.)
+  Two points of the table at one time (6676, 8301) are a step that takes none, and a point timed later than the one after it
+  (two of the 801 of 8301) takes that one's time. A unit on a closed round that goes more than the view range (200 m) from
+  its start (26 ships) is under way from the zone's load and from its respawn on, whether or not a player is near its start, and is
+  seen from 300 m, also by players who stand still (looked at once a second: sent as it comes within range, taken away a tenth beyond it; the look leaves it with who stands on it or sits in it, the view update of a move only with who sits in it; that look serves every unit spawned with `far_view`). Evidence: Spline2Node; a recording of Illium
+  (youtube A5PjoYv2SFE, 13:09, 2017) shows ship 45564 fade in on the open sky about 300 m from a player who stands still and
+  cross it at the table's pace (read against our client from the same spot). Where: `patrol_opts/4` and `mark_far_round/1` in
+  `BezgelorWorld.Zone.Creatures`, `show_far_units/2` in `BezgelorWorld.Zone.Instance`, `BezgelorCore.Spline`. Status:
+  reference (routes, modes, times), derived (the two repairs of the times), read from the one recording (300 m, taken for all ships), designed (which ships are under way from the load on, once a second).
 
 ## Death: the dialog, Holo-Crypts and two rule sets (#100, #346)
 

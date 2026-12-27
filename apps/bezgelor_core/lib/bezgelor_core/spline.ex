@@ -128,7 +128,7 @@ defmodule BezgelorCore.Spline do
   # seconds from the first travelled node, including the delays spent on the
   # way). Fall back to a walking pace if absent.
   defp travel_times(travelled, segment_lengths, _speed) do
-    frame_times = Enum.map(travelled, &((Map.get(&1, :frame_time) || 0.0) / 1))
+    frame_times = travelled |> Enum.map(&((Map.get(&1, :frame_time) || 0.0) / 1)) |> in_order()
     delays = Enum.map(travelled, &((Map.get(&1, :delay) || 0.0) / 1))
 
     diffs =
@@ -137,22 +137,19 @@ defmodule BezgelorCore.Spline do
       |> Enum.zip(delays)
       |> Enum.map(fn {[a, b], delay} -> b - a - delay end)
 
-    # Some exported flight paths repeat an endpoint at the same time. That
-    # pair adds no travel but the other intervals still carry the frame timing.
-    valid_diffs? =
-      travelled
-      |> Enum.chunk_every(2, 1, :discard)
-      |> Enum.zip(diffs)
-      |> Enum.all?(fn {[from, to], seconds} ->
-        seconds > 0 or (seconds == 0 and node_position(from) == node_position(to))
-      end)
-
-    if valid_diffs? and Enum.any?(diffs, &(&1 > 0)) do
+    # Some exported flight paths have two points at the same time: an endpoint
+    # repeated, or a short step (8301, 6676). Such a step takes no
+    # time, and the other intervals still carry the frame timing.
+    if Enum.all?(diffs, &(&1 >= 0)) and Enum.any?(diffs, &(&1 > 0)) do
       diffs
     else
       Enum.map(segment_lengths, &(&1 / @default_speed))
     end
   end
+
+  # A point whose time is later than that of a point after it (two of the 801 of 8301, just before its end) takes the
+  # later point's time: the route keeps its whole length in time.
+  defp in_order(times), do: times |> Enum.reverse() |> Enum.scan(&min/2) |> Enum.reverse()
 
   # A point's delay is spent standing on it: the first point waits before
   # leaving, the last after arriving.
@@ -240,10 +237,8 @@ defmodule BezgelorCore.Spline do
     last = length(points) - 1
 
     # Find the segment [i, i+1] whose departure..arrival window contains u.
-    index =
-      Enum.find(0..(last - 1)//1, last, fn i ->
-        u < Enum.at(arrive, i + 1)
-      end)
+    # (one pass: a flight's route has hundreds of points, and every view of a player asks for its place)
+    index = Enum.find_index(tl(arrive), &(u < &1)) || last
 
     cond do
       index >= last ->
