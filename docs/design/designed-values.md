@@ -16735,6 +16735,63 @@ guess. Cross-cutting choices are listed here.
   placeholder in line with guide videos' feel. Where: encounter `phases`
   rotations marked guess. Status: to tune per boss.
 
+### Stormtalon's Lair, Normal (2026-12-26)
+
+These values supersede the original Normal tuning below. The Veteran and Prime
+queues retain their previous scripts and schedules. Sources are WildStar Logs
+report IDs and fight numbers, and the final client tables. The log samples
+identify Normal by boss health and ability set; difficulty 100 alone includes
+several different health bands. All three Normal bosses and both minibosses
+use their client damage properties. The old simulator reductions have no
+retail basis. Static Charge modifies those properties only while stacked.
+
+- **Blade-Wind** (`StormtalonsLair.BladeWind`, `Channeler`, `StaticWisp`).
+  Reference health 117,590 / 70,956 (62TypNcLXK8DQMwF #20). At 60% the
+  Invoker loses his interrupt window. The 1,585 ms lead, 5.5 s Barrier and
+  2 s wait for Field reconstruct the sequence at 4.070, 5.655, 11.154 and
+  13.157 s; the lead and wait are estimates. Only Veteran has Subdue
+  (Spell4Effects 88006) and shield removal by lightning (158985). Normal
+  Strike uses the 5 m disk at execution plus 1.5 s to impact, 10% of maximum
+  health rounded to the nearest point and 8.5 s vulnerability (175598,
+  158986, 158291). The contact test uses horizontal distance to the post.
+  Cross at 6 s then every 12 s, Strike after 9 s then every 4 s in phase 2,
+  Pulse after 7.9 s then every 18 s and Strike every 8 s in phase 3 are
+  estimates from impacts (7Fbvt6f3QpJBAxkR #3, R3rKJMzam4cp7dwT #3,
+  KxFvVqThg61zN8n7 #4). Wisp orbits of 25/35/5/15 m around WorldLocation2
+  12733 are inferred from TelegraphDamage 2320–29, 2345–52 and contact
+  positions. Counts and speeds remain estimates. A moving wisp resolves
+  contact itself; its direct Jolt uses no second set of offset circles.
+- **Aethros** (`StormtalonsLair.Aethros`). Boss and Gust health 137,250 /
+  60,759 (7Fbvt6f3QpJBAxkR #10). Torrent starts at 13 s, repeats every
+  16 s and resumes 5 s after interrupt (estimated from 14.971, 88.762 and
+  163.501 s impacts and Spell4 36042). Interrupt armor stays spent until
+  the next window; 39683 supplies the 5 s opening. The no-recharge rule
+  follows the guide and needs spaced-interrupt confirmation. Swift Sweeper
+  accepts the final death through 15,000 ms inclusive, matching the existing
+  clear check for objective 2487 even when the timer runs first.
+  The 1 s pull delay and west endpoint follow effect 220080; the east
+  endpoint is WorldLocation2 28433, matching the logged break positions.
+  Both runs use one crossing per six-node Spline2 candidate (10864–69,
+  10900, 11327, 20059–60) at an estimated 10 m/s. Contact checks follow
+  39649's 1 s initial delay and 500 ms pulse in addition to entering range.
+  The existing 2 s per-player cooldown is an estimate. The bolt sequence
+  reconstructs three observed anchors (28402, 28403, 28401) at 11.838,
+  12.528 and 13.250 s after the last Gust in the same report, combining
+  the two runs. This is a partial reconstruction; the full sequence and
+  orientation are unknown. The Normal script resumes combat for survivors
+  after Tempest, an unverified fallback. Random teleport remains Veteran-only
+  pending evidence of movement in Normal.
+- **Stormtalon** (`StormtalonsLair.Stormtalon`). Reference health 225,000
+  (KxFvVqThg61zN8n7 #13). First Call destination WorldLocation2 28732 is
+  inferred from logged XZ 6020,25731. Effect 87440 delays Wave 1.5 s.
+  The 16 s armor duration of 40016 bounds recovery from a dropped cast.
+  Only completion triggers 40014; players survived in x4C3VhqHrNy9pvGZ #43.
+  Eye at 55% and recurrence every 30 s are estimates (NpKavJF6G1WVgqxY
+  #3, KxFvVqThg61zN8n7 #13). Recheck busy casts every 500 ms. Rod starts
+  with Call and its 14 m safe area follows the carrier for 15 s (TD2295,
+  SpellPhase 4179–4189). Normal Charge adds 5% per stack (Reloaded,
+  September 2015); the five-stack trigger remains the guide estimate.
+
 ### Dungeons as built (Stormtalon's Lair first, 2026-10-12)
 
 Research doc `docs/research/2026-10-12-stormtalons-lair.md`; per-boss values
@@ -16764,7 +16821,7 @@ are in `stormtalons-lair.json` (`script` blocks, labelled) and
 - `A creature keeps pace with its target only while the target moves away; one closing in no longer drags it backwards` — the keep-pace rule (2026-10-11 client test) followed the target's velocity whatever its direction: a tank running in pushed a boss across the room (found with the encounter simulator) — `Zone.CreatureCombat` (`moving_away?/3`) — designed (fix)
 - `A multiphase spell's telegraphs belong to phases like its effects (TelegraphDamage.phaseFlags bit = the execution's phase; 0xFFFFFFFF all)` — Static Wave's ten rings close in one per second and Thunder Cross's X grows outwards; without it every ring hit at every step — `Spell.Caster` (execution, `CastMethod.in_phase?/2`) — designed reading of the client table
 - `Static Wave starts when Thunder Call executes (39633 proxies 39681); its interrupt window (armor 2 normal / 4 veteran) and its 10.3 s fuse start then; if Thunder Call didn't execute within 2.6 s the wave is cast directly` — derived proxy; the fallback is designed — `StormtalonsLair.Stormtalon` — derived / designed
-- `Boss damage scale on normal: 0.08 for Blade-Wind, Stormtalon and both minibosses, 0.05 for Aethros; health 117,600 (Blade-Wind, the reference value), 220,000 (Aethros), 650,000 (Stormtalon), 260,000 (each miniboss); veteran untuned` — the encounter simulator: at 1.0 the client's CreatureLevel x Group Prime damage killed a level-20 group in quest gear within 20-90 s whatever it did (GitHub #169; the 2026-10-13 rerun after the Kraggar level fix for adds found no change). The health values of the other three bosses were raised from the reference (137,300 / 170,500 / 128,375) because the bots have unlimited resources (GitHub #171) and killed them in 0:36-2:28; the new kills (Blade-Wind 2:30, Aethros 3:08-3:13, Stormtalon 3:19-3:55, minibosses 1:08-1:27) sit in the retail guesses (estimated from normal-mode video lengths and descriptions). Revisit all of them when the resource model lands — `stormtalons-lair.json` (`tuning`) — designed (sim-tuned, client test)
+- `Normal miniboss health: 260,000 each` — historical simulator tuning for unlimited-resource bots (2026-10-13); the three main bosses now use log health and the simulator damage reductions have been removed. The original clear times no longer describe the current encounters — `stormtalons-lair.json` (`tuning`) — designed
 - `Thunder Cross every 30 s (first at 15 s), not 20` — with the X growing to 52 m it lands on the group every time it is not interrupted; 30 s leaves the barrier phase readable — `stormtalons-lair.json` (blade_wind) — guess
 - `Thundercall Channeler health 24,000 on normal (client formula 59,493, Jabbithole 70,956)` — at 30,000 the Blade-Wind kill took 2:46-3:27 in the simulator, over its retail guess of 2-3 minutes; at 24,000 it takes 2:30 — `StormtalonsLair.Channeler` — designed (sim-tuned)
 

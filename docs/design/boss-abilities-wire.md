@@ -58,6 +58,12 @@ archived pages (**reference**) where they exist.
 
 ## Stormtalon's Lair (world 382, level 20)
 
+The table records the original run. The Normal test now checks Cross on the
+pull, Strike after Sonic Barrier and ordinary damage to the exposed Channelers.
+It follows the group back to Aethros for Tempest and checks spell damage.
+Stormtalon's Wave runs on a timer and Eye begins near 55%. See the Normal
+revision in `docs/design/designed-values.md` for the evidence and estimates.
+
 Sources: `docs/dungeons/stormtalons-lair.md`; spells derived from Spell4 rows named for each boss (`[STL] e312 - Invoker ...`);
 phases and mechanics reference (archived wiki, Dulfy, GameSkinny); cadences guess, tuned with the simulator.
 

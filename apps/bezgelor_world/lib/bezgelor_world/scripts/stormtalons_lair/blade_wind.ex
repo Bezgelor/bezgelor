@@ -1,248 +1,335 @@
 defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   @moduledoc """
-  Blade-Wind the Invoker (objective 312; Creature2 17160 / 33405): the
-  encounter block in `stormtalons-lair.json` (phases, rotation, tuning) plus
-  what data can't say. Research: `docs/dungeons/stormtalons-lair.md`.
+  Blade-Wind the Invoker (objective 312, Creature2 17160 / 33405).
+  The encounter spec owns the threshold, rotation and tuning. Sonic Barrier
+  transfers protection from the four Channelers to the Invoker. Normal allows
+  ordinary damage to the Channelers from then on. Veteran (including Prime)
+  requires a Lightning Strike to break each shield.
 
-    * **Phase 1** (100% to the phase-2 threshold): the four Thundercall
-      Channelers (17173 / 34702) are invulnerable and channel into him; he casts
-      Lightning Strike on a random player and Thunder Cross (interruptible,
-      interrupt armor 2: reference [BW]).
-    * **Phase 2**: he disarms the group (Static Discharge 26633), puts up his
-      barrier (Sonic Barrier 36601) and is invulnerable. A Lightning Strike's
-      circle follows its player for the 2 s cast and is then dropped where they
-      stand; 1.5 s later it lands (proxies 39935 / 63331, derived; [DU]). One
-      that lands within its 5 m circle (TelegraphDamage 1829, derived) of a Channeler
-      breaks that Channeler's barrier for 8.5 s (Spell4 63171 Vulnerability,
-      derived): the group kills them one by one. Each death adds a ring of Static
-      Wisps (counts reference; radii and speeds guess). A strike that hits no
-      Channeler loses the Stormchaser challenge (2380).
-    * **Phase 2 also**: Static Field (Spell4 40598, derived: a proxy of Shock
-      40599 every 4 s) on him until phase 3. Shock's damage rows are tiers (x0.2
-      to x0.8) gated by Prerequisite type 76 on counter 13638 = 1..4; retail
-      combat logs (wildstarlogs.com) show its damage stepping down as each
-      Channeler dies, so he keeps 13638 = the Channelers alive (hypothesis).
-    * **Phase 3** (the last Channeler dead): a second disarm, a threat reset and
-      Electrostatic Pulse instead of Thunder Cross; his barrier and Static Field
-      are down.
-    * **A wipe** resets him: the wisps go, dead Channelers come back.
-
-  Signals: `:channeler_down` (a Channeler's script). Telemetry and events:
-  the runner's `encounter.*`, plus `encounter.mechanic` for the Channelers.
+  Sources: `docs/dungeons/stormtalons-lair.md`, WildStar Reloaded patch notes
+  (Stormtalon's Lair), WildStarLogs 62TypNcLXK8DQMwF fight 20 (transfer),
+  R3rKJMzam4cp7dwT fight 3 (Shock tiers) and KxFvVqThg61zN8n7 fight 4 (Jolt).
   """
   use BezgelorWorld.Script.Encounter
-
-  require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
 
   @lightning_strike 38_751
+  @npc_strike 63_331
+  @sonic_barrier 36_601
   @static_discharge 26_633
   @static_field 40_598
-  # Prerequisite type 76's counter for Shock's damage tier: the Channelers alive.
   @alive_counter 13_638
-  @channelers [17_173, 34_702]
   @wisp %{"normal" => 36_598, "veteran" => 67_379}
   @channeler %{"normal" => 17_173, "veteran" => 34_702}
-  # TelegraphDamage 1829 / 2332 / 9467: circles r5. Spell4 38751 casts 2 s with its circle on the player, then
-  # proxies 39935 (players) and 63331 (the Channelers: SpellForceRemove 26613) at the player: each a 1.5 s cast,
-  # so the strike is dropped where the player stands 2 s in and lands 1.5 s later (derived).
+  # Normal trace: IA -1 at 4.07, Barrier at 5.655, post release at 11.154,
+  # Field at 13.157. The lead and Field delay are estimates from that pull.
+  @barrier_lead_ms 1_585
+  @field_delay_ms 2_000
+  # Spell4 63331, TelegraphDamage 9467.
   @strike_radius 5.0
-  @strike_drop_ms 2_000
   @strike_land_ms 1_500
-  # Wisp rings per Channeler death: {count (reference [BW]/[DU]), radius, speed} (radius and speed guess).
-  @rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
-  # The four Channeler posts (WorldLocation2 28625-28628, derived positions; their use is a guess).
-  @posts [{-70.09, -9.51, 118.23}, {-79.96, -9.4, 141.83}, {-104.06, -9.37, 132.8}, {-94.56, -9.26, 108.9}]
+  # Ring order inferred from Jolt contacts and TD2320-29/2345-52. Keep the
+  # guides' counts (outer ring disputed) and existing estimated patrol speeds.
+  @rings [{2, 25.0, 4.0}, {5, 35.0, 5.0}, {1, 5.0, 2.0}, {1, 15.0, 3.0}]
+  @veteran_rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
+  @wisp_center {-88.496735, -11.511912, 123.556229}
+  @posts [
+    {-70.09, -9.51, 118.23},
+    {-79.96, -9.4, 141.83},
+    {-104.06, -9.37, 132.8},
+    {-94.56, -9.26, 108.9}
+  ]
 
   @doc "The Channeler posts (WorldLocation2 28625-28628)."
   def posts, do: @posts
 
+  defp fresh(s),
+    do: Map.merge(s, %{down: 0, remaining: nil, strike: nil, waiting: [], transfer: nil})
+
   @impl true
-  def on_load(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{down: 0, strike: nil})} end)
-  end
+  def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], fresh(state(ctx))} end)
 
-  # A Lightning Strike cast by the rotation: its circle follows the player until the cast ends, then it is
-  # dropped where they stand ([DU]: "the circle will stop follow you and will be dropped at your last position").
   @impl true
-  def on_timer({:ability, _} = name, data, ctx) do
-    result = super(name, data, ctx)
-
-    Encounter.chain(result, ctx, fn ctx ->
-      case Enum.find(ctx_actions(result), &match?({:cast, :self, @lightning_strike, _}, &1)) do
-        {:cast, :self, _, target} ->
-          case target_guid(ctx, target) do
-            nil -> :ok
-            guid -> [{:timer, :strike_drop, @strike_drop_ms, guid}]
-          end
-
-        nil ->
-          :ok
-      end
+  def on_enter_combat(target, ctx) do
+    Encounter.chain(super(target, ctx), ctx, fn ctx ->
+      if Encounter.difficulty(ctx) == "normal", do: barriers(live_channelers(ctx)), else: :ok
     end)
   end
 
-  def on_timer(:strike_drop, guid, ctx) do
-    case target_position(ctx, guid) do
-      nil -> :ok
-      position -> [{:timer, :strike_land, @strike_land_ms, position}]
+  defp barriers(live), do: for(c <- live, do: {:signal, {:creature, c.guid}, :barrier_up, nil})
+
+  @impl true
+  def on_damaged(attacker, amount, ctx) do
+    Encounter.chain(super(attacker, amount, ctx), ctx, fn ctx ->
+      if state(ctx).phase == 2 and Encounter.difficulty(ctx) == "veteran" and
+           live_channelers(ctx) == [],
+         do: phase_three(ctx),
+         else: :ok
+    end)
+  end
+
+  @impl true
+  def on_signal("channel_phase", _, %{state: %{phase: 2, transfer: nil}} = ctx) do
+    if Encounter.difficulty(ctx) == "veteran" do
+      # Veteran and Prime keep the immediate transfer in the encounter spec.
+      live = live_channelers(ctx)
+      {[alive_counter(length(live)) | barriers(live)], %{state(ctx) | transfer: :veteran}}
+    else
+      actions = [
+        {:stop_casting, :self},
+        {:auto_attack, :self, false},
+        {:timer, :sonic_barrier, @barrier_lead_ms}
+      ]
+
+      {actions, %{state(ctx) | transfer: :casting, strike: nil}}
     end
   end
 
-  def on_timer(:strike_land, position, ctx) do
+  def on_signal(:channeler_down, _, %{state: %{phase: 2, transfer: :veteran}} = ctx) do
+    down = state(ctx).down + 1
+    mechanic("channeler_down", Integer.to_string(down))
+    result = {[alive_counter(4 - down) | wisp_ring(ctx, down)], %{state(ctx) | down: down}}
+
+    if down == 4 or live_channelers(ctx) == [],
+      do: Encounter.chain(result, ctx, &phase_three/1),
+      else: result
+  end
+
+  # Death signals are synchronous. Only the GUIDs released in this pull count,
+  # even when multiple posts die in the same combat update.
+  def on_signal(
+        :channeler_down,
+        guid,
+        %{state: %{phase: 2, remaining: %MapSet{} = remaining}} = ctx
+      ) do
+    if MapSet.member?(remaining, guid) do
+      down = state(ctx).down + 1
+      left = MapSet.delete(remaining, guid)
+      s = %{state(ctx) | remaining: left, down: down}
+      mechanic("channeler_down", Integer.to_string(down))
+      result = {[alive_counter(MapSet.size(left)) | wisp_ring(ctx, down)], s}
+      if MapSet.size(left) == 0, do: Encounter.chain(result, ctx, &phase_three/1), else: result
+    else
+      :ok
+    end
+  end
+
+  def on_signal(:channeler_down, _, %{state: %{phase: nil}} = ctx), do: respawn_missing(ctx)
+  def on_signal(name, data, ctx), do: super(name, data, ctx)
+
+  @impl true
+  def on_timer(:sonic_barrier, _, %{state: %{phase: 2, transfer: :casting}}),
+    do: [{:cast, :self, @sonic_barrier, :self}]
+
+  def on_timer(:static_field, _, %{state: %{phase: 2, transfer: :released}}),
+    do: [{:cast, :self, @static_field, :self}]
+
+  # Hold early Normal rotation timers until the transfer completes.
+  def on_timer({:ability, _} = name, _, %{state: %{phase: 2, transfer: :casting}} = ctx) do
     s = state(ctx)
+    {[], %{s | waiting: [name | s.waiting]}}
+  end
 
+  def on_timer({:ability, _} = name, data, ctx) do
+    {actions, s} = Encounter.chain(super(name, data, ctx), ctx, fn _ -> :ok end)
+
+    case Enum.find(actions, &match?({:cast, :self, @lightning_strike, _}, &1)) do
+      {:cast, :self, _, target} = cast ->
+        guid = if target == :target, do: owner(ctx).target, else: target
+
+        if Encounter.difficulty(ctx) == "veteran" do
+          {actions ++ [{:timer, :strike_drop, 2_000, guid}], s}
+        else
+          # The NPC proxy hits allies. Resolve it once below; leave 39935 to the
+          # spell pipeline and have the base circle follow the marked player.
+          follow =
+            {:cast, :self, @lightning_strike, target,
+             follow_target: true, skip_proxies: [@npc_strike]}
+
+          {Enum.map(actions, &if(&1 == cast, do: follow, else: &1)),
+           %{s | strike: if(s.phase == 2, do: guid)}}
+        end
+
+      nil ->
+        {actions, s}
+    end
+  end
+
+  def on_timer(:strike_drop, guid, ctx) do
+    case Context.player(ctx, guid) do
+      %{position: p} -> [{:timer, :strike_land, @strike_land_ms, p}]
+      _ -> :ok
+    end
+  end
+
+  def on_timer(:strike_land, position, %{state: %{phase: 2, transfer: transfer}} = ctx)
+      when transfer in [:released, :veteran] do
     struck =
-      for c <- live_channelers(ctx), Context.distance(c.position, position) <= @strike_radius + 1.0, do: c.guid
+      for c <- live_channelers(ctx),
+          transfer == :veteran or MapSet.member?(state(ctx).remaining, c.guid),
+          inside_circle?(c.position, position, Encounter.difficulty(ctx)),
+          do: {:signal, {:creature, c.guid}, :struck, ctx.owner}
 
-    cond do
-      s.phase != 2 ->
-        :ok
+    if struck == [] do
+      [{:signal, :map, :strike_missed, nil}]
+    else
+      mechanic(
+        "channeler_struck",
+        if(Encounter.difficulty(ctx) == "normal", do: "vulnerable", else: "barrier_down")
+      )
 
-      struck == [] ->
-        [{:signal, :map, :strike_missed, nil}]
-
-      true ->
-        Logger.info("[Script] Blade-Wind's Lightning Strike broke #{length(struck)} Channeler barrier(s)", zone_id: ctx.world_id)
-        Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Blade-Wind the Invoker", mechanic: "channeler_struck", outcome: "barrier_down"})
-        for guid <- struck, do: {:signal, {:creature, guid}, :struck, nil}
+      struck
     end
   end
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
-  defp ctx_actions(result) do
-    case result do
-      {actions, _} when is_list(actions) -> actions
-      actions when is_list(actions) -> actions
-      _ -> []
-    end
-  end
-
-  defp target_guid(ctx, :target) do
-    with %{target: guid} when is_integer(guid) <- owner(ctx), do: guid, else: (_ -> nil)
-  end
-
-  defp target_guid(_ctx, guid) when is_integer(guid), do: guid
-  defp target_guid(_ctx, _), do: nil
-
-  defp target_position(ctx, guid) when is_integer(guid) do
-    case Context.player(ctx, guid) do
-      %{position: p} -> p
-      _ -> nil
-    end
-  end
-
-  defp target_position(_ctx, _), do: nil
-
-  defp live_channelers(ctx), do: Enum.flat_map(@channelers, &Context.creatures(ctx, &1)) |> Enum.filter(& &1.alive?)
-
-  # Phase 2 with no Channeler left (a wipe after they all died is reset below, so
-  # this is only a safety): straight to phase 3.
+  # Lock on the first execution of 38751, never on an attempted cast. A player
+  # leaving after the lock cannot move the dropped circle.
   @impl true
-  def on_damaged(attacker, amount, ctx) do
-    Encounter.chain(super(attacker, amount, ctx), ctx, fn ctx ->
-      if state(ctx).phase == 2 and live_channelers(ctx) == [] and state(ctx).down < 4, do: phase_three(ctx), else: :ok
+  def on_spell_hit(@lightning_strike, _, %{state: %{phase: 2, strike: guid}} = ctx)
+      when is_integer(guid) do
+    actions =
+      case Context.player(ctx, guid) do
+        %{alive?: true, position: p} -> [{:timer, :strike_land, @strike_land_ms, p}]
+        _ -> []
+      end
+
+    {actions, %{state(ctx) | strike: nil}}
+  end
+
+  def on_spell_hit(_, _, _), do: :ok
+
+  @impl true
+  def on_interrupted(ids, ctx) do
+    Encounter.chain(super(ids, ctx), ctx, fn ctx ->
+      s = state(ctx)
+      s = if @lightning_strike in ids, do: %{s | strike: nil}, else: s
+      {[], s}
     end)
   end
 
-  # A Channeler that dies while he is not fighting (struck just before a wipe, killed after the reset,
-  # or its death signal arriving after the reset): it does not count; its post is filled again.
   @impl true
-  def on_signal(:channeler_down, _guid, %{state: %{phase: nil}} = ctx), do: {respawn_missing(ctx), state(ctx)}
-
-  def on_signal(:channeler_down, _guid, ctx) do
-    s = state(ctx)
-    down = s.down + 1
-    {count, radius, speed} = Enum.at(@rings, min(down, length(@rings)) - 1)
-    Logger.info("[Script] Blade-Wind: Channeler #{down} of 4 down, #{count} Static Wisp(s)", zone_id: ctx.world_id)
-    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Blade-Wind the Invoker", mechanic: "channeler_down", outcome: "#{down}"})
-    wisps = [alive_counter(max(4 - down, 0)) | wisp_ring(ctx, down, count, radius, speed)]
-    ctx = %{ctx | state: %{s | down: down}}
-
-    if down >= 4 or live_channelers(ctx) == [],
-      do: Encounter.chain({wisps, ctx.state}, ctx, &phase_three/1),
-      else: {wisps, ctx.state}
-  end
-
-  # Phase 2 begins (the JSON's on_enter): the Channelers raise their barrier aura (now,
-  # with the group there: a buff reaches a client only with the cast's ServerSpellGo,
-  # so one cast at spawn is never seen).
-  def on_signal("channel_phase", _data, ctx) do
+  def on_cast_completed(@sonic_barrier, _, %{state: %{phase: 2, transfer: :casting}} = ctx) do
     live = live_channelers(ctx)
-    [alive_counter(length(live)) | for(c <- live, do: {:signal, {:creature, c.guid}, :barrier_up, nil})]
+    s = released(state(ctx), live)
+
+    if live == [] do
+      phase_three(%{ctx | state: s})
+    else
+      release = for c <- live, do: {:signal, {:creature, c.guid}, :release, nil}
+      resume = for name <- state(ctx).waiting, do: {:timer, name, 0}
+      protect = [{:set_flags, :self, %{invulnerable: true}}, alive_counter(length(live))]
+      {protect ++ release ++ [{:timer, :static_field, @field_delay_ms}] ++ resume, s}
+    end
   end
 
-  def on_signal(name, data, ctx), do: super(name, data, ctx)
+  def on_cast_completed(_, _, _), do: :ok
+
+  defp released(s, live),
+    do: %{s | remaining: MapSet.new(live, & &1.guid), transfer: :released, waiting: []}
+
+  defp inside_circle?(p, center, "veteran"),
+    do: Context.distance(p, center) <= @strike_radius + 1.0
+
+  defp inside_circle?({x, _, z}, {cx, _, cz}, "normal"),
+    do: (x - cx) ** 2 + (z - cz) ** 2 <= @strike_radius ** 2
+
+  defp live_channelers(ctx),
+    do: Enum.filter(Context.creatures(ctx, @channeler[Encounter.difficulty(ctx)]), & &1.alive?)
 
   defp alive_counter(n), do: {:set_flags, :self, %{counters: %{@alive_counter => n}}}
 
-  # The last Channeler: phase 3 (the runner's), a disarm, a threat reset, his barrier down.
   defp phase_three(ctx) do
-    Encounter.chain(Encounter.on_signal(:phase, 3, ctx), ctx, fn _ctx ->
+    Encounter.chain(Encounter.on_signal(:phase, 3, ctx), ctx, fn ctx ->
+      common = [{:set_flags, :self, %{invulnerable: false}}, {:remove_aura, :self, @static_field}]
+
+      actions =
+        if Encounter.difficulty(ctx) == "veteran" do
+          common ++ [{:cast, :self, @static_discharge, :self}]
+        else
+          [
+            {:cancel_timer, :static_field},
+            {:cancel_timer, :strike_land},
+            {:stop_casting, :self},
+            {:remove_aura, :self, @sonic_barrier},
+            {:set_interrupt_armor, :self, args(ctx).interrupt_armor},
+            {:auto_attack, :self, args(ctx).auto_attack}
+          ] ++ common
+        end
+
+      {actions ++ [{:threat_reset, :self}], %{state(ctx) | strike: nil, transfer: nil}}
+    end)
+  end
+
+  defp mechanic(name, outcome) do
+    Bezgelor.Events.emit(:encounter_mechanic, %{
+      character_id: nil,
+      name: "Blade-Wind the Invoker",
+      mechanic: name,
+      outcome: outcome
+    })
+  end
+
+  # WorldLocation2 12733, distinct from the Invoker's own position.
+  defp wisp_ring(ctx, ring) do
+    {{cx, cy, cz}, rings} =
+      if Encounter.difficulty(ctx) == "normal",
+        do: {@wisp_center, @rings},
+        else: {owner(ctx).position, @veteran_rings}
+
+    {count, radius, speed} = Enum.at(rings, ring - 1)
+    id = @wisp[Encounter.difficulty(ctx)]
+    steps = 12
+
+    Enum.flat_map(0..(count - 1), fn i ->
+      start = 2 * :math.pi() * i / count
+      tag = {:wisp, ring, i}
+
+      points =
+        for k <- 0..(steps - 1) do
+          a = start + 2 * :math.pi() * k / steps
+          {cx + radius * :math.cos(a), cy, cz + radius * :math.sin(a)}
+        end
+
       [
-        {:set_flags, :self, %{invulnerable: false}},
-        {:remove_aura, :self, @static_field},
-        {:cast, :self, @static_discharge, :self},
-        {:threat_reset, :self}
+        {:spawn, id, hd(points), %{tag: tag}},
+        {:patrol, {:spawned, tag}, tl(points) ++ [hd(points)], speed: speed, mode: :cyclic}
       ]
     end)
   end
 
-  # `count` wisps on a circle of `radius` around him, each patrolling it.
-  defp wisp_ring(ctx, ring, count, radius, speed) do
-    case owner(ctx) do
-      %{position: {cx, cy, cz}} ->
-        id = @wisp[Encounter.difficulty(ctx)] || @wisp["normal"]
-        steps = 12
-
-        Enum.flat_map(0..(count - 1), fn i ->
-          start = 2 * :math.pi() * i / count
-          tag = {:wisp, ring, i}
-
-          points =
-            for k <- 0..(steps - 1) do
-              a = start + 2 * :math.pi() * k / steps
-              {cx + radius * :math.cos(a), cy, cz + radius * :math.sin(a)}
-            end
-
-          [
-            {:spawn, id, hd(points), %{tag: tag}},
-            {:patrol, {:spawned, tag}, tl(points) ++ [hd(points)], speed: speed, mode: :cyclic}
-          ]
-        end)
-
-      _ ->
-        []
-    end
-  end
-
-  # A wipe: the runner resets; the wisps go; dead Channelers come back at their posts.
   @impl true
   def on_evade(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> reset_room(ctx) end)
+    Encounter.chain(super(ctx), ctx, fn ctx ->
+      reset = for c <- live_channelers(ctx), do: {:signal, {:creature, c.guid}, :reset, nil}
+
+      cleanup =
+        if Encounter.difficulty(ctx) == "normal",
+          do: [
+            {:stop_casting, :self},
+            {:remove_aura, :self, @static_field},
+            {:remove_aura, :self, @sonic_barrier},
+            alive_counter(0)
+          ],
+          else: []
+
+      {cleanup ++ despawn_wisps(ctx) ++ reset ++ respawn_missing(ctx), fresh(state(ctx))}
+    end)
   end
 
   @impl true
   def on_death(killer, ctx) do
-    Encounter.chain(super(killer, ctx), ctx, fn ctx ->
-      {despawn_wisps(ctx), Map.merge(state(ctx), %{down: 0, strike: nil})}
-    end)
-  end
-
-  # The live Channelers get their barrier back (one struck just before the wipe would otherwise stay
-  # open for the rest of its 8.5 s); empty posts are filled.
-  defp reset_room(ctx) do
-    barriers = for c <- live_channelers(ctx), do: {:signal, {:creature, c.guid}, :reset, nil}
-    {despawn_wisps(ctx) ++ barriers ++ respawn_missing(ctx), Map.merge(state(ctx), %{down: 0, strike: nil})}
+    Encounter.chain(super(killer, ctx), ctx, fn ctx -> {despawn_wisps(ctx), fresh(state(ctx))} end)
   end
 
   defp respawn_missing(ctx) do
     live = live_channelers(ctx)
-    id = @channeler[Encounter.difficulty(ctx)] || @channeler["normal"]
+    id = @channeler[Encounter.difficulty(ctx)]
 
-    for post <- @posts, not Enum.any?(live, &(Context.distance(&1.position, post) < 3.0)),
+    for post <- @posts,
+        not Enum.any?(live, &(Context.distance(&1.position, post) < 3.0)),
         do: {:spawn, id, post, %{tag: :channelers}}
   end
 
@@ -253,72 +340,94 @@ end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.Channeler do
   @moduledoc """
-  Thundercall Channeler (Creature2 17173 / 34702), Blade-Wind's adds: they
-  stand at their posts channelling into him, invulnerable (Sonic Barrier 26613,
-  derived) until one of his Lightning Strikes lands on them (`:struck`, from
-  `StormtalonsLair.BladeWind`), which drops the barrier for 8.5 s (Spell4
-  63171, derived). Their deaths tell Blade-Wind.
-
-  The barrier and the opening are auras as well as the `invulnerable` flag, so
-  players see them: Sonic Barrier 26613 (an absorb) from the start of phase 2
-  (cast then, not at spawn, so the group's clients get it); when
-  struck, what the strike's proxy on the NPC does (63331: SpellForceRemove
-  26613, then Vulnerability 63171, "Static Barrier - MOO", for 8.5 s, derived);
-  the barrier goes back up when the opening ends. 63331 itself is not cast: its
-  effects carry a prerequisite of type 143, which the server does not read.
+  Thundercall Channeler. Normal loses protection at transfer. Only Veteran
+  requires a strike to remove 26613 (Spell4Effects 158985, prerequisite 14893).
   """
   use BezgelorWorld.Script, creature: [17_173, 34_702]
+
+  alias BezgelorWorld.Script.Encounter
 
   @blade_wind [17_160, 33_405]
   @vulnerable_ms 8_500
   @sonic_barrier 26_613
   @vulnerability 63_171
-
-  # Normal health: designed (the client's formula gives 59,493, Jabbithole's
-  # launch value 70,956; 24,000 from the encounter simulator of 2026-10-13: the
-  # fight takes 2:30 with the group's unlimited resources, docs/design/designed-values.md).
-  @health %{17_173 => 24_000}
+  # WildStarLogs 62TypNcLXK8DQMwF #20, R3rKJMzam4cp7dwT #3.
+  @normal_health 70_956
 
   @impl true
   def on_load(ctx) do
-    health = for(%{creature_id: id} <- [owner(ctx)], h = @health[id], h != nil, do: {:set_max_health, :self, h})
-    {[{:set_flags, :self, %{invulnerable: true, stationary: true, passive: true}}, {:auto_attack, :self, false}] ++ health, %{}}
+    health =
+      if Encounter.difficulty(ctx) == "normal",
+        do: [{:set_max_health, :self, @normal_health}],
+        else: []
+
+    {[
+       {:set_flags, :self, %{invulnerable: true, stationary: true, passive: true}},
+       {:auto_attack, :self, false}
+     ] ++ health, %{released: false}}
   end
 
   @impl true
-  def on_signal(:struck, _data, _ctx),
-    do: [
+  def on_signal(:release, _, ctx) do
+    if Encounter.difficulty(ctx) == "normal" do
+      {[{:remove_aura, :self, @sonic_barrier}, {:set_flags, :self, %{invulnerable: false}}],
+       %{released: true}}
+    end
+  end
+
+  def on_signal(:struck, boss, ctx) do
+    cond do
+      Encounter.difficulty(ctx) == "veteran" ->
+        [
           {:set_flags, :self, %{invulnerable: false}},
           {:remove_aura, :self, @sonic_barrier},
           {:apply_aura, :self, @vulnerability},
           {:timer, :barrier, @vulnerable_ms}
         ]
 
-  def on_signal(:barrier_up, _data, _ctx), do: [{:apply_aura, :self, @sonic_barrier}]
-
-  # Blade-Wind reset (a wipe): the barrier is back at once, its aura with it, and the opening's goes.
-  def on_signal(:reset, _data, _ctx),
-    do: [
-          {:cancel_timer, :barrier},
-          {:set_flags, :self, %{invulnerable: true}},
-          {:remove_aura, :self, @vulnerability},
-          {:apply_aura, :self, @sonic_barrier}
+      state(ctx).released ->
+        # Spell4Effects 158986 -> 63171 (expires naturally after 8.5 s) and
+        # 175598 (10% maximum health). The boss suppresses proxy 63331.
+        [
+          {:apply_aura, :self, @vulnerability},
+          {:hurt, :self, round(owner(ctx).max_health * 0.1), boss}
         ]
 
-  def on_signal(_name, _data, _ctx), do: :ok
+      true ->
+        :ok
+    end
+  end
+
+  def on_signal(:barrier_up, _, _ctx), do: [{:apply_aura, :self, @sonic_barrier}]
+
+  def on_signal(:reset, _, ctx) do
+    restore =
+      if Encounter.difficulty(ctx) == "normal", do: [{:set_health, :self, {:pct, 100}}], else: []
+
+    actions = [
+      {:cancel_timer, :barrier},
+      {:set_flags, :self, %{invulnerable: true}},
+      {:remove_aura, :self, @vulnerability},
+      {:apply_aura, :self, @sonic_barrier}
+    ]
+
+    {actions ++ restore, %{released: false}}
+  end
+
+  def on_signal(_, _, _), do: :ok
 
   @impl true
-  def on_timer(:barrier, _data, ctx) do
-    case owner(ctx) do
-      %{alive?: true} -> [{:set_flags, :self, %{invulnerable: true}}, {:apply_aura, :self, @sonic_barrier}]
-      _ -> :ok
-    end
+  def on_timer(:barrier, _, ctx) do
+    if Encounter.difficulty(ctx) == "veteran" and match?(%{alive?: true}, owner(ctx)),
+      do: [{:set_flags, :self, %{invulnerable: true}}, {:apply_aura, :self, @sonic_barrier}],
+      else: :ok
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
 
   @impl true
-  def on_death(_killer, ctx), do: for(id <- @blade_wind, do: {:signal, {:creature_id, id}, :channeler_down, ctx.owner})
+  def on_death(_killer, ctx),
+    do: for(id <- @blade_wind, do: {:signal, {:creature_id, id}, :channeler_down, ctx.owner})
 end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.StaticWisp do
@@ -331,20 +440,38 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.StaticWisp do
   """
   use BezgelorWorld.Script, creature: [36_598, 67_379], range: 3.5
 
+  alias BezgelorWorld.Script.{Context, Encounter}
+
   @jolt 39_916
   @per_player_ms 3_000
 
   @impl true
   def on_load(_ctx) do
-    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}], %{}}
+    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}],
+     %{}}
   end
 
   @impl true
   def on_enter_range(player, ctx) do
     s = state(ctx) || %{}
 
-    if player.alive? and now(ctx) - Map.get(s, player.guid, -@per_player_ms) >= @per_player_ms,
-      do: {[{:cast, :self, @jolt, player.guid}], Map.put(s, player.guid, now(ctx))},
-      else: :ok
+    veteran = Encounter.difficulty(ctx) == "veteran"
+    last = Map.get(s, player.guid, if(veteran, do: -@per_player_ms))
+
+    cond do
+      not player.alive? or (is_integer(last) and now(ctx) - last < @per_player_ms) ->
+        :ok
+
+      veteran ->
+        {[{:cast, :self, @jolt, player.guid}], Map.put(s, player.guid, now(ctx))}
+
+      Context.has_aura?(ctx, player.guid, 39_946) ->
+        :ok
+
+      true ->
+        # A moving unit already supplies the offset. Do not project four more
+        # circles 35 m away from the player that the wisp just touched.
+        {[{:cast, :self, @jolt, player.guid, direct: true}], Map.put(s, player.guid, now(ctx))}
+    end
   end
 end

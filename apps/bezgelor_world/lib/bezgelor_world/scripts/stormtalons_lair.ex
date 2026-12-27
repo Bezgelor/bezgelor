@@ -165,7 +165,15 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
 
   # Aethros engaged / reset: his entrance door.
   def on_signal(:aethros_engaged, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :close}]
-  def on_signal(:aethros_reset, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :open}]
+  def on_signal(:aethros_reset, _data, ctx) do
+    open = {:door, {:spawned, {:door, 40_735}}, :open}
+
+    if difficulty(ctx) == "normal" do
+      {[open, {:cancel_timer, :swift_sweeper}], %{state(ctx) | gusts_at: nil}}
+    else
+      [open]
+    end
+  end
 
   # Gusts of Aethros: Swift Sweeper (2487 is the wave's own 15 s objective; 2381 the challenge).
   def on_signal(:gusts_spawned, _data, ctx) do
@@ -176,9 +184,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   def on_signal(:gusts_cleared, _data, ctx) do
     s = state(ctx)
 
-    if s.gusts_at && now(ctx) - s.gusts_at <= @swift_sweeper_ms,
-      do: {[{:cancel_timer, :swift_sweeper}, {:public_event, :advance, @event, @obj_swift_sweeper_wave, 1}], %{s | gusts_at: nil}},
-      else: {[], %{s | gusts_at: nil}}
+    cond do
+      is_nil(s.gusts_at) ->
+        {[], s}
+
+      now(ctx) - s.gusts_at <= @swift_sweeper_ms ->
+        {[
+           {:cancel_timer, :swift_sweeper},
+           {:public_event, :advance, @event, @obj_swift_sweeper_wave, 1}
+         ], %{s | gusts_at: nil}}
+
+      difficulty(ctx) == "normal" ->
+        swift_failure(ctx)
+
+      true ->
+        {[], %{s | gusts_at: nil}}
+    end
   end
 
   # Blade-Wind's phase-2 Lightning Strike hit no Channeler.
@@ -188,11 +209,30 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
 
   @impl true
   def on_timer(:swift_sweeper, _data, ctx) do
-    {actions, s} = fail(ctx, @obj_swift_sweeper, "Swift Sweeper: Gusts of Aethros alive for 15 s")
-    {actions, %{s | gusts_at: nil}}
+    # A clear on the deadline counts even when the timer message arrives first.
+    started = state(ctx).gusts_at
+
+    cond do
+      difficulty(ctx) != "normal" ->
+        swift_failure(ctx)
+
+      is_nil(started) ->
+        :ok
+
+      now(ctx) <= started + @swift_sweeper_ms ->
+        [{:timer, :swift_sweeper, started + @swift_sweeper_ms + 1 - now(ctx)}]
+
+      true ->
+        swift_failure(ctx)
+    end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  defp swift_failure(ctx) do
+    {actions, s} = fail(ctx, @obj_swift_sweeper, "Swift Sweeper: Gusts of Aethros alive for 15 s")
+    {actions, %{s | gusts_at: nil}}
+  end
 
   # -- deaths ------------------------------------------------------------------------
 

@@ -234,7 +234,7 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   defp clear(zone, players, leader, members) do
     map = BezgelorWorld.Scripts.StormtalonsLair
 
-    # -- Blade-Wind: 59%, the barrier; a strike on each Channeler, then them, then him.
+    # Normal: after the transfer all four Channelers take ordinary damage.
     [bw] = wait_alive(zone, [17_160])
     {bx, by, bz} = bw.entity.position
     bw = bw.entity.guid
@@ -244,12 +244,17 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     [leader | members] = Enum.map([leader | members], &move(&1, {bx + 12.0, by, bz}))
     blade_wind = BezgelorWorld.Scripts.StormtalonsLair.BladeWind
     leader = damage(leader, bw, 41)
-    until(fn -> state_of(zone, bw, blade_wind).phase == 2 end, "Blade-Wind's barrier phase")
+
+    until(
+      fn ->
+        posts = alive(zone, [17_173])
+        length(posts) == 4 and Enum.all?(posts, &(&1.script_flags[:invulnerable] == false))
+      end,
+      "Blade-Wind's barrier transfer"
+    )
 
     leader =
       Enum.reduce(alive(zone, [17_173]), leader, fn c, leader ->
-        trigger(zone, bw, blade_wind, :on_timer, [:strike_land, c.entity.position])
-        Process.sleep(200)
         damage(leader, c.entity.guid, 100)
       end)
 
@@ -406,7 +411,6 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     leader = enter(ctx.port, p1)
     members = for p <- others, do: enter(ctx.port, p)
     {leader, members} = group_up(leader, members, others)
-    all = [leader | members]
     roles = for p <- ctx.players, do: role_of(p.character.class)
     assert Enum.sort(roles) == [1, 2, 4, 4, 4]
 

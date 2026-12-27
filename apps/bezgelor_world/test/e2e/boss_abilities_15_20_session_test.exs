@@ -84,17 +84,18 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     group = BossWire.guids(players)
     zone = GroupRun.instance_zone(@lair, players, @lair_event)
 
-    # -- Blade-Wind, phase 1: Lightning Strike (first 6 s) and Thunder Cross (first 15 s), each landing on the group.
+    # Normal opens with Thunder Cross. Strike follows the transfer.
     [bw] = wait_alive(zone, [@blade_wind])
     bw_guid = bw.entity.guid
 
     {clients, seen} =
       BossWire.pull_and_watch(clients, bw_guid, bw.entity.position, 30_000,
         distance: 10.0,
-        for: [38_751, 38_786]
+        for: [38_786]
       )
 
-    BossWire.assert_cast(seen, bw_guid, [38_751, 38_786], "Blade-Wind phase 1")
+    BossWire.assert_cast(seen, bw_guid, [38_786], "Blade-Wind phase 1")
+    for packets <- seen, do: refute(38_751 in BossWire.cast_ids(packets, bw_guid))
 
     hurt =
       BossWire.assert_hurt(
@@ -105,12 +106,9 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
         BossWire.autos(@blade_wind)
       )
 
-    # Thunder Cross's own damage, and Lightning Strike's through its player proxy (39935).
-    assert 38_786 in hurt and 39_935 in hurt, "Blade-Wind's hits: #{inspect(hurt)}"
+    assert 38_786 in hurt, "Blade-Wind's hits: #{inspect(hurt)}"
 
-    # -- Phase 2 at 60%: Static Discharge and Sonic Barrier on himself, invulnerable; the Channelers' barriers
-    # break only where his Lightning Strike lands. The five stand on the Channelers, so each strike lands on one;
-    # a Channeler whose barrier is down is killed.
+    # Phase 2 transfers protection to the boss. Stay together for the first Strike.
     [leader | members] = clients
     leader = damage(leader, bw_guid, 41)
 
@@ -119,13 +117,17 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
       "Blade-Wind's barrier phase"
     )
 
-    {clients, seen} = BossWire.watch_for([leader | members], bw_guid, [26_633, 36_601], 8_000)
-    BossWire.assert_cast(seen, bw_guid, [26_633, 36_601], "Blade-Wind phase 2")
+    {clients, seen} =
+      BossWire.watch_for([leader | members], bw_guid, [36_601, 38_751], 20_000, 5_000)
+
+    BossWire.assert_cast(seen, bw_guid, [36_601, 38_751], "Blade-Wind phase 2")
+    for packets <- seen, do: refute(26_633 in BossWire.cast_ids(packets, bw_guid))
+    assert 39_935 in BossWire.assert_hurt(seen, bw_guid, group, "Lightning Strike")
     assert flags(zone, bw_guid)[:invulnerable]
 
     clients = break_channelers(zone, clients, bw_guid)
 
-    # -- Phase 3: Electrostatic Pulse (first 6 s) replaces Thunder Cross. Its telegraphs (TelegraphDamage 2026
+    # -- Phase 3: Electrostatic Pulse replaces Thunder Cross. Its telegraphs (TelegraphDamage 2026
     # to 2036 and 2354: a 15 m circle, wedges out to 40 m, a ring of 40 to 55 m) cover the room: two clients stand
     # 8 m from him and three 45 m away, and both are hit. It hurts nobody of his own side: the Static Wisps and
     # the Thundercall Sentinels share his faction (586), which has no relationship row towards itself (before
@@ -196,12 +198,12 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     leader = damage(leader, mini_guid, 100)
     clients = [leader | members]
 
-    # -- Aethros: Torrent (9 s; 36028, then the circles that hurt, 36042); at 75% Air Shift brings three Gusts;
+    # -- Aethros: Torrent (36028, then the circles that hurt, 36042); at 75% Air Shift brings three Gusts;
     # when they are dead the group is pulled and he channels Tempest, which nobody interrupts: it completes and
-    # the group is blown away (the wipe's damage, survived only because the test raised the group's health).
+    # the spell determines damage.
     # Thunderbolt is not cast before the first Gust phase (retail logs): it begins in phase 3, which an
     # interrupted Tempest opens, so this run does not see it (its schedule: stormtalons_lair_test.exs). The
-    # whole 32 s are watched, two Torrents (9 s, then every 16 s): its circles are what hurt the group now.
+    # whole 32 s are watched for two Torrents.
     [ae] = wait_alive(zone, [@aethros])
     ae_guid = ae.entity.guid
 
@@ -227,15 +229,21 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
 
     until(fn -> BossWire.state_of(zone, ae_guid, "Aethros").stage == :tempest end, "Tempest")
     before = for g <- group, do: Instance.get_entity(zone, g) |> elem(1) |> Map.get(:health)
-    {clients, seen} = BossWire.watch([leader | members], 33_000)
+    # Acknowledge the pull, then run back into sight of the caster. A client
+    # still at the west entrance need not receive his combat log at the east end.
+    {clients, start} = BossWire.watch([leader | members], 3_000)
+    clients = BossWire.gather(clients, Instance.get_creature(zone, ae_guid).entity.position, 8.0)
+    {clients, finish} = BossWire.watch(clients, 30_000)
+    seen = Enum.zip_with(start, finish, &(&1 ++ &2))
     BossWire.assert_cast(seen, ae_guid, [39_682], "Tempest")
 
     after_tempest =
       for g <- group, do: Instance.get_entity(zone, g) |> elem(1) |> Map.get(:health)
 
-    # (the blow is 10,000,000 before each player's armor: far above a level 20 character's health)
-    assert Enum.zip(before, after_tempest) |> Enum.all?(fn {b, a} -> b - a >= 1_000_000 end),
-           "a completed Tempest blows the group away: #{inspect(Enum.zip(before, after_tempest))}"
+    assert Enum.zip(before, after_tempest) |> Enum.any?(fn {b, a} -> a < b end),
+           "Tempest: #{inspect({before, after_tempest, BossWire.state_of(zone, ae_guid, "Aethros")})}"
+
+    assert 39_682 in BossWire.assert_hurt(seen, ae_guid, group, "completed Tempest")
 
     [leader | members] = clients
     leader = damage(leader, ae_guid, 100)
@@ -249,8 +257,8 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
 
     # -- Stormtalon, summoned by the walk into the arena: Lightning Strike on a player other than the tank (7 s)
     # and Static Charge (10 s); Thunder Call and Static Wave on a timer (14 s, then every 35 s, at any health),
-    # which nobody interrupts: the explosion (40014) hits the group; at 50% the Eye of the Storm and Lightning
-    # Rod (4 s). One window for the first casts and the wave: the timed Thunder Call comes about when the first
+    # which nobody interrupts: the explosion (40014) hits the group; at 55% the Eye of the Storm and Lightning
+    # Rod. One window for the first casts and the wave: the timed Thunder Call comes about when the first
     # casts have been seen, so a second window would miss its start.
     {x, y, z} = @arena
     [leader | members] = clients
@@ -268,7 +276,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     BossWire.assert_cast(seen, st_guid, [39_633, 39_681, 40_014], "Static Wave")
     refute BossWire.state_of(zone, st_guid, "Stormtalon").wave
 
-    # (from 99% to 45%: below the Eye's 50%)
+    # From 99% to 45%, crossing the Eye threshold.
     [leader | members] = clients
     leader = damage(leader, st_guid, 54)
     until(fn -> BossWire.state_of(zone, st_guid, "Stormtalon").eye end, "Eye of the Storm")
@@ -387,8 +395,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
         "objective #{id} #{wanted}: #{inspect(GroupRun.objective_status(zone, @infestation_event, id))}"
       )
 
-  # Each client stands on a live Channeler; a Lightning Strike that lands on one breaks its barrier (it is no
-  # longer invulnerable) and the leader kills it. Until the four are dead (phase 3).
+  # Each client stands on a live Channeler and the leader kills the exposed posts.
   defp break_channelers(zone, clients, bw_guid, rounds \\ 0) do
     live = GroupRun.alive(zone, [@channeler])
 
