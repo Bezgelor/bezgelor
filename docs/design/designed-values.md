@@ -16714,6 +16714,12 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `bezgelor_world/test/bezgelor_world/zone/speed_pads_grid_test.exs`. Basis: designed; any square
   size gives the same answers. Status: designed.
 
+- **Pass-through units are kept by 32 m squares** of the places they were spawned at; a movement step looks at the
+  squares within the widest trigger's radius, plus 1 m, of its two ends. The units found are those of a search of all of
+  them, in the same order. Where: `BezgelorWorld.Zone.PassThrough` (`@square`, `near/4`); test
+  `bezgelor_world/test/bezgelor_world/zone/pass_through_index_test.exs`. Basis: designed; any square size gives the same
+  answers. Status: designed.
+
 - **A process keeps up to 1,024 terrain cells its lines of sight have read** (578 bytes of heights
   each, under 1 MiB in all), then drops them all and starts again. Where: `BezgelorData.Terrain`
   (`@max_cells`, `heights/2`); test `bezgelor_data/test/terrain_cells_test.exs`. Basis: guess (not
