@@ -295,8 +295,8 @@ defmodule BezgelorWorld.Zone.Hazards do
     do: {guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
 
   # A warning is a circle and nothing else: whatever its spell does in the client's rows stays out, and does not keep
-  # the cast open either (34072 has a DespawnUnit 5 s after its Go: a mine disarmed meanwhile left the client's view with
-  # its own cast still open there).
+  # the cast open either (34072 has a DespawnUnit 5 s after its Go: a mine disarmed meanwhile would leave the client's view
+  # with its own cast still open there).
   defp warning(creature_state, spell) do
     {guid, request} = at_itself(creature_state, spell)
     {guid, Map.merge(request, %{visual_only: true, ends_at_go: true})}

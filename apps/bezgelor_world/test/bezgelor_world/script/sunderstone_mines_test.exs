@@ -162,7 +162,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     at = hd(@mines)
     mine = mine_at(ctx.zone, ctx.conn, at)
     walk_to(ctx.zone, ctx.guid, at, 1.2)
-    packets = collect_packets_for(4_500)
+    packets = collect_packets_for(4_500) ++ packets_so_far(ctx.zone, ctx.guid)
 
     assert [warning] =
              for(
