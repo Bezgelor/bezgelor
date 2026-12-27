@@ -26588,7 +26588,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   resilience. Where:
   `Spell.AuraEffects` (`own_cc?/4`, `activate_spell?/1`). Status: established (the rows and the activate spells in the
   client tables), designed (that a unit's activate spell holds its player as a creature's own row holds a creature);
-  the client holds the player in the cannon and launches it (recordings, see below).
+  in the recordings of the live game the player is held in the cannon and launched from it (see below).
 - **The Root of the Medic's Acerbic Injection lands on the Medic, for its row's 2 s** (AMP 767, augment 59034, whose proc
   casts 60841 on the Medic below 30% health). Its row 147526 (state 2, `targetFlags` 1, 2 s) is one of the 408 spells'
   rows above that stayed out, but the AMP's tooltip states it: "When dropping below 30% health you become Rooted and
@@ -26605,7 +26605,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   6.5 s, and 108600, 200 to 250 m in 4 s up a 70 m arc at 7 s). It replaces a flight by the zone (GitHub #935), for
   which the control was taken: no key of the player's worked in it, and it ended on the terrain below the grate of the
   pond's drain, out of the drain's 2 m reach (GitHub #3778, #3333; reports 4131, 3730). Where: `Spell.SupportEffects`
-  (`launched_by_unit?/4`). Status: established (the client's code, two recordings).
+  (`launched_by_unit?/4`). Status: established for the retail client (its code, two recordings). In a client test of
+  2026-12-10 on this server the launch did not move the held player; not checked in a client since.
 
 ## The XAS cannon of Rockridge Hollow
 
@@ -26628,10 +26629,12 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
 - **A landing in the pond adds 50 points to the challenge within 5 m of the drain, 10 within 10 m, else 5, and gives one
   medal at most.** The recorded runs: 0 (missed), 50, 60, gold and 5, 55 (bronze), 65 (silver), gold, against goals of 25, 50
   and 100. Being in the pond counted before, whoever swam there. The pond is WorldLocation2 29551, the challenge's place
-  (22.4 m), whose height is the water's. Status: reference (the points and the medals), designed (the two radii, set
-  between the recorded landings; a landing counts up to 15 s after the shot, the longest recorded took 9 s).
-- **Who logs in where the cannon stands is put beside it.** A logout in the cannon leaves the character inside its
-  body. Status: designed.
+  (22.4 m); its water stands at -941.5 (the surface in the client's map, 0.65 m under the marker). Who comes down on the dry
+  ground first has missed: walking into the water after that adds nothing. Status: reference (the points and the
+  medals), derived (the water's height), designed (the two radii, set between the recorded landings; a landing counts up
+  to 15 s after the shot, the one timed in the recordings took 7.6 s; two places within 2 m of dry terrain are a miss).
+- **Who logs in within 1.5 m of the cannon's place is put beside it**, at 3711.7 -927.7 -3325.3 on its platform. A
+  logout in the cannon leaves the character inside its body. Status: designed.
 
 ## Holotable
 

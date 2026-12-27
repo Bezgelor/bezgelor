@@ -46,8 +46,9 @@ defmodule BezgelorWorld.Scripts.XasCannon do
   @remember_the_rockets 3739
   @splashdown 3745
 
-  # WorldLocation2 29551, the challenge's place: the pond, its height the water's.
-  @pond {3625.226, -940.854, -3194.969}
+  # WorldLocation2 29551, the challenge's place: the pond. The height is the water's, from the client's map (the marker is
+  # 0.65 m over it).
+  @pond {3625.226, -941.5, -3194.969}
   @pond_m 22.36
   # The XAS Warp Pipe (37651) at its bottom, the bull's eye.
   @drain {3623.018, -3192.411}
@@ -57,6 +58,8 @@ defmodule BezgelorWorld.Scripts.XasCannon do
   # A landing later than this after the shot is no landing of the flight.
   @flight_ms 15_000
   @look_ms 100
+  # So near the terrain a player stands on it.
+  @on_ground_m 2.0
 
   @doc "What a landing in the pond at `{x, z}` adds to the challenge."
   def points({x, z}) do
@@ -74,18 +77,22 @@ defmodule BezgelorWorld.Scripts.XasCannon do
     y <= surface and :math.sqrt((x - px) ** 2 + (z - pz) ** 2) <= @pond_m
   end
 
-  # `reminded`, `splashed`: who heard the one and the other call for the quest they hold.
+  # `reminded`, `splashed`: who heard the one and the other call for the quest they hold. `black`: whose screen is black.
   @impl true
-  def on_load(_ctx), do: {[], %{reminded: MapSet.new(), splashed: MapSet.new()}}
+  def on_load(_ctx),
+    do: {[], %{reminded: MapSet.new(), splashed: MapSet.new(), black: MapSet.new()}}
 
   @impl true
-  def on_activate(%{guid: player}, %{creature_id: @cannon}, :activate, _ctx) do
-    [
-      {:fade, player},
-      {:timer, {:aboard, player}, @black_ms},
-      {:timer, {:fired, player}, @launch_ms}
-    ] ++
-      for {ms, text} <- @countdown, do: {:timer, {:count, player, text}, ms, text}
+  def on_activate(%{guid: player}, %{creature_id: @cannon}, :activate, ctx) do
+    s = Context.state(ctx)
+
+    {[
+       {:fade, player},
+       {:timer, {:aboard, player}, @black_ms},
+       {:timer, {:fired, player}, @launch_ms}
+     ] ++
+       for({ms, text} <- @countdown, do: {:timer, {:count, player, text}, ms, text}),
+     %{s | black: MapSet.put(s.black, player)}}
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
@@ -94,22 +101,31 @@ defmodule BezgelorWorld.Scripts.XasCannon do
   def on_timer({:aboard, player}, _data, ctx),
     do: if(held?(ctx, player), do: [{:push, player, @inside, yaw: @inside_yaw}], else: :ok)
 
+  # The first one comes with the picture, which clears also for who died or was freed behind it.
   def on_timer({:count, player, _}, text, ctx) do
-    # (also for who died or was freed behind the black picture)
-    clear = if text == elem(hd(@countdown), 1), do: [{:fade_end, player}], else: []
+    s = Context.state(ctx)
+    clear = if MapSet.member?(s.black, player), do: [{:fade_end, player}], else: []
     panel = ServerStoryPanelCustomShow.new(:urgent, text, duration_ms: @panel_ms)
-    clear ++ if(held?(ctx, player), do: [{:packet, player, panel}], else: [])
+
+    {clear ++ if(held?(ctx, player), do: [{:packet, player, panel}], else: []),
+     %{s | black: MapSet.delete(s.black, player)}}
   end
 
   def on_timer({:fired, player}, _data, ctx),
-    do: if(held?(ctx, player), do: [look(player, Context.now(ctx) + @flight_ms)], else: :ok)
+    do:
+      if(held?(ctx, player), do: [look(player, {Context.now(ctx) + @flight_ms, nil})], else: :ok)
 
-  def on_timer({:flight, player}, until, ctx) do
+  # `dry`: where the look before found the player on the ground beside the pond. A second such place ends the shot: who
+  # walks into the water after a miss has not landed in it. (A look that reads the same place again says nothing: the
+  # client sends one less often. The ground under the water's height is left out: the shallows, where a landing counts.)
+  def on_timer({:flight, player}, {until, dry}, ctx) do
     case Context.player(ctx, player) do
       %{alive?: true, position: {x, _, z} = position} ->
         cond do
           in_pond?(position) -> landed(ctx, player, points({x, z}))
-          Context.now(ctx) < until -> [look(player, until)]
+          Context.now(ctx) >= until -> :ok
+          not on_dry_ground?(position) -> [look(player, {until, nil})]
+          dry in [nil, position] -> [look(player, {until, position})]
           true -> :ok
         end
 
@@ -120,31 +136,52 @@ defmodule BezgelorWorld.Scripts.XasCannon do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
+  # Who leaves the world behind the black picture would keep it there.
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: player}, ctx) do
+    s = Context.state(ctx)
+
+    if MapSet.member?(s.black, player) do
+      timers =
+        [{:aboard, player}, {:fired, player}] ++
+          for({_ms, text} <- @countdown, do: {:count, player, text})
+
+      {[{:fade_end, player} | Enum.map(timers, &{:cancel_timer, &1})],
+       %{s | black: MapSet.delete(s.black, player)}}
+    else
+      :ok
+    end
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
+
+  # The quest is handed in, dropped or taken anew: who takes it again hears both calls again.
+  @impl true
+  def on_quest_state_change(%{guid: player}, @quest, new, old, ctx)
+      when new not in [@accepted, @achieved] or old not in [@accepted, @achieved] do
+    s = Context.state(ctx)
+
+    {[],
+     %{
+       s
+       | reminded: MapSet.delete(s.reminded, player),
+         splashed: MapSet.delete(s.splashed, player)
+     }}
+  end
+
+  def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
+
   # A player comes up to the cannon (`Scripts.XasCannon.Near`).
   @impl true
   def on_signal(:at_xas_cannon, player, ctx) do
     s = Context.state(ctx)
 
-    case Context.quest_state(ctx, player, @quest) do
-      @accepted ->
-        if MapSet.member?(s.reminded, player),
-          do: :ok,
-          else:
-            {[{:talking_head, player, @remember_the_rockets}],
-             %{s | reminded: MapSet.put(s.reminded, player)}}
-
-      @achieved ->
-        :ok
-
-      # (not on the quest: who takes it again hears both again)
-      _ ->
-        {[],
-         %{
-           s
-           | reminded: MapSet.delete(s.reminded, player),
-             splashed: MapSet.delete(s.splashed, player)
-         }}
-    end
+    if Context.quest_state(ctx, player, @quest) == @accepted and
+         not MapSet.member?(s.reminded, player),
+       do:
+         {[{:talking_head, player, @remember_the_rockets}],
+          %{s | reminded: MapSet.put(s.reminded, player)}},
+       else: :ok
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -172,7 +209,13 @@ defmodule BezgelorWorld.Scripts.XasCannon do
        else: score
   end
 
-  defp look(player, until), do: {:timer, {:flight, player}, @look_ms, until}
+  defp look(player, data), do: {:timer, {:flight, player}, @look_ms, data}
+
+  defp on_dry_ground?({x, y, z}) do
+    {_, surface, _} = @pond
+    ground = BezgelorData.Terrain.height_at(51, x, z)
+    is_number(ground) and ground > surface and abs(y - ground) <= @on_ground_m
+  end
 
   # Alive and under the hold of the cannon's spell: not somebody who logged in again meanwhile.
   defp held?(ctx, player),

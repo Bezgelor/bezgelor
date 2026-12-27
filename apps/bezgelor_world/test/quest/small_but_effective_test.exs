@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
   @beside {3708.5, -927.6, -3326.5}
   # Over the drain, and on the water's height there.
   @over {3640.0, -900.0, -3220.0}
-  @drain {3623.0, -941.0, -3192.4}
+  @drain {3623.0, -942.5, -3192.4}
 
   setup_all do
     BezgelorWorld.Quest.Relations.warm()
@@ -117,6 +117,12 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     packets ++ collect_packets_for(800)
   end
 
+  # Long enough for the script to look more than once.
+  defp hold_at(zone, guid, position) do
+    move(zone, guid, position)
+    Process.sleep(500)
+  end
+
   defp count(zone, guid) do
     case activity(zone, {:player_challenges, guid}).challenges.active[@challenge] do
       nil -> nil
@@ -173,16 +179,53 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     for guid <- guids, do: assert_action(ctx.zone, {:fade_end, ^guid})
   end
 
-  test "who logged out in the cannon comes back beside it, with no countdown running", ctx do
+  test "who logs out in the countdown comes back beside the cannon, with nothing of the old use running",
+       ctx do
+    {id, guid} = player(ctx.zone, 1, @beside)
+    use_cannon(ctx, guid)
+    # The first panel comes 2 s after the cast, the second would 1.5 s later.
+    await_packet(:server_story_panel_custom_show, 4_000)
     {inside, _} = Scripts.XasCannon.inside()
-    {_id, guid} = player(ctx.zone, 1, inside)
+    assert at(ctx.zone, guid) == inside
+    {:ok, _} = Instance.leave(ctx.zone, guid)
 
-    assert eventually(
-             fn -> Scripts.XasCannon.inside() |> elem(0) != at(ctx.zone, guid) end,
-             2_000
-           )
+    ^guid =
+      enter(ctx.zone, connection(),
+        id: id,
+        position: inside,
+        health: 100_000,
+        character: [level: 11, world_zone_id: 27]
+      )
 
-    assert panels(collect_packets_for(1_000)) == 0
+    assert eventually(fn -> at(ctx.zone, guid) != inside end, 1_000)
+    beside = at(ctx.zone, guid)
+    assert panels(collect_packets_for(4_500)) == 0
+    assert at(ctx.zone, guid) == beside
+  end
+
+  test "who leaves the world behind the black picture does not keep it", ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    Instance.activate_unit(ctx.zone, guid, ctx.cannon, :cast, 7)
+    await_packet(:server_cinematic_white_out, 8_000)
+    Instance.remove_entity(ctx.zone, guid)
+    await_packet(:server_cinematic_end, 1_000)
+    assert panels(collect_packets_for(3_000)) == 0
+    assert script_errors(ctx.zone) == []
+  end
+
+  test "who drops the quest and takes it again hears Lulu again", ctx do
+    {_id, guid} = player(ctx.zone, 1, @camp)
+    move(ctx.zone, guid, @beside)
+    assert calls(collect_packets_for(1_500)) == [3739]
+    move(ctx.zone, guid, @camp)
+    Process.sleep(500)
+    # (told as a dropped and a taken quest tell it: the hook the script hears)
+    for {new, old} <- [{nil, 1}, {1, nil}],
+        do:
+          trigger(ctx.zone, "XasCannon", :on_quest_state_change, [%{guid: guid}, @quest, new, old])
+
+    move(ctx.zone, guid, @beside)
+    assert calls(collect_packets_for(1_500)) == [3739]
   end
 
   test "Lulu calls as the player comes to the cannon, and once after the first landing in the pond",
@@ -213,6 +256,36 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     move(ctx.zone, guid, @beside)
     shot(ctx, guid, @drain)
     assert {50, 1} = count(ctx.zone, guid)
+  end
+
+  @tag :terrain
+  test "Bull's-Eye!: who comes down beside the pond has missed, also when they swim in at once",
+       ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    activity(ctx.zone, {:challenge, guid, :unlock, @challenge, 0})
+    activity(ctx.zone, {:challenge, guid, :activate, @challenge, 0})
+    use_cannon(ctx, guid)
+    collect_packets_for(7_400)
+
+    for x <- [3600.0, 3599.0],
+        do: hold_at(ctx.zone, guid, {x, BezgelorData.Terrain.height_at(51, x, -3190.0), -3190.0})
+
+    move(ctx.zone, guid, @drain)
+    assert calls(collect_packets_for(1_000)) == []
+    assert {0, 0} = count(ctx.zone, guid)
+  end
+
+  @tag :terrain
+  test "Bull's-Eye!: a slow fall into the shallows is a landing", ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    activity(ctx.zone, {:challenge, guid, :unlock, @challenge, 0})
+    activity(ctx.zone, {:challenge, guid, :activate, @challenge, 0})
+    use_cannon(ctx, guid)
+    collect_packets_for(7_400)
+    for y <- [-940.0, -940.4], do: hold_at(ctx.zone, guid, {3608.0, y, -3195.0})
+    move(ctx.zone, guid, {3608.0, -941.6, -3195.0})
+    assert calls(collect_packets_for(1_000)) == [3745]
+    assert {5, 0} = count(ctx.zone, guid)
   end
 
   test "the points of the recorded landings: 5, 50, 10, 50 are 5, 55 (bronze), 65 (silver) and gold" do

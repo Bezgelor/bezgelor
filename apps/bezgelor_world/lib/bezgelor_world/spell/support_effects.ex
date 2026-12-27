@@ -743,9 +743,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # A launch of the unit a player used: a ForcedMove row along the facing (kind 0 or 3) with a delay, in the unit's activate
   # spell. The player's own client flies it when the delay is over, held by a crowd control or not (WildStar64 1.7.8
-  # 0x1405d6c10 looks at none; it only has to control the character), so the row is listed and the server's copy follows
-  # what the client sends. Taking the control for the flight kept every key of the player's from working (the
-  # Retrorocket Pack of the XAS cannon 37346, whose spell 40526 is the only one with such rows; GitHub #3778).
+  # 0x1405d6c10 looks at none; it only has to control the character), so the row is listed and the server
+  # moves nothing. Taking the control for the flight would keep every key of the player's from working (the
+  # Retrorocket Pack of the XAS cannon 37346, whose spell 40526 is the only one with such rows aimed at the caster;
+  # GitHub #3778).
   defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc) do
     if launched_by_unit?(effect, t, spell4, caster_unit) do
       {targets, actions, proxies} = acc
