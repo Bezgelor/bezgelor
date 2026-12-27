@@ -674,6 +674,47 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     end
   end
 
+  describe "paths and service tokens in the database" do
+    alias BezgelorDb.{AccountCurrencies, Paths}
+    alias BezgelorWorld.Account.Currencies
+
+    setup do
+      store = Application.get_env(:bezgelor_world, :path_store)
+      Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.DbStore)
+      on_exit(fn -> Application.put_env(:bezgelor_world, :path_store, store) end)
+
+      {account, character} = account_with_character()
+      {:ok, _, _} = Currencies.grant(account.id, Currencies.service_token(), 100, "test")
+      {:ok, account_id: account.id, character_id: character.id}
+    end
+
+    test "what was paid for is still there after a relog", %{account_id: account_id, character_id: id} do
+      player = %{id: id, account_id: account_id}
+      {info, _} = PlayerPaths.request(info(player), {:force_unlock, 1})
+      {info, _} = PlayerPaths.request(info, {:change, 1, false})
+      {info, _} = PlayerPaths.request(info, {:unlock, 2})
+      {info, _} = PlayerPaths.request(info, {:change, 2, true})
+      assert info.path.active == 2
+
+      # saved with the payment, not later: read past the write-behind queue
+      assert Paths.entries(id, 2)[2].unlocked
+      assert BezgelorDb.Repo.get!(BezgelorDb.Schema.Character, id).active_path == 2
+      assert AccountCurrencies.balance(account_id, Currencies.service_token()) == 30
+
+      again = info(Map.put(player, :active_path, 2))
+      assert again.path.entries[1].unlocked and again.path.entries[2].unlocked
+      assert again.path.activated_at
+    end
+
+    test "a path that can't be saved is not paid for", %{account_id: account_id} do
+      # (no character has this id, so the database refuses its path row)
+      {info, out} = PlayerPaths.request(info(%{id: 2_000_000_000, account_id: account_id}), {:unlock, 2})
+      assert [<<0xA3, 0b0001>>] = payloads(out, :server_path_unlock_result)
+      refute info.path.entries[2].unlocked
+      assert AccountCurrencies.balance(account_id, Currencies.service_token()) == 100
+    end
+  end
+
   test "describe lists the current episode's missions" do
     {info, _} = PlayerPaths.entered(info(), @algoroc)
     {_info, out} = PlayerPaths.request(info, :describe)

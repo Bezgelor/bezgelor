@@ -13240,6 +13240,17 @@ messages; everything below is ours.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 
+### Paths for service tokens (2026-12-27)
+
+- `Unlocking a path costs 60 service tokens; changing path while the 30 minute change cooldown runs
+  costs 10` — GameFormula 2365 dataint0 and 2366 dataint0 and dataint01, the fields the client shows in
+  its prompt (`GetPathUnlockCost`, `GetPathChangeCooldownBypassCost`) — `Zone.PlayerPaths` — reference
+- `A request to pay for a change costs nothing once the cooldown is over, and nothing for a locked path`
+  — the client asks for tokens only while it shows a cooldown (PlayerPath.lua `OnSelectPath`), which can
+  run out while the prompt is open — `Zone.PlayerPaths.change_path/4` — designed
+- `The tokens and the path are saved in one transaction, or neither is; a failure is answered with
+  InsufficientFunds` — the client has no text for another failure — `Zone.PlayerPaths` — designed
+
 ### Explorer Hidden Paths (2026-12-05)
 
 - **The Northern Wilds' Hidden Paths** (`Scripts.ExplorerHiddenPaths`): an
@@ -21726,7 +21737,8 @@ rules**; everything below is ours.
 - **`:storefront_mode` is `:paid` by default; `:free` shows every price as 0 and
   grants purchases.** In `:paid` mode the premium currencies (Protobucks 11, NCoin 7)
   and service tokens exist only by GM grant (`!currency account add`, the portal's
-  account page). In `:free` mode costume dye saves with service tokens are free too.
+  account page). In `:free` mode costume dye saves, path unlocks and path changes with
+  service tokens are free too.
   Purchases are recorded in both modes (with the list price); they earn Cosmic
   Reward Points on the list price in both. Where: `Storefront.Mode`, config key
   `storefront_mode` (env `STOREFRONT_MODE=free`). Status: user decision (the toggle),
