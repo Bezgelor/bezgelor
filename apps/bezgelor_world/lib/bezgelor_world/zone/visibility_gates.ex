@@ -167,6 +167,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   from being applied. Only one faction can have each quest, so the quest's condition alone is their gate here: 26366 for
   7442 and 26367 for 7443, the wave defence won or the quest done, as for the pile of rations beside them (26368).
 
+  Camp Viridian (Celestion) after "Caretaker Showdown" (6972): the Safety Avatar (52479, "Q6972 Complete") on the display
+  module where the Augmentation Avatar (32994) stood, with Tomas (52483) and Ashella (52484, both "Q6972 Achieved"). Their
+  rows have no gate; Jabbithole's users saw both Avatars on that spot. The gate is prerequisite 12096, 6972 achieved or
+  completed, which the client's rows of the taxi stop on the silo have; that these units use it is our reading (GitHub #2502).
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -340,7 +345,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     42_367 => 13_626,
     42_368 => 13_627,
     34_774 => 29_855,
-    34_791 => 28_860
+    34_791 => 28_860,
+    # Camp Viridian once Caretaker Showdown (6972) is achieved: the Safety Avatar at the display module, in place of the
+    # Augmentation Avatar, with Tomas and Ashella.
+    52_479 => 12_096,
+    52_483 => 12_096,
+    52_484 => 12_096,
+    32_994 => {:not, 12_096}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is

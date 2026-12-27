@@ -32797,56 +32797,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 33720,
-   "entity_type": 0,
-   "position": [
-    3224.573,
-    -880.413,
-    -1582.49
-   ],
-   "rotation": [
-    -0.212073,
-    0.0,
-    0.0
-   ],
-   "area_id": 1779,
-   "display_info": 24954,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 10,
-   "respawn_time_ms": 0,
-   "quest_id": 6972,
-   "role": "talk",
-   "basis": "objective 12840 marker WorldLocation2 25544 (talk of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33887,
-   "entity_type": 0,
-   "position": [
-    3221.363,
-    -880.58,
-    -1585.392
-   ],
-   "rotation": [
-    -2.308007,
-    0.0,
-    0.0
-   ],
-   "area_id": 1779,
-   "display_info": 24983,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 10,
-   "respawn_time_ms": 0,
-   "quest_id": 6972,
-   "role": "talk",
-   "basis": "objective 13061 marker WorldLocation2 26598 (talk of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 52872,
    "entity_type": 10,
    "position": [
@@ -72097,6 +72047,18 @@
    "role": "activate",
    "quest_id": 6837,
    "reason": "objective 12547 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 33720,
+   "role": "talk",
+   "quest_id": 6972,
+   "reason": "BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player who reaches the silo (GitHub #2502)"
+  },
+  {
+   "creature_id": 33887,
+   "role": "talk",
+   "quest_id": 6972,
+   "reason": "BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)"
   },
   {
    "creature_id": 36606,
