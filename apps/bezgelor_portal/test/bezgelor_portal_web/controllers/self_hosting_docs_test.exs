@@ -143,6 +143,52 @@ defmodule BezgelorPortalWeb.SelfHostingDocsTest do
     end
   end
 
+  test "every verb and every form with a permission of its own has a row" do
+    rows = Enum.map(documented_rows(), fn [command | _] -> form_words(command) end)
+
+    documented =
+      MapSet.new(rows, fn [verb | args] ->
+        [BezgelorWorld.CommandPermissions.canonical(verb) | args]
+      end)
+
+    missing =
+      for {verb, _default, forms} <- BezgelorWorld.CommandPermissions.commands(),
+          words <- [[] | Enum.map(forms, &elem(&1, 0))],
+          # `/c guess` and `/c wip` are aliases of `/c progress`, named in its row.
+          verb not in ~w(guess wip),
+          not Enum.any?(documented, &row_of?(&1, [verb | words])),
+          do: "/c " <> Enum.join([verb | words] -- [:end], " ")
+
+    assert missing == [], "the admin command reference has no row for: #{inspect(missing)}"
+
+    page = File.read!(@reference)
+    for alias_verb <- ~w(guess wip), do: assert(page =~ "`/c #{alias_verb}`")
+  end
+
+  # `:end` stands for the end of the line: only a row of exactly those words documents that form.
+  defp row_of?(row, words) do
+    case List.last(words) do
+      :end -> row == Enum.drop(words, -1)
+      _ -> List.starts_with?(row, words)
+    end
+  end
+
+  test "the tester table lists exactly the forms the Tester role may run" do
+    [_, section] =
+      @reference |> File.read!() |> String.split("### Every command a Tester may run\n", parts: 2)
+
+    [section | _] = String.split(section, "\n### ", parts: 2)
+
+    listed =
+      for line <- String.split(section, "\n"),
+          String.starts_with?(line, "| "),
+          [command] <- Regex.scan(~r{`/c ([^`]+)`}, line, capture: :all_but_first),
+          [verb | args] = String.split(command),
+          do: [BezgelorWorld.CommandPermissions.canonical(verb) | args]
+
+    assert Enum.sort(listed) == Enum.sort(BezgelorWorld.CommandPermissions.tester_forms())
+  end
+
   test "the roles section names the tiers and every built-in role", %{conn: _conn} do
     html = CommunityDocs.page("self-hosting-admin-commands").html
     assert html =~ ~s(id="roles-and-permissions")
