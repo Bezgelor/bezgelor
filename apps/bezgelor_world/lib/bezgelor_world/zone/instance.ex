@@ -14768,8 +14768,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # knockback (`Spell.Caster.finish_hold/1`), and the player's disarm (42303) on the mine waits 6 s
   # for its Activate row: the mine was destroyed on the client before either spell ended there,
   # and the camera stayed on it (test report N20, 2026-12-05; the probable cause, not confirmed
-  # in the client).
+  # in the client). A cast that only an aura on another creature keeps open is finished here
+  # (`SpellFinish.leave/3`): a Land Mine (34807) stood there for the 5 s its blast stuns a Rockshell Skitter
+  # (GitHub #3709).
   defp despawn_after_casts(state, guid, incarnation, deadline) do
+    state =
+      if open_casts?(state, guid),
+        do: update_creature_caster(state, guid, &BezgelorWorld.Zone.SpellFinish.leave(state, &1, guid)),
+        else: state
+
     if open_casts?(state, guid) and now() < deadline do
       Process.send_after(
         self(),
