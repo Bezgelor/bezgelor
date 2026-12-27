@@ -16631,10 +16631,11 @@ stated.
 - **Raid armor at Merchant Joka and Merchant Zaraak costs one imprint of its slot, armor weight and raid.** Merchant Joka
   (Thayd) and Merchant Zaraak (Illium) ask one imprint for each piece of armor from the Genetic Archives (item level 100)
   and the Datascape (item level 120), as their archived pages show (Merchant Joka, 2021-03-05; Merchant Zaraak,
-  2022-05-16; Jabbithole, with thanks to its contributors). They do not sell the imprints themselves. Which imprint
-  belongs to a piece follows from its item level, armor weight and slot. Where: `vendor_stock.json`, `retail_costs`
-  (`IMPRINT_VENDORS` and `imprint_for` in `tools/vendor_inventory_generator.py`), `BezgelorWorld.Vendor.stock/1`.
-  Status: reference; not seen in a real client.
+  2022-05-16; Jabbithole, with thanks to its contributors). Which imprint belongs to a piece follows from its item level,
+  armor weight and slot. Both pages also list the 36 imprints; these two merchants do not sell them here. Where:
+  `vendor_stock.json`, `retail_costs` (`IMPRINT_VENDORS` and `imprint_for` in `tools/vendor_inventory_generator.py`),
+  `BezgelorWorld.Vendor.stock/1`. Status: reference (the price), designed (leaving the imprints off); not seen in a real
+  client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at

@@ -161166,7 +161166,7 @@
       "vendor_type": "imprints",
       "name": "Merchant Joka",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"merchant-joka-14\" (Thayd, snapshot 2021-03-05, Jabbithole last seen in: Drop 5): the 156 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20210305225023/http://www.jabbithole.com/npcs/merchant-joka-14 Each piece costs one imprint of its slot, armor weight and raid, as the page shows; the imprints themselves are not sold here.",
+      "basis": "Archived Jabbithole vendor page \"merchant-joka-14\" (Thayd, snapshot 2021-03-05, Jabbithole last seen in: Drop 5): the 156 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20210305225023/http://www.jabbithole.com/npcs/merchant-joka-14 Each piece costs one imprint of its slot, armor weight and raid, as the page shows. The page also lists the 36 imprints; they are left off here (designed).",
       "items": [
         {
           "item_id": 69808,
@@ -162496,7 +162496,7 @@
       "vendor_type": "imprints",
       "name": "Merchant Zaraak",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"merchant-zaraak-78\" (Illium, snapshot 2022-05-16, Jabbithole last seen in: Drop 5): the 180 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20220516112328/http://www.jabbithole.com/npcs/merchant-zaraak-78 Each piece costs one imprint of its slot, armor weight and raid, as the page shows; the imprints themselves are not sold here.",
+      "basis": "Archived Jabbithole vendor page \"merchant-zaraak-78\" (Illium, snapshot 2022-05-16, Jabbithole last seen in: Drop 5): the 180 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20220516112328/http://www.jabbithole.com/npcs/merchant-zaraak-78 Each piece costs one imprint of its slot, armor weight and raid, as the page shows. The page also lists the 36 imprints; they are left off here (designed).",
       "items": [
         {
           "item_id": 69826,

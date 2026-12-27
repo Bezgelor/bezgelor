@@ -558,8 +558,8 @@ def price_in_imprints(record, items_by_id):
     """Set the imprint price of the raid armor pieces of `IMPRINT_VENDORS`, once in the basis; other records pass."""
     if record.get('creature_id') not in IMPRINT_VENDORS:
         return record
-    note = ('Each piece costs one imprint of its slot, armor weight and raid, as the page shows; '
-            'the imprints themselves are not sold here.')
+    note = ('Each piece costs one imprint of its slot, armor weight and raid, as the page shows. '
+            'The page also lists the 36 imprints; they are left off here (designed).')
     if note not in record.get('basis', ''):
         record['basis'] = '%s %s' % (record['basis'], note)
     items = []

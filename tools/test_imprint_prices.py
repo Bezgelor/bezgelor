@@ -85,7 +85,8 @@ class PriceInImprints(unittest.TestCase):
         self.assertNotIn('retail_costs', out['items'][1])
         self.assertEqual(out['items'][2]['retail_costs'], [{'item': 60431, 'amount': 1}])
         self.assertEqual(out['basis'].count('Each piece costs one imprint of its slot, armor weight and raid, as the '
-                                            'page shows; the imprints themselves are not sold here.'), 1)
+                                            'page shows. The page also lists the 36 imprints; they are left off here '
+                                            '(designed).'), 1)
 
     def test_twice_changes_nothing(self):
         once = gen.price_in_imprints(self.record(), self.items_by_id)
