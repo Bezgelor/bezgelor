@@ -375,6 +375,8 @@ CLUE_UNITS = [
     # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
     (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
 ]
+
+SNOWSHADOW_SEEN = "where Jabbithole's users saw it, at (%d, %d, %d) (Jabbithole creature %d): "
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -404,6 +406,15 @@ CORRECTED_PLACES = {
     (51, 19923, 5075): ((4517.246, -880.545, -891.873),
                         "where Jabbithole's users saw Agent Zero in Thermock Hold (https://datacube.nexus/#/creatures/84), on "
                         "WorldLocation2 15284, the marker of the step that sends the player to him", 'reference'),
+    # "Escape from Junction Snowshadow" (5112; GitHub #3835): the steps' markers lie 3.6 m under the bunker's floor (15328), in the
+    # middle of the back room (15107) and where the player comes out on the roof (14960). Each unit was seen in one square metre
+    # (Datacube cuts the fraction off), and each of those fits the client's own floor, wall or slope.
+    (51, 20626, 5112): ((6366.983, -887.9, -76.5), SNOWSHADOW_SEEN % (6366, -887, -76, 644) + "on the dais at the end of the hall, "
+                        "whose floor is at -887.9, as two recordings show it", 'reference'),
+    (51, 20368, 5112): ((6281.5, -885.2, -124.5), SNOWSHADOW_SEEN % (6281, -885, -124, 534) + "the panel on the wall of the back "
+                        "room, 2.4 m over its floor, as two recordings show it", 'reference'),
+    (51, 52811, 5112): ((6370.5, -693.25, -73.5), SNOWSHADOW_SEEN % (6370, -693, -73, 29033) + "over the slope behind the hatch on "
+                        "the roof; height and facing matched in the client against a recording", 1.2, 'reference'),
     # "A Rose Forgotten" (9614, 9615; GitHub #3574): Doctor Rose sits on the ground of her cave, as in a recording
     # (wH6_A-pAxMw, 1:39:29 and 1:40:19): the pose of the client's /sit, told from ten others by photographs from the same two sides.
     (1061, 63359, 9614): ((5924.346, -834.96, -5135.893),
@@ -825,7 +836,7 @@ PATROLS = {
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height. Gizmo's parts (`UNITS_OF_DIRECTION`) would lie at the foot
 # of their rocks.
-KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
+KEEP_HEIGHT = {(51, 20368, 5112), (51, 52811, 5112), (51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
 # Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
 # unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
 # is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it). A key with a place, as in

@@ -32023,9 +32023,9 @@
    "creature_id": 20368,
    "entity_type": 10,
    "position": [
-    6283.613,
-    -887.684,
-    -130.492
+    6281.5,
+    -885.2,
+    -124.5
    ],
    "rotation": [
     0.0,
@@ -32040,8 +32040,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7336 marker WorldLocation2 15107 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7336 marker WorldLocation2 15107 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6281, -885, -124) (Jabbithole creature 534): the panel on the wall of the back room, 2.4 m over its floor, as two recordings show it",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -32049,8 +32050,8 @@
    "entity_type": 10,
    "position": [
     6366.983,
-    -891.554,
-    -86.274
+    -887.9,
+    -76.5
    ],
    "rotation": [
     0.0,
@@ -32065,8 +32066,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7479 marker WorldLocation2 15328 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7479 marker WorldLocation2 15328 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6366, -887, -76) (Jabbithole creature 644): on the dais at the end of the hall, whose floor is at -887.9, as two recordings show it",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
@@ -32123,12 +32124,12 @@
    "creature_id": 52811,
    "entity_type": 10,
    "position": [
-    6375.98,
-    -696.511,
-    -90.929
+    6370.5,
+    -693.25,
+    -73.5
    ],
    "rotation": [
-    2.16529,
+    1.2,
     0.0,
     0.0
    ],
@@ -32140,8 +32141,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7357 marker WorldLocation2 14960 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7357 marker WorldLocation2 14960 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6370, -693, -73) (Jabbithole creature 29033): over the slope behind the hatch on the roof; height and facing matched in the client against a recording",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
