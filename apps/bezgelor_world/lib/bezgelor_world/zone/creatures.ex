@@ -962,6 +962,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     view
     |> project(:entity, @view_entity_keys)
     |> project(:ai, @view_ai_keys)
+    |> project_route()
     |> project(:spawn_def, @view_spawn_keys)
     |> project_pet()
     |> project_look(Map.get(creature_state, :auras))
@@ -1047,6 +1048,13 @@ defmodule BezgelorWorld.Zone.Creatures do
         view
     end
   end
+
+  # Of a route of the client's table the packets name the number, the speed, the mode and the time along it
+  # (`CreatureMovement.spline_commands/2`): its points stay here, up to 24,000 words for one ship.
+  defp project_route(%{ai: %{patrol_spline: %Spline{} = route} = ai} = view),
+    do: %{view | ai: %{ai | patrol_spline: %{route | points: [], tangents: [], arrive: [], depart: []}}}
+
+  defp project_route(view), do: view
 
   # The spawn's `:pet` is read for its owner only (`get_in(spawn_def, [:pet, :owner])`).
   defp project_pet(%{spawn_def: %{pet: %{} = pet} = spawn_def} = view),
