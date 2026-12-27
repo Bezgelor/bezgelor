@@ -101,7 +101,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
       [] ->
         {cs, [], 0}
 
-      _ ->
+      holders ->
         # At least 1 each, so a small heal still registers.
         share = max(div(threat, length(holders)), 1)
 
