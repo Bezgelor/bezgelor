@@ -191,8 +191,9 @@ defmodule BezgelorWorld.Tutorial.NpeMineTest do
     _ = collect_packets(300)
 
     # A second use while it is going off: no second Danger Zone.
+    # (A fixed time, not 2.5 s of quiet: the people round it send an emote or a stand state every second.)
     Instance.activate_unit(zone, guid, mine, :cast, 8)
-    packets = collect_packets(2_500)
+    packets = collect_packets_for(2_500)
     refute Enum.any?(starts(packets), &(&1.spell4_id == danger_zone and &1.caster == mine))
     assert eventually(fn -> creatures_of(zone, creature_id, at, 3.0) == [] end, 3_000)
   end

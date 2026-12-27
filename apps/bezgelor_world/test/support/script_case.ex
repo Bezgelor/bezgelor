@@ -102,8 +102,12 @@ defmodule BezgelorWorld.ScriptCase do
     _, _ -> :ok
   end
 
-  @doc "A fake connection forwarding every packet to the test, with the oracle's verdict."
+  @doc """
+  A fake connection forwarding every packet to the test, with the oracle's verdict. The oracle has answered once before
+  this returns: it starts at its first use, and until then no packet would reach the test, whose waits have begun.
+  """
   def connection(test \\ self()) do
+    if ClientOracle.available?(), do: ClientOracle.accepts?(:server_cinematic_complete, <<>>)
     spawn_link(fn -> loop(test) end)
   end
 
