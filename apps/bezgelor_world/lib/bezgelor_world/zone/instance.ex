@@ -6797,9 +6797,13 @@ defmodule BezgelorWorld.Zone.Instance do
     # An instance boss's add gives no experience, or only the first few of a run do.
     {add_pays?, state} = Loot.add_experience(state, creature)
     bit = checklist_bit(state, creature.guid)
+
     pays? =
       not node? and not Loot.rewardless?(state, creature_id) and not experienceless?(state, creature.guid) and
         not Loot.no_experience?(state, creature.guid) and add_pays?
+
+    # As they stood before the kill moved their quests or reached the next level.
+    before = state
 
     state =
       Enum.reduce(quest_credited, state, fn guid, state ->
@@ -6821,7 +6825,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     if pays?,
-      do: GroupRenown.killed(state, killer, credited, creature)
+      do: GroupRenown.killed(before, killer, credited, creature)
 
     state
   end
