@@ -7,7 +7,7 @@ defmodule BezgelorWorld.ImprintPricesTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerVendorItemsUpdated
   alias BezgelorWorld.{Inventory, Vendor}
 
@@ -64,10 +64,48 @@ defmodule BezgelorWorld.ImprintPricesTest do
         assert item.extra_cost1 == wanted, "piece #{item.item_id} at vendor #{vendor}"
         refute Map.has_key?(item, :extra_cost2)
       end
-
-      {:ok, shop} = Vendor.open(vendor, 1)
-      assert {:ok, _} = ServerVendorItemsUpdated.write(shop, PacketWriter.new())
     end
+  end
+
+  # What the client reads: the item price of each piece in the packet's own bytes (ServerVendorItemsUpdated).
+  test "the vendor list that is sent carries each piece with one imprint as its item price" do
+    for vendor <- @vendors do
+      {:ok, shop} = Vendor.open(vendor, 1)
+      {:ok, writer} = ServerVendorItemsUpdated.write(shop, PacketWriter.new())
+      sent = writer |> PacketWriter.to_binary() |> read_goods()
+
+      assert length(sent) == length(shop.items)
+
+      for {piece, first, second} <- sent do
+        assert first == {1, 1, imprint(piece)}, "piece #{piece} at vendor #{vendor}"
+        assert second == {0, 0, 0}, "piece #{piece} at vendor #{vendor}"
+      end
+    end
+  end
+
+  # [{item id, {type, amount, item or currency id} of the first extra cost, and of the second}]
+  defp read_goods(data) do
+    {[_guid, categories], r} = read(PacketReader.new(data), [32, 32])
+    {_, r} = read(r, List.duplicate(32, categories * 2))
+    {[count], r} = read(r, [32])
+
+    {goods, _r} =
+      Enum.map_reduce(1..count, r, fn _, r ->
+        {[_index, _, item, _, _, _prerequisite, _, _category, _, _, _], r} =
+          read(r, [32, 4, 32, 32, 32, 17, 32, 32, 32, 64, 32])
+
+        {[t1, n1, id1, t2, n2, id2], r} = read(r, [3, 32, 32, 3, 32, 32])
+        {{item, {t1, n1, id1}, {t2, n2, id2}}, r}
+      end)
+
+    goods
+  end
+
+  defp read(reader, sizes) do
+    Enum.map_reduce(sizes, reader, fn bits, r ->
+      {:ok, value, r} = PacketReader.read_bits(r, bits)
+      {value, r}
+    end)
   end
 
   test "the right imprint buys the piece, is gone, and no currency is taken" do
@@ -81,6 +119,7 @@ defmodule BezgelorWorld.ImprintPricesTest do
     end
   end
 
+  # A refusal answers `{:ignore, reason}` and no bags: nothing is taken and nothing given.
   test "without the piece's own imprint it is refused, whatever else the player has" do
     for vendor <- @vendors, %{item_id: piece, index: index} <- goods(vendor) do
       assert {:ignore, :missing_cost_items} =
