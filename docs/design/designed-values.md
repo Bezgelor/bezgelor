@@ -3292,7 +3292,7 @@ Within each area the most gameplay-relevant entries come first.
   keeps the cooldown, and so do completions. The cooldown length (30 min) is NexusForever's capture
   note ("typically 30 minutes"); the Challenge table has no cooldown field, and the client's Retry
   button (ChallengeDisplay.lua, the failed-challenge panel) shows for every failure. Where:
-  `challenge.ex` `fail/4`. Status: designed. The retail rule for a failure is not captured.
+  `challenge.ex` `fail/5`. Status: designed. The retail rule for a failure is not captured.
 - **A challenge's ability is for the units of its challenge** (2026-12-25). The ability of a running Ability
   challenge that is aimed at one unit (Spell4TargetMechanics `targetType` 1) is answered with SpellCastResult 0x11 at
   any other unit and without one, unless a quest, a path mission or a public event asks for the same spell. Basis: the
@@ -17587,6 +17587,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
   the cone counts, once per unit per channel. These rules are designed.
 - `Time-tiered (0x08): the goal is tier 0 (at least 1); silver and gold need tier 1 and tier 2 ms left` — the client computes Duration - tierGoal - elapsed for these — `Challenge.time_tiers/2` — derived (client)
 - `The timer running out with a tier reached completes the challenge with that tier (TimerExpired, then Completed)` — the client's TimerExpired shows "Time Expired: ... Achieved" when CurrentTier > 0 — `Challenge.tick/3` — derived (client)
+- `The update that ends a run goes before its result` — the banner's 15 s timer starts on the result, only when no challenge is activated (ChallengeDisplay.lua), and the client raises no event for an update without Activated (WildStar64.exe 0x14048ded0) — `Challenge.complete/5`, `Challenge.fail/5` — derived (client). An abandon keeps the other order: with the state first the client would draw "Failed" with a Retry button for it (ChallengeDisplay:OnChallengeUpdated)
 - `Leaving the world (logout, teleport) ends active challenges with no cooldown or failure` — the timers are zone state; a disconnect shouldn't cost a cooldown — `Challenge.drop_active/1`, `Zone.PlayerChallenges.removed/2` — designed
 - `A second challenge of the same type abandons the first (Result TypeAlreadyActive with the old id)` — the client keeps one active slot per type — `Challenge.activate/4` — derived (client)
 - `Share: on activation, group members within 60 units with nothing of the type active get the offer (ServerChallengeShared), 30 s to accept` — 30 s from GameFormula 1046; the range is designed — `Zone.PlayerChallenges:@share_range`, `Challenge:@share_timeout_ms` — designed
