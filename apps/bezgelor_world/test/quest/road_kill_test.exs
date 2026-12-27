@@ -1,0 +1,585 @@
+defmodule BezgelorWorld.Quest.RoadKillTest do
+  @moduledoc """
+  "Road Kill" (Quest2 5535 Exile, Genesis Installation; 5722 Dominion, Inception's Hold; Whitevale) and the challenge Road
+  Rage (263): GitHub #3729, #1184, #2084 and #3263. The player rode the parked hoverbike, which never moved on the server
+  and set them down after 5 s, had no bar and no exit, and running over a Squirg Zombie counted for nothing.
+
+  Recordings of the retail quest (docs/design/designed-values.md, "Road Kill (5535, 5722) and Road Rage (263)") show a bike
+  of the player's own with a bar and a health of its own; each zombie it touches dies, counts and costs it a tenth.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Scripts
+  alias BezgelorWorld.Zone.{Mounts, RunOver, VehicleSeats}
+
+  @moduletag timeout: 300_000
+
+  @bike_health 5_037
+  @heart 46_219
+  @zombies [24_039, 24_040, 24_041, 24_042, 54_033]
+  @road_rage 263
+  @turbocharge 30_761
+  @warning 520_036
+
+  @sides %{
+    5535 => %{
+      bike: 24_340,
+      faction: 167,
+      marker: {4226.262, -943.064, 330.166},
+      facing: {-0.156, 0.0, 0.0},
+      area: 1252,
+      outside: 1965
+    },
+    5722 => %{
+      bike: 46_129,
+      faction: 166,
+      marker: {3400.636, -962.592, 363.644},
+      facing: {-0.335, 0.0, 0.0},
+      area: 1250,
+      outside: 1248
+    }
+  }
+
+  setup_all do
+    BezgelorWorld.Quest.Relations.warm()
+    BezgelorWorld.Challenge.warm()
+    :ok
+  end
+
+  # The script as the registry binds it.
+  defp zone do
+    scripts =
+      for {Scripts.RoadKill, args} <- Registry.lookup(:map, 51),
+          do: {:map, [51], Scripts.RoadKill, args}
+
+    assert [_] = scripts
+
+    start_zone(
+      world_id: 51,
+      instance_id: 860_000 + System.unique_integer([:positive]),
+      scripts: scripts,
+      load_timeout: 240_000
+    )
+  end
+
+  defp player(zone, quest, objectives, position \\ nil) do
+    side = @sides[quest]
+    id = 77_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    if objectives,
+      do:
+        MemoryStore.save_quest(id, %{
+          id: quest,
+          state: 1,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
+
+    {x, y, z} = side.marker
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: position || {x + 2.0, y, z},
+        health: 9_000,
+        character: [level: 26, class: 1, faction_id: side.faction, world_zone_id: side.area]
+      )
+
+    Instance.zone_entered(zone, guid, side.area)
+    _ = Instance.info(zone)
+    {id, guid}
+  end
+
+  defp state(zone),
+    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))))
+
+  defp riding(zone, guid), do: get_in(state(zone).player_info, [guid, :mount])
+  defp entity(zone, guid), do: state(zone).entities[guid]
+
+  defp auras(zone, guid),
+    do: for({_, a} <- state(zone).player_info[guid][:auras] || %{}, do: a.spell4_id)
+
+  defp steps(id, quest), do: get_in(MemoryStore.dump(id), [:quests, quest, :objectives])
+
+  defp parked(zone, quest) do
+    zone
+    |> creatures_of(@sides[quest].bike, @sides[quest].marker, 3.0)
+    |> Enum.reject(&(Map.get(&1, :despawned, false) or BezgelorCore.AI.dead?(&1.ai)))
+  end
+
+  defp board(zone, guid, quest) do
+    assert [%{entity: %{guid: unit}}] = parked(zone, quest)
+    Instance.board_vehicle(zone, guid, unit, 3, 0)
+    assert eventually(fn -> riding(zone, guid) != nil end, 3_000)
+    unit
+  end
+
+  defp walk(zone, guid, to) do
+    Instance.player_moved(zone, guid, to, {0.0, 0.0, 0.0})
+    assert eventually(fn -> entity(zone, guid).position == to end, 2_000)
+  end
+
+  # The living zombies within 120 m of the marker, by creature id in the order of @zombies.
+  defp zombies(zone, quest) do
+    for id <- @zombies,
+        c <- creatures_of(zone, id, @sides[quest].marker, 120.0),
+        not BezgelorCore.AI.dead?(c.ai),
+        do: c.entity
+  end
+
+  # Rides over `zombie`: a step from 3.8 m before it to 3.8 m behind it, neither end in reach.
+  defp run_over(zone, guid, zombie) do
+    {x, y, z} = entity_now(zone, zombie).position
+    walk(zone, guid, {x - 3.8, y, z})
+    walk(zone, guid, {x + 3.8, y, z})
+  end
+
+  # The same from beyond the 12 m at which a zombie notices the rider, so that it does not strike first.
+  defp charge(zone, guid, zombie) do
+    {x, y, z} = entity_now(zone, zombie).position
+    walk(zone, guid, {x - 14.0, y, z})
+    walk(zone, guid, {x + 4.0, y, z})
+  end
+
+  defp entity_now(zone, %{guid: unit}), do: state(zone).zone_creatures.creatures[unit].entity
+
+  defp dead?(zone, %{guid: unit}),
+    do: BezgelorCore.AI.dead?(state(zone).zone_creatures.creatures[unit].ai)
+
+  defp panels do
+    for {:server_story_panel_custom_show, data} <- collect_packets(50), do: panel_text(data)
+  end
+
+  defp panel_text(<<text::little-32, _::binary>>), do: text
+
+  test "the client's bar of the bike: Turbocharge, and the exit" do
+    for %{bike: bike} <- Map.values(@sides) do
+      assert Mounts.vehicle_bar(%{creature_id: bike}) == 217
+      assert Mounts.fights?(%{creature_id: bike})
+      assert Mounts.can_disembark?(%{creature_id: bike})
+      refute Mounts.wreck?(%{creature_id: bike})
+    end
+
+    assert BezgelorData.Store.action_bar_shortcut(217, 0) == {7, @turbocharge}
+    assert BezgelorData.Store.action_bar_shortcut(217, 1) == {3, 8}
+    # (a Flank Tank still keeps its pilot and leaves a wreck)
+    refute Mounts.can_disembark?(%{creature_id: 38_378})
+    assert Mounts.wreck?(%{creature_id: 38_378})
+  end
+
+  for {name, quest} <- [{"Exile", 5535}, {"Dominion", 5722}] do
+    test "#{name}: boarding gives the player a bike of their own, and the parked one comes back" do
+      quest = unquote(quest)
+      zone = zone()
+      pid = GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+      {id, guid} = player(zone, quest, [0, 0])
+      board(zone, guid, quest)
+
+      assert %{creature_id: bike, health: @bike_health, max_health: @bike_health} =
+               riding(zone, guid)
+
+      assert bike == @sides[quest].bike
+      assert steps(id, quest) == [1, 0]
+      # (as the parked one stood, whichever way the player looked)
+      assert entity(zone, guid).position == @sides[quest].marker
+      assert riding(zone, guid).rotation == @sides[quest].facing
+      assert eventually(fn -> parked(zone, quest) == [] end, 2_000)
+
+      # The circle under the bike is this aura's telegraph.
+      assert eventually(fn -> 30_831 in auras(zone, guid) end, 2_000)
+
+      # No ride time: the rider was set down after 5 s before.
+      Process.sleep(VehicleSeats.ride_ms() + 500)
+      assert riding(zone, guid) != nil
+
+      # Another player finds one again, and both ride.
+      assert eventually(fn -> parked(zone, quest) != [] end, 12_000)
+      {other_id, other} = player(zone, quest, [0, 0])
+      board(zone, other, quest)
+      assert steps(other_id, quest) == [1, 0]
+      assert riding(zone, guid) != nil
+      assert script_errors(zone) == []
+      assert GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))) == pid
+    end
+
+    test "#{name}: a zombie run over dies, counts one, and costs the bike a tenth" do
+      quest = unquote(quest)
+      zone = zone()
+      {id, guid} = player(zone, quest, [1, 0])
+      board(zone, guid, quest)
+      own = entity(zone, guid).health
+      zombie = hd(zombies(zone, quest))
+
+      run_over(zone, guid, zombie)
+      assert eventually(fn -> dead?(zone, zombie) end, 2_000)
+      [1, count] = steps(id, quest)
+      killed = Enum.count(zombies_of(zone, quest), &dead?(zone, &1))
+      assert count == killed
+
+      # (other zombies may strike the bike too; the exact cost: "each zombie costs the bike the same")
+      assert eventually(fn -> riding(zone, guid).health <= @bike_health - 503 * killed end, 2_000)
+      assert entity(zone, guid).health == own
+      assert script_errors(zone) == []
+    end
+  end
+
+  defp zombies_of(zone, quest),
+    do:
+      for(id <- @zombies, c <- creatures_of(zone, id, @sides[quest].marker, 200.0), do: c.entity)
+
+  test "each zombie costs the bike the same: a tenth of its health, rounded down" do
+    alias BezgelorWorld.Spell.DamageCalculator
+    [row] = BezgelorData.Store.get_spell4_effects(45_009)
+
+    unit = %{
+      level: 29,
+      health: 3_000,
+      max_health: @bike_health,
+      shield: 0,
+      max_shield: 0,
+      properties: %{}
+    }
+
+    assert {:hit, %{adjusted_damage: 503, shield_absorb_amount: 0}} =
+             DamageCalculator.calculate(unit, unit, row, exact: true, down: true)
+
+    assert {:hit, %{adjusted_damage: 504}} =
+             DamageCalculator.calculate(unit, unit, row, exact: true)
+  end
+
+  test "in the zone too: 503 of 5037, with nothing else there to strike the bike" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    zombie = alone(zone, 1) |> hd()
+    charge(zone, guid, zombie)
+    assert eventually(fn -> dead?(zone, zombie) end, 2_000)
+    assert eventually(fn -> riding(zone, guid).health == @bike_health - 503 end, 2_000)
+  end
+
+  test "one that is run over gives no experience and no loot, unless another player hit it first" do
+    zone = zone()
+    {id, rider} = player(zone, 5535, [1, 0])
+    {_id, walker} = player(zone, 5535, [1, 0])
+    board(zone, rider, 5535)
+    [first, second, third] = alone(zone, 3)
+    # (apart from each other: one step touches one of them)
+    edit(zone, fn state ->
+      for {zombie, dx} <- [{second, 40.0}, {third, 80.0}], reduce: state do
+        state ->
+          {x, y, z} = first.position
+          put_in(state.zone_creatures.creatures[zombie.guid].entity.position, {x + dx, y, z})
+      end
+    end)
+
+    collect_packets(200)
+    charge(zone, rider, first)
+    assert eventually(fn -> dead?(zone, first) end, 2_000)
+    assert steps(id, 5535) == [1, 1]
+    assert rewards(zone, first) == {0, false}
+
+    # Hit by the other player before, it pays; so does one killed on foot.
+    Instance.damage_creature(zone, second.guid, walker, 10)
+    charge(zone, rider, second)
+    assert eventually(fn -> dead?(zone, second) end, 2_000)
+    assert {n, _} = rewards(zone, second)
+    assert n > 0
+
+    Instance.damage_creature(zone, third.guid, walker, 1_000_000)
+    assert eventually(fn -> dead?(zone, third) end, 2_000)
+    assert {n, _} = rewards(zone, third)
+    assert n > 0
+  end
+
+  # What came after a kill: the experience packets, and whether `zombie` dropped something.
+  defp rewards(zone, zombie) do
+    gained = Enum.count(collect_packets(600), &(elem(&1, 0) == :server_experience_gained))
+    drops = Map.get(state(zone), :loot, %{}) |> Map.get(:drops, %{}) |> Map.values()
+    {gained, Enum.any?(drops, &(inspect(&1, limit: :infinity) =~ Integer.to_string(zombie.guid)))}
+  end
+
+  test "two zombies in one step with a bike on its last health: the first ends the ride, the rider pays nothing" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    [first, second] = alone(zone, 2)
+    {x, y, z} = first.position
+
+    edit(zone, fn state ->
+      state = put_in(state.player_info[guid].mount.health, 7)
+      put_in(state.zone_creatures.creatures[second.guid].entity.position, {x + 1.0, y, z})
+    end)
+
+    own = entity(zone, guid).health
+    charge(zone, guid, first)
+    assert eventually(fn -> riding(zone, guid) == nil end, 2_000)
+    Process.sleep(500)
+    assert entity(zone, guid).health == own
+    assert dead?(zone, first)
+    refute dead?(zone, second)
+  end
+
+  test "a zombie running home is left alone, and nothing is charged for it" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    [zombie] = alone(zone, 1)
+    state = put_in(state(zone).zone_creatures.creatures[zombie.guid].ai.state, :evade)
+    {x, y, z} = zombie.position
+    none = fn _state, action -> flunk("touched: #{inspect(action)}") end
+    now = System.monotonic_time(:millisecond)
+    assert RunOver.moved(state, guid, {x - 3.8, y, z}, {x + 3.8, y, z}, now, none) == state
+  end
+
+  test "Turbocharge: the zone leaves the rider where the client says the bike is" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    [zombie] = alone(zone, 1)
+    {x, y, z} = at = entity(zone, guid).position
+    edit(zone, &put_in(&1.zone_creatures.creatures[zombie.guid].entity.position, {x + 4.0, y, z}))
+    collect_packets(300)
+
+    Instance.cast_spell(zone, guid, %{
+      spell4_id: @turbocharge,
+      target_id: guid,
+      client_cast_id: 77,
+      user_initiated: true
+    })
+
+    sent = collect_packets(1_500)
+    assert Enum.any?(sent, &(elem(&1, 0) == :server_spell_go))
+    refute Enum.any?(sent, &match?({:server_entity_command, <<^guid::little-32, _::binary>>}, &1))
+    assert entity(zone, guid).position == at
+    # (4 m ahead is out of reach of both ends of the first step that the client reports)
+    refute dead?(zone, zombie)
+    walk(zone, guid, {x + 8.0, y, z})
+    assert eventually(fn -> dead?(zone, zombie) end, 2_000)
+  end
+
+  test "a press on a bike that has just left counts nothing for the second player" do
+    zone = zone()
+    {_id, quick} = player(zone, 5535, [0, 0])
+    {id, slow} = player(zone, 5535, [0, 0])
+    unit = board(zone, quick, 5535)
+    Instance.activate_unit(zone, slow, unit, :plain)
+    _ = Instance.info(zone)
+    assert riding(zone, slow) == nil
+    assert steps(id, 5535) == [0, 0]
+  end
+
+  test "a player who left their bike can take the next one" do
+    zone = zone()
+    {id, guid} = player(zone, 5722, [0, 0])
+    board(zone, guid, 5722)
+    Instance.dismount(zone, guid)
+    assert eventually(fn -> riding(zone, guid) == nil end, 1_000)
+    assert eventually(fn -> parked(zone, 5722) != [] end, 12_000)
+    board(zone, guid, 5722)
+    assert steps(id, 5722) == [1, 0]
+  end
+
+  # The zone with `count` zombies of Genesis Installation as its only creatures.
+  defp alone(zone, count) do
+    keep = zone |> zombies(5535) |> Enum.take(count)
+    guids = Enum.map(keep, & &1.guid)
+    edit(zone, &%{&1 | zone_creatures: only(&1.zone_creatures, guids)})
+    keep
+  end
+
+  defp edit(zone, fun),
+    do:
+      :sys.replace_state(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), fun)
+
+  test "a zombie that is on its way to die is not run over twice" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    state = state(zone)
+    zombie = hd(zombies(zone, 5535))
+    lone = %{state | zone_creatures: only(state.zone_creatures, zombie.guid)}
+    {x, y, z} = zombie.position
+    me = self()
+
+    count = fn state, action ->
+      send(me, action)
+      state
+    end
+
+    over = fn state, now ->
+      RunOver.moved(state, guid, {x - 3.8, y, z}, {x + 3.8, y, z}, now, count)
+    end
+
+    now = System.monotonic_time(:millisecond)
+    once = over.(lone, now)
+    assert_received {:player_cast, ^guid, %{spell4_id: 38_731}}
+    twice = over.(once, now + 50)
+    refute_received {:player_cast, _, %{spell4_id: 38_731}}
+    # (one that lived through it is, later)
+    over.(twice, now + 1_100)
+    assert_received {:player_cast, ^guid, %{spell4_id: 38_731}}
+  end
+
+  test "a zombie beside the way is not touched, and none by a player on foot" do
+    zone = zone()
+    {id, guid} = player(zone, 5535, [1, 0])
+    zombie = hd(zombies(zone, 5535))
+    run_over(zone, guid, zombie)
+    refute dead?(zone, zombie)
+
+    state = state(zone)
+    {x, y, z} = zombie.position
+    none = fn state, action -> flunk("touched: #{inspect(action)} #{map_size(state)}") end
+    ride = put_in(state.player_info[guid].mount, %{creature_id: 24_340, guid: 1})
+    # 2.2 m of the bike and at most 1.1 m of the zombie
+    lone = %{ride | zone_creatures: only(ride.zone_creatures, zombie.guid)}
+
+    assert RunOver.moved(
+             lone,
+             guid,
+             {x - 3.8, y, z + 3.5},
+             {x + 3.8, y, z + 3.5},
+             System.monotonic_time(:millisecond),
+             none
+           ) == lone
+
+    assert steps(id, 5535) == [1, 0]
+  end
+
+  # (without the indexes of the zone, which are read anew from what is left)
+  defp only(creatures, guids) do
+    left = Map.take(creatures.creatures, List.wrap(guids))
+    %{creatures | creatures: left, by_creature: nil, grid: nil, active: nil, autonomous: nil}
+  end
+
+  test "twenty-five zombies do the step, with a heart for the bike on the way" do
+    zone = zone()
+    {id, guid} = player(zone, 5722, [1, 24])
+    board(zone, guid, 5722)
+    [zombie | _] = zombies(zone, 5722)
+    run_over(zone, guid, zombie)
+    assert eventually(fn -> riding(zone, guid).health < @bike_health end, 2_000)
+    assert eventually(fn -> steps(id, 5722) == [1, 25] end, 2_000)
+
+    [heart | _] = creatures_of(zone, @heart, @sides[5722].marker, 60.0)
+    {x, y, z} = heart.entity.position
+    walk(zone, guid, {x - 8.0, y, z})
+    walk(zone, guid, {x, y, z})
+    assert eventually(fn -> riding(zone, guid).health == @bike_health end, 2_000)
+    assert dead?(zone, heart.entity)
+  end
+
+  test "a Health Boost is there for the rider alone" do
+    zone = zone()
+    {_id, guid} = player(zone, 5722, [1, 0])
+    [heart | _] = creatures_of(zone, @heart, @sides[5722].marker, 60.0)
+    unseen? = fn -> Instance.unseen?(state(zone).player_info[guid], heart.entity.guid) end
+    assert eventually(unseen?, 2_000)
+    board(zone, guid, 5722)
+    refute unseen?.()
+    Instance.dismount(zone, guid)
+    assert eventually(unseen?, 1_000)
+  end
+
+  test "ten Health Boosts, seven for the Exiles and three for the Dominion" do
+    hearts =
+      for s <- BezgelorWorld.DesignedSpawns.for_world(51),
+          s.creature_id == @heart,
+          do: hd(s.position)
+
+    assert {length(Enum.filter(hearts, &(&1 > 3800))), length(Enum.filter(hearts, &(&1 < 3800)))} ==
+             {7, 3}
+  end
+
+  test "a bike whose health is gone goes, and its rider stands there unhurt" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    ride = riding(zone, guid).guid
+    [zombie] = alone(zone, 1)
+    edit(zone, &put_in(&1.player_info[guid].mount.health, 400))
+    own = entity(zone, guid).health
+    collect_packets(100)
+    charge(zone, guid, zombie)
+    assert eventually(fn -> riding(zone, guid) == nil end, 2_000)
+    assert entity(zone, guid).health == own
+
+    sent =
+      for {op, data} <- collect_packets(300),
+          op in [:server_entity_destroy, :server_entity_death_state],
+          do: {op, data}
+
+    assert Enum.any?(sent, fn {op, data} ->
+             op == :server_entity_destroy and match?(<<^ride::little-32, _::binary>>, data)
+           end)
+  end
+
+  test "the exit button takes the rider off" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    assert eventually(fn -> 30_831 in auras(zone, guid) end, 2_000)
+    Instance.dismount(zone, guid)
+    assert eventually(fn -> riding(zone, guid) == nil end, 1_000)
+    refute 30_831 in auras(zone, guid)
+  end
+
+  test "outside the quest's area: the warning, 3, 2, 1, and on foot after six seconds" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, [1, 0])
+    board(zone, guid, 5535)
+    collect_packets(200)
+    Instance.zone_entered(zone, guid, @sides[5535].outside)
+    assert panel_text(await_packet(:server_story_panel_custom_show)) == @warning
+
+    for text <- [520_035, 520_034, 520_033],
+        do: assert(panel_text(await_packet(:server_story_panel_custom_show, 4_000)) == text)
+
+    assert riding(zone, guid) != nil
+    assert eventually(fn -> riding(zone, guid) == nil end, 2_000)
+    assert script_errors(zone) == []
+  end
+
+  test "back in the area before the count: the ride goes on, and another zone outside warns only once" do
+    zone = zone()
+    {_id, guid} = player(zone, 5722, [1, 0])
+    board(zone, guid, 5722)
+    collect_packets(200)
+    Instance.zone_entered(zone, guid, 1248)
+    Instance.zone_entered(zone, guid, 1965)
+    _ = Instance.info(zone)
+    assert panels() == [@warning]
+    Instance.zone_entered(zone, guid, 1250)
+    Process.sleep(6_500)
+    assert panels() == []
+    assert riding(zone, guid) != nil
+  end
+
+  test "Road Rage starts with the first zombie, at 2 of 20, and counts one for each more" do
+    zone = zone()
+    {_id, guid} = player(zone, 5535, nil)
+    board(zone, guid, 5535)
+    assert challenge(zone, guid) == nil
+    [first | rest] = zombies(zone, 5535)
+    run_over(zone, guid, first)
+    assert eventually(fn -> challenge(zone, guid) != nil end, 2_000)
+
+    counted? = fn ->
+      challenge(zone, guid).count == Enum.count(zombies_of(zone, 5535), &dead?(zone, &1)) + 1
+    end
+
+    assert eventually(counted?, 2_000)
+
+    second = Enum.find(rest, &(not dead?(zone, &1)))
+    run_over(zone, guid, second)
+    assert eventually(fn -> dead?(zone, second) end, 2_000)
+    assert eventually(counted?, 2_000)
+  end
+
+  defp challenge(zone, guid),
+    do: BezgelorWorld.Zone.PlayerChallenges.running(state(zone), guid, @road_rage)
+end

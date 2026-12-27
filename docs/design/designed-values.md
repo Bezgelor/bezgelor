@@ -3333,7 +3333,8 @@ Within each area the most gameplay-relevant entries come first.
   was the only way its uses could count. The pane's uses now count for a target that is not a cast
   spell: 708 Help Wanted, 674 Junk Collector (pane 5041), 742 Heart and Souls (pane 6471). Roan
   Tipping (138) and Road Rage (263) target a Spell4 (28252, 30768) counted by its cast, so their panes
-  stay out, one use is one count. Designed: a pane the target does not name holds the objects the
+  stay out, one use is one count (Road Rage counts the zombies run over instead since 2026-12-27, "Road Kill (5535,
+  5722) and Road Rage (263)"). Designed: a pane the target does not name holds the objects the
   challenge is about, as Frantic Field Medicine's pane does (client data: the pane's units and the
   progress text). Where: `challenge.ex` `pane_counts?/1`, `general_use?/2`, `spell_target`. Status:
   designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
@@ -11313,10 +11314,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   51, so its Dominion quests are let through there (`WORLD_ZONE_FACTIONS`). This replaces the one-quest list
   `EXTRA_QUESTS` (5357, 5532, 5535, 5539, 5546), now empty: those quests keep their units under the wider rules.
   Every rule below applies unchanged: the objective's marker, its QuestDirection, the receiver location, the
-  top-up to count. The bike of 5535 is a Vehicle (Creature2 CreationTypeEnum 3, UnitVehicle 346), boarded as the
-  hoverbikes of 6997 are (`Zone.VehicleSeats`); riding it on is not built for it. Open: the Dominion bike 46129
-  belongs to 5722 and stands beside the Exile one because the TargetGroup holds both. Status: designed
-  (positions), derived (markers).
+  top-up to count. The bikes of 5535 and 5722 are placed by hand since 2026-12-27 ("Road Kill (5535, 5722) and Road Rage
+  (263)"). Status: designed (positions), derived (markers).
 - **Repeatable quests are left out, but for a named few** (2026-11-04, bez-krfn). Quest2
   `questRepeatPeriodEnum` quests (650 in the band) are not placed by any rule; `PLACED_REPEATABLES` in the
   generator names the exceptions, each with its reason. "Chomping at the Roots" (9257, a Galeras level 20 daily
@@ -12588,10 +12587,9 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 - **Road Kill's Dominion hoverbike** (2026-12-08, reports 475, 741, 989, 1858). "Borrow a Hoverbike" (5722,
   QuestObjective 15785, TargetGroup 6403: the Corpse Riders 24340 Exile and 46129 Dominion) had no bike at its marker
   (WorldLocation2 37761, Inception's Hold): the generator put both bikes on the Exile twin quest's marker (5535's
-  15786, WorldLocation2 37755, 826 m away) and then saw the group as present. 46129 now also stands on 37761, the
-  generator's own activation placement for that marker. Where: `designed_scenery.json`. Status: derived (the place);
-  how retail made the run-overs count ("Run over Squirg Zombies", 8537: spell 38731 "Road Kill", which no table
-  grants) is not derived and not changed.
+  15786, WorldLocation2 37755, 826 m away) and then saw the group as present. 46129 stands on 37761, the
+  generator's own activation placement for that marker, and since 2026-12-27 only there. Where: `designed_scenery.json`.
+  Status: derived (the place). The ride and what it runs over: "Road Kill (5535, 5722) and Road Rage (263)".
 - **A rider is unseated before their vehicle goes** (2026-12-12, report 2423, Road Kill). A world vehicle's rider
   leaves the seat (`Zone.Instance.release_riders/2`, `leave_vehicle/2`: ServerVehiclePassengerRemove, movement
   control back) before the vehicle dies, despawns, respawns, is gated or script-hidden from them, and the view
@@ -12601,7 +12599,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   ClientVehicleDisembark is built only by 0x14039e400, which needs the vehicle in the client's entity table. A
   rider whose vehicle went from the client's view therefore stayed attached with no way out (the riding pose in
   combat, no held attack). Status: derived (client). Not covered: why the Road Kill bike left the rider's view in the
-  report is not shown by the log; the run-over step (8537, spell 38731) is still not built.
+  report is not shown by the log. The run-over step: "Road Kill (5535, 5722) and Road Rage (263)".
 - **Survey Says: the visible objective is done with the hidden checklist** (2026-12-10, reports 629, 1501, 1729).
   Quest 5970 has 9039 "Search for survey data on fallen surveyors" (SucceedCSI, count 1, TargetGroup 2901) and a hidden
   checklist 9038 (count 5, `data` 2901, no text) on the same five Fallen Surveyors (Creature2 26656 to 26658). The first
@@ -29115,3 +29113,37 @@ https://www.youtube.com/watch?v=pELeR-F4CAE (uploaded in 2019). Where: `Bezgelor
   Mad Disciples 53633 (places WorldLocation2 42151 and 42153 to 42157), Mad Zealots 53634, Spitfire 58729 with 58734 and 58568 with 58613 at
   the Spitfire Targets 53831 (42288 to 42303, 46202 to 46209), Elemental Oblivion 58626, which spares who wears One With the
   Elements 58628, and Corrupt 70292. The archive saw the units; no recording from July 2014 on shows any of it.
+
+## Road Kill (5535, 5722) and Road Rage (263) (2026-12-27)
+
+The Corpse Rider hoverbikes of Whitevale (GitHub #3729, #1184, #2084, #3263). Sources, recordings of the live game: A is
+https://www.youtube.com/watch?v=-Ey4BUdRvbs (2014-06-20, Exile, quest and challenge), B
+https://www.youtube.com/watch?v=FZv9IY_ZUGE&t=1405s (2016-08-21, Dominion), C
+https://www.youtube.com/watch?v=uueIsInCGe8&t=1769s (2018-10-28, Dominion, the whole quest). Places: Jabbithole's sightings,
+Datacube creatures/519 (24340), creatures/4599 (46129) and creatures/12103 (46219). Where: `BezgelorWorld.Zone.RunOver`,
+`BezgelorWorld.Scripts.RoadKill`, `BezgelorWorld.Zone.Mounts`. Test: `test/quest/road_kill_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The ride | a bike of the player's own from where the parked one stood, until it is left or lost | `reference` | A, B, C; before, the parked unit seated the player for 5 s |
+| Its bar | ActionBarShortcutSet 217: Turbocharge 30761 and the exit | `reference` | A, B, C show both buttons; no table links the set to the bike |
+| Its health | its own, 5037 at level 29 | `reference` | Datacube creatures/4599; in A the player's frame shows the bike's name, level 29 and a bar |
+| A zombie it touches | Spell4 38731, twice the target's maximum health, never deflected | `derived` | The spell carries the names of both quests and nothing in the tables casts it; 30217 to 46445 shown in C; each zombie touched in the recordings dies |
+| What that costs the bike | Spell4 45009, a tenth of its health | `reference` | 503 at each hit in C, 10 % of the bar in A |
+| Reach | 2.2 m and the hit radius of what it touches (a zombie 0.9 to 1.1 m, a Health Boost 1.0 m) | `derived` | TelegraphDamage 8915 of the bike's aura 30831, a circle of 1 m, and the bike's hit radius, 1.2 m |
+| The same zombie or Health Boost again | not for 1 s | `guess` | a margin for the kill to land; a Health Boost is used up at once |
+| What a zombie run over gives | the step and the challenge; no experience, no loot | `reference` | C's chat, 29:50 to 30:26: nothing for some seventeen zombies, then the challenge's bronze; A's chat, 0:07 to 0:27: nothing for seven |
+| One that another player hit first | pays as any kill of two players does | `guess` | no recording shows one |
+| A zombie running home | not touched, nothing charged | `guess` | nothing can hurt it here (`Creatures.refusal/1`); no recording was found that shows one |
+| Turbocharge | the client's own dash; the zone takes the bike's place from what the client reports | `derived` | Spell4 30761 has a ForcedMove of 30 m in 0.5 s; the pilot's client moves the bike |
+| A bike without health | gone at once, no wreck | `reference` | A at 1:43 |
+| A Health Boost | fills the health | `reference` | A at 1:19, B at 25:06, 25:33 and 25:59, from about 60, 45, 25 and 15 % |
+| Who sees a Health Boost | the rider of a Corpse Rider alone | `reference` | Its visibility prerequisite 18663 (type 83, the two bikes); in C at 32:33 a heart goes as the rider gets off |
+| A Health Boost's return | 30 s | `guess` | |
+| The ten Health Boosts | 7 at Genesis Installation, 3 at Inception's Hold | `reference` | Datacube creatures/12103, whole metres; there may have been more |
+| The parked bike's return | 10 s | `derived` | B: taken at 23:33, there again at 23:43, the first look back |
+| The quest's area | the subzone 1252 for the Exiles' bike, 1250 for the Dominion's | `derived` | 47 of 52 sightings of the bikes lie in them, 5 just outside; the markers' radii (100 and 124 m) leave out hearts that were seen |
+| Outside it | the warning (text 520036), "3" after 3 s, "2", "1", on foot after 6 s; back inside for one of these ends that count | `reference` | A 0:28.5 to 0:34.5 and 0:59, B 23:57.5 to 24:03, C 30:49.5 |
+| Road Rage | starts with the first zombie, at 2 of 20, then one for each | `reference` | B 23:36.7, C 29:51; why the first counts two is not known |
+
+A zombie killed on foot still counts for the quest, as before; no recording shows one.

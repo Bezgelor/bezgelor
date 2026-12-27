@@ -8588,11 +8588,16 @@ defmodule BezgelorWorld.Spell.Caster do
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
   @friendly_damage_spells [29_487, 40_784]
 
+  # Road Kill's two spells (`BezgelorWorld.Zone.RunOver`): what kills the one run over, and what that costs the vehicle, which
+  # its pilot casts on themselves in the vehicle's place.
+  @run_over_kill 38_731
+  @run_over_wear 45_009
+
   # (Not for a class pet, which no quest means.)
   defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
 
   defp friendly_hit?(victim, spell4),
-    do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
+    do: spell4.id in [@run_over_wear | @friendly_damage_spells] and Unit.attackable?(victim) and victim.alive? and victim.health > 0
 
   # Spells whose Damage row does a class pet none. Experiment X-89's Shattering Shockwave (47271): "Shattering Shockwave no
   # longer damages pets" (patch notes of 31 July 2014). It still aims at a pet the boss fights.
@@ -8602,6 +8607,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
+  # Nor is what a vehicle runs over (`Zone.RunOver`): each one touched dies in the recordings.
+  defp killing_row?(_victim, _caster_unit, %{id: @run_over_kill}), do: true
+
   defp killing_row?(victim, caster_unit, spell4),
     do: friendly_hit?(victim, spell4) and not can_damage?(victim, caster_unit)
 
@@ -8661,6 +8669,9 @@ defmodule BezgelorWorld.Spell.Caster do
         {Map.put(info, :dropped, true), [{:node_refused, caster_unit.guid, victim.guid, reason}]}
     end
   end
+
+  # What running a creature over costs the vehicle is the same at each one (503 of 5037 in a recording).
+  defp tool_pulse(opts, _victim, _caster_unit, %{id: @run_over_wear}), do: Keyword.merge(opts, exact: true, down: true)
 
   # A gathering tool's pulse on its node lands the client's own share of the node's health, times
   # the configured multiplier, rolled for spread, crit and Multi-Hit; the share is of the node kind's base

@@ -31684,56 +31684,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 24340,
-   "entity_type": 0,
-   "position": [
-    4229.262,
-    -943.115,
-    330.166
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1252,
-   "display_info": 25244,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 29,
-   "respawn_time_ms": 60000,
-   "quest_id": 5535,
-   "role": "activate",
-   "basis": "objective 15786 marker WorldLocation2 37755 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 46129,
-   "entity_type": 0,
-   "position": [
-    4223.262,
-    -943.042,
-    330.166
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1252,
-   "display_info": 27560,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 29,
-   "respawn_time_ms": 60000,
-   "quest_id": 5535,
-   "role": "activate",
-   "basis": "objective 15786 marker WorldLocation2 37755 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 24241,
    "entity_type": 0,
    "position": [

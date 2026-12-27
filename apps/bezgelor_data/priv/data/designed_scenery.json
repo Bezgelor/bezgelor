@@ -318,6 +318,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 24340,
+   "entity_type": 0,
+   "position": [
+    4226.262,
+    -943.064,
+    330.166
+   ],
+   "rotation": [
+    -0.156,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 25244,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 29,
+   "respawn_time_ms": 10000,
+   "quest_id": 5535,
+   "role": "activate",
+   "basis": "The Corpse Rider hoverbike of \"Road Kill\" (5535) of its step \"Borrow a Hoverbike\", at the place and facing of marker WorldLocation2 37755. Jabbithole's users saw it there (Datacube creatures/519). One bike for each faction, and back 10 s after a player took it: recordings of the retail quest (FZv9IY_ZUGE 23:33 to 23:43, uueIsInCGe8 29:44) show it gone as the player leaves on it and there again 10 s later at the latest; the exact time is not known.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 46129,
    "entity_type": 0,
    "position": [
@@ -326,7 +351,7 @@
     363.644
    ],
    "rotation": [
-    0.0,
+    -0.335,
     0.0,
     0.0
    ],
@@ -335,11 +360,261 @@
    "faction1": 170,
    "faction2": 170,
    "level": 29,
-   "respawn_time_ms": 60000,
+   "respawn_time_ms": 10000,
    "quest_id": 5722,
    "role": "activate",
-   "basis": "The Dominion Corpse Rider hoverbike (Creature2 46129 'Q5722 - Corpse Rider - Dominion', a Vehicle with UnitVehicle 346) on the marker of 'Road Kill' (5722) 'Borrow a Hoverbike from the Broken Bike Vendor at Inception's Hold' (QuestObjective 15785, TargetGroup 6403 = 24340, 46129; marker WorldLocation2 37761), the generator's activation placement (objective marker, activate of 1). tools/designed_spawns/generate.py placed the group's two bikes only at the Exile twin quest's marker (5535's 15786, WorldLocation2 37755, 826 m away) and, the group having live units, none here (reports 475, 741, 989, 1858). Display, faction and level as the generator gave 46129 there.",
+   "basis": "The Corpse Rider hoverbike of \"Road Kill\" (5722) of its step \"Borrow a Hoverbike\", at the place and facing of marker WorldLocation2 37761. Jabbithole's users saw it there (Datacube creatures/4599). One bike for each faction, and back 10 s after a player took it: recordings of the retail quest (FZv9IY_ZUGE 23:33 to 23:43, uueIsInCGe8 29:44) show it gone as the player leaves on it and there again 10 s later at the latest; the exact time is not known.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4300.5,
+    -944.031,
+    135.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4168.5,
+    -949.406,
+    304.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4256.5,
+    -921.375,
+    242.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4315.5,
+    -921.344,
+    294.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4215.5,
+    -921.375,
+    203.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4255.5,
+    -943.125,
+    381.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4309.5,
+    -943.125,
+    248.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3311.5,
+    -958.5,
+    288.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3372.5,
+    -963.031,
+    337.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3261.5,
+    -956.125,
+    178.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
   },
   {
    "world_id": 426,
