@@ -1668,12 +1668,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # with the cast's `finishing` entry, not among the pending casts: it is on the ground, so nothing interrupts it, and
   # a check costs nothing and starts no cooldown.
   # Designed (docs/design/designed-values.md): how often it looks, and that who leaves loses the Defense at once.
+  # The hole Portable Black Hole opens at a foe (`@fields_at_target`) stands so too, for the foes in it.
   @field_check_ms 250
 
-  defp stand_field(caster, next, cast_id, %{owns_field_unit: true} = cast, targets, telegraphs, params, now) do
+  defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, now) do
     duration = Map.get(cast.spell4, :duration) || 0
 
-    if field_at_caster?(cast.spell4) and is_map_key(caster.finishing, cast_id) and
+    if stands?(cast) and is_map_key(caster.finishing, cast_id) and
          duration > 0 and duration < 0xFFFF_FFFF do
       field = %{
         cast: cast,
@@ -1696,7 +1697,8 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  defp stand_field(caster, next, _cast_id, _cast, _targets, _telegraphs, _params, _now), do: {caster, next}
+  defp stands?(%{spell4: spell4} = cast),
+    do: field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4))
 
   # A unit the field's area took (the field unit itself is only its primary target).
   defp in_field?(%{flags: flags, unit: unit}),
@@ -1715,7 +1717,10 @@ defmodule BezgelorWorld.Spell.Caster do
       |> Enum.take(field_places(cast.spell4, stayed))
 
     off = for guid <- left, do: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
-    {caster, on} = enter_field(caster, cast_id, field, entered, unit, now, world)
+
+    # (a row with a time of its own ends with the field as well: the hole's tier 4 mark, row 231493, 6 s)
+    lasting = put_in(field.params[:aura_duration_ms], field.until - now)
+    {caster, on} = enter_field(caster, cast_id, lasting, entered, unit, now, world)
     came = Enum.map(entered, & &1.unit.guid)
 
     caster =
@@ -1746,10 +1751,17 @@ defmodule BezgelorWorld.Spell.Caster do
         true -> nil
       end
 
-    held != nil and SupportEffects.healable?(held, unit) and
+    held != nil and field_for?(cast.spell4, held, unit) and
       telegraphs
       |> TelegraphRows.hit_areas(params.phase)
       |> Enum.any?(&Telegraph.inside?(&1, flat_position(cast, &1, held.position), Map.get(held, :hit_radius, 1.0)))
+  end
+
+  # Whether a unit inside is still one the field is for: a foe for the black hole, an ally for Defense Grid.
+  defp field_for?(spell4, held, unit) do
+    if field_at_target?(spell4),
+      do: can_damage?(held, unit),
+      else: SupportEffects.healable?(held, unit)
   end
 
   defp enter_field(caster, _cast_id, _field, [], _unit, _now, _world), do: {caster, []}
@@ -5202,6 +5214,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp field_at_caster?(%{base_spell_id: base}), do: base in @fields_at_caster
 
+  # The hole of Portable Black Hole ("Engineer - Portable Black Hole - AOE", every tier: 88034, 88143 to 88150), opened
+  # at the foe it is cast at: "pulls in up to ... foes ... and collapses over 6s. Foes caught within the event horizon
+  # will take ... damage every 1s" (text 767162). An Aura spell of 6 s with a positional unit (39854), its area the
+  # 6 m circle of TelegraphDamage 16382. The pull comes after its damage rows have chosen their foes, so the foes it
+  # brings in are found by the field's later looks (`stand_field/8`, GitHub #2911). Listed by base: other Aura spells
+  # placed at their target are not shown to work so.
+  @fields_at_target [63_072]
+
+  defp field_at_target?(spell4), do: Map.get(spell4, :base_spell_id) in @fields_at_target
+
   defp within_reach({x, y, z} = point, %{position: {cx, _cy, cz}}, spell4) do
     range = Map.get(spell4, :max_range) || 0.0
     reach = range + @ground_reach_margin
@@ -6258,6 +6280,7 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
+        |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)
         |> ally_listener_row(caster_unit))
     )
@@ -6315,6 +6338,16 @@ defmodule BezgelorWorld.Spell.Caster do
       true -> [row]
     end
   end
+
+  # A row with a time of its own ends with the field that put it on (`check_field/6`: Portable Black Hole's Tier 4 mark).
+  defp cap_duration(effect, ms) when is_integer(ms) and ms > 0 do
+    case Map.get(effect, :durationTime) do
+      duration when is_integer(duration) and duration > ms -> Map.put(effect, :durationTime, ms)
+      _ -> effect
+    end
+  end
+
+  defp cap_duration(effect, _ms), do: effect
 
   # A field's periodic damage lasts the field (`AuraEffects.bounded/2`): the Damage and
   # Transference rows with a tickTime, no durationTime and flag 0x2 of a spell with a duration

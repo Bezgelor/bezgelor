@@ -969,6 +969,19 @@ Within each area the most gameplay-relevant entries come first.
   out. Where: `Spell.SupportEffects` `@pulls_to_primary`. Status: the count, the 15 m and what the pull goes to are
   derived (text and tables); the 1.5 m stop, the foe that stays and the hit radius at the edge are designed, not
   checked in a client.
+- **Portable Black Hole damages the foes in the hole while it stands** (2026-12-25, issue 2911). Its damage row (230481
+  at tier 0: every second, until the 6 s spell ends) went to the foes in the 6 m circle as the hole opened. The pull
+  comes after that, so the foes it brought in took nothing, and a foe who left was damaged to the end. Text 767162 says
+  that foes "caught within the event horizon" take the damage every second. Now the hole looks who is in it every
+  250 ms, as Defense Grid's field does. A foe who comes in takes its rows for the time the hole has left, with the first
+  tick a second later, so a pulled foe takes five ticks and one who was there at the start six. A foe who leaves loses
+  them at the next look, and gets them again on coming back. The four units of Spell4AoeTargetConstraints 665 count the
+  foes inside at one time: who is inside keeps their place, and the place of one who dies or leaves goes to another. The
+  hole stays where it opened when the foe it opened on walks off. The mark from tier 4 (Proc rows 231493 to 231497)
+  follows the same rules and ends with the hole. An Engineer who dies ends the looks, as with Defense Grid. Where:
+  `Spell.Caster` `@fields_at_target`, `stand_field/8`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
+  the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
+  tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
   the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
   in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at
@@ -2575,7 +2588,8 @@ Within each area the most gameplay-relevant entries come first.
   count of the spell's Spell4AoeTargetConstraints row (391: 10 units) holds for
   the units inside at one time, and who is inside keeps their place. The field
   looks every 250 ms, and the Defense goes at the first look after a unit left:
-  both are our choice. Only this field (`@fields_at_caster`) works so. A
+  both are our choice. Only this field (`@fields_at_caster`) and Portable
+  Black Hole's, for foes (`@fields_at_target`), work so. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
   end. Where: `spell/caster.ex` `stand_field/8`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the

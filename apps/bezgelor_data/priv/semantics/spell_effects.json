@@ -2038,6 +2038,15 @@
           "reason": "Portable Black Hole's Large Pull is a kind 9 row, and kind 9 brings a unit to the caster. Text 767162 says the hole pulls, and the hole is at the foe the pull is cast at. No column read so far tells a pull to the cast's primary target from one to the caster; a rule that does would replace the list"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@fields_at_target",
+          "ids": [
+            63072
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's hole (88034 and its tiers) damages the foes in it each second for its 6 s (text 767162), and its own pull brings foes in after its rows chose their targets; it looks for who is inside while it stands. Other Aura spells placed at their target are not shown to be fields that stay there"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@fetching_spells",
           "ids": [
