@@ -301,10 +301,17 @@ defmodule BezgelorWorld.Vendor do
   # from the cost itself (a currency entry of the amount; WildStar64 `0x14047aba0` for an item id), where a
   # slot of type 0 keeps the row's own. Only the packet carries it: the stock the purchase reads from the
   # session stays without, as `purchase_cost/3` charges a listed extra cost once, not per quantity.
+  #
+  # A good with a price of this vendor (`:costs`, `stock/1`) is sent the same way, with one or two costs.
+  defp packet_item(%{costs: [first | rest]} = item) do
+    item = item |> Map.delete(:costs) |> Map.put(:extra_cost1, first)
+    if rest == [], do: item, else: Map.put(item, :extra_cost2, hd(rest))
+  end
+
   defp packet_item(%{item_id: item_id} = item) do
     with false <- Map.has_key?(item, :extra_cost1),
          {:ok, {currency, amount}} <- Store.designed_vendor_price(item_id),
-         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, amount} -> type == 0 or amount == 0 end) do
+         false <- client_priced?(item_id) do
       Map.put(item, :extra_cost1, %{
         type: @extra_currency,
         quantity: amount,
@@ -338,7 +345,9 @@ defmodule BezgelorWorld.Vendor do
   The page names no categories, so the items carry category 0 and no tabs are sent: the client files
   an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
   the page, 1-based. Price multipliers are 1.0 as for the captured vendor; prices are the client's
-  (`buy_price/1`), not the archived ones.
+  (`buy_price/1`), not the archived ones. Only a good the client gives no buy price, and the page a price in
+  another currency or in items (`retail_costs`), carries that as `:costs`: it is what this vendor sells it for.
+  Two vendors may ask different prices for one good (Renown at one, Elder Gems at the other).
 
   The housing decor of `BezgelorData.DecorSources` may name more: a `:group`, the LocalizedText id of the
   heading it is listed under (the vendor's categories, 1-based, in the order of its goods); a
@@ -365,7 +374,8 @@ defmodule BezgelorWorld.Vendor do
           |> Enum.with_index(1)
           |> Enum.map(fn {item, index} ->
             entry = %{index: index, item_id: item.item_id, category_index: Map.get(category, item[:group], 0)}
-            if id = item[:prerequisite_id], do: Map.put(entry, :prerequisite_id, id), else: entry
+            entry = if id = item[:prerequisite_id], do: Map.put(entry, :prerequisite_id, id), else: entry
+            put_costs(entry, item)
           end)
 
         {:ok, %{shop(entries) | categories: Enum.map(groups, fn {id, i} -> %{index: i, localised_text_id: id} end)}}
@@ -468,6 +478,26 @@ defmodule BezgelorWorld.Vendor do
       _ -> stock(creature_id) == :error
     end
   end
+
+  # The archived page's price of one unit, as extra costs (`packet_item/1` shows them, `purchase_cost/3` charges
+  # them per quantity). The client's own price always wins.
+  defp put_costs(entry, %{retail_costs: [_ | _] = costs}) do
+    if client_priced?(entry.item_id),
+      do: entry,
+      else: Map.put(entry, :costs, Enum.map(costs, &extra_cost/1))
+  end
+
+  defp put_costs(entry, _item), do: entry
+
+  defp extra_cost(%{currency: id, amount: amount}),
+    do: %{type: @extra_currency, quantity: amount, item_or_currency_id: id}
+
+  defp extra_cost(%{item: id, amount: amount}),
+    do: %{type: @extra_item, quantity: amount, item_or_currency_id: id}
+
+  # A client row may name a currency and ask nothing: that is no price.
+  defp client_priced?(item_id),
+    do: Enum.any?(explicit_price(item_id, :buy), fn {type, amount} -> type != 0 and amount > 0 end)
 
   # -- purchase ----------------------------------------------------------------------
 
@@ -576,6 +606,13 @@ defmodule BezgelorWorld.Vendor do
     if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,
       do: :ok,
       else: {:error, :path_level_too_low}
+  end
+
+  # This vendor's own price (`stock/1`), per quantity
+  defp purchase_cost(%{costs: costs}, _vendor, qty) do
+    {items, currency} = Enum.split_with(costs, &(&1.type == @extra_item))
+    charge = fn list -> Enum.map(list, &{&1.item_or_currency_id, &1.quantity * qty}) end
+    {charge.(currency), charge.(items)}
   end
 
   defp purchase_cost(entry, vendor, qty) do

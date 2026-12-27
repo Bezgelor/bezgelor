@@ -24,10 +24,11 @@ defmodule BezgelorWorld.Bank do
   Retail grants the slots by premium tier (RewardPropertyPremiumModifier,
   property 13: 2 for the free tiers, 3 to 9 for subscribers) plus the
   ExtraBankSlots entitlement (Entitlement 27, `maxCount` 8) bought from the
-  store. We have no store yet (Wave D, `storefront_mode`), so a character gets
-  the free tier's #{2} slots and can buy up to #{8} more with credits at the
-  designed price `slot_price/1`, until the storefront replaces that. Maximum
-  #{10}: BankBag0-9.
+  store, for the character that takes it or for the whole account, as the
+  account item's row says. A character has the free tier's #{2} slots, those
+  from the store that are its own or its account's, and those it bought itself
+  with credits at the designed price `slot_price/1`. Maximum #{10}: BankBag0-9.
+  `BezgelorWorld.Bank.Slots` is the one place that counts them.
 
   ## Access
 
@@ -82,6 +83,9 @@ defmodule BezgelorWorld.Bank do
   @doc "How many bank bag slots can be bought."
   def max_bought, do: @max_bought
 
+  @doc "The most bank bag slots there are (BankBag0-9)."
+  def max_bag_slots, do: @base_bag_slots + @max_bought
+
   @doc "Is this creature a banker (Creature2.activationFlags bit 0)?"
   @spec banker?(non_neg_integer() | nil) :: boolean()
   def banker?(creature_id) when is_integer(creature_id) do
@@ -93,7 +97,7 @@ defmodule BezgelorWorld.Bank do
 
   def banker?(_), do: false
 
-  @doc "Bank bag slots a character has: the free ones plus the ones bought."
+  @doc "The free bank bag slots plus `bought` ones, from the store and with credits (`Bank.Slots`)."
   @spec bag_slots(non_neg_integer()) :: pos_integer()
   def bag_slots(bought), do: @base_bag_slots + min(max(bought, 0), @max_bought)
 

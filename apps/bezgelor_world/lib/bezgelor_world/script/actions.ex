@@ -58,7 +58,8 @@ defmodule BezgelorWorld.Script.Actions do
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
-      achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
+      achievements still count it), `experience: n` (the first n of its creature give theirs in one run of the
+      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `training_dummy: true` (it is only hit: it never fights back, turns or gives
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
       end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The

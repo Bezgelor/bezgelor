@@ -138,5 +138,6 @@ Titles only; there are no results yet.
 
 * Test-time respawn scaling for drills
 * Checkpoints and rewind for test characters
-* A coverage matrix of every quest by class and faction
-* An offline check that every quest objective has a reachable target
+
+Published since: the [coverage matrix](coverage-matrix.md) of every quest by class and faction, and the
+[objective lint](../design/objective-lint.md), an offline check that every quest objective has a reachable target.

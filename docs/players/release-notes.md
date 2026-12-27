@@ -5,17 +5,17 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-26: 1.2.11: Explore the Fist of Azrion and the Widowmaker, face Elyona the Mad, and housing comes alive with 700 decorations, mannequins, and more working plugs
+## 2026-12-27: 1.2.11: Back to the Furniture: housing comes alive with 700 decorations and mannequins, plus the Fist of Azrion, the Widowmaker, and Elyona the Mad
 
 ### ✨ New Features
 
 **Housing**
 
-- You can dress, dye and pose mannequins in your home. (Community contribution)
-- Every housing decoration that can be given now has a source: creatures, bosses, dungeons, challenges, battlegrounds and vendors. Vendor Deckard, on the arrival platform of your home, sells more than 700 of them for renown. (Reported by players, community contribution)
-- More of your housing plot works: Biome plugs have portals, three plugs have rooms to enter, mailboxes open your mail, and the piano, outhouse, Pumera den, Bot Workshop and other plugs can be used. (Reported by players, community contribution)
-- More housing plugs have something to do: the Arborian Festival, the Arcterra Refugee Camp with its daily quest, the Dueling Arena, the Marauder Cove, the Autumn Park and the Boxing Gym. (Reported by players, community contribution)
-- More housing plugs do what they show: a laboratory to enter, geysers that throw you up, jabbits in the Hedge Maze, fish in the Zen Pond, the Retris Tower's big jump and chairs to sit on. House doors can be clicked as well as opened with F. (Reported by players, community contribution)
+- You can dress, dye, and pose mannequins in your home. (Community contribution)
+- Most housing decorations now have a source: creatures, bosses, dungeons, challenges, battlegrounds, and vendors. Vendor Deckard, on the arrival platform of your home, sells more than 700 of them for renown. (Reported by players, community contribution)
+- More of your housing plot works: Biome plugs have portals, three plugs have rooms to enter, mailboxes open your mail, and the piano, outhouse, Pumera den, Bot Workshop, and other plugs can be used. (Reported by players, community contribution)
+- More housing plugs have something to do: the Arborian Festival, the Arcterra Refugee Camp with its daily quest, the Dueling Arena, the Marauder Cove, the Autumn Park, and the Boxing Gym. (Reported by players, community contribution)
+- More housing plugs do what they show: a laboratory to enter, geysers that throw you up, jabbits in the Hedge Maze, fish in the Zen Pond, the Retris Tower's big jump, and chairs to sit on. House doors can be clicked as well as opened with F. (Reported by players, community contribution)
 - The Lopps are back on Lopp Treasure Paradise and Snow Man's Land. Send them away or call them back, see them in gold at the Shiny Leaf Hookah, and throw snowballs at the Lopp Vandals from the snow forts. (Reported by players, community contribution)
 - The vending machine beside the Crafting Kiosk's workbench now sells crafting supplies. (Reported by players, community contribution)
 
@@ -25,7 +25,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Quests**
 
-- You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships and escape in a cryo pod. (Community contribution)
+- You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships, and escape in a cryo pod. (Community contribution)
+- Alpha Sanctum Expedition: the Mysterious Portals in Thayd and Illium now take you into the Alpha Sanctum, and the last step is done in its last chamber. The sanctum is empty: there are no fights in it yet. (Reported by players)
 
 ### ⬆️ Improvements
 
@@ -39,10 +40,15 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Items**
 
-- The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory and Crafting Material Bag from the daily rewards now open. (Reported by players)
+- The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory, and Crafting Material Bag from the daily rewards now open. (Reported by players)
+- Salvaging gear can now give you a Rune Fragment that matches the gear's power level. (Reported by players)
+- At level 50, gear drops now depend on where you fight: ordinary creatures, expeditions, events, challenges, and most world bosses give up to item level 54, adventure bosses up to 70, and dungeon bosses up to 80. You keep what you have. (Reported by players)
+- Raids and Prime levels drop gear as before. Gargantua and 21 rare bosses now have rewards of their own, up to item level 60. (Reported by players)
+- World bosses no longer drop legendary gear. (Reported by players)
 
 **Store**
 
+- The In-Game Store no longer sells a slot or an unlock that none of your characters could still take. It refuses the purchase before you are charged.
 - The Housewarming Party Bundle can now also be bought for 595 Omnibits. (Community contribution)
 
 **Quests**
@@ -50,14 +56,14 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Handing in a quest now also raises your reputation with The Exiles or The Dominion, by 8% of what it gives with your side's local factions. A quest no longer gives reputation with the other side; what you have already earned stays. (Community contribution)
 - The Nursery in Blighthaven: the element chambers are full, their essences protect you, lava burns, Life Drain and Dig work, and the holographic recordings play. (Community contribution)
 - Elyona the Mad in the Nursery, a quest fight meant for a group of five, now has three phases as on the live servers and an intro scene. She drops the heart that starts Mad Heart, and leaves a portal to the surface. (Community contribution)
-- Artificial Mastermind: RIX now haunts the Wreck of the Novus, comments on your work at each terminal and meets his end, and his reformed self appears in Shinysand Oasis only after the quest. (Reported by players, community contribution)
+- Artificial Mastermind: RIX now haunts the Wreck of the Novus, comments on your work at each terminal, and meets his end, and his reformed self appears in Shinysand Oasis only after the quest. (Reported by players, community contribution)
 - Pieces of a quest item that you vacuum together now count in one step instead of one after another. (Community contribution)
 - During Basic Rune Crafting, the materials for the Lesser Life Rune: Health can no longer be used up on another rune by mistake. (Reported by players)
-- The Emissary: the Black Hoods agent now knocks you out on the way to Avra's Lair, Avra Darkos gives her briefing and sends you back, and the lair has its guards, interrogation and weapons test. (Reported by players, community contribution)
+- The Emissary: the Black Hoods agent now knocks you out on the way to Avra's Lair, Avra Darkos gives her briefing and sends you back, and the lair has its guards, interrogation, and weapons test. (Reported by players, community contribution)
 
 **World**
 
-- Farside, the Halon Ring and Palaver Point now have low gravity. Characters wear space helmets in the airless parts of Farside and the Halon Ring. (Reported by players)
+- Farside, the Halon Ring, and Palaver Point now have low gravity. Characters wear space helmets in the airless parts of Farside and the Halon Ring. (Reported by players)
 - The lava at the Terrorformer of Depravity burns now, too. The elementals for Fragmentation can be pulled out of it. (Community contribution)
 - You can find six more rare enemies in Blighthaven and the Defile. (Community contribution)
 - Farside, Northern Wastes, Star-Comm Basin, Crimson Badlands: 28 rares and 18 quest bosses stood in several places at once and now stand in one. After a kill, expect to wait 1 to 6 minutes. A rare returns at another of its places.
@@ -82,12 +88,13 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - When a zone fails on the server, its players are disconnected and can log in again. Before, they stayed in a world where nothing responded. (Community contribution)
 - Vote Kick and Vote Disband in a group finder run now start a vote. A player removed by a vote can queue again when the 15 minute penalty ends. (Community contribution)
 - A very full mailbox no longer looks empty. All its mail is listed, and you can take the items and delete the mail. (Reported by players)
-- Buying, selling and buyback need the vendor close by. A shop window left open no longer works from far away. (Community contribution)
+- Buying, selling, and buyback need the vendor close by. A shop window left open no longer works from far away. (Community contribution)
 - A single click on a vendor's item no longer buys it twice, which happened with a few items such as the Grimgourds of Shade's Eve. (Community contribution)
 - Some creatures' attacks no longer hit players with damage meant for something else, for example the Strain Maulers' Gorge in Grimvault. (Reported by players)
+- A creature's attack now finishes where it was aimed when its target is gone.
 - Abilities such as Bio Shell and Mortar Strike now trigger their blasts when the missile arrives. (Community contribution)
 - Cooldown reduction now shortens the time it takes to recover ability charges, matching the recharge bar. (Reported by players, community contribution)
-- Decimate, Stim Drone, Ricochet's Tier 8 and the Shock Absorber AMP now give you their Defense, healing, Boost, Armor and Interrupt Armor. (Community contribution)
+- Decimate, Stim Drone, Ricochet's Tier 8, and the Shock Absorber AMP now give you their Defense, healing, Boost, Armor, and Interrupt Armor. (Community contribution)
 - Traps meant for allies now trigger when an eligible ally steps into range. (Community contribution)
 - Reaver and Breaching Strikes now use their listed chances to reduce or skip a cooldown. (Community contribution)
 
@@ -97,6 +104,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Your character sheet shows imbuement bonuses. Imbued gear grants its special effects while worn and in good repair, except in PvP instances and warplots. (Community contribution)
 - If your faction cannot equip an item, your Need roll counts as Greed. (Community contribution)
 - All loot now scatters around a corpse instead of always flying north. On maps with floor data, loot from flying creatures killed above a bridge or platform can land on it. (Reported by players, community contribution)
+- Dye crates and dye bags that do not name their dyes now give a tradeable dye, and better crates also hold rarer dyes. The four crates sold by vendors cost Renown or Elder Gems. (Reported by players)
 - Costume weapon chests, such as the Fringer and Overcharged Weapon Chests, now open and give you that set's weapon for your class.
 
 **Tradeskills**
@@ -105,8 +113,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Store**
 
-- Service Tokens, rename tokens, Fortune Coins and boost tokens from the store are added to your balance at once. Any you bought earlier that never arrived are added when you next log in. (Reported by players)
+- Service Tokens, rename tokens, Fortune Coins, and boost tokens from the store are added to your balance at once. Any you bought earlier that never arrived are added when you next log in. (Reported by players)
 - The Character Rename Token works. Rename Character on the character screen gives the character its new name and no longer leaves the screen unresponsive. (Reported by players, community contribution)
+- Bank slots from the store stay open after a login and take a bag. A single slot belongs to the character that claims it, the pack of three to the whole account. (Reported by players)
+- Costume slots from the store now count for every character of the account. (Reported by players)
 - Madame Fay's Fortunes no longer locks the screen: you can leave the scene, and a coin you lay down is kept. The card game itself is not in yet. (Reported by players)
 
 **Housing**
@@ -115,18 +125,18 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - You can buy Winterfest music and the Shade's Eve sky and music in Remodel during those holidays and keep them afterwards. (Community contribution)
 - Housing plot challenges start from the challenge log's Start button, your other characters can decorate your house, roommates can no longer destroy your decor, and a plug that runs out of upkeep no longer slows the house down. (Community contribution)
 - Inside your house you gain rest again, the buffs of your decor work and are shown, and a garden plug that is removed and placed again has free soil. (Community contribution)
-- Landscape, Remodel, Crate and the other house buttons come back when you close the bar of a plug, remove the plug, or arrive at a house with another bar open. (Reported by players, community contribution)
-- The Décor Limit from the store now counts: up to 2,500 pieces inside your home, 2,500 outside and 5,000 in all. Without it the limit is 500 inside and 500 outside, each counted on its own.
+- Landscape, Remodel, Crate, and the other house buttons come back when you close the bar of a plug, remove the plug, or arrive at a house with another bar open. (Reported by players, community contribution)
+- The Décor Limit from the store now counts: up to 2,500 pieces inside your home, 2,500 outside, and 5,000 in all. Without it the limit is 500 inside and 500 outside, each counted on its own.
 - In Housing of the Future, the exhibit signs show their text and the hologram asks before sending you home. (Reported by players, community contribution)
 - A caroling microphone placed at home keeps its size and stays visible to nearby players when you move or resize it.
-- Buffs from housing statues, the Warhorn and the Corrupted Laboratory end when you enter a dungeon, adventure or raid. (Community contribution)
-- House decor that shows "Use" can be used: your character sits on sofas and chairs, and lamps, gates, cages and screens switch on and off or open and close for everyone in the home. (Community contribution)
+- Buffs from housing statues, the Warhorn, and the Corrupted Laboratory end when you enter a dungeon, adventure, or raid. (Community contribution)
+- House decor that shows "Use" can be used: your character sits on sofas and chairs, and lamps, gates, cages, and screens switch on and off or open and close for everyone in the home. (Community contribution)
 - When someone moves usable decor in a home, nearby players no longer have to move to use it at its new place.
 - Logging out at home is immediate again. (Community contribution)
 
 **Engineer**
 
-- Bots now attack as often as their tooltips say: the Artillerybot, Bruiserbot and Diminisherbot every 2 seconds, and the Repairbot every 3 seconds, so the Repairbot restores less shield over time. (Community contribution)
+- Bots now attack as often as their tooltips say: the Artillerybot, Bruiserbot, and Diminisherbot every 2 seconds, and the Repairbot every 3 seconds, so the Repairbot restores less shield over time. (Community contribution)
 - With a bot out, its button is now the bot's own ability and shows that ability's cooldown. With two bots out, both abilities can be used. (Reported by players)
 - The Repairbot's Shield Boost comes back to you even with a foe selected, and restores shield to you and nearby allies every second for 4 seconds. At Tier 8 it grants Defense to allies near the bot. (Community contribution)
 - The Diminisherbot moves to its target, and Strobe damages and snares nearby enemies. At Tier 8, Strobe pulls up to five nearby creatures to the bot and interrupts opponents nearby, unless they have interrupt armor. (Community contribution)
@@ -155,7 +165,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Rejuvenator now places its activator 15 m in front of you, where it waits for you or a party member to walk into it, and heals allies in its field. With two Tier 8 Rejuvenators on an ally, the latest one delivers its final heal. (Reported by players, community contribution)
 - Crisis Wave's Tier 4 restores 1 Actuator when the wave Multi-Hits, and Triage builds 1 Actuator each time it is cast. (Reported by players, community contribution)
-- Running on Empty now works: at 0 Actuators, Shield Surge, Crisis Wave and Rejuvenator cost no Actuators, and Shield Surge and Crisis Wave have a 5 second cooldown instead. (Community contribution)
+- Running on Empty now works: at 0 Actuators, Shield Surge, Crisis Wave, and Rejuvenator cost no Actuators, and Shield Surge and Crisis Wave have a 5 second cooldown instead. (Community contribution)
 - In combat, the Transfusion AMP now heals the party member within 15 m who is missing the most health and is at 80% health or less. It costs the Medic some health and works while the Medic has at least 30% health. (Community contribution)
 - The Defense from Invigorating Shields now restores health when the target's shields are depleted. (Community contribution)
 - Collider at Tier 4 now grants Residual Energy with each hit, and two stacks build an Actuator. Dematerialize at Tier 4 and above builds 1 Actuator when it purges a buff. (Community contribution)
@@ -165,7 +175,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - The Health Probes AMP now drops a Health Probe where you stand when a critical hit triggers it. The first injured ally to reach it is healed, and that can be you. (Community contribution)
 - Surgical now grants its Empower on every second cast of Gamma Rays and Triage, and both always critically hit while it lasts. (Community contribution)
 - Attrition now starts counting when combat begins, so it restores Focus after each 60 seconds of combat. (Community contribution)
-- Tier 8 Nerve Induction now increases the damage of Discharge, Collider, Atomize and Fissure by 50% per stack against enemies hit by the field. Previously it gave no damage bonus. (Community contribution)
+- Tier 8 Nerve Induction now increases the damage of Discharge, Collider, Atomize, and Fissure by 50% per stack against enemies hit by the field. Previously it gave no damage bonus. (Community contribution)
 - From Tier 4, Nullifier's additional damage is now dealt once, when its last Affliction expires, instead of each time an Affliction is applied. (Community contribution)
 - Quantum Cascade at Tier 8 now grants its Empower while you channel it. (Community contribution)
 - Annihilation at Tier 8 now makes each hit of Gamma Rays and Quantum Cascade deal additional technology damage to foes affected by your Annihilation. (Community contribution)
@@ -195,6 +205,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - From Tier 4, Jolt grants its Threaten: for 3 seconds the Warrior generates more threat. (Community contribution)
 - At Tier 8, every third use of Relentless Strikes in combat now grants Kinetic Boost, which builds 10 Kinetic Energy every quarter of a second for 3 seconds. Kinetic Drive builds Kinetic Energy while you sprint in combat. (Community contribution)
 - Tier 8 Rive now deals no more than 70% of its total damage to any one target. When Menacing Strike resets Rive, your next Rive within five seconds deals critical hits. (Community contribution)
+- Whirlwind now grants its Swiftness while you channel it. (Community contribution)
 - Reserve Power now converts 20% of the healing you receive into shield healing. Any part your shield has no room for restores health instead. (Community contribution)
 - The limit in the Cheap Shot AMP's description, once every 6 seconds on each target, is now applied. At Tier 8, Ripsaw damages an enemy who heals a Wounded foe, up to once every three seconds per Wounded foe. (Community contribution)
 - Tier 8 Expulsion hits again for a cleanse and again for a purge. Tier 8 Shield Burst restores shield when used within three seconds of Bolstering Strike or Emergency Reserves. (Community contribution)
@@ -227,18 +238,21 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - After waking up from death, mines and mists spare you for five seconds. (Reported by players, community contribution)
 - Bots Can't Swim: the air tanks in Coldwater Gulch give air inside their green circle, and started minebots leave the lake. (Reported by players, community contribution)
 - Moodoo Voodoo: the fetish's window no longer starts over by itself after you stop pressing the ability, and bone piles hold one to three bones. Many objects you collect for a quest now fly to you as a gold orb. (Reported by players, community contribution)
-- Blood for Brew and Revenge on the Rocks: the Secret Rock now reveals the hidden pathway to Merciless Mek's lab. Mek walks about there, talks and uses his spells. (Reported by players, community contribution)
+- Blood for Brew and Revenge on the Rocks: the Secret Rock now reveals the hidden pathway to Merciless Mek's lab. Mek walks about there, talks, and uses his spells. (Reported by players, community contribution)
 - Blood for Brew: Marcel Vinos stays in Fort Dominus after the quest. (Community contribution)
+- 32 more quest steps show their tool, such as a tracking chip for an animal that isn't fighting (Conservation Efforts). In nearly all only the tool counts, not a kill. Each group member uses it themselves; some targets vanish after a use. (Reported by players)
+- Frozen Assets, Freebot Refuel, Due Process, Rocket Rescue, Researcher Rescue, Overgrowth, Taming The Forest, Last Man Standing, and Survival of the Fittest: the quest ability is now on the tracker, and using it on a target counts. (Reported by players)
+- Garbage Collection: a Corrupted Cankertail you kill now leaves a body to rig with explosives, and only rigging counts. In a group, every member with the quest gets a body. (Reported by players)
 - Opening Doors: if you had read the lab's datacubes on an earlier run, the teleporter to the Genesis Chamber stayed dark. They now count as soon as you reach their room. (Reported by players)
-- The ways into and out of Drybore Hollow, the Keyuri Catacomb, the Dustrunner, Grimbone Tomb and Lightreach's cellar now work, so the quests inside can be done. (Reported by players)
+- The ways into and out of Drybore Hollow, the Keyuri Catacomb, the Dustrunner, Grimbone Tomb, and Lightreach's cellar now work, so the quests inside can be done. (Reported by players)
 - The Emissary: one of the three secret agents is enough to meet Avra Darkos, and Special Agent Boyd at her lair's entrance takes you back out. In Escape from Junction Snowshadow, Boyd at Thermock Hold now takes you to Avra. (Reported by players)
 - The Sunken Temple: the Eldan Terminal now takes you to the circuit controllers, and powering the generator brings you back. You have two minutes; use the terminal again if you run out of time. (Reported by players)
 - Rusty and Bolt are outside Exo-Lab 14 again for Power Struggle and Closing the Circuit, and quest givers and other people of a quest who are killed come back after a minute. (Reported by players, community contribution)
 - Supply Drop in the Crimson Badlands: lighting a Rations Flare now brings in the cargo ship, and you defend its crates. At the western flare, some of the Dregs try to carry the crates off. Afterward you collect the rations. (Community contribution)
 - Opening Doors: the entrance no longer throws you out, Drusera stays after a skipped scene, the lab's characters speak, and a fall or death in the Genesis Chamber returns you to its teleporter. (Reported by players, community contribution)
 - Opening Doors: the two transfers go in either order, and the Dominion quest is handed in to Chancellor Juro in the Enigma Chamber, no longer beside the portal. (Reported by players, community contribution)
-- Leave No Man Behind: a hacked panel opens its pen, the four captives run out and all four count. Kendra Fellrock leaves her cage and thanks you. A failed hack sets off an alarm and brings a sentry. (Reported by players, community contribution)
-- A Rose Forgotten in The Defile no longer moves on by reading one journal again: four journals, a tracking device that shows the way, a wave defense and Doctor Rose herself lead through the quest. (Reported by players, community contribution)
+- Leave No Man Behind: a hacked panel opens its pen, the four captives run out, and all four count. Kendra Fellrock leaves her cage and thanks you. A failed hack sets off an alarm and brings a sentry. (Reported by players, community contribution)
+- A Rose Forgotten in The Defile no longer moves on by reading one journal again: four journals, a tracking device that shows the way, a wave defense, and Doctor Rose herself lead through the quest. (Reported by players, community contribution)
 - HOLDOUT: Stop the Scouts in the Crimson Badlands: investigating the Perimeter Alarm brings the enemy scouts in five waves, led by an officer in the last. Being near the alarm no longer finishes the quest. (Community contribution)
 - Electrical Disturbance: the World Destroyer Control Panel brings its four waves of Scarhide, and the Surge Beacons come down as you place them. Both overlooks are reached on foot or mounted, up the rock beside them. (Reported by players, community contribution)
 - The Never-Ending Corruption: the Crumbling Floor above the Nursery in Blighthaven breaks under you, the teleporters inside lead from room to room, and the Surface Portal leads back out. (Community contribution)
@@ -247,16 +261,17 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Unlikely Heroes: only one Kit Brinny stands in Thayd now. (Reported by players)
 - All Broke Up: the quest direction leads to Gizmo's parts, which lie on the rocks again, and the Grapply Hook on the quest tracker pulls them down. (Reported by players, community contribution)
 - Frozen Dinners in the Northern Wastes: the Stolen Supplies can be collected again, and the Signal Flare now starts the defense of the crates against four waves of Skeech, for both factions. (Reported by players, community contribution)
-- Pell Interrogation: the captive Pell is back in the cage at the XAS Forward Camp in Galeras, rants at passers-by and gives the quest, and only one Lead Scientist Armin stands in the camp. (Reported by players, community contribution)
+- Pell Interrogation: the captive Pell is back in the cage at the XAS Forward Camp in Galeras, rants at passers-by, and gives the quest, and only one Lead Scientist Armin stands in the camp. (Reported by players, community contribution)
 - Experiment Extermination: inspecting the Animal Carcass now brings Lucy Lazarin's escaped experiments in three waves, and the Failed Experiment grows as you wound it. (Reported by players, community contribution)
 - The Storm's Power can be finished again: the Primal Storm Emitters stand on the twenty posts of the Stormseeker Commune, and any thirteen of them are enough. (Reported by players, community contribution)
 - Welcoming Committee in Western Grimvault is a fight now: activate the Platform Control Panel and hold out against waves of wired beasts while constructs leave the pod. (Reported by players, community contribution)
 - Perfect Blemishes and Components for Life in Blighthaven work as they did on the live servers: deploy Terrain Tremors in the holes at the quest markers, and Grimwort comes up for both factions. (Reported by players, community contribution)
+- Farside's Bounty Boards now stand in the camps of the faction whose jobs they offer. Four of them stood beside Big Graw before.
 - Power Denied and Cut Off the Source on Farside can be finished: one broken primal crystal completes its whole step and is seen to shatter. (Reported by players, community contribution)
 - Buried Shinies! Exploding Mines! in Malgrave: the mines now explode and throw you into the air, and digging up a dirt pile uncovers a treasure to take or a Venomtip Lootback that attacks. (Reported by players, community contribution)
-- A Purer Form and Upstairs Management: the Pure Loftite Crystals of Shardspire Canyon can be taken by touch. They break, launch you into high jumps for 30 seconds and count for the quest. (Reported by players, community contribution)
+- A Purer Form and Upstairs Management: the Pure Loftite Crystals of Shardspire Canyon can be taken by touch. They break, launch you into high jumps for 30 seconds, and count for the quest. (Reported by players, community contribution)
 - On Record in Malgrave: the Protostar Formbot now asks its four quiz questions and comments on every answer, where a click on it used to be enough. (Reported by players, community contribution)
-- In Symptoms May Include and Reckless Research in Wilderrun, Researcher Anton now stands in the forcefield, and the test plays out with its effects, its voices and what it leaves behind. (Reported by players, community contribution)
+- In Symptoms May Include and Reckless Research in Wilderrun, Researcher Anton now stands in the forcefield, and the test plays out with its effects, its voices, and what it leaves behind. (Reported by players, community contribution)
 - You can pilot the drone and use its action bar to reach the targets in Rocket Surgery. (Reported by players, community contribution)
 - In Gates of Fire, you can fight from the Flank Tank and call another if yours is destroyed. (Reported by players, community contribution)
 - Both factions can pick up the fallen soldier's jetpack and use its abilities to climb and escape in Mutually Assured Destruction. (Reported by players, community contribution)
@@ -266,7 +281,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - In Wigwalli Treasure, the dig button appears when the meter reaches the halfway mark. (Community contribution)
 - In Western Grimvault, the Eldan Circuits in Power Corrupts and the Cage Override Consoles in Big Game Hunters lower their containment fields. (Reported by players, community contribution)
 - The Lopp Groomsmen play their scenes and give credit when you speak to them, even if your count was stuck. (Reported by players, community contribution)
-- Quest marks now appear beside the names of targets in Neurotoxin Samples, Toxin Feeders, Yeti Extermination, Xenophobia and Purging the Truth(bound). (Reported by players, community contribution)
+- Quest marks now appear beside the names of targets in Neurotoxin Samples, Toxin Feeders, Yeti Extermination, Xenophobia, and Purging the Truth(bound). (Reported by players, community contribution)
 - Airshrooms in Wilderrun launch you and give credit for Gotta Bounce. (Reported by players, community contribution)
 - You get credit in Bringing in the Harvest when you touch a bingberry, so passing above or below it no longer counts. (Reported by players, community contribution)
 - You can rescue Scout Furlo from the fourth Stonetusk mammodin you defeat. In the two ooze rescue quests, the person you are looking for appears when you defeat the fifteenth ooze. (Reported by players, community contribution)
@@ -277,21 +292,26 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Instances**
 
-- The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic and in Deep Space Exploration, a player who dies, reconnects or joins late is taken to the group once it has moved on. (Reported by players)
+- Random dungeons from the Content Finder pay the bonus it shows, in all six dungeons. Below level 50 that is less than before, as it grows with your level. (Reported by players)
+- Normal adventures and prime runs for which the Content Finder shows no bonus no longer pay one. A dungeon closes five minutes after its last goal, and leaving it is final. (Reported by players)
+- Creatures that a boss summons again and again in an instance no longer give experience.
+- The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic, and in Deep Space Exploration, a player who dies, reconnects, or joins late is taken to the group once it has moved on. (Reported by players)
 - Walking into the portals of the Ruins of Kel Voreth and the Sanctuary of the Swordmaiden now opens the entrance window. (Reported by players)
 - Infestation: the vents of the Blue Sparrow now appear as soon as a player moves on from the start, whichever way they walk, so the airlock to the cargo ship can be opened. (Reported by players)
 - They Came from Fragment Zero!: the search for Captain Hugo now counts anywhere in the Life-Overseer's Creche once the whole group is inside, so he can be freed after the Life-Overseer's defeat. (Reported by players)
-- The boss order in Ultimate Protogames is now fixed. Slimy Feast comes first, Bev-O-Rage second and Hut-Hut last. (Community contribution)
+- The boss order in Ultimate Protogames is now fixed. Slimy Feast comes first, Bev-O-Rage second, and Hut-Hut last. (Community contribution)
 - In Fragment Zero, Captain Hugo leaves the door when he runs for the ship. In Crimelords of Whitevale, freed hostages no longer appear twice. (Reported by players)
 - In Skullcano, defeating a Jailor frees the prisoners even if the Jailor's body falls to a lower floor. In Redmoon Terror, the Shredder's stacking debuff now lands with five stacks instead of one. (Community contribution)
 - The force fields in the Slaughterdome and the gates of Walatiki Temple open for both teams when the fight begins. (Reported by players)
 
 **World**
 
+- Turret Short Circuit, Cooking with Fire, Burn the Bodies, Tar and Feather, and both Disarming Fingers challenges now start when you use the object that belongs to them, instead of appearing in the log when you enter the area. (Reported by players, community contribution)
 - Collecting hearts for Elemental Grab Bag and feathers for Feather in Your Cap now counts toward the correct challenge. (Community contribution)
 - The Air Vent in the wreck at Wilderrun's Ancient Crash Site now takes you outside. (Reported by players)
+- The Primal Air Vortices of the Bloodtalon Perch in Deradune throw a player who steps into one high into the air, and the landing is safe. (Reported by players)
 - The mines of Demolitions Disposal in Whitevale go off when you step up to them, Snap Traps in Celestion hold you inside the trap, and the crate of Citizen Concerns goes off on delivery and knocks you down. (Reported by players)
-- The traps in Wilderrun spring: step on one and it holds you for three and a half seconds and takes about a third of your health. (Reported by players)
+- The traps in Wilderrun spring: step on one and it closes around you, holds you for three and a half seconds, and hurts you. (Reported by players)
 - The Garden Gate in Thayd opens. (Reported by players)
 - The jump platforms at Exanite Resonance Tower and the Angled Trampoline in Star-Comm Basin launch you. (Reported by players, community contribution)
 - A player on a platform that disappears is no longer moved to the edge of the world for a moment. (Community contribution)

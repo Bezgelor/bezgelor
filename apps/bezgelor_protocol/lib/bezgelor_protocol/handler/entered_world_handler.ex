@@ -17,12 +17,18 @@ defmodule BezgelorProtocol.Handler.EnteredWorldHandler do
   the server still has the instance. When the zone crashes, takes longer than a minute, or is an
   open world's that ends, the connection is closed. Nothing of the entry has happened by then. A logout that comes due ends the
   wait (`cancel/1`).
+
+  The message carries the WorldZone the client is in. When its map is up the client takes that zone as the
+  one it last reported, without a ClientZoneChange (0x1403e83c1: 0x00F2 goes out with the value it has just
+  set), so in a world the server has no zone map for this is the only word on where the player arrived:
+  `BezgelorProtocol.WorldZone.arrived/2` enters it.
   """
 
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorProtocol.ConnectionLimits
   alias BezgelorProtocol.Handler.WorldEntryHandler
+  alias BezgelorProtocol.WorldZone
 
   require Logger
 
@@ -34,6 +40,8 @@ defmodule BezgelorProtocol.Handler.EnteredWorldHandler do
 
   @impl true
   def handle(payload, state) do
+    state = WorldZone.client_entered(state, payload)
+
     case WorldEntryHandler.watch_zone_load(state) do
       {:ok, key, zone, ref} ->
         # A zone that ends meanwhile leaves its DOWN for the connection.

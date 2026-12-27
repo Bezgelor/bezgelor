@@ -2,8 +2,14 @@
 
 Release 1.0 came out on 28 November 2026. Levels 1 to 15 are its end-to-end tested part, for both factions and all six
 classes; every level and instance is open to play, and the [roadmap](roadmap.md) says what exists beyond level 15 and
-how well each part is tested. This page states how far levels 1 to 15 have been tested, the bar the release had to
-meet, and how to help. The figures are rebuilt from the published test reports each time they change.
+how well each part is tested. This page states how far levels 1 to 15 were tested for release 1.0, the bar the release
+had to meet, and how to help. The figures are rebuilt from the published test reports each time they change; each table
+gives the date of its runs.
+
+**Since 1.0.** The test characters have also played levels 16 to 30 in runs of five levels each (1 to 5 November 2026),
+for every class on both factions. As of release 1.2.11 (27 December 2026), no newer round has been published, and players have finished Protogames Academy,
+Stormtalon's Lair, the Ruins of Kel Voreth, They Came from Fragment Zero!, and Infestation on the live server. What each
+later release repaired is in the [release notes](../players/release-notes.md).
 
 <!-- testing-status:generated:start -->
 
@@ -169,7 +175,8 @@ are wanted. **Untested** means the platform has not yet been run.
    [GitHub issue](https://github.com/jrimmer/bezgelor/issues).
 2. **Test a platform.** If you have a Steam Deck, a Mac, or a Linux system other than Arch, follow its guide in the
    table above and report the result, including the steps that did not work.
-3. **Retest.** A retest list for testers is not yet published.
+3. **Check a fix.** When a problem you reported is fixed on the server you play on, the game asks you to try it again.
+   `/c bug retest` lists yours, and `/c bug confirm` or `/c bug reopen` with the report's number answers.
 
 A useful report says:
 

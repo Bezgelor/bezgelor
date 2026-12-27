@@ -40,7 +40,18 @@ defmodule BezgelorWorld.Matching.DataTest do
 
     test "random rewards by match type and difficulty" do
       assert %{xpEarned: 75_000, currencyValue: 150_000} = Data.random_reward(8, 0)
-      assert Data.random_reward(10, 1).xpEarned == 250_000
+
+      # The scaled prime types are looked up by difficulty; the client asks for 10 and 11 at 0, where they have no row.
+      assert Data.random_reward(14, 1).xpEarned == 250_000
+      assert Data.random_reward(10, 1) == nil
+      assert Data.random_reward(11, 1) == nil
+      # Adventures have a row for veteran runs only.
+      assert Data.random_reward(2, 0) == nil
+      assert Data.random_reward(2, 1).xpEarned == 100_000
+      # Dungeons, expeditions and type 13 are looked up by difficulty too, and their only row is for normal runs.
+      for type <- [1, 8, 13], do: assert(Data.random_reward(type, 1) == nil)
+      # Type 12 is always looked up at 0, so a veteran run finds the row.
+      assert Data.random_reward(12, 1).xpEarned == 100
     end
 
     test "world difficulty follows the veteran flag of the game type" do
@@ -102,15 +113,33 @@ defmodule BezgelorWorld.Matching.DataTest do
   end
 
   describe "rewards" do
-    test "the random bonus: the table's values, the level-scale ones below the cap, nothing for a normal queue" do
+    test "the random bonus: what the Content Finder shows, by level; nothing for a normal queue" do
       match = %{match_type: 8, difficulty: 0}
       assert Rewards.random_bonus(match, false, 50) == []
       full = Rewards.random_bonus(match, true, 50)
       assert {:xp, 75_000, _} = Enum.find(full, &match?({:xp, _, _}, &1))
       assert {:currency, 1, 150_000} in full
-      scaled = Rewards.random_bonus(match, true, 30)
-      assert {:xp, 37_500, _} = Enum.find(scaled, &match?({:xp, _, _}, &1))
-      assert {:currency, 1, 75_000} in scaled
+
+      # Below the cap: the level-scale columns (37,500 and 75,000) times level / 50, and no item.
+      assert [{:xp, 22_500, _}, {:currency, 1, 45_000}] = Rewards.random_bonus(match, true, 30)
+      assert [{:xp, 4_500, _}, {:currency, 1, 9_000}] = Rewards.random_bonus(match, true, 6)
+
+      # A dungeon at level 20: "25,000 experience and 5 gold" (GitHub #2585).
+      dungeon = %{match_type: 1, difficulty: 0}
+      assert [{:xp, 25_000, _}, {:currency, 1, 50_000}] = Rewards.random_bonus(dungeon, true, 20)
+
+      # The client shows a bonus for a veteran adventure, and none for a normal one or below the cap.
+      adventure = %{match_type: 2, difficulty: 1}
+      assert Rewards.random_bonus(%{adventure | difficulty: 0}, true, 50) == []
+      assert Rewards.random_bonus(%{adventure | difficulty: 0}, true, 30) == []
+      assert Rewards.random_bonus(adventure, true, 30) == []
+
+      assert {:xp, 100_000, _} =
+               adventure |> Rewards.random_bonus(true, 50) |> Enum.find(&match?({:xp, _, _}, &1))
+
+      # Nor for the prime types 10 and 11.
+      assert Rewards.random_bonus(%{match_type: 10, difficulty: 1}, true, 50) == []
+      assert Rewards.random_bonus(%{match_type: 11, difficulty: 1}, true, 50) == []
     end
   end
 end
