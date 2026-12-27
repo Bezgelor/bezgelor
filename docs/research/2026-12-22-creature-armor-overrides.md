@@ -74,13 +74,14 @@ Its own armor is 3000 (21.5% mitigated), its row's 5550 (34.5%), the same as the
 | [pWB492Q3NCHY8atb](https://www.wildstarlogs.com/reports/pWB492Q3NCHY8atb#fight=52) | 1.06 |
 | [YJzAxLh2b4DmGM8q](https://www.wildstarlogs.com/reports/YJzAxLh2b4DmGM8q#fight=50) | 1.12 |
 
-So it keeps the row's armor (`@table_armor`). Why is not known: a buff in that fight could hide the difference. Its own health
+So it keeps the row's armor, and own values above 0 are held for every creature until a log shows one that is followed
+(`CreatureProperties`, `honoured/1`). Why is not known: a buff in that fight could hide the difference. Its own health
 (1,370,000) is the one the Jabbithole archive lists.
 
 ## What stays open
 
-* It is the only creature with an own armor above 0 in the logs. For the other 475 the rule rests on the 0 cases and on maximum health,
-  where the own value of the same table replaces the default as it stands.
+* It is the only creature with an own armor above 0 in the logs. For the other 474 only maximum health speaks, where the own
+  value of the same table replaces the default as it stands. That was not enough to take them.
 * Raid bosses took more than their row's armor (10407, 50%) predicts: Ohmna about as much as her Tentacles. Armor debuffs of the raid would
   explain it; not checked, nothing changed.
 * The Terminite's damage taken (159 to 161, 18 creatures have own values) is not honoured yet.

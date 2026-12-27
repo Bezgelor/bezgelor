@@ -71,13 +71,42 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
 
   # docs/research/2026-12-22-creature-armor-overrides.md
   describe "armor (42)" do
-    test "a creature's own armor replaces the default, 0 and more than the default included" do
-      # Phageborn Plasma Leech 49695, the Terminite Genetic Mutation 50843, Darkspur Goon 23808, Krule 25711
-      for {creature, own} <- [{49_695, 0.0}, {50_843, 0.0}, {23_808, 969.6}, {25_711, 13_800.0}] do
-        assert_in_delta CreatureProperties.property(creature, 50, 42), own, 0.001
-        assert_in_delta CreatureProperties.properties(creature, 50)[42], own, 0.001
-        refute_in_delta default(creature, 50, 42), own, 1_000
+    test "a creature's own armor of 0 replaces the default" do
+      # Phageborn Plasma Leech 49695, the Terminite Genetic Mutation 50843
+      for creature <- [49_695, 50_843] do
+        assert CreatureProperties.property(creature, 50, 42) == 0.0
+        assert CreatureProperties.properties(creature, 50)[42] == 0.0
+        assert default(creature, 50, 42) > 4_000
       end
+    end
+
+    test "an own armor above 0 is held: every such creature keeps the default" do
+      held = for %{id: id, properties: list} <- Store.list(:creature_overrides), [42, own] <- list, own > 0, do: {id, own}
+      assert length(held) > 400
+      # Darkspur Goon 23808, below the default
+      assert Enum.any?(held, &match?({23_808, _}, &1))
+
+      for {creature, _own} <- held, {:ok, _} <- [Store.get(:creatures, creature)] do
+        table = CreatureProperties.table_value(creature, 50, 42)
+        assert CreatureProperties.property(creature, 50, 42) == table, "creature #{creature}"
+        assert CreatureProperties.properties(creature, 50)[42] == table, "creature #{creature}"
+      end
+
+      assert_in_delta CreatureProperties.table_value(23_808, 50, 42), default(23_808, 50, 42), 1.0e-6
+    end
+
+    test "seven adventure bosses whose own armor would halve their fight keep the default, their own shield counts" do
+      # Hycrest: the Field Intelligence Agent, Arsenax Severus (twice); the Siege: the Exile Warbot, the FCON Defense
+      # Tank, Sergeant Berog; War of the Wilds: Lord Hoarfrost, Glaciax
+      bosses = [{18_445, 15}, {17_928, 15}, {48_373, 15}, {21_544, 30}, {21_547, 30}, {21_549, 30}, {25_967, 25}, {25_968, 25}]
+
+      for {creature, level} <- bosses do
+        assert CreatureProperties.own_value(creature, 42) < default(creature, level, 42) * 0.6
+        assert_in_delta CreatureProperties.property(creature, level, 42), default(creature, level, 42), 1.0e-3
+        assert_in_delta CreatureProperties.properties(creature, level)[42], default(creature, level, 42), 1.0e-3
+      end
+
+      assert CreatureProperties.property(21_549, 30, 41) == 119_000.0
     end
 
     test "a creature without its own armor keeps the default" do
@@ -94,7 +123,7 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
       assert_in_delta CreatureProperties.properties(56_185, 50)[42], default(56_185, 50, 42), 1.0e-6
     end
 
-    test "the Dominion's champions of War of the Wilds, normal, keep the default armor, not on veteran" do
+    test "the Dominion's champions of War of the Wilds keep the default armor, on veteran too" do
       # Krule, Umbra, Healos and a Phantasmal Clone
       for creature <- [25_711, 25_714, 25_704, 44_269] do
         assert CreatureProperties.own_value(creature, 42) > 3_000
@@ -104,7 +133,8 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
       end
 
       # Lectro on veteran
-      assert CreatureProperties.property(52_433, 50, 42) == 13_500.0
+      assert CreatureProperties.own_value(52_433, 42) == 13_500.0
+      assert_in_delta CreatureProperties.property(52_433, 50, 42), default(52_433, 50, 42), 1.0e-6
     end
 
     test "damage against the Plasma Leech and the Tentacle of Ohmna differs as in the retail logs" do

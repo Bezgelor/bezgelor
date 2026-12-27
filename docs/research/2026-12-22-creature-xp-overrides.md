@@ -31,7 +31,8 @@ challenge Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=165
 
 ## What follows it
 
-- Kill experience: measured above.
+- Kill experience: measured above, in the open world. No recording shows a kill in an adventure, so there the product of archetype,
+  difficulty and tier still counts (`KillExperience.for_kill/4`).
 - Combat challenges: measured before, unchanged.
 - Quest kill objectives: not measured with such a creature. A Carbine developer said in 2014 that quest credit "is directly tied to
   the amount of XP you earned killing it" (2026-10-12-quest-audit.md, B13).

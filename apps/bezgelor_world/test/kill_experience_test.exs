@@ -48,6 +48,20 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.for_kill(@brawler, 20, 20) == 33
   end
 
+  test "in an adventure a creature's own XpMultiplier does not count, elsewhere it does" do
+    # Arsenax Severus of the Hycrest Insurrection (17.5 of his own, his rank's 25), Overbot of the Crimelords of
+    # Whitevale (10 of 25); XpPerLevel: 1% of level 15 is 302.9, of level 40 4,517.7.
+    for {creature, level, world, own, rank} <- [{17_928, 15, 1149, 17.5, 25.0}, {23_809, 40, 1323, 10.0, 25.0}] do
+      base = KillExperience.level_span(level) * 0.01
+      assert KillExperience.for_kill(creature, level, level, world) == round(base * rank)
+      # The open world (Olyssia), a dungeon (Stormtalon's Lair), and where the world is not known.
+      for other <- [22, 382, nil], do: assert(KillExperience.for_kill(creature, level, level, other) == round(base * own))
+    end
+
+    # A creature without one is worth the same in both.
+    assert KillExperience.for_kill(@snowstalker, 15, 15, 1149) == KillExperience.for_kill(@snowstalker, 15, 15)
+  end
+
   test "there is no kill XP at the level cap (the bar is Elder Points)" do
     assert KillExperience.level_span(50) == 0
     assert KillExperience.for_kill(@snowstalker, 50, 50) == 0

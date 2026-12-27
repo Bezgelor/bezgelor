@@ -33,18 +33,18 @@ defmodule BezgelorWorld.CreatureProperties do
   ShieldCapacityMax are that value. Interrupt armor: the threshold's override is what the archived
   Jabbithole pages show (docs/research/2026-12-22-interrupt-armor-overrides.md).
 
-  Armor (42) takes its override too, 0 included. In retail combat logs the Phageborn
-  Plasma Leech (own 0) and the Terminite Genetic Mutation (own 0) take as much more
-  damage as a missing armor gives, against creatures with the table's armor in the
-  same fight. One creature does not follow its own value (`@table_armor`), and the
-  Dominion's champions of War of the Wilds keep the table's until a log shows theirs
-  (`@war_champions`).
+  Of the overrides of armor (42) only 0 counts (`honoured/1`). In retail combat logs the
+  Phageborn Plasma Leech (own 0) and the Terminite Genetic Mutation (own 0) take as much
+  more damage as a missing armor gives, against creatures with the table's armor in the
+  same fight. An own armor above 0 is held until a retail log shows one that is followed:
+  the one the logs hold, the Ultimate Symbiote's, is not.
   Measurements: docs/research/2026-12-22-creature-armor-overrides.md.
 
   XpMultiplier (131) takes its override too: a level 6 Dominion Ultrabot, a Superior
   (1.75) with 0.4 of its own, paid 48 XP in a retail recording where a level 6
   Dominion Swordsman (Challenger, 1.0) paid the same player 120
-  (docs/research/2026-12-22-creature-xp-overrides.md).
+  (docs/research/2026-12-22-creature-xp-overrides.md). A kill in an adventure pays by the
+  table's (`table_value/3`, `BezgelorWorld.KillExperience`).
 
   The other override properties (move speed, regen, ...) are not yet checked against retail
   and keep the default (#240). `own_value/2` gives any override.
@@ -97,22 +97,6 @@ defmodule BezgelorWorld.CreatureProperties do
     @shield_tick_time,
     @shield_reboot_time
   ]
-
-  # Creatures that took damage in retail as with the table's armor although they have an own one
-  # (creature id => basis).
-  @table_armor %{
-    56_185 =>
-      "Ultimate Symbiote: own 3000, but it took 0.88 to 1.12 times (median 0.97) the damage of the Genetic " <>
-        "Symbiote (table 5550) in seven retail raids, 1.2 would be 3000 " <>
-        "(https://www.wildstarlogs.com/reports/mWFZzAg9xDKGBLqv#fight=20)"
-  }
-
-  # War of the Wilds, normal: the Dominion's ten champions and the two Phantasmal Clones keep the table's armor.
-  # Designed, and one exception that can go as a whole: their rows go from level 25 to 50 and the adventure runs at 25,
-  # where an own 3700 to 13800 stops 51 to 75 % of a hit; the Exile's champions have none of their own, so only Exile
-  # groups would meet the ten; and the one own value above 0 that a retail log shows was not followed (`@table_armor`).
-  # A retail log or video of the adventure settles it (docs/design/designed-values.md).
-  @war_champions [25_703, 25_704, 25_705, 25_706, 25_707, 25_708, 25_709, 25_710, 25_711, 25_714, 44_269, 44_280]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
@@ -173,14 +157,20 @@ defmodule BezgelorWorld.CreatureProperties do
 
   defp raw_property(creature_id, level, property) do
     case honoured(creature_id)[property] do
-      nil ->
-        row_level = if property >= @move_speed_multiplier, do: last_level(), else: level
-        {row, multipliers} = sources(creature_id, row_level)
-        value(property, row, row, multipliers)
-
-      v ->
-        v
+      nil -> table_value(creature_id, level, property)
+      v -> v
     end
+  end
+
+  @doc """
+  What the client's rows give a Creature2 id for a property at a level (CreatureLevel x archetype x difficulty x tier),
+  whatever its own value is.
+  """
+  @spec table_value(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: float()
+  def table_value(creature_id, level, property) do
+    row_level = if property >= @move_speed_multiplier, do: last_level(), else: level
+    {row, multipliers} = sources(creature_id, row_level)
+    value(property, row, row, multipliers)
   end
 
   defp with_stamina(creature_id, base_health, _stamina) when is_map_key(@no_stamina_health, creature_id),
@@ -196,10 +186,13 @@ defmodule BezgelorWorld.CreatureProperties do
   @spec own_value(non_neg_integer(), non_neg_integer()) :: float() | nil
   def own_value(creature_id, property), do: Map.get(overrides(creature_id), property)
 
-  # The creature's own values (Creature2OverrideProperties) that replace its defaults.
+  # The creature's own values (Creature2OverrideProperties) that replace its defaults. An own armor above 0 is not one
+  # of them: retail logs show that an own 0 is followed, and that the Ultimate Symbiote's 3000 (56185, table 5550) is
+  # not, with 0.88 to 1.12 times (median 0.97) the damage of the Genetic Symbiote in seven raids where 3000 would give
+  # 1.2 (https://www.wildstarlogs.com/reports/mWFZzAg9xDKGBLqv#fight=20). Designed (docs/design/designed-values.md).
   defp honoured(creature_id) do
     own = Map.take(overrides(creature_id), @verified_overrides)
-    if is_map_key(@table_armor, creature_id) or creature_id in @war_champions, do: Map.delete(own, @armor), else: own
+    if Map.get(own, @armor, 0.0) > 0, do: Map.delete(own, @armor), else: own
   end
 
   defp overrides(creature_id) do
