@@ -53,7 +53,8 @@ HOW_TO_READ = ('Keys of `creatures` are Creature2 ids. `abilities`: the Spell4 i
                'them), ours (captured; no page lists the creature), both (captured; a page lists the creature too, and '
                '`jabbithole_only` names the page spells that are not cast), or designed (a hand-written override: an '
                'empty list turns abilities off). `unwarned`: those of `abilities` a recording shows it cast although they '
-               'hit as their telegraph appears; the world casts them. Rebuilt by tools/ground_truth/creature_abilities.py.')
+               'hit as their telegraph appears; the world casts them. `opens`: the one of `abilities` recordings show it '
+               'cast first in a fight. Rebuilt by tools/ground_truth/creature_abilities.py.')
 CREDIT = ('quanticascience: the captured spells, from retail packet captures (pull request #429). Jabbithole '
           '(jabbithole.com), a community WildStar database (2014-2017), as archived by the Internet Archive: the '
           'creature ability lists its contributors collected from the retail game. With thanks to quanticascience, '

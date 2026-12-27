@@ -1,5 +1,8 @@
 # Data Wiring Complete - 2025-12-12
 
+> **Archived on 26 December 2026.** This is a work report of 12 December 2025. It is kept as it was, so its statements, numbers, and paths may no longer be true.
+> See instead: [ground truth](community/ground-truth.md) for where the data comes from, and [where Bezgelor and WildStar differ](community/wildstar-delta.md) for how sure we are of it.
+
 **Status:** Complete
 **Impact:** Major milestone - all extracted WildStar client data now accessible via BezgelorData API
 

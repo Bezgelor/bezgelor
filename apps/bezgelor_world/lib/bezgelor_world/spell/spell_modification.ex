@@ -137,7 +137,11 @@ defmodule BezgelorWorld.Spell.SpellModification do
     231_842,
     # Esper, Mind Burst's tier 8 (87516): "Empower: Increases $(spell=44641) damage by
     # $(spell=87516.lasdata00pct)" (+1.0 to the damage rows of spell group 752).
-    228_936
+    228_936,
+    # Engineer, Shock Pulse's tier 8 (70449): "Each beam that hits increases absorption effects you apply by
+    # $(spell=42585.lasData02pct) for $(eff=178836.durationMS)s" (+0.1 to dataBits00 of the Absorption rows
+    # of spell group 750; `absorb_multiplier/1`).
+    178_836
   ]
 
   @doc "The ModifySpell rows that run here."
@@ -195,6 +199,24 @@ defmodule BezgelorWorld.Spell.SpellModification do
   end
 
   def effect(row, _unit), do: row
+
+  @doc """
+  What `effect/2` made of an Absorption row's dataBits00 (a float), as a multiple of the table's own: 1.0
+  for a row it left alone. The client's effect value reads no dataBits for Absorption
+  (`DamageCalculator.base_value/3`), so the column counts only by how much a modification changes it.
+  """
+  @spec absorb_multiplier(map()) :: float()
+  def absorb_multiplier(row) do
+    bits = Map.get(row, :dataBits00, 0) || 0
+
+    with {:ok, table} <- Store.get(:spell4_effects, Map.get(row, :id, 0)),
+         table_bits when table_bits != bits <- Map.get(table, :dataBits00, 0) || 0,
+         base when base > 0 <- decode(table_bits, 0) do
+      decode(bits, 0) / base
+    else
+      _ -> 1.0
+    end
+  end
 
   defp for_effect(row, mods, unit) do
     for {mod_id, stacks} <- mods,

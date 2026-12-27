@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Spell.ReputationModifyTest do
   @algoroc 260
   @canimid_no_aggro 31_078
   @canimid 882
+  # Auroria: the buff lasts while its caster is there (Prerequisite 8489, InSubZone 36), checked every 250 ms.
+  @auroria 36
 
   setup do
     world_id = 951_000 + System.unique_integer([:positive])
@@ -79,7 +81,7 @@ defmodule BezgelorWorld.Spell.ReputationModifyTest do
       faction_id: 167,
       active_path: 0,
       world_id: world_id,
-      world_zone_id: 0,
+      world_zone_id: @auroria,
       title: 0
     }
 

@@ -39,6 +39,16 @@ defmodule BezgelorData.QuestHoldouts do
       boss's death is the victory (not in a timed holdout), whoever of the others is alive or still to come ("Experiment Extermination", 8914);
     * `at_health` lists the spells an attacker casts on itself in the fight, `[creature, percent, spell]`: each once a fight,
       at the first hit that leaves it alive at or below that share of its health;
+    * `items` are what thieves carry off, in an event of a StopTheThieves kind (PathSoldierEventType 7 or 8: the window
+      counts them, "Items left"): a unit `creature_id` at each of the places `at` (`[x, y, z]`), turned as `yaws` gives
+      in degrees. `thieves` are the attackers who go for them (the others fight the players), `carry` is the Spell4 on
+      one who has an item (the client draws the item over his head), `exit` is where he runs with it (`[x, y, z]`; back
+      to where he came in without it). A thief who dies leaves it where he fell, one who gets away with it is beaten too
+      and the item is gone, and with the last item gone the holdout is lost;
+    * `also_does` lists other steps of the quest the victory does: "Supply Drop" (7443) has two holdouts of which one is
+      enough, each a hidden step of its own beside the step the player sees;
+    * `flyover` is a unit `creature_id` that flies along a Spline2 row (`spline`) at `speed` (m/s) from the use or the
+      talk that starts it (only with `after_ms` in its `start`), for everybody to see, and is gone at its end (the ship that brings the crates of "Supply Drop");
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
@@ -46,7 +56,9 @@ defmodule BezgelorData.QuestHoldouts do
       step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
       those who used it at the victory, by the rule of every used unit; else it stays. With `after_ms` the holdout
       begins that long after the use or the talk ("Electrical Disturbance", 7488);
-    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
+    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the use or the talk that starts it (`used`;
+      to who did it alone, and only with `after_ms` in its `start`; where it opens by itself, as after a lost run, to the
+      player it opens for), the `start` (the default), a player's
       `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
@@ -179,6 +191,17 @@ defmodule BezgelorData.QuestHoldouts do
           at_marker?: boolean(),
           start: :accept | {:use | :talk | :step, pos_integer()},
           starter_goes?: boolean(),
+          items:
+            %{
+              creature_id: pos_integer(),
+              places: [%{at: {float(), float(), float()}, yaw: float()}],
+              thieves: [pos_integer()],
+              carry: pos_integer(),
+              exit: {float(), float(), float()} | nil
+            }
+            | nil,
+          also_does: [pos_integer()],
+          flyover: %{creature_id: pos_integer(), spline: pos_integer(), speed: float()} | nil,
           start_after_ms: non_neg_integer(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
@@ -247,7 +270,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend_mends_ms: pos_integer() | nil,
           lines: [
             %{
-              on: :accept | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
+              on: :accept | :used | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
               creature_id: pos_integer() | nil,
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
@@ -377,6 +400,18 @@ defmodule BezgelorData.QuestHoldouts do
   @spec holdout?(term()) :: boolean()
   def holdout?(objective_id), do: Map.has_key?(index().by_objective, objective_id)
 
+  @doc """
+  Is this QuestObjective a step that a holdout's victory alone does, though another step is the holdout: one of its
+  `also_does` that names the event of a holdout of the quest too? "Light the Rations Flare" of "Supply Drop" (13539) names
+  event 374, and lists the flares whose use starts the holdouts.
+  """
+  @spec shown?(term()) :: boolean()
+  def shown?(objective_id), do: is_map_key(index().shown, objective_id)
+
+  @doc "The holdout a QuestObjective is about: its own, or for a step that is `shown?/1` the one whose event it names; or nil."
+  @spec about(term()) :: t() | nil
+  def about(objective_id), do: get(objective_id) || get(Map.get(index().shown, objective_id))
+
   @doc "The holdouts in a world."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
@@ -401,7 +436,7 @@ defmodule BezgelorData.QuestHoldouts do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         all = load()
-        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1})}
+        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1}), shown: shown(all)}
         # (nothing is kept while the client's tables are not loaded)
         if all != [], do: :persistent_term.put({__MODULE__, :index}, index)
         index
@@ -409,6 +444,17 @@ defmodule BezgelorData.QuestHoldouts do
       index ->
         index
     end
+  end
+
+  # (the holdout whose event such a step names, by step)
+  defp shown(all) do
+    for h <- all,
+        id <- Enum.flat_map(all, &if(&1.quest_id == h.quest_id, do: &1.also_does, else: [])),
+        not Enum.any?(all, &(&1.objective_id == id)),
+        {:ok, %{data: event}} <- [Store.get(:quest_objectives, id)],
+        event == h.event,
+        into: %{},
+        do: {id, h.objective_id}
   end
 
   defp load do
@@ -459,6 +505,9 @@ defmodule BezgelorData.QuestHoldouts do
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
         starter_goes?: r["start"]["goes"] == true,
+        items: items(r["items"], event.pathSoldierEventType),
+        also_does: r["also_does"] || [],
+        flyover: flyover(r["flyover"]),
         start_after_ms: r["start"]["after_ms"] || 0,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
@@ -529,6 +578,30 @@ defmodule BezgelorData.QuestHoldouts do
       delay_ms: wave["delay_ms"] || 0
     }
   end
+
+  # (PathSoldierEventType StopTheThieves and StopTheThievesTimed)
+  @thieves [7, 8]
+  defp items(nil, _type), do: nil
+
+  defp items(%{"creature_id" => creature_id, "at" => [_ | _] = at, "thieves" => [_ | _] = thieves, "carry" => carry} = i, type)
+       when type in @thieves and is_integer(carry) do
+    yaws = if i["yaws"], do: yaws(i["yaws"], length(at)), else: List.duplicate(0.0, length(at))
+
+    %{
+      creature_id: creature_id,
+      places: for({place, yaw} <- Enum.zip(at, yaws), do: %{at: place(place), yaw: yaw}),
+      thieves: thieves,
+      carry: carry,
+      exit: i["exit"] && place(i["exit"])
+    }
+  end
+
+  defp items(i, type), do: raise(ArgumentError, "items: of a StopTheThieves event, with places, thieves and carry, #{type} #{inspect(i)}")
+
+  defp flyover(nil), do: nil
+
+  defp flyover(%{"creature_id" => creature_id, "spline" => spline, "speed" => speed}) when speed > 0,
+    do: %{creature_id: creature_id, spline: spline, speed: speed / 1}
 
   defp boss(nil, _spawns), do: nil
 
@@ -901,6 +974,7 @@ defmodule BezgelorData.QuestHoldouts do
   end
 
   defp on(%{"on" => "accept"}), do: :accept
+  defp on(%{"on" => "used"}), do: :used
   defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won

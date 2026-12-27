@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{DesignedSpawns, Faction}
+  alias BezgelorWorld.{DesignedSpawns, Faction, HoloCrypt, Teleporters}
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
   # Krag Studrok (Exile quest giver of 5529) and Huntress Kezzia (Dominion, 5716), Whitevale.
   @krag 24_654
   @kezzia 25_026
+  # The corrupted Pell of "Misery Loves Company" (9015) in the Nursery of Blighthaven.
+  @nursery_world 1061
+  @misery_loves_company 9015
 
   defp spawned(world, spawn_def) do
     {1, cs} = Creatures.load_spawns(Creatures.new(world), spawns: [spawn_def])
@@ -83,6 +86,67 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
       # their QuestDirection sends the player (13 placements guessed around the quest giver are no longer guesses).
       assert length(stand_ins) == 6
       assert Enum.all?(stand_ins, &(&1.label =~ "has no marker"))
+
+      for {world, spawns} <- DesignedSpawns.all(), %{stand_in: true} = stand_in <- spawns do
+        c = spawned(world, stand_in)
+        assert CreatureCombat.holds_fire?(c), "#{stand_in.creature_id} attacks on sight"
+        for faction <- [@exile, @dominion], do: assert(aggro(c, faction) == nil)
+      end
+    end
+  end
+
+  # In two rooms of the Nursery only the number of the Pell is our count: they are guesses, but on their own ground.
+  describe "the corrupted Pell of the Nursery" do
+    setup do
+      pell =
+        Enum.filter(
+          DesignedSpawns.for_world(@nursery_world),
+          &(&1.quest_id == @misery_loves_company)
+        )
+
+      %{
+        pell: pell,
+        counted: Enum.filter(pell, &(&1.label =~ "how many stand in this room is our count"))
+      }
+    end
+
+    test "all attack on sight", %{pell: pell, counted: counted} do
+      assert {length(pell), length(counted)} == {57, 13}
+
+      for spawn_def <- pell, faction <- [@exile, @dominion] do
+        c = spawned(@nursery_world, spawn_def)
+
+        refute CreatureCombat.holds_fire?(c),
+               "#{spawn_def.creature_id} at #{inspect(c.entity.position)} holds its fire"
+
+        assert aggro(c, faction) == 1
+      end
+    end
+
+    test "none of the counted ones attacks who arrives by a teleporter or wakes at the Holo-Crypt",
+         %{counted: counted} do
+      pads =
+        for %{to: %{world_id: @nursery_world, position: place}} <-
+              Teleporters.for_world(@nursery_world),
+            do: place
+
+      # The pad into the Nursery (WorldLocation2 41222) and the one into the Transfusion Chamber, where eight of them stand.
+      for {x, z} <- [{2454.9, -6596.1}, {2471.6, -7441.8}],
+          do:
+            assert(Enum.any?(pads, fn {px, _, pz} -> abs(px - x) < 1.0 and abs(pz - z) < 1.0 end))
+
+      for spawn_def <- counted, faction <- [@exile, @dominion] do
+        c = spawned(@nursery_world, spawn_def)
+        died = %{world_id: @nursery_world, position: c.entity.position, faction_id: faction}
+        assert {:ok, crypt, _} = HoloCrypt.open_world(died)
+
+        for place <- [crypt.position | pads] do
+          arrived = %{player(c, faction) | position: place}
+
+          assert CreatureCombat.aggro_target(c, %{1 => arrived}, c.entity.position) == nil,
+                 "#{spawn_def.creature_id} at #{inspect(c.entity.position)} attacks who arrives at #{inspect(place)}"
+        end
+      end
     end
   end
 

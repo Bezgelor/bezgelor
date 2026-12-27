@@ -1,7 +1,7 @@
 # How we test levelling
 
-Before anyone plays a new build, test bots play it first. Each bot is a new character, made the way you would
-make one. It levels from its starting zone towards level 15, playing as a person would: it takes quests, fights,
+Test bots play the levels the way a person would, and we publish what happened. The newest round
+is of 4 November 2026. Each bot is a new character, made the way you would make one. It levels from its starting zone toward level 15, playing as a person would: it takes quests, fights,
 loots, equips upgrades, repairs and hands quests in. A round is twelve runs, every class on both factions. The
 release bar measures each lane's confirming run with a budget of eight hours; a four-hour round is a quick regression check for comparing builds. It's how we find out what works before people spend their evenings on it.
 
@@ -26,8 +26,9 @@ counted as a failure, even if the bot could have coped with it.
 We test in bands: levels 1–15, 16–30 and 31–50, then the endgame content. A band is a stretch of the game a new
 player can get through in an evening or two, and it is also how we plan the work (see the
 [roadmap](roadmap.md)). Release 1.0 was tested end to end over 1–15, on both factions, for every class and path. The bots have also
-played 16–30 on both factions in runs of five levels each, and that band is validated by level; 31–50 is next, and the
-leaderboards below get a new section as each band is played.
+played 16–30 on both factions in runs of five levels each, and that band is validated by level. Those runs are listed
+as [segments on the testing status page](testing-status.md#lanes-assembled-from-segments); the leaderboards below count
+only full runs of a band. 31–50 is next.
 
 Nothing is closed above level 15: the band says how far we have validated the game, not how far you can play.
 Races are covered in 1–15 by the race lanes (every race has been played through), so from level 16 the bots vary
@@ -155,9 +156,13 @@ Across these runs: 2282 quests completed, 5834 creatures killed, 78.4 h played.
 
 No full runs of this band yet. The [roadmap](roadmap.md) shows how far it has been tested.
 
+Runs of a few levels each, where there are any, are listed as segments on the [testing status](testing-status.md) page.
+
 ## Levels 31–50
 
 No full runs of this band yet. The [roadmap](roadmap.md) shows how far it has been tested.
+
+Runs of a few levels each, where there are any, are listed as segments on the [testing status](testing-status.md) page.
 
 ## The classes
 

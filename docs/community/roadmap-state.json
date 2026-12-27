@@ -46,12 +46,12 @@
         "The Steam Deck client has not been run, and the macOS client has been tested on one Mac only."
       ],
       "progress": {
-        "untested": 1,
-        "in progress": 25,
+        "untested": 2,
+        "in progress": 26,
         "simulated": 1,
         "played through": 2,
         "validated": 43,
-        "total": 72
+        "total": 74
       },
       "components": [
         {
@@ -411,7 +411,7 @@
               "title": "Combat rules (every class)",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, apply prerequisites, the 13 behaviours with no evidence.",
+              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviors (11 October 2026): 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Built since the audit, by release 1.2.11: Multi-Hit, Lifesteal, Vigor and Intensity, and breaking out of a Stun and a Knockdown.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1+",
               "capped": true
@@ -450,7 +450,7 @@
               "title": "Loot",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model.",
+              "note": "Not complete: The recorded drops of the archive are used for imbued gear, housing decor, and some bosses. For most creatures the pools and the rates are still our own. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging, and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -574,10 +574,22 @@
               "title": "Housing",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Community plots are not built yet, and some challenge and expedition plugs are missing. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built, challenge and expedition plugs.",
+              "note": "Not complete: As of release 1.2.11, community plots are not built, and some plugs are still scenery. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbor invited who visits, a harvest plug gathered, and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built; the plugs that are still scenery.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
+            },
+            {
+              "title": "Holiday events",
+              "state": "in progress",
+              "state_label": "In progress",
+              "note": "Winterfest runs in Thayd and Illium from 16 December 2026 through 1 January 2027 (Pacific time), with its daily quests and its vendor. Protostar's SuperMall stays closed for it. The quests of a live event such as Shade's Eve are offered only while the event is on."
+            },
+            {
+              "title": "Contracts",
+              "state": "untested",
+              "state_label": "Untested",
+              "note": "Not built as of release 1.2.11. The Contract Board opens and says that contracts are not available yet."
             },
             {
               "title": "Pets and costumes",
@@ -1009,7 +1021,7 @@
               "title": "Combat rules (every class)",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviours: 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Documented rules that are missing: Reloaded secondary stats, crowd-control breakout, sprint rules, apply prerequisites, the 13 behaviours with no evidence."
+              "note": "Not complete: Some documented combat rules are not built yet. Tested by an automated client over the real protocol. Rests on: A retail audit of 68 combat behaviors (11 October 2026): 26 matched, 20 were fixed, 9 are filed, 13 have no retail evidence. Missing: Built since the audit, by release 1.2.11: Multi-Hit, Lifesteal, Vigor and Intensity, and breaking out of a Stun and a Knockdown."
             },
             {
               "label": "Creature health and level",
@@ -1043,7 +1055,7 @@
               "title": "Loot",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Drop pools are not yet taken from the archive for most creatures. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model."
+              "note": "Not complete: The recorded drops of the archive are used for imbued gear, housing decor, and some bosses. For most creatures the pools and the rates are still our own. Tested by an automated client over the real protocol. Rests on: Pinatas, vacuum, tagging, and group rules work over the wire. Missing: Drop pools from the archive; creatures with no model."
             },
             {
               "label": "Vendors and economy",
@@ -1147,7 +1159,21 @@
               "title": "Housing",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Community plots are not built yet, and some challenge and expedition plugs are missing. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbour invited who visits, a harvest plug gathered and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built, challenge and expedition plugs."
+              "note": "Not complete: As of release 1.2.11, community plots are not built, and some plugs are still scenery. Tested by an automated client over the real protocol. Rests on: The main house placed, decor moved, a neighbor invited who visits, a harvest plug gathered, and decor buffs, over the wire. Missing: Community plots and warplot plugs, which are not built; the plugs that are still scenery."
+            },
+            {
+              "label": "Holiday events",
+              "title": "Holiday events",
+              "state": "in progress",
+              "link": null,
+              "note": "Winterfest runs in Thayd and Illium from 16 December 2026 through 1 January 2027 (Pacific time), with its daily quests and its vendor. Protostar's SuperMall stays closed for it. The quests of a live event such as Shade's Eve are offered only while the event is on."
+            },
+            {
+              "label": "Contracts",
+              "title": "Contracts",
+              "state": "untested",
+              "link": null,
+              "note": "Not built as of release 1.2.11. The Contract Board opens and says that contracts are not available yet."
             },
             {
               "label": "Pets and costumes",
@@ -1819,7 +1845,7 @@
       "challenges": [
         "The level bands of Wilderrun, Malgrave, Grimvault and Farside are not yet confirmed from the game data.",
         "Farside is built from the places where players recorded its creatures and objects in retail, to about a metre, and no test character has levelled through it yet.",
-        "Class abilities, AMP and tier caps for levels 31 to 50 are still to be done."
+        "Many AMPs and Tier 8 abilities were repaired in releases 1.2.10 and 1.2.11, but no leveling run has tested the classes at levels 31 to 50."
       ],
       "progress": {
         "untested": 27,
@@ -2116,7 +2142,7 @@
               "title": "Class abilities, AMP and tier caps, levels 31 to 50",
               "state": "untested",
               "state_label": "Untested",
-              "note": "Still to be done."
+              "note": "Many AMPs and Tier 8 abilities were repaired in releases 1.2.10 and 1.2.11. As of 1.2.11, no leveling run has tested the classes at these levels."
             }
           ]
         }
@@ -2419,7 +2445,7 @@
               "title": "Class abilities, AMP and tier caps, levels 31 to 50",
               "state": "untested",
               "link": null,
-              "note": "Still to be done."
+              "note": "Many AMPs and Tier 8 abilities were repaired in releases 1.2.10 and 1.2.11. As of 1.2.11, no leveling run has tested the classes at these levels."
             }
           ]
         }
@@ -2891,7 +2917,7 @@
               "title": "Battlegrounds",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play.",
+              "note": "Not complete: As of release 1.2.11, Daggerstone Pass and rated play are not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play.",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -2947,7 +2973,7 @@
               "title": "Battlegrounds",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Rated play is not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play."
+              "note": "Not complete: As of release 1.2.11, Daggerstone Pass and rated play are not built, and 22 of the 45 battleground values are guesses. Tested by an automated client over the real protocol. Rests on: A GM-started one-against-one match of Walatiki Temple and of Halls of the Bloodsworn plays from preparation to result and reward over the wire; full teams through the queue have not been run headless. 22 of their 45 chosen values are guesses. Missing: Values to confirm, Walatiki details, Halls positions and ejectors, rated play."
             },
             {
               "label": "Arenas",

@@ -11659,6 +11659,10 @@
          "level": {
           "normal": 40,
           "veteran": 50
+         },
+         "experience": {
+          "normal": 4,
+          "veteran": 6
          }
         },
         {
@@ -11801,6 +11805,10 @@
          "level": {
           "normal": 40,
           "veteran": 50
+         },
+         "experience": {
+          "normal": 4,
+          "veteran": 6
          }
         },
         {
@@ -12199,7 +12207,8 @@
           "veteran": 50
          },
          "tag": "elementals",
-         "attack": true
+         "attack": true,
+         "experience": 2
         }
        ]
       },
@@ -12226,7 +12235,8 @@
           "veteran": 50
          },
          "tag": "elementals",
-         "attack": true
+         "attack": true,
+         "experience": 2
         }
        ]
       }

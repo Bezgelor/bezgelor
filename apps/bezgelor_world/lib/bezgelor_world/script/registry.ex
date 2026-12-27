@@ -103,8 +103,9 @@ defmodule BezgelorWorld.Script.Registry do
       for module <- script_modules(),
           %{type: type, ids: ids} = b <- [module.__script__()],
           type != nil,
+          {:ok, args} <- [module_args(module)],
           id <- ids,
-          do: %{type: type, id: id, module: module, args: nil, source: "module", name: b.name, kind: b.kind}
+          do: %{type: type, id: id, module: module, args: args, source: "module", name: b.name, kind: b.kind}
 
     {data_bindings, world_bosses} = data_bindings()
     all = module_bindings ++ data_bindings
@@ -130,6 +131,16 @@ defmodule BezgelorWorld.Script.Registry do
       owned_objectives: owned_objectives,
       scripted_turns: scripted_turns
     }
+  end
+
+  # An encounter written as Elixir data (`BezgelorWorld.Script.Encounter`'s `encounter/0`): its spec. One that cannot
+  # be made (the data it reads is missing) leaves its script out, as `EncounterSpec.load_instance_encounters/0` does.
+  defp module_args(module) do
+    {:ok, if(function_exported?(module, :encounter, 0), do: module.encounter())}
+  rescue
+    error ->
+      Logger.warning("[Script] #{inspect(module)} not loaded, its encounter/0 failed: #{Exception.message(error)}")
+      :error
   end
 
   @doc "Script modules of the world app (`BezgelorWorld.Scripts.*` with a binding)."

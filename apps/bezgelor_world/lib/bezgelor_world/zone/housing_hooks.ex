@@ -1503,7 +1503,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       Data.decor(decor_info_id) == nil ->
         {:error, :unknown_decor}
 
-      map_size(r.decor) + count > Rules.owned_limit() ->
+      Rules.over_owned?(r, map_size(r.decor) + count) ->
         {:error, :crate_full}
 
       true ->

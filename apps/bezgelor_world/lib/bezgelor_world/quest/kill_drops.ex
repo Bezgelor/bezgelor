@@ -21,6 +21,9 @@ defmodule BezgelorWorld.Quest.KillDrops do
   A row can also name units whose use leaves such a bag (`used`, `use_bag/3`): the crates of "Frozen Dinners" (7068),
   which hold four or five of the supplies a Skeech drops one or two of. The use itself then counts nothing.
 
+  Or units whose use counts several pieces by itself, a draw as well, with nothing left on the ground (`collected`,
+  `collected_pieces/2`): the piles of "Moodoo Voodoo" (6667), which hold one to three bones.
+
   `BezgelorWorld.Zone.PlayerQuests.kill_drops/3` says what a player's quests want from a kill,
   `BezgelorWorld.Zone.Loot.virtual_killed/4` lays it down.
   """
@@ -43,7 +46,8 @@ defmodule BezgelorWorld.Quest.KillDrops do
   @type row :: %{
           amount: {non_neg_integer(), non_neg_integer()} | nil,
           creatures: %{pos_integer() => {non_neg_integer(), non_neg_integer()}},
-          used: %{pos_integer() => {non_neg_integer(), non_neg_integer()}}
+          used: %{pos_integer() => {non_neg_integer(), non_neg_integer()}},
+          collected: %{pos_integer() => {pos_integer(), pos_integer()}}
         }
 
   @doc """
@@ -95,6 +99,14 @@ defmodule BezgelorWorld.Quest.KillDrops do
   @spec use_bag(map(), non_neg_integer(), (-> float())) :: non_neg_integer()
   def use_bag(%{id: id, count: count}, creature_id, random \\ &:rand.uniform/0),
     do: rows() |> Map.fetch!(id) |> Map.fetch!(:used) |> Map.fetch!(creature_id) |> draw(random) |> min(count)
+
+  @doc "How many pieces the use of `creature_id` counts by itself (a row's `collected`), or nil when no row says so."
+  @spec collected_pieces(non_neg_integer(), (-> float())) :: pos_integer() | nil
+  def collected_pieces(creature_id, random \\ &:rand.uniform/0) do
+    with {_least, _most} = range <-
+           Enum.find_value(rows(), fn {_id, row} -> row.collected[creature_id] end),
+         do: draw(range, random)
+  end
 
   defp draw({least, most}, random), do: least + trunc(random.() * (most - least + 1))
 
@@ -154,7 +166,8 @@ defmodule BezgelorWorld.Quest.KillDrops do
        %{
          amount: row["amount"] && range(row["amount"]),
          creatures: ranges(row["creatures"]),
-         used: ranges(row["used"])
+         used: ranges(row["used"]),
+         collected: ranges(row["collected"])
        }}
     ]
   rescue

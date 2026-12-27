@@ -1130,7 +1130,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is shown only under prerequisite 39034, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
   },
   {
    "objective": 16422,
@@ -1141,7 +1141,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "objective": 16425,
@@ -1152,7 +1152,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is shown only under prerequisite 39035, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
   },
   {
    "objective": 16428,
@@ -1163,7 +1163,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "creature": 19149,
@@ -1649,7 +1649,17 @@
     "world_location": 15903
    },
    "provenance": "derived",
-   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181). A recording of the live game (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=26) shows the arrival there, with Boyd 7.5 m ahead on the right; BezgelorWorld.Scripts.AvrasLair makes the move, after the agent's blow."
+  },
+  {
+   "creature": 59947,
+   "quest": null,
+   "label": "The Nursery (Blighthaven): the Portal to Surface that opens in the Genesis Chamber when Elyona the Mad (52295) is dead",
+   "to": {
+    "world_location": 41221
+   },
+   "provenance": "derived",
+   "derived": "Two recordings of the live game show it used and end on the loading screen (https://www.youtube.com/watch?v=GOnZat2tF1s&t=796s, https://www.youtube.com/watch?v=g3JO2FrOqB0&t=1055s), so none shows the arrival. Its name says the surface, and WorldLocation2 41221, the slab in front of the Nursery Tower's door, is the one arrival outside that the client numbers with the Nursery's own markers. The portal's activate spell, 1817, is Activate only."
   },
   {
    "creature": 27100,
@@ -1659,7 +1669,7 @@
     "world_location": 15903
    },
    "provenance": "derived",
-   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181). A recording of the live game (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=26) shows the arrival there, with Boyd 7.5 m ahead on the right; BezgelorWorld.Scripts.AvrasLair makes the move, after the agent's blow."
   },
   {
    "creature": 27101,
@@ -1669,7 +1679,7 @@
     "world_location": 15903
    },
    "provenance": "derived",
-   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181). A recording of the live game (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=26) shows the arrival there, with Boyd 7.5 m ahead on the right; BezgelorWorld.Scripts.AvrasLair makes the move, after the agent's blow."
   },
   {
    "creature": 21969,
@@ -1691,6 +1701,17 @@
    "provenance": "guess",
    "derived": "The prompt's activation text is 'Returning to Whitevale' (187790) and its spell is a client Yes/No with no teleport, so no table says where. Thermock Hold (WorldLocation2 15882) is the destination of the lair's pad 44594 (Spell4 43997), the one pad that asks for Avra's step of 5263 alone (Prerequisite 17823); the two others ask for the state of another quest as well (17824: 5054, 17825: 5162). Boyd takes anyone, as his row has no visibility prerequisite and the lair is also where quest 5112 is handed in.",
    "basis": "that Boyd leads out is the client's (his prompt, see derived); that he leads to Thermock Hold is our choice, where the one of the lair's three pads that asks for this quest's step alone (44594) leads"
+  },
+  {
+   "creature": 33465,
+   "quest": null,
+   "label": "Avra's Lair, the way out beside her hall: the Exit Guide ('Exit Guide - Inside Avra's Lair', Creature2 33465), whose 'Leave Avra's Lair? - Yes/No' (Spell4 32349) takes a player back to Thermock Hold",
+   "to": {
+    "world_location": 15882
+   },
+   "provenance": "guess",
+   "derived": "The same prompt as Special Agent Boyd inside the lair (21971), for a player who has completed Escape from Junction Snowshadow (5112; the unit's own gate, prerequisite 12212), which is handed in to Avra in the lair. Its text 'Returning to Whitevale' (296115) does not say where.",
+   "basis": "that the Exit Guide leads out is the client's (the prompt, see derived); that it leads to Thermock Hold is our choice, as for Boyd: 5112's player comes in from there"
   }
  ],
  "skipped": [
@@ -1850,7 +1871,7 @@
    "quest": 6794,
    "by": "eldan",
    "ids": [
-    "water-temple:in"
+    "cr31897-wl24444-wl24445:out"
    ]
   },
   {

@@ -643,7 +643,7 @@
 
 /* ---------- Release notes ---------- */
 .site .notes { display: grid; gap: 34px; }
-.site .release { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: var(--hull); border: 1px solid var(--rule); }
+.site .release { display: grid; grid-template-columns: 236px minmax(0, 1fr); background: var(--hull); border: 1px solid var(--rule); }
 @media (max-width: 760px) { .site .release { grid-template-columns: minmax(0, 1fr); } }
 .site .rel-plate { display: grid; align-content: start; gap: 6px; padding: 26px 22px; background: var(--plate); border-right: 1px solid var(--rule); }
 @media (max-width: 760px) {
@@ -651,9 +651,10 @@
 }
 .site .rel-ver { font-family: var(--f-display); font-size: 2.6rem; line-height: 1; color: var(--exile); font-variant-numeric: tabular-nums; }
 .site .rel-ver.patch { font-size: 1.2rem; color: var(--dust); letter-spacing: 0.04em; }
-/* The copy-link button beside a release's version, and its brief "Copied". */
-.site .rel-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.site .rel-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; color: var(--dust); cursor: pointer; }
+/* The copy-link button beside a release's version, and its brief "Copied". The plate is wide enough for both
+   on one line with two-digit numbers (1.2.10). */
+.site .rel-name { display: flex; align-items: center; gap: 8px; }
+.site .rel-link { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; color: var(--dust); cursor: pointer; }
 .site .rel-link[hidden] { display: none; }
 .site .rel-link:hover, .site .rel-link:focus-visible { color: var(--eldan); border-color: var(--rule); }
 .site .rel-link[data-copied="true"] { color: var(--eldan); }
@@ -668,14 +669,15 @@
 .site .rel-sec .rel-group { display: flex; align-items: center; gap: 8px; }
 .site .rel-sec .rel-group-icon { width: 1.15em; height: 1.15em; flex: none; }
 .site .rel-date { color: var(--dust); }
-.site .rel-body { padding: 26px 30px 30px; display: grid; gap: 22px; min-width: 0; }
+/* One column that never grows wider than the box: without the minmax the widest credit tag sets its width. */
+.site .rel-body { padding: 26px 30px 30px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
 .site .rel-body h2 { font-family: var(--f-hud); font-weight: 700; font-size: 1.5rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); margin: 0; }
 .site .rel-sec h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
 .site .rel-sec.rel-new h3 { color: var(--eldan); }
 .site .rel-sec.rel-improved h3 { color: var(--gold); }
 .site .rel-sec.rel-fixed h3 { color: var(--exile); }
 .site .rel-sec.rel-known h3 { color: var(--dust); }
-.site .rel-sec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.site .rel-sec ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .site .rel-sec li { position: relative; padding-left: 22px; color: var(--ink); max-width: 46rem; }
 .site .rel-sec li::before { content: ""; position: absolute; left: 2px; top: 0.78em; width: 8px; height: 2px; background: var(--faint); }
 .site .credit,
@@ -693,6 +695,8 @@
 }
 .site .credit { color: var(--gold); border: 1px solid rgba(244, 195, 79, 0.45); }
 .site .kit { margin: 0 6px 0 0; color: var(--eldan); border: 1px solid rgba(79, 227, 207, 0.45); }
+/* On a phone "Reported by players, community contribution" is wider than the text: it wraps inside its tag. */
+@media (max-width: 760px) { .site .credit { max-width: calc(100% - 6px); white-space: normal; } }
 /* A point release (hotfix): a quiet box under the release's title, in the Fixes colour. */
 .site .rel-hotfix { margin-top: -6px; padding: 10px 14px 12px; background: var(--plate); border: 1px solid var(--rule); border-left: 3px solid var(--exile); max-width: 46rem; }
 .site .rel-hotfix-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 6px; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dust); }

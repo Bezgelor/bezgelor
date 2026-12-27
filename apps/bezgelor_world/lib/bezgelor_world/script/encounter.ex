@@ -98,10 +98,14 @@ defmodule BezgelorWorld.Script.Encounter do
   the instance JSON): `use BezgelorWorld.Script.Encounter` makes every hook of
   the generic runner the module's own (overridable; call `super` for the
   runner's part and `chain/3` to add to it).
+
+  A boss of the open world that is no world boss has no instance JSON: its module names its creature
+  (`use BezgelorWorld.Script.Encounter, creature: 52_295`) and gives its spec in `encounter/0`
+  (`EncounterSpec.parse_encounter/1` of Elixir data), which the registry passes as the args.
   """
-  defmacro __using__(_opts) do
+  defmacro __using__(opts) do
     quote do
-      use BezgelorWorld.Script
+      use BezgelorWorld.Script, unquote(opts)
 
       alias BezgelorWorld.Script.Encounter
 

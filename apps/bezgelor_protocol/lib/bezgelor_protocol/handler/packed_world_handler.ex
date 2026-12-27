@@ -26,9 +26,13 @@ defmodule BezgelorProtocol.Handler.PackedWorldHandler do
 
   defp open(payload, state) do
     case parse_and_dispatch(payload, state) do
+      # A refused sign-in ends the connection, in a wrapper as without one (RateLimit.dispatch/4).
+      {:error, {:sign_in_refused, _reason}} = refused ->
+        refused
+
       {:error, reason} ->
         Logger.warning("PackedWorldHandler: failed to process - #{inspect(reason)}")
-        {:ok, state}
+        BezgelorProtocol.RateLimit.failed(state, reason)
 
       # {:ok, _} and every reply shape go back to the Connection unchanged.
       result ->

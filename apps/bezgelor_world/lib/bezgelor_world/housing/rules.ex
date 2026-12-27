@@ -12,8 +12,11 @@ defmodule BezgelorWorld.Housing.Rules do
   import Bitwise, only: [band: 2, bor: 2, bsl: 2]
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorWorld.Account.{Entitlements, Rewards, Tier}
   alias BezgelorWorld.Housing.Exterior
   alias BezgelorWorld.Spell.Prerequisite
+
+  require Logger
 
   # ResidencePrivacyLevel (NexusForever): the value stored and the value of
   # ClientHousingResidencePrivacyLevel.
@@ -243,28 +246,76 @@ defmodule BezgelorWorld.Housing.Rules do
 
   # -- decor --------------------------------------------------------------------------
 
+  # RewardProperty ExtraDecorSlots, fed by entitlement 26 (the store's Décor Limit)
+  @extra_decor_property 31
+  @extra_decor_entitlement 26
+
   @doc """
-  How many decor a residence may have placed: GameFormula 1178 dataint0 (500,
-  the client's `GetMaxPlacedDecorInterior` base; ExtraDecorSlots, a premium
-  reward property, isn't granted here). `config :bezgelor_world,
-  :housing_placed_decor_limit` overrides it.
+  How many decor a residence may have placed on one side, inside or outside the house: GameFormula 1178 dataint0
+  and 1097 dataint0 (500 each), plus the owner's ExtraDecorSlots (`extra_decor/1`), as the client's
+  `GetCurrentMaxPlacedDecorInterior` (0x1406a9e20) and `...Exterior` (0x1406a9f10) count.
+  `config :bezgelor_world, :housing_placed_decor_limit` overrides it.
   """
-  @spec placed_limit(map()) :: pos_integer()
-  def placed_limit(_residence) do
+  @spec placed_limit(:interior | :exterior, non_neg_integer()) :: pos_integer()
+  def placed_limit(side, extra \\ 0) do
     Application.get_env(:bezgelor_world, :housing_placed_decor_limit) ||
-      formula(1178, :dataint0, 500)
+      formula(if(side == :exterior, do: 1097, else: 1178), :dataint0, 500) + extra
   end
 
   @doc """
-  How many decor a residence may own in all (crate and placed): GameFormula
-  1035 dataint0 (1000; the client's `GetMaxOwnedDecor`, checked before it buys
-  or places). `config :bezgelor_world, :housing_owned_decor_limit` overrides it.
+  How many decor a residence may own in all (crate and placed): GameFormula 1035 dataint0 (1000) plus twice the
+  owner's ExtraDecorSlots, as the client's `GetMaxOwnedDecor` (0x1406aa5a0), which it checks before it buys or
+  places. `config :bezgelor_world, :housing_owned_decor_limit` overrides it.
   """
-  @spec owned_limit() :: pos_integer()
-  def owned_limit,
-    do:
-      Application.get_env(:bezgelor_world, :housing_owned_decor_limit) ||
-        formula(1035, :dataint0, 1000)
+  @spec owned_limit(non_neg_integer()) :: pos_integer()
+  def owned_limit(extra \\ 0) do
+    Application.get_env(:bezgelor_world, :housing_owned_decor_limit) ||
+      formula(1035, :dataint0, 1000) + 2 * extra
+  end
+
+  @doc "Is a side of the residence that has `count` placed decor full? The owner's extra slots are read only past the base."
+  @spec placed_full?(map(), :interior | :exterior, non_neg_integer()) :: boolean()
+  def placed_full?(residence, side, count),
+    do: count >= placed_limit(side) and count >= placed_limit(side, extra_decor(residence))
+
+  @doc "Would `total` decor be more than the residence may own? The owner's extra slots are read only past the base."
+  @spec over_owned?(map(), non_neg_integer()) :: boolean()
+  def over_owned?(residence, total),
+    do: total > owned_limit() and total > owned_limit(extra_decor(residence))
+
+  @doc "The ExtraDecorSlots of the residence owner's account, at most the entitlement's maxCount."
+  @spec extra_decor(map()) :: non_neg_integer()
+  def extra_decor(%{owner_account_id: account_id}) when is_integer(account_id) do
+    most =
+      case BezgelorData.Store.get_entitlement(@extra_decor_entitlement) do
+        {:ok, %{maxCount: most}} -> most
+        _ -> 0
+      end
+
+    account_id
+    |> Tier.of()
+    |> Rewards.value(Entitlements.counts(%{account_id: account_id}), @extra_decor_property, 0)
+    |> trunc()
+    |> max(0)
+    |> min(most)
+  rescue
+    error ->
+      # Read in the home's zone: a database that does not answer must not end it. The home has the base limits then.
+      Logger.warning(
+        "[Housing] Extra decor slots of account #{account_id} not read: #{Exception.message(error)}"
+      )
+
+      0
+  catch
+    :exit, reason ->
+      Logger.warning(
+        "[Housing] Extra decor slots of account #{account_id} not read: #{inspect(reason, limit: 5)}"
+      )
+
+      0
+  end
+
+  def extra_decor(_residence), do: 0
 
   defp formula(id, field, default) do
     case BezgelorData.Store.get_game_formula(id) do
@@ -278,26 +329,20 @@ defmodule BezgelorWorld.Housing.Rules do
   @doc """
   Can decor with `info` be placed in a residence that has `placed` (a list of
   decor infos already placed)? `:ok`, or the ServerHousingResult:
-  Decor_ExceedsDecorLimit (22) over the residence's limit, Decor_MustBeUnique
-  (42) / Decor_ExceedsDecorLimit over its HousingDecorLimitCategory's limit.
+  Decor_MustBeUnique (42) / Decor_ExceedsDecorLimit (22) over its
+  HousingDecorLimitCategory's limit. (The residence's own limit counts each side
+  of the house for itself: `placed_full?/3`.)
   """
-  @spec placement_limits(map(), map(), [map()]) :: :ok | {:error, non_neg_integer()}
-  def placement_limits(residence, info, placed) do
+  @spec placement_limits(map(), [map()]) :: :ok | {:error, non_neg_integer()}
+  def placement_limits(info, placed) do
     category = Map.get(info, :housingDecorLimitCategoryId, 0) || 0
     category_limit = Data.category_limit(category)
 
-    cond do
-      length(placed) >= placed_limit(residence) ->
-        {:error, 22}
-
-      category_limit != nil and
-          Enum.count(placed, &((Map.get(&1, :housingDecorLimitCategoryId, 0) || 0) == category)) >=
-            category_limit ->
-        {:error, if(category_limit == 1, do: 42, else: 22)}
-
-      true ->
-        :ok
-    end
+    if category_limit != nil and
+         Enum.count(placed, &((Map.get(&1, :housingDecorLimitCategoryId, 0) || 0) == category)) >=
+           category_limit,
+       do: {:error, if(category_limit == 1, do: 42, else: 22)},
+       else: :ok
   end
 
   # Designed bounds for a placed decor's position, in the residence's own axes (`world_place/3`).

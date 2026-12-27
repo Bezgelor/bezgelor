@@ -270,6 +270,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # behind the sick bays (issues 2536 and 3267). Plus Boyd's prompt for quest 5112 (21969) and the Boyd inside
     # Avra's Lair, the way out (21971; GitHub #2880).
     # Plus the Surface Portal out of the Nursery (54034; The Never-Ending Corruption, issue 3265).
+    # Plus the Portal to Surface of the Genesis Chamber (59947; Descent Into Madness).
     #
     # The number follows the table: every row with a destination loads, a unit once per quest. An Explorer door of
     # two missions has a row for each, with the same destination.
@@ -285,7 +286,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     units = Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"]})
     assert units == Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["to"]})
     assert length(entries) == length(step_rows) + length(units)
-    assert length(entries) == 141
+    assert length(entries) == 143
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

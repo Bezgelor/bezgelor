@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Spell.Unit do
   """
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureView
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
@@ -421,6 +422,23 @@ defmodule BezgelorWorld.Spell.Unit do
       ]
 
   @doc """
+  May an area or a trap of `caster` take `unit`? Not one that is there for another player alone (`only_for` in its spawn
+  definition, `CreatureView.shown_to?/2`): a player is not sent it, and it would fight them unseen. A player's own units (a
+  pet) go by their owner. The damage of such a unit asks the same the other way round, `unit` the one who strikes. True for
+  every other unit, in one pattern match: a light unit has a `spawn_def` only for this.
+  """
+  @spec shown_to_caster?(map(), map()) :: boolean()
+  def shown_to_caster?(%{spawn_def: %{only_for: _}} = unit, caster) do
+    case caster do
+      %{type: :player, guid: guid} -> CreatureView.shown_to?(unit, guid)
+      %{owner_guid: owner} when owner != nil -> CreatureView.shown_to?(unit, owner)
+      _ -> true
+    end
+  end
+
+  def shown_to_caster?(_unit, _caster), do: true
+
+  @doc """
   The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
   creature lookup. The zone gives an aura's caster a current lookup for each tick; a shield heal reads none.
   """
@@ -430,7 +448,7 @@ defmodule BezgelorWorld.Spell.Unit do
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
-  `field_unit?`), equal to those of the whole unit, without its properties: for picking the
+  `field_unit?`, and `spawn_def` for a unit that is there for one player alone, `shown_to_caster?/2`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
   `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
   its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
@@ -439,12 +457,18 @@ defmodule BezgelorWorld.Spell.Unit do
   def light_from_creature(%{entity: entity} = creature_state, hit_radius) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
 
-    %{
+    light = %{
       guid: entity.guid,
       position: entity.position,
       hit_radius: spawn_def[:hit_radius] || hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
+
+    # (this runs for each creature near every cast: nothing is built for an ordinary one)
+    case spawn_def do
+      %{only_for: player} when player != nil -> Map.put(light, :spawn_def, %{only_for: player})
+      _ -> light
+    end
   end
 
   @doc """

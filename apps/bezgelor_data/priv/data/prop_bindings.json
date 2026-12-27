@@ -977,26 +977,6 @@
    "world_id": 1421,
    "creature_id": 28961,
    "position": [
-    4678.0,
-    -973.5,
-    -1965.0
-   ],
-   "active_prop_id": 2543283,
-   "prop": 2543283,
-   "prop_model": "PRP_QuestJobBoard_000.m3",
-   "move_to": [
-    4678.565,
-    -973.243,
-    -1965.794
-   ],
-   "yaw": -2.2665,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 1.01 m from the map prop 2543283 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28961,
-   "position": [
     4344.0,
     -714.5,
     -5710.0
@@ -1012,86 +992,6 @@
    "yaw": -3.1416,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.99 m from the map prop 2580428 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28961,
-   "position": [
-    4071.0,
-    -722.5,
-    -5224.0
-   ],
-   "active_prop_id": 2580514,
-   "prop": 2580514,
-   "prop_model": "PRP_QuestJobBoard_000.m3",
-   "move_to": [
-    4071.841,
-    -722.647,
-    -5224.96
-   ],
-   "yaw": 2.2288,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 1.28 m from the map prop 2580514 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28961,
-   "position": [
-    4672.0,
-    -957.5,
-    -1170.0
-   ],
-   "active_prop_id": 2643687,
-   "prop": 2643687,
-   "prop_model": "PRP_QuestJobBoard_000.m3",
-   "move_to": [
-    4672.444,
-    -957.981,
-    -1170.139
-   ],
-   "yaw": 0.3902,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 0.67 m from the map prop 2643687 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28961,
-   "position": [
-    1101.0,
-    -918.5,
-    -1839.0
-   ],
-   "active_prop_id": 2647130,
-   "prop": 2647130,
-   "prop_model": "PRP_QuestJobBoard_000.m3",
-   "move_to": [
-    1101.113,
-    -918.166,
-    -1839.567
-   ],
-   "yaw": -3.1416,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 0.67 m from the map prop 2647130 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28961,
-   "position": [
-    1078.0,
-    -920.5,
-    -1280.0
-   ],
-   "active_prop_id": 2647140,
-   "prop": 2647140,
-   "prop_model": "PRP_QuestJobBoard_000.m3",
-   "move_to": [
-    1078.982,
-    -921.101,
-    -1280.442
-   ],
-   "yaw": -1.262,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 1.23 m from the map prop 2647140 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
    "world_id": 1421,
@@ -1535,6 +1435,26 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 29129,
+   "position": [
+    4071.0,
+    -722.5,
+    -5224.0
+   ],
+   "active_prop_id": 2580514,
+   "prop": 2580514,
+   "prop_model": "PRP_QuestJobBoard_000.m3",
+   "move_to": [
+    4071.841,
+    -722.647,
+    -5224.96
+   ],
+   "yaw": 2.2288,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.28 m from the map prop 2580514 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 29488,
    "position": [
     3277.0,
@@ -1772,6 +1692,86 @@
    "yaw": -2.4312,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.36 m from the map prop 2275386 (PRP_Tradeskill_JobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 37918,
+   "position": [
+    1078.0,
+    -920.5,
+    -1280.0
+   ],
+   "active_prop_id": 2647140,
+   "prop": 2647140,
+   "prop_model": "PRP_QuestJobBoard_000.m3",
+   "move_to": [
+    1078.982,
+    -921.101,
+    -1280.442
+   ],
+   "yaw": -1.262,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.23 m from the map prop 2647140 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 37919,
+   "position": [
+    1101.0,
+    -918.5,
+    -1839.0
+   ],
+   "active_prop_id": 2647130,
+   "prop": 2647130,
+   "prop_model": "PRP_QuestJobBoard_000.m3",
+   "move_to": [
+    1101.113,
+    -918.166,
+    -1839.567
+   ],
+   "yaw": -3.1416,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 0.67 m from the map prop 2647130 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 37920,
+   "position": [
+    4672.0,
+    -957.5,
+    -1170.0
+   ],
+   "active_prop_id": 2643687,
+   "prop": 2643687,
+   "prop_model": "PRP_QuestJobBoard_000.m3",
+   "move_to": [
+    4672.444,
+    -957.981,
+    -1170.139
+   ],
+   "yaw": 0.3902,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 0.67 m from the map prop 2643687 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 37921,
+   "position": [
+    4678.0,
+    -973.5,
+    -1965.0
+   ],
+   "active_prop_id": 2543283,
+   "prop": 2543283,
+   "prop_model": "PRP_QuestJobBoard_000.m3",
+   "move_to": [
+    4678.565,
+    -973.243,
+    -1965.794
+   ],
+   "yaw": -2.2665,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.01 m from the map prop 2543283 (PRP_QuestJobBoard_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
    "world_id": 1421,

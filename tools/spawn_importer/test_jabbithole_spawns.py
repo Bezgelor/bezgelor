@@ -131,6 +131,11 @@ class RightRows(unittest.TestCase):
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
         self.assertEqual(zone["creature_spawns"], [])
 
+    def test_the_right_units_are_step_7s_to_place(self):
+        wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
+                 (1421, 501, [(601, (1.0, 2.0, 3.0)), (602, (4.0, 5.0, 6.0))], None, "")]
+        self.assertEqual(js.right_units(1421, wrong), {600, 601, 602})
+
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.right_rows(self.zone(), self.TABLES, [(22, 500, None, None, "")]), [])
 

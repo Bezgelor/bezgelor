@@ -34,6 +34,13 @@ defmodule BezgelorData.Instances do
   @spec all() :: [instance()]
   def all, do: data().all
 
+  @doc "Read the instance files into memory now (about 200 to 400 ms), not at the first zone that needs one."
+  @spec warm() :: :ok
+  def warm do
+    data()
+    :ok
+  end
+
   @doc "An instance by slug, or nil."
   @spec get(String.t()) :: instance() | nil
   def get(slug), do: Map.get(data().by_slug, slug)

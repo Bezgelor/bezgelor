@@ -252,7 +252,8 @@ defmodule BezgelorPortalWeb.PasswordResetTest do
       assert html =~ ~s(name="token")
       assert html =~ ~s(name="_csrf_token")
       assert html =~ ~s(name="reset[password]")
-      assert html =~ ~s(maxlength="16")
+      refute html =~ ~r/name="reset\[password\]"[^>]*maxlength=/
+      refute html =~ ~r/name="reset\[password_confirmation\]"[^>]*maxlength=/
       assert html =~ "location.hash"
       assert html =~ "replaceState"
       assert get_resp_header(conn, "referrer-policy") == ["no-referrer"]

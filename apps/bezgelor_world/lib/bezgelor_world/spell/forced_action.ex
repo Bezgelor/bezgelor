@@ -27,6 +27,10 @@ defmodule BezgelorWorld.Spell.ForcedAction do
       a 100% chance to Critically hit" (text 533151) for its 2 s. dataBits04 is 2 and dataBits05 a spell
       group: 745 (Gamma Rays and its side beams), 746 (Triage). No cast uses the buff up; dataBits01
       (100, more hits than 2 s can hold) is not counted (`group_crits/2`).
+    * The marker of the Medic's Fusion Probe (rows 231975 and 231980 of 88570), at its last tier
+      (Prerequisite 44547): Crisis Wave and Flash "have a `$(eff=231975.data03pct)` chance to critically
+      heal while you have an active" probe (text 769874). As Surgical's: the groups are 780 (Crisis Wave)
+      and 781 (Flash), and dataBits01 is 999, no limit.
 
   Other rows are not enabled here.
   """
@@ -42,6 +46,9 @@ defmodule BezgelorWorld.Spell.ForcedAction do
 
   # Medic - Surgical - Empower (79275): Gamma Rays' group and Triage's.
   @surgical_rows [212_457, 212_458]
+
+  # Medic - Fusion Probe - Active Probe Fluff (88570): Crisis Wave's group and Flash's.
+  @fusion_probe_rows [231_975, 231_980]
 
   @doc "The rule carried by a supported effect row, or nil."
   def rule(%{
@@ -114,6 +121,21 @@ defmodule BezgelorWorld.Spell.ForcedAction do
     if (Map.get(effect, :dataBits02) || 0) == 0, do: {:group_crit, group}
   end
 
+  def rule(
+        %{
+          id: id,
+          effectType: 24,
+          dataBits00: 1,
+          dataBits01: @unlimited,
+          dataBits03: @certainty,
+          dataBits04: 2,
+          dataBits05: group
+        } = effect
+      )
+      when id in @fusion_probe_rows do
+    if (Map.get(effect, :dataBits02) || 0) == 0, do: {:group_crit, group}
+  end
+
   def rule(_effect), do: nil
 
   @doc """
@@ -181,7 +203,7 @@ defmodule BezgelorWorld.Spell.ForcedAction do
         do: buff
   end
 
-  @doc "The spell groups whose every cast crits while the live auras last (Surgical's Empower)."
+  @doc "The spell groups whose every cast crits while the live auras last (Surgical's Empower, Fusion Probe's marker)."
   @spec group_crits(map(), integer()) :: [non_neg_integer()]
   def group_crits(auras, now) do
     for {_id, %{forced_action: {:group_crit, group}} = aura} <- auras,

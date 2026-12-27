@@ -20,7 +20,7 @@ defmodule BezgelorWorld.GroupRun do
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.LootItem
   alias BezgelorWorld.{Instances, SupplySatchel, TestClient}
-  alias BezgelorWorld.Loot.{Config, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Loot.{Config, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Zone.Instance
 
@@ -437,6 +437,7 @@ defmodule BezgelorWorld.GroupRun do
     config = Config.get()
     classes = players |> Enum.sort_by(& &1.character.id) |> Enum.map(&Roller.looter(&1.character))
     profile = Profile.for_creature(creature_id, level, config)
+    profile = %{profile | place: Place.of_creature(profile)}
     Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature_id}))
   end
 

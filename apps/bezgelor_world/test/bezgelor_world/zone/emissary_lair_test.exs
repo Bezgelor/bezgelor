@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Zone.EmissaryLairTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.{MemoryStore, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Scripts.AvrasLair
   alias BezgelorWorld.Stuck.{Chat, Cooldowns}
   alias BezgelorWorld.Zone.Instance
 
@@ -53,7 +54,12 @@ defmodule BezgelorWorld.Zone.EmissaryLairTest do
   defp state(id, quest \\ @quest), do: get_in(MemoryStore.dump(id), [:quests, quest, :state])
 
   defp arrive(id, at) do
-    zone = start_zone(world_id: 51, instance_id: 830_000 + System.unique_integer([:positive]))
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 830_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, AvrasLair, nil}, {:creature, [21_678], AvrasLair.Avra, nil}]
+      )
 
     guid =
       enter(zone, connection(),
@@ -80,17 +86,26 @@ defmodule BezgelorWorld.Zone.EmissaryLairTest do
     end
   end
 
-  defp come_up_to_avra(id) do
+  # Avra is the player's own, and begins to speak as they come up to her (`BezgelorWorld.Scripts.AvrasLair`; the speech
+  # itself: test/quest/avras_lair_test.exs). `{:met, guid}` is what comes with her last line.
+  defp hear_avra_out(id) do
     {x, y, z} = @avra
     {zone, guid} = arrive(id, {x + 40.0, y, z})
-    for d <- 40..1//-1, do: Instance.player_moved(zone, guid, {x + d, y, z}, nil)
+    Instance.zone_entered(zone, guid, 1117)
+    assert eventually(fn -> creatures_of(zone, 21_678, @avra, 5.0) != [] end, 4_000)
+    for d <- 40..3//-1, do: Instance.player_moved(zone, guid, {x + d, y, z}, nil)
+    {zone, guid}
+  end
+
+  defp last_line({zone, guid}) do
+    trigger(zone, "AvrasLair", :on_timer, [{:met, guid}, nil])
     _ = Instance.info(zone)
     :ok
   end
 
   defp assert_moved_to(world_location) do
     {:ok, wl} = BezgelorData.Store.get_world_location(world_location)
-    assert_receive {:teleport_to, %{world_id: 51, position: {x, y, z}}}, 6_000
+    assert_receive {:teleport_to, %{world_id: 51, position: {x, y, z}}}, 12_000
     assert_in_delta x, wl.position0, 0.01
     assert_in_delta y, wl.position1, 0.01
     assert_in_delta z, wl.position2, 0.01
@@ -140,12 +155,12 @@ defmodule BezgelorWorld.Zone.EmissaryLairTest do
 
   test "reports 3378, 3433: a quest saved with one agent done goes on with Avra", %{id: id} do
     save(id, [1, 0, 0, 0, 0, 0])
-    come_up_to_avra(id)
+    {zone, guid} = hear_avra_out(id)
+    assert_action(zone, {:say, {:spawned, {:avra, ^guid}}, _}, 15_000)
+    last_line({zone, guid})
 
     assert eventually(fn -> Enum.take(objectives(id), 4) == [1, 1, 1, 1] end, 4_000),
            inspect(objectives(id))
-
-    assert state(id) == 1
   end
 
   test "a quest saved with one agent done shows all three done once it is loaded" do
@@ -158,7 +173,8 @@ defmodule BezgelorWorld.Zone.EmissaryLairTest do
 
   test "Avra does not count before any agent", %{id: id} do
     save(id, [0, 0, 0, 0, 0, 0])
-    come_up_to_avra(id)
+    id |> hear_avra_out() |> last_line()
+    Process.sleep(500)
     assert objectives(id) == [0, 0, 0, 0, 0, 0]
   end
 

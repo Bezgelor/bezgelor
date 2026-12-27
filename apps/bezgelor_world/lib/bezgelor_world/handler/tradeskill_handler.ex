@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
-  alias BezgelorWorld.Crafting.{LootBags, Salvage}
+  alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -156,6 +156,12 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def loot_bag_result({:error, :item_inventory_full}, _ctx, message),
     do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
 
+  # A currency the wallet can't hold in full: the client has no message of its own for it.
+  def loot_bag_result({:error, :currency_full}, _ctx, _message) do
+    text = "You can't hold that much more of this currency. The item is still in your inventory."
+    {:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}
+  end
+
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);
@@ -232,7 +238,16 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   defp station(m), do: m
 
   defp reply({:ok, []}, state), do: {:ok, state}
-  defp reply({:ok, packets}, state), do: {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+
+  defp reply({:ok, packets}, state) do
+    # The character has now read the warning about the materials of Basic Rune Crafting: once per session.
+    state =
+      if Enum.any?(packets, &QuestMaterials.warning?/1),
+        do: put_in(state.session_data[:quest_materials_warned], state.session_data.character.id),
+        else: state
+
+    {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+  end
 
   defp reply({:error, :not_openable}, state) do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."

@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
   # A quest weapon whose closing Damage row (15 s) flies with the spell's missile (flags 0x1).
   @weed_killer 41_664
   @weed_killer_row 113_945
+  # A plant of the weapon's TargetGroup (5010): the client aims it at no other unit.
+  @weed 38_537
 
   # The row's delay, less a margin for the timers' and the test's own rounding.
   @closes_after 1_900
@@ -57,9 +59,9 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
   defp medic(zone, id, position \\ @pos),
     do: enter_player(zone, id, class: 4, level: 50, health: @health, position: position)
 
-  defp foe(world_id, side \\ 0.0) do
+  defp foe(world_id, side \\ 0.0, opts \\ []) do
     {x, y, z} = ahead(@pos, 0.0, 8.0)
-    spawn_creature(world_id, {x + side, y, z}, level: 50, health: @health)
+    spawn_creature(world_id, {x + side, y, z}, [level: 50, health: @health] ++ opts)
   end
 
   # What player `id` was sent within `ms`, each packet with its time of arrival.
@@ -212,7 +214,7 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
   test "a row that flies with its spell's missile keeps the missile's time",
        %{zone: zone, world_id: world_id} do
     player = medic(zone, 4501)
-    foe = foe(world_id)
+    foe = foe(world_id, 0.0, creature_id: @weed)
     flush_sent()
 
     Instance.cast_spell(zone, player, %{
