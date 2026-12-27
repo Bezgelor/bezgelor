@@ -1089,10 +1089,6 @@ defmodule BezgelorWorld.Zone.Creatures do
   # in game). Opt-in; designed.
   @far_view_range 500.0
 
-  @doc "How far a unit spawned with `far_view` is seen."
-  @spec far_view_range() :: float()
-  def far_view_range, do: @far_view_range
-
   defp with_far_view(result, %__MODULE__{far_view: far} = cs, position, known, hidden, now) do
     if MapSet.size(far) == 0 do
       result
