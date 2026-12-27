@@ -28136,6 +28136,15 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   no total that refuses everyone, so a guesser cannot keep the owner out. The same for signing in, changing the
   password and turning 2-Step Verification off (the signed-in pages are counted apart from signing in). Held in
   memory: a restart forgets it. Basis: our choice. Where: `BezgelorPortal.RateLimiter`. Status: designed, to tune.
+- **A check takes a longer entry by its first 16 characters.** The game client's password box takes at most 16
+  characters, and the pages that set a password refuse anything longer, but an account created before that rule
+  may still hold a longer password. A check tries the full typed entry first and, only if that does not match and
+  the entry is longer than 16 characters, its first 16, counted as one failed attempt for every limit and lock;
+  an entry of 16 or less is tried once. A change of address remakes the verifier from the variant that matched.
+  Basis: no stored password is kept, only its SRP6 verifier, so a stored old long password can only be matched by
+  the text it was made from, while a password the client types is the first 16 characters. Where:
+  `BezgelorDb.Accounts.matching_password/2` (`BezgelorPortal.Auth`, `SettingsLive`, `TotpDisableLive`,
+  `Accounts.change_email/3`). Status: designed.
 
 ## Zone lag (2026-12-10)
 
