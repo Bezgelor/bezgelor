@@ -270,7 +270,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
       assert scale == HeldHazards.all().hazards[Enum.find(held.abilities, &(&1.name == name)).spell4_id]
       {now, retail} = {Enum.max(measure(held, name)), Enum.max(measure(full, name))}
       # (a hit varies from 95 to 103 %)
-      assert_in_delta now, retail * scale, retail * scale * 0.12, name
+      assert_in_delta now, retail * scale, retail * scale * 0.12, "#{name}: #{now} held, #{retail} full, scale #{scale}"
     end
   end
 
@@ -301,8 +301,12 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
         character: [level: 28]
       )
 
+    # (never hit critically, BaseAvoidCritChance 105: Axiom crits for 1.3 times the hit now and then, and one crit among a few
+    # hits would pass for another damage scale)
     :ok =
-      Instance.update_entity(zone, player, &%{&1 | health: 10_000_000, max_health: 10_000_000})
+      Instance.update_entity(zone, player, fn p ->
+        Map.put(%{p | health: 10_000_000, max_health: 10_000_000}, :properties, %{33 => 0.0, 101 => 0.0, 105 => 1.0})
+      end)
 
     Instance.scripts(zone, {:signal_maps, :boss, nil})
 
