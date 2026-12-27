@@ -129,6 +129,10 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
 
     hardy(ctx.zone, stays)
 
+    # In the fight too: a player out of combat has the Burst's 200 or so back within a quarter of a second.
+    {:ok, _, _} = Instance.damage_creature(ctx.zone, ctx.boss, stays, 1)
+    eventually(fn -> stays in zone_state(ctx.zone).players_in_combat end)
+
     field_at = start(ctx, @field, ctx.boss)
     move(ctx.zone, ctx.player, ahead(@pos, 0.0, -12.0))
     assert_receive {:start, @burst, at}, 6_000

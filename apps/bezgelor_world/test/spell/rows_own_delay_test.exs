@@ -85,6 +85,7 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
     %{
       units_near: fn _position, _radius -> units end,
       unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
+      players: fn -> Enum.filter(units, &(&1.type == :player)) end,
       # Never a deflect, never a critical.
       random: fn
         95, 103 -> 100
