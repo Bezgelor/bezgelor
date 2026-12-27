@@ -7527,7 +7527,7 @@
    "entity_type": 10,
    "position": [
     -4588.16,
-    -950.162,
+    -954.317,
     22.041
    ],
    "rotation": [
@@ -25259,7 +25259,7 @@
    "entity_type": 0,
    "position": [
     4096.67,
-    -1053.412,
+    -1055.965,
     -4014.105
    ],
    "rotation": [
@@ -25284,7 +25284,7 @@
    "entity_type": 0,
    "position": [
     4096.67,
-    -1053.412,
+    -1056.291,
     -3990.707
    ],
    "rotation": [
@@ -25309,7 +25309,7 @@
    "entity_type": 0,
    "position": [
     4082.0,
-    -1053.412,
+    -1055.75,
     -4002.406
    ],
    "rotation": [
@@ -25334,7 +25334,7 @@
    "entity_type": 0,
    "position": [
     4091.33,
-    -1053.412,
+    -1056.013,
     -4014.105
    ],
    "rotation": [
@@ -25359,7 +25359,7 @@
    "entity_type": 0,
    "position": [
     4091.33,
-    -1053.412,
+    -1056.667,
     -3990.707
    ],
    "rotation": [
@@ -25384,7 +25384,7 @@
    "entity_type": 0,
    "position": [
     4083.188,
-    -1053.412,
+    -1055.625,
     -4007.613
    ],
    "rotation": [
@@ -25409,7 +25409,7 @@
    "entity_type": 0,
    "position": [
     4086.518,
-    -1053.412,
+    -1055.862,
     -4011.788
    ],
    "rotation": [
@@ -25434,7 +25434,7 @@
    "entity_type": 0,
    "position": [
     4083.188,
-    -1053.412,
+    -1056.401,
     -3997.2
    ],
    "rotation": [
@@ -25459,7 +25459,7 @@
    "entity_type": 0,
    "position": [
     4104.812,
-    -1053.412,
+    -1056.0,
     -3997.2
    ],
    "rotation": [
@@ -25484,7 +25484,7 @@
    "entity_type": 0,
    "position": [
     4101.482,
-    -1053.412,
+    -1055.862,
     -4011.788
    ],
    "rotation": [
@@ -25509,7 +25509,7 @@
    "entity_type": 0,
    "position": [
     4106.0,
-    -1053.412,
+    -1055.975,
     -4002.406
    ],
    "rotation": [
@@ -25534,7 +25534,7 @@
    "entity_type": 0,
    "position": [
     4086.518,
-    -1053.412,
+    -1056.625,
     -3993.024
    ],
    "rotation": [
@@ -25559,7 +25559,7 @@
    "entity_type": 0,
    "position": [
     4104.812,
-    -1053.412,
+    -1055.675,
     -4007.613
    ],
    "rotation": [
@@ -25583,9 +25583,9 @@
    "creature_id": 17781,
    "entity_type": 0,
    "position": [
-    4101.482,
-    -1053.412,
-    -3993.024
+    4082.146,
+    -1055.733,
+    -4004.27
    ],
    "rotation": [
     0.0,
@@ -32738,7 +32738,7 @@
    "entity_type": 0,
    "position": [
     2264.325,
-    -993.956,
+    -997.155,
     -342.936
    ],
    "rotation": [
@@ -32763,7 +32763,7 @@
    "entity_type": 0,
    "position": [
     2270.325,
-    -993.956,
+    -996.754,
     -332.544
    ],
    "rotation": [
@@ -32788,7 +32788,7 @@
    "entity_type": 0,
    "position": [
     2264.325,
-    -993.956,
+    -995.792,
     -322.152
    ],
    "rotation": [
@@ -32813,7 +32813,7 @@
    "entity_type": 0,
    "position": [
     2252.325,
-    -993.956,
+    -994.364,
     -322.152
    ],
    "rotation": [
@@ -32838,7 +32838,7 @@
    "entity_type": 0,
    "position": [
     2246.325,
-    -993.956,
+    -997.207,
     -332.544
    ],
    "rotation": [
@@ -32863,7 +32863,7 @@
    "entity_type": 0,
    "position": [
     2252.325,
-    -993.956,
+    -998.375,
     -342.936
    ],
    "rotation": [
@@ -35565,9 +35565,9 @@
    "creature_id": 24363,
    "entity_type": 0,
    "position": [
-    3562.928,
-    -937.664,
-    -395.559
+    3561.93,
+    -938.05,
+    -395.56
    ],
    "rotation": [
     0.0,
@@ -35582,7 +35582,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5576,
    "role": "giver",
-   "basis": "quest 5576 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17775), after quest 5574",
+   "basis": "quest 5576 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17775), after quest 5574; corrected by hand: on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m over the ground",
    "provenance": "derived"
   },
   {
@@ -38941,9 +38941,9 @@
    "creature_id": 41516,
    "entity_type": 0,
    "position": [
-    3206.094,
+    3218.094,
     -968.578,
-    3090.462
+    3086.0
    ],
    "rotation": [
     0.0,
@@ -38958,7 +38958,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8167,
    "role": "kill",
-   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12)",
+   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12); corrected by hand: on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and the ring put it 9.8 m over the ground beside it",
    "provenance": "derived"
   },
   {
@@ -38966,9 +38966,9 @@
    "creature_id": 41516,
    "entity_type": 0,
    "position": [
-    3230.094,
+    3218.094,
     -968.578,
-    3090.462
+    3095.0
    ],
    "rotation": [
     0.0,
@@ -38983,7 +38983,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8167,
    "role": "kill",
-   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12)",
+   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12); corrected by hand: on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and the ring put it 9.8 m over the ground beside it",
    "provenance": "derived"
   },
   {
@@ -39067,7 +39067,7 @@
    "entity_type": 0,
    "position": [
     3273.64,
-    -924.874,
+    -927.632,
     3114.148
    ],
    "rotation": [
@@ -39083,7 +39083,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8168,
    "role": "kill",
-   "basis": "objective 14990 marker WorldLocation2 33799 (kill of 1)",
+   "basis": "objective 14990 marker WorldLocation2 33799 (kill of 1); corrected by hand: on the floor under the marker, which is 2.8 m over it",
    "provenance": "derived"
   },
   {
@@ -51478,8 +51478,8 @@
    "creature_id": 36240,
    "entity_type": 0,
    "position": [
-    -513.22,
-    -905.24,
+    -514.22,
+    -905.34,
     -3312.32
    ],
    "rotation": [
@@ -51495,7 +51495,7 @@
    "respawn_time_ms": 0,
    "quest_id": 7539,
    "role": "giver",
-   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270)",
+   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270); corrected by hand: on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m over the ground (#2274)",
    "provenance": "derived"
   },
   {
@@ -69042,11 +69042,11 @@
    "entity_type": 0,
    "position": [
     2371.14,
-    -1079.192,
+    -1081.162,
     -5052.447
    ],
    "rotation": [
-    0.538339,
+    0.0,
     0.0,
     0.0
    ],
@@ -69058,7 +69058,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9052,
    "role": "talk",
-   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1)",
+   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1); corrected by hand: on the floor under the marker, which is 2 m over it",
    "provenance": "derived"
   },
   {
