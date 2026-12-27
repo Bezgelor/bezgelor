@@ -11637,6 +11637,27 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   unlocked and not running. Entering a challenge's lab unlocks it, so there the client offers none until the challenge
   is started. The world had 39638 in both labs; the 28 in and around the Primal Energy Lab are 39656 now
   (`WRONG_ROWS`). Status: derived.
+- **The Bounty Boards of Farside's first tract stand in their camps** (2026-12-26). Six units of Farside that
+  offer jobs are named "Bounty Board", so the import gave the places of all of them to 28961, the Exiles' board of the second tract. In the four
+  camps where "WANTED: Big Graw" (7734, 7735) and "WANTED: Gritmaw" (7948, 8014) are handed in, it stood in place of
+  37918, 37919, 37920 and 37921, which `tools/designed_spawns` then stood beside Big Graw, on the marker of his kill
+  step. They have their places now (`WRONG_ROWS`), each on the job board of the client's own map
+  (`PRP_QuestJobBoard_000`, 0.7 to 1.2 m from the sighting), bound to it and turned as it is. Which camp has which of a side's
+  two boards goes by the job it lists first and the camp where that is handed in (Big Graw 37918 and 37919, Gritmaw 37920
+  and 37921); both offer the same two jobs. Status: reference (the places),
+  derived (which board).
+- **The moon of Farside has each side's Bounty Board in its own camps** (2026-12-26). The import had given the places of
+  the Dominion's board 29129 (6502, 6445 "WANTED: Deathclaw", 6447 "WANTED: Grimstone") to the Exiles' 28961 too, so 29129 stood
+  only beside Deathclaw, on the marker of his kill step (`tools/designed_spawns`), and no Dominion camp offered its jobs. It
+  stands in Warbringer's Break, Sovereign's Landing and the Dominion's post of the Ravenous Ravine now (`WRONG_ROWS`), and no
+  longer beside Deathclaw. Sovereign's Landing is the place of the client's Settler mission 3003, which names 6445 and 6447
+  (its twin 3002 names the Exiles' jobs and Touchdown Site Bravo); in the other two the units round the board and who takes
+  the jobs in say whose camp it is. Status: reference (the places), derived (which board).
+- **The two hub camps of Farside's first tract have that tract's Bounty Boards** (2026-12-26). Both had the Exiles' board of
+  the moon, 28961. The client's Settler mission 2324 names the place at (2960, -1064) beside Cascade Cliffs and Camp Flameward
+  for the Exiles' "WANTED: Big Graw" and "WANTED: Gritmaw", and 2325 the one at (2976, -2050) beside Bogwatch Post and Forward
+  Base Firestorm for the Dominion's. No source says which of a side's two boards stood there; both offer the same two jobs, so
+  the hubs have a second 37918 and a second 37919. Status: reference (the places and their jobs), our choice (which of the two).
 - **374 places of 45 objects the Jabbithole import had merged are back** (2026-12-24). The import takes one place for
   all sightings within 25 m (35 m for collectables), so objects of Farside, the Northern Wastes, Star-Comm Basin and
   the Crimson Badlands that a quest, path mission or challenge counts lost those nearer than that to another: Venombite

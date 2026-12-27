@@ -68253,31 +68253,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 29129,
-   "entity_type": 10,
-   "position": [
-    4774.742,
-    -583.83,
-    -7111.947
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1424,
-   "display_info": 25399,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 6445,
-   "role": "giver",
-   "basis": "quest 6445 giver at the first objective marker (WorldLocation2 22890)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
    "creature_id": 29360,
    "entity_type": 0,
    "position": [
@@ -68949,106 +68924,6 @@
    "quest_id": 7726,
    "role": "kill",
    "basis": "objective 14152 marker WorldLocation2 30921 (kill of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 37918,
-   "entity_type": 10,
-   "position": [
-    868.312,
-    -964.772,
-    -1804.093
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2037,
-   "display_info": 25399,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 30,
-   "respawn_time_ms": 0,
-   "quest_id": 7734,
-   "role": "giver",
-   "basis": "quest 7734 giver at the first objective marker (WorldLocation2 30992)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 37920,
-   "entity_type": 10,
-   "position": [
-    871.312,
-    -964.772,
-    -1804.093
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2037,
-   "display_info": 25399,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 30,
-   "respawn_time_ms": 0,
-   "quest_id": 7734,
-   "role": "giver",
-   "basis": "quest 7734 giver at the first objective marker (WorldLocation2 30992)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 37919,
-   "entity_type": 10,
-   "position": [
-    866.099,
-    -964.772,
-    -1802.067
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2037,
-   "display_info": 25399,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 30,
-   "respawn_time_ms": 0,
-   "quest_id": 7735,
-   "role": "giver",
-   "basis": "quest 7735 giver at the first objective marker (WorldLocation2 30992)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 37921,
-   "entity_type": 10,
-   "position": [
-    868.574,
-    -964.772,
-    -1807.082
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2037,
-   "display_info": 25399,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 30,
-   "respawn_time_ms": 0,
-   "quest_id": 7735,
-   "role": "giver",
-   "basis": "quest 7735 giver at the first objective marker (WorldLocation2 30992)",
    "provenance": "derived"
   },
   {
