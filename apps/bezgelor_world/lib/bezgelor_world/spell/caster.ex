@@ -4432,12 +4432,15 @@ defmodule BezgelorWorld.Spell.Caster do
   An interrupting crowd control landed on a player: as `interrupt/4`, except that a field that went
   off (`field: true`, the Medic's Restrictor) stays, as in `interrupt_under_way/3`: it is on the
   ground, no longer the player's cast.
+
+  `foe?`: another unit did it, so a charge that it ends starts its cooldown (GitHub #2868).
   """
-  @spec interrupt_controlled(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
-  def interrupt_controlled(%__MODULE__{} = caster, cast_result, unit, now) do
+  @spec interrupt_controlled(t(), non_neg_integer(), map(), integer(), boolean()) :: {t(), [action()]}
+  def interrupt_controlled(%__MODULE__{} = caster, cast_result, unit, now, foe? \\ false) do
     {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) end)
-    {caster, actions} = interrupt(%{caster | pending: rest}, cast_result, unit, now)
-    {%{caster | pending: Map.merge(caster.pending, down)}, actions}
+    {caster, close} = cancel_charges(%{caster | pending: rest}, unit, now, cast_result, fn _open -> true end, foe?)
+    {caster, actions} = interrupt(caster, cast_result, unit, now)
+    {%{caster | pending: Map.merge(caster.pending, down)}, actions ++ close}
   end
 
   @doc """
@@ -4562,15 +4565,20 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A cancelled charge must not fire at key-up or on its timer, and starts no cooldown (GitHub
-  # #2868): the ability did nothing yet.
-  defp cancel_charges(caster, unit, now, cast_result, match?) do
+  # #2868): the ability did nothing yet. One that a foe interrupts does (`cooldown?`).
+  defp cancel_charges(caster, unit, now, cast_result, match?, cooldown? \\ false) do
     caster.thresholds
     |> Map.values()
     |> Enum.filter(&(&1.kind == :charge and match?.(&1)))
     |> Enum.reduce({caster, []}, fn open, {caster, actions} ->
-      caster = %{caster | thresholds: Map.delete(caster.thresholds, open.spell4.id)}
+      {caster, clear} =
+        if cooldown?,
+          do: clear_threshold(caster, open, now, unit),
+          else:
+            {%{caster | thresholds: Map.delete(caster.thresholds, open.spell4.id)},
+             [threshold_clear(open.spell4.id, false)]}
+
       caster = expect_stray_release(caster, open, now)
-      clear = [threshold_clear(open.spell4.id, false)]
       remove_auras = window_auras(caster, open)
       {caster, end_root} = cancel_charge_root(caster, open.cast_id, cast_result, unit.guid)
       {caster, actions ++ end_root ++ clear ++ remove_auras}

@@ -9285,13 +9285,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # `spell4_id`: the spell of the crowd control that did it, when it was one (`interrupt_links/3`).
   defp interrupt_player_cast(state, guid, by \\ nil, spell4_id \\ nil) do
     seen? = Caster.under_way?(state.player_info[guid][:caster])
+    foe? = is_integer(by) and by != guid
 
     {state, stopped} =
       update_caster_actions(state, guid, fn caster, unit ->
-        Caster.interrupt_controlled(caster, @cast_result_cc_interrupt, unit, now())
+        Caster.interrupt_controlled(caster, @cast_result_cc_interrupt, unit, now(), foe?)
       end)
 
-    if seen? and is_integer(by) and by != guid and stopped not in [nil, []] do
+    if seen? and foe? and stopped not in [nil, []] do
       state
       |> foe_proc(guid, by, :cast_interrupted, nil)
       |> foe_proc(by, guid, :interrupted_foe, nil)
