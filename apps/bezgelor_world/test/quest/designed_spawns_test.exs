@@ -488,16 +488,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert_in_delta x3, -533.88, 0.01
     assert_in_delta z3, -3572.42, 0.01
 
-    # Path mission locations (PathMission worldLocation2Id). Exo-Lab 14's upper floor has its
-    # own Mark II from designed_scenery, so pick the path mission's by its label.
-    assert [%{world_id: 51, position: [x4, _y4, z4]}] =
-             Enum.filter(
-               DesignedSpawns.for_world(51),
-               &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029")
-             )
-
-    assert_in_delta x4, 4840.36, 0.01
-    assert_in_delta z4, -4207.44, 0.01
+    # Path mission locations (PathMission worldLocation2Id). The target of 1029 walks Exo-Lab 14's upper floor
+    # (designed_scenery), and none stands at the mission's marker, the lab's door (#3602).
+    refute Enum.any?(DesignedSpawns.for_world(51), &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029"))
 
     assert [%{world_id: 51, position: [x5, _y5, z5]}] =
              Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 53_484))
@@ -1002,7 +995,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "Straining to be Heard (8873, Illium level 28) is placed in world 22 though Illium is not a levelling zone" do
     designed = Enum.filter(DesignedSpawns.for_world(22), &(&1.quest_id == 8873))
-    assert Enum.any?(designed, &(&1.creature_id == 61_415))
+    # Chancellor Juro takes it in the Enigma Chamber. Nobody stands at the portal of "Opening Doors": Drusera (48664) only
+    # calls to offer the quest, and a recording shows neither of them there.
+    assert [juro] = Enum.filter(designed, &(&1.creature_id == 61_415))
+    assert Enum.at(juro.position, 1) < -1000
+    refute Enum.any?(DesignedSpawns.for_world(22), &(&1.creature_id == 48_664))
   end
 
   test "no unit is placed for a step on a member its quest ability is refused on (7000: Rowsdower 33385)" do

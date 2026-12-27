@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Storefront do
       the currencies the bought account items grant, account items, Cosmic Reward Points,
       purchase row. Insufficient funds change nothing. The purchase history keeps every
       original AccountItem id of the offer, also those that became currency.
+    * A purchase that no character of the receiving account could take any more is refused
+      before anything is charged (`BezgelorWorld.Storefront.Limits`).
     * Every purchase earns the buyer Cosmic Reward Points: 2 per premium coin of the list
       price (a retail rule; `loyalty_per_premium/0`), also in free mode.
     * A **gift** (a recipient character name) puts the items in the recipient account's
@@ -40,10 +42,11 @@ defmodule BezgelorWorld.Storefront do
 
   alias BezgelorData.Store
   alias BezgelorDb.{Characters, Storefront}
+  alias BezgelorProtocol.Handler.CharacterListHandler
   alias BezgelorProtocol.Packets.World
-  alias BezgelorWorld.Account.{Currencies, Delivery}
+  alias BezgelorWorld.Account.{Currencies, Delivery, Tier}
   alias BezgelorWorld.Rewards
-  alias BezgelorWorld.Storefront.{Catalog, Featured, Mode}
+  alias BezgelorWorld.Storefront.{Catalog, Featured, Limits, Mode}
 
   require Logger
 
@@ -55,7 +58,7 @@ defmodule BezgelorWorld.Storefront do
   @err_invalid_offer 2
   @err_invalid_price 3
   @err_generic 4
-  @err_ineligible_recipient 17
+  @err_ineligible_recipient 18
 
   # How many of an offer one purchase may buy.
   @max_quantity 10
@@ -537,6 +540,8 @@ defmodule BezgelorWorld.Storefront do
     list_price = list_unit * quantity
     loyalty = loyalty_points(offer, quantity)
 
+    history_ids = expanded_item_ids(offer, quantity)
+
     case components(offer, quantity, gift) do
       {:ok, item_ids, currency_grants} ->
         params = %{
@@ -549,7 +554,8 @@ defmodule BezgelorWorld.Storefront do
           list_price: list_price,
           mode: mode,
           account_item_ids: item_ids,
-          history_account_item_ids: expanded_item_ids(offer, quantity),
+          history_account_item_ids: history_ids,
+          limits: Limits.of(history_ids, tier_entitlements(gift, ctx)),
           currency_grants: currency_grants,
           character_id: ctx[:character_id],
           bound_character_id: bound,
@@ -566,6 +572,12 @@ defmodule BezgelorWorld.Storefront do
     end
   end
 
+  # What the tier of the account that receives the purchase gives it.
+  defp tier_entitlements(gift, ctx) do
+    receiver = if gift, do: gift.account_id, else: ctx.account_id
+    CharacterListHandler.tier_entitlements(Tier.of(receiver) > 0)
+  end
+
   defp complete_purchase(ctx, request, offer, params, gift) do
     case Storefront.purchase(ctx.account_id, params) do
       {:ok, result} ->
@@ -573,6 +585,12 @@ defmodule BezgelorWorld.Storefront do
 
       {:error, :insufficient_funds} ->
         refuse(ctx, request, :insufficient_funds)
+
+      {:error, :limit_reached} when gift != nil ->
+        refuse(ctx, request, :ineligible_recipient, "the recipient's account has no room for it")
+
+      {:error, :limit_reached} ->
+        refuse(ctx, request, :limit_reached)
 
       {:error, reason} ->
         Logger.error("[Store] purchase of offer #{offer.id} failed: #{inspect(reason)}",
@@ -912,6 +930,8 @@ defmodule BezgelorWorld.Storefront do
     invalid_price: @err_invalid_price,
     insufficient_funds: @err_invalid_price,
     generic: @err_generic,
+    # The client has no store error of its own for this.
+    limit_reached: @err_generic,
     ineligible_recipient: @err_ineligible_recipient
   }
 

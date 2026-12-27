@@ -45,6 +45,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.BossKit
 
   @shockwave 47_271
   @globule 47_316
@@ -224,11 +225,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   def on_spell_hit(@shockwave, _hit, ctx) do
     s = state(ctx)
 
+    # The line is the one his telegraph is drawn on: the way he faces, which he holds for the cast. His target may be
+    # another by now.
     # (one platform per cast: the spell reports a hit per telegraph and proxy)
     with true <- s[:shockwave_at] == nil or now(ctx) - s.shockwave_at > 2_000,
-         %{position: bp, target: t} when is_integer(t) <- Context.owner(ctx),
-         %{position: tp} <- Context.unit(ctx, t),
-         [_ | _] = line <- shockwave_line(s.hexes, bp, tp) do
+         %{position: bp} = boss <- Context.owner(ctx),
+         [_ | _] = line <- shockwave_line(s.hexes, bp, BossKit.offset(bp, BossKit.yaw(boss), 0, 1.0)) do
       {actions, s} = destroy(ctx, [List.last(line)], "shockwave")
       {actions, Map.put(s, :shockwave_at, now(ctx))}
     else

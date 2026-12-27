@@ -18,11 +18,7 @@ defmodule BezgelorWorld.Services do
   alias BezgelorDb.CharacterServices
   alias BezgelorDb.Inventory, as: Db
 
-  alias BezgelorProtocol.Packets.World.{
-    ServerBindPoint,
-    ServerEntitlement,
-    ServerRewardPropertySet
-  }
+  alias BezgelorProtocol.Packets.World.{ServerBindPoint, ServerEntitlement}
 
   alias BezgelorWorld.{
     Bank,
@@ -83,8 +79,7 @@ defmodule BezgelorWorld.Services do
   @spec bank_state(integer()) :: map()
   def bank_state(character_id) do
     model = Inventory.load(character_id)
-    services = CharacterServices.get(character_id) || %{bank_slots_bought: 0}
-    bought = services.bank_slots_bought
+    slots = Bank.Slots.of(character_id)
 
     items =
       model
@@ -106,10 +101,11 @@ defmodule BezgelorWorld.Services do
       capacity: model.bags[@location_bank].slots,
       free: Inventory.free_slots(model, @location_bank),
       base_slots: Bank.base_bag_slots(),
-      bought: bought,
-      bag_slots: Bank.bag_slots(bought),
+      bought: slots.own,
+      account_slots: slots.account + slots.claimed,
+      bag_slots: slots.total,
       max_bought: Bank.max_bought(),
-      next_price: Bank.slot_price(bought)
+      next_price: next_slot_price(slots)
     }
   end
 
@@ -179,6 +175,9 @@ defmodule BezgelorWorld.Services do
   BankSlots purchase; price `Bank.slot_price/1`). The credits are charged and
   the entitlement stored in one transaction; the client gets the new total
   (ServerCombatReward), ServerEntitlement and the new BankSlots property.
+  The price goes by the slots this character bought with credits. With every
+  slot open, the account's from the store counted too, there is none to buy
+  (`{:error, :maxed}`) and nothing is charged.
   """
   @spec buy_bank_slot(integer()) :: {:ok, map()} | {:error, atom()}
   def buy_bank_slot(character_id), do: run(character_id, buy_bank_slot_fun(character_id))
@@ -186,9 +185,9 @@ defmodule BezgelorWorld.Services do
   @doc false
   def buy_bank_slot_fun(character_id) do
     fn state ->
-      with %{bank_slots_bought: bought} <-
-             CharacterServices.get(character_id) || {:error, :no_character},
-           price when is_integer(price) <- Bank.slot_price(bought),
+      with %{} <- CharacterServices.get(character_id) || {:error, :no_character},
+           %{own: bought} = slots = Bank.Slots.of(character_id),
+           price when is_integer(price) <- next_slot_price(slots),
            true <- Map.get(Db.money(character_id), 1, 0) >= price || {:error, :not_enough_credits},
            {:ok, rewards} <- charge_and_unlock(character_id, price, bought + 1) do
         Logger.info(
@@ -197,10 +196,10 @@ defmodule BezgelorWorld.Services do
 
         Bezgelor.Events.emit(:bank_slot_bought, %{character_id: character_id, amount: price, slot: bought + 1})
 
-        packets = DurabilityService.encode(rewards ++ slot_packets(bought + 1))
+        packets = DurabilityService.encode(rewards ++ slot_packets(character_id))
+        total = Bank.Slots.of(character_id).total
 
-        {{:ok, %{bought: bought + 1, price: price, bag_slots: Bank.bag_slots(bought + 1)}},
-         packets, state}
+        {{:ok, %{bought: bought + 1, price: price, bag_slots: total}}, packets, state}
       else
         :none -> {{:error, :maxed}, [], state}
         {:error, reason} -> {{:error, reason}, [], state}
@@ -223,8 +222,8 @@ defmodule BezgelorWorld.Services do
         :ok ->
           Logger.info("[Bank] character #{character_id}: bank slots bought set to #{count}")
 
-          {{:ok, %{bought: count, bag_slots: Bank.bag_slots(count)}},
-           DurabilityService.encode(slot_packets(count)), state}
+          {{:ok, %{bought: count, bag_slots: Bank.Slots.of(character_id).total}},
+           DurabilityService.encode(slot_packets(character_id)), state}
 
         {:error, reason} ->
           {{:error, reason}, [], state}
@@ -243,11 +242,18 @@ defmodule BezgelorWorld.Services do
     end)
   end
 
+  # The price of the next slot for credits, `:none` when all of them are open already.
+  defp next_slot_price(%{own: own, total: total}),
+    do: if(total >= Bank.max_bag_slots(), do: :none, else: Bank.slot_price(own))
+
   # The packets that tell the client its bank bag slots changed.
-  defp slot_packets(bought) do
+  defp slot_packets(character_id) do
     [
-      %ServerEntitlement{entitlement: Bank.entitlement(), count: bought},
-      ServerRewardPropertySet.with_bank_slots(Bank.bag_slots(bought))
+      %ServerEntitlement{
+        entitlement: Bank.entitlement(),
+        count: Bank.Slots.client_count(character_id)
+      },
+      Bank.Slots.packet(character_id)
     ]
   end
 

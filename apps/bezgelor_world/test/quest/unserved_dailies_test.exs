@@ -156,13 +156,17 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
   defp creature_ids(%{} = by_side), do: Map.values(by_side)
   defp creature_ids(id), do: List.wrap(id)
 
+  # Without the list itself, and without `@collecting` of `Imbuements`, whose numbers are quest ids: quest 9543 there
+  # shares its number with step 9543 of quest 6252.
+  @quest_ids ~r/^  @collecting \[.*?^  \]/ms
+
   defp code_without_the_list do
     [__DIR__, "../../lib/**/*.ex"]
     |> Path.join()
     |> Path.expand()
     |> Path.wildcard()
     |> Enum.reject(&String.ends_with?(&1, "/unserved_dailies.ex"))
-    |> Enum.map_join("\n", &File.read!/1)
+    |> Enum.map_join("\n", &(&1 |> File.read!() |> String.replace(@quest_ids, "")))
   end
 
   defp underscored(n), do: "#{div(n, 1000)}_#{String.pad_leading("#{rem(n, 1000)}", 3, "0")}"

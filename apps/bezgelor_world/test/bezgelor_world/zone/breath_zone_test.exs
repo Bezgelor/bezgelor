@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Zone.BreathZoneTest do
     )
 
     Instance.player_mode(zone, guid, 0)
-    # It fills again from empty (25 points a second).
+    # It fills again from empty (25 points every 2 s).
     wait_until(fn -> (info(zone, guid)[:breath] || 100.0) > 0.0 end, 6_000)
     # From here on: no more health updates with the Suffocate flag. The health itself may rise, the
     # zone heals a player out of combat every 250 ms.

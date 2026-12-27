@@ -56,6 +56,42 @@
       "basis": "The knockdown dive's CCStateBreak row holds 8, which the server reads as a mask of CC states (Disarm); 256 is the bit of Knockdown (CCState 8), the state the dive is sent to break. See docs/design/designed-values.md, 'Combat: player'."
     },
     {
+      "effect_id": 112429,
+      "spell4_id": 47818,
+      "fields": {
+        "durationTime": 3500
+      },
+      "provenance": "guess",
+      "basis": "The Wilderrun Trap's spell (47818) holds its player (Disable) for 10 s in the client row, with a tap escape that lets a player out early, which the server does not have. Our temporary hold is 3.5 s, the hold of the Ruins of Kel Voreth's Bone Cages (Spell4 40784); the client row stays the reference. See docs/design/designed-values.md, 'Hazards'."
+    },
+    {
+      "effect_id": 112430,
+      "spell4_id": 47818,
+      "fields": {
+        "durationTime": 3500
+      },
+      "provenance": "guess",
+      "basis": "The Wilderrun Trap's spell (47818) keeps its ReputationModify on the player for 10 s in the client row, with a tap escape that lets a player out early, which the server does not have. Our temporary hold is 3.5 s, the hold of the Ruins of Kel Voreth's Bone Cages (Spell4 40784); the client row stays the reference. See docs/design/designed-values.md, 'Hazards'."
+    },
+    {
+      "effect_id": 161791,
+      "spell4_id": 47818,
+      "fields": {
+        "durationTime": 3500
+      },
+      "provenance": "guess",
+      "basis": "The Wilderrun Trap's damage row takes 11% of the target's maximum health every second, past the armor, for 10 s in the client row; a player it holds has no way to break out here. Our hold is 3.5 s, the hold of the Ruins of Kel Voreth's Bone Cages (Spell4 40784), so the client's own 11% a second takes about a third of the health in all. No recording shows what retail took; the client row stays the reference. See docs/design/designed-values.md, 'Hazards'."
+    },
+    {
+      "effect_id": 161989,
+      "spell4_id": 47818,
+      "fields": {
+        "durationTime": 3500
+      },
+      "provenance": "guess",
+      "basis": "The Wilderrun Trap's spell (47818) keeps its state on the player for 10 s in the client row, with a tap escape that lets a player out early, which the server does not have. Our temporary hold is 3.5 s, the hold of the Ruins of Kel Voreth's Bone Cages (Spell4 40784); the client row stays the reference. See docs/design/designed-values.md, 'Hazards'."
+    },
+    {
       "effect_id": 112176,
       "spell4_id": 47734,
       "fields": {

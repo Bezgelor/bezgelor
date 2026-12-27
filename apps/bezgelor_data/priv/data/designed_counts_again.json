@@ -1,11 +1,17 @@
 {
- "_comment": "Quest objectives that count a unit again: a use of a unit that already advanced the step advances it once more, so the step counts uses rather than distinct units. The client's QuestObjective flag 0x4 is the flag these rows carry (all eight Winterfest city dailies' steps do), but the flag alone does not say it: objective 8247 (\"Disarm $m(creature=24251)\", quest 5593) carries it too, and the repo's recorded behaviour of that quest is one count per mine (docs/design/designed-values.md, Quests: \"ActivateEntity counts a unit once per player\"). So the reading is scoped to the objective ids listed here (BezgelorWorld.Quest.Info.counts_again?/1), and every other quest keeps the once-per-unit rule. A designed value (docs/design/designed-values.md, Quests).",
+ "_comment": "Quest objectives that count a unit again: a use of a unit that already advanced the step advances it once more, so the step counts uses rather than distinct units. The client's QuestObjective flag 0x4 is the flag most of these rows carry (all eight Winterfest city dailies' steps do, 14295 does not), but the flag alone does not say it: objective 8247 (\"Disarm $m(creature=24251)\", quest 5593) carries it too, and the repo's recorded behaviour of that quest is one count per mine (docs/design/designed-values.md, Quests: \"ActivateEntity counts a unit once per player\"). So the reading is scoped to the objective ids listed here (BezgelorWorld.Quest.Info.counts_again?/1), and every other quest keeps the once-per-unit rule. A designed value (docs/design/designed-values.md, Quests).",
  "objectives": [
   {
    "objective_ids": [21083, 21094, 21095, 21096, 21097, 21115, 21135, 21136],
    "quest_ids": [10414, 10415, 10416, 10417, 10418, 10432, 10447, 10448],
    "provenance": "derived",
    "basis": "Plushie Panic (QuestObjective 21083 Dominion / 21094 Exile, ActivateTargetGroup on the six Runaway Plushies, count 8), Consumerism Converts (21095 / 21096, ActivateEntity on the Vigilant Proselytizer / the Concerned Wood Watcher, count 6), Rising Returns (21097 / 21115, ActivateEntity on the Failed Deliveries, count 8) and Skinflint Savings (21135 / 21136, ActivateEntity on the Hesitant Customers, count 8) each ask for more uses than the world places units of the step (Quest2 objective0; the placements are in designed_live_event_spawns.json), and each carries QuestObjective flag 0x4. The flag's meaning is our reading of those four pairs; no client table or retail capture states it, and the counter-example of objective 8247 keeps the reading out of every other quest."
+  },
+  {
+   "objective_ids": [14295, 14556],
+   "quest_ids": [7757, 8062],
+   "provenance": "reference",
+   "basis": "Recommended Doses (Dominion 7757, objective 14295; Exile 8062, objective 14556; SpellSuccess on TargetGroup 8954, count 8). In a recording of 7757 (FlamingGnats, Playthrough 38, 2018, MjqQkQkxHg0, 29:43 to 30:00) four shots at one Corrupted Pouncer count four times, 12, 25, 37 and 50 %. 14295 does not carry flag 0x4, 14556 does. That 8062 counts the same way is derived: the same step, spell rows and TargetGroup."
   }
  ]
 }

@@ -103,7 +103,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     # (a guess: the Exile twin's)
     {7670, 38_295} => "[Holdout] Rancid Peep - Holdout Fodder - Grimvault",
     {7670, 38_297} => "[Holdout] Sandrot Slitherer - Holdout Fodder - Grimvault",
-    {7670, 46_576} => "Eyeblight Corruptor - Grimvault"
+    {7670, 46_576} => "Eyeblight Corruptor - Grimvault",
+    # ("Palehusk ... - Holdout" names no quest; the crates beside them, 36403, name both quests)
+    {7443, 36_399} => "Palehusk Raider - Holdout",
+    {7443, 36_400} => "Palehusk Junker - Holdout",
+    {7443, 36_401} => "Palehusk Scavenger - Holdout",
+    {7443, 36_402} => "Palehusk Meatfiend - Holdout",
+    {7442, 36_399} => "Palehusk Raider - Holdout",
+    {7442, 36_400} => "Palehusk Junker - Holdout",
+    {7442, 36_401} => "Palehusk Scavenger - Holdout",
+    {7442, 36_402} => "Palehusk Meatfiend - Holdout"
   }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
@@ -370,9 +379,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         refute ObjectiveRules.event_stand_in?(objective), h.name
         refute ObjectiveRules.location_objective?(objective), h.name
 
+        # (the steps its victory does as well are open until then)
         progress =
           for {o, i} <- Enum.with_index(info.objectives),
-              do: if(i < step, do: Info.max_progress(o), else: 0)
+              do: if(i < step and o.id not in h.also_does, do: Info.max_progress(o), else: 0)
 
         quest = %{id: h.quest_id, state: 1, flags: 0, objectives: progress, reset: nil}
         log = %QuestLog{quests: %{h.quest_id => quest}}
@@ -3540,8 +3550,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     on_exit(fn -> :persistent_term.put(key, index) end)
 
     :persistent_term.put(key, %{
-      all: [plan | Enum.reject(index.all, &(&1.objective_id == step))],
-      by_objective: Map.put(index.by_objective, step, plan)
+      index
+      | all: [plan | Enum.reject(index.all, &(&1.objective_id == step))],
+        by_objective: Map.put(index.by_objective, step, plan)
     })
 
     plan
@@ -3594,8 +3605,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     on_exit(fn -> :persistent_term.put(key, index) end)
 
     :persistent_term.put(key, %{
-      all: [plan | Enum.reject(index.all, &(&1.objective_id == @trial_step))],
-      by_objective: Map.put(index.by_objective, @trial_step, plan)
+      index
+      | all: [plan | Enum.reject(index.all, &(&1.objective_id == @trial_step))],
+        by_objective: Map.put(index.by_objective, @trial_step, plan)
     })
 
     plan
@@ -3951,7 +3963,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     %{all: all} = index = :persistent_term.get(key)
     on_exit(fn -> :persistent_term.put(key, index) end)
     all = Enum.map(all, change)
-    :persistent_term.put(key, %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1})})
+    :persistent_term.put(key, %{index | all: all, by_objective: Map.new(all, &{&1.objective_id, &1})})
   end
 
   # How many of a creature's shouts of a moment the listener has heard.

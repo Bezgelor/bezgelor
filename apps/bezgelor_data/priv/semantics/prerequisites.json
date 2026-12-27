@@ -2604,7 +2604,9 @@
    "tests": []
   },
   "141": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2625,24 +2627,22 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 35, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 141"
-     ],
-     "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049e540",
+     "source": "WildStar64.exe 1.7.8.16042: case 141 calls manager vtable +0x280 = 0x14049e540(comparison, objectId): the WorldLocation2 row (0x14024b980), its worldId (+0x28) == the current world (else false for either comparison), sqrt of the squared distance in x, y and z from the unit (+0x11e0) to the row's position (+0xc..+0x14) < the row's radius (+0x4); comparison 1 returns that, 2 its opposite, any other false; `value` and maxVerticalDistance are not read"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'.",
+   "hypotheses": [],
+   "meaning": "The unit is in the area of WorldLocation2 `objectId`: in its world and nearer to it than its radius, in three dimensions (Equal), or in its world and not (NotEqual). `value` is not read. The client's failure text says: 'You are out of bounds'.",
    "name": "IsOutOfBounds",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Run the client's type 141 function under the oracle with a unit just inside and just outside a sampled row's radius, above it, and in another world.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "142": {
    "consumers": [],

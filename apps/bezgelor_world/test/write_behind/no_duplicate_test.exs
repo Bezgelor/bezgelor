@@ -526,7 +526,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
 
       assert {:ok, _packets, [{81_821, 2}]} =
                no_flush_in_transaction(fn ->
-                 Salvage.salvage(c, guid, rand: seq([0.9, 0.5, 0.9, 0.9]))
+                 Salvage.salvage(c, guid, rand: seq([0.9, 0.5, 0.9, 0.9, 0.99, 0.99]))
                end)
 
       crash!([c.id])

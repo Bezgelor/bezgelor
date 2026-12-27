@@ -34,6 +34,9 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
 
   defp spec, do: ElyonaTheMad.encounter()
 
+  defp placed,
+    do: Enum.find(BezgelorWorld.DesignedSpawns.for_world(1061), &(&1.creature_id == @elyona))
+
   defp chamber(opts \\ []) do
     zone =
       start_zone(
@@ -205,6 +208,15 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
     end
   end
 
+  describe "the way she faces" do
+    test "is the way in, as in her scene" do
+      assert %{rotation: [yaw, _, _]} = placed()
+      # (half a turn either way is the same)
+      way_in = BezgelorCore.Telegraph.angle_to(@centre, @arrival)
+      assert_in_delta :math.cos(yaw - way_in), 1.0, 0.001
+    end
+  end
+
   describe "her death" do
     test "counts for everybody who fought her" do
       ids = [77_901, 77_902]
@@ -265,11 +277,7 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
     end
 
     test "she is back after two minutes" do
-      assert %{respawn_time_ms: 120_000} =
-               Enum.find(
-                 BezgelorWorld.DesignedSpawns.for_world(1061),
-                 &(&1.creature_id == @elyona)
-               )
+      assert %{respawn_time_ms: 120_000} = placed()
     end
   end
 
@@ -384,6 +392,22 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
       created = for %{creature2_id: id} <- packets, id != 0, do: id
       assert Enum.sort(created) == [65_421, 65_422, 65_553, 65_554]
       assert Cinematic.ElyonaTheMadIntro.duration_ms() == 13_333
+    end
+
+    # The client plays the sound event of a text the scene shows (WildStar64.exe 0x1405cecb0): 558142 is her line, with
+    # the voice 61454, 4.73 s long. Nothing else carries that voice, so it is there once.
+    test "she speaks her line in the third shot, over before the scream, with the scene's music",
+         %{player: player} do
+      viewer = %{guid: player, position: @near}
+      packets = viewer |> Cinematic.ElyonaTheMadIntro.build() |> Cinematic.packets(viewer)
+
+      assert [{6_333, 558_142}, {11_063, 0}] ==
+               for(%{localized_text_id: id, delay: at} <- packets, do: {at, id})
+
+      sounds = for %{visual_effect_id: id, delay: at} <- packets, do: {id, at}
+
+      for sound <- [21_853, 42_649, 42_650],
+          do: assert(Enum.count(sounds, &(&1 == {sound, 0})) == 1)
     end
   end
 

@@ -28740,7 +28740,11 @@
           "normal": 40,
           "veteran": 50
          },
-         "faction": 656
+         "faction": 656,
+         "experience": {
+          "normal": 9,
+          "veteran": 12
+         }
         }
        ],
        "provenance": "guess"
@@ -28763,7 +28767,11 @@
           "normal": 40,
           "veteran": 50
          },
-         "faction": 656
+         "faction": 656,
+         "experience": {
+          "normal": 9,
+          "veteran": 12
+         }
         }
        ],
        "provenance": "guess"
@@ -28786,7 +28794,11 @@
           "normal": 40,
           "veteran": 50
          },
-         "faction": 656
+         "faction": 656,
+         "experience": {
+          "normal": 9,
+          "veteran": 12
+         }
         }
        ],
        "provenance": "guess"
@@ -29247,7 +29259,8 @@
          "tag": "hound",
          "attack": true,
          "level": 40,
-         "faction": 1168
+         "faction": 1168,
+         "experience": 2
         }
        ],
        "provenance": "guess"
@@ -29264,7 +29277,8 @@
          "tag": "hound",
          "attack": true,
          "level": 40,
-         "faction": 1168
+         "faction": 1168,
+         "experience": 2
         }
        ],
        "provenance": "guess"

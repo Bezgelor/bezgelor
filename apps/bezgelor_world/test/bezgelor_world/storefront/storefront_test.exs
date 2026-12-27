@@ -393,7 +393,7 @@ defmodule BezgelorWorld.Storefront.StorefrontTest do
 
       for name <- [character.name, "Nobody Here"] do
         {packets, _} = Shop.purchase(ctx, request(offer, %{gift_name: name}))
-        assert %{success: false, reason: 17} = result(packets)
+        assert %{success: false, reason: 18} = result(packets)
       end
 
       assert Currencies.balances(ctx.account_id)[@protobucks] == 100

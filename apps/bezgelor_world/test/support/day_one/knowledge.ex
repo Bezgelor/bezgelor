@@ -546,8 +546,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
     cond do
       # A holdout, whatever the type of its step (a stone of "Sanctuary Enshrined" is a unit to use).
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {:holdout, BezgelorData.QuestHoldouts.get(o.id)}
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
+        {:holdout, BezgelorData.QuestHoldouts.about(o.id)}
 
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.

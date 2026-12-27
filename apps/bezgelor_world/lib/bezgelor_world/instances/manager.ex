@@ -107,6 +107,12 @@ defmodule BezgelorWorld.Instances.Manager do
     end
   end
 
+  # The world's own range (World.primeLevelMax; 0 without Prime levels), whichever way the instance is asked for.
+  defp known_prime_level(%{world_id: world_id, prime_level: level} = req) when is_integer(level),
+    do: %{req | prime_level: level |> max(0) |> min(Rules.max_prime_level(world_id))}
+
+  defp known_prime_level(req), do: req
+
   defp max_saved_id do
     BezgelorDb.Instances.max_instance_id()
   rescue
@@ -118,7 +124,7 @@ defmodule BezgelorWorld.Instances.Manager do
   @impl true
   def handle_call({:resolve, req}, _from, state) do
     now = now()
-    req = Map.put_new(req, :creation_limit, Rules.creation_limit())
+    req = req |> Map.put_new(:creation_limit, Rules.creation_limit()) |> known_prime_level()
 
     case Directory.resolve(state.dir, req, now) do
       {:ok, key, how, dir} ->

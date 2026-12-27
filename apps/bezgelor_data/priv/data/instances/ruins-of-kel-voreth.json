@@ -7900,7 +7900,8 @@
          "level": {
           "normal": 25,
           "veteran": 50
-         }
+         },
+         "experience": 6
         },
         {
          "set_phase_after": 26000,
@@ -7967,7 +7968,8 @@
          "level": {
           "normal": 25,
           "veteran": 50
-         }
+         },
+         "experience": 6
         },
         {
          "fixate": "chasers",
@@ -8046,7 +8048,8 @@
          "level": {
           "normal": 25,
           "veteran": 50
-         }
+         },
+         "experience": 6
         },
         {
          "spawn": {
@@ -8075,7 +8078,8 @@
          "level": {
           "normal": 25,
           "veteran": 50
-         }
+         },
+         "experience": 6
         },
         {
          "fixate": "chasers",
