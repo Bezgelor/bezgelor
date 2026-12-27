@@ -14,7 +14,7 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{Inventory, SupplySatchel, TestClient, Tradeskills}
   alias BezgelorWorld.Crafting.QuestMaterials
-  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 400_000
@@ -94,11 +94,6 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
   defp give(cid, item_id, count) do
     {:ok, model} = cid |> Inventory.load() |> Inventory.create(item_id, count, :admin)
     {:ok, _} = Inventory.commit(model)
-  end
-
-  defp maybe_save_quest(cid, quest, state) do
-    if state,
-      do: MemoryStore.save_quest(cid, %{id: quest, state: state, flags: 2, objectives: [0], reset: nil})
   end
 
   defp log_in(port, who, cid) do
