@@ -1,0 +1,71 @@
+defmodule BezgelorDb.UnlockPlugsThatStandMigrationTest do
+  @moduledoc """
+  The migration that gives the owner of a standing plug the achievement its FABkit would have given
+  (priv/repo/migrations/20261227100000_unlock_plugs_that_stand.exs).
+  """
+  use BezgelorDb.DataCase
+
+  alias BezgelorDb.{Achievements, Housing, Repo}
+
+  @migration Path.expand(
+               "../priv/repo/migrations/20261227100000_unlock_plugs_that_stand.exs",
+               __DIR__
+             )
+
+  defp run do
+    mod = BezgelorDb.Repo.Migrations.UnlockPlugsThatStand
+    unless Code.ensure_loaded?(mod), do: Code.require_file(@migration)
+    Repo.query!(mod.sql())
+  end
+
+  defp home(plugs) do
+    {_account, character} = account_with_character()
+
+    plots =
+      for {plug, index} <- Enum.with_index(plugs),
+          do: %{
+            index: index,
+            plot_info_id: 165 + index,
+            plug_item_id: plug,
+            plug_facing: 2,
+            build_state: 4
+          }
+
+    {:ok, _} = Housing.create(character.id, %{property_info_id: 35, name: "Home"}, plots)
+    character.id
+  end
+
+  defp completed(character_id) do
+    for %{achievement_id: id, data0: 1, data1: 0, date_completed: %DateTime{}} <-
+          Achievements.list(character_id),
+        do: id
+  end
+
+  test "the owner of a standing plug has its achievement, once, and nobody else has" do
+    # The Autumn Park twice, the Arborian Festival, a mining plug.
+    owner = home([531, 549, 565, 565, 25])
+    other = home([531, 25])
+
+    run()
+    assert Enum.sort(completed(owner)) == [6897, 7082]
+    assert completed(other) == []
+
+    # A second run changes nothing.
+    before = Achievements.list(owner)
+    run()
+    assert Achievements.list(owner) == before
+  end
+
+  test "an achievement earned with the kit keeps its date" do
+    owner = home([531, 549])
+    earned = ~U[2026-12-01 10:00:00Z]
+
+    :ok =
+      Achievements.save_all(owner, [
+        %{achievement_id: 6897, data0: 1, data1: 0, date_completed: earned}
+      ])
+
+    run()
+    assert [%{date_completed: ^earned}] = Achievements.list(owner)
+  end
+end
