@@ -701,6 +701,9 @@ PLACED_ELSEWHERE |= {(1061, creature, quest) for quest, creatures in {
 }.items() for creature in creatures}
 # Ashella Sunfell "COMM ONLY" calls to offer Cryoship Down (8094; CommunicatorMessages 5017 delivers it): nobody stands there.
 PLACED_ELSEWHERE |= {(1061, 59879, 8094)}
+# The hoverbikes of "Road Kill" (5535 Exile, 5722 Dominion; #3729) stand in designed_scenery.json, one on each quest's marker: the
+# rule stood both on the Exiles', where Jabbithole's users saw only the Exiles' (Datacube creatures/519, creatures/4599).
+PLACED_ELSEWHERE |= {(51, 24340, 5535), (51, 46129, 5535)}
 # Drusera (52445) offers "The Never-Ending Corruption" (9013) and takes it in by her calls (CommunicatorMessages 5134; "Report
 # to Drusera via your Datachron"). Its first marker is the floor that breaks, where a recording shows nobody (GitHub #3265).
 PLACED_ELSEWHERE |= {(1061, 52445, 9013)}

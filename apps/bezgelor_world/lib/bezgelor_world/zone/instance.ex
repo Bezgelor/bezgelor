@@ -96,6 +96,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Discoveries
   alias BezgelorWorld.Zone.ReachLog
   alias BezgelorWorld.Zone.AirCircles
+  alias BezgelorWorld.Zone.RunOver
   alias BezgelorWorld.Zone.SpeedPads
   alias BezgelorWorld.Zone.Summons
   alias BezgelorWorld.Zone.Traps
@@ -2598,6 +2599,7 @@ defmodule BezgelorWorld.Zone.Instance do
               |> inert_units_moved(guid, entity.position, position)
               # (a scripted unit touched in passing: `sweep: true`, a Whirlwind's crystal)
               |> ScriptHooks.player_moved(guid, entity.position, position, &script_effect/2)
+              |> RunOver.moved(guid, entity.position, position, now(), &script_effect/2)
               |> primal_energy_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
             else: state
@@ -2995,9 +2997,17 @@ defmodule BezgelorWorld.Zone.Instance do
       match?(%{spawn_def: _}, creature) ->
         %{spawn_def: spawn_def} = creature
 
-        if VehicleSeats.vehicle_spawn?(spawn_def) and not AI.dead?(creature.ai),
-          do: {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)},
-          else: handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
+        cond do
+          not VehicleSeats.vehicle_spawn?(spawn_def) ->
+            handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
+
+          # (one that is gone, as with F: the player who was quicker rides it, and a press counts for nothing)
+          AI.dead?(creature.ai) ->
+            {:noreply, state}
+
+          true ->
+            {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)}
+        end
 
       true ->
         handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
@@ -3953,7 +3963,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # The other faction's units are out of view from the start, before the quest log sets `gated_units`.
     faction = Map.get(Map.get(info, :character) || %{}, :faction_id)
     limited = VisibilityGates.faction_hidden(Map.get(state, :faction_limited, %{}), faction)
-    {:reply, MapSet.union(unseen_units(info), limited), state}
+    unseen = info |> unseen_units() |> MapSet.union(limited) |> MapSet.union(RunOver.hidden(state.zone_creatures, info))
+    {:reply, unseen, state}
   end
 
   def handle_call({:damage_creature, guid, attacker_guid, amount}, _from, state) do
@@ -6112,9 +6123,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_multi_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_multi_heal, target, source)
 
-  # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2.)
-  defp apply_state_action(state, _guid, {:forced_move, target, position}),
-    do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
+  # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2. The rider of a hoverbike sits on
+  # its platform and the pilot's client moves the bike, a Turbocharge 30761 too: a place in the world is not the rider's,
+  # and where the bike went is what the client reports.)
+  defp apply_state_action(state, _guid, {:forced_move, target, position}) do
+    if Mounts.rented?(get_in(state.player_info, [target, :mount])),
+      do: state,
+      else: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
+  end
 
   # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
   defp apply_state_action(state, _guid, {:thrown, target, delay_ms, ms}),
@@ -9817,7 +9833,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A hit on the pilot of a vehicle that fights as a unit of its own (`Mounts.fights?/1`): `mount` is the vehicle after
-  # it. The pilot is not hurt. With no health left the vehicle is a wreck and the pilot stands where it was; the hit
+  # it. The pilot is not hurt. With no health left the vehicle goes (`Mounts.wreck?/1`) and the pilot stands where it was; the hit
   # that did it takes nothing from them.
   defp damage_vehicle(state, guid, mount, attacker) do
     state = put_in(state.player_info[guid].mount, mount)
@@ -9825,7 +9841,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     if mount.health == 0 do
       Logger.info("Player #{guid}'s vehicle #{mount.guid} (creature #{mount.creature_id}) is destroyed")
-      dismount_player(state, guid, wreck: true)
+      dismount_player(state, guid, wreck: Mounts.wreck?(mount))
     else
       send_mount_outbound(state, guid, [{:all, %ServerEntityHealthUpdate{unit_id: mount.guid, health: mount.health}}])
       state
@@ -14783,6 +14799,7 @@ defmodule BezgelorWorld.Zone.Instance do
           )
         )
         |> MapSet.union(HousingMicrophone.hidden(state, info))
+        |> MapSet.union(RunOver.hidden(state.zone_creatures, info))
 
       info = Map.put(info, :gated_units, new)
       state = put_in(state.player_info[guid], info)
@@ -15058,6 +15075,17 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:forced_move, guid, position}),
     do: forced_move(state, guid, position)
 
+  # A vehicle with a health of its own is whole again (`Zone.RunOver`: a Health Boost).
+  defp script_effect(state, {:mend_vehicle, guid}) do
+    case get_in(state.player_info, [guid, :mount]) do
+      %{max_health: max} when is_integer(max) -> heal_pilot(state, guid, max, guid)
+      _ -> state
+    end
+  end
+
+  # A unit taken by touch (`Zone.RunOver`) or a parked bike ridden off leaves its viewers at once, until its spawn comes back.
+  defp script_effect(state, {:despawn_unit, unit_id}), do: apply_state_action(state, unit_id, {:despawn_unit, unit_id, 0})
+
   # A script takes a player out of the world vehicle it sits in (`{:leave_vehicle, who}`).
   defp script_effect(state, {:leave_vehicle, guid}), do: leave_vehicle(state, guid)
 
@@ -15171,7 +15199,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:mount, guid, creature_id}), do: script_effect(state, {:mount, guid, creature_id, []})
 
   # With `returns: true` the mount keeps where the rider is now (`return_to`), for `return_pilot/4`; `at: position` has it
-  # stand there and not at the rider.
+  # stand there and not at the rider, `facing: rotation` (with `at`) turned as given.
   defp script_effect(state, {:mount, guid, creature_id, opts}) do
     back =
       with true <- Keyword.get(opts, :returns, false),
@@ -15181,7 +15209,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state
     |> script_effect({:leave_vehicle, guid})
-    |> mount_at(guid, Keyword.get(opts, :at))
+    |> mount_at(guid, Keyword.get(opts, :at), Keyword.get(opts, :facing))
     |> summon_mount(guid, %{
       spell4_id: 0,
       creature_id: creature_id,
@@ -15257,6 +15285,7 @@ defmodule BezgelorWorld.Zone.Instance do
       send(connection, {:control_unit, mount.guid, :mount})
       state = put_in(state.player_info[guid].mount, mount)
       deliver(state, guid, Mounts.bar_packets(mount, guid, :mount))
+      state = if RunOver.vehicle?(mount.creature_id), do: refresh_gates(state, guid), else: state
       state = DuelHooks.mounted(state, guid)
       send_pilot_visuals(state, guid, mount, true)
       Logger.info("Player #{guid} mounted #{mount.guid} (spell #{mount.spell4_id})")
@@ -15360,6 +15389,7 @@ defmodule BezgelorWorld.Zone.Instance do
         send_pilot_visuals(state, guid, mount, false)
         send_modified_property(state, guid, Mounts.mount_speed_property())
         Logger.info("Player #{guid} dismounted #{mount.guid}")
+        state = if RunOver.vehicle?(mount.creature_id), do: refresh_gates(state, guid), else: state
         return_pilot(state, guid, mount, opts)
 
       _ ->
@@ -15407,10 +15437,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp return_pilot(state, _guid, _mount, _opts), do: state
 
-  defp mount_at(%{entities: entities} = state, guid, {_, _, _} = at) when is_map_key(entities, guid),
-    do: put_in(state.entities[guid].position, at)
+  defp mount_at(%{entities: entities} = state, guid, {_, _, _} = at, facing) when is_map_key(entities, guid) do
+    entity = entities[guid]
+    put_in(state.entities[guid], %{entity | position: at, rotation: facing || entity.rotation})
+  end
 
-  defp mount_at(state, _guid, _at), do: state
+  defp mount_at(state, _guid, _at, _facing), do: state
 
   # A player's facing lock on a unit (SetRotationFaceUnit), until its next SetRotation.
   defp set_face_unit(state, guid, unit) do
@@ -15728,12 +15760,19 @@ defmodule BezgelorWorld.Zone.Instance do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
 
     # (one that flies starts where the parked one hangs; `returns: true` keeps the place its pilot boarded from)
-    opts = if Mounts.flies?(parked), do: [returns: true, at: parked.position], else: []
+    # (one of Road Kill's hoverbikes leaves from where the parked one stood, too)
+    opts =
+      cond do
+        Mounts.flies?(parked) -> [returns: true, at: parked.position]
+        Mounts.rented?(parked) -> [at: parked.position, facing: parked.rotation]
+        true -> []
+      end
 
     state
     |> dismount_player(guid)
     |> script_effect({:mount, guid, creature_id, opts})
     |> unit_activated(guid, unit_id)
+    |> then(&if(Mounts.rented?(parked), do: script_effect(&1, {:despawn_unit, unit_id}), else: &1))
   end
 
   defp unit_vehicle(creature_id) do

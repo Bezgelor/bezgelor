@@ -255,7 +255,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   up, and nothing else: no deflect, spread, armor, taken multiplier,
   vulnerability, Multi-Hit, crit, glance or shield share. For a gathering
   tool's pulse on its node (`BezgelorWorld.Harvest.Tools`), whose timing is the
-  client's share of health a pulse.
+  client's share of health a pulse. With `opts[:down]` it is rounded down (a hoverbike's wear, `BezgelorWorld.Zone.RunOver`).
 
   `opts[:target_max_health]` replaces the target's maximum health in a share of
   it. With `opts[:rolls]` too, that share is rolled as a hit is: the usual spread
@@ -277,7 +277,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         {:hit, exact_rolled(attacker, victim, effect, Keyword.get(opts, :share, 1.0), opts)}
 
       true ->
-        {:hit, exact(attacker, exact_victim(victim, opts), effect, Keyword.get(opts, :share, 1.0))}
+        {:hit, exact(attacker, exact_victim(victim, opts), effect, Keyword.get(opts, :share, 1.0), opts[:down])}
     end
   end
 
@@ -315,8 +315,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   # Rounded up, after trimming the float32 tail of the parameter (0.15 reads as 0.1500000059):
   # truncated, 25% of 2310 would need a fifth pulse where the client's figures need four.
-  defp exact(attacker, victim, effect, share) do
-    amount = (base_value(attacker, victim, effect) * share) |> max(0.0) |> Float.round(2) |> ceil()
+  defp exact(attacker, victim, effect, share, down? \\ nil) do
+    value = (base_value(attacker, victim, effect) * share) |> max(0.0) |> Float.round(2)
+    amount = if down?, do: trunc(value), else: ceil(value)
 
     %{
       damage_type: field(effect, :damageType),

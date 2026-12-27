@@ -1289,7 +1289,7 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
-  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
+  `{:cast, spell4_id}`, `{:run_over, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
   without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
   `ctx.kill_weight` is the XpMultiplier of the creature killed (nil for none);
   `ctx.hit` the creature ids a cast hit (`aimed_past_pane?/3`);
@@ -1448,6 +1448,7 @@ defmodule BezgelorWorld.Challenge do
 
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
+  defp counts?(%{type: @type_general, target: t}, {:run_over, t}) when t > 0, do: true
 
   # The target's alternates on the same units (`general_casts/1`).
   defp counts?(%{type: @type_general, casts: [_ | _] = casts}, {:cast, s}), do: s in casts
@@ -2015,7 +2016,8 @@ defmodule BezgelorWorld.Challenge do
   # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
-  # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
+  # counted too, so one use is one count (Roan Tipping 138). Road Rage 263 is counted by its target too, for each creature
+  # its hoverbike runs over (`{:run_over, spell4_id}`, `Zone.RunOver`).
   # A challenge with no pane that counts the units labelled with it or chosen for it stands here as if they
   # were its pane.
   defp pane_counts?(%{labelled: [_ | _]}), do: true

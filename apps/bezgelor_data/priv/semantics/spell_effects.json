@@ -8810,10 +8810,22 @@
             "match": "@fighting_vehicles",
             "ids": [
               38378,
-              40233
+              40233,
+              24340,
+              46129
             ],
             "issue": "#963",
-            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) take the hits meant for their pilot, as recordings of both quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) and the hoverbikes of Road Kill (5535, 5722; #3729) take the hits meant for their pilot, as recordings of the quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@rented_vehicles",
+            "ids": [
+              24340,
+              46129
+            ],
+            "issue": "#3729",
+            "reason": "The hoverbikes of Road Kill (5535, 5722) can be left by the exit on their bar, are gone without a wreck when their health is, and leave their parking place empty, as recordings of both quests show; no client table tells them from the Flank Tanks, which do none of it."
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
