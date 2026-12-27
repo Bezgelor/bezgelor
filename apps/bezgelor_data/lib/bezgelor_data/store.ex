@@ -2862,9 +2862,11 @@ defmodule BezgelorData.Store do
   @doc """
   Get the display ID for an item, resolving through ItemDisplaySource if needed.
 
-  Items with `item_source_id > 0` use the ItemDisplaySourceEntry table to
-  look up level-scaled visuals. Items with `item_source_id = 0` use their
-  direct `display_id` field.
+  An item with a `display_id` of its own shows that one, also when it has an
+  `item_source_id`. One without it uses the ItemDisplaySourceEntry table to
+  look up level-scaled visuals, and so does one whose own display belongs to
+  another slot or kind of weapon (`display_type_id`): Blighthaven Hand Wraps
+  (47492) name a pair of boots, their source names gloves.
 
   ## Parameters
 
@@ -2892,9 +2894,14 @@ defmodule BezgelorData.Store do
         item_power_level = power_level || get_item_field(item, :power_level) || 0
         type_id = get_item_field(item, :type_id) || 0
 
-        if item_source_id > 0 do
+        # The item's own display wins, as in the client's previews (0x14044495c); its source is asked only
+        # without one (0x140444130). The check for another slot is ours: the previews show that display too.
+        if item_source_id > 0 and (display_id == 0 or foreign_display?(item, type_id)) do
           # Look up from ItemDisplaySourceEntry by source_id and level
-          resolve_display_from_source(item_source_id, type_id, item_power_level, display_id)
+          case resolve_display_from_source(item_source_id, type_id, item_power_level) do
+            0 -> display_id
+            source_display_id -> source_display_id
+          end
         else
           # Use direct display_id
           display_id
@@ -2905,25 +2912,36 @@ defmodule BezgelorData.Store do
     end
   end
 
-  # Resolve display_id from ItemDisplaySourceEntry table
-  defp resolve_display_from_source(source_id, type_id, power_level, fallback_display_id) do
+  # ItemSlot WeaponPrimary: every kind of weapon goes there; Item2CategoryId tells them apart.
+  @weapon_slot 20
+
+  # The item's own display was made for another slot, or for another kind of weapon. `display_type_id` is
+  # the display's item2TypeId; false with tables extracted before that field was kept.
+  defp foreign_display?(item, type_id) do
+    display_type_id = get_item_field(item, :display_type_id) || 0
+
+    with true <- display_type_id not in [0, type_id],
+         {:ok, %{itemSlotId: slot} = type} when slot > 0 <- get(:item_types, type_id),
+         {:ok, display_type} <- get(:item_types, display_type_id) do
+      display_type.itemSlotId != slot or
+        (slot == @weapon_slot and
+           Map.get(display_type, :Item2CategoryId) != Map.get(type, :Item2CategoryId))
+    else
+      _ -> false
+    end
+  end
+
+  # The ItemDisplaySourceEntry row of a source for a type: its only one, whatever the level, or the first
+  # whose range holds the level. 0 without one.
+  defp resolve_display_from_source(source_id, type_id, power_level) do
     case display_entries(source_id, type_id) do
-      [] ->
-        fallback_display_id
-
       [{_, _, display_id}] ->
-        display_id || fallback_display_id
-
-      _entries when fallback_display_id > 0 ->
-        fallback_display_id
+        display_id || 0
 
       entries ->
-        case Enum.find(entries, fn {low, high, _} ->
-               power_level >= low and power_level <= high
-             end) do
-          {_, _, display_id} -> display_id || fallback_display_id
-          nil -> fallback_display_id
-        end
+        Enum.find_value(entries, 0, fn {low, high, display_id} ->
+          if power_level >= low and power_level <= high, do: display_id || 0
+        end)
     end
   end
 

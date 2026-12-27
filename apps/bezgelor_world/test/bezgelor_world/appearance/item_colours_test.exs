@@ -128,6 +128,31 @@ defmodule BezgelorWorld.Appearance.ItemColoursTest do
     assert dyed in listed(ctx)
   end
 
+  test "The Defile's chest and sword have one model and one set of colours in the world and in the list, " <>
+         "worn and as costume pieces",
+       ctx do
+    # Protector of The Defile (own display 4516) and Battleblade of The Defile (3036); their source's rows
+    # are 4541 and 3492
+    put_row(:items, 47_875, &Map.put(&1, :color_set_id, @colours))
+    look = [{1, 4516, @colours, 0}, {20, 3036, 0, 0}]
+
+    pieces = %{0 => %{item2_id: 47_875, dye_data: 0}, 6 => %{item2_id: 47_857, dye_data: 0}}
+    {:ok, _} = Costumes.save(ctx.character.id, 0, 0xFFFFFFFF, pieces)
+    Costumes.set_active(ctx.character.id, 0)
+    assert look -- gear(ServerEntityCreate.player_visuals(ctx.character)) == []
+    assert look -- listed(ctx) == []
+
+    # The same two worn, by a character without a costume.
+    worn = create_character!(ctx.account.id, realm_id: ctx.character.realm_id)
+
+    for {item_id, index} <- [{47_875, 0}, {47_857, 16}] do
+      {:ok, [item]} = Inventory.add_item(worn.id, item_id, 1)
+      {:ok, _} = Inventory.move_item(item, :equipped, 0, index)
+    end
+
+    assert look -- gear(ServerEntityCreate.player_visuals(worn)) == []
+  end
+
   test "an item without a set of its own has its display's, which fills in a partly dyed piece",
        ctx do
     put_display_colours()

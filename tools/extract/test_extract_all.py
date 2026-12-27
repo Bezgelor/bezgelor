@@ -38,6 +38,12 @@ class TransformItem(unittest.TestCase):
         self.assertEqual(extract_game_data.transform_item({"ID": 7, "itemColorSetId": 319})["color_set_id"], 319)
         self.assertEqual(extract_game_data.transform_item({"ID": 7})["color_set_id"], 0)
 
+    def test_the_type_of_the_own_display_is_emitted(self):
+        # Store.get_item_display_id asks it whether the display belongs to the item's slot: 47492, hand wraps, name boots.
+        item = extract_game_data.transform_item({"ID": 47492, "item2TypeId": 6, "itemDisplayId": 4056}, {4056: 5})
+        self.assertEqual((item["type_id"], item["display_type_id"]), (6, 5))
+        self.assertEqual(extract_game_data.transform_item({"ID": 7}, {4056: 5})["display_type_id"], 0)
+
     def test_color_sets_keep_their_three_ramps(self):
         config = extract_game_data.TABLE_CONFIG["ItemColorSet.tbl"]
         row = {"ID": 1, "dyeColorRampId00": 14, "dyeColorRampId01": 39, "dyeColorRampId02": 3}

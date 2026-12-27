@@ -1618,7 +1618,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     # Try to get display_ids from inventory items using ItemDisplaySourceEntry lookup
     # Visible equipped items, keyed by the item's ItemSlot (ItemDisplaySourceEntry
-    # resolves display ids for items with item_source_id > 0)
+    # resolves the display ids of items without one of their own)
     gear_from_inventory =
       equipped_items
       |> BezgelorProtocol.EquippedSlot.coloured_visuals()

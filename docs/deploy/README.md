@@ -314,8 +314,9 @@ built with them stay on the server; they are never published or offered for down
   other tables too) and copy it to the instance in the same way.
 
   For undyed armor to show its default colors, `items.json`, `ItemColorSet.json` and `ItemDisplayDye.json` need the
-  color sets of the items. With older tables the server starts, armor stays without these colors, and the only sign is
-  a warning in the log that `ItemColorSet.json` could not be loaded. Write the three files again:
+  color sets of the items. With older tables the server starts, armor stays without these colors, 25 pieces that name
+  a model of another slot show it, and the only sign is a warning in the log that `ItemColorSet.json` could not be
+  loaded. Write the three files again:
 
   ```bash
   python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" \
@@ -324,12 +325,13 @@ built with them stay on the server; they are never published or offered for down
 
   Copy them to the instance in the same way, then `touch` and check them on the server before the restart. The server
   keeps its parsed copy of a file unless the file is newer, so a copy that kept its old file time would leave the old
-  tables in use, and the checks would still pass. The three `jq` commands print 319, 341 and 26:
+  tables in use, and the checks would still pass. The four `jq` commands print 319, 5, 341 and 26:
 
   ```bash
   cd /var/lib/bezgelor/<i>/data
   touch items.json ItemColorSet.json ItemDisplayDye.json
   jq '.items[] | select(.id == 447 or .ID == 447) | .color_set_id' items.json
+  jq '.items[] | select(.id == 47492 or .ID == 47492) | .display_type_id' items.json
   jq '.itemcolorset | length' ItemColorSet.json
   jq '[.itemdisplaydye[] | select(.itemColorSetId > 0)] | length' ItemDisplayDye.json
   ```
