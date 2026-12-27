@@ -60,7 +60,8 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     {:boss, 71_731} => %{own: 0.35, thrown: nil, set: nil}
   }
 
-  # The creatures of a held place that had the full damage before: no hold is on them.
+  # The creatures of a held place that had the full damage before: no hold is on them, nor on their veteran creature
+  # (Laveka the Dark-Hearted, 24488, threw at 1.0 on veteran as 34551 too).
   @full_before %{
     1149 => [17_824, 17_857, 17_929, 17_954, 19_115, 50_465, 50_466, 50_676],
     1263 => [24_488],
@@ -104,7 +105,7 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     for {world, ids} <- @full_before, held?({:world, world}) do
       assert Enum.sort(HeldHazards.all().places[world].except) == ids
 
-      for id <- ids, held <- [HeldHazards.all(), %{@lifted | hazards: %{}}], s <- all_specs(held), s.creature_id == id, kind <- [:own, :thrown, :set], x <- scales(s, kind) do
+      for id <- ids, held <- [HeldHazards.all(), %{@lifted | hazards: %{}}], s <- all_specs(held), id in s.creature_ids, kind <- [:own, :thrown, :set], x <- scales(s, kind) do
         assert x >= 1.0 or thrown_and_listed?(s, kind), "#{world}, #{id}: #{kind} #{x}"
       end
     end
@@ -231,7 +232,7 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     slug = Enum.find_value(@list["places"], &(&1["world_id"] == world && &1["slug"])) || Enum.find_value(BezgelorData.Instances.all(), &(&1["world_id"] == world && &1["slug"]))
     file = (BezgelorData.Instances.source_file(slug) || "#{slug}.json") <> "#"
     except = Map.get(@full_before, world, [])
-    for {source, s} <- EncounterSpec.load_instance_encounters(held), String.starts_with?(source, file), s.creature_id not in except, do: s
+    for {source, s} <- EncounterSpec.load_instance_encounters(held), String.starts_with?(source, file), not Enum.any?(s.creature_ids, &(&1 in except)), do: s
   end
 
   defp specs({:boss, id}, held), do: for(s <- all_specs(held), id in s.creature_ids, do: s)
