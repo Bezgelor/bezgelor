@@ -11637,6 +11637,15 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   unlocked and not running. Entering a challenge's lab unlocks it, so there the client offers none until the challenge
   is started. The world had 39638 in both labs; the 28 in and around the Primal Energy Lab are 39656 now
   (`WRONG_ROWS`). Status: derived.
+- **The Bounty Boards of Farside's first tract stand in their camps** (2026-12-26). Six units of Farside are named
+  "Bounty Board", so the import gave the places of all of them to 28961, the Exiles' board of the second tract. In the four
+  camps where "WANTED: Big Graw" (7734, 7735) and "WANTED: Gritmaw" (7948, 8014) are handed in, it stood in place of
+  37918, 37919, 37920 and 37921, which `tools/designed_spawns` then stood beside Big Graw, on the marker of his kill
+  step. They have their places now (`WRONG_ROWS`), each on the job board of the client's own map
+  (`PRP_QuestJobBoard_000`, 0.7 to 1.2 m from the sighting), bound to it and turned as it is. Which camp has which of a side's
+  two boards goes by the job its description names first (T1E3 Big Graw, T1E6 Gritmaw); both offer the same two jobs. The other
+  eight places of 28961 are left as they were, two of them in the first tract's hub camps. Status: reference (the
+  places), derived (which board).
 - **374 places of 45 objects the Jabbithole import had merged are back** (2026-12-24). The import takes one place for
   all sightings within 25 m (35 m for collectables), so objects of Farside, the Northern Wastes, Star-Comm Basin and
   the Crimson Badlands that a quest, path mission or challenge counts lost those nearer than that to another: Venombite

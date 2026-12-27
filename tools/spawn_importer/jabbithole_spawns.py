@@ -782,6 +782,11 @@ WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
+    (1421, 28961, 37918, (-1281.0, -1279.0), "six boards of Farside are all named \"Bounty Board\"; this one stands in the "
+     "Exiles' camp where \"WANTED: Big Graw\" (7734) is handed in, and 28961 is the second tract's, on the moon"),
+    (1421, 28961, 37919, (-1840.0, -1838.0), "the same: in the Dominion's camp where \"WANTED: Big Graw\" (7735) is handed in"),
+    (1421, 28961, 37920, (-1171.0, -1169.0), "the same: in the Exiles' camp where \"WANTED: Gritmaw\" (7948) is handed in"),
+    (1421, 28961, 37921, (-1966.0, -1964.0), "the same: in the Dominion's camp where \"WANTED: Gritmaw\" (8014) is handed in"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
