@@ -37,7 +37,7 @@ foreach ($file in 'local.py','local.exs','account.py','client.py') {
     Copy-Item "$PSScriptRoot/$file" $root
 }
 # Keep the clean candidate separate from both test versions.
-$env:BEZGELOR_SERVER_VERSION = '0.2.0'
+$env:BEZGELOR_SERVER_VERSION = '1.2.11'
 try {
     cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
     & "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/bezgelor-local.exe"

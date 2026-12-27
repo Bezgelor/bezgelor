@@ -17,7 +17,7 @@ async fn install(root: &Path, binary: &str) {
     let target = format!("{}-{}", env::consts::OS, env::consts::ARCH);
     let prefix = format!("/{target}/");
     let version = match binary {
-        "bezgelor-local.exe" => "0.2.0",
+        "bezgelor-local.exe" => "1.2.11",
         _ if upgrade => "0.1.1",
         _ => "0.1.0",
     };

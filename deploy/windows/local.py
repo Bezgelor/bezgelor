@@ -177,7 +177,7 @@ def release(op, env, probe=False):
             raise RuntimeError("Shutdown failed")
 
 
-def copy_stopped_world(source, dest):
+def copy_stopped_world(source, dest, *, upgrading=False):
     # A physical copy is only valid with a stopped cluster on the same major.
     if (source / "db/postmaster.pid").exists():
         raise RuntimeError("Database still in use")
@@ -189,6 +189,10 @@ def copy_stopped_world(source, dest):
             path = Path(directory) / name
             if path.is_symlink() or (WINDOWS and path.is_junction()):
                 raise ValueError("Linked world files are unsupported")
+        # Converted tables can be newer than the replacement release's JSON.
+        # Rebuild them on first boot, leaving the original world untouched.
+        if upgrading and Path(directory) == source / "data":
+            return [".cache"]
         return []
 
     if source.is_symlink() or (WINDOWS and source.is_junction()):
@@ -245,7 +249,7 @@ def upgrade(root, previous):
         if not source.exists():
             continue
         world = root / name
-        copy_stopped_world(source, world)
+        copy_stopped_world(source, world, upgrading=True)
         if (world / "disposable").exists() != (name == "disposable"):
             raise ValueError("Wrong world")
         env = environment(world)
