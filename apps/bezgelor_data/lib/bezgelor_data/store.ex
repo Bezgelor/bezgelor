@@ -2635,8 +2635,8 @@ defmodule BezgelorData.Store do
 
   @doc """
   The auto-attack Spell4 of the model a Creature2DisplayInfo draws (tools/tbl_extractor
-  transform_creature_display_attacks), for creatures with no Creature2ModelInfo. 0 for an
-  object; nil when the display has no entry.
+  transform_creature_display_attacks). 0 for an object; nil when the display has no
+  entry.
   """
   @spec get_display_auto_attack(non_neg_integer() | nil) :: non_neg_integer() | nil
   def get_display_auto_attack(display_info_id) when is_integer(display_info_id) do

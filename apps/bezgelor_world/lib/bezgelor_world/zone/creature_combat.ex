@@ -38,8 +38,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       target is in reach and never backs away from it: a player walking at a
       creature does not move it (`chase/7`).
     * **Attack**: its model's auto-attack spell (`Store.get_creature_auto_attack/1`;
-      a shared humanoid one gives way to the one that goes with what it holds,
-      `playable_attack/3`)
+      one the model it is drawn with has no animation for can give way to one that
+      model can show, `shown_attack/3`; a shared humanoid one can give way to the one
+      that goes with what it holds, `playable_attack/3`)
       through the same spell pipeline as players, at the spell's global
       cooldown (1.5 s for the standard creature attacks). A creature whose
       Creature2 row names no model info takes the attack of the model its
@@ -2490,9 +2491,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           pet_attack
 
         model_info ->
-          model_info
-          |> model_attack(c.entity.creature_id)
-          |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info))
+          model_info_attack(model_info, c.entity.creature_id, Map.get(c.entity, :display_info))
 
         true ->
           appearance_attack(c)
@@ -2623,9 +2622,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   @doc """
   The spells a Creature2 with a model info swings with when it isn't a pet: its model's
-  auto-attack (`model_attack/2`) and that attack's "#2", if there is one; [] for an object or
-  a creature with no model info (whose attack depends on the spawn's appearance,
-  `appearance_attack/1`).
+  auto-attack (`model_attack/2`), or in its place one the model it is drawn with can show (`shown_attack/3`) or one
+  picked by what it holds or by its empty hands (`playable_attack/3`), and that attack's "#2", if there is one; [] for
+  an object or a creature with no model info (whose attack depends on the spawn's appearance, `appearance_attack/1`).
   """
   @spec auto_attacks(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
   def auto_attacks(creature_id, display_info \\ nil) do
@@ -2635,8 +2634,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
       model_info ->
         model_info
-        |> model_attack(creature_id)
-        |> playable_attack(creature_id, display_info)
+        |> model_info_attack(creature_id, display_info)
         |> attacks()
     end
   end
@@ -2762,6 +2760,41 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     do: [spell4_id | List.wrap(second_attack(spell4_id))]
 
   defp attacks(_spell4_id), do: []
+
+  # The attack of a creature with a model info, drawn with `display_info`: its model's (`model_attack/2`), or one
+  # the drawn model shows in its place (`shown_attack/3`); a shared humanoid attack can then give way to the one for
+  # what the creature holds (`playable_attack/3`). The one choice the fight (`profile/1`) and `auto_attacks/2` both make.
+  defp model_info_attack(model_info, creature_id, display_info) do
+    model_info
+    |> model_attack(creature_id)
+    |> shown_attack(creature_id, display_info)
+    |> playable_attack(creature_id, display_info)
+  end
+
+  # A creature can be drawn with another model than its model info names: the Levian Longsnout has a Jelibolli's model
+  # info and is drawn as a Longsnout, the Exile Shatterbot an Aggressor's and is drawn as a mining bot. An attack the
+  # drawn model has no animation for gives way to the one of that model's own family, else to a humanoid's it can play,
+  # the one for what the creature holds first (`playable_attack/3`); with neither, and on a model we know nothing of, it
+  # stays. An attack that is the drawn model's own is left as it is.
+  # Designed (docs/design/designed-values.md, Combat: creatures).
+  defp shown_attack(spell4_id, creature_id, display_info) when is_integer(spell4_id) and spell4_id > 0 do
+    {_type, weapon} = Store.held_weapon(creature_id) || {nil, 0}
+    plays? = &Store.model_plays?(&1, Store.spell_sequence(&2, weapon))
+
+    with {model, _} <- Store.display_model(display_info),
+         own when own != spell4_id <- Store.get_display_auto_attack(display_info),
+         false <- plays?.(model, spell4_id) do
+      Enum.find(
+        [own, playable_attack(@unarmed, creature_id, display_info)],
+        spell4_id,
+        &(is_integer(&1) and &1 > 0 and plays?.(model, &1))
+      )
+    else
+      _ -> spell4_id
+    end
+  end
+
+  defp shown_attack(spell4_id, _creature_id, _display_info), do: spell4_id
 
   # "... Auto-Attack #2 ..." for an "... Auto-Attack #1 ..." spell, if it exists.
   defp second_attack(spell4_id) do
