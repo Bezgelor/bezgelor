@@ -5354,7 +5354,8 @@ docs/research/2026-10-14-death-and-flavour.md.
   enemies of three adventures have an own value of 0.05 to 0.7 of their rank's, and no recording shows
   what a kill in an adventure paid. Quest objectives, quest item drops and Combat challenges read the
   own value everywhere. A recording of an adventure with the experience of its kills settles it. Where:
-  `KillExperience.for_kill/4` and `for_guild/4` (a level 50's kill for the guild's influence). Status: designed.
+  `KillExperience.for_kill/4`; what a level 50's kill counts for the guild's influence (`for_guild/3`) reads the own
+  value here too. Status: designed.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
@@ -19028,7 +19029,7 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   server's daily reset, the quests' (10:00 UTC, `Quest.QuestLog.next_reset/2`);
   the allowance left is sent as the client's "bonus influence remaining". Counted in memory and paid every 10 seconds; a clean stop
   pays, a crash loses those seconds. Where: `Zone.PlayerQuests.grant_xp/3`,
-  `Zone.PlayerQuests.guild_experience/3`, `KillExperience.for_guild/4` (in an adventure by rank, as below 50),
+  `Zone.PlayerQuests.guild_experience/3`, `KillExperience.for_guild/3` (by the creature's own XpMultiplier, in an adventure too),
   `Guild.Manager.earned_experience/2` (config `:guild_xp_per_influence`),
   `Guild.Core.add_influence/4`, `Guild.Rules.influence_left/2`. Status: designed,
   to tune.
@@ -26302,7 +26303,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
   (PRP_Quest_Teleporter_000, display 27559), not as the creature's own floating platform, which stood in the ring.** Basis: derived (the props of Map/ShiphandRageLogic's area files and of the factory's layout STR_JaggedRockMine_009, placed as 1346535; a unit's rotation is the prop's times a half turn, read as
   yaw, pitch, roll, the order captured units have for the tilted rotations of WorldLocation2), reference (no platform there in a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=640s), guess (that the teleporter belongs to that prop). Where: `rage-logic.json`. Status: derived.
 - **Rage Logic's six electrified puddles stand before Axiom, at their sightings; its Fire Hazards (Creature2 32376) are left out.** Basis: reference (Jabbithole sightings of the normal mission: the six of the Fire Hazard are
-  all at the factory's vents; a player's account: no fire on a shut vent), guess (that the sightings are of the vents' own bursts, which `Scripts.RageLogicVents` deals). Where: `rage-logic.json`. Status: guess.
+  all at the factory's vents; a player's account: no fire on a shut vent), guess (that the sightings are of the vents' own bursts, which `Scripts.RageLogicVents` deals). A puddle's shock (35913) takes a fifth of a player's maximum health every 2 s.
+  While the place is held at the old damage scale it takes 0.08 of that, on both difficulties, like the vents' fire (ours; "Attacks held at the old damage scale"). Where: `rage-logic.json`, `Zone.Hazards`,
+  `Scripts.RageLogicVents`; checked by `test/shiphand/rage_logic_vents_test.exs`. Status: guess.
 - **All seven vents of the factory open and blow fire the way their pipe points, each at its own time. The three in a wall: every 12.5 s the vent swings open after 1.5 s, burns whoever stands before it from 2 s on, every 0.5 s
   for half the maximum health, and shuts at 7.5 s. The four in the floor: every 34 s a red circle of 5 m after 1.5 s, a column of fire from 2 s to 9 s, which burns whoever is within 5 m once a second for a fifth of the
   maximum health.** Basis: derived (Creature2 44172 "Wall Pressure Valve" and its spells On 43808, Off 43820 and Burn 43920 with their delays, ticks and the cone of 18 m; Creature2 32391 "Pressure Valve" and its spells

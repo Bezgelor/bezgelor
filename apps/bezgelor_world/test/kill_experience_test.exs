@@ -58,10 +58,9 @@ defmodule BezgelorWorld.KillExperienceTest do
       for other <- [22, 382, nil], do: assert(KillExperience.for_kill(creature, level, level, other) == round(base * own))
     end
 
-    # The guild of a player at the level cap counts it by the same rule (at the span of level 49).
+    # The guild of a player at the level cap counts its own value everywhere (at the span of level 49).
     base = KillExperience.level_span(49) * 0.01
-    assert KillExperience.for_guild(23_809, 50, 50, 1323) == round(base * 25.0)
-    assert KillExperience.for_guild(23_809, 50, 50, 22) == round(base * 10.0)
+    assert KillExperience.for_guild(23_809, 50, 50) == round(base * 10.0)
 
     # A creature without one is worth the same in both.
     assert KillExperience.for_kill(@snowstalker, 15, 15, 1149) == KillExperience.for_kill(@snowstalker, 15, 15)

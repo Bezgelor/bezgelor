@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
       Fire Hazards (35914, a fifth of the maximum health) once a second, a guess.
 
   While the place is held at the old damage scale both kinds burn for that share of it, on both difficulties (ours:
-  `Script.HeldHazards.place_hazard/2`).
+  `Script.HeldHazards.place_hazard/2`), and so do the electrified puddles on the way to Axiom and in his control room
+  (`Zone.Hazards`), wherever in the mission one appears.
 
   A vent is two units: its lid, a door bound to the vent of the client's map (the client tells the prop by a signal of its own,
   which the server does not send), and the valve, which casts. The flames of both spells are drawn at the valve model's attachment
@@ -69,6 +70,9 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
   @open_ms 1_500
 
+  # "Electrified Puddle": a shock of a fifth of the maximum health every 2 s (`Zone.Hazards`).
+  @puddle 32_377
+
   # The factory's layout (STR_JaggedRockMine_009), which the map places as this prop.
   @layout 1_346_535
 
@@ -115,6 +119,13 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
     {wall ++ floor, %{}}
   end
+
+  # The puddles are the mission's own units, and come with its last phase.
+  @impl true
+  def on_add_to_map(%{creature_id: @puddle, guid: guid}, ctx),
+    do: [{:set_damage_scale, guid, HeldHazards.place_hazard(1627, to_string(Shiphand.difficulty(ctx)))}]
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   # Off, Burn and the floor valves' proxies are this script's timers: a repeating proxy of the server's begins before its row's
   # delay is over, and would burn before the vent is open.

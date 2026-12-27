@@ -61,13 +61,14 @@ defmodule BezgelorWorld.KillExperience do
   @doc """
   What a kill by a player at the level cap counts as for the guild's influence. The cap has no next
   level to take a share of, so the span of the level before it (49) stands in: a creature of the
-  player's level is worth what one is at level 49, by the same rule for an adventure. Our own choice
+  player's level is worth what one is at level 49. In an adventure too the creature's own
+  XpMultiplier counts here, unlike for the player's experience. Our own choice
   (docs/design/designed-values.md). Only the guild counts it: `for_kill/4` stays 0 at the cap.
   """
-  @spec for_guild(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: non_neg_integer()
-  def for_guild(creature_id, creature_level, player_level, world_id \\ nil) do
+  @spec for_guild(non_neg_integer() | nil, pos_integer(), pos_integer()) :: non_neg_integer()
+  def for_guild(creature_id, creature_level, player_level) do
     span = level_span(min(player_level, @max_level - 1))
-    worth(creature_id, creature_level - player_level, creature_level, span, world_id)
+    worth(creature_id, creature_level - player_level, creature_level, span, nil)
   end
 
   @doc "Is `level` the level cap, where nothing gives experience any more?"

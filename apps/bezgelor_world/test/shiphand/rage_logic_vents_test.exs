@@ -6,6 +6,8 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest.Boss do
   def on_signal(:boss, _data, _ctx),
     do: [{:spawn, 32_326, {0.0, 0.0, 0.0}, %{level: 28, faction: 691}}]
 
+  def on_signal(:puddle, _data, _ctx), do: [{:spawn, 32_377, {0.0, 0.0, 0.0}, %{level: 28, faction: 1008}}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -272,6 +274,38 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
       {now, retail} = {Enum.max(measure(held, name)), Enum.max(measure(full, name))}
       # (a hit varies from 95 to 103 %)
       assert_in_delta now, retail * scale, retail * scale * 0.12, "#{name}: #{now} held, #{retail} full, scale #{scale}"
+    end
+  end
+
+  @tag timeout: 120_000
+  test "an electrified puddle shocks for a fifth of the health every 2 s, for its share of that while the place is held" do
+    boss = {:map, :all, __MODULE__.Boss, nil}
+
+    for {name, instance, scripts, scale} <- [
+          {"the client's own", nil, [boss], 1.0},
+          {"normal", nil, [boss, {:map, :all, RageLogicVents, nil}], HeldHazards.place_hazard(1627, "normal")},
+          {"veteran", %{kind: :expedition, owner: nil, difficulty: 1, defeated: []}, [boss, {:map, :all, RageLogicVents, nil}],
+           HeldHazards.place_hazard(1627, "veteran")}
+        ] do
+      zone = start_zone([scripts: scripts] ++ if(instance, do: [instance: instance], else: []))
+      Instance.scripts(zone, {:signal_maps, :puddle, nil})
+      assert eventually(fn -> count_of(zone, 32_377) == 1 end, 3_000), inspect(script_errors(zone), limit: 20)
+
+      player = enter(zone, connection(), position: {40.0, 0.0, 0.0}, luck: false, character: [level: 28])
+
+      :ok =
+        Instance.update_entity(zone, player, fn p ->
+          Map.put(%{p | health: 1_000_000, max_health: 1_000_000}, :properties, %{33 => 0.0, 101 => 0.0, 105 => 1.0})
+        end)
+
+      move(zone, player, {0.5, 0.0, 0.0})
+      shocks = drops(zone, player, 1_000_000, now() + 5_000, [])
+      IO.puts("\nElectrified Puddle, #{name}: lost of 1,000,000 in 5 s: #{inspect(shocks)}")
+
+      # (a hit varies from 95 to 103 %)
+      assert length(shocks) in 2..3, "#{name}: #{inspect(shocks)}"
+      for lost <- shocks, do: assert_in_delta(lost, 200_000 * scale, 200_000 * scale * 0.12, "#{name}: #{inspect(shocks)}")
+      assert script_errors(zone) == []
     end
   end
 
