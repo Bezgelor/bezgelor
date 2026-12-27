@@ -1652,10 +1652,10 @@ Within each area the most gameplay-relevant entries come first.
   unit +0x15f8, 0x14053dd00 / 0x14053ff40) are ours. Channels and multiphase casts get their Finish at the last
   execution, or once the last hit still on its way from any of their phases or pulses has landed: such a hit's result
   is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
-  (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. A
-  player who leaves the zone with a hit on its way lands nothing, so any cast that waits for one gets its Finish as
-  they go. Where: `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `landing_results/2`,
-  `leave/4`,
+  (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When
+  a player leaves the zone, any cast that waits for a hit gets its Finish as they go. That hit then lands only if the
+  player is back in the zone under the same unit id by the time it is due, and with a combat log entry. Where:
+  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `landing_results/2`, `leave/4`,
   `zone/spell_finish.ex`. Status: derived (when), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not

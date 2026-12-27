@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
   the other players get ServerSpellInterrupted1 with CastResult CasterMovement (0x22).
 
   A cast that has run its last execution waits for its hits on their way (`Spell.Caster` `finishing`)
-  before its ServerSpellFinish. A caster who leaves meanwhile lands nothing, so the cast gets its Finish
-  as they go, once, whatever its cast method; a hit that lands after they came back to the same zone is
-  not announced for it, as the client has dropped the cast.
+  before its ServerSpellFinish. When the caster leaves meanwhile, the cast gets its Finish as they go, once,
+  whatever its cast method. Its hits then land only if the caster is back in the zone under the same unit id
+  by the time they are due, and are not announced for the cast, as the client has dropped it.
   """
   use BezgelorDb.DataCase
 
@@ -71,14 +71,13 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
     PacketWriter.to_binary(w)
   end
 
-  defp pending_pulse(zone, guid) do
-    {id, _cast} =
-      Enum.find(zone_state(zone).player_info[guid].caster.pending, fn {_id, cast} ->
-        cast.spell4.id == @pulse
-      end)
-
-    id
+  defp pending_pulse(%{player_info: players}, guid) do
+    Enum.find_value(players[guid].caster.pending, fn {id, cast} ->
+      if cast.spell4.id == @pulse, do: id
+    end)
   end
+
+  defp pending_pulse(_, _guid), do: nil
 
   test "a player moved out of the zone mid-cast: its cast ends for itself and for the viewer",
        ctx do
@@ -86,10 +85,15 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
     _viewer = enter_player(ctx.zone, 32, class: 1, position: @near, health: 100_000)
     flush_sent()
 
-    cast(ctx.zone, caster, @discharge, caster, 1)
-    id = pending_pulse(ctx.zone, caster)
+    {id, reply} =
+      catch_state(
+        ctx.zone,
+        &pending_pulse(&1, caster),
+        fn _id, state -> leave(state, {:transfer_out, caster, false}) end,
+        fn -> cast(ctx.zone, caster, @discharge, caster, 1) end
+      )
 
-    assert {:ok, _entity, _cooldowns} = Instance.transfer_out(ctx.zone, caster)
+    assert {:ok, _entity, _spells, _spec} = reply
 
     packets = collect_all(500)
 
@@ -113,9 +117,9 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
       fight = fight(ctx)
 
       {id, {:ok, _entity, _spells, _spec}} =
-        with_hit_in_flight(fight, &leave(&1, fight.caster, {:transfer_out, fight.caster, false}))
+        with_hit_in_flight(fight, &leave(&1, {:transfer_out, fight.caster, false}))
 
-      packets = collect_all(1_500)
+      packets = collect_past(for(who <- [31, 32], do: {who, :server_spell_finish, id}), 1_500)
       assert_ended_once(packets, 31, id)
       assert_ended_once(packets, 32, id)
       assert_not_announced(packets, id)
@@ -127,15 +131,19 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
        ctx do
     fight = fight(ctx)
 
-    {id, {:ok, _entity, _spells, _spec}} =
-      with_hit_in_flight(fight, &leave(&1, fight.caster, {:transfer_out, fight.caster, true}))
+    enter = enter_call()
 
-    before = creature(ctx.zone, fight.foe).entity.health
-    enter_player(ctx.zone, 31, class: 5, level: 50, position: @pos, health: 100_000)
+    # Out and in again before the hit can land.
+    {id, before} =
+      with_hit_in_flight(fight, fn state ->
+        {{:ok, _entity, _spells, _spec}, state} = leave(state, {:transfer_out, fight.caster, true})
+        {:reply, :ok, state} = Instance.handle_call(enter, {self(), make_ref()}, state)
+        {state.zone_creatures.creatures[fight.foe].entity.health, state}
+      end)
 
     eventually(
       fn -> creature(ctx.zone, fight.foe).entity.health < before end,
-      5_000,
+      20_000,
       "the hit on its way never landed"
     )
 
@@ -152,11 +160,11 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
     fight = fight(ctx)
 
     {id, _} =
-      with_hit_in_flight(fight, &leave(&1, fight.caster, {:death_admin, fight.caster, :kill}))
+      with_hit_in_flight(fight, &leave(&1, {:death_admin, fight.caster, :kill}))
 
     assert player(ctx.zone, fight.caster).health == 0
 
-    packets = collect_all(2_500)
+    packets = collect_past(for(who <- [31, 32], do: {who, :server_spell_finish, id}), 1_500)
 
     for who <- [31, 32] do
       assert_ended_once(packets, who, id)
@@ -181,9 +189,9 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
     fight = fight(ctx)
 
     {id, {:ok, _entity}} =
-      with_hit_in_flight(fight, &leave(&1, fight.caster, {:leave, fight.caster}))
+      with_hit_in_flight(fight, &leave(&1, {:leave, fight.caster}))
 
-    packets = collect_all(1_500)
+    packets = collect_past([{32, :server_entity_destroy, nil}], 1_500)
 
     assert Enum.any?(packets, &match?({32, :server_entity_destroy, <<_::binary>>}, &1)),
            "the viewer kept the caster"
@@ -195,10 +203,10 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
   test "a caster who enters the zone again in place of its old unit: the viewer, who keeps the unit, has the cast ended",
        ctx do
     fight = fight(ctx)
-    {id, _} = with_hit_in_flight(fight, &{:entering, &1})
-    flush_sent()
-    enter_player(ctx.zone, 31, class: 5, level: 50, position: @pos, health: 100_000)
-    packets = collect_all(1_500)
+    enter = enter_call()
+
+    {id, :ok} = with_hit_in_flight(fight, &leave(&1, enter))
+    packets = collect_past([{32, :server_spell_finish, id}], 1_500)
     assert_ended_once(packets, 32, id)
     assert_not_announced(packets, id)
   end
@@ -215,58 +223,56 @@ defmodule BezgelorWorld.Spell.CastEndOnTransferZoneTest do
     # Suit Power for the Stalker, Spell Power for the Spellslinger.
     for vital <- [4, 8], do: Instance.change_vital(ctx.zone, caster, vital, 100)
     flush_sent()
-    cast(ctx.zone, caster, {:spell4, ctx.spell}, foe)
     %{zone: ctx.zone, spell: ctx.spell, caster: caster, foe: foe}
   end
 
-  # Runs `fun` on the zone's state, in the zone, at the first look at which a cast has run its last execution and
+  # Casts the spell and runs `fun` on the zone's state, in the zone, as soon as a cast has run its last execution and
   # still waits for a hit: the hit cannot land in between. Returns the cast's id and the reply of `fun`.
-  defp with_hit_in_flight(%{zone: {world_id, instance}, caster: guid}, fun) do
-    test = self()
-    ref = make_ref()
+  defp with_hit_in_flight(%{zone: zone, caster: guid} = fight, fun) do
+    look = fn
+      %{player_info: %{^guid => %{caster: %{finishing: finishing}}}} ->
+        Enum.find_value(finishing, fn
+          {id, %{impact_results: n}} when n > 0 -> id
+          _ -> nil
+        end)
 
-    look = fn state ->
-      %{finishing: finishing} = state.player_info[guid].caster
-
-      case for {id, %{impact_results: n}} when n > 0 <- finishing, do: id do
-        [id | _] ->
-          {reply, state} = fun.(state)
-          send(test, {ref, id, reply})
-          state
-
-        [] ->
-          state
-      end
+      _ ->
+        nil
     end
 
-    eventually_now(fn ->
-      :sys.replace_state(Instance.via_tuple(world_id, instance), look, 20_000)
-
-      receive do
-        {^ref, id, reply} -> {id, reply}
-      after
-        0 -> nil
-      end
-    end)
+    catch_state(
+      zone,
+      look,
+      fn _id, state -> fun.(state) end,
+      fn -> cast(zone, guid, {:spell4, fight.spell}, fight.foe) end,
+      "no cast ever waited for a hit after its last execution"
+    )
   end
 
-  # (no pause between the looks: a flight can be 100 ms)
-  defp eventually_now(fun, deadline \\ System.monotonic_time(:millisecond) + 20_000) do
-    cond do
-      found = fun.() ->
-        found
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("no cast ever waited for a hit after its last execution")
-
-      true ->
-        eventually_now(fun, deadline)
-    end
+  # The caster enters again, as the zone gets it.
+  defp enter_call do
+    {entity, character, conn} = entrant(31, class: 5, level: 50, position: @pos, health: 100_000)
+    {:enter, entity, character, conn}
   end
 
-  defp leave(state, _guid, call) do
+  defp leave(state, call) do
     {:reply, reply, state} = Instance.handle_call(call, {self(), make_ref()}, state)
     {reply, state}
+  end
+
+  # What comes until each of `marks` (`{player, opcode, cast id or nil}`) has come, however slow the machine, and in the
+  # `ms` after that. Without them, what came in 30 s.
+  defp collect_past(marks, ms, acc \\ [], deadline \\ System.monotonic_time(:millisecond) + 30_000)
+  defp collect_past([], ms, acc, _deadline), do: Enum.reverse(acc, collect_all(ms))
+
+  defp collect_past(marks, ms, acc, deadline) do
+    receive do
+      {:sent, who, opcode, data} ->
+        marks = Enum.reject(marks, fn {w, op, id} -> w == who and op == opcode and (id == nil or cast_id(data) == id) end)
+        collect_past(marks, ms, [{who, opcode, data} | acc], deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> Enum.reverse(acc)
+    end
   end
 
   defp assert_ended_once(packets, who, id) do

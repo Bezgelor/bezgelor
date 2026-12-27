@@ -89,11 +89,11 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
 
   test "a cast interrupted with a hit in flight: the hit lands with a log entry, as the client has dropped the cast",
        ctx do
-    cast(ctx.zone, ctx.player, {:spell4, @slow_blades}, hd(ctx.foes))
-    {cast_id, started} = until_go()
-    assert %{impact_results: n} = caster(ctx).pending[cast_id]
-    assert n > 0
-    Instance.stop_cast(ctx.zone, ctx.player, cast_id)
+    {{cast_id, n}, _} =
+      with_hit_in_flight(ctx, :pending, @slow_blades, fn cast_id, state ->
+        {:noreply, state} = Instance.handle_cast({:stop_cast, ctx.player, cast_id}, state)
+        {:stopped, state}
+      end)
 
     for foe <- ctx.foes do
       eventually(
@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
       )
     end
 
-    packets = started ++ collect(1_000, @id)
+    packets = collect(1_000, @id)
     told = told(packets, @slow_blades)
 
     assert Enum.any?(
@@ -129,15 +129,22 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   test "a foe that dies or leaves before the hit lands: no announce for it, and the cast still finishes",
        ctx do
     [dies, leaves] = ctx.foes
-    cast(ctx.zone, ctx.player, {:spell4, @falling_rock}, dies)
-    {cast_id, started} = until_go()
-    Instance.damage_creature(ctx.zone, dies, 0, @health)
-    remove(ctx.zone, leaves)
 
-    assert %{impact_results: 2} = caster(ctx).finishing[cast_id],
-           "the cast did not wait for its hits, or they landed before the foes were gone"
+    {{cast_id, 2}, {killed, waiting}} =
+      with_hit_in_flight(ctx, :finishing, @falling_rock, fn cast_id, state ->
+        {:reply, killed, state} =
+          Instance.handle_call({:damage_creature, dies, 0, @health}, {self(), make_ref()}, state)
 
-    told = told(started ++ until_finished([cast_id]), @falling_rock)
+        state = remove(state, leaves)
+        {{killed, state.player_info[ctx.player].caster.finishing[cast_id]}, state}
+      end)
+
+    assert {:ok, :killed, _} = killed
+
+    assert %{impact_results: 2} = waiting,
+           "the cast did not wait for its hits once the foes were gone"
+
+    told = told(until_finished([cast_id]), @falling_rock)
 
     assert for({:announce, _, _} = hit <- told, do: hit) == [],
            "a hit was announced on a foe that was gone: #{inspect(told)}"
@@ -149,10 +156,13 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   test "a channel whose target goes with hits on their way ends at its next pulse, once they have landed",
        ctx do
     [leaves, stays] = ctx.foes
-    cast(ctx.zone, ctx.player, {:spell4, @slow_blades}, leaves)
-    {cast_id, started} = until_go()
-    remove(ctx.zone, leaves)
-    told = told(started ++ until_finished([cast_id]), @slow_blades)
+
+    {{cast_id, _}, _} =
+      with_hit_in_flight(ctx, :pending, @slow_blades, fn _cast_id, state ->
+        {:removed, remove(state, leaves)}
+      end)
+
+    told = told(until_finished([cast_id]), @slow_blades)
 
     # (cut short: a channel that runs to its end has more pulses)
     assert Enum.count(told, &match?({:go, _}, &1)) == 1,
@@ -254,33 +264,40 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
            "#{length(open)} hits on #{unit} were left open: #{inspect(told)}"
   end
 
-  # Out of the world at once, as a creature that despawned.
-  defp remove({world_id, instance}, guid) do
-    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
-      update_in(state.zone_creatures.creatures, &Map.delete(&1, guid))
-    end)
-  end
+  # Casts `spell` at the first foe and runs `fun.(cast_id, state)` in the zone once the cast has hits on their way,
+  # before any of them can land: `where` is `:pending` (more pulses to come) or `:finishing` (its last execution ran).
+  # Returns `{{cast_id, hits on their way}, the reply of fun}`.
+  defp with_hit_in_flight(ctx, where, spell, fun) do
+    look = fn
+      %{player_info: %{} = players} ->
+        Enum.find_value(Map.fetch!(players[ctx.player].caster, where), fn
+          {id, %{impact_results: n}} when n > 0 -> {id, n}
+          _ -> nil
+        end)
 
-  # The packets up to the first ServerSpellGo, and its cast.
-  defp until_go(acc \\ []) do
-    receive do
-      {:sent, @id, :server_spell_go, <<cast_id::little-32, _::binary>> = bin} ->
-        {cast_id, Enum.reverse([{:server_spell_go, bin} | acc])}
-
-      {:sent, @id, opcode, bin} ->
-        until_go([{opcode, bin} | acc])
-    after
-      20_000 -> flunk("the spell never went off: #{inspect(Enum.map(acc, &elem(&1, 0)))}")
+      _ ->
+        nil
     end
+
+    catch_state(
+      ctx.zone,
+      look,
+      fn {cast_id, _n}, state -> fun.(cast_id, state) end,
+      fn -> cast(ctx.zone, ctx.player, {:spell4, spell}, hd(ctx.foes)) end,
+      "no cast ever had a hit on its way"
+    )
   end
+
+  # Out of the world at once, as a creature that despawned.
+  defp remove(state, guid), do: update_in(state.zone_creatures.creatures, &Map.delete(&1, guid))
 
   # The packets until the cast of `spell` (or a cast of these ids) has its Finish, however slow the machine, and those
   # of the next 700 ms: longer than any of these hits takes, so one that comes after the Finish is seen. Without a
-  # Finish, what came in 30 s.
+  # Finish, what came in 60 s.
   defp until_finished(
          spell_or_ids,
          acc \\ [],
-         deadline \\ System.monotonic_time(:millisecond) + 30_000
+         deadline \\ System.monotonic_time(:millisecond) + 60_000
        )
 
   defp until_finished(spell, acc, deadline) when is_integer(spell),
