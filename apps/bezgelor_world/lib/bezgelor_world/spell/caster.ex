@@ -2251,8 +2251,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # the one execution (`bound_periodic_damage/2`): it ticked on them for the whole duration wherever they went, and on
   # nobody who walked in later (Darkwitch Gurka's Afflicted Soil, upstream #2456). Designed (opt-in, the encounter
   # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura). The field a Medic's Restrictor
-  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So is
-  # Field Probes' field for allies (`ally_field?/3`).
+  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So are
+  # Field Probes' two fields (`probe_field?/3`).
   defp field_step(%{field: true, spell4: spell4} = cast, now) do
     # A laid field that went off is on the ground: the unit its press was aimed at may walk off, die or be gone.
     cast =
@@ -4764,11 +4764,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
-    ally_field? = ally_field?(spell4, request, unit)
-    laid? = ally_field? or laid_field?(spell4, request, unit)
+    probe_field? = probe_field?(spell4, request, unit)
+    laid? = probe_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (an ally field's
-    # where its press was aimed, `ally_field?/3`).
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (Field Probes'
+    # where its press was aimed, `probe_field?/3`).
     placed_telegraphs =
       if laid?,
         do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
@@ -4809,8 +4809,8 @@ defmodule BezgelorWorld.Spell.Caster do
       channel_passives: channel_passives(spell4, request, unit),
       # The spell the press named when this cast is its class-mechanic alternate (`with_pressed/3`).
       pressed_spell4_id: Map.get(request, :pressed_spell4_id),
-      # (what an ally field casts at its ticks is a periodic's, as when an aura on each ally cast it)
-      periodic_origin: ally_field? or Map.get(request, :periodic_origin, false),
+      # (what Field Probes' fields cast at their ticks is a periodic's, as when an aura on each unit cast it)
+      periodic_origin: probe_field? or Map.get(request, :periodic_origin, false),
       lethal_crit_group: lethal_crit_group,
       opener: opener(request, unit, spell4, check_stealth),
       ability_cooldown?: ability_cooldown?(request),
@@ -4917,7 +4917,7 @@ defmodule BezgelorWorld.Spell.Caster do
       every_area: Map.get(request, :every_area, false),
       # A field: its telegraphs strike whoever stands in them at each tick, for the spell's duration (`field_step/2`).
       field: laid? or Map.get(request, :field, false) == true,
-      # A field a player's ability left behind (`laid_field?/3`) or laid for allies (`ally_field?/3`).
+      # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
@@ -5170,19 +5170,19 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp laid_field?(_spell4, _request, _unit), do: false
 
-  # The field for allies that Field Probes proxies ("Medic - Field Probes - Ben Field", Spell4Base 25601, every tier):
-  # text 361255, "Grants a Beacon to allies" (GitHub #2911). Its rows are those of Restrictor's field:
-  # the Aura cast method, positional unit 16623, a duration, and a Proxy row that casts Beacon (4 s) every 0.5 s at the
-  # units in its telegraph. So it takes whoever stands in it at each tick (`field_step/2`). It lies where that telegraph
-  # was placed before (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic), over the
-  # ability's other field, for foes (base 35779), which still puts its ticks on the foes in it at the cast.
-  @ally_fields [25_601]
+  # The two fields that Field Probes proxies, for allies ("Medic - Field Probes - Ben Field", Spell4Base 25601) and for
+  # foes ("... - Det Field", 35779), every tier: text 361255, "Grants a Beacon to allies and a Wound to enemies" (GitHub
+  # #2911). Their rows are those of Restrictor's field: the Aura cast method, positional unit 16623, a duration, and
+  # Proxy rows that cast Beacon or Wound (4 s) every 0.5 s at the units in the telegraph. So each takes whoever stands
+  # in it at each tick (`field_step/2`). Both lie where their telegraphs, of one shape and offset, were placed before
+  # (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic).
+  @probe_fields [25_601, 35_779]
 
-  defp ally_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
-       when base in @ally_fields,
+  defp probe_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
+       when base in @probe_fields,
        do: not user_initiated?(request)
 
-  defp ally_field?(_spell4, _request, _unit), do: false
+  defp probe_field?(_spell4, _request, _unit), do: false
 
   defp field_at_caster?(%{base_spell_id: base}), do: base in @fields_at_caster
 

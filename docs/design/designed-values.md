@@ -1914,20 +1914,20 @@ Within each area the most gameplay-relevant entries come first.
   Status: derived (duration, tick, area, Snare and target limit from the client's
   tables, "Blink backward and leave behind a field" from its text); designed
   (the first tick at once, what ends it, and the quiet ticks).
-- **Field Probes' field for allies (Spell4Base 25601, every tier) takes who
-  stands in it at each tick** (2026-12-25, GitHub #2911): its Proxy row casts
-  Beacon (4 s) every 0.5 s for the field's 10 s. The ticks were put on the allies
-  in it at the cast, so one who walked in later got no Beacon and one who left
-  was given it to the field's end. Now an ally who walks in gets it at the next
-  tick, and one who walks out keeps the last one for the rest of its 4 s. The
-  field stays where it was cast. As with Restrictor's, crowd control on the Medic
-  leaves it standing, and death or leaving the zone ends it. The ability's field
-  for foes (base 35779) still ticks on the foes it took at the cast. Where:
-  `spell/caster.ex` `@ally_fields`, `field_step/2`. Status: derived (the Aura cast
-  method, positional unit, duration, tick and area, the same as Restrictor's
-  field, and tooltip 361255, whose duration is the spell's); designed (the first
-  tick at once, that Beacon runs out rather than goes at once on leaving, and
-  what ends the field).
+- **Field Probes' fields for allies and for foes (Spell4Base 25601 and 35779,
+  every tier) take who stands in them at each tick** (2026-12-25, GitHub #2911):
+  their Proxy rows cast Beacon and Wound (4 s) every 0.5 s for the fields' 10 s,
+  and so the foes' second row from tier 4 up. The ticks were put on the units in
+  them at the cast, so one who walked in later got nothing and one who left was
+  given it to the field's end. Now a unit that walks in gets it at the next tick,
+  and one that walks out keeps the last one for the rest of its 4 s. The fields
+  stay where they were cast. As with Restrictor's, crowd control on the Medic
+  leaves them standing, and death or leaving the zone ends them. Where:
+  `spell/caster.ex` `@probe_fields`, `field_step/2`. Status: derived (the Aura cast
+  method, positional unit, duration and tick, the same as Restrictor's field, the
+  area from their telegraphs, and tooltip 361255, whose duration is the spell's);
+  designed (the first tick at once, that Beacon and Wound run out rather than go at
+  once on leaving, and what ends the fields).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
   Hold, Knockdown, Disorient, Disable, Blind, Knockback, Pushback, Pull,
   PositionSwitch, Interrupt, Subdue) uses interrupt armor and is blocked while
