@@ -16,8 +16,8 @@ where the quest says they are, from the client's own tables:
     vehicle to board, and the ride after it with the same TargetGroup: the
     vehicle alone, not the tour's sights the group also holds); a kill target that hides in
     another unit (the objective's targetGroupIdRewardPane names that unit too)
-    beside that unit's captured spawns within the markers, one per spawn; so do the units of an
-    objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
+    beside that unit's captured spawns within the markers, one per spawn; the target signs of Firebomb the Forges
+    (7911) lie on the hoods of the captured forges (FORGE_SIGNS);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
     too, else the first objective's marker; none for a quest no Creature2 row receives;
@@ -57,6 +57,8 @@ where the quest says they are, from the client's own tables:
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
   * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
     units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
+  * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
+    the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
     (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, data panels of 3162), provenance reference;
   * the scan targets of the Scientist missions the capture has too few of, some of them shown to Scientists only, where
@@ -233,17 +235,33 @@ WAY_IN_MARKER_OBJECTIVES = {
     7778: 'Breaching Security (4828): the Avatar Control Panel inside Exo-Lab 14',
     6883: 'Breaching Security (4828): the Purifiers inside Exo-Lab 14',
 }
-# Objectives whose units go on another unit the objective's text names, beside each captured spawn of it inside the
-# objective's markers, at that spawn's height, rather than on the markers (`place_on_hosts`). Objective -> (the unit
-# they go on, why).
-ON_UNIT_OBJECTIVES = {
-    # "Firebomb the Forges" (7911, Wilderrun), objective 14310: "Plant Timed Explosives on $m(creature=38061) in Kel
-    # Ulgar". Its unit 38957 (TargetGroup 4876, "invisible medium box", Spell4 41157 within 5 m) was never captured; on
-    # the centres of its markers (WorldLocation2 44911-44913, 150 to 160 m wide) it stood in Kel Ulgar's fortress at the
-    # markers' heights, 6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The Kel Ulgar Forges
-    # (38061, "Q7911 - Firebomb the Forges" in their description; their animation prerequisite 15935 names 7911) are
-    # captured on the fortress's floors: 15 of them inside the markers.
-    14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
+# The target signs of "Firebomb the Forges" (7911, Wilderrun; GitHub #3054), Plant Timed Explosive 38957, which objective
+# 14310 counts: one lies on the hood of each Kel Ulgar Forge (the captured 38061), at one end of it. Jabbithole's users saw
+# 18 of them (whole metres). A recording (TgZX9iYvPZw, 10:30, 11:07, 12:17 and 12:58) has the sign flat on the top of a large
+# forge's hood and on the slanted end of a small one's. In the forges' own model, placed as the client's map places it (its
+# scale is 1.2 to 3.0), one point of each fits every sighting to within 0.1 m: 5.2 along the forge's axis for a scale of
+# 2.5 and up, on a face of 15 degrees, and 5.9 for the smaller ones, on one of 44. Height and tilt are that face's.
+# Forge spawn -> (position, yaw, pitch, seen). Forge 1867 has no sighting: its sign lies as those of its size do.
+FORGE_SIGNS = {
+    1865: ((3242.3, -813.96, -3822.74), 0.0, -0.2618, True),
+    1866: ((3286.69, -813.96, -3848.71), 3.1416, -0.2618, True),
+    1867: ((3278.0, -813.96, -3975.26), 1.5708, -0.2618, False),
+    1868: ((3274.98, -814.73, -3888.9), 1.5708, -0.7679, True),
+    1869: ((3286.69, -813.96, -3931.54), 0.0, -0.2618, True),
+    1870: ((3315.26, -798.51, -3964.68), 0.0, -0.2618, True),
+    1871: ((3242.3, -813.96, -3931.57), 0.0, -0.2618, True),
+    1872: ((3389.76, -792.78, -3890.54), -1.5758, -0.5456, True),
+    1873: ((3333.0, -800.58, -3890.03), -1.5708, -0.7679, True),
+    1874: ((3464.05, -655.5, -4113.82), 3.1366, -0.5456, True),
+    1875: ((3495.47, -570.26, -4230.57), 3.1416, -0.7679, True),
+    1876: ((3495.47, -570.26, -4090.61), 0.0, -0.7679, True),
+    1877: ((3464.69, -655.5, -4207.2), -0.005, -0.5456, True),
+    1878: ((3265.76, -797.15, -4366.32), 3.1366, -0.5456, True),
+    1879: ((3331.21, -799.68, -4398.28), -1.5708, -0.7679, True),
+    1880: ((3288.31, -797.15, -4513.91), -0.005, -0.5456, True),
+    1881: ((3331.13, -799.68, -4462.29), -1.5708, -0.7679, True),
+    1882: ((3331.49, -785.93, -4538.94), 1.0553, -0.5594, True),
+    1883: ((3244.76, -795.63, -4537.66), -1.0232, -0.4929, True),
 }
 # Targets an objective's text speaks of and no column of it names, so no rule above finds them: quest -> (unit, objective,
 # why). Each unit goes on its objective's marker.
@@ -357,6 +375,12 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "Spy Hunter" (5075; GitHub #3741): Agent Zero waits on the hill, on the marker of the step that sends the player to him (8846, "The
+    # Black Hoods" 5070), where a recording has him (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=681s). The rule for givers stood
+    # him on the first marker of what he asks for, 73 m off and 36 m lower.
+    (51, 19923, 5075): ((4517.246, -880.545, -891.873),
+                        "where Jabbithole's users saw Agent Zero in Thermock Hold (https://datacube.nexus/#/creatures/84), on "
+                        "WorldLocation2 15284, the marker of the step that sends the player to him", 'reference'),
     # "A Rose Forgotten" (9614, 9615; GitHub #3574): Doctor Rose sits on the ground of her cave, as in a recording
     # (wH6_A-pAxMw, 1:39:29 and 1:40:19): the pose of the client's /sit, told from ten others by photographs from the same two sides.
     (1061, 63359, 9614): ((5924.346, -834.96, -5135.893),
@@ -658,6 +682,15 @@ CORRECTED_PLACES = {
                           PORTABLE_GENERATOR % 6067010, (2.657779, -0.088103, -1.570796)),
     (1061, 56100, 9177): ((4255.3784, -995.4091, -4847.8462),
                           PORTABLE_GENERATOR % 6067002, (0.747662, -0.065474, -1.570796)),
+    # "Side Effects" (8076): the Exile's Field Journal Pages. The capture has the Dominion's (48500, quest 7752) alone; in a
+    # recording of each quest the pages lie at the same four places (GitHub #3164).
+    (22, 48498, 8076): ([(2089.768, -762.1816, -4331.333), (2088.826, -762.3403, -4298.244),
+                         (2104.851, -762.1122, -4327.752), (2076.956, -761.5588, -4308.627)],
+                        "where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of "
+                        'both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, '
+                        'https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)',
+                        [(-2.20559, 0.0, 0.0), (2.175148, 0.1411766, 0.169999), (-3.141593, 0.0, 0.0),
+                         (1.858726, 0.06425838, -0.1663655)]),
     # "Buried Shinies! Exploding Mines!" (7149): the marker of the hand-in (WorldLocation2 27062, radius 12 m) has no facing.
     # Jabbithole's users saw Treasure Hunter Pallavi 2 m from it, and a recording of the retail quest shows her there with
     # Treasure Hunter Agni (`designed_scenery.json`), both facing west, the holdout's beacon on her left (#3465).
@@ -669,19 +702,31 @@ CORRECTED_PLACES = {
 # `leave_to_scripts` takes out the ones a rule has placed.
 SCRIPT_SPAWNED = {
     (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
+    (20478, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20479, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20480, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20481, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
+    (33720, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player who reaches the silo (GitHub #2502)',
+    (33887, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)',
 }
 # Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
 # Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
 # one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
 SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
+# "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one
+# (19899, SIGHTED_HIDDEN_UNITS; BezgelorWorld.Scripts.CovertATron).
+SCRIPTED_UNITS |= {(51, 21599, 5075)}
 # Units the rule places on a marker although the same creature already stands where the quest sends the player:
 # (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
 # (a client test).
-PLACED_ELSEWHERE = {(51, 18409, 4899)}
+# The Sunken Temple (6794): its receiver location (WorldLocation2 24552) is the door on the bed of Lake Larallen, the way
+# to Artemis Zin (31857), who stands captured in the temple. A second one stood in the doorway, under water; two
+# recordings of the live game have nobody there (youtube jI__2rhHVUw at 2:23:00, sS__6KsjlCk at 0:50; GitHub #3715).
+PLACED_ELSEWHERE = {(51, 18409, 4899), (22, 31857, 6794)}
 # The target of the Soldier mission "Kill the Protector" (1029; a path mission's units have quest 0): Eldan Protector Mark II
 # walks the upper floor of Exo-Lab 14 (designed_scenery.json), as its briefing says ("Enter the exo-lab", text 201996) and where
 # Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
@@ -708,6 +753,10 @@ PLACED_ELSEWHERE |= {(1061, 52445, 9013)}
 # Only)" in the client's own words: nobody stands at the Mysterious Portal in Illium in a recording of "Opening Doors"
 # (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=173s, and &t=1224s after it).
 PLACED_ELSEWHERE |= {(22, 48664, 8873)}
+# Researcher Anton of the forcefield in Research Camp Echo (58789, "Reckless Research" 8077, `designed_scenery.json`), whom the
+# reward pane of "Subdue Researcher Anton" (7752, 8076) names. The one they subdue is captured at their marker (58772,
+# BezgelorWorld.Scripts.SideEffects): players saw two (GitHub #3164, report 3605).
+PLACED_ELSEWHERE |= {(22, 58789, quest) for quest in (7752, 8076)}
 # The same for one of several units a quest's rules placed: (world, creature, quest, (x, z)). "An Ooze Ate My Lover!"
 # (8044): Vessa Farwander 40081 was captured at (1720.9, -649.6), where Jabbithole's users saw her too (Datacube
 # creatures/12894); its alternate receiver location 32167 is 78 m from there, and nobody saw her on it.
@@ -972,6 +1021,40 @@ SIGHTED_QUEST_UNITS = {
         (1801, -5334),
     ]),
 }
+# Hidden units of a quest that only its device finds, where the Jabbithole archive's users saw them: [(quest, creature, role, world,
+# area id, how the archive is cited, ms until a used one is there again, how far it walks about in metres, places)]. A place is
+# (x, z) in whole metres, the fraction cut off, on the terrain, or (x, height, z) where the client's map has a floor or a
+# deck over it (its collision geometry, tools/placement_check). A fraction is ours: another unit stands in the middle of that metre.
+# "Bug Sweep" (5074; GitHub #3742): the archive has one entry for the three creatures. Its 51 places lie in three groups, one round
+# each step's marker. A used one stays used for half an hour (ours): the server forgets a use once the unit's own period is
+# over, and at a minute one bug could be destroyed again and again.
+# "Spy Hunter" (5075; GitHub #3741): the hidden saboteurs. The archive has one entry for every Snowshadow Saboteur of Whitevale; these
+# are its places in Thermock Hold without those of the attackers of "Breaking and Entering" (5078, the informant's house) and of
+# "Hot on the Icy Trail" (5079). How far one walks is a guess: a recording has one go a few metres and stop.
+BUG_SEEN = 'https://datacube.nexus/#/creatures/181'
+SIGHTED_HIDDEN_UNITS = [
+    (5074, 19965, 'activate', 51, 1613, BUG_SEEN, 1_800_000, None, [
+        (4611, -705), (4619, -729), (4626, -676), (4639, -706), (4641, -746), (4647, -680), (4653, -933.4, -700),
+        (4655, -770), (4656, -649), (4666, -668), (4670, -725), (4677, -753), (4680, -664), (4682, -684),
+        (4690, -738), (4702, -719), (4702, -693),
+    ]),
+    (5074, 21524, 'activate', 51, 1129, BUG_SEEN, 1_800_000, None, [
+        (4550, -827), (4550, -800), (4557.5, -801.9), (4562, -836), (4575, -791), (4583, -912.4, -847),
+        (4584, -912.9, -838), (4592, -913.1, -857), (4594, -817), (4598, -913.2, -872), (4604, -793),
+        (4608, -913.1, -852), (4611, -913.2, -824), (4616, -912.7, -859), (4616, -912.7, -839), (4627, -912.7, -847),
+        (4628, -811), (4648, -857),
+    ]),
+    (5074, 21525, 'activate', 51, 240, BUG_SEEN, 1_800_000, None, [
+        (4453, -880.2, -897), (4466, -909), (4466, -880.9, -865), (4468, -880.0, -918), (4481, -904),
+        (4487, -877.7, -913), (4491, -889), (4494, -919), (4494, -880.3, -861), (4510, -877.5, -898),
+        (4511, -876.7, -933), (4512, -887), (4514, -875), (4522, -892), (4524, -877.6, -899), (4525, -876.9, -926),
+    ]),
+    (5075, 19899, 'hidden', 51, 240, 'https://datacube.nexus/#/creatures/1009', 60_000, 4.0, [
+        (4358, -911), (4383, -863), (4398, -922.6, -848), (4414, -922.4, -841), (4418, -922.4, -814), (4422, -817), (4435, -867),
+        (4444, -828), (4476, -820), (4476, -802), (4477, -894), (4478, -815), (4499, -928), (4501, -814),
+        (4521, -808), (4548, -780), (4555, -795), (4640, -824),
+    ]),
+]
 # Units of a quest inside buildings, where the terrain is no floor: quest -> (world, [(creature, role, area id, how the archive is
 # cited, places)]), each with the height of the client's floor there (its collision geometry, tools/placement_check).
 SIGHTED_ROOM_UNITS = {
@@ -2189,27 +2272,6 @@ def main():
                      % (o['ID'], hid, o['targetGroupIdRewardPane'], role, n), respawn)
         return True
 
-    def place_on_hosts(world, o, role, ids, mk, qid, respawn):
-        """An objective of ON_UNIT_OBJECTIVES: one unit beside each captured spawn of the unit its text names, inside
-        the objective's markers (`hiding_places`' rule of the area), HIDE_OFFSET from it at its height, nearest the
-        first marker first. One per spawn, so each one a player goes to has one. True when the rule applied."""
-        if o['ID'] not in ON_UNIT_OBJECTIVES:
-            return False
-        host = ON_UNIT_OBJECTIVES[o['ID']][0]
-        areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
-        found = sorted((tuple(p) for p in live_in_world[world].get(host, [])
-                        if any(math.dist(tuple(p), c) <= r for c, r in areas)),
-                       key=lambda p: (math.dist(p, areas[0][0]), p))
-        if not found:
-            return False
-        zone = mk[0].get('worldZoneId', 0)
-        for j, (x, y, z) in enumerate(found):
-            # The spawns of the host may stand closer than NEARBY: `repeat` waives that spacing (the 1 m rule stays).
-            place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
-                     'objective %d: beside a captured spawn of %d its text names (%d of %d)' % (o['ID'], host, j + 1, len(found)),
-                     respawn, repeat=True)
-        return True
-
     def one_pass():
         before = len(out)
         for world in WORLDS:
@@ -2305,8 +2367,7 @@ def main():
                     count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
                     n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
-                    if mk and (place_on_hosts(world, o, role, ids, mk, qid, respawn)
-                               or place_hiding(world, o, role, ids, mk, n, qid, respawn)):
+                    if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
                         continue
                     for j in range(n):
                         cid = ids[j % len(ids)]
@@ -2601,8 +2662,7 @@ def main():
                 n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
                 same_world = [m for m in mk if m['worldId'] == mk[0]['worldId']]
-                if (place_on_hosts(mk[0]['worldId'], o, role, ids, same_world, qid, respawn)
-                        or place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn)):
+                if place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn):
                     continue
                 for j in range(n):
                     place_target(mk[j % len(mk)]['worldId'], q, o, role, ids, mk, j, n,
@@ -2621,6 +2681,19 @@ def main():
                          "Jabbithole's database (%s): one of %d places where its users saw this unit; the height is the "
                          "terrain's" % (cited, len(spots)), RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('SIGHTED_QUEST_UNITS: creature %d at %s stands on another unit' % (cid, (x, z)))
+    for qid, cid, role, world, area, cited, respawn, walks, spots in SIGHTED_HIDDEN_UNITS:
+        for spot in spots:
+            x, z = (v if isinstance(v, float) else v + math.copysign(0.5, v) for v in (spot[0], spot[-1]))
+            height = spot[1] if len(spot) == 3 else ground_height(world, x, z)
+            if height is None:
+                sys.exit('SIGHTED_HIDDEN_UNITS: no terrain of world %d for creature %d' % (world, cid))
+            if not place(world, cid, (x, height, z), area, qid, role,
+                         "Jabbithole's database (%s): one of %d places where its users saw this unit; the height is the %s"
+                         % (cited, len(spots), "floor's of the client's map" if len(spot) == 3 else "terrain's"),
+                         respawn, repeat=True, provenance='reference'):
+                sys.exit('SIGHTED_HIDDEN_UNITS: creature %d at %s stands on another unit' % (cid, spot))
+            if walks:
+                out[-1]['wander'] = walks
     for qid, (world, units) in sorted(SIGHTED_ROOM_UNITS.items()):
         for cid, role, area, cited, spots in units:
             for pos in spots:
@@ -2652,6 +2725,16 @@ def main():
                          RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('objective %d: the unit %d at %s stands on another one' % (oid, cid, pos))
             out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, active_prop_id=prop, keep_height=True)
+    for forge, (pos, yaw, pitch, seen) in sorted(FORGE_SIGNS.items()):
+        lies = ("on the hood of the captured forge %d, with the height and tilt of the hood in the client's model of the forge"
+                % forge)
+        label = ("Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its "
+                 'users saw this unit; %s' % lies if seen else
+                 'objective 14310: no sighting, so as on the other forges of its size: %s' % lies)
+        if not place(22, 38957, pos, 2071, 7911, 'activate', label, RESPAWN_MS, repeat=True,
+                     provenance='reference' if seen else 'derived'):
+            sys.exit('FORGE_SIGNS: the sign of forge %d stands on another unit' % forge)
+        out[-1].update(rotation=[yaw, pitch, 0.0], faced=True, keep_height=True)
 
     # A placed quest giver offers quests of its own, whose receivers and targets
     # may be missing too: go on until nothing new is placed.

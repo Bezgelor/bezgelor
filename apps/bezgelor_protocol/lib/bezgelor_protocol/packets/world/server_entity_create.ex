@@ -1383,7 +1383,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       unit_name_id: BezgelorData.UnitNameGroups.name_id(creature_id),
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
-      create_flags: creature_create_flags(spawn_def),
+      create_flags: creature_create_flags(spawn_def) + stealth_flag(creature_id),
       stats: stats,
       properties: properties,
       time: BezgelorCore.EntityClock.now(),
@@ -1527,6 +1527,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   defp shield_max(%{max_shield: max}), do: [{@property_shield_capacity_max, max / 1.0, max / 1.0}]
   defp shield_max(_creature_state), do: []
+
+  # IsStealthed: the client draws the unit see-through (`ServerUnitStealth`). The hidden Snowshadow Saboteur of "Spy Hunter" (5075,
+  # GitHub #3741), "Stealthed No Combat" in the client's own words, is seen so by who hunts him in three recordings
+  # (https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=166s); with the flag the client shows the same.
+  @create_flag_stealthed 0x10
+  @stealthed [19_899]
+
+  defp stealth_flag(creature_id) when creature_id in @stealthed, do: @create_flag_stealthed
+  defp stealth_flag(_creature_id), do: 0
 
   # Per-spawn stats captured by NexusForever (entity_stats), e.g. the level a
   # creature was seen at, sheathed weapons, StandState (sitting, lying down).

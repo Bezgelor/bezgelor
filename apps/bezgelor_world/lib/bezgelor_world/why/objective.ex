@@ -210,7 +210,7 @@ defmodule BezgelorWorld.Why.Objective do
     progress = Enum.at(quest.objectives, i, 0)
     max = Info.max_progress(o)
     done? = progress >= max or quest.state == @achieved
-    ids = creatures(o, opts)
+    ids = o |> creatures(opts) |> usable_first(o)
     {counts, unknown?} = counts(o, quest, ids)
     units = units(ids, snap, opts)
 
@@ -309,6 +309,12 @@ defmodule BezgelorWorld.Why.Objective do
 
     {"After collecting Fresh Bingberries, target an unfed Famished Farmer within #{range} m. " <>
        "Use Bingberry Toss on the quest tracker.", false}
+  end
+
+  # Spy Hunter's saboteurs come out when the device finds a hidden one (`BezgelorWorld.Scripts.CovertATron`).
+  defp counts_text(%{id: 7306}, _ids) do
+    {"Go near a hidden, see-through Snowshadow Saboteur in Thermock Hold and use the Covert-A-Tron on the quest tracker. " <>
+       "It counts when you defeat the Snowshadow Saboteur who comes out.", false}
   end
 
   # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
@@ -418,6 +424,23 @@ defmodule BezgelorWorld.Why.Objective do
        "If you left the zone before that, fight her again.", false}
   end
 
+  # "Side Effects" (`BezgelorWorld.Scripts.SideEffects`).
+  defp counts_text(%{id: id}, _ids) when id in [15_927, 15_931] do
+    {"Fight Researcher Anton at the Abandoned Research Camp. It counts when he gives up the fight. If he is not there, " <>
+       "he was just taken away: he is back a minute later.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [18_007, 14_316] do
+    {"After Researcher Anton gives up, two Containment Specialists come for him. It counts when they teleport away with him. " <>
+       "If you were not in the zone then, fight him again.", false}
+  end
+
+  # "Boon of Hydris" (`BezgelorWorld.Scripts.WaterTempleDoor`).
+  defp counts_text(%{id: 11_479}, _ids) do
+    {"It counts when you arrive in the Water Temple. The way in is the Eldan Door on the bed of Lake Larallen, which " <>
+       "opens as you swim up to it.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->
@@ -438,12 +461,24 @@ defmodule BezgelorWorld.Why.Objective do
       ObjectiveRules.launch_step?(o, o.data) ->
         {"It counts when you jump on the middle of this and it throws you up: " <> names(ids) <> ".", false}
 
+      ids != [] and ObjectiveRules.done_by_use?(o.id) ->
+        {used, others} = Enum.split_with(ids, &ObjectiveRules.usable?/1)
+        fought = Enum.filter(others, &BezgelorWorld.Faction.kill_target?/1)
+
+        {"It counts when you use: " <>
+           names(used) <> "." <> if(fought == [], do: "", else: " Killing does not count: " <> names(fought) <> "."), false}
+
       ids != [] ->
         {"It counts when you " <> kinds_text(o, ids) <> ": " <> names(ids) <> ".", false}
 
       true ->
         {"I can't tell from the game data what this step counts.", true}
     end
+  end
+
+  # Where a use alone counts, the units to use come first, before those of the step nothing uses.
+  defp usable_first(ids, o) do
+    if ObjectiveRules.done_by_use?(o.id), do: Enum.sort_by(ids, &if(ObjectiveRules.usable?(&1), do: 0, else: 1)), else: ids
   end
 
   defp kinds_text(o, ids) do

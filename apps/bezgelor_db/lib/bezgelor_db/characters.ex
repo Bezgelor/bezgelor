@@ -31,8 +31,6 @@ defmodule BezgelorDb.Characters do
   # entitlement's maxCount, 12 (Entitlement.tbl 12; its client text: "a total of 14 total
   # character slots"). The world server passes the account's own slots (`:max_characters`).
   @max_characters 14
-  @min_name_length 3
-  @max_name_length 24
 
   # Valid {race_id, faction_id} pairs, from the client's CharacterCreation table.
   # Faction 166 = Dominion, 167 = Exile (NexusForever Faction enum). Race 1 (Human)
@@ -145,7 +143,7 @@ defmodule BezgelorDb.Characters do
   ## Options
 
   Character attributes:
-  - `:name` - Character name (required, 3-24 chars)
+  - `:name` - Character name (required, 3-29 chars)
   - `:sex` - 0 (male) or 1 (female)
   - `:race` - Race ID
   - `:class` - Class ID
@@ -549,8 +547,7 @@ defmodule BezgelorDb.Characters do
 
   defp validate_name_format(name) when is_binary(name) do
     cond do
-      String.length(name) < @min_name_length -> {:error, :invalid_name}
-      String.length(name) > @max_name_length -> {:error, :invalid_name}
+      String.length(name) not in Character.name_length_range() -> {:error, :invalid_name}
       not valid_name_chars?(name) -> {:error, :invalid_name}
       true -> :ok
     end

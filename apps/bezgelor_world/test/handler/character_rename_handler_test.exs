@@ -75,7 +75,7 @@ defmodule BezgelorWorld.Handler.CharacterRenameHandlerTest do
   test "with a token: the character has the new name, the token is spent, the screen is told both",
        ctx do
     tokens(ctx.account, 1)
-    name = fresh_name()
+    name = String.pad_trailing(fresh_name(), 29, "a")
 
     assert {:reply_multi_world_encrypted, packets, state} =
              rename(ctx.state, ctx.character.id, name)
@@ -140,7 +140,7 @@ defmodule BezgelorWorld.Handler.CharacterRenameHandlerTest do
           "Double  Space",
           " Leading",
           "Bad_Chars!",
-          String.duplicate("a", 25),
+          String.duplicate("a", 30),
           ""
         ] do
       assert %{code: @invalid_name} = refused(ctx.state, ctx.character.id, bad),

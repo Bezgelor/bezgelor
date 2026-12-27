@@ -83,7 +83,10 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     229_864,
     229_865,
     229_866,
-    229_930
+    229_930,
+    231_832,
+    231_836,
+    231_841
   ]
   @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
 
