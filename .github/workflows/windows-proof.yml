@@ -1,13 +1,21 @@
 name: Windows native proof
 on:
   push:
-    branches: [proof/windows-native-3561]
+    branches: [packaging/dred-1.2.11]
 
 permissions:
   contents: read
 
 jobs:
+  cache-regression:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -IB deploy/windows/test_update.py
   package:
+    needs: cache-regression
     runs-on: windows-2025
     timeout-minutes: 35
     env:
@@ -95,6 +103,7 @@ jobs:
           compression-level: 0
 
   linux:
+    needs: cache-regression
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:

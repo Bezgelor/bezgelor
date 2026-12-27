@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault("SystemRoot", "/")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -42,6 +43,30 @@ class UpgradeTest(unittest.TestCase):
         self.browser.join()
         self.assertEqual(statuses, [400, 200])
         self.assertEqual(login, (email, "a" * 16))
+
+    def test_upgrade_drops_only_the_copied_cache_before_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous, dest = Path(tmp) / "old", Path(tmp) / "new"
+            for name in ("personal", "disposable"):
+                source = previous / name
+                (source / "db").mkdir(parents=True)
+                (source / "db/PG_VERSION").write_text("16")
+                (source / "data/.cache").mkdir(parents=True)
+                (source / "data/.cache/stale.etf").write_text("old")
+                (source / "data/manifest.json").write_text("keep")
+            (previous / "disposable/disposable").touch()
+
+            def check(world):
+                self.assertFalse((world / "data/.cache").exists(), "stale cache copied")
+                self.assertEqual((world / "data/manifest.json").read_text(), "keep")
+                return {}
+
+            with patch.object(worker, "environment", check), patch.object(worker, "database"), \
+                    patch.object(worker, "release") as release:
+                worker.upgrade(dest, previous)
+                self.assertEqual(release.call_count, 4)
+            for name in ("personal", "disposable"):
+                self.assertEqual((previous / name / "data/.cache/stale.etf").read_text(), "old")
 
     def test_copy_requires_stopped_compatible_database(self):
         with tempfile.TemporaryDirectory() as tmp:
