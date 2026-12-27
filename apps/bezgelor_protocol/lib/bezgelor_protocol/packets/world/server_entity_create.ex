@@ -1148,8 +1148,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       else
         character.id
         |> WornCache.equipped()
-        |> BezgelorProtocol.EquippedSlot.visuals()
-        |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+        |> BezgelorProtocol.EquippedSlot.coloured_visuals()
       end
 
     # The worn costume (BezgelorProtocol.Appearance) lies over the gear.
@@ -1622,8 +1621,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # resolves display ids for items with item_source_id > 0)
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults
     if Enum.any?(gear_from_inventory) do

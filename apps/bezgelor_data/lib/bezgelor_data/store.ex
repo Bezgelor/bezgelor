@@ -377,8 +377,9 @@ defmodule BezgelorData.Store do
     :item_quest_activations,
     :reward_properties,
     :reward_property_premium_modifiers,
-    # Costumes, dyes and vanity pets (DyeColorRamp, ItemDisplay dye channels, PetFlair)
+    # Costumes, dyes and vanity pets (DyeColorRamp, ItemColorSet, ItemDisplay dye channels, PetFlair)
     :dye_color_ramps,
+    :item_color_sets,
     :item_display_dyes,
     :pet_flairs,
     # Storefront, reward tracks and the daily login reward
@@ -2253,6 +2254,47 @@ defmodule BezgelorData.Store do
   @spec get_dye_color_ramp(non_neg_integer()) :: {:ok, map()} | :error
   def get_dye_color_ramp(id), do: get(:dye_color_ramps, id)
 
+  @doc """
+  The ItemColorSet of an item, the default colours of its model: its own, else its ItemDisplay's
+  (18 pieces of armour have only that one). 0 when it has none, and with tables extracted before
+  the fields were kept.
+  """
+  @spec get_item_color_set_id(non_neg_integer()) :: non_neg_integer()
+  def get_item_color_set_id(item_id) do
+    own =
+      case get(:items, item_id) do
+        {:ok, item} -> get_item_field(item, :color_set_id) || 0
+        :error -> 0
+      end
+
+    if own > 0, do: own, else: item_display_color_set_id(get_item_display_id(item_id))
+  end
+
+  # Kept for the displays that can be dyed; the client fills in an undyed one by itself.
+  defp item_display_color_set_id(display_id) do
+    case get(:item_display_dyes, display_id) do
+      {:ok, display} -> Map.get(display, :itemColorSetId, 0)
+      _ -> 0
+    end
+  end
+
+  @doc "The `rampIndex` of an ItemColorSet's three dye channels; `[0, 0, 0]` for an unknown set."
+  @spec get_color_set_ramps(non_neg_integer()) :: [non_neg_integer()]
+  def get_color_set_ramps(set_id) do
+    case get(:item_color_sets, set_id) do
+      {:ok, set} ->
+        for ramp_id <- [set.dyeColorRampId00, set.dyeColorRampId01, set.dyeColorRampId02] do
+          case get_dye_color_ramp(ramp_id) do
+            {:ok, %{rampIndex: index}} -> index
+            _ -> 0
+          end
+        end
+
+      :error ->
+        [0, 0, 0]
+    end
+  end
+
   @doc "Dye channel bits (bit n set: channel n can be dyed) of an ItemDisplay; 0 when it has none."
   @spec item_display_dye_channels(non_neg_integer()) :: non_neg_integer()
   def item_display_dye_channels(display_id) do
@@ -3732,6 +3774,7 @@ defmodule BezgelorData.Store do
         )
       end,
       fn -> load_client_table(:dye_color_ramps, "DyeColorRamp.json", "dyecolorramp") end,
+      fn -> load_client_table(:item_color_sets, "ItemColorSet.json", "itemcolorset") end,
       fn -> load_client_table(:item_display_dyes, "ItemDisplayDye.json", "itemdisplaydye") end,
       fn -> load_client_table(:pet_flairs, "PetFlair.json", "petflair") end,
       fn ->

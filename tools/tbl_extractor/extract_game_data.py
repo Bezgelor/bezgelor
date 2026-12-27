@@ -314,13 +314,22 @@ TABLE_CONFIG = {
             for r in records],
         'compact': True
     },
-    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed)
+    # The default colours of an item's model (Item2.itemColorSetId): one DyeColorRamp per dye channel
+    'ItemColorSet.tbl': {
+        'output': 'ItemColorSet.json',
+        'key': 'itemcolorset',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'dyeColorRampId00', 'dyeColorRampId01', 'dyeColorRampId02'])
+            for r in records],
+        'compact': True
+    },
+    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed), and their default colours
     'ItemDisplayDye': {
         'source': 'ItemDisplay.tbl',
         'output': 'ItemDisplayDye.json',
         'key': 'itemdisplaydye',
         'transform': lambda records: [
-            {'ID': r['ID'], 'dyeChannelFlags': r['dyeChannelFlags']}
+            select_fields(r, ['ID', 'dyeChannelFlags', 'itemColorSetId'])
             for r in records if r.get('dyeChannelFlags')],
         'compact': True
     },
@@ -2181,6 +2190,7 @@ def transform_item(record: dict) -> dict:
         'stat_id': record.get('itemStatId', 0),
         'budget_id': record.get('itemBudgetId', 0),
         'item_source_id': record.get('itemSourceId', 0),
+        'color_set_id': record.get('itemColorSetId', 0),
     }
 
 
