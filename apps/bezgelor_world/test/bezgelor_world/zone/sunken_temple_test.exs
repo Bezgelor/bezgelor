@@ -281,7 +281,10 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
             {nil, 2},
             {3, 5},
             {nil, 3},
-            {3, 3}
+            {3, 3},
+            # out of time: Artemis Zin, inside, gives it again
+            {nil, 4},
+            {5, 4}
           ],
           {boon, temple} = states,
           do: assert(WaterTempleDoor.business?(boon, temple), inspect(states))

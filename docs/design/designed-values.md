@@ -14007,7 +14007,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   from the frames: the door opens at 7 to 8 m from the middle of its opening (8 m here), and the player who comes out
   is 2 m from WorldLocation2 24566, the marker of 11479, 15 m in front of the door. The way out lands there: the
   Teleport effect of the client's Spell4 35515 ("Activate Teleport - Q6794") names it. Designed: "something to do" is
-  6785 or 6794 under way, to be handed in or done (a player who has done 6785 comes back for 6794, which only Artemis
+  6785 or 6794 under way, to be handed in or done, or 6794 failed (a player who has done 6785 comes back for 6794, which only Artemis
   Zin in the temple gives, three levels later, and one who has done 6794 for challenge 532); the door is one for
   everybody, open while a player it opens for is near, so who swims in beside them is carried as well (no recording
   has a second player there); it looks at who is near every 0.5 s; a player who was in the temple before the step
@@ -14036,10 +14036,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   from 5 (19530, 19537); its units are the controllers 31416 and 31558 and the energizer (`@designed_credit_units`);
   the controller by the generator, which no capture has, stands on the end by the generator of a straight piece whose
   other end has a captured controller (`designed_scenery.json`); the energizer counts only at a progress of 4, and a
-  piece that is lit counts no second time. A quest of before with 11491 done is loaded with 11509 full. Before,
+  piece that is lit counts no second time. A quest of before with 11491 done is loaded with 11509 full,
+  and with the transporter's step (11518), then done at the lake door, open again while the Bohemoth lives. Before,
   nothing counted 11509, so the last step (18471), which waits for it, could never be done. Designed: a controller
   does not count at a progress of 4, while the energizer waits (the recordings show only the right order); a login
-  with the step open starts the clock when none runs for the player; the snoglugs have their aura and the pipe sprays
+  in the circuit room with the step open starts the clock when none runs for the player, elsewhere the terminal does; the snoglugs have their aura and the pipe sprays
   only with a player within 120 m, looked for every 1.5 s and at every beat of the pipe; a player in the circuit room
   who is no probe is back at the console 2 s later, tried again every 5 s until they are out (a dead player is not
   moved), and every 5 s it is looked whether a probe still has its look, and whether it is still in the room, which
@@ -15094,8 +15095,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   with the quest's force shields (31958) between the rooms and the Augmented Bohemoth to kill 30 units from the far
   pad. Both steps are EnterArea 3826, credited on the pad. A recording of the live game (youtube sS__6KsjlCk, 3:06 and
   3:45) shows both ways: a cut from one pad to the other, without the loading picture (`cut` in the record,
-  2026-12-27). The pads are captured as objects (Platform units the zone does not spawn), so nothing is drawn there by
-  the server; the pad is its trigger at the unit's place, as for the Exo-Lab doors. **The trigger is the pad's own
+  2026-12-27). The pads are captured as objects (Platform units); the zone places both by name (`Zone.Creatures`
+  `@standing_platforms`, 2026-12-27), since the map has a pad of its own only at 24444. The trigger is at the unit's place, as
+  for the Exo-Lab doors. **The trigger is the pad's own
   size** (2026-12-03, round 11 case B6: "Pad goes nowhere"). The pad's display (Creature2DisplayInfo 26221,
   `PRP_Floor_Pod_Teleport_002.m3`) has hitRadius 15.0 and the unit modelScale 0.35: 5.25 units, where every other
   Eldan door takes the default 4. The mesh is wider still: its bounds (read from the m3 header, our reading) are 35.9

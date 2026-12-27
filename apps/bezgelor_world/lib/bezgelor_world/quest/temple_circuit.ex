@@ -61,14 +61,19 @@ defmodule BezgelorWorld.Quest.TempleCircuit do
 
   @doc """
   A log saved before the pieces were counted: its first controller powered the generator (11491), and 11509 stayed empty, so
-  the last step, which waits for it, could not be done. The generator done means that the circuit is.
+  the last step, which waits for it, could not be done. The generator done means that the circuit is. "Enter the
+  Transporter" (11518) was done at the door on the lake bed: with the Bohemoth alive it is open again, so it leads the
+  player to the pad.
   """
   @spec mend([non_neg_integer()], non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
   def mend(progress, @quest, @accepted) do
-    if Enum.at(progress, @generator_index, 0) >= 1,
-      do: List.replace_at(progress, @circuit_index, @pieces),
+    if Enum.at(progress, @generator_index, 0) >= 1 and Enum.at(progress, @circuit_index, 0) < @pieces,
+      do: progress |> List.replace_at(@circuit_index, @pieces) |> ride_again(),
       else: progress
   end
 
   def mend(progress, _quest_id, _state), do: progress
+
+  defp ride_again([terminal, generator, 1, 0 | rest]), do: [terminal, generator, 0, 0 | rest]
+  defp ride_again(progress), do: progress
 end

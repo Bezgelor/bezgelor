@@ -169,6 +169,10 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
       ].objectives
 
     assert log.([1, 1, 1, 1, 0, 0]) == [1, 1, 1, 1, 9, 0]
+    # The transporter's step was done at the lake door: open again, for the way to the Bohemoth.
+    assert log.([1, 1, 1, 0, 0, 0]) == [1, 1, 0, 0, 9, 0]
+    # One whose pieces were counted rode the pad itself.
+    assert log.([1, 1, 1, 0, 9, 0]) == [1, 1, 1, 0, 9, 0]
     assert log.([1, 0, 0, 0, 3, 0]) == [1, 0, 0, 0, 3, 0]
   end
 
@@ -529,6 +533,30 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
            inspect(objectives(id))
 
     assert GenServer.whereis(Instance.via_tuple(world, instance)) == process
+  end
+
+  test "both transporters stand, each on its marker, and the one in the main room does its step", %{zone: zone, id: id} do
+    transporters = creatures_of(zone, 31_897, @terminal_at, 200.0)
+    assert length(transporters) == 2
+    for %{entity: %{guid: guid}} <- transporters, do: assert(Instance.get_creature(zone, guid).spawn_def.entity_type == 11)
+
+    assert {:ok, %{position: {x, y, z}}} = Teleport.world_location(24_445)
+    assert [%{entity: %{position: {px, _, pz}}}] = Enum.filter(transporters, fn %{entity: %{position: {px, _, pz}}} -> abs(px - x) < 2.0 and abs(pz - z) < 2.0 end)
+
+    holds(id, [1, 1, 0, 0, 9, 0])
+    guid = arrive(zone, id, {x - 9.0, y, z})
+    Instance.player_moved(zone, guid, {px, y, pz}, nil)
+    assert eventually(fn -> match?([1, 1, 1, 0, 9, 0], objectives(id)) end, 3_000), inspect(objectives(id))
+  end
+
+  test "a zone report away from the circuit room starts no clock; the terminal does", %{zone: zone, id: id} do
+    holds(id, [1, 0, 0, 0, 0, 0])
+    guid = arrive(zone, id, @terminal_at)
+    Instance.zone_entered(zone, guid, 402)
+    Process.sleep(500)
+    refute Enum.any?(actions(zone), &match?({_, {:timer, {:clock, _}, _}}, &1))
+    use_terminal(zone, guid, 1)
+    assert_action(zone, {:timer, {:clock, ^guid}, _})
   end
 
   test "with the Bohemoth dead, the pad back to the main room does the last step", %{

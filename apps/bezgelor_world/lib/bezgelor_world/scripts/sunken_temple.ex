@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
   It starts by itself on the way in. The timed way back waits while a player who has debugged one runs the challenge, and
   the terminal takes a player whose challenge runs to the room, also with the quest already done.
 
-  Designed (docs/design/designed-values.md, "The Water Temple's circuits"): that a login with the step open starts the clock
-  when none runs for the player, and `retry_ms/0`.
+  Designed (docs/design/designed-values.md, "The Water Temple's circuits"): that a login in the circuit room with the step open
+  starts the clock when none runs for the player (elsewhere the terminal does), and `retry_ms/0`.
   """
   use BezgelorWorld.Script, map: 22, objectives: [11_491]
 
@@ -229,10 +229,14 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
 
   @impl true
   def on_enter_zone(%{guid: player}, _world_zone_id, ctx) do
-    {clock, state} =
-      if open_step?(ctx, player), do: start_clock(ctx, player), else: {[], Context.state(ctx)}
+    circuits? = in_circuits?(ctx, player)
 
-    stray? = in_circuits?(ctx, player) and not Context.has_aura?(ctx, player, @probe)
+    {clock, state} =
+      if circuits? and open_step?(ctx, player),
+        do: start_clock(ctx, player),
+        else: {[], Context.state(ctx)}
+
+    stray? = circuits? and not Context.has_aura?(ctx, player, @probe)
     {clock ++ if(stray?, do: [{:timer, {:return, player}, @return_ms}], else: []), state}
   end
 
