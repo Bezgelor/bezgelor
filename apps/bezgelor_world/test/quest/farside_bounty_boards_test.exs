@@ -181,11 +181,19 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
                inspect(MemoryStore.dump(id))
 
         {:ok, quest} = Store.get_quest(unquote(job))
-        {:ok, step} = Store.get_quest_objective(quest.objective0)
-        assert {step.type, step.data} == {unquote(type), unquote(data)}
+        ids = Enum.reject([quest.objective0, quest.objective01], &(&1 in [nil, 0]))
 
-        for _ <- 1..step.count,
-            do: Instance.quest_objective(zone, guid, unquote(type), unquote(data))
+        steps =
+          for step_id <- ids do
+            {:ok, step} = Store.get_quest_objective(step_id)
+            step
+          end
+
+        assert {hd(steps).type, hd(steps).data} == {unquote(type), unquote(data)}
+
+        for step <- steps,
+            _ <- 1..step.count,
+            do: Instance.quest_objective(zone, guid, step.type, step.data)
 
         assert eventually(fn -> state(id, unquote(job)) == 2 end, 5_000),
                inspect(MemoryStore.dump(id))
