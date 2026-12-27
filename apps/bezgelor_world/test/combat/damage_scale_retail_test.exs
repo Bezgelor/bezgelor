@@ -64,7 +64,9 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   for {creature_id, before} <- @held, {label, ^creature_id, level, keep, auto?, difficulty} <- @cases do
     @tag timeout: 120_000
     test "as held: " <> label do
-      run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), unquote(keep), unquote(auto?), unquote(difficulty), 10_000) end
+      # (abilities without the auto attack: one that lands within the same 10 ms as an ability's hit is read as one larger hit)
+      auto? = unquote(auto? and keep == [])
+      run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), unquote(keep), auto?, unquote(difficulty), 10_000) end
       {full, held} = {run.(@document), run.(HeldHazards.all())}
       assert full != [] and held != []
       # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)

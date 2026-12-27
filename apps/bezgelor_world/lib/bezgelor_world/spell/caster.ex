@@ -2639,7 +2639,6 @@ defmodule BezgelorWorld.Spell.Caster do
           lethal_crit_group: Map.get(cast, :lethal_crit_group),
           announce_cast_id: if(Map.get(cast, :kind, :single) == :single, do: cast_id),
           go_shift: Map.get(cast, :go_shift, 0),
-          aura_duration_ms: Map.get(cast, :aura_duration_ms),
           carried_rows: Map.get(cast, :carried_rows),
           ground_position: Map.get(cast, :ground_position),
           skip_proxies: Map.get(cast, :skip_proxies, []),
@@ -5002,9 +5001,6 @@ defmodule BezgelorWorld.Spell.Caster do
       field: laid? or Map.get(request, :field, false) == true,
       # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
-      # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
-      # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
-      aura_duration_ms: Map.get(request, :aura_duration_ms),
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
       aura_stacks: Map.get(request, :aura_stacks, 1),
       # A buff that came with the player through a change of world: the rows it has left (`Spell.CarriedBuffs`).
@@ -6408,7 +6404,6 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
-        |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)
         |> ally_listener_row(caster_unit))
     )
@@ -6466,17 +6461,6 @@ defmodule BezgelorWorld.Spell.Caster do
       true -> [row]
     end
   end
-
-  # A cast asked to last at most `ms` (`:aura_duration_ms`): its timed effects are cut to
-  # that, so the aura and the ServerSpellGo TimeRemaining agree.
-  defp cap_duration(effect, ms) when is_integer(ms) and ms > 0 do
-    case Map.get(effect, :durationTime) do
-      duration when is_integer(duration) and duration > ms -> Map.put(effect, :durationTime, ms)
-      _ -> effect
-    end
-  end
-
-  defp cap_duration(effect, _ms), do: effect
 
   @endless_duration 0xFFFF_FFFF
 
