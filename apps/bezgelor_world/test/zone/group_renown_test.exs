@@ -194,7 +194,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownA", 50))
     b = join(zone, character!("renownB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
 
     kill(zone, [a, b])
     expected = GroupRenown.amount(@difficulty, 50, 2, false)
@@ -226,7 +226,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownOneA", 50))
     b = join(zone, character!("renownOneB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
     kill(zone, [a])
     assert renown(a.id) == 0
     assert renown(b.id) == 0
@@ -237,7 +237,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     a = join(zone, character!("renownThrA", 50))
     b = join(zone, character!("renownThrB", 50))
     c = join(zone, character!("renownThrC", 50))
-    :ok = group!(zone, [a, b, c])
+    group!(zone, [a, b, c])
     kill(zone, [a, b])
     expected = GroupRenown.amount(@difficulty, 50, 3, false)
     assert expected == 18
@@ -250,7 +250,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownHealA", 50))
     b = join(zone, character!("renownHealB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
 
     {world_id, _} = zone
     creature = spawn_creature(world_id, @at, creature_id: @snowstalker, health: 1_000, level: 50)
@@ -286,7 +286,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     low = join(zone, character!("renownLvlLow", 40))
     high = join(zone, character!("renownLvlHigh", 50))
-    :ok = group!(zone, [low, high])
+    group!(zone, [low, high])
     kill(zone, [low, high], level: 50)
     expected = GroupRenown.amount(@difficulty, 50, 2, false)
     assert renown(low.id) == expected
@@ -295,7 +295,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone2 = start_zone()
     high2 = join(zone2, character!("renownLvlHigh2", 50))
     high3 = join(zone2, character!("renownLvlHigh3", 50))
-    :ok = group!(zone2, [high2, high3])
+    group!(zone2, [high2, high3])
     kill(zone2, [high2, high3], level: 40)
     assert renown(high2.id) == 0
     assert renown(high3.id) == 0
@@ -305,7 +305,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownDayA", 50))
     b = join(zone, character!("renownDayB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
     set_day_count!(a.id, 4_990)
     set_day_count!(b.id, 4_990)
     kill(zone, [a, b])
@@ -320,7 +320,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
 
     c = join(dungeon, character!("renownDunC", 50))
     d = join(dungeon, character!("renownDunD", 50))
-    :ok = group!(dungeon, [c, d])
+    group!(dungeon, [c, d])
     set_day_count!(c.id, 5_000)
     set_day_count!(d.id, 5_000)
     kill(dungeon, [c, d])
@@ -333,7 +333,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownSig", 50, signature: true))
     b = join(zone, character!("renownBasic", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
     kill(zone, [a, b])
     assert renown(a.id) == GroupRenown.amount(@difficulty, 50, 2, true)
     assert renown(a.id) == 15
@@ -348,7 +348,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     MemoryStore.save_quest(a.id, %{id: @quest, state: 1, flags: 0, objectives: [0], reset: nil})
     a = join(zone, a)
     b = join(zone, character!("renownQuestB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
     kill(zone, [a, b])
     paid = renown(a.id)
     assert paid == 12
@@ -368,7 +368,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     zone = start_zone()
     a = join(zone, character!("renownSlowA", 50))
     b = join(zone, character!("renownSlowB", 50))
-    :ok = group!(zone, [a, b])
+    group!(zone, [a, b])
 
     slow_ms = 1_000
     test = self()

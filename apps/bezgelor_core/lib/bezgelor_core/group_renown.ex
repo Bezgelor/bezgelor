@@ -35,7 +35,7 @@ defmodule BezgelorCore.GroupRenown do
   def weight(difficulty_id) when difficulty_id in 13..24, do: 135.0
   def weight(difficulty_id), do: Map.get(@weights, difficulty_id, 0.0)
 
-  @doc "The share of the amount for the player's level, linearly between the fixed points."
+  @doc "The share of the amount for the creature's level, linearly between the fixed points."
   @spec level_share(integer()) :: float()
   def level_share(level) when level < 1, do: level_share(1)
   def level_share(level) when level >= 50, do: 1.0
@@ -54,7 +54,7 @@ defmodule BezgelorCore.GroupRenown do
 
   @doc """
   Renown one member is paid for a kill: weight x level share x size share, times 1.25 for a Signature
-  creature, rounded down once at the end. At least 1 when weight and size share are above 0.
+  account, rounded down once at the end. At least 1 when weight and size share are above 0.
   """
   @spec amount(integer() | nil, integer(), integer(), boolean()) :: non_neg_integer()
   def amount(difficulty_id, creature_level, size, signature \\ false) do
@@ -69,7 +69,7 @@ defmodule BezgelorCore.GroupRenown do
     end
   end
 
-  @doc "The daily limit of renown in the open world; the limit is cut per group kill."
+  @doc "What a character earns in full from group kills in the open world in a day."
   @spec daily_limit() :: pos_integer()
   def daily_limit, do: @daily_limit
 

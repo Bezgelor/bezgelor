@@ -16175,11 +16175,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   fell), and the split mends it without changing the experience and loot of
   every instance kill. Where: `group/zone_hooks.ex` `quest_credited/3`,
   `zone/instance.ex` `credit_kill/3`. Status: designed.
-- **Renown for a kill in a group** (2026-12-27, GitHub #2971). Each group member who took part (on the
-  creature's threat list or the killer, including a healer or shielder) is paid Renown (CurrencyType 2)
-  for a kill their group shares, and every member of the group who is eligible for the kill's experience
-  takes the same share. The amount is the creature rank's weight times the player's level share times the
-  group size's share:
+- **Renown for a kill in a group** (2026-12-27, GitHub #2971). Every member of a group to whom a kill gives experience
+  (see "Group kill credit"; at level 50, where it would below the cap) is paid Renown (CurrencyType 2), when at
+  least two of them took part: they hit, healed or shielded, and so are on the creature's threat list. The
+  amount is the weight of the creature's rank times the share for the creature's level times the share for
+  the number of members who are paid:
 
   | Creature2Difficulty | 1, 7 | 2, 8 | 3, 9 | 4, 10 | 5, 11 | 6, 12 |
   | --- | --- | --- | --- | --- | --- | --- |
@@ -16187,8 +16187,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 
   Level share, linearly between: level 1 = 0.05, 10 = 0.2, 20 = 0.35, 25 = 0.4, 35 = 0.7, 50 = 1.0 (below
   1 as 1, above 50 as 50). Group size share: two players 0.2, three 0.3, four 0.4, five or more 1.0 (one
-  player 0). At least two players of the group must take part: one who hits and a member who only stands
-  beside pays neither (patch note of 13 Jun 2014). A raid group in the open world pays nothing; only
+  player 0). One who hits and a member who only stands beside are both paid nothing (patch note of 13 Jun
+  2014). Players outside a group are not paid and do not count. A raid group in the open world pays nothing; only
   raid zones pay a raid group (patch note of Feb 2015). A Signature account (the `account.signature`
   permission) is paid a quarter more (28 Sep 2015). The amount is rounded down once at the end, and at
   least 1 when the weight and size share are above 0. In the open world the day's payments stop at 5,000

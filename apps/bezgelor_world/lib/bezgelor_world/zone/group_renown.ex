@@ -147,7 +147,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
 
   defp send_packet(connection, %module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
-    BezgelorProtocol.Connection.send_packet(connection, module.opcode(), PacketWriter.to_binary(writer))
+    Connection.send_packet(connection, module.opcode(), PacketWriter.to_binary(writer))
   end
 
   defp difficulty_id(creature_id) do
