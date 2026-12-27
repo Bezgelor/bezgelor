@@ -36,7 +36,7 @@ Of the **31,759** pieces of generated data on this page, **6,190** (19.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 15,037 | 47.3% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,532 | 33.2% |
 
-Besides the data, 3,431 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 856 of them are guesses or still to be tuned.
+Besides the data, 3,436 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 858 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -151,17 +151,17 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,306 | 7 | 39 | 1.7% | 63 / 502 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 325 | 515 | 333 | 28.4% | 84 / 444 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 325 | 515 | 333 | 28.4% | 84 / 446 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,067 | 3,370 | 1,478 | 25.0% | 63 / 340 |
 | [Instances and bosses](#instances-and-bosses) | 1,899 | 10,543 | 6,953 | 35.8% | 52 / 282 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
-| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 30 / 235 |
+| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 31 / 236 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 23 / 121 |
 | [Housing](#housing) | 85 | 453 | 18 | 3.2% | 71 / 140 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 111 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 429 / 1,165 |
-| **All** | 6,190 | 15,037 | 10,532 | 33.2% | 856 / 3,431 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 430 / 1,167 |
+| **All** | 6,190 | 15,037 | 10,532 | 33.2% | 858 / 3,436 |
 
 ## Combat and classes
 
@@ -657,7 +657,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-444 entries in the [designed-values register](../design/designed-values.md): 84 guess or to tune, 254 designed with a stated basis, 12 deviations from NexusForever, 94 taken from the client.
+446 entries in the [designed-values register](../design/designed-values.md): 84 guess or to tune, 256 designed with a stated basis, 12 deviations from NexusForever, 94 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -666,7 +666,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 48 | 13 | 27 | 0 | 8 |
-| Quests | 311 | 64 | 177 | 4 | 66 |
+| Quests | 313 | 64 | 179 | 4 | 66 |
 
 The guesses and the values still to tune:
 
@@ -8197,7 +8197,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 
 ### Economy and items: chosen in code
 
-235 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 39 taken from the client.
+236 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 39 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8206,7 +8206,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 46 | 9 | 18 | 10 | 9 |
 | Loot | 35 | 7 | 21 | 0 | 7 |
-| Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
+| Marketplace: commodity exchange (CX) and auction house (AH) | 24 | 3 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 46 | 6 | 32 | 0 | 8 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
 
@@ -8235,6 +8235,7 @@ The guesses and the values still to tune:
 | Loot | Smart loot | designed, to tune |
 | Loot | A new group's loot rules | designed (guess) |
 | Loot | Settler hub resource drops | reference (which creatures drop it) / guess (the rate per kill, to tune) |
+| Marketplace: commodity exchange (CX) and auction house (AH) | A commodity item's price book answer is remembered for five seconds. | designed, to tune |
 | Marketplace: commodity exchange (CX) and auction house (AH) | `ServerCommodityInfoResults.Orders` lists the best 10 price levels per side | guess |
 | Marketplace: commodity exchange (CX) and auction house (AH) | Orders and auctions end in the database, by one sweeper process every 30 s | designed, to tune |
 | Storefront, reward tracks and daily login | Base premium price by kind | designed, to tune |
@@ -8475,7 +8476,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,165 entries in the [designed-values register](../design/designed-values.md): 429 guess or to tune, 612 designed with a stated basis, 6 deviations from NexusForever, 118 taken from the client.
+1,167 entries in the [designed-values register](../design/designed-values.md): 430 guess or to tune, 613 designed with a stated basis, 6 deviations from NexusForever, 118 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8522,7 +8523,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Observability (F9) | 9 | 0 | 9 | 0 | 0 |
 | OmniBits from creature kills (PR 887, 1.1.6) | 5 | 0 | 5 | 0 | 0 |
 | Ore wurms and Wurm Tunnels (2026-12-15) | 10 | 3 | 5 | 0 | 2 |
-| Password attempts on the website | 2 | 2 | 0 | 0 | 0 |
+| Password attempts on the website | 3 | 2 | 1 | 0 | 0 |
 | Password reset on the website (1.2.0) | 5 | 0 | 5 | 0 | 0 |
 | Persistence: the client first, the database after (bez-7pn) | 12 | 2 | 9 | 1 | 0 |
 | Player bug reports (`!bug`, the client windows, the br tracker) | 18 | 3 | 15 | 0 | 0 |
@@ -8564,7 +8565,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The rings of Resonance Runner | 1 | 0 | 0 | 0 | 1 |
 | The vista and challenge trampolines | 1 | 1 | 0 | 0 | 0 |
 | Trampolines lift any player they land on | 4 | 0 | 3 | 0 | 1 |
-| Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | 17 | 7 | 9 | 0 | 1 |
+| Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | 18 | 8 | 9 | 0 | 1 |
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | 8 | 2 | 1 | 0 | 5 |
 | Ultimate Protogames (dungeon, Level 1 and 2) | 22 | 18 | 4 | 0 | 0 |
 | War of the Wilds (adventure, Level 1 and 2) | 26 | 22 | 0 | 0 | 4 |
@@ -8912,6 +8913,7 @@ The guesses and the values still to tune:
 | Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | A ClientDash allows `dash_m` 15 m beyond the budget. | guess |
 | Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | Message rates per connection and family `{per second, burst}`: movement {40, 80}, cast {30, 60}, chat {5, 20}, interaction {15, 40}, other {30, 100}. | designed from measurement, to tune |
 | Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | Production rejects; development and tests log. | designed, to tune |
+| Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | ClientRequestCommodityInfo has its own allowance in `:reject` and is counted in no family there: soft 400/s and 2,000 at once, hard 800/s and 4,000 at once. | designed, to tune |
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | Both portals take a player within 4 m | guess |
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | Vindicator Cyros (22461, level 24) stands 12.8 m in front of the Harbinger, and one group of three Truthbound (Initiate 23381, Vindicator 23383, Evocator 233... | guess |
 | Ultimate Protogames (dungeon, Level 1 and 2) | Boss health (one difficulty): Hut-Hut 2,400,000; Bev-O-Rage 2,538,856; Slimy Feast 2,500,014; Elemental Master 1,302,657; Warden 830,314; Mondo's Monstrosity... | reference / guess (untuned: Level 3, #250) |

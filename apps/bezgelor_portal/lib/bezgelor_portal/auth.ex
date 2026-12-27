@@ -69,7 +69,7 @@ defmodule BezgelorPortal.Auth do
           | {:error, {:account_suspended, float()}}
           | {:error, :email_not_verified}
   def authenticate(email, password) when is_binary(email) and is_binary(password) do
-    with {:ok, account} <- find_account(email),
+    with {:ok, account} <- find_account(email, password),
          :ok <- verify_password(account, password),
          :ok <- check_open(account),
          :ok <- check_suspension(account),
@@ -78,13 +78,13 @@ defmodule BezgelorPortal.Auth do
     end
   end
 
-  defp find_account(email) do
+  defp find_account(email, password) do
     case Accounts.get_by_email(email) do
       nil ->
-        # The same password work as for an account, so the time of the answer does not tell
-        # which addresses have accounts.
+        # The same check as for an account, so the time of the answer does not tell which
+        # addresses have accounts.
         {salt, verifier} = @decoy_credentials
-        Password.verify_password(email, "", salt, verifier)
+        Accounts.matching_password(%Account{email: email, salt: salt, verifier: verifier}, password)
         {:error, :invalid_credentials}
 
       account ->
@@ -93,10 +93,9 @@ defmodule BezgelorPortal.Auth do
   end
 
   defp verify_password(account, password) do
-    if Password.verify_password(account.email, password, account.salt, account.verifier) do
-      :ok
-    else
-      {:error, :invalid_credentials}
+    case Accounts.matching_password(account, password) do
+      {:ok, _} -> :ok
+      :error -> {:error, :invalid_credentials}
     end
   end
 

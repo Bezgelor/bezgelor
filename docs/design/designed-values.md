@@ -10157,6 +10157,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (9745, 9746, 9748, 9749, 9957, 9150, 9151) have a marker or a direction at their Sim Core and stay places. The ten
   dailies are still not handed out (`Quest.UnservedDailies`); who holds one can finish it. Where:
   `Quest.ContentSteps.veteran_adventure_steps/0`. Status: designed (client-derived reading).
+- **A task that nobody would take back is not handed out** (2026-12-22). A task (Quest2 type 11) needs no giver, so a
+  player could take one, do its steps and then have nobody to hand it in to. The client tables decide: no creature
+  receives it (Creature2 `questIdReceive`), it is not handed in to a call (Quest2 flags 0x8, 0x10000), the server
+  does not finish it (an imbuement quest) and no call brings it. A task with flag 0x1 (it may be completed without
+  having been accepted) is left alone for now: 37 of them have no receiver either, and `QuestLog.complete/5` refuses
+  their hand-in. Of the 1,578 tasks 171 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
+  9753), Limited Time Only (9754, 9755) and Many Happy Returns (9756), and Touring Bloodfire Village (9170); most of the
+  others have no title or a zone the client does not have. Four more have a receiver in the tables who stands nowhere,
+  and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Trick or Treat (9732, Connoisseur Nibbles
+  67864), Expedition: Arcterra (10470, 72721) and OPERATION: White Storm (10471, 72722); a test fails once one of them stands. The player is told so. A quest already in
+  the log stays, can be abandoned, and can be started again if it failed, but cannot be shared; for a finished one
+  `/c why` and the refused hand-in say that nobody takes it and that it can be abandoned. Where: `Quest.TaskHandIn`,
+  `Why.Quest.hand_in/2`, `Group.QuestShare`. Status: designed, each to be given out when somebody receives it.
 - **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
   Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
   10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
@@ -10677,7 +10690,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the egg. The egg is listed as a kill target (`Faction.kill_target?/1`, from `designed_kill_units/0`); its faction is
   already neutral to both player factions (Faction2Relationship 372 to 165, level 5), so the listing only keeps the
   at-peace rule from sparing it. Each captured egg (89, world 51) has a health override of 13523 and respawns after
-  300 s, so forty of them at level 25 is a long fight: a value to tune if retail's squash was a single blow. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
+  300 s, so forty of them at level 25 was a long fight; since 2026-12-23 a step breaks one ("The eggs a player stomps"
+  below). Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
   (no switch: the step is otherwise impossible, and the text asks for the squash). Status: designed, not checked in a client. Open for the
   owner: whether the egg should also be credited by a use, if the client has one.
 - **WANTED: Bashing the Beastlord (8110): only Beastlord Renkel's death counts** (2026-12-22, GitHub #1926). Objective
@@ -10689,6 +10703,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   him. The pets stay units the player fights (`Faction.kill_target?/1`). Where: `quest/objective_rules.ex`
   (`@sole_kill_units`, `fought_without_credit?/3`), `faction.ex`. Status: the quest staying open after
   the pets' deaths is reference; Renkel alone being enough is a guess.
+- **The eggs a player stomps: Derelict Silo Eggs (6157, 6461) and Squirg Eggs (5536, 5723)** (2026-12-23). "Squash
+  $m(creature=27378) in Derelict Silo E23" (objectives 9382 and 9969, fifty) names an egg with no activate spell and no
+  prompt, which the client lets nobody click (Creature2 27378, uiFlags 0xA0). A kill counts (its TargetGroup 8125), but
+  nothing broke an egg. The quests say how it is done: the giver tells the player to stomp on them, the reminder to let
+  the boots do it, the hand-in to clean them. The texts of Walking on Eggshells say the same of the Squirg Egg 24352,
+  which has the same model. So a living player who comes within 2 m of a living egg of either kind kills it, and the
+  kill counts as before. Where: `Scripts.StompedEggs` (`stomp_range/0`). Status: that a walk breaks them is derived
+  (the quests' texts); the range is designed, that of the Xenobite Eggs (challenge 107). So is that an egg broken by a
+  step gives the credit alone, no loot and no kill experience: a step is not a fight. An egg killed in a fight still
+  gives both. Not checked in a client.
+  Walking on Eggshells still counts its marker as well.
 - **Hunter and Gatherer (5067): a successful Frozen Plant pull counts as one Tundra Tuber.** Objective 7250
   asks for tubers from Frozen Plants, but its TargetGroup 7549 holds only Tundra Tuber 20192. Frozen Plant
   20191 is tied to the same quest and objective index in Creature2 and its Pull Plant spell (28672) runs a
@@ -16653,6 +16678,21 @@ claims (plan `docs/plans/2026-10-22-three-instances-and-bots.md`, 4.5 a, b, h).
 - **`:reject`: 200 messages over a limit within 10 s disconnect** (`flood_drops`,
   `flood_window_ms`; disconnect reason `packet_flood`). Basis: designed. Status:
   designed.
+- **ClientRequestCommodityInfo has its own allowance in `:reject` and is counted in no
+  family there: soft 400/s and 2,000 at once, hard 800/s and 4,000 at once.** Basis: the
+  client sends one request per listed item whenever the exchange window draws a tab,
+  category, search or refresh, and draws the whole list again after every order that went
+  through (MarketplaceCommodity.lua, `OnPostCommodityOrderResult`). A buy list holds at most 50 items
+  (MarketplaceLib.kAuctionSearchMaxResults = GameFormula 1095 dataint0), but a sell list
+  holds one request per commodity stack in the bags plus one per filled supply-satchel
+  kind: up to about 120 bag slots and 285 non-retired materials, roughly 400 requests at
+  once, and as many again for each sale. The soft rate carries a full sell list with a sale
+  a second; what is over the soft bucket is dropped, with one log line per connection. The
+  hard bucket counts every request; what is over it is dropped with telemetry family
+  `:commodity_info` and `flood_drops` within `flood_window_ms` disconnect, as for the families. In `:off` and
+  `:log` the message stays in its family. Where: `BezgelorProtocol.RateLimit`
+  (`commodity_info/3`), constants `@commodity_info_soft_rate`, `@commodity_info_soft_burst`,
+  `@commodity_info_hard_rate`, `@commodity_info_hard_burst`. Status: designed, to tune.
 - **A message may be at most 8 wrappers deep (ClientEncrypted, ClientPacked,
   ClientPackedWorld); a deeper one is dropped unread, in every mode.** Basis: designed. The
   deepest nesting known from a client is two, ClientPackedWorld inside ClientEncrypted; that
@@ -20726,9 +20766,19 @@ schematics (their cost in credits is not charged).
   (how bonuses combine; the tables are the client's).
 - **While the step "make a Lesser Life Rune: Health" of Basic Rune Crafting
   (9097 in Thayd, 9101 in Illium) is open, another rune craft is refused when
-  it would leave fewer of that rune's materials than the step needs.** What the
-  original server did is not known. Where: `Crafting.QuestMaterials`. Status:
-  designed, our choice.
+  it would leave fewer of that rune's materials than the step needs.** Before
+  the step is accepted, when the quest before it (9096 in Thayd, 9100 in
+  Illium) is handed in and the step of the character's own side is neither
+  accepted, achieved, completed nor ignored, the first rune craft of a session
+  that would leave fewer of the set than the step's rune needs is held back
+  with a system chat line instead of being refused: the character is told the
+  rune needs the materials and can craft again to use them anyway. That later
+  craft goes through, and the message is remembered for the connection's
+  session and for one character (a new login, or another character warned in
+  between, can bring it once more). The step's own rune is always free; too few
+  materials for the craft still gets the ordinary refusal; and if the quest log
+  cannot be read the craft goes on. What the original server did is not known. Where: `Crafting.QuestMaterials`, `Crafting`, `TradeskillHandler`.
+  Status: designed, our choice.
 
 ### Work orders: tradeskill quests (#115)
 
@@ -21088,9 +21138,21 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   "count" fields are units, not orders. Basis: the tooltip is titled "Top 1 /
   10 / 50" and the Buy Now window labels the third price "Average buy price".
   Where: `Db.Matching.average_best/3`. Status: designed.
+- **A commodity item's price book answer is remembered for five seconds.**
+  Basis: the exchange asks for every listed item at once at each tab, category,
+  search and refresh, and the same item is requested again when the player
+  browses back or opens another search. Five seconds covers those immediate
+  repeats without showing another player's trade for long; any change of the
+  item's orders (an order placed, with its fills, or refused, a cancel, a staff
+  cancel, a sweep expiry) forgets it before the reply is sent, and a reader that
+  began before a change cannot store its old answer. An order whose time ends
+  between two sweeps can show for up to those five seconds. Only commodity items
+  are kept.
+  Where: `BezgelorWorld.Marketplace.PriceMemory` (`@ttl_ms 5_000`), used by
+  `BezgelorWorld.Marketplace.commodity_info/2`. Status: designed, to tune.
 - **`ServerCommodityInfoResults.Orders` lists the best 10 price levels per
   side** (one entry per price, summed quantity, order id 0), never individual
-  orders (privacy). The shipped addon does not read it. Where: `Db.price_levels`.
+  orders (privacy). The shipped addon does not read it. Where: `Db.commodity_book`.
   Status: guess.
 - **The AH listing fee is the "cost to post" the client shows, taken at
   listing and never refunded**, also when the item sells. The client's
@@ -28497,6 +28559,16 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   no total that refuses everyone, so a guesser cannot keep the owner out. The same for signing in, changing the
   password and turning 2-Step Verification off (the signed-in pages are counted apart from signing in). Held in
   memory: a restart forgets it. Basis: our choice. Where: `BezgelorPortal.RateLimiter`. Status: designed, to tune.
+- **A check takes a longer entry by its first 16 characters.** The game client's password box takes at most 16
+  characters (we count UTF-16 units, as a browser's field does, so an emoji is two), and the pages that set a
+  password refuse anything longer, but an account created before that rule
+  may still hold a longer password. A check tries the full typed entry first and, only if that does not match and
+  the entry is longer than 16 characters, its first 16, counted as one failed attempt for every limit and lock;
+  an entry of 16 or less is tried once. A change of address remakes the verifier from the variant that matched.
+  Basis: no stored password is kept, only its SRP6 verifier, so a stored old long password can only be matched by
+  the text it was made from, while a password the client types is the first 16 characters. Where:
+  `BezgelorDb.Accounts.matching_password/2` (`BezgelorPortal.Auth`, `SettingsLive`, `TotpDisableLive`,
+  `Accounts.change_email/3`). Status: designed.
 
 ## Zone lag (2026-12-10)
 
