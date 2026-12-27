@@ -18,7 +18,7 @@ defmodule BezgelorProtocol.MapEntry do
 
   @compile {:no_warn_undefined,
             [
-              BezgelorWorld.Bank,
+              BezgelorWorld.Bank.Slots,
               BezgelorWorld.Recall,
               BezgelorWorld.Housing.Login,
               BezgelorWorld.LiveEvents.Plugs,
@@ -45,7 +45,6 @@ defmodule BezgelorProtocol.MapEntry do
     ServerMovementControl,
     ServerPlayerChanged,
     ServerPlayerCreate,
-    ServerRewardPropertySet,
     ServerSetUnitPathType,
     ServerTimeOfDay,
     ServerTitles,
@@ -196,13 +195,8 @@ defmodule BezgelorProtocol.MapEntry do
         quest_init(player_create?, Map.put(character, :daily_seed, daily_seed)) ++
         [
           # The bank bag slots the bank window unlocks (GameLib.GetNumBankBagSlots). Last, so
-          # the character's bought slots win over the account reward table's property 13.
-          {:server_reward_property_set,
-           encode(
-             ServerRewardPropertySet.with_bank_slots(
-               BezgelorWorld.Bank.bag_slots(Map.get(character, :bank_slots_bought) || 0)
-             )
-           )}
+          # the count with the character's own slots wins over the account reward table's property 13.
+          {:server_reward_property_set, encode(BezgelorWorld.Bank.Slots.packet(character.id))}
         ] ++
         # Tradeskills (ServerProfessionsLoad) and a craft in progress (BezgelorWorld.Tradeskills, Crafting).
         account_packets(tradeskill_packets(character)) ++

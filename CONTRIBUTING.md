@@ -22,7 +22,7 @@ where we are guessing.
 
 ## Set up and run the tests
 
-The README's *Quick Start* and *Running the Server* sections explain how to run the servers. For the tests:
+The README's [Run your own server](README.md#run-your-own-server) section explains how to run the servers. For the tests:
 
 * The Elixir and Erlang versions are pinned in `mise.toml`; `mise install` and `eval "$(mise env -s bash)"`
   put them on your path. Then `mix deps.get`.

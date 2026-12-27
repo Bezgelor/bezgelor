@@ -458,23 +458,39 @@ defmodule BezgelorWorld.CinematicTest do
     end
   end
 
-  test "the Genesis fade removes the floating Drusera before showing the quest NPC" do
-    npc = 0x1000_0044
-    viewer = Map.put(@exile, :visible_creature, fn 48_318 -> npc end)
-    frames = packets(OpeningDoorsGenesis, viewer)
+  # A viewer who skips a scene gets none of its later frames, and the client keeps the mark of a creature hidden by its
+  # id (`Cinematic`, moduledoc): the Drusera of the Genesis Chamber was gone for good (#2706).
+  test "no scene hides a creature of the world by its id, which a skipped scene would leave hidden" do
+    # (the top of the creatures' ids: the scenes number their own actors from the bottom)
+    npc = 0x4FFF_FFF0
+
+    {:ok, modules} = :application.get_key(:bezgelor_world, :modules)
+
+    scenes =
+      for module <- modules,
+          Code.ensure_loaded?(module),
+          Cinematic in List.wrap(module.module_info(:attributes)[:behaviour]),
+          do: module
+
+    assert length(scenes) >= length(@cinematics)
+    assert OpeningDoorsGenesis in scenes
+
+    for module <- scenes,
+        side <- [@exile, @dominion],
+        viewer = Map.put(side, :visible_creature, fn _creature -> npc end),
+        frame <- packets(module, viewer) do
+      refute match?(%World.ServerCinematicActorVisibility{unit_id: ^npc, hide: true}, frame),
+             "#{inspect(module)} hides a creature of the world"
+    end
+  end
+
+  test "the Genesis fade takes the floating Drusera away before the scene ends" do
+    frames = packets(OpeningDoorsGenesis, @exile)
     [guide] = for %World.ServerCinematicActorAdd{creature2_id: 53_808} = a <- frames, do: a
     [removal] = for %World.ServerCinematicActorRemove{} = m <- frames, do: m
     assert removal.unit_id == guide.unit_id
-
-    assert [{hide, true}, {show, false}] =
-             for(
-               %World.ServerCinematicActorVisibility{unit_id: ^npc} = v <- frames,
-               do: {v.delay, v.hide}
-             )
-
     duration = OpeningDoorsGenesis.duration_ms()
-    assert hide < guide.delay
-    assert duration - 1000 <= removal.delay and removal.delay < show and show < duration
+    assert duration - 1000 <= removal.delay and removal.delay < duration
   end
 
   test "the rescue holds a low shot of the fallen player through Drusera's closing cast" do
@@ -508,7 +524,7 @@ defmodule BezgelorWorld.CinematicTest do
 
     fires = for %World.ServerCinematicActorAdd{creature2_id: 48_922} = f <- frames, do: f.unit_id
 
-    assert length(fires) == 2
+    assert length(fires) == 3
 
     assert fires ==
              for(

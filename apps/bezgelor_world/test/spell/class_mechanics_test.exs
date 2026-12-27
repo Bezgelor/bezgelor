@@ -1275,6 +1275,28 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
         assert spell in for(%{spell4: %{id: s}} <- Map.values(c.pending), do: s)
       end
     end
+
+    # "Recommended Doses" (8062, 7757): Vera and the Inquisitor are up at once and shoot 500 ms later, the delayTime of
+    # the row, with one of four spells of equal weight.
+    test "a row with a delayTime casts its pick that much later, at the target" do
+      target = creature(1, ahead(5.0))
+      unit = player(1, %{})
+
+      for {gun, outcomes} <- [
+            {41_093, [69_367, 69_368, 69_369, 69_371]},
+            {69_507, [69_508, 69_509, 69_510, 69_511]}
+          ],
+          {outcome, pick} <- Enum.with_index(outcomes) do
+        world = world([target], pick)
+        {c, actions} = Caster.cast(Caster.new(), %{spell4_id: gun, target_id: target.guid}, unit, 0)
+        {_c, acts} = execute_scheduled(c, actions, unit, world)
+
+        assert [{500, %{spell4_id: ^outcome, target_id: target_id}}] =
+                 for({:delayed_cast, ms, request} <- acts, do: {ms, request})
+
+        assert target_id == target.guid
+      end
+    end
   end
 
   # The Medic's Discharge (level 1, base 38201): the channel's damage spell

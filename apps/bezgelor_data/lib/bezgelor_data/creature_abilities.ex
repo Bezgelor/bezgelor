@@ -23,6 +23,9 @@ defmodule BezgelorData.CreatureAbilities do
   A record can name in `unwarned` those of its `abilities` that a recording of the retail game shows it cast although
   their first hit comes with the telegraph: the world, which leaves such spells out, casts these.
 
+  A record can name in `opens` the one of its `abilities` that recordings show it cast first in a fight: it comes up
+  before the others.
+
   A creature with no record keeps its auto-attack only. Which of the listed spells
   it actually casts (auto-attacks, passives and hits with no warning are left out)
   is decided by the world (`BezgelorWorld.Zone.CreatureAbilityRotation`), which can
@@ -36,6 +39,7 @@ defmodule BezgelorData.CreatureAbilities do
   @file_name "creature_abilities.json"
   @key {__MODULE__, :index}
   @unwarned_key {__MODULE__, :unwarned}
+  @opens_key {__MODULE__, :opens}
   @sources %{
     "jabbithole" => :jabbithole,
     "ours" => :ours,
@@ -58,19 +62,18 @@ defmodule BezgelorData.CreatureAbilities do
 
   @doc "The listed abilities a creature casts although they hit as their telegraph appears (a record's `unwarned`)."
   @spec unwarned(term()) :: [pos_integer()]
-  def unwarned(creature_id) do
-    index =
-      case :persistent_term.get(@unwarned_key, nil) do
-        nil ->
-          {_abilities, unwarned} = load()
-          :persistent_term.put(@unwarned_key, unwarned)
-          unwarned
+  def unwarned(creature_id), do: Map.get(cached(@unwarned_key), creature_id, [])
 
-        index ->
-          index
-      end
+  @doc "The listed ability a creature casts first in a fight (a record's `opens`), or nil."
+  @spec opens(term()) :: pos_integer() | nil
+  def opens(creature_id), do: Map.get(cached(@opens_key), creature_id)
 
-    Map.get(index, creature_id, [])
+  defp cached(key) do
+    with nil <- :persistent_term.get(key, nil) do
+      loaded = load()
+      Enum.each([@unwarned_key, @opens_key], &:persistent_term.put(&1, loaded[&1]))
+      loaded[key]
+    end
   end
 
   @doc "Where a creature's list came from (`t:source/0`), or nil."
@@ -95,9 +98,9 @@ defmodule BezgelorData.CreatureAbilities do
   def index do
     case :persistent_term.get(@key, nil) do
       nil ->
-        {index, unwarned} = load()
-        :persistent_term.put(@key, index)
-        :persistent_term.put(@unwarned_key, unwarned)
+        loaded = load()
+        index = loaded[@key]
+        Enum.each(loaded, fn {key, value} -> :persistent_term.put(key, value) end)
 
         Logger.info(
           "[CreatureAbilities] ability lists for #{map_size(index)} creatures " <>
@@ -116,6 +119,7 @@ defmodule BezgelorData.CreatureAbilities do
   def reload do
     :persistent_term.erase(@key)
     :persistent_term.erase(@unwarned_key)
+    :persistent_term.erase(@opens_key)
     :ok
   end
 
@@ -132,14 +136,16 @@ defmodule BezgelorData.CreatureAbilities do
   @spec build(String.t()) :: %{non_neg_integer() => {source(), [pos_integer()]}}
   def build(path), do: path |> read_creatures() |> abilities()
 
-  # Both indexes, from one read of the file.
+  # The indexes by their cache key, from one read of the file.
   defp load do
     creatures = read_creatures(DataDir.resolve(@file_name))
 
     unwarned =
       for {id, %{"unwarned" => [_ | _] = spells}} <- creatures, into: %{}, do: {to_id(id), spell4_ids(spells)}
 
-    {abilities(creatures), unwarned}
+    opens = for {id, %{"opens" => spell}} when is_integer(spell) <- creatures, into: %{}, do: {to_id(id), spell}
+
+    %{@key => abilities(creatures), @unwarned_key => unwarned, @opens_key => opens}
   end
 
   defp read_creatures(path) do

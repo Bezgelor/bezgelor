@@ -765,6 +765,20 @@ defmodule BezgelorWorld.Instances.FlowTest do
            |> Enum.filter(&(&1.entity.creature_id == 49_198)) == []
   end
 
+  test "an instance has a Prime level of its world's range" do
+    ask = fn world, level ->
+      {:ok, instance} =
+        Manager.call({:resolve, %{character_id: System.unique_integer([:positive]), group_id: nil, world_id: world, kind: :expedition,
+                                  difficulty: 1, prime_level: level, max_players: 5, lockout: :none}})
+
+      instance.prime_level
+    end
+
+    # Evil from the Ether goes up to 15; @open has none.
+    assert Enum.map([0, 7, 15, 4_000_000_000], &ask.(@efte, &1)) == [0, 7, 15, 15]
+    assert ask.(@open, 3) == 0
+  end
+
   test "an instance costs well under a few MB; many come and go without leaks", %{character: character, state: state} do
     {_, state} = log_in(state, character)
     {_packets, state} = Commands.run(["enter", "#{@efte}"], state)

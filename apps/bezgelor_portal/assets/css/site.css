@@ -643,7 +643,7 @@
 
 /* ---------- Release notes ---------- */
 .site .notes { display: grid; gap: 34px; }
-.site .release { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: var(--hull); border: 1px solid var(--rule); }
+.site .release { display: grid; grid-template-columns: 236px minmax(0, 1fr); background: var(--hull); border: 1px solid var(--rule); }
 @media (max-width: 760px) { .site .release { grid-template-columns: minmax(0, 1fr); } }
 .site .rel-plate { display: grid; align-content: start; gap: 6px; padding: 26px 22px; background: var(--plate); border-right: 1px solid var(--rule); }
 @media (max-width: 760px) {
@@ -651,9 +651,10 @@
 }
 .site .rel-ver { font-family: var(--f-display); font-size: 2.6rem; line-height: 1; color: var(--exile); font-variant-numeric: tabular-nums; }
 .site .rel-ver.patch { font-size: 1.2rem; color: var(--dust); letter-spacing: 0.04em; }
-/* The copy-link button beside a release's version, and its brief "Copied". */
-.site .rel-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.site .rel-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; color: var(--dust); cursor: pointer; }
+/* The copy-link button beside a release's version, and its brief "Copied". The plate is wide enough for both
+   on one line with two-digit numbers (1.2.10). */
+.site .rel-name { display: flex; align-items: center; gap: 8px; }
+.site .rel-link { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; color: var(--dust); cursor: pointer; }
 .site .rel-link[hidden] { display: none; }
 .site .rel-link:hover, .site .rel-link:focus-visible { color: var(--eldan); border-color: var(--rule); }
 .site .rel-link[data-copied="true"] { color: var(--eldan); }

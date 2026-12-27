@@ -125,6 +125,11 @@ defmodule BezgelorCore.SplineTest do
     test "one-shot splines always start at the beginning" do
       assert Spline.elapsed_nearest(spline(0), {18.0, 0.0, 0.0}) == 0.0
     end
+
+    test "elapsed_beside/2 finds the place on a one-shot spline too" do
+      spline = spline(0)
+      assert_in_delta x_at(spline, Spline.elapsed_beside(spline, {18.0, 0.5, 0.0}) / 1000), 18.0, 0.5
+    end
   end
 
   describe "AI spline patrol" do

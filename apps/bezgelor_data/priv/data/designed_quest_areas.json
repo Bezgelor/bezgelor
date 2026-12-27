@@ -1,5 +1,5 @@
 {
- "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. On such a record `\"radius\"` and `\"height\"` (metres) are how far from, and above and below, its places it reaches. A record with `\"place\": true` is for a step whose `data` is not what the step is about: it is done at the place, not by a unit. A record with `\"skipped\": true` is for an optional step: being at the place completes it for a player who did not do it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
+ "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. On such a record `\"radius\"` and `\"height\"` (metres) are how far from, and above and below, its places it reaches. On an ActivateEntity that names nothing to use, `replace` does the same; `/c tp next` still knows the objective's own markers. A record with `\"place\": true` is for a step whose `data` is not what the step is about: it is done at the place, not by a unit. A record with `\"skipped\": true` is for an optional step: being at the place completes it for a player who did not do it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
  "areas": [
   {
    "objective_id": 10202,
@@ -7,6 +7,24 @@
    "world_locations": [7045],
    "provenance": "derived",
    "basis": "Mojo Moodies (Dominion, level 7). The objective is hidden and optional (flags 40), data = TriggerVolume2 3541, no text. Its sibling objective 4300 'Kill Deadwind Moodies in Deadwind Hollow' has the marker WorldLocation2 7045 (radius 128, world 22, zone Deadwind Hollow), and the quest's text and summary link the same place (Location:7045). The trigger volume is read as the hollow."
+  },
+  {
+   "objective_id": 18397,
+   "quest_id": 9614,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "reference",
+   "basis": "A Rose Forgotten (Exile, level 50; GitHub #3574): the last step with the Holographic Tracking Device (text 593887; EnterArea, data = TriggerVolume2 7554) has three wide markers, 46728 to 46730 (radius 100 to 160), the areas the device works in: the first reaches the place of the step before, so the step was done as it opened. A recording on the retail servers (youtube wH6_A-pAxMw, 1:39:23.5) has it done as the player comes into the mouth of the cave with Doctor Rose in view ahead, at the end of the device's way (spline 20529). The area is hers (WorldLocation2 46790), as wide as that."
+  },
+  {
+   "objective_id": 18401,
+   "quest_id": 9615,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "guess",
+   "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
   },
   {
    "objective_id": 13714,
@@ -249,6 +267,22 @@
    "replace": true,
    "provenance": "derived",
    "basis": "Beneath, Between, and Behind (Exile, level 48): 'Find Department 5150' (EnterArea, data TriggerVolume2 4815) has no marker, and its QuestDirection's place is the entry console in the sick bay (WorldLocation2 42002), where the step was done on walking up. A recording of the live game (iut8KFnDgkQ at 0:44 to 0:52) shows it still open for a player on the console's pad. WorldLocation2 38045 is where the console sets the player down, inside the department."
+  },
+  {
+   "objective_id": 19313,
+   "quest_id": 10096,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19313 (Thayd, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50601 at the portal 71609, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+  },
+  {
+   "objective_id": 19318,
+   "quest_id": 10097,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19318 (Illium, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
   }
  ]
 }

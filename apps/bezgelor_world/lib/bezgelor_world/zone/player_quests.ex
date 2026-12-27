@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ResidenceSteps,
     ScanSteps,
     StarterItems,
+    StepPlaces,
     Store
   }
 
@@ -691,6 +692,51 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp collected_flight(_info, _owner, _item_id, _count, _packets), do: []
 
+  # The same flight for the virtual items a use counted (VirtualCollect, 32): the pile of Mudcrawler Bones of "Moodoo
+  # Voodoo" (6667) goes, and a gold orb flies from it to the player just after the tracker has moved
+  # (https://www.youtube.com/watch?v=RY8AU5eXZic&t=79). Only from a CollectableUnit (Creature2 CreationTypeEnum 8),
+  # as the pile is: the client flies the orb from no other unit. From another it can fly a model it finds for the
+  # virtual item, or a generic one (0x1403da850); sending nothing then is our choice. A hidden step's count stays unseen.
+  @collectable_unit 8
+  defp virtual_flights(%{guid: looter} = info, creature_id, owner, before)
+       when is_integer(owner) and owner > 0 and is_integer(looter) do
+    with [_ | _] = counted <- virtual_counted(before, log(info)),
+         {:ok, %{CreationTypeEnum: @collectable_unit}} <-
+           BezgelorData.Store.get_creature_full(creature_id) do
+      for {virtual_id, count} <- counted do
+        player(%ServerLootGrant{
+          owner_unit_id: owner,
+          looter_unit_id: looter,
+          item: %LootItem{
+            loot_unit_id: BezgelorWorld.WorldManager.generate_guid(:object),
+            type: :virtual_item,
+            item_id: virtual_id,
+            amount: count
+          }
+        })
+      end
+    else
+      _ -> []
+    end
+  end
+
+  defp virtual_flights(_info, _creature_id, _owner, _before), do: []
+
+  # What the shown VirtualCollect steps of the accepted quests gained between two logs, `{virtual item, pieces}`, once
+  # for an item.
+  defp virtual_counted(before, now) do
+    gained =
+      for {quest, info_q} <- accepted_quests(before),
+          %{objectives: counts} <- [Map.get(now.quests, quest.id)],
+          {%{type: 32} = o, index} <- Enum.with_index(info_q.objectives),
+          not Info.hidden?(o),
+          n = Enum.at(counts, index, 0) - Enum.at(quest.objectives, index, 0),
+          n > 0,
+          do: {o.data, n}
+
+    Enum.uniq_by(gained, &elem(&1, 0))
+  end
+
   @doc """
   The player interacted with a visible creature (NexusForever
   `ClientEntityInteractionHandler`: ActivateEntity, TalkTo, TalkToTargetGroup),
@@ -754,6 +800,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil, owner \\ nil) do
     before = log(info)
     {info, out} = creature_event(info, {:activate, creature_id}, unit_guid, checklist_bit)
+    out = out ++ virtual_flights(info, creature_id, owner, before)
     {info, ordered} = ordered_activation(info, creature_id)
     {info, imbued} = complete_imbuements(info)
     # Collecting from a source is also a way to get its quest item: the
@@ -985,7 +1032,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # (A step whose item the use leaves as loot moves at the pickup: `use_drops/3`, `virtual_looted/4`.)
     match? = fn quest_id, o ->
       ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id) and
-        not (kind == :activate and KillDrops.use_leaves?(o, creature_id))
+        not (kind == :activate and KillDrops.use_leaves?(o, creature_id)) and
+        not StepPlaces.elsewhere?(o.id, unit_key)
     end
 
     {info, out} = credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit)
@@ -1038,7 +1086,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   defp use_progress(creature_id) do
-    case ObjectiveRules.pieces(creature_id) do
+    case KillDrops.collected_pieces(creature_id) || ObjectiveRules.pieces(creature_id) do
       1 -> 1
       n -> {:pieces, n}
     end
@@ -1047,7 +1095,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
     # A kill carries its creature: a dynamic kill objective weighs it by the creature's
     # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1, but for a used
-    # object that holds several of a virtual item (`ObjectiveRules.pieces/1`).
+    # object that holds several (`ObjectiveRules.pieces/1`, `KillDrops.collected_pieces/2`).
     progress = if kind == :kill, do: {:kill, creature_id}, else: use_progress(creature_id)
 
     result =
@@ -2978,16 +3026,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
-  # Mutagenic Deconstructor of "Symptoms May Include" (7754).
-  @kept_when_used [24_931, 24_934, 39_272, 39_273]
+  # Mutagenic Deconstructor of "Symptoms May Include" (7754); the Eldan Control Panel, the Eldan Switch, the Eldan Circuit and the
+  # Caretaker of "Closing the Circuit" (4825).
+  @kept_when_used [24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593]
 
   @doc """
   Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of
   "Terminated!" (5696) do in the recording of the quest: the client draws each done by a gate of its own (Creature2
   `prerequisiteIdPriority00`: 8346, the first step of 5696; 12091, the quest achieved), and it offers no use of them.
-  So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in.
+  So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in, and the
+  switch, the circuit, the panel and the Caretaker of "Closing the Circuit" (4825) in that of theirs (7031, 7032 and 7846),
+  the Caretaker with its last line over it.
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
+  # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
+  # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
+  def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
   def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """
@@ -3033,10 +3087,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  @doc "Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`)?"
+  @doc """
+  Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`), or is it the unit of a
+  step's own place whose step is done (`StepPlaces.done?/2`: a journal of "A Rose Forgotten", also for who joined its
+  wave defence without reading it)?
+  """
   @spec unit_recorded?(map(), term()) :: boolean()
   def unit_recorded?(info, unit_key),
-    do: Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
+    do:
+      Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end) or
+        StepPlaces.done?(log(info), unit_key)
 
   @doc """
   The virtual items using `creature_id` drops for the player: those of the active steps of their
@@ -3166,6 +3226,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         |> Enum.any?(fn {o, index} ->
           Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
             not Info.checklist_follower?(o, info_q.objectives) and
+            not StepPlaces.elsewhere?(o.id, unit_key) and
             (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or

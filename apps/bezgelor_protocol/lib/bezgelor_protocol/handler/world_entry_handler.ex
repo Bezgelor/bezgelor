@@ -214,7 +214,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     zone_id = if spawn_location, do: spawn_location.zone_id, else: character.world_zone_id
 
     # The zone needs the WorldZone for path episodes. After a teleport to
-    # coordinates it is 0 until the client reports it (ClientZoneChange).
+    # coordinates it is 0 until the end of the entry, when the zone the client
+    # named in ClientEnteredWorld is entered (WorldZone.arrived/2).
     character =
       if is_integer(zone_id) and is_map_key(character, :world_zone_id),
         do: %{character | world_zone_id: zone_id},

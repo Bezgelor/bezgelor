@@ -51,26 +51,12 @@ defmodule BezgelorWorld.Cinematic.OpeningDoorsGenesis do
     |> add_actor(player)
     |> add_actor(guide, [visual_effect(24_163, 0, delay: @arrival, duration: 2500)])
     |> add_keyframes(remove)
-    |> chamber_guide(viewer)
     |> add_actor(target)
     |> lights()
     |> beams(target)
     |> add_camera(spline_camera(17_287, 0, 0, 1.0) |> camera_transition(0, 0, 500, 0, 500))
     |> add_camera(spline_camera(17_630, 0, @cut, 1.0) |> camera_transition(@cut, 0, 500, 0, 500))
     |> add_keyframes(visual_effect(42_883, viewer.guid, remove_on_camera_end: true))
-  end
-
-  # Keep the quest NPC out of the shot until the floating guide is gone during the fade.
-  defp chamber_guide(scene, viewer) do
-    with %{visible_creature: lookup} when is_function(lookup, 1) <- viewer,
-         guid when is_integer(guid) and guid > 0 <- lookup.(48_318) do
-      add_keyframes(scene, [
-        %World.ServerCinematicActorVisibility{delay: 50, unit_id: guid, hide: true},
-        %World.ServerCinematicActorVisibility{delay: @duration - 100, unit_id: guid, hide: false}
-      ])
-    else
-      _ -> scene
-    end
   end
 
   # The camera hides world units. Give the six charges cinematic actors

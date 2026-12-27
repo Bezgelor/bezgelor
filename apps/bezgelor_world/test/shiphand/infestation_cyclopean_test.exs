@@ -81,6 +81,8 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
     Instance.scripts(zone, {:trigger, id, :on_timer, [:burrow, nil]})
 
     assert eventually(fn -> alive_of(zone, @spawnling) == 3 end, 3_000)
+    # (the three give experience, once in a run)
+    for c <- creatures_of(zone, @spawnling, @at, 60.0), do: assert(c.spawn_def.experience == 3)
     assert {:ok, %{burrowed: true}} = Instance.scripts(zone, {:state, id})
 
     # A second Divide and Conquer while they live (the boss keeping itself down) brings no more.

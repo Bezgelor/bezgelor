@@ -28,8 +28,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   `[:bezgelor, :teleporter, :use]` with the pad's `id`, `rule` and `provenance`.
   """
 
+  alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames}
-  alias BezgelorWorld.Teleporters
+  alias BezgelorWorld.{Stuck, Teleporters}
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
   require Logger
@@ -79,12 +80,26 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  # The lab's ordinary instance start is the rescue trigger. Both the
-  # Holo-Crypt and /c stuck must use the lab end of the pad during escape.
+  # Where /c stuck and the Holo-Crypt put a player of Exo-Lab Prime who is past its entrance:
+  #   * during the escape, the lab end of the chamber's pad: the instance's start is the rescue's trigger;
+  #   * in the Genesis Chamber, its own pad, with a run or without one: the water under the platform and the
+  #     bridge has no way out, and the entrance is the whole lab away from the step the player was at
+  #     (#2700, #2707). The chamber is a floor of its own, 600 m below the lab.
   def escape_checkpoint(%{zone_id: 2173} = state, guid) do
-    with true <- OpeningDoors.escaping?(lab_run(state, guid)),
-         %{} = pad <- Teleporters.get("exo-lab-prime-genesis-chamber:out") do
-      {:ok, Teleporters.destination(pad), "Primal Lab"}
+    with %{to: %{position: {_, lab, _}}} = out <-
+           Teleporters.get("exo-lab-prime-genesis-chamber:out"),
+         %{to: %{position: {_, chamber, _}}} = into <-
+           Teleporters.get("exo-lab-prime-genesis-chamber:in") do
+      cond do
+        OpeningDoors.escaping?(lab_run(state, guid)) ->
+          {:ok, Teleporters.destination(out), "Primal Lab"}
+
+        height(state, guid) < (lab + chamber) / 2 ->
+          {:ok, Teleporters.destination(into), "the Genesis Chamber"}
+
+        true ->
+          nil
+      end
     else
       _ -> nil
     end
@@ -97,6 +112,29 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     case Scripts.get(ScriptHooks.scripts(state), {:map, UltimateProtogames, nil}) do
       %{state: %{} = run} -> UltimateProtogames.checkpoint(run)
       _ -> nil
+    end
+  end
+
+  @doc """
+  The checkpoint of `/c stuck`: `escape_checkpoint/2`, but for a player beside the Genesis Chamber's pad the
+  instance's own start, since a checkpoint the player already stands at sends them out of the instance.
+  """
+  def stuck_checkpoint(%{zone_id: 2173} = state, guid) do
+    with {:ok, %{position: pad}, _} = checkpoint <- escape_checkpoint(state, guid) do
+      escaping? = OpeningDoors.escaping?(lab_run(state, guid))
+      at = state.entities[guid].position
+
+      if escaping? or Context.distance(at, pad) > Stuck.instance_exit_radius(),
+        do: checkpoint
+    end
+  end
+
+  def stuck_checkpoint(state, guid), do: escape_checkpoint(state, guid)
+
+  defp height(state, guid) do
+    case state.entities[guid] do
+      %{position: {_, y, _}} -> y
+      _ -> 0.0
     end
   end
 
