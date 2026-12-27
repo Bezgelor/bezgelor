@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
     base = CoreRenown.amount(difficulty_id, creature_level, size, false)
 
     if base > 0 do
-      day_kind = Rules.kind(state.zone_id)
+      limited? = Rules.kind(state.zone_id) not in [:dungeon, :adventure, :expedition, :raid]
 
       for %{cid: cid, guid: guid, info: info} <- players do
         pay(%{
@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
           creature_id: creature_id,
           size: size,
           took_part: took_part,
-          day_kind: day_kind,
+          limited?: limited?,
           zone_id: state.zone_id,
           instance_id: state.instance_id
         })
@@ -95,13 +95,12 @@ defmodule BezgelorWorld.Zone.GroupRenown do
   defp pay(p) do
     ref = make_ref()
     key = {__MODULE__, ref}
-    day_kind = p.day_kind
+    limited? = p.limited?
 
     fun = fn ->
       tier = BezgelorWorld.Account.Tier.of(p.account_id)
       amount = CoreRenown.amount(p.difficulty_id, p.creature_level, p.size, tier == 1)
-
-      day = if day_kind in [:dungeon, :adventure, :expedition, :raid], do: nil, else: quest_day()
+      day = if limited?, do: quest_day(), else: nil
 
       case BezgelorDb.Inventory.add_renown(p.cid, amount, day) do
         {:ok, paid, total} ->

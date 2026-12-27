@@ -16175,6 +16175,29 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   fell), and the split mends it without changing the experience and loot of
   every instance kill. Where: `group/zone_hooks.ex` `quest_credited/3`,
   `zone/instance.ex` `credit_kill/3`. Status: designed.
+- **Renown for a kill in a group** (2026-12-27, GitHub #2971). Each group member who took part (on the
+  creature's threat list or the killer, including a healer or shielder) is paid Renown (CurrencyType 2)
+  for a kill their group shares, and every member of the group who is eligible for the kill's experience
+  takes the same share. The amount is the creature rank's weight times the player's level share times the
+  group size's share:
+
+  | Creature2Difficulty | 1, 7 | 2, 8 | 3, 9 | 4, 10 | 5, 11 | 6, 12 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Weight (level 50, five players) | 15 | 22.5 | 37.5 | 60 | 93.75 | 135 |
+
+  Level share, linearly between: level 1 = 0.05, 10 = 0.2, 20 = 0.35, 25 = 0.4, 35 = 0.7, 50 = 1.0 (below
+  1 as 1, above 50 as 50). Group size share: two players 0.2, three 0.3, four 0.4, five or more 1.0 (one
+  player 0). At least two players of the group must take part: one who hits and a member who only stands
+  beside pays neither (patch note of 13 Jun 2014). A raid group in the open world pays nothing; only
+  raid zones pay a raid group (patch note of Feb 2015). A Signature account (the `account.signature`
+  permission) is paid a quarter more (28 Sep 2015). The amount is rounded down once at the end, and at
+  least 1 when the weight and size share are above 0. In the open world the day's payments stop at 5,000
+  Renown (0 paid after that), which is our own rule and not retail's; a dungeon, adventure, expedition or
+  raid has no such limit. A boosted player and a member for whom the kill gives no experience are not
+  paid. Basis: retail recordings of 2015 to 2018 are the source of the amounts for two to five players;
+  the weights for raid and world bosses (Creature2Difficulty 13 to 24) are our guess (135, as the top
+  rank). Where: `bezgelor_core/lib/bezgelor_core/group_renown.ex`, `zone/group_renown.ex`. Status:
+  derived from recordings (the amounts); the daily limit is designed.
 - **A one-member group disbands** when its only invite is declined or
   expires (NF keeps it). Where: `group/core.ex`. Status: NF deviation.
 - **Groups live in memory:** they survive logout (member flagged
