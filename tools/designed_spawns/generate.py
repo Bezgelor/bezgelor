@@ -665,6 +665,10 @@ CORRECTED_PLACES = {
 # `leave_to_scripts` takes out the ones a rule has placed.
 SCRIPT_SPAWNED = {
     (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
+    (20478, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20479, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20480, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    (20481, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
