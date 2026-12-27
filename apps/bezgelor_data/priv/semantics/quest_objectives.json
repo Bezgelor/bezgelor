@@ -2688,6 +2688,11 @@
     "reason": "quests whose accept is refused because they cannot be finished here; no objective rule"
    },
    {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/task_hand_in.ex",
+    "match": "@absent",
+    "reason": "tasks whose accept is refused because their receiver stands nowhere; no objective rule"
+   },
+   {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "@quest_player_factions",
     "reason": "Quest2 questPlayerFactionEnum to the player factions Faction2 166 (Dominion) and 167 (Exile): client constants, not content ids"

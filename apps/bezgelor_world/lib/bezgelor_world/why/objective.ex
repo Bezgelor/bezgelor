@@ -164,10 +164,24 @@ defmodule BezgelorWorld.Why.Objective do
       {:ok, {:ready, names}} ->
         {"ready", ["Every step of #{title} is done: hand it in#{to(names)}."], :nothing_wrong}
 
+      {:ok, {:far, []}} ->
+        {"ready", ["Every step of #{title} is done. The one who takes it is not near you."],
+         :blocked}
+
       {:ok, {:far, names}} ->
         {"ready",
          ["Every step of #{title} is done. Hand it in to #{join(names)}, who is not near you."],
          :blocked}
+
+      {:ok, :nobody} ->
+        {"ready",
+         [
+           "Every step of #{title} is done, but there is nobody on this server to hand it in to. You can abandon it."
+         ], :blocked}
+
+      {:ok, :communicator} ->
+        {"ready", ["Every step of #{title} is done: hand it in from your communicator."],
+         :nothing_wrong}
 
       _ ->
         {"ready", ["Every step of #{title} is done."], :nothing_wrong}

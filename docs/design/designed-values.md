@@ -9969,6 +9969,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (9745, 9746, 9748, 9749, 9957, 9150, 9151) have a marker or a direction at their Sim Core and stay places. The ten
   dailies are still not handed out (`Quest.UnservedDailies`); who holds one can finish it. Where:
   `Quest.ContentSteps.veteran_adventure_steps/0`. Status: designed (client-derived reading).
+- **A task that nobody would take back is not handed out** (2026-12-22). A task (Quest2 type 11) needs no giver, so a
+  player could take one, do its steps and then have nobody to hand it in to. The client tables decide: no creature
+  receives it (Creature2 `questIdReceive`), it is not handed in to a call (Quest2 flags 0x8, 0x10000), the server
+  does not finish it (an imbuement quest) and no call brings it. A task with flag 0x1 (it may be completed without
+  having been accepted) is left alone for now: 37 of them have no receiver either, and `QuestLog.complete/5` refuses
+  their hand-in. Of the 1,578 tasks 171 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
+  9753), Limited Time Only (9754, 9755) and Many Happy Returns (9756), and Touring Bloodfire Village (9170); most of the
+  others have no title or a zone the client does not have. Four more have a receiver in the tables who stands nowhere,
+  and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Trick or Treat (9732, Connoisseur Nibbles
+  67864), Expedition: Arcterra (10470, 72721) and OPERATION: White Storm (10471, 72722); a test fails once one of them stands. The player is told so. A quest already in
+  the log stays, can be abandoned, and can be started again if it failed, but cannot be shared; for a finished one
+  `/c why` and the refused hand-in say that nobody takes it and that it can be abandoned. Where: `Quest.TaskHandIn`,
+  `Why.Quest.hand_in/2`, `Group.QuestShare`. Status: designed, each to be given out when somebody receives it.
 - **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
   Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
   10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
