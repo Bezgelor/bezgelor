@@ -10854,8 +10854,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   9014; the fifth stands on the fifth point of QuestDirection 861, whose other four are the captured panels), and the
   Golden Jabbits of 16257 (quest 8993; using one counts, as in the Dominion's 9003). The jabbits of the two quests are
   counted each in their own area. Where: `tools/designed_spawns/generate.py` (`PLACEHOLDER_DATA`, `other_quests_units`),
-  `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the places of the
-  captives and jabbits are a ring on the step's marker, to be checked in the client.
+  `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the
+  captives stand where Jabbithole's users saw them (`jabbithole_quest_places.json`), the jabbits on their captured stations
+  (below, 2026-12-27), to be checked in the client.
 - **Poxbrew Enclave prisoners** (The New Plague, 5618): the three captured Black Hoods Cages
   (Creature2 13276) already take the cure, but the capture has no occupants. Creature2 13284 is
   the Enclave Prisoner for this quest and shares animation prerequisite 8402 with its cage.
@@ -10919,9 +10920,10 @@ unplaced entries go, the units the sightings already place. Sighted spawns carry
 players saw them anywhere in a marker's area, so in such a world a receiver inside the receiver location's own
 radius is at the hand-in, and a giver inside the radius of the place its accept prerequisite's zone gives stands
 in that zone (Ravenous Ravine: Specialist Millburn 27367 and Specialist Fifield 29319, seen at the camp 92 m above
-the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). WorldLocation2 21155 is
-in `TERRAIN_MARKERS`: its three Expedition Supplies of Picking Up the Pieces (6155) stand on the terrain, not at the
-centre's -692.8, under the camp where the 65 units players saw in its area stand (-604.5 to -585.5).
+the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). The Expedition
+Supplies of Picking Up the Pieces (6155) stand where players saw them (2026-12-27, #3788). WorldLocation2 21155 stays in
+`TERRAIN_MARKERS`: a unit placed by it would stand on the terrain, not at the centre's -692.8, under the camp where the 65
+units players saw in its area stand (-604.5 to -585.5).
 Sightings of two units with one name (2026-12-20, #2686): the archive keys a creature by its name, so one unit had the
 sightings of both, often one faction's of the other's. A quest's unit that stood nowhere gets its own back
 (`tools/spawn_importer/jabbithole_spawns.py`, step 5; provenance derived): those inside its step's marker, or all when
@@ -10957,6 +10959,40 @@ A Combat challenge none of whose target's creatures the world spawns gets them t
 where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Grubling Gluttony 111
 and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
 Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
+The units of a quest step the captures have too few of stand the same way where players saw them, before the top-up on the
+step's markers adds what is still missing (`jabbithole_quest_places.json`, `tools/ground_truth/quest_places.py`, from
+[Datacube](https://datacube.nexus), the archive's public copy; 2026-12-27, #3788: the eight jars of A Farmer's Secret...
+6198 stood on a 12 m ring, the archive has 33 places all over the farm).
+  - **Places.** The square metre of each sighting, within 300 units of a marker of the step that counts most of the unit
+    (ours, as for the challenges; without a marker, of its captured units), the nearest quest's when several share the unit;
+    not within 2 m of a unit of the same name that already stands (ours). Units of two quests seen in one square metre stand
+    1.2 m apart (ours; one part of 9161 stands by hand on the other side of that of 9149, clear of a totem). Status:
+    reference (the square metre), designed (the distances).
+  - **Height.** The public copy has none. It is the client's surface in that square metre, taken where it is settled which:
+    where there is one level to stand on, or where the place lies inside a marker of the step, one level within 1 m of the
+    marker's own height and no other within 10 m of it (both ours). Every other place is left out. How good a single level is: of 320 captured quest objects of worlds 22 and 51
+    with one level under them, 196 stand within 0.7 m of it; 62 of the others fly or hang in trees (Flying Whimfibers,
+    bingberries), the rest are on walls, machines or props of the map. Where there are several, 34 of 155 stand on the lowest,
+    so the lowest is never taken for right. Status: derived.
+    The jars of 6198 are the exception (`LEVELS`): a recording
+    ([BezScemy, 2016](https://www.youtube.com/watch?v=782m0q1wDZ4&t=1716), 28:36 to 34:00) shows them on a rock's
+    ledge, a hay bale, crates, under a shed and on its roof; of the others, those in the barn, on the other hay and on the
+    plank walk over it are placed by the same habit (derived). All 33 places have one. A unit the player uses that stands more than 0.3 m over
+    the terrain is sent at its own height (`keep_height`; the 0.3 m are ours).
+  - **How many.** A thing that stands still has one unit on each place, places less than 2 m apart across the ground
+    counting as one unless a recording shows two (ours). Of the 109 kinds of captured quest objects with
+    eight or more places in the archive, the median kind has a captured unit on all of them, three in four kinds on 81 %
+    or more, and the recording shows jars 4 m apart at once. A creature that walks was seen in many places: no more units
+    than its step needs, inside the step's markers first, as far from every unit of the step as the places allow. Status: derived.
+  - **The Golden Jabbits** (52465) of Clean Room (8993) and Science Without Bounds (9003) stand on ten captured units nobody is
+    shown (52475, "Jabbit - Q8993 - Grimvault"), five for each quest with the indices 0 to 4, as many as "Follow the Golden
+    Jabbit" counts; the first and the last stand on the quest's "Find" and "Catch" markers (`STATIONS`). Status: derived.
+  - **Which quests.** Of the 94 quests with units on such a ring, 39 have theirs where they were seen, 32 of them all and 7
+    in part, and two on captured stations (8993, 9003). In 22 the archive has places
+    that are not used: none has a settled level, or a unit of the same name already stands there, or a script or
+    the client has a better point, or the table leaves the quest out (5074, 6161, 6493, 8076). For 31 it has none.
+    Those units stay on the ring.
+  - **They come back 60 s after their use**, ours, as for every unit a quest has the player use. Status: guess.
 
 - **A point unit inside a designed scenery unit of its quest takes that unit's hit radius** (2026-12-16, Storm the
   Gates 4670, objective 6540 "destroy murgh huts in Mudraker Roost"). Each script unit 17333 (Creature2ModelInfo 2049,
@@ -11042,21 +11078,21 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   generator names the exceptions, each with its reason. "Chomping at the Roots" (9257, a Galeras level 20 daily
   of Farmer Fieldstar at the Oakby Farm) is the one: its giver (56681, who takes the hand-in too, with no receiver
   location in Quest2) and its Pumpkin, Radish and Corn objects (56678-56680, five to use) stood in no world, and
-  objective 17713 has one marker (WorldLocation2 43838, world 51). The objects take the marker rule and the
-  top-up to count; the giver the "first objective marker" rule. All derived from that marker, none guessed.
+  objective 17713 has one marker (WorldLocation2 43838, world 51). The objects stand where Jabbithole's users
+  saw them (2026-12-27, #3788); the giver takes the "first objective marker" rule. None is guessed.
   Opening the rule to every repeatable quest of the band would add 122 spawns for 42 quests (mostly higher-level
   dailies), none of them reviewed: not done. A creature that is both giver and receiver of a quest and now stands
-  is no longer listed `unplaced` as a receiver. Status: designed (positions), derived (marker).
+  is no longer listed `unplaced` as a receiver. Status: reference (the objects' places), derived (the giver's marker).
 - **Three more quests are placed after the audit for levels 26-30** (2026-11-05, `docs/design/quest-gear-audit-26-30.md`):
   the Whitevale level 26 dailies "Special Delivery" (Exile 5837, Dominion 9105) join `PLACED_REPEATABLES`: objective
   8766 / 16448 (activate, count 10) names no creature, its reward-pane TargetGroup 6286 does (26429, 26667, 26668),
-  none had a spawn, and the one marker (WorldLocation2 19297, world 51) places them, with the top-up to count; the
-  giver is the receiver, placed at the receiver location. "Straining to be Heard" (8873, Dominion level 28 in Illium)
+  none had a spawn, and some of the ten units stand where Jabbithole's users saw them (2026-12-27, #3788), the top-up
+  placing the others on the one marker (WorldLocation2 19297, world 51); the giver is the receiver, placed at the receiver location. "Straining to be Heard" (8873, Dominion level 28 in Illium)
   joins `EXTRA_QUESTS` for world 22: Illium is a capital, not a levelling zone, so it was never placed above level 20,
   and its receiver 61415 stood nowhere although its objective markers (WorldLocation2 40027) are in world 22. The
   receiver has no location in Quest2, so it stands beside the giver 48664, the generator's existing 'guess' rule (the
-  same creature is the receiver of a level 22 Illium quest, which this also places). Status: designed (positions),
-  derived (markers), guess (the receiver).
+  same creature is the receiver of a level 22 Illium quest, which this also places). Status: reference (the seen
+  places of the Special Delivery's supplies), designed (the other positions), derived (markers), guess (the receiver).
 - **Dominion Special Delivery supplies are picked up by walking up to them** (2026-12-10, report 2227).
   All three supply templates in TargetGroup 6286 have Creature2 `questAnimStateId` 5837 and the UI flag that
   suppresses their activate spell if that quest is inactive. A Dominion player holding 9105 does not meet
@@ -11323,13 +11359,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   line of sight". The server refuses no use by distance (`Zone.ReachLog` logs, with a reach of at least 5 m), so the
   refusal was the client's, by distance or line of sight into the wreck; the new spot is within 0.6 m (3D) of each
   reporting player. Status: designed, not checked in a client.
-- **Two Grimvault quest props stand at the nearest spot a player can stand** (2026-12-21). The top-up ring of "Science
-  Without Bounds" (9003, objective 16514) stood a Golden Jabbit 3.26 m over the floor, 0.5 m beside the edge of a
-  surface at its height, and the ring of "From Genesis to Revelations" (9014, objective 16300) stood a Holographic
-  Recording Panel inside a control panel and a floor-circuit cap. The placement check (`tools/placement_check`) found
-  both and lists the nearest spot where a player can stand: 0.5 m sideways for the jabbit, 0.37 m up for the panel.
-  `CORRECTED_PLACES` stands each there, so the unit's use (an activate unit with the client's 5 m reach) is
-  unchanged. The exact spots are ours, not the client's. Status: designed, not checked in a client.
+- **A Grimvault quest prop stands at the nearest spot a player can stand** (2026-12-21). The ring of "From Genesis to
+  Revelations" (9014, objective 16300) stood a Holographic Recording Panel inside a control panel and a floor-circuit cap.
+  The placement check (`tools/placement_check`) found it and lists the nearest spot where a player can stand, 0.37 m up.
+  `CORRECTED_PLACES` stands it there, so the unit's use (an activate unit with the client's 5 m reach) is unchanged. The
+  exact spot is ours, not the client's. Status: designed, not checked in a client. The correction of a Golden Jabbit of
+  "Science Without Bounds" (9003) is gone since 2026-12-27 (#3788): its jabbits stand on their captured stations.
 - **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
   Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
   the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
@@ -11940,10 +11975,10 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   whatever stood on them: Risky Riches (7005, "Dig beneath Loose Rocks", 12793,
   count 8) has six captured rocks on three markers and none within 78 m of the
   middle one's centre (WorldLocation2 25432, radius 80); both top-ups went to
-  the other two, and a player reported finding three rocks. The rule moves that one unit
-  onto 25432's ring and changes no other designed spawn. Where:
-  `tools/designed_spawns/generate.py` (`emptiest_first`),
-  `test/quest/designed_spawns_test.exs`. Status: designed.
+  the other two, and a player reported finding three rocks. The rule moved that one unit
+  onto 25432's ring and changed no other designed spawn. Since 2026-12-27 (#3788) the quest's designed rocks stand where
+  Jabbithole's users saw them, and each of the three areas has a rock, captured or designed
+  (`test/quest/designed_spawns_test.exs`). Where: `tools/designed_spawns/generate.py` (`emptiest_first`). Status: designed.
 
   **The Primal Storm Emitters of The Storm's Power (6576)** need no top-up: objective 10373
   counts 13 and has 20 units (`SIGHTED_QUEST_PROPS`). The Jabbithole archive saw emitters in 20
@@ -11969,7 +12004,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   "Collect Eldan Access Key Fragments from Skeech" (5959, 9024) placed on the
   same three markers of Engineering Sublevel Theta, and a test found three of
   them; now seven. Seizing Control (5859, 8787: count 5, the remains of Eldan
-  Constructs in Security Hub Sigma) had none in Sigma at all and gets five.
+  Constructs in Security Hub Sigma) had none in Sigma at all and gets five;
+  since 2026-12-27 (#3788) they stand where Jabbithole's users saw them.
   Status: designed.
 - **A Scientist scan checklist whose area the capture never saw is topped up to its count** (2026-12-14, GitHub
   #1018, player reports 1159, 1470 and 1876): a ScanChecklist path mission (14) counts one bit per scanned unit,

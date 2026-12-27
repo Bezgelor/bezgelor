@@ -3531,8 +3531,8 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # A used unit counts again for the objective once its respawn period has run since the use, as
   # the server keeps the record (`QuestLog.unit_used?/3`, `Knowledge.unit_reuse_window/2`): the five
-  # designed Skeech Burrows of "Collapse $m(creature=26640)" (Skeech Incursion 5960) are exactly the
-  # count, so one press that failed left the objective short for good. A unit with no spawn to
+  # designed Skeech Burrows of "Collapse $m(creature=26640)" (Skeech Incursion 5960) were exactly the
+  # count, so one press that failed left the objective short for good (one more stands there now). A unit with no spawn to
   # take a period from stays used. A use that moved nothing holds it only briefly (`used_window/2`).
   defp spent?(s, used, c) do
     case Map.get(used, c.entity.guid) do

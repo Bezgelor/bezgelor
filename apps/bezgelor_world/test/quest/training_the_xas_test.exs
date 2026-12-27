@@ -17,16 +17,7 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   alias BezgelorWorld.Quest.MemoryStore
 
   @quest 4621
-  # The five researchers of the step (designed spawns, world 51), each with a spot 1 m from it.
-  @researchers [
-    {16_950, {5609.129, -1012.781, -2465.82}},
-    {16_950, {5622.546, -1012.375, -2484.286}},
-    {16_950, {5630.837, -1012.27, -2472.874}},
-    {16_951, {5609.129, -1013.309, -2479.927}},
-    {16_951, {5622.546, -1013.557, -2461.461}}
-  ]
-  # Where report 2544 stood (4.3 m from the researcher at (5630.8, -2472.9)), and a spot 70 m away.
-  @at_researchers {5629.8, -1012.2, -2477.1}
+  # 70 m from the nearest researcher.
   @away {5700.0, -1010.0, -2470.0}
 
   @cleaning 26_541
@@ -46,7 +37,7 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
     zone: zone
   } do
     guid = at_step(zone, id, [1, 0], @away)
-    Instance.player_moved(zone, guid, @at_researchers, nil)
+    Instance.player_moved(zone, guid, at_researchers(), nil)
     assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
 
     Instance.player_moved(zone, guid, @away, nil)
@@ -54,13 +45,13 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   end
 
   test "no bar before the instructor has been spoken to", %{id: id, zone: zone} do
-    _guid = at_step(zone, id, [0, 0], @at_researchers)
+    _guid = at_step(zone, id, [0, 0], at_researchers())
     refute_bar()
   end
 
   test "a demonstration at a researcher counts that researcher once", %{id: id, zone: zone} do
-    {creature_id, {x, y, z} = position} = Enum.at(@researchers, 2)
-    # 1 m from this researcher, more than 14 m from the others.
+    {creature_id, {x, y, z} = position} = Enum.at(researchers(), 2)
+    # 1 m from this researcher; another one can stand within the demonstration's 10 m.
     guid = at_step(zone, id, [1, 0], {x + 1.0, y, z})
     researcher = unit_at(zone, creature_id, position)
 
@@ -73,9 +64,9 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   end
 
   test "pressing a button of the shown bar at a researcher counts", %{id: id, zone: zone} do
-    guid = at_step(zone, id, [1, 0], @at_researchers)
+    guid = at_step(zone, id, [1, 0], at_researchers())
     assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
-    {creature_id, position} = Enum.at(@researchers, 2)
+    {creature_id, position} = Enum.at(researchers(), 2)
     researcher = unit_at(zone, creature_id, position)
 
     # The floating bar (slot 7) shows set 131; button 0 is Demonstrate Cleaning (26541, shortcut type 6).
@@ -92,10 +83,10 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   end
 
   test "the five researchers do the step, and the bar goes", %{id: id, zone: zone} do
-    guid = at_step(zone, id, [1, 0], @at_researchers)
+    guid = at_step(zone, id, [1, 0], at_researchers())
     assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
 
-    @researchers
+    researchers()
     |> Enum.zip([@cleaning, @loading, @aiming, @cleaning, @loading])
     |> Enum.with_index(10)
     |> Enum.each(fn {{{creature_id, {x, y, z} = position}, spell}, n} ->
@@ -106,12 +97,31 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
       assert eventually(fn -> objectives(id) == [1, done] end, 3_000), inspect(objectives(id))
     end)
 
-    Instance.player_moved(zone, guid, @at_researchers, nil)
+    Instance.player_moved(zone, guid, at_researchers(), nil)
     assert {7, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
   end
 
   defp cast(zone, guid, spell4_id, target, n) do
     Instance.cast_spell(zone, guid, %{spell4_id: spell4_id, target_id: target, client_cast_id: n})
+  end
+
+  # The five researchers of the step (designed spawns, world 51).
+  defp researchers do
+    found =
+      for s <- BezgelorWorld.DesignedSpawns.for_world(51),
+          s.creature_id in [16_950, 16_951],
+          s.quest_id == @quest do
+        {s.creature_id, List.to_tuple(s.position)}
+      end
+
+    assert length(found) == 5
+    found
+  end
+
+  # As far from a researcher as report 2544 stood, 4.3 m.
+  defp at_researchers do
+    {_, {x, y, z}} = Enum.at(researchers(), 2)
+    {x + 4.3, y, z}
   end
 
   defp unit_at(zone, creature_id, position) do
