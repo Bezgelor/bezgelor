@@ -475,7 +475,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         state
 
       true ->
-        case wallpaper_changes(r, slots) do
+        case wallpaper_changes(r, slots, facts(ctx)) do
           {:ok, r2, removed, added, prices, owned} ->
             r2 = Residence.update(r2, %{unlocked_wallpapers: owned})
 
@@ -632,14 +632,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   # An interior wallpaper (a HousingWallpaperInfo row) the residence has bought before, or shows now,
   # is free (`Rules.remodel/2`): the new ones and the ones they replace are kept in its unlocks, which
   # the client's interior list reads as the exterior lists do (`Rules.unlock_bits/1`).
-  defp wallpaper_changes(r, slots) do
+  defp wallpaper_changes(r, slots, facts) do
     shown = for %{decor_type: 3, decor_info_id: id} <- Map.values(r.decor), do: id
     owned = Rules.unlock(Rules.unlocked(r, :unlocked_wallpapers), shown)
 
     Enum.reduce_while(slots, {:ok, r, [], [], [], owned}, fn {zone, hook, id},
                                                              {:ok, r, removed, added, prices,
                                                               owned} ->
-      case Residence.set_wallpaper(r, zone, hook, id) do
+      case Residence.set_wallpaper(r, zone, hook, id) |> open_option(owned, id, facts) do
         {:ok, r, old, new, price} ->
           price = if Rules.owned?(owned, :wallpaper, id), do: nil, else: price
           owned = if new, do: Rules.unlock(owned, [id]), else: owned
@@ -653,15 +653,22 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end)
   end
 
+  # An option that is locked for the player is refused, as the exterior's are.
+  defp open_option({:ok, _, _, _, _} = change, owned, id, facts),
+    do: if(Rules.open?(owned, :wallpaper, id, facts), do: change, else: remodel_error({:error, :locked}))
+
+  defp open_option(error, _owned, _id, _facts), do: error
+
   defp remodel_error({:error, :invalid_option}), do: {:error, 1}
   defp remodel_error({:error, :locked}), do: {:error, 1}
   defp remodel_error(other), do: other
 
   # The remodelling player's prerequisite facts, which lock an option: achievements and titles, and the live
-  # events that are on (a holiday's skies and music ask for its PublicEvent).
+  # events that are on (a holiday's skies and music ask for its PublicEvent). `type`: the conditions about an account
+  # hold for a player only (two skies ask for its Cosmic Reward Points).
   defp facts(ctx) do
     on = BezgelorWorld.LiveEvents.public_event_ids()
-    Spell.player_facts(ctx.character, %{public_events: on})
+    Spell.player_facts(ctx.character, %{type: :player, public_events: on})
   end
 
   defp op_name(@op_create), do: :create

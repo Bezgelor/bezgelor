@@ -16805,7 +16805,7 @@ stated.
 - **Reputation vendors keep the goods they have; the recorded lists stay in the file for later.** Jabbithole's database
   recorded the lists of 38 vendors that have no archived page (type `reputation`, and Mika 10004). They keep the list
   of their type, with a few goods of the recorded list added. The recorded list stays whole in the record under
-  `recorded`, which nothing serves but the decor no other source gives ("Housing decor sources"). Where:
+  `recorded`, which nothing serves but the decor and FABkits no other source gives ("Housing decor sources"). Where:
   `tools/vendor_inventory_generator.py` `REPUTATION_TYPES`, `ADDED_GOODS`,
   `keep_recorded_list`; `vendor_stock.json`. Status: designed (the added goods), reference (the recorded lists).
 - **A creature whose affiliation the client marks as a reputation vendor is a
@@ -20941,6 +20941,56 @@ both; the files hold ids, counts, names and our own numbers.
 
 Tests: `apps/bezgelor_data/test/decor_sources_test.exs`, `apps/bezgelor_world/test/loot/decor_finds_test.exs`,
 `apps/bezgelor_world/test/housing/decor_vendor_test.exs`, `tools/housing/test_decor_sources.py`.
+
+## Housing plug and remodel sources (2026-12-26)
+
+How each plug a player can choose for a home (149) and each remodel option (280) can be had.
+`tools/housing/plug_sources.py` counts them: all 149 plugs and 265 options have a source that works, and 15 options are
+withheld with a reason. A plug's price can ask for its FABkit, and a plug or an option for the achievement that using an
+unlock item completes. 56 plugs and 33 options asked for an item nothing gave. They follow the design of "Housing decor
+sources", in the same two files.
+
+- **FABkits fall from creatures again, in their recorded proportion to gear.** The 50 that ten or more creatures dropped,
+  at most ten records each on average, are one list for the open world: 0.0101 for each piece of gear. A FABkit
+  recorded more often for each of its creatures is theirs: Forgemaster Trogun alone had the Kel Voreth Underforge's (610
+  times, 0.2468), the Stormwing Pell the Warhorn, and the Eldan constructs the Abandoned Eldan Test Lab. No decor list
+  changed for it, and `decor` in `Loot.Config` scales these too. Where: `Loot.DecorFinds.kill/5`. Status: items and
+  proportions reference; the two thresholds are designed (no FABkit lies between 3.1 and 17 records for each creature).
+- **A battleground or arena match gives a FABkit of the PvP reward bags with a chance of 0.0304**: the bags' chance for
+  decor (0.25) times the FABkits recorded in them for each decor. They hold the biomes that only one faction's vendors
+  sell, so both factions can have them. Status: derived (the items), guess (the chance).
+- **The Boom-Box (44359) gives one item of its recorded list**, by weight: 34 decor and the FABkits of the Elite Mineral
+  Deposit, Relic Excavation, Thicket and Garden, which one box in 30 holds. The
+  client's texts of those four plugs say that they come from a Boom-Box only (583959, 583961, 583968, 583977), so nobody
+  sells them. Its other recorded contents are not given. Status: reference (items, weights), designed (one item).
+- **An account that has a home gets one Boom-Box each login day**, in the account inventory, unless one waits there. The
+  client has an AccountItem for it (29) with a cooldown group of its own, and its Account Inventory window counts that item
+  alone. A player guide says one could be used each day; no table says so. That an account needs a home is ours: all
+  that a box holds here is for one. Decor that only the box gives stays for sale. Where: `Rewards.BoomBox`. Status: guess.
+- **Reputation vendors sell the 13 recorded FABkits that nothing gave**, at 22 vendors, for the client's price and the
+  recorded standing, as they do the decor. Status: reference.
+- **One general rule for the rest: sold for renown, by quality**, 5,000 for an excellent one and 25,000 above, as the
+  decor. It covers 21 plugs (15 FABkits with no record and six unlock items) and 33 options, most of which retail
+  sold for money or gave in promotions. Status: guess.
+  - **Vendor Deckard sells 46 of them** under two headings of his window, in the client's words: FABkits (text 755533) and
+    Remodel (134720).
+  - **Far-Trader Nanami sells the eight Arcterra ones.** She stands on a plug herself: its FABkit (85780) is Deckard's, so
+    that no FABkit can be bought only after it is built. The Sky Remodel 84951 keeps the client's 5,000 renown.
+- **The FABkits of the Containment Unit and Shade's Pyre are sold at Shade's Eve** by Peddler Cal and Trader Lucina, for 100
+  Shade Silver each: the client's price for Shade's Pyre, and ours for the other. Status: reference (the price
+  of 49715), guess (the rest).
+- **Withheld, with the reason**: nine options whose prerequisite nobody meets (a level below 1), four that are in none of
+  the client's lists, the Sky Remodel 85125 ("held back") and the Starfall sky (86219), of a party the server does not hold.
+- **A prerequisite of type 270 asks for Cosmic Reward Points.** Without it the skies 228 and 229 of the Cosmic Rewards
+  stayed locked after their item was used. The Osun House (plug 543) asks for 300,000 besides its item's achievement, the
+  step that gives that item: a claim takes no points away, so who claims it has them. Where: `Spell.Prerequisite`.
+  Status: derived (40 of its 41 values are steps of those tracks).
+- **An interior option that is locked is refused**, as the exterior's are: the client hides it, and the server took it.
+  Where: `Housing.Rules.open?/4`. Status: derived.
+
+Tests: `apps/bezgelor_world/test/housing/plug_sources_test.exs`,
+`apps/bezgelor_world/test/bezgelor_world/rewards/boom_box_test.exs`, `apps/bezgelor_world/test/loot/decor_finds_test.exs`,
+`apps/bezgelor_data/test/decor_sources_test.exs`, `tools/housing/test_plug_sources.py`.
 
 ## Tradeskills, gathering and crafting
 

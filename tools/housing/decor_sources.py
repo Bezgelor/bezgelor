@@ -27,8 +27,11 @@ What counts as a source that works:
   * `chest`         - decor_chests.json, decor_finds.json: a chest that holds it and that can itself be had;
   * `world`, `boss`, `event`, `challenge`, `match` - decor_finds.json: the open world's creatures, a boss, the end chest
                       of an adventure, dungeon or raid, a challenge, a battleground or arena;
+  * `account`       - an account item the server gives every account (the Boom-Box, once a day);
   * `reputation`    - decor_vendors.json: a reputation vendor, at a standing with its zone;
   * `holiday`       - decor_vendors.json: a holiday's vendor, while the holiday is on.
+
+plug_sources.py follows the same ways for the FABkits of the home's plugs and the items that unlock remodel options.
 
 An item whose Item2 `flags` have 0x4000 is retired (the client shows it as a Malfunctioning Item) and is no source.
 
@@ -66,14 +69,20 @@ NEVER = 0xFFFFFFFF     # a prerequisite no player meets
 CURRENCIES = {1: 'credits', 2: 'renown', 3: 'elder gems', 5: 'prestige', 6: 'shade silver', 7: 'glory', 9: 'cold cash'}
 # The client's Item2 blocks of decor made for one theme (first item, last item), told by their names and neighbours. The
 # holidays the server runs, those it has no units, goods or dates for, and the Arcterra decor of the 2016 updates.
-HOLIDAYS = {'shades_eve': ((49037, 49045), (49115, 49117), (49290, 49292), (83698, 83710)),
+# (49084 and 49715, in the blocks of Shade's Eve 2014, are the FABkits of its two plugs; the second costs its money.)
+HOLIDAYS = {'shades_eve': ((49037, 49045), (49084, 49084), (49115, 49117), (49290, 49292), (49715, 49715),
+                           (83698, 83710)),
             'winterfest': ((50455, 50455), (85247, 85247), (92056, 92058), (92094, 92099))}
-PARTIES = {'parties': ((73707, 73714), (83696, 83696), (86062, 86062), (86135, 86138), (86241, 86242), (86640, 86654),
-                       (90022, 90022), (90470, 90470), (92514, 92525), (92801, 92818))}
-ARCTERRA = {'arcterra': ((84951, 85093), (85572, 85720), (92160, 92160))}
+PARTIES = {'parties': ((73707, 73714), (83696, 83696), (86062, 86062), (86135, 86138), (86219, 86219), (86241, 86242),
+                       (86640, 86654), (90022, 90022), (90470, 90470), (92514, 92525), (92801, 92818))}
+# (83763, 85820 and 85867 are FABkits, 86389 to 86391 and 86459 unlock skies and music, named for Arcterra as well. The
+# FABkit of the Arcterra trader's own plug, 85780, is not listed: she cannot sell it, as she stands on that plug.)
+ARCTERRA = {'arcterra': ((83763, 83763), (84951, 85093), (85572, 85720), (85820, 85820), (85867, 85867),
+                         (86389, 86391), (86459, 86459), (92160, 92160))}
 # The bags an expedition's end gives by its medal (BezgelorWorld.Loot.DecorFinds), and the reward bags of the housing
 # expeditions, each given once its expedition is played (BezgelorWorld.Housing.Expeditions names the bag).
 EXPEDITION_SUPPLIES = (55396, 55397, 55398)
+BOOM_BOX = 44359       # the account item every account is given once a day (BezgelorWorld.Rewards.BoomBox)
 WAITS = {31476, 31477, 31478, 31444, 44951, 44952, 49430}
 # Files that name vendors or creatures without placing one.
 NO_SPAWNS = {'npc_vendors.json', 'vendor_stock.json', 'designed_vendor_stock.json', 'creature_abilities.json',
@@ -230,8 +239,11 @@ def handed(data):
             out[r['item2Id']].append(('path', r['objectId']))
     for r in rows('RewardTrackRewards'):
         for k in range(3):
-            if r['rewardTrackRewardTypeEnum0%d' % k] == 0 and r['rewardChoiceId0%d' % k]:
-                out[r['rewardChoiceId0%d' % k]].append(('track', r['rewardTrackId']))
+            kind, item = r['rewardTrackRewardTypeEnum0%d' % k], r['rewardChoiceId0%d' % k]
+            # (1: an account item, as the Cosmic Rewards give)
+            item = data.account.get(item, {}).get('item2Id') if kind == 1 else item
+            if kind in (0, 1) and item:
+                out[item].append(('track', r['rewardTrackId']))
     for r in rows('DailyLoginReward'):
         item = data.account.get(r['rewardObjectValue'], {}).get('item2Id')
         if r['dailyLoginRewardTypeEnum'] == 0 and item:
@@ -257,6 +269,16 @@ def found(data):
         out[item].append(('challenge', 'any of a housing plug'))
     for item, _n in finds.get('matches', {}).get('items', []):
         out[item].append(('match', 'a battleground or an arena'))
+    kits = finds.get('kits', {})
+    for item, _n in kits.get('world', {}).get('items', []):
+        out[item].append(('world', 'the open world'))
+    for creature in kits.get('creatures', []):
+        for item, _n in creature['items']:
+            out[item].append(('boss', creature['name']))
+    for item, _n in kits.get('matches', {}).get('items', []):
+        out[item].append(('match', 'a battleground or an arena'))
+    if finds:
+        out[BOOM_BOX].append(('account', 'once a day'))
     for vendor in data.decor_vendors['vendors']:
         kind = 'holiday' if vendor.get('event') else 'reputation' if vendor['provenance'] == 'reference' else 'vendor'
         if vendor['creature_id'] in data.standing:

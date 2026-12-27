@@ -88,6 +88,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       account knows the DyeColorRamp and meets its prerequisite (`:known_dye_ramps` or the
       account's), the account has unlocked the costume item (`:costume_unlocks` or the
       account's). Players only (clients 0x14049d7b0, 0x1404a1790, 0x1404a17e0).
+    * 270 LoyaltyRewards - the account's Cosmic Reward Points (`:cosmic_points`, or the balance of
+      account currency 8) compared with `value`: the goods of the Cosmic Rewards tiers, two skies of
+      a home among them. Players only.
     * 94 QuestObjective6 (a checklist unit) - the non-player unit's QuestChecklistIdx bit is
       set in objective `value` of quest `objectId` of the player's log (client 0x14049f5b0 ->
       0x140611680; see `Quest.Info.checklist?/1`). Reads the player's `:quests` and the other
@@ -417,6 +420,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_unlocked_amp 231
   @type_dye_known 245
   @type_costume_unlocked 275
+  @type_loyalty_rewards 270
   @type_checklist_unit 94
   @type_path_mission_active 54
   @type_path_mission_complete 67
@@ -659,6 +663,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_unlocked_amp,
                    @type_dye_known,
                    @type_costume_unlocked,
+                   @type_loyalty_rewards,
                    @type_checklist_unit,
                    @type_path_mission_active,
                    @type_path_mission_complete,
@@ -1000,6 +1005,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :reputation,
         :unlocked_amp_ids,
         :costume_unlocks,
+        :cosmic_points,
         :known_dye_ramps,
         :riding,
         :path_level,
@@ -1661,6 +1667,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ids = Map.get(unit, :costume_unlocks) -> yes_no(comparison, item_id in ids)
       is_integer(Map.get(unit, :account_id)) ->
         yes_no(comparison, BezgelorDb.Costumes.unlocked?(unit.account_id, item_id))
+      true -> :unhandled
+    end
+  end
+
+  # LoyaltyRewards (270, 56 conditions, `objectId` 0 on all but one): the account's Cosmic Reward Points
+  # compared with `value`. From the tables: the values are the points the tiers of the Cosmic Rewards tracks
+  # start at (RewardTrackRewards of the Loyalty tracks), and each row stands on a reward of its tier (the
+  # skies 228 and 229 of a home, dyes, pet flairs, titles). Reads `:cosmic_points`, or the account's balance.
+  defp condition_met?({@type_loyalty_rewards, comparison, _object_id, value}, unit) do
+    cond do
+      not player?(unit) -> false
+      points = Map.get(unit, :cosmic_points) -> compare_value(comparison, points, value)
+      is_integer(Map.get(unit, :account_id)) ->
+        currency = BezgelorWorld.Rewards.Tracks.loyalty_currency()
+        compare_value(comparison, BezgelorDb.AccountCurrencies.balance(unit.account_id, currency), value)
       true -> :unhandled
     end
   end

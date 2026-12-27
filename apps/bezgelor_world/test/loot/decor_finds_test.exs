@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Loot.DecorFindsTest do
   @moduledoc """
-  The housing decor of kills, content, challenges, matches and expeditions (`BezgelorWorld.Loot.DecorFinds`). The
+  The housing decor and the FABkits of kills, content, challenges, matches and expeditions (`BezgelorWorld.Loot.DecorFinds`). The
   random source is a fixed list of draws.
   """
   use ExUnit.Case, async: true
@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
 
   @octog 24_486
   @boar 0
+  # Forgemaster Trogun of Kel Voreth, the only creature that had the Kel Voreth Underforge FABkit
+  @trogun 32_531
 
   # A random source that gives `draws` in order, then 0.999.
   defp draws(draws) do
@@ -41,7 +43,7 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
     assert id == DecorSources.world().items |> hd() |> elem(0)
 
     assert [] =
-             DecorFinds.kill(profile, tier(:standard), 1.0, 1.0, draws([ratio * gear + 0.00001, 0.0]))
+             DecorFinds.kill(profile, tier(:standard), 1.0, 1.0, draws([ratio * gear + 0.00001]))
   end
 
   test "the realm's gear multiplier moves the chance" do
@@ -54,7 +56,7 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
 
     # At 0 nothing falls, not even from a boss, whose tier has pieces of gear for sure.
     boss = %Profile{creature_id: @octog, level: 50}
-    assert [_, _] = DecorFinds.kill(boss, tier(:group_boss), 1.0, 1.0, fn -> 0.0 end)
+    assert [_, _, _] = DecorFinds.kill(boss, tier(:group_boss), 1.0, 1.0, fn -> 0.0 end)
     assert [] = DecorFinds.kill(boss, tier(:group_boss), 0.0, 1.0, fn -> 0.0 end)
   end
 
@@ -62,7 +64,7 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
     boss = %Profile{creature_id: @octog, level: 50}
     chance = DecorSources.boss(@octog).ratio * DecorFinds.expected_gear(tier(:raid_boss), 1.0)
     # (no world decor; then the boss's chance and the pick)
-    roll = &DecorFinds.kill(boss, tier(:raid_boss), 1.0, &1, draws([0.999, &2, 0.0]))
+    roll = &DecorFinds.kill(boss, tier(:raid_boss), 1.0, &1, draws([0.999, &2]))
 
     assert [_] = roll.(1.0, chance * 0.9)
     assert [] = roll.(0.5, chance * 0.9)
@@ -72,7 +74,7 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
     assert [] = DecorFinds.kill(boss, tier(:raid_boss), 1.0, 0, none)
     assert [_] = DecorFinds.event(146, none, 1.0)
     assert [] = DecorFinds.event(146, none, 0)
-    assert [_] = DecorFinds.match(none, 1.0)
+    assert [_, _] = DecorFinds.match(none, 1.0)
     assert [] = DecorFinds.match(none, 0)
 
     %{tier: tier} = DecorSources.challenge(631)
@@ -109,6 +111,38 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
     profile = Profile.for_creature(@octog, 50)
     drops = Roller.roll(profile, rand: fn -> 0.0 end)
     assert Enum.count(drops, &(&1.source == :decor)) == 2
+    assert Enum.count(drops, &(&1.source == :fabkit)) == 1
+  end
+
+  test "a kill gives a FABkit in its recorded proportion to the gear, after the decor" do
+    %{ratio: ratio, items: [{first, _} | _]} = DecorSources.kit_world()
+    gear = DecorFinds.expected_gear(tier(:standard), 1.0)
+    profile = %Profile{creature_id: @boar, level: 20}
+    # (no world decor; then the FABkits' chance and the pick)
+    roll = &DecorFinds.kill(profile, tier(:standard), 1.0, 1.0, draws([0.999, &1, 0.0]))
+
+    assert [%{source: :fabkit, kind: :item, count: 1, item_id: ^first}] = roll.(ratio * gear - 0.000001)
+    assert [] = roll.(ratio * gear + 0.000001)
+  end
+
+  test "Forgemaster Trogun gives the Kel Voreth Underforge FABkit, as often as recorded for his gear" do
+    %{ratio: ratio, items: [{31_378, _}]} = DecorSources.kit_creature(@trogun)
+    profile = Profile.for_creature(@trogun, 20)
+    chance = ratio * DecorFinds.expected_gear(tier(profile.tier), 1.0)
+    # (no decor, the world's nor his own, and no FABkit of the world's)
+    roll = &DecorFinds.kill(profile, tier(profile.tier), 1.0, 1.0, draws([0.999, 0.999, 0.999, &1, 0.0]))
+
+    assert chance > 0.2
+    assert [%{source: :fabkit, item_id: 31_378}] = roll.(chance - 0.001)
+    assert [] = roll.(chance + 0.001)
+  end
+
+  test "every creature with a FABkit of its own drops loot at all" do
+    for id <- 1..80_000, DecorSources.kit_creature(id) do
+      profile = Profile.for_creature(id, 50)
+      assert Profile.lootable?(profile), "creature #{id}"
+      assert DecorFinds.expected_gear(tier(profile.tier), 1.0) > 0, "creature #{id}"
+    end
   end
 
   test "the end chest of content gives one with its ratio as the chance" do
@@ -154,7 +188,15 @@ defmodule BezgelorWorld.Loot.DecorFindsTest do
   test "a match gives one now and then" do
     assert [{:item, id, 1}] = DecorFinds.match(draws([0.2, 0.0]))
     assert List.keymember?(DecorSources.matches().items, id, 0)
-    assert [] = DecorFinds.match(draws([0.3, 0.0]))
+    assert [] = DecorFinds.match(draws([0.3]))
+  end
+
+  test "a match gives a FABkit besides, more rarely" do
+    %{chance: chance, items: items} = DecorSources.kit_matches()
+    assert chance < DecorSources.matches().chance / 5
+    assert [{:item, id, 1}] = DecorFinds.match(draws([0.999, chance - 0.001, 0.0]))
+    assert List.keymember?(items, id, 0)
+    assert [] = DecorFinds.match(draws([0.999, chance + 0.001, 0.0]))
   end
 
   test "an expedition of the group finder gives the supplies of its medal" do

@@ -270,6 +270,17 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
                Prerequisite.trace(39_481, %{type: :player, costume_unlocks: [77_686]})
     end
 
+    test "type 270 (LoyaltyRewards) is the account's Cosmic Reward Points" do
+      # 39261: 122000 or more, the step of the Cosmic Rewards that gives the sky 228's unlock item.
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 122_000}) == true
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 121_999}) == false
+      refute Prerequisite.met?(39_261, %{type: :creature})
+
+      # 39489: a second condition of fewer than 7750.
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, true}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7749})
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, false}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7750})
+    end
+
     test "type 94 (ChecklistUnit) is the other unit's checklist bit of a quest objective (client 0x14049f5b0)" do
       alias BezgelorWorld.Quest.QuestLog
 

@@ -8002,7 +8002,9 @@
    ]
   },
   "270": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8023,24 +8025,22 @@
      "kind": "data-correlation",
      "note": "56 conditions; comparisons {4: 54, 5: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 270"
-     ],
-     "statement": "The condition tests what the failure text names ('Loyalty requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "40 of the 41 distinct values are the points at which a step of the Cosmic Rewards tracks is reached (rewardPointCost of the eight tracks of type 2, one after another), and the rows stand on the rewards of that step: sky 228 asks for 122000, the step of track 13 that gives its unlock item 81243, sky 229 for 180000, the step of track 14 that gives 81242. objectId is 0 on all rows but one (39771)",
+     "source": "Prerequisite.tbl, RewardTrack.tbl, RewardTrackRewards.tbl, HousingWallpaperInfo.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Loyalty requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The account's Cosmic Reward Points (account currency 8) compared with `value`; `objectId` is not read. False for a unit that is not a player.",
    "name": "LoyaltyRewards",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "An account below and above a step's points in the client: the goods of the step in the Cosmic Rewards window and the sky 228 in the Remodel window lock and open at the same number.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "271": {
    "consumers": [],
