@@ -6832,15 +6832,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # takes it once: Flash Bang's Damage and Blind rows (110720, 110721, targetFlags 0x6) hit a lone foe twice and took 2
   # interrupt armor for the tooltip's 1 (GitHub #2911). Its entry as the primary target takes the row, marked
   # `:in_area` for the row, and one entry as an area target sits the row out. Two rows, one for each role (Target
-  # Acquisition 38093), both land. Only a creature's row does so for now: that of a player, and of a pet a player owns,
-  # still lands twice.
+  # Acquisition 38093), both land.
   defp run_row(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
-    twice =
-      if Faction.player_side?(caster_unit),
-        do: [],
-        else: listed_twice(targets, Map.get(row, :targetFlags) || 0)
-
-    case twice do
+    case listed_twice(targets, Map.get(row, :targetFlags) || 0) do
       [] ->
         run_effect(row, spell4, caster_unit, acc, world, params)
 

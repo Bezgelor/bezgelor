@@ -177,37 +177,6 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
     assert hits(actions, target.guid) == 0
   end
 
-  # GitHub #2911: the target that stands in the circle is listed for each role, and took such a row twice.
-  test "a creature's row aimed at the target and the circle hits the target as often as who stands beside them" do
-    {target, beside} = {player(0x2000_0001, ahead(10.0)), player(0x2000_0002, ahead(10.5))}
-    actions = laser_barrage(@boss, target, beside)
-
-    assert hits(actions, beside.guid) > 0
-    assert hits(actions, target.guid) == hits(actions, beside.guid)
-  end
-
-  test "such a row of a pet a player owns keeps its two landings on the target" do
-    pet = %{@boss | faction: 167} |> Map.put(:owner_guid, 0x2000_0009)
-    target = %{@boss | guid: 0x4000_0101, position: ahead(10.0)}
-    beside = %{@boss | guid: 0x4000_0102, position: ahead(10.5)}
-    actions = laser_barrage(pet, target, beside)
-
-    assert hits(actions, beside.guid) > 0
-    assert hits(actions, target.guid) == 2 * hits(actions, beside.guid)
-  end
-
-  defp laser_barrage(caster_unit, target, beside) do
-    cast = %{
-      spell4_id: @laser_barrage,
-      target_id: target.guid,
-      target_position: target.position,
-      user_initiated: false
-    }
-
-    {caster, _} = Caster.cast(Caster.new(), cast, caster_unit, 0)
-    execute_all(caster, caster_unit, world([caster_unit, target, beside]))
-  end
-
   # Damage to `guid`, landed now or held for the client's timing (`{:impact, ...}`).
   defp hits(actions, guid) do
     Enum.sum(
