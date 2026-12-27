@@ -104,10 +104,13 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
   @flat [
     {91_462, 102, 0.01},
     {96_025, 122, 0.04},
+    {135_046, 141, 0.025},
+    {135_127, 143, 0.025},
     {138_554, 143, 0.01},
     {138_560, 143, 0.02},
     {138_561, 143, 0.03},
     {145_187, 12, 2.0},
+    {147_246, 142, 0.015},
     {147_783, 122, 0.025},
     {148_125, 100, 0.075},
     {148_057, 141, 0.02},
@@ -153,6 +156,12 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     # Indomitable's tooltip gives the armor amount but not its stack formula.
     assert PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 3)], 50) ==
              PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 1)], 50)
+  end
+
+  test "Core Damage's row does not opt in the similar flat row no AMP grants" do
+    # 147242 (Spell4 60801) is the same Tech Damage buff at 1%; the AMP's augment casts 60803 (row 147246).
+    assert %{142 => value} = PropertyModifiers.apply(%{142 => 1.0}, [modifier(147_242, 4)], 50)
+    assert_in_delta value, 1.01, 0.0001
   end
 
   defp modifier(effect_id, stacks) do

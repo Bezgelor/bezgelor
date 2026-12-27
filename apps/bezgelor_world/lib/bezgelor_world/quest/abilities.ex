@@ -100,7 +100,26 @@ defmodule BezgelorWorld.Quest.Abilities do
   # TargetGroup, marker 22509 at the landing site). The flare is Spell4 33669 "Signal Flare - Farside -
   # T2E1.1 - Q6431" (a Fluff and a RavelSignal to retail's script), granted by no table. It is the step's
   # quest ability, and its cast at the landing site does the step (`BezgelorWorld.Scripts.OvernightDelivery`).
-  @designed_casts %{10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627, 9_882 => 33_669}
+  #
+  # All Broke Up (9958, The Defile; GitHub #3491): the step with the Grapply Hook (QuestObjective 19003, text 678981:
+  # ActivateTargetGroupChecklist). A recording (_4jrOVcqjXU 1:36 to 2:38) has the hook on this step, with the T key: Spell4 79640
+  # "ARA - Q9958 - Grapply Hook - T-Spell", 80 m, 5 s cooldown, granted by no table. `BezgelorWorld.Scripts.AllBrokeUp` does the step.
+  @designed_casts %{19_003 => 79_640, 10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627, 9_882 => 33_669}
+
+  # A Rose Forgotten (Exile 9614, Dominion 9615, The Defile; GitHub #3574): the Holographic Tracking Device of the four steps
+  # "Track down Doctor Rose". Its Spell4 rows are described "Q9614/Q9615 Objective 1" to "4", and no table grants them; a
+  # recording (wH6_A-pAxMw, 1:32:42 on) has the device's button on the step's line, with a cooldown of 10 s. Its cast does no step
+  # (`BezgelorWorld.Scripts.RoseForgotten`: a hologram runs ahead to the next place).
+  @tracking_devices %{
+    18_377 => 73_101,
+    18_379 => 73_101,
+    18_395 => 73_110,
+    18_399 => 73_110,
+    18_396 => 73_111,
+    18_400 => 73_111,
+    18_397 => 73_112,
+    18_401 => 73_112
+  }
 
   # Quest2's objective columns.
   @quest_objective_keys [
@@ -408,7 +427,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: 8388}), do: 30_849
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
-    do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+    do: Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()

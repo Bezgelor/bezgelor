@@ -205,7 +205,8 @@ defmodule BezgelorWorld.Spell.MentalBoonTest do
   end
 
   # Other Proxy rows have the same shape (no tickTime, only dataBits01); what they do is not settled here.
-  test "only Mental Boon's area spells cast an instant Proxy's dataBits01" do
+  # Annihilation's Tier 8 field (60071, row 228840) is the one other that is (`AnnihilationT8ZoneTest`).
+  test "only Mental Boon's area spells and Annihilation's field cast an instant Proxy's dataBits01" do
     esper = player(@esper, @pos, 20_000, 5)
 
     casts =
@@ -220,11 +221,11 @@ defmodule BezgelorWorld.Spell.MentalBoonTest do
         {_, _, proxies} =
           Caster.run_effect(row, spell4, esper, {[target], [], []}, world([esper]))
 
-        {spell4.description =~ "Mental Boon - AoE Heal/Buff",
+        {spell4.description =~ "Mental Boon - AoE Heal/Buff" or row[:id] == 228_840,
          Enum.any?(proxies, &(&1[:spell4_id] == child))}
       end
 
-    assert Enum.frequencies(casts) == %{{true, true} => 45, {false, false} => length(casts) - 45}
+    assert Enum.frequencies(casts) == %{{true, true} => 46, {false, false} => length(casts) - 46}
     assert length(casts) > 100
   end
 end

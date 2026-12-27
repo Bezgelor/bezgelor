@@ -35,13 +35,30 @@ defmodule BezgelorData.QuestHoldouts do
       drawn when it comes: all its attackers without a point of their own come in round that one ("Terminated!": each
       wave whole from one of ten). A number after the point, `[creature, count, point, ms]`, brings those that long after
       the others of their wave;
+    * a wave's `boss` (a Creature2 of its spawns) makes it a boss wave: the window says "BOSS!", and in the last wave the
+      boss's death is the victory (not in a timed holdout), whoever of the others is alive or still to come ("Experiment Extermination", 8914);
+    * `at_health` lists the spells an attacker casts on itself in the fight, `[creature, percent, spell]`: each once a fight,
+      at the first hit that leaves it alive at or below that share of its health;
+    * `items` are what thieves carry off, in an event of a StopTheThieves kind (PathSoldierEventType 7 or 8: the window
+      counts them, "Items left"): a unit `creature_id` at each of the places `at` (`[x, y, z]`), turned as `yaws` gives
+      in degrees. `thieves` are the attackers who go for them (the others fight the players), `carry` is the Spell4 on
+      one who has an item (the client draws the item over his head), `exit` is where he runs with it (`[x, y, z]`; back
+      to where he came in without it). A thief who dies leaves it where he fell, one who gets away with it is beaten too
+      and the item is gone, and with the last item gone the holdout is lost;
+    * `also_does` lists other steps of the quest the victory does: "Supply Drop" (7443) has two holdouts of which one is
+      enough, each a hidden step of its own beside the step the player sees;
+    * `flyover` is a unit `creature_id` that flies along a Spline2 row (`spline`) at `speed` (m/s) from the use or the
+      talk that starts it (only with `after_ms` in its `start`), for everybody to see, and is gone at its end (the ship that brings the crates of "Supply Drop");
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
       step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
-      those who used it at the victory, by the rule of every used unit; else it stays;
-    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
+      those who used it at the victory, by the rule of every used unit; else it stays. With `after_ms` the holdout
+      begins that long after the use or the talk ("Electrical Disturbance", 7488);
+    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the use or the talk that starts it (`used`;
+      to who did it alone, and only with `after_ms` in its `start`; where it opens by itself, as after a lost run, to the
+      player it opens for), the `start` (the default), a player's
       `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
@@ -93,7 +110,7 @@ defmodule BezgelorData.QuestHoldouts do
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
       shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the unit it
-      starts with (its place where it starts with none), of `creature_id` (the same at every place) or of `creatures`
+      starts with (its place where it starts with none) or, where `yaws` gives one in degrees for each place, that way, of `creature_id` (the same at every place) or of `creatures`
       (one for each place, in order). They appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast
       that Spell4 at the unit it starts with from `after_ms` on, and again as each cast ends (every 1 s for a spell
       without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
@@ -122,6 +139,20 @@ defmodule BezgelorData.QuestHoldouts do
       when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
       the chances are the client's Creature2ActionText rows, which the extracted tables do not have. With `distinct`,
       those who come together shout different ones while there are any left;
+    * `deliveries` is what the machine its players guard sends out while it runs (the constructs of "Welcoming
+      Committee"): from `first_ms` after the start, one every `every_ms`, the next of `creatures` along the next of
+      `splines` (Spline2 rows of the client, each list from its start again), at `speed` (m/s) from the row's first
+      node, after that node's delay, to the one with event 100, where it is gone. They fight nobody and nobody can hurt
+      them; when the holdout ends no more come out, and those on their way go to the end of it. `machine` is the
+      machine itself, where it is only there while the holdout runs: the unit `creature_id`, shown as `display_info` and turned by `yaw` (radians, 0 without it),
+      comes in at the holdout's place as it starts, with the VisualEffect `comes`, opens (StandState State1)
+      `opens_ms` later, and at the end plays the VisualEffect `leaves` and is gone `gone_ms` after it;
+    * `props` are what stands there only while it runs (the two drills the scouts of "Stop the Scouts" come out of): one
+      unit `creature_id` at each of the places `at` (`[x, y, z]`), turned as `turns` gives in degrees for each:
+      a yaw, or `[yaw, pitch, roll]` for one that leans. They appear as it starts, in the StandState `stand` (3, State0, without it), and nobody can hurt them. With `opens_ms`
+      they open (the StandState `open`) that long after the start, and with `shuts_ms` they shut (`stand` again) that
+      long after the end; `gone_ms` after the end they are gone. (A Chua Drill is in the ground in State0, stands in
+      State1 and has its hatches open in State2; a drop pod is in the air in State0, and falls and opens on Stand, 0.);
     * `yields` lists the attackers who give up instead of dying, `{"creature_id", "below_pct", "lines"}`: at the hit that
       leaves one below that share of its health it kneels and says one of the lines (the first to give up after a wave has
       come the first of them, the others any other), then it turns to the record's
@@ -160,6 +191,18 @@ defmodule BezgelorData.QuestHoldouts do
           at_marker?: boolean(),
           start: :accept | {:use | :talk | :step, pos_integer()},
           starter_goes?: boolean(),
+          items:
+            %{
+              creature_id: pos_integer(),
+              places: [%{at: {float(), float(), float()}, yaw: float()}],
+              thieves: [pos_integer()],
+              carry: pos_integer(),
+              exit: {float(), float(), float()} | nil
+            }
+            | nil,
+          also_does: [pos_integer()],
+          flyover: %{creature_id: pos_integer(), spline: pos_integer(), speed: float()} | nil,
+          start_after_ms: non_neg_integer(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           levels: {pos_integer(), pos_integer()} | nil,
@@ -167,6 +210,7 @@ defmodule BezgelorData.QuestHoldouts do
             %{
               wave: non_neg_integer(),
               boss: boolean(),
+              boss_creature: pos_integer() | nil,
               spawns: [{pos_integer(), pos_integer()}],
               from: [point() | {:any, [point()]} | nil],
               one_of: [{float(), float(), float()}],
@@ -174,9 +218,11 @@ defmodule BezgelorData.QuestHoldouts do
               delay_ms: non_neg_integer()
             }
           ],
+          at_health: %{pos_integer() => [{number(), pos_integer()}]},
           vigor?: boolean(),
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
+          defend_yaws: [float()] | nil,
           defend_cast: %{spell: pos_integer(), after_ms: non_neg_integer()} | nil,
           defend_leave:
             %{
@@ -224,7 +270,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend_mends_ms: pos_integer() | nil,
           lines: [
             %{
-              on: :accept | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
+              on: :accept | :used | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
               creature_id: pos_integer() | nil,
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
@@ -282,6 +328,37 @@ defmodule BezgelorData.QuestHoldouts do
               step: pos_integer() | nil
             }
           ],
+          deliveries:
+            %{
+              creatures: [pos_integer()],
+              lanes: [%{points: [{float(), float(), float()}], wait_ms: non_neg_integer()}],
+              first_ms: non_neg_integer(),
+              every_ms: pos_integer(),
+              speed: float(),
+              machine:
+                %{
+                  creature_id: pos_integer(),
+                  display_info: pos_integer(),
+                  yaw: float(),
+                  comes: pos_integer(),
+                  opens_ms: pos_integer(),
+                  leaves: pos_integer(),
+                  gone_ms: pos_integer()
+                }
+                | nil
+            }
+            | nil,
+          props:
+            %{
+              creature_id: pos_integer(),
+              places: [%{at: {float(), float(), float()}, turn: {float(), float(), float()}}],
+              stand: non_neg_integer(),
+              open: non_neg_integer() | nil,
+              opens_ms: pos_integer() | nil,
+              shuts_ms: non_neg_integer() | nil,
+              gone_ms: non_neg_integer()
+            }
+            | nil,
           look:
             %{idle: non_neg_integer(), running: non_neg_integer(), ms: pos_integer() | nil} | nil,
           arrival: %{pos_integer() => pos_integer()},
@@ -323,6 +400,18 @@ defmodule BezgelorData.QuestHoldouts do
   @spec holdout?(term()) :: boolean()
   def holdout?(objective_id), do: Map.has_key?(index().by_objective, objective_id)
 
+  @doc """
+  Is this QuestObjective a step that a holdout's victory alone does, though another step is the holdout: one of its
+  `also_does` that names the event of a holdout of the quest too? "Light the Rations Flare" of "Supply Drop" (13539) names
+  event 374, and lists the flares whose use starts the holdouts.
+  """
+  @spec shown?(term()) :: boolean()
+  def shown?(objective_id), do: is_map_key(index().shown, objective_id)
+
+  @doc "The holdout a QuestObjective is about: its own, or for a step that is `shown?/1` the one whose event it names; or nil."
+  @spec about(term()) :: t() | nil
+  def about(objective_id), do: get(objective_id) || get(Map.get(index().shown, objective_id))
+
   @doc "The holdouts in a world."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
@@ -347,7 +436,7 @@ defmodule BezgelorData.QuestHoldouts do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         all = load()
-        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1})}
+        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1}), shown: shown(all)}
         # (nothing is kept while the client's tables are not loaded)
         if all != [], do: :persistent_term.put({__MODULE__, :index}, index)
         index
@@ -355,6 +444,17 @@ defmodule BezgelorData.QuestHoldouts do
       index ->
         index
     end
+  end
+
+  # (the holdout whose event such a step names, by step)
+  defp shown(all) do
+    for h <- all,
+        id <- Enum.flat_map(all, &if(&1.quest_id == h.quest_id, do: &1.also_does, else: [])),
+        not Enum.any?(all, &(&1.objective_id == id)),
+        {:ok, %{data: event}} <- [Store.get(:quest_objectives, id)],
+        event == h.event,
+        into: %{},
+        do: {id, h.objective_id}
   end
 
   defp load do
@@ -405,13 +505,19 @@ defmodule BezgelorData.QuestHoldouts do
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
         starter_goes?: r["start"]["goes"] == true,
+        items: items(r["items"], event.pathSoldierEventType),
+        also_does: r["also_does"] || [],
+        flyover: flyover(r["flyover"]),
+        start_after_ms: r["start"]["after_ms"] || 0,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         levels: levels(r["levels"]),
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
+        at_health: at_health(r["at_health"] || []),
         vigor?: r["vigor"] == true,
         defend: defenders.creatures,
         defend_at: defenders.at,
+        defend_yaws: defenders.yaws,
         defend_cast: defenders.cast,
         defend_leave: defenders.leave,
         auras_off: r["auras_off"] || [],
@@ -434,6 +540,8 @@ defmodule BezgelorData.QuestHoldouts do
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
+        deliveries: deliveries(r["deliveries"]),
+        props: props(r["props"]),
         look: look(r["look"]),
         arrival: Map.new(r["arrival"] || [], fn [creature, spell] -> {creature, spell} end),
         hidden: r["hidden"] || [],
@@ -461,7 +569,8 @@ defmodule BezgelorData.QuestHoldouts do
   defp wave(%{"spawns" => spawns} = wave, i, points) do
     %{
       wave: i,
-      boss: false,
+      boss: wave["boss"] != nil,
+      boss_creature: boss(wave["boss"], spawns),
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
       from: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: point(Enum.take(rest, 1), points)),
       one_of: for(name <- wave["one_of"] || [], do: point([name], points)),
@@ -469,6 +578,43 @@ defmodule BezgelorData.QuestHoldouts do
       delay_ms: wave["delay_ms"] || 0
     }
   end
+
+  # (PathSoldierEventType StopTheThieves and StopTheThievesTimed)
+  @thieves [7, 8]
+  defp items(nil, _type), do: nil
+
+  defp items(%{"creature_id" => creature_id, "at" => [_ | _] = at, "thieves" => [_ | _] = thieves, "carry" => carry} = i, type)
+       when type in @thieves and is_integer(carry) do
+    yaws = if i["yaws"], do: yaws(i["yaws"], length(at)), else: List.duplicate(0.0, length(at))
+
+    %{
+      creature_id: creature_id,
+      places: for({place, yaw} <- Enum.zip(at, yaws), do: %{at: place(place), yaw: yaw}),
+      thieves: thieves,
+      carry: carry,
+      exit: i["exit"] && place(i["exit"])
+    }
+  end
+
+  defp items(i, type), do: raise(ArgumentError, "items: of a StopTheThieves event, with places, thieves and carry, #{type} #{inspect(i)}")
+
+  defp flyover(nil), do: nil
+
+  defp flyover(%{"creature_id" => creature_id, "spline" => spline, "speed" => speed}) when speed > 0,
+    do: %{creature_id: creature_id, spline: spline, speed: speed / 1}
+
+  defp boss(nil, _spawns), do: nil
+
+  defp boss(creature, spawns) do
+    unless Enum.any?(spawns, &(hd(&1) == creature)),
+      do: raise(ArgumentError, "a wave's boss is one of its attackers, #{inspect(creature)}")
+
+    creature
+  end
+
+  # Each attacker's spells, by its Creature2 id.
+  defp at_health(list),
+    do: Enum.group_by(list, &hd/1, fn [_creature, pct, spell] when pct > 0 and pct < 100 -> {pct, spell} end)
 
   defp point([], _points), do: nil
   defp point([names], points) when is_list(names), do: {:any, for(name <- names, do: point([name], points))}
@@ -532,6 +678,77 @@ defmodule BezgelorData.QuestHoldouts do
   defp followers(%{"of" => of, "as" => as} = f), do: %{of: of, as: as, aura: f["aura"]}
   defp followers(nil), do: nil
 
+  defp deliveries(nil), do: nil
+
+  defp deliveries(%{"creatures" => [_ | _], "splines" => [_ | _], "every_ms" => every, "speed" => speed} = d)
+       when every > 0 and speed > 0 do
+    %{
+      creatures: d["creatures"],
+      lanes: Enum.map(d["splines"], &lane/1),
+      first_ms: d["first_ms"] || 0,
+      every_ms: every,
+      speed: speed / 1,
+      machine: machine(d["machine"])
+    }
+  end
+
+  defp machine(nil), do: nil
+
+  defp machine(%{} = m) do
+    %{
+      creature_id: Map.fetch!(m, "creature_id"),
+      display_info: Map.fetch!(m, "display_info"),
+      yaw: (m["yaw"] || 0) / 1,
+      comes: Map.fetch!(m, "comes"),
+      opens_ms: Map.fetch!(m, "opens_ms"),
+      leaves: Map.fetch!(m, "leaves"),
+      gone_ms: Map.fetch!(m, "gone_ms")
+    }
+  end
+
+  defp props(nil), do: nil
+
+  defp props(%{"creature_id" => creature_id, "at" => [_ | _] = at, "turns" => turns, "gone_ms" => gone} = p)
+       when length(at) == length(turns) do
+    shuts = p["shuts_ms"]
+    if shuts != nil and shuts > gone, do: raise(ArgumentError, "props: they shut before they are gone, #{inspect(p)}")
+    if (p["open"] == nil) != (p["opens_ms"] == nil), do: raise(ArgumentError, "props: open with opens_ms, #{inspect(p)}")
+
+    %{
+      creature_id: creature_id,
+      places: for({place, turn} <- Enum.zip(at, turns), do: %{at: place(place), turn: turn(turn)}),
+      stand: p["stand"] || 3,
+      open: p["open"],
+      opens_ms: p["opens_ms"],
+      shuts_ms: shuts,
+      gone_ms: gone
+    }
+  end
+
+  defp turn([_yaw, _pitch, _roll] = turn), do: turn |> Enum.map(&(&1 * :math.pi() / 180)) |> List.to_tuple()
+  defp turn(yaw) when is_number(yaw), do: turn([yaw, 0, 0])
+
+  # A Spline2 row's nodes up to the one with event 100, near the end of each row used here: we take the unit away there
+  # (our reading; what the event means is not known).
+  @gone_event 100
+  defp lane(spline_id) do
+    nodes = Store.get_spline_nodes(spline_id)
+
+    if length(nodes) < 2,
+      do: raise(ArgumentError, "deliveries: Spline2 #{inspect(spline_id)} has no way to go")
+
+    way =
+      case Enum.find_index(nodes, &(&1.event_id == @gone_event)) do
+        nil -> nodes
+        last -> Enum.take(nodes, last + 1)
+      end
+
+    %{
+      points: for(n <- way, do: {n.position0, n.position1, n.position2}),
+      wait_ms: round(1000 * hd(way).delay)
+    }
+  end
+
   defp look([idle, running]), do: look([idle, running, nil])
   defp look([idle, running, ms]), do: %{idle: idle, running: running, ms: ms}
   defp look(nil), do: nil
@@ -562,6 +779,7 @@ defmodule BezgelorData.QuestHoldouts do
     %{
       creatures: creatures,
       at: Enum.map(at, &place/1),
+      yaws: d["yaws"] && yaws(d["yaws"], length(at)),
       cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
       leave: d["leave"] && leave(d["leave"], length(at)),
       arrive: d["arrive"] && arrive(d["arrive"], length(at)),
@@ -577,6 +795,7 @@ defmodule BezgelorData.QuestHoldouts do
     do: %{
       creatures: [],
       at: [],
+      yaws: nil,
       cast: nil,
       leave: nil,
       arrive: nil,
@@ -586,6 +805,13 @@ defmodule BezgelorData.QuestHoldouts do
       health: nil,
       mends_ms: nil
     }
+
+  # (in degrees, as radians)
+  defp yaws(yaws, places) when is_list(yaws) and length(yaws) == places,
+    do: Enum.map(yaws, &(&1 * :math.pi() / 180))
+
+  defp yaws(yaws, _places),
+    do: raise(ArgumentError, "defenders' yaws: one for each place, #{inspect(yaws)}")
 
   defp health(share, places) when is_number(share),
     do: health(List.duplicate(share, places), places)
@@ -748,6 +974,7 @@ defmodule BezgelorData.QuestHoldouts do
   end
 
   defp on(%{"on" => "accept"}), do: :accept
+  defp on(%{"on" => "used"}), do: :used
   defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won

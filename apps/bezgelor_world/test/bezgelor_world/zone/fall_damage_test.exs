@@ -84,6 +84,24 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
     end
   end
 
+  # The Halon Ring's low gravity 51514 (x0.25), and in the Augmentation Control Room 68 the override
+  # 45404 (x4) with it: normal gravity again, and a fall costs what it does anywhere. A pull to the
+  # ground (62631, x3) alone is no lower gravity either. The anti-gravity stimpack 32032 holds an
+  # amount (0.25) and no multiplier: it exempts.
+  test "gravity exempts while it is below normal" do
+    gravity = fn percentage, flat ->
+      modifier = %{property: 130, priority: 1, percentage: percentage, flat: flat, per_level: 0.0}
+      %{modifier: modifier}
+    end
+
+    taken = fn auras -> 1000 - health(fall(state(%{auras: auras}))) end
+
+    assert taken.(%{51_514 => gravity.(0.25, 0.0)}) == 0
+    assert taken.(%{51_514 => gravity.(0.25, 0.0), 45_404 => gravity.(4.0, 0.0)}) == 585
+    assert taken.(%{62_631 => gravity.(3.0, 0.0)}) == 585
+    assert taken.(%{32_032 => gravity.(0.0, 0.25)}) == 0
+  end
+
   # The Explorer's Safe Fall (Spell4 57781, 57782, 57783): FallingDamageMultiplier x0.7, x0.55,
   # x0.4. It reduces the fall, it does not exempt from it. 40 m: 585 without it.
   test "Safe Fall reduces the damage by its multiplier" do

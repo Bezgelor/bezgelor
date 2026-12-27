@@ -46,9 +46,9 @@ defmodule BezgelorWorld.Services.Commands do
 
     text =
       "Bank: #{length(b.items)}/#{b.capacity} slots used, #{b.bag_slots} bag slots " <>
-        "(#{b.base_slots} free + #{b.bought} bought)" <>
+        "(#{b.base_slots} free + #{b.bought} bought#{store_slots(b.account_slots)})" <>
         case b.next_price do
-          :none -> "; all bag slots bought."
+          :none -> "; every bag slot is open."
           price -> "; the next costs #{price} copper (/c bank buyslot)."
         end
 
@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Services.Commands do
         "Bought bank bag slot #{r.bought} for #{r.price} copper. You now have #{r.bag_slots}."
 
       {:error, :maxed} ->
-        "You have bought every bank bag slot."
+        "Every bank bag slot is open already. Nothing was charged."
 
       {:error, :not_enough_credits} ->
         "You can't afford the next bank bag slot."
@@ -194,6 +194,9 @@ defmodule BezgelorWorld.Services.Commands do
     {result, packets, state} = fun.(state)
     {system(format.(result)) ++ packets, state}
   end
+
+  defp store_slots(0), do: ""
+  defp store_slots(n), do: " + #{n} from the store"
 
   defp system(text), do: [{:server_chat, encode(ServerChat.system(text))}]
 

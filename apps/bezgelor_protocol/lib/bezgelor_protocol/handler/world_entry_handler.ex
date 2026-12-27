@@ -214,7 +214,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     zone_id = if spawn_location, do: spawn_location.zone_id, else: character.world_zone_id
 
     # The zone needs the WorldZone for path episodes. After a teleport to
-    # coordinates it is 0 until the client reports it (ClientZoneChange).
+    # coordinates it is 0 until the end of the entry, when the zone the client
+    # named in ClientEnteredWorld is entered (WorldZone.arrived/2).
     character =
       if is_integer(zone_id) and is_map_key(character, :world_zone_id),
         do: %{character | world_zone_id: zone_id},
@@ -349,7 +350,13 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     state = update_in(state.session_data, &Map.drop(&1, [:pending_communicator, :deferred_inventory]))
     admitted(session, session.zone_key, session.entity_guid, login?)
     state = put_in(state.session_data[:entered_map_entry_ref], session.map_entry_ref)
-    finish_entry(clear_transfer(state), zone, session.entity.position, packets)
+    # From here the connection ends with a zone that fails (Connection.watch_zone/2).
+    state = Connection.watch_zone(state, zone)
+
+    # A camera that a fall has left behind follows the player again.
+    {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data, login?)
+    state = %{state | session_data: session_data}
+    finish_entry(clear_transfer(state), zone, session.entity.position, packets ++ camera)
   end
 
   # No unit took the spells. Keep the transfer and its reservation until the

@@ -175,7 +175,7 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
     case {s.burrowed, Context.owner(ctx)} do
       {true, %{position: p, rotation: {yaw, _, _}}} ->
         at = Enum.at(spawnling_places(p, yaw), k)
-        [{:spawn, @spawnling, at, %{tag: :spawnlings, level: @level, aggro: true}}]
+        [{:spawn, @spawnling, at, %{tag: :spawnlings, level: @level, aggro: true, experience: length(@spawnling_offsets)}}]
 
       _ ->
         :ok

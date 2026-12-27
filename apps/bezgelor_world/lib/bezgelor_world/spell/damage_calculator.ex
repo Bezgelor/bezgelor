@@ -203,8 +203,20 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @full_pierce_bits 0x3F80_0000
 
   # Damage rows whose tooltip calls dataBits05 a shield pierce: Bolt Caster's Tier 8 in-band row
-  # ("pierces $(eff=179055.data05pct) shields", text 489703). The other rows are unverified.
+  # ("pierces $(eff=179055.data05pct) shields", text 489703).
   @shield_pierce_effects [179_055]
+  # Damage owners whose tooltip states a shield pierce that dataBits05 holds: Charged Shot's stages, from
+  # Tier 4 on ("C1: Pierces ... shield", text 506145). The other rows are unverified.
+  @shield_pierce_bases [
+    # C1, C2, C3
+    20_686,
+    20_688,
+    22_175,
+    # surged C1, C2, C3
+    55_352,
+    20_728,
+    20_729
+  ]
 
   # CombatResult
   @critical 1
@@ -356,8 +368,15 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           else: mitigation(victim, damage_type)
 
       damage = round(damage * (1 - mitigated * (1 - pierce)))
-      damage = round(damage * taken_multiplier(victim, damage_type) * area_multiplier(victim, effect))
-      damage = round(damage * personal_multiplier(attacker, victim, damage_type, &launch_personal_mod?/1))
+      damage = round(damage * taken_multiplier(victim, damage_type) * area_multiplier(attacker, victim, effect))
+      spells = [opts[:spell4_id], opts[:root_spell4_id]]
+
+      personal =
+        personal_multiplier(attacker, victim, damage_type, fn mod ->
+          launch_personal_mod?(mod) and in_scope?(mod, spells)
+        end)
+
+      damage = round(damage * personal)
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
@@ -394,15 +413,21 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     end
   end
 
-  # An Engineer's bot takes a tenth of a hit that is not aimed at it: a damage row whose targetFlags
-  # have no primary target (0x2), as a telegraph's. Creatures' auto-attacks have it (94 of the 95 damage
-  # rows of `creature_auto_attacks`). Designed (docs/design/designed-values.md).
+  # An Engineer's bot and an Esper's Geist (`Zone.Pets.hurtable?/1`) take a tenth of a hit that is not
+  # aimed at them: a damage row whose targetFlags have no primary target (0x2), as a telegraph's.
+  # Creatures' auto-attacks have it (94 of the 95 damage rows of `creature_auto_attacks`). Between players
+  # the Geist takes such a hit whole: from a player or a player's pet. Designed (docs/design/designed-values.md).
   @target_primary 0x02
-  @bot_area_damage 0.1
-  defp area_multiplier(%{bot?: true}, effect),
-    do: if(Bitwise.band(field(effect, :targetFlags) || 0, @target_primary) == 0, do: @bot_area_damage, else: 1.0)
+  @pet_area_damage 0.1
+  defp area_multiplier(attacker, %{hurtable_pet?: true} = pet, effect) do
+    cond do
+      Bitwise.band(field(effect, :targetFlags) || 0, @target_primary) != 0 -> 1.0
+      not Map.get(pet, :bot?, false) and (Map.get(attacker, :type) == :player or owned?(attacker)) -> 1.0
+      true -> @pet_area_damage
+    end
+  end
 
-  defp area_multiplier(_victim, _effect), do: 1.0
+  defp area_multiplier(_attacker, _victim, _effect), do: 1.0
 
   @doc false
   def apply_hit_modifiers(d, attacker, victim, opts) do
@@ -463,11 +488,23 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   end
 
   # The roll carries its row's shield pierce, for a delayed hit too (`apply_shield/2` at impact).
-  defp put_shield_pierce(d, %{id: id, dataBits05: bits})
-       when id in @shield_pierce_effects and is_integer(bits) and bits > 0,
-       do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0))
+  defp put_shield_pierce(d, %{effectType: @damage, dataBits05: bits} = effect)
+       when is_integer(bits) and bits > 0 do
+    if shield_piercing?(effect),
+      do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0)),
+      else: d
+  end
 
   defp put_shield_pierce(d, _effect), do: d
+
+  defp shield_piercing?(%{id: id}) when id in @shield_pierce_effects, do: true
+
+  defp shield_piercing?(effect) do
+    case effect_base(effect) do
+      {:ok, base} -> base in @shield_pierce_bases
+      _ -> false
+    end
+  end
 
   @doc """
   Split an unsplit main roll between the victim's ordinary shield and the remaining damage.
@@ -635,8 +672,13 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     base = base_damage(caster, target, effect, multiplier)
     amount = trunc(base * (random.(95, 103) / 100))
 
+    # A certain critical heal (Surgical's Empower on Triage, `Spell.ForcedAction`); a tick is none, as for damage.
+    forced_crit? = opts[:forced_crit] == true and opts[:periodic] != true and opts[:periodic_origin] != true
+
     {amount, result} =
-      if Keyword.get(opts, :crit, true), do: crit(caster, %{}, amount, random), else: {amount, @hit}
+      if Keyword.get(opts, :crit, true),
+        do: crit(caster, %{}, amount, random, forced_crit?),
+        else: {amount, @hit}
 
     amount = healing_scaled(caster, target, effect, amount)
     amount = trunc(amount * personal_heal_multiplier(caster, target))
@@ -1106,11 +1148,12 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   The PersonalDmgHealMod factor of a hit of `damage_type` (1 physical, 2 technology, 3 magic) from
   `attacker` to `victim` (Spell.AuraEffects): the victim's mods the attacker put on it for damage it
   takes from them (code 5 + type), times the attacker's mods the victim put on it for damage it
-  deals to them (code 2 + type). 1.0 when there are none.
+  deals to them (code 2 + type). 1.0 when there are none. A mod limited to a spell group is left out:
+  the hit's spell is not known here.
   """
   @spec personal_multiplier(map(), map(), integer()) :: float()
   def personal_multiplier(attacker, victim, damage_type),
-    do: personal_multiplier(attacker, victim, damage_type, fn _ -> true end)
+    do: personal_multiplier(attacker, victim, damage_type, &in_scope?(&1, []))
 
   defp personal_multiplier(attacker, victim, damage_type, include?) when damage_type in 1..3 do
     taken = mods_factor(victim, damage_type + 5, Map.get(attacker, :guid), include?)
@@ -1121,6 +1164,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp personal_multiplier(_attacker, _victim, _damage_type, _include?), do: 1.0
 
   defp launch_personal_mod?(mod), do: not Map.get(mod, :at_impact, false)
+
+  # A mod that names a spell group (Tier 8 Nerve Induction) scales only the hits of that group's spells.
+  defp in_scope?(mod, spells),
+    do: PersonalSpellModifiers.group_matches?(Map.get(mod, :group, 0), spells)
 
   # Healing `caster` gives `target`: the target's code 12 mods that caster put on it.
   defp personal_heal_multiplier(caster, target),

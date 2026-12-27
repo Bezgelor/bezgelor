@@ -534,7 +534,7 @@ defmodule BezgelorWorld.Instances do
 
     with {:ok, unit} <- BezgelorWorld.Interaction.unit(session, unit_id),
          true <-
-           (BezgelorWorld.Interaction.in_range?(session, unit.position) or
+           (portal_in_reach?(session, unit) or
               BezgelorWorld.Zone.OreWurms.rope_in_reach?(session, unit)) || {:error, :too_far},
          {:ok, portal} <- portal_or_exit_unit(unit.creature_id) do
       use_portal(state, unit_id, portal)
@@ -549,12 +549,24 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # A portal is used from where it stands or, one that is walked into away from its unit
+  # (`PortalPads.triggers_of/1`), from there: the unit of the Sanctuary of the Swordmaiden's portal
+  # hangs 19 m above the floor its players walk in on, so at the edge of the portal they are more
+  # than the service reach from it.
+  defp portal_in_reach?(session, unit) do
+    triggers =
+      for t <- BezgelorWorld.Zone.PortalPads.triggers_of(unit.creature_id), do: t.position
+
+    Enum.any?([unit.position | triggers], &BezgelorWorld.Interaction.in_range?(session, &1))
+  end
+
   @doc """
   The portal a Creature2 is: `%{creature_id, instance_portal_id, type, levels,
   direction, world_id}` (`world_id` the destination of an entrance, from the
   instance data), or `{:error, reason}`. A transport ship
   (`BezgelorWorld.TransportShips`) is `direction: :travel` with its open-world
-  destination `to`.
+  destination `to`; so is the portal of a housing Biome plug (`TransportShips.biome_portal/1`), with a row or
+  without one, which has `levels` too and may have `to_by_faction` instead of `to`.
   """
   @spec portal(non_neg_integer()) :: {:ok, map()} | {:error, atom()}
   def portal(creature_id) do
@@ -573,8 +585,19 @@ defmodule BezgelorWorld.Instances do
     known = BezgelorData.Instances.portals()[creature_id]
 
     walk_in = is_nil(known) && BezgelorWorld.TransportShips.walk_in(creature_id)
+    biome = is_nil(known) && BezgelorWorld.TransportShips.biome_portal(creature_id)
 
     cond do
+      biome ->
+        {:ok,
+         Map.merge(biome, %{
+           creature_id: creature_id,
+           instance_portal_id: portal_id,
+           type: type,
+           direction: :travel,
+           levels: Rules.travel_levels(portal_id, creature_id)
+         })}
+
       is_nil(portal_id) and is_nil(known) ->
         {:error, :not_a_portal}
 
@@ -659,23 +682,36 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
-  # A transport ship: to its place in the open world.
-  defp use_portal(state, _unit_id, %{direction: :travel, to: to} = portal) do
+  # A transport ship, or a housing Biome plug's portal: to its place in the open world.
+  defp use_portal(state, _unit_id, %{direction: :travel} = portal) do
     faction_id = get_in(state.session_data, [:character, Access.key(:faction_id)])
+    level = get_in(state.session_data, [:character, Access.key(:level)]) || 1
+    to = BezgelorWorld.TransportShips.destination_for(portal, faction_id)
 
-    if BezgelorWorld.TransportShips.allowed?(portal, faction_id) do
-      Logger.info("[Portal] #{state.session_data[:character_name]} takes transport ship #{portal.creature_id}")
+    cond do
+      is_nil(to) or not BezgelorWorld.TransportShips.allowed?(portal, faction_id) ->
+        Logger.info(
+          "[Portal] #{state.session_data[:character_name]} (faction #{faction_id}) cannot use ship #{portal.creature_id}: other faction's"
+        )
 
-      case BezgelorProtocol.Teleport.teleport_to(state, Map.put(to, :source, :portal)) do
-        {:ok, packets, state} -> {packets, state}
-        {:error, _why, packets, state} -> {packets, state}
-      end
-    else
-      Logger.info(
-        "[Portal] #{state.session_data[:character_name]} (faction #{faction_id}) cannot use ship #{portal.creature_id}: other faction's"
-      )
+        {[], state}
 
-      {[], state}
+      not Rules.level_ok?(portal[:levels], level) ->
+        Logger.info(
+          "[Portal] #{state.session_data[:character_name]} (level #{level}) too low for portal #{portal.creature_id}"
+        )
+
+        {[error_packet(:wrong_level)], state}
+
+      true ->
+        Logger.info(
+          "[Portal] #{state.session_data[:character_name]} takes transport ship #{portal.creature_id}"
+        )
+
+        case BezgelorProtocol.Teleport.teleport_to(state, Map.put(to, :source, :portal)) do
+          {:ok, packets, state} -> {packets, state}
+          {:error, _why, packets, state} -> {packets, state}
+        end
     end
   end
 

@@ -2864,8 +2864,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "Ground and Pound: every slam hurts the whole party, and a slam does not kill" do
       # (4,730: the health of a level 10 character on retail footage, docs/design/designed-values.md)
       _ = capture_creature_spells()
-      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730)
-      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730)
+      # Either player could otherwise deflect both slams.
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730, luck: false)
+      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730, luck: false)
       # (its first slam after the channel's initial delay, 5.1 s; then one every second)
       assert_receive {:creature_spell, 76_742, hit}, 8_000
       assert Enum.sort(hit) == Enum.sort([player, other]), "a slam missed part of the party: #{inspect(hit)}"

@@ -100,6 +100,7 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
                  on_foot: true,
                  provenance: "guess"
                },
+               35_884 => %{spell4_id: 39_926, on_foot: true, activates: true, despawn: true, call_id: 3633},
                37_703 => %{spell4_id: 40_649, kind: "jump_boost", on_foot: true}
              } = Map.new(Store.list_speed_pads(), &{&1.creature_id, &1})
 

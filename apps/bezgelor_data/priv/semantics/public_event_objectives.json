@@ -3402,7 +3402,7 @@
       1778
      ],
      "issue": "#1563",
-     "reason": "The Water and Air trial requires both sets of cores."
+     "reason": "The Water and Air trial opens with the mainframe, beside the Earth and Fire trial: the player chooses which comes first."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
@@ -3420,7 +3420,7 @@
       1750
      ],
      "issue": "#1563",
-     "reason": "The Life trial starts after the player survives the Water and Air encounter."
+     "reason": "The Life trial starts after both trials: both sets of cores and the survived Water and Air encounter."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",

@@ -115,6 +115,9 @@ defmodule BezgelorDb.Authorization.Sync do
         Repo.delete_all(
           from(rp in RolePermission, where: rp.role_id == ^role.id and rp.permission_id in ^stale)
         )
+
+        # The accounts that hold the role have less than their open pages read.
+        BezgelorDb.Authorization.permissions_removed(role)
       end
 
       missing =

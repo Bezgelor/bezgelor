@@ -203,8 +203,8 @@ defmodule BezgelorData.Paths do
 
   @doc """
   Creature2 ids of a TargetGroup, in order: type 1 (CreatureIdGroup) and type 9
-  (a creature list too: 51 quest objectives use one, e.g. the Truthbound cultists 2362
-  of 5397) list creature ids in data0..data6; types 10 and 11 list other target groups
+  (a creature list too: 51 quest objectives use one, e.g. the Fieldrunner Vermin 1221
+  of 3795) list creature ids in data0..data6; types 10 and 11 list other target groups
   (NexusForever OtherTargetGroup / Unknown11 - path missions use 11, e.g.
   SWAT 11 -> 1984 -> groups 10654, 10655), followed here. Other types
   (factions, races, ...) give none.
@@ -403,7 +403,7 @@ defmodule BezgelorData.Paths do
   @doc """
   Creature2 ids the generator (`tools/tbl_extractor/path_mission_targets.py`) lists for a scan-type
   mission. A SpecimenSurvey does not read them: it counts the creatures of `survey_objectives/1`. The
-  list holds the creatures the client's table tags with the mission (3242 has its list by hand,
+  list holds the creatures the client's table tags with the mission (eight have their list by hand,
   `SCAN_TARGETS`); with no tag, the ones Jabbithole recorded for it (`scan_targets_reference.json`,
   `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of them stand near the mission;
   otherwise a name guess. A tagged or guessed list gains the recorded ones.
@@ -425,7 +425,7 @@ defmodule BezgelorData.Paths do
 
   @doc """
   How a scan mission's targets were found: `reference (Jabbithole archive)` (the archived list, see
-  `scan_targets/1`), `derived`, or `guess (name holds 'X')` (the tables link no creature to a scan
+  `scan_targets/1`), `derived`, `derived (list by hand)`, or `guess (name holds 'X')` (the tables link no creature to a scan
   mission, see `tools/tbl_extractor/path_mission_targets.py`), or nil.
   """
   @spec scan_basis(non_neg_integer()) :: String.t() | nil

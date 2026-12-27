@@ -102,11 +102,31 @@ PROXY_EFFECTS = {0x13, 0x19, 0x1A, 0x5E, 0x60}
 SPELL_TYPE_PATH_SOLDIER = 43
 
 
-# The targets of a scan mission whose tag also stands on units it does not scan. "Power of the Resonator" (3242, "Scan Tower
+# The targets of scan missions the rule in main() gets wrong.
+#
+# A tag that also stands on units the mission does not scan. "Power of the Resonator" (3242, "Scan Tower
 # Controllers and Eldan Generator Consoles", checklistCount 7): four towers, two generator controllers, and the Power Infuser
 # Control Panel, which its own interaction condition (Prerequisite 32902) opens once both controllers are done. The Data
 # Screens and the sparks carry the tag and are not scanned.
-SCAN_TARGETS = {3242: [56558, 56563, 56579, 64849]}
+# "DREDplex Weapon Designs" (2132): the terminals. The DREDplex Cannon (37482) carries the tag and the index of a terminal;
+# the archive lists the terminals alone.
+#
+# Missions whose own units the capture lacks (tools/designed_spawns/scan_units.py places them), so that the rule took
+# another unit with a word of the title for the target, or none: the Hoogle Statues ("Scientist Scan - Hoogle Statue - Thayd") of
+# "Hoogle Stones" (3184), not the Transmorphing Speed Hoogle Totem; the Sparking Wire (tag M3156) of "Power Outage" (3156);
+# the five clues tagged M3218 of "The X-Periment" (3218) and of its Exile twin "Big Baby" (3225); the scan unit of the
+# Exanite Eruptions (tag M3178) of both missions "Exanite Extraction" (3178, 3227). The archive lists each by name.
+SCAN_CLUES = [54491, 54492, 54494, 54495, 54497]
+SCAN_TARGETS = {
+    2132: [37471, 37473],
+    3156: [53027],
+    3178: [53417],
+    3184: [54358, 54359],
+    3218: SCAN_CLUES,
+    3225: SCAN_CLUES,
+    3227: [53417],
+    3242: [56558, 56563, 56579, 64849],
+}
 
 
 def tbl(db, name):
@@ -253,7 +273,7 @@ def main(db_dir, out_dir):
             world = ep["worldId"] if ep else None
             spawned = {cid for cid, _ in spawns.get(world, [])}
             targets = SCAN_TARGETS.get(mid) or [c for c in tagged[mid] if c in spawned]
-            basis = "derived"
+            basis = "derived (list by hand)" if mid in SCAN_TARGETS else "derived"
             if not targets and ep and l:
                 title = t(m["localizedTextIdName"]).split(":", 1)[-1]
                 summary = t(m["localizedTextIdSummary"])
@@ -267,7 +287,8 @@ def main(db_dir, out_dir):
                         targets = sorted(near)
                         basis = f"guess (name holds '{word}')"
                         break
-            recorded = archived.get(mid, [])
+            # (A list by hand is the mission's list: the archive's ids can be namesakes, as two other Eldan Artifacts are.)
+            recorded = [] if mid in SCAN_TARGETS else archived.get(mid, [])
             needed = scans_needed(ty, scan_rows.get(ty, {}).get(m["objectId"]))
             near = sum(1 for c in recorded for w, p in stands[c]
                        if l and w == l["world"] and math.dist(p, l["position"]) <= SCAN_RADIUS)

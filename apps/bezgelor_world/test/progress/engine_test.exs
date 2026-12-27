@@ -349,6 +349,14 @@ defmodule BezgelorWorld.Progress.EngineTest do
       assert Achievements.completed?(state.achievements, 3536)
     end
 
+    test "the main faction is a reputation like any other: Beloved completes 'Beloved of the Exiles' (5324)" do
+      near = state(reputations: %{903 => 31_980.0})
+      {state, effects} = handle(near, {:reputation_gain, 903, 31, :quest})
+      assert state.reputation[903] == 32_000.0
+      assert [%ServerReputationUpdate{faction_id: 903, value: 20.0}] = sent(effects, ServerReputationUpdate)
+      assert Achievements.completed?(state.achievements, 5324)
+    end
+
     test "every source stops at 32,000" do
       near = state(reputations: %{260 => 31_990.0})
 

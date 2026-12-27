@@ -323,6 +323,12 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # The Protostar Formbot's quiz (`BezgelorWorld.Scripts.OnRecord`), whose script owns the step.
+  defp counts_text(%{id: 13_589}, _ids) do
+    {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
+       "A yes and a no both count.", false}
+  end
+
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
   defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
     do:
@@ -384,9 +390,32 @@ defmodule BezgelorWorld.Why.Objective do
     {"It counts when you come up to the Lopp Groomsman on the rock beside the broken caravan.", false}
   end
 
+  # The holes of the Harrowing Heights (`BezgelorWorld.Scripts.TerrainTremors`).
+  defp counts_text(%{id: id}, _ids) when id in [16_322, 16_512] do
+    {"Use a hole near the marks on your map and press the key at both marks of the bar. Defeat the Grimwort that comes up " <>
+       "under you, and its parasites, and take the samples they leave.", false}
+  end
+
   defp counts_text(%{id: 8307}, _ids) do
     {"Talk to all four Lopp Groomsmen. One of them lies under a Sickly Snoglug: " <>
        "inspect the snoglug first. Killing one does not count.", false}
+  end
+
+  # "Buried Shinies! Exploding Mines!" (`BezgelorWorld.Scripts.BuriedShinies`).
+  defp counts_text(%{id: 13_216}, _ids) do
+    {"Dig up a Dirt Pile, then take the Darkspur Treasure in it, or defeat the Venomtip Lootback that comes out " <>
+       "and pick up its loot. Digging alone does not count.", false}
+  end
+
+  # "Enemy at the Gates" (`BezgelorWorld.Scripts.DeathbringerKala`).
+  defp counts_text(%{id: id}, _ids) when id in [9618, 9774] do
+    {"It counts when Deathbringer Kala gives up the fight. Use the Banner of Trials to call her down, or attack her on " <>
+       "her platform.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [17_953, 17_957] do
+    {"After she gives up, Deathbringer Kala walks to the foot of the stairs. It counts when she gives you the sword there. " <>
+       "If you left the zone before that, fight her again.", false}
   end
 
   defp counts_text(o, ids) do
@@ -400,7 +429,7 @@ defmodule BezgelorWorld.Why.Objective do
       zone = ObjectiveRules.destination_zone(o) ->
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
         {holdout_counts(o.id) <> holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
@@ -536,7 +565,7 @@ defmodule BezgelorWorld.Why.Objective do
   """
   @spec where(non_neg_integer(), non_neg_integer() | nil, map()) :: {:ok, map()} | :none
   def where(quest_id, index, snap) do
-    me = %{world_id: snap.world_id, position: snap.position}
+    me = %{world_id: snap.world_id, instance_id: snap[:instance_id], position: snap.position}
     quest = Map.get(snap.log.quests, quest_id)
 
     step =
@@ -696,7 +725,7 @@ defmodule BezgelorWorld.Why.Objective do
   # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at; "The
   # Lifeblood Pool" is fought at the root, inside its marker, not at Polovic who starts it)
   defp holdout_place(objective_id) do
-    case BezgelorData.QuestHoldouts.get(objective_id) do
+    case BezgelorData.QuestHoldouts.about(objective_id) do
       %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
       _ -> "the place marked on your map"
     end
@@ -706,7 +735,7 @@ defmodule BezgelorWorld.Why.Objective do
   defp holdout_counts(objective_id) do
     place = holdout_place(objective_id)
 
-    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.get(objective_id)) do
+    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.about(objective_id)) do
       "It counts when the time is up in the fight against the waves of attackers at #{place}."
     else
       "It counts when you defeat the waves of attackers at #{place}."
@@ -719,7 +748,7 @@ defmodule BezgelorWorld.Why.Objective do
   # own step is the use), or the holdout is the quest's first step, only it starts them.
   defp holdout_start(objective_id) do
     with %{start: {how, creature_id}, quest_id: quest_id} = holdout when how in [:use, :talk] <-
-           BezgelorData.QuestHoldouts.get(objective_id),
+           BezgelorData.QuestHoldouts.about(objective_id),
          {:ok, %{objectives: [first | _]}} <- Info.get(quest_id) do
       alone? = first.id == objective_id or BezgelorWorld.Scripts.QuestHoldouts.unit_step(holdout) == nil
 

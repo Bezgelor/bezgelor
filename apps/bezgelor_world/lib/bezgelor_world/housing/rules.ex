@@ -12,8 +12,11 @@ defmodule BezgelorWorld.Housing.Rules do
   import Bitwise, only: [band: 2, bor: 2, bsl: 2]
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorWorld.Account.{Entitlements, Rewards, Tier}
   alias BezgelorWorld.Housing.Exterior
   alias BezgelorWorld.Spell.Prerequisite
+
+  require Logger
 
   # ResidencePrivacyLevel (NexusForever): the value stored and the value of
   # ClientHousingResidencePrivacyLevel.
@@ -25,6 +28,8 @@ defmodule BezgelorWorld.Housing.Rules do
   # HousingLib.NeighborPermissionLevel / NeighbourPermissionLevel.
   @neighbour 0
   @roommate 1
+  # NeighbourPermissionLevel.Account: a character of the owner's account.
+  @account 2
 
   # DecorType (NexusForever; "related to but completely different values from
   # HousingLib_CodeEnumDecorHookType").
@@ -123,16 +128,21 @@ defmodule BezgelorWorld.Housing.Rules do
   def privacy_level?(level), do: level in [@public, @neighbours_only, @roommates_only, @private]
 
   @doc """
-  The relation of a character to a residence: `:owner`, `:roommate`,
-  `:neighbour` or `:visitor`, from the residence's owner id and its
-  neighbours (`%{character_id => %{permission: n}}`).
+  The relation of a character (`%{id, account_id}`) to a residence: `:owner`,
+  `:roommate`, `:neighbour` or `:visitor`, from the residence's owner id, the
+  owner's account and its neighbours (`%{character_id => %{permission: n}}`).
+  The owner's other characters are roommates, listed or not: they can't be
+  invited, one account has one character online.
   """
-  @spec relation(map(), non_neg_integer()) :: :owner | :roommate | :neighbour | :visitor
-  def relation(%{owner_id: owner_id}, character_id) when owner_id == character_id, do: :owner
+  @spec relation(map(), map()) :: :owner | :roommate | :neighbour | :visitor
+  def relation(%{owner_id: owner_id}, %{id: owner_id}), do: :owner
 
-  def relation(residence, character_id) do
+  def relation(%{owner_account_id: account_id}, %{account_id: account_id}) when is_integer(account_id),
+    do: :roommate
+
+  def relation(residence, %{id: character_id}) do
     case Map.get(Map.get(residence, :neighbours, %{}), character_id) do
-      %{permission: @roommate} -> :roommate
+      %{permission: permission} when permission in [@roommate, @account] -> :roommate
       %{} -> :neighbour
       nil -> :visitor
     end
@@ -163,6 +173,12 @@ defmodule BezgelorWorld.Housing.Rules do
   exterior decor"; NexusForever's `CanModifyResidence` has the roommate TODO).
   """
   def may_decorate?(relation), do: relation in [:owner, :roommate]
+
+  @doc """
+  May a character with `relation` destroy decor? The owner only (WildStar's Strain patch notes: "Roommates can no longer
+  delete decor."); a roommate puts it in the crate.
+  """
+  def may_destroy?(relation), do: relation == :owner
 
   @doc "May a character with `relation` remodel, rename, set privacy and plugs? The owner only."
   def may_manage?(relation), do: relation == :owner
@@ -230,28 +246,76 @@ defmodule BezgelorWorld.Housing.Rules do
 
   # -- decor --------------------------------------------------------------------------
 
+  # RewardProperty ExtraDecorSlots, fed by entitlement 26 (the store's Décor Limit)
+  @extra_decor_property 31
+  @extra_decor_entitlement 26
+
   @doc """
-  How many decor a residence may have placed: GameFormula 1178 dataint0 (500,
-  the client's `GetMaxPlacedDecorInterior` base; ExtraDecorSlots, a premium
-  reward property, isn't granted here). `config :bezgelor_world,
-  :housing_placed_decor_limit` overrides it.
+  How many decor a residence may have placed on one side, inside or outside the house: GameFormula 1178 dataint0
+  and 1097 dataint0 (500 each), plus the owner's ExtraDecorSlots (`extra_decor/1`), as the client's
+  `GetCurrentMaxPlacedDecorInterior` (0x1406a9e20) and `...Exterior` (0x1406a9f10) count.
+  `config :bezgelor_world, :housing_placed_decor_limit` overrides it.
   """
-  @spec placed_limit(map()) :: pos_integer()
-  def placed_limit(_residence) do
+  @spec placed_limit(:interior | :exterior, non_neg_integer()) :: pos_integer()
+  def placed_limit(side, extra \\ 0) do
     Application.get_env(:bezgelor_world, :housing_placed_decor_limit) ||
-      formula(1178, :dataint0, 500)
+      formula(if(side == :exterior, do: 1097, else: 1178), :dataint0, 500) + extra
   end
 
   @doc """
-  How many decor a residence may own in all (crate and placed): GameFormula
-  1035 dataint0 (1000; the client's `GetMaxOwnedDecor`, checked before it buys
-  or places). `config :bezgelor_world, :housing_owned_decor_limit` overrides it.
+  How many decor a residence may own in all (crate and placed): GameFormula 1035 dataint0 (1000) plus twice the
+  owner's ExtraDecorSlots, as the client's `GetMaxOwnedDecor` (0x1406aa5a0), which it checks before it buys or
+  places. `config :bezgelor_world, :housing_owned_decor_limit` overrides it.
   """
-  @spec owned_limit() :: pos_integer()
-  def owned_limit,
-    do:
-      Application.get_env(:bezgelor_world, :housing_owned_decor_limit) ||
-        formula(1035, :dataint0, 1000)
+  @spec owned_limit(non_neg_integer()) :: pos_integer()
+  def owned_limit(extra \\ 0) do
+    Application.get_env(:bezgelor_world, :housing_owned_decor_limit) ||
+      formula(1035, :dataint0, 1000) + 2 * extra
+  end
+
+  @doc "Is a side of the residence that has `count` placed decor full? The owner's extra slots are read only past the base."
+  @spec placed_full?(map(), :interior | :exterior, non_neg_integer()) :: boolean()
+  def placed_full?(residence, side, count),
+    do: count >= placed_limit(side) and count >= placed_limit(side, extra_decor(residence))
+
+  @doc "Would `total` decor be more than the residence may own? The owner's extra slots are read only past the base."
+  @spec over_owned?(map(), non_neg_integer()) :: boolean()
+  def over_owned?(residence, total),
+    do: total > owned_limit() and total > owned_limit(extra_decor(residence))
+
+  @doc "The ExtraDecorSlots of the residence owner's account, at most the entitlement's maxCount."
+  @spec extra_decor(map()) :: non_neg_integer()
+  def extra_decor(%{owner_account_id: account_id}) when is_integer(account_id) do
+    most =
+      case BezgelorData.Store.get_entitlement(@extra_decor_entitlement) do
+        {:ok, %{maxCount: most}} -> most
+        _ -> 0
+      end
+
+    account_id
+    |> Tier.of()
+    |> Rewards.value(Entitlements.counts(%{account_id: account_id}), @extra_decor_property, 0)
+    |> trunc()
+    |> max(0)
+    |> min(most)
+  rescue
+    error ->
+      # Read in the home's zone: a database that does not answer must not end it. The home has the base limits then.
+      Logger.warning(
+        "[Housing] Extra decor slots of account #{account_id} not read: #{Exception.message(error)}"
+      )
+
+      0
+  catch
+    :exit, reason ->
+      Logger.warning(
+        "[Housing] Extra decor slots of account #{account_id} not read: #{inspect(reason, limit: 5)}"
+      )
+
+      0
+  end
+
+  def extra_decor(_residence), do: 0
 
   defp formula(id, field, default) do
     case BezgelorData.Store.get_game_formula(id) do
@@ -265,26 +329,20 @@ defmodule BezgelorWorld.Housing.Rules do
   @doc """
   Can decor with `info` be placed in a residence that has `placed` (a list of
   decor infos already placed)? `:ok`, or the ServerHousingResult:
-  Decor_ExceedsDecorLimit (22) over the residence's limit, Decor_MustBeUnique
-  (42) / Decor_ExceedsDecorLimit over its HousingDecorLimitCategory's limit.
+  Decor_MustBeUnique (42) / Decor_ExceedsDecorLimit (22) over its
+  HousingDecorLimitCategory's limit. (The residence's own limit counts each side
+  of the house for itself: `placed_full?/3`.)
   """
-  @spec placement_limits(map(), map(), [map()]) :: :ok | {:error, non_neg_integer()}
-  def placement_limits(residence, info, placed) do
+  @spec placement_limits(map(), [map()]) :: :ok | {:error, non_neg_integer()}
+  def placement_limits(info, placed) do
     category = Map.get(info, :housingDecorLimitCategoryId, 0) || 0
     category_limit = Data.category_limit(category)
 
-    cond do
-      length(placed) >= placed_limit(residence) ->
-        {:error, 22}
-
-      category_limit != nil and
-          Enum.count(placed, &((Map.get(&1, :housingDecorLimitCategoryId, 0) || 0) == category)) >=
-            category_limit ->
-        {:error, if(category_limit == 1, do: 42, else: 22)}
-
-      true ->
-        :ok
-    end
+    if category_limit != nil and
+         Enum.count(placed, &((Map.get(&1, :housingDecorLimitCategoryId, 0) || 0) == category)) >=
+           category_limit,
+       do: {:error, if(category_limit == 1, do: 42, else: 22)},
+       else: :ok
   end
 
   # Designed bounds for a placed decor's position, in the residence's own axes (`world_place/3`).
@@ -478,6 +536,14 @@ defmodule BezgelorWorld.Housing.Rules do
       :invalid
     end
   end
+
+  @doc """
+  Is decor `info` in the housing vendor's catalogue? HousingDecorInfo flag 0x1 keeps a row out of it, as it does
+  in the client's list (`HousingLib.GetDecorCatalogList`): 2,219 of the 3,248 rows, most of them without a price,
+  which come from items, challenges and events.
+  """
+  @spec sold?(map()) :: boolean()
+  def sold?(info), do: band(Map.get(info, :flags) || 0, 0x1) == 0
 
   @doc """
   The price of decor (HousingDecorInfo `cost` in `costCurrencyTypeId`):
@@ -674,6 +740,15 @@ defmodule BezgelorWorld.Housing.Rules do
   end
 
   @doc """
+  May `plug` be bought for `plot`, which holds `plot.plug_item_id` now? Not the plug that already stands there: the
+  client asks for that one only to turn it, and only when its HousingPlugItem row has flag 0x10 (its
+  `CanBeRotated`), which none of the 514 rows has. `:ok` or `{:error, result}` (Plug_InvalidPlug 33).
+  """
+  @spec new_plug?(map(), map()) :: :ok | {:error, non_neg_integer()}
+  def new_plug?(%{plug_item_id: id}, %{id: id}), do: {:error, 33}
+  def new_plug?(_plot, _plug), do: :ok
+
+  @doc """
   How long a plug takes to build (HousingBuild.buildPreDelayTimeMS + the
   build times), in ms; 0 for a plug without a build.
   """
@@ -701,6 +776,22 @@ defmodule BezgelorWorld.Housing.Rules do
   end
 
   defp computed_build_ms(_), do: 0
+
+  @doc """
+  May a player with `facts` (`Spell.Unit.player_facts/1`) place `plug`? What its row asks for:
+  `prerequisiteId00` to `02`, whose tooltips are "Level 50+", "Exile Only" or an achievement, and
+  `prerequisiteIdUnlock`, the achievement of the plug's unlock item or its FABkit in the bags.
+  `:ok` or `{:error, 32}` (Plug_PrereqNotMet). A condition the server cannot decide does not refuse:
+  the client has judged it before it asked.
+  """
+  @spec plug_allowed?(map(), map()) :: :ok | {:error, non_neg_integer()}
+  def plug_allowed?(plug, facts) do
+    asked =
+      for key <- [:prerequisiteId00, :prerequisiteId01, :prerequisiteId02, :prerequisiteIdUnlock],
+          do: Map.get(plug, key) || 0
+
+    if Enum.any?(asked, &(Prerequisite.decide(&1, facts) == false)), do: {:error, 32}, else: :ok
+  end
 
   @doc """
   Is the plug offered on the plug vendor? Not a plug flagged internal

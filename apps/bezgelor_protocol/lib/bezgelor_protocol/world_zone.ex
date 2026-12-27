@@ -46,7 +46,7 @@ defmodule BezgelorProtocol.WorldZone do
   require Logger
 
   alias BezgelorData.{Store, ZoneMap}
-  alias BezgelorProtocol.TrustChecks
+  alias BezgelorProtocol.{PacketReader, TrustChecks}
 
   # Look the zone up again after moving this far (m) from the last lookup.
   @probe_distance 2.0
@@ -264,6 +264,21 @@ defmodule BezgelorProtocol.WorldZone do
   end
 
   @doc """
+  ClientEnteredWorld's `payload`: the WorldZone the client is in (15 bits), kept for the world entry
+  (`arrived/2`). The client sends no ClientZoneChange for it, then or later.
+  """
+  @spec client_entered(map(), binary()) :: map()
+  def client_entered(state, payload) do
+    case PacketReader.read_bits(PacketReader.new(payload), 15) do
+      {:ok, zone_id, _reader} when zone_id > 0 ->
+        put_in(state.session_data[:client_arrival_zone], zone_id)
+
+      _ ->
+        update_in(state.session_data, &Map.delete(&1, :client_arrival_zone))
+    end
+  end
+
+  @doc """
   World entry in a world the server has no zone map for (`server?/1` false: the instances): the
   player enters the zone it arrives in, `zone_id` (the teleport's destination zone, such as an
   instance start's WorldLocation2 zone), or else the zone the client reported while the world was
@@ -274,12 +289,23 @@ defmodule BezgelorProtocol.WorldZone do
   never entered it, and "Use the ship to reach Fragment Zero" (Lost in the Ring 9873, EnterZone 4618,
   the arrival 4619 is inside it) or the transport to the Steady Traveler (6426, EnterZone 1582) did not
   count.
+
+  Then the player enters the zone the client named in ClientEnteredWorld (`client_entered/2`), when that is
+  another one: a teleport to coordinates names no zone, and a wake at a Holo-Crypt keeps the one the player
+  died in. The client does not report it again, so a player on Farside (world 1421) stayed in zone 0, without
+  the helmet and the low gravity of the place, until they walked into another zone.
   """
   @spec arrived(map(), non_neg_integer() | nil) :: map()
   def arrived(state, zone_id) do
     session = state.session_data
     reported = session[:zone_reported_while_loading]
-    state = update_in(state.session_data, &Map.delete(&1, :zone_reported_while_loading))
+    client = session[:client_arrival_zone]
+
+    state =
+      update_in(
+        state.session_data,
+        &Map.drop(&1, [:zone_reported_while_loading, :client_arrival_zone])
+      )
 
     zone_id =
       cond do
@@ -288,6 +314,12 @@ defmodule BezgelorProtocol.WorldZone do
         true -> 0
       end
 
+    state
+    |> arrive(session, zone_id, reported)
+    |> client_arrival(client)
+  end
+
+  defp arrive(state, session, zone_id, reported) do
     cond do
       zone_id > 0 and is_integer(session[:world_id]) and not server?(session) ->
         Logger.info("[ZoneChange] #{who(session)} arrived in zone #{zone_id} (world entry)")
@@ -307,6 +339,17 @@ defmodule BezgelorProtocol.WorldZone do
         state
     end
   end
+
+  # The zone of ClientEnteredWorld, where the server can't work it out and the entry has not entered it.
+  defp client_arrival(state, zone_id) when is_integer(zone_id) and zone_id > 0 do
+    session = state.session_data
+
+    if is_integer(session[:world_id]) and session[:zone_id] != zone_id and not server?(session),
+      do: change(state, zone_id, :client_entry),
+      else: state
+  end
+
+  defp client_arrival(state, _zone_id), do: state
 
   # A client report of an interior that is taken: entered when it is a change; when the server already
   # had the player there (from the markers) the zone is now the client's word all the same, which a

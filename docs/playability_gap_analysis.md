@@ -1,5 +1,8 @@
 # Bezgelor Playability Gap Analysis
 
+> **Archived on 26 December 2026.** This assessment is of 12 December 2025, and it counts systems that existed in code, not tested play. It is kept as it was, so its statements, numbers, and paths may no longer be true.
+> See instead: the [roadmap](community/roadmap.md) and the [fidelity map](community/fidelity-map.md).
+
 **Date:** 2025-12-12
 **Status:** Assessment Complete
 

@@ -39,6 +39,12 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
   @railgun 6938
 
   setup_all do
+    # The first setup command can otherwise spend its reply window building
+    # quest and zone indexes while the character enters the world.
+    BezgelorWorld.StartUp.run()
+    BezgelorWorld.Quest.Info.warm()
+    BezgelorWorld.Warmup.run()
+
     {:ok, _} =
       TcpListener.start_link(
         port: 0,
@@ -583,7 +589,7 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
     {client, lines, _} = slash(client, "tp next", 3_000)
 
     assert lines == [
-             "To Ellevar for 'The Face of Justice': Find $(creature=30256) in the Larallen Highlands"
+             "To Ellevar for 'The Face of Justice': Find Pyrius Octavian in the Larallen Highlands"
            ]
 
     {client, lines, _} = slash(client, "tp npc 30256", 3_000)

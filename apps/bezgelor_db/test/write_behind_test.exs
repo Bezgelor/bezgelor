@@ -177,6 +177,194 @@ defmodule BezgelorDb.WriteBehindTest do
     assert log =~ "doomed write for character #{cid} dropped after 5 attempts"
   end
 
+  # The database gone for a while (a restart, a failover, no connection free in the pool) is not the
+  # write's fault: it is not counted towards `max_attempts`, and the write is not dropped for it.
+  describe "while the database cannot be reached" do
+    defp unreachable(error, times, test, name) do
+      tries = :counters.new(1, [])
+
+      fn ->
+        :counters.add(tries, 1, 1)
+        if :counters.get(tries, 1) <= times, do: raise(error), else: send(test, {:done, name})
+      end
+    end
+
+    defp no_connection do
+      %DBConnection.ConnectionError{
+        message: "connection not available and request was dropped from queue after 2000ms"
+      }
+    end
+
+    defp shutting_down do
+      %Postgrex.Error{
+        postgres: %{
+          code: :admin_shutdown,
+          pg_code: "57P01",
+          severity: "FATAL",
+          message: "terminating connection due to administrator command"
+        }
+      }
+    end
+
+    test "a write waits until the database is back, the writes behind it too", %{cid: cid} do
+      test = self()
+
+      log =
+        capture_log(fn ->
+          :ok =
+            WriteBehind.enqueue(cid, :currency, unreachable(no_connection(), 12, test, :credits),
+              what: "credits",
+              after: fn result -> send(test, {:after, result}) end
+            )
+
+          :ok = WriteBehind.enqueue(cid, :currency, record(test, :next))
+          :ok = WriteBehind.flush(cid)
+        end)
+
+      assert_received {:done, :credits}
+      assert_received {:after, :ok}
+      assert_received {:done, :next}
+      refute log =~ "dropped after"
+      assert log =~ "the database cannot be reached"
+    end
+
+    test "PostgreSQL shutting down is the same", %{cid: cid} do
+      test = self()
+
+      log =
+        capture_log(fn ->
+          :ok =
+            WriteBehind.enqueue(cid, :inventory, unreachable(shutting_down(), 8, test, :loot),
+              what: "loot"
+            )
+
+          :ok = WriteBehind.flush(cid)
+        end)
+
+      assert_received {:done, :loot}
+      refute log =~ "dropped after"
+    end
+
+    test "the waits are not attempts: a write that then fails by itself still has all five", %{
+      cid: cid
+    } do
+      test = self()
+      tries = :counters.new(1, [])
+
+      job = fn ->
+        :counters.add(tries, 1, 1)
+
+        case :counters.get(tries, 1) do
+          n when n <= 6 -> raise no_connection()
+          n when n <= 10 -> {:error, :disk_full}
+          _ -> send(test, {:done, :late})
+        end
+      end
+
+      log =
+        capture_log(fn ->
+          :ok = WriteBehind.enqueue(cid, :currency, job, what: "late write")
+          :ok = WriteBehind.flush(cid)
+        end)
+
+      assert_received {:done, :late}
+      assert log =~ "late write for character #{cid} failed (attempt 4/5)"
+      refute log =~ "dropped after"
+    end
+
+    test "a writer told to stop while it waits still writes when the database is back", %{
+      cid: cid
+    } do
+      test = self()
+      tries = :counters.new(1, [])
+
+      job = fn ->
+        :counters.add(tries, 1, 1)
+        n = :counters.get(tries, 1)
+        send(test, {:try, n})
+        if n <= 9, do: raise(no_connection()), else: send(test, {:done, :at_shutdown})
+      end
+
+      capture_log(fn ->
+        :ok = WriteBehind.enqueue(cid, :currency, job, what: "credits")
+        assert_receive {:try, 2}, 1_000
+        :ok = GenServer.stop(writer(cid), :shutdown, 5_000)
+      end)
+
+      assert_received {:done, :at_shutdown}
+      assert WriteBehind.pending(cid) == 0
+    end
+
+    test "a writer told to stop gives up in time and logs how many writes are left", %{cid: cid} do
+      Application.put_env(:bezgelor_db, :write_behind,
+        base_backoff_ms: 10,
+        max_backoff_ms: 20,
+        stop_ms: 100
+      )
+
+      test = self()
+      back = :atomics.new(1, [])
+
+      job = fn ->
+        if :atomics.get(back, 1) == 0, do: raise(no_connection()), else: send(test, {:done, :late})
+      end
+
+      log =
+        capture_log(fn ->
+          :ok = WriteBehind.enqueue(cid, :currency, job, what: "credits")
+          :ok = WriteBehind.enqueue(cid, :currency, record(test, :next))
+          :ok = GenServer.stop(writer(cid), :shutdown, 5_000)
+        end)
+
+      assert log =~ "2 writes for character #{cid} are not written"
+      refute_received {:done, _}
+
+      # They are still in the queue, for the next writer.
+      :atomics.put(back, 1, 1)
+      capture_log(fn -> :ok = WriteBehind.flush(cid) end)
+      assert_received {:done, :late}
+      assert_received {:done, :next}
+    end
+
+    test "a write that goes on after its own rollback is at fault: it is dropped, the next one runs",
+         %{cid: cid} do
+      test = self()
+      rolled_back = %DBConnection.ConnectionError{message: "transaction rolling back"}
+
+      log =
+        capture_log(fn ->
+          :ok =
+            WriteBehind.enqueue(cid, :currency, fn -> raise rolled_back end,
+              what: "faulty write",
+              after: fn result -> send(test, {:after, result}) end
+            )
+
+          :ok = WriteBehind.enqueue(cid, :currency, record(test, :next))
+          :ok = WriteBehind.flush(cid, :all, 5_000)
+        end)
+
+      assert_received {:after, {:error, "transaction rolling back"}}
+      assert_received {:done, :next}
+      assert log =~ "faulty write for character #{cid} dropped after 5 attempts"
+    end
+
+    test "with write-behind off the caller's callback gets the error's message, as before", %{
+      cid: cid
+    } do
+      Application.put_env(:bezgelor_db, :write_behind, enabled: false)
+      test = self()
+
+      capture_log(fn ->
+        :ok =
+          WriteBehind.enqueue(cid, :currency, fn -> raise no_connection() end,
+            after: fn result -> send(test, {:after, result}) end
+          )
+      end)
+
+      assert_received {:after, {:error, "connection not available" <> _}}
+    end
+  end
+
   test "the overlay holds the told state until the last job that set it clears it", %{cid: cid} do
     assert :error = WriteBehind.overlay(cid, :inventory)
     t1 = WriteBehind.put_overlay(cid, :inventory, [:one])

@@ -404,6 +404,13 @@ defmodule BezgelorWorld.Scripts.Housing.IceCrystalTranslocator do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: id}, _ctx),
+    do: if(id == MakingItSnow.challenge(), do: [{:timer, {:held, player}, 0}], else: :ok)
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
   # Started (not on cooldown, on its plot): the device, and the field hears of it.
   @impl true
   def on_timer({:held, player}, _data, ctx) do

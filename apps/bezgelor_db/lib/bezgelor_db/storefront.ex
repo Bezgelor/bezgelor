@@ -3,8 +3,9 @@ defmodule BezgelorDb.Storefront do
   The storefront's tables: the offers staff changed (`store_offer_settings`) and
   the purchases (`store_purchases`).
 
-  `purchase/2` is the one atomic step: in a single Postgres transaction it takes
-  the price from the account's currency (the balance row is locked, so two
+  `purchase/2` is the one atomic step: in a single Postgres transaction it checks
+  that the receiving account has room for what is bought
+  (`BezgelorDb.AccountLimits`), takes the price from the account's currency (the balance row is locked, so two
   purchases never spend the same coins and a spend can't go below zero), adds the
   bought account items to the buyer's account inventory (or the recipient's
   pending list for a gift), credits the account currencies the bought account
@@ -18,7 +19,7 @@ defmodule BezgelorDb.Storefront do
 
   import Ecto.Query
 
-  alias BezgelorDb.{AccountCurrencies, AccountItems, Repo}
+  alias BezgelorDb.{AccountCurrencies, AccountItems, AccountLimits, Repo}
   alias BezgelorDb.Schema.{StoreOfferSetting, StorePurchase}
 
   # AccountCurrencyType.Loyalty: the Cosmic Reward Points
@@ -69,7 +70,8 @@ defmodule BezgelorDb.Storefront do
   (`[%{currency_id, amount}]`: the account currency the bought account items grant, one entry
   per currency; no inventory row is made for those items), `:character_id`,
   `:bound_character_id`, `:gift_to_account_id` / `:gift_to_character` (a gift goes to that
-  account's pending items), `:loyalty_points`, `:actor`.
+  account's pending items), `:loyalty_points`, `:actor`, `:limits` (the entitlements with a
+  maximum that the whole purchase gives, `t:BezgelorDb.AccountLimits.limit/0`; none by default).
 
   Returns
   `{:ok, %{purchase, balance, items, pending, loyalty_balance, currency_grants, final_balances}}`,
@@ -77,11 +79,13 @@ defmodule BezgelorDb.Storefront do
   `currency_grants` the credited currencies with the buyer's final balance of each, and
   `final_balances` the balance of every currency the purchase touched (price, granted and
   loyalty) once the whole purchase is done. Or
-  `{:error, :insufficient_funds | :invalid_amount | term}`.
+  `{:error, :limit_reached | :insufficient_funds | :invalid_amount | term}`; `:limit_reached`
+  when the receiving account has no room for the purchase, before anything is charged.
   """
   @spec purchase(integer(), map()) :: {:ok, map()} | {:error, term()}
   def purchase(account_id, p) do
     Repo.transaction(fn ->
+      check_room(account_id, p)
       grants = currency_grants(p)
       balance = charge(account_id, p)
       credit(account_id, p, grants)
@@ -127,6 +131,14 @@ defmodule BezgelorDb.Storefront do
         final_balances: final
       }
     end)
+  end
+
+  # First of all: nothing is charged for what nobody could take.
+  defp check_room(account_id, p) do
+    receiver = p[:gift_to_account_id] || account_id
+
+    unless AccountLimits.room?(receiver, p[:limits] || [], p[:bound_character_id]),
+      do: Repo.rollback(:limit_reached)
   end
 
   # The account currency the bought items grant, in the buyer's favour: one entry per currency

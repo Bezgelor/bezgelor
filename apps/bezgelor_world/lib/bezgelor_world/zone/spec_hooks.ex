@@ -41,7 +41,6 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     ServerAmpRespecResult,
     ServerGenericError,
     ServerSpecChanged,
-    ServerSpellUpdate,
     ServerStanceChanged,
     ServerUnlockedAmps
   }
@@ -119,9 +118,12 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # Burst's Crit Fluff 69706 on a group-333 critical while Flame Burst is on the action set, which the
   # ability's cast prerequisite (29143) asks for (reports 1354, 1469, 1588, 1635); its rows on
   # trigger 214 do not fire (`Spell.Procs`). Stalker's row 179699 resets slotted Decimate on a
-  # deflect, once every three seconds. Esper 75261 is not cast.
+  # deflect, once every three seconds. The Esper's 75261 is cast for its row 205153 (trigger 87):
+  # "Pyrokinetic Flame is now instant" (78231) at 3 Psi Points while the ability is on the action
+  # set, and its row 194025 (trigger 206): Tier 8 Incapacitate's Blind (57712) on a foe whose cast it
+  # interrupts (GitHub #2911). Its rows on trigger 11 do not fire (`Spell.Procs`).
   # Designed values: "Class On Start passives".
-  @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081, 5 => 70_634, 7 => 69_704}
+  @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
 
   defp class_start(class) do
     case Map.get(@class_start, class) do
@@ -264,7 +266,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
         packets =
           [AbilityPackets.action_set_packet(new, index, ctx.level)] ++
-            for({base, _old, tier} <- changes.tiers, do: spell_update(base, tier, index)) ++
+            Enum.flat_map(changes.tiers, fn {base, _old, tier} ->
+              AbilityPackets.tier_updates(base, tier, index)
+            end) ++
             [AbilityPackets.ability_points_packet(new, ctx.level)] ++
             if(changes.amps_added == [], do: [], else: [AbilityPackets.amp_list_packet(new, index)])
 
@@ -1011,9 +1015,6 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   end
 
   defp send_money(info, structs), do: send_packets(info.connection, Enum.map(structs, &AbilityPackets.encode/1))
-
-  defp spell_update(base, tier, spec),
-    do: %ServerSpellUpdate{spell4_base_id: base, tier_index: tier, spec_index: spec, activated: true}
 
   defp send_all(info, packets), do: send_map_packets(info, Enum.map(packets, &AbilityPackets.encode/1))
 

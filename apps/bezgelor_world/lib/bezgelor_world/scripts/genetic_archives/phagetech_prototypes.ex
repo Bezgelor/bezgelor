@@ -133,7 +133,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes do
      %{s | active: s.active ++ [role], next: rem(idx + 1, length(@order))}}
   end
 
-  # A bot comes alive: it can be hurt, fights the Commander's target and fires its opener.
+  # A bot comes alive: it can be hurt, fights the Commander's tank (a pet he fights is not on its list) and fires its opener.
   defp activate(:commander, _ctx), do: [{:set_flags, :self, %{invulnerable: false}}, {:hold, :self, 0}, {:signal, :self, :bot_activate, nil}]
 
   defp activate(role, ctx) do
@@ -142,7 +142,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes do
     [
       {:set_flags, u, %{invulnerable: false, passive: false, stationary: false}},
       {:hold, u, 0},
-      {:fixate, u, :target, 8_000},
+      {:fixate, u, Context.tank(ctx) || :target, 8_000},
       {:signal, {:creature_id, @ids[role]}, :bot_activate, nil}
     ]
   end

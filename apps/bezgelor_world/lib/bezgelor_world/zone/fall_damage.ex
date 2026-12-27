@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
   that long after a player steps off it, and one naming `leave_spell` gives that spell
   (`leave_spell/3`): the Hycrest Insurrection's drop ship, which the group jumps out of,
   100 m above the barn, with a rocket pack); a ghost; an immunity as above; any aura on JumpHeight,
-  GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
-  boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
+  or SlowFallMultiplier, whatever its value (slow falls, jump boosts, speed pads and bounces),
+  or gravity below normal after combining all GravityMultiplier auras (`light?/1`); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). A player whom a spell's
   move throws (a vent, a trampoline, a jet boost: `thrown/5`) lands free once. Only a landing on
   terrain counts, so a world without terrain files, a building's floor, a bridge
@@ -42,9 +42,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
     ServerPlayerHealthUpdate
   }
 
-  # UnitProperty2: JumpHeight, GravityMultiplier, SlowFallMultiplier (any aura on them exempts)
-  # and FallingDamageMultiplier (scales the damage; with no value, exempts).
-  @exempt_properties [129, 130, 180]
+  # UnitProperty2: JumpHeight, SlowFallMultiplier (any aura on them exempts), GravityMultiplier
+  # (exempts while it is below normal) and FallingDamageMultiplier (scales the damage; with no
+  # value, exempts).
+  @exempt_properties [129, 180]
+  @gravity_multiplier 130
   @falling_damage_multiplier 134
   # UpdateHealthMask FallDamage.
   @mask 0x40
@@ -115,6 +117,23 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
       _ ->
         true
+    end
+  end
+
+  @doc """
+  What the zone knows of player `guid`'s feet: `:carried` by a lift, a taxi or a vehicle, `:swimming`
+  (`Zone.Breath.mode/4`), in the `:air` (`airborne?/2`), else `:ground`. The small steps at the top of a jump read as
+  `:ground`.
+  """
+  @spec footing(map(), non_neg_integer()) :: :ground | :air | :carried | :swimming
+  def footing(state, guid) do
+    info = state.player_info[guid] || %{}
+
+    cond do
+      carried?(info) -> :carried
+      Map.has_key?(info, :swim) -> :swimming
+      airborne?(state, guid) -> :air
+      true -> :ground
     end
   end
 
@@ -483,7 +502,27 @@ defmodule BezgelorWorld.Zone.FallDamage do
   defp exempt_now?(info) do
     Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
       Map.get(info, :fall_platform, false) or
-      info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1)
+      info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1) or
+      light?(info)
+  end
+
+  # Is the player's gravity below normal? A place whose low gravity another aura takes back (the
+  # Halon Ring's Augmentation Control Room 68: a quarter times four) has normal gravity, and a pull
+  # to the ground a higher one: falls cost what they do anywhere. Auras that are no plain multiplier
+  # (no value, or an amount as the anti-gravity stimpacks 32032 have) exempt, whatever they come to.
+  defp light?(info) do
+    auras =
+      for {_key, %{modifier: %{property: @gravity_multiplier}} = aura} <-
+            Map.get(info, :auras, %{}),
+          do: aura
+
+    Enum.any?(auras, &(not multiplier?(&1.modifier))) or
+      PropertyModifiers.apply(%{@gravity_multiplier => 1.0}, auras, 1)[@gravity_multiplier] < 1.0
+  end
+
+  defp multiplier?(modifier) do
+    Map.get(modifier, :percentage, 0.0) != 0.0 and
+      Enum.all?([:flat, :per_level], &(Map.get(modifier, &1, 0.0) == 0.0))
   end
 
   defp exempting_aura?({_key, %{modifier: %{property: property}}})

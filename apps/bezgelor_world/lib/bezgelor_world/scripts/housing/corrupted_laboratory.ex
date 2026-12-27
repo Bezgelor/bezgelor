@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Scripts.Housing.CorruptedLaboratory do
   @offline 590_776
   @rebooting 590_777
 
-  # The sky over the plot while the controls wait ("Skybox").
+  # The sky over the plot while the controls wait ("Skybox"). It asks for the step and for the laboratory's trigger
+  # volume (Prerequisite 32920), which the server reads as "in a residence".
   @skybox 73_141
 
   @lift 63_783
@@ -71,6 +72,9 @@ defmodule BezgelorWorld.Scripts.Housing.CorruptedLaboratory do
 
   @doc "Where the Grav Lift sets a player down, from the lift, and the flight there."
   def landing, do: {@landing, @flight}
+
+  @doc "The sky over who has the controls before them."
+  def skybox, do: @skybox
 
   @doc "The laboratory's own spell."
   def phageform, do: @phageform
@@ -139,8 +143,11 @@ defmodule BezgelorWorld.Scripts.Housing.CorruptedLaboratory do
   @impl true
   def on_timer(:look, _data, ctx) do
     case Context.creatures(ctx, @lift) do
+      # (The plug may have gone with somebody under its sky.)
       [] ->
-        {[{:timer, :look, @idle_look_ms}],
+        clear = for %{guid: player} <- Context.players(ctx), off <- clear(ctx, player), do: off
+
+        {clear ++ [{:timer, :look, @idle_look_ms}],
          %{Context.state(ctx) | pressed: %{}, thrown: MapSet.new()}}
 
       lifts ->
@@ -161,10 +168,10 @@ defmodule BezgelorWorld.Scripts.Housing.CorruptedLaboratory do
   def on_timer(_name, _data, _ctx), do: :ok
 
   @impl true
-  def on_remove_from_map(%{type: :player, guid: player}, ctx) do
+  def on_remove_from_map(%{type: :player, guid: player} = view, ctx) do
     state = Context.state(ctx)
 
-    {[],
+    {if(view[:same_instance?], do: [], else: clear(ctx, player)),
      %{
        state
        | pressed: Map.delete(state.pressed, player),
@@ -190,6 +197,8 @@ defmodule BezgelorWorld.Scripts.Housing.CorruptedLaboratory do
            ], MapSet.put(thrown, player)}
     end
   end
+
+  defp clear(ctx, player), do: PlugUnits.put_away(ctx, player, [@skybox])
 
   # The sky is over who has the controls before them, and over nobody else.
   defp skies(ctx) do

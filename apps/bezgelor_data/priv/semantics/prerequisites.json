@@ -2604,7 +2604,9 @@
    "tests": []
   },
   "141": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2625,24 +2627,22 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 35, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 141"
-     ],
-     "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049e540",
+     "source": "WildStar64.exe 1.7.8.16042: case 141 calls manager vtable +0x280 = 0x14049e540(comparison, objectId): the WorldLocation2 row (0x14024b980), its worldId (+0x28) == the current world (else false for either comparison), sqrt of the squared distance in x, y and z from the unit (+0x11e0) to the row's position (+0xc..+0x14) < the row's radius (+0x4); comparison 1 returns that, 2 its opposite, any other false; `value` and maxVerticalDistance are not read"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'.",
+   "hypotheses": [],
+   "meaning": "The unit is in the area of WorldLocation2 `objectId`: in its world and nearer to it than its radius, in three dimensions (Equal), or in its world and not (NotEqual). `value` is not read. The client's failure text says: 'You are out of bounds'.",
    "name": "IsOutOfBounds",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Run the client's type 141 function under the oracle with a unit just inside and just outside a sampled row's radius, above it, and in another world.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "142": {
    "consumers": [],
@@ -7946,7 +7946,7 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads four of them as a WorldZone: 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess.",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads five of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; and 7863 as the residences' world (1229).",
    "name": "InTriggerVolume",
    "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
    "special_cases": [
@@ -7969,10 +7969,20 @@
      "match": "@volume_zones",
      "reason": "The bounds of the rowsdower of Crafty Critter (47578, Prerequisite 36553). No row names a zone beside the volume; it is read as 1405, the zone the speed row of the same spell names (Prerequisite 20272).",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      7863
+     ],
+     "issue": "#1020",
+     "match": "@volume_worlds",
+     "reason": "The Containment Field of the housing challenge The Price of Clean Energy (1114): two rows name it (35630, 35816), for the Jet Boost of the challenge's suit, with no zone beside it. It is read as the residences' world (1229), since the challenge's script takes the suit off a player who leaves the field.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
    "tests": [
+    "apps/bezgelor_world/test/housing/power_generator_challenge_test.exs",
     "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs",
     "apps/bezgelor_world/test/quest/crafty_critter_test.exs"
    ]
@@ -8359,7 +8369,9 @@
    ]
   },
   "280": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8384,20 +8396,24 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 280"
+      "PrerequisiteType.tbl 280 has the failure text of type 59",
+      "The Medic's Surgical ('Every second cast of Gamma Rays and Triage will grant an Empower', text 533151): Proc row 208502 casts the counter 79283 under 43687 (79283 < 1, and not the Empower 79275), row 228541 casts the Empower under 43688 (79283 > 0), and the Empower's row 228542 removes the counter; read as a stack count, the pair gives every second cast"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The condition compares the unit's stack count of the aura Spell4 objectId with value, as type 59; what sets it apart from 59 is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirements not met'.",
+   "meaning": "The unit's stack count of the aura Spell4 objectId, compared with value, as type 59.",
    "name": "Spell280",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares, and how it differs from type 59.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs",
+    "apps/bezgelor_world/test/combat/amp_surgical_test.exs"
+   ]
   },
   "281": {
    "consumers": [],
@@ -9369,7 +9385,21 @@
      ],
      "issue": "#2911",
      "match": "@checked_is_creature",
-     "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the bot's shield rows (35658, 55872, 55873, 55876 to 55881, 77251), which nothing casts yet.",
+     "reason": "Prerequisite 22151 (any unit but 42682, the Repairbot) is checked: it stands on the Defense rows 133445 and 133446 of Tier 8 Shield Boost (55919); unchecked, they landed on no one. Its other rows are the shield rows of Shield Boost's channel (35658, 55872, 55873, 55876 to 55881), for the same allies, and of 77251.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      23680,
+      7233,
+      18225,
+      28033,
+      38311,
+      14046
+     ],
+     "issue": "#2595",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 23680 (53457), 7233 (21642 or 22062), 18225 (any unit but 21642), 28033 (21633 or 30746), 38311 (71213 or 68101) and 14046 (23176, 34264 or 34312) are checked: they gate the rows of five creatures' attacks that are meant for one to three kinds of creature, Gorge 57676 (138596), Battering Ram Bomb 29248 (50976), Time Bomb 29218 (50922, 163630, and 50921 for anyone but the Generator), Kinetic Lance 82212 (216258) and Agitated Fungal Poison 45194 (104979); unchecked, they landed on players too. Else only 216259 (RavelSignal, Kinetic Lance) and 87505 (38371, the twin of 45194, which nothing casts) name them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
@@ -9934,9 +9964,22 @@
    "meaning": "The spell being evaluated (the context's spell) is (not) the one the unit has an aura of `value` from: the client matches an aura whose spell id is `value` and whose caster/spell field (+0x154) equals the context spell; with no spell context, NotEqual holds.",
    "name": "Unknown50",
    "next_experiment": "Identify aura+0x154 (caster id or source spell) and pass the spell context to met?/2.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      40089
+     ],
+     "issue": "#2911",
+     "match": "@checked_under_spell_by_other",
+     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Other rows using type 50 still ignore the caster.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/spell/annihilation_t8_zone_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "51": {
    "consumers": [

@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Spell.LaunchLanding do
   @moduledoc """
-  Where a player's launch lands: a ForcedMove row of kind 0, 1 or 3 only says "so many metres along
+  Where a player's launch lands: a ForcedMove row of kind 0 or 3 only says "so many metres along
   the facing", and the zone turns that into a point on the ground.
 
   A launch is `%{from: {x, y, z}, yaw: yaw, distance: metres, unit: creature_id}`: where the flight
