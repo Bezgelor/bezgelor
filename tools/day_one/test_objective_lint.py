@@ -56,6 +56,14 @@ class CreditedTest(unittest.TestCase):
     def test_a_faction_group_holds_no_creature(self):
         self.assertEqual(ol.credited(self.g, objective(8, data=13)), set())
 
+    def test_a_unit_name_group_stands_for_the_units_the_server_counts(self):
+        # Yeti Extermination (4536): group 1584 lists three "Cave Entrance" units, the server counts the Icemaw yetis.
+        self.assertIn(1584, qp.STATED_UNITS)
+        self.g.groups.update([group(1584, 9, 16040, 16041, 16042), group(14, 9, 103), group(15, 11, 1584, 14)])
+        self.assertEqual(ol.credited(self.g, objective(8, data=1584)), {16630, 16631, 16632})
+        self.assertEqual(ol.credited(self.g, objective(8, data=14)), {103})
+        self.assertEqual(ol.credited(self.g, objective(16, data=15)), {16630, 16631, 16632, 103})
+
     def test_a_kill_cluster_is_its_group_or_the_creatures_its_text_names(self):
         self.g.text = {5: 'Kill $(creature=100)', 6: 'Kill $(creature=102) and $(creature=200)'}.get
         # `data` 200 is the number of a cluster, not the creature 200
@@ -148,7 +156,10 @@ class RealDataTest(unittest.TestCase):
         self.assertTrue(self.has('zone-split', 6969, 12714))
 
     def test_named_creature_without_a_spawn(self):
-        self.assertTrue(self.has('named-no-spawn', 4987, 7111))
+        # Marvelous Mimicry names the Astrovoid Prisoner 47365; three Rioting Prisoners of its group stand in the world.
+        self.assertTrue(self.has('named-no-spawn', 8833, 15863))
+        # Spawned Out names the Site 14 Augmentor 20996, which stands in the world.
+        self.assertFalse(self.has('named-no-spawn', 4987, 7111))
 
     def test_a_unit_placed_only_in_designed_scenery_has_a_spawn(self):
         # The Leg Bone of Shala-Boog Display (53703) of objective 16488 stands only in

@@ -26,8 +26,12 @@ import glob
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from unit_name_groups import stated_units  # noqa: E402
+
 PRIV = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 QUEST_LOG = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'quest', 'quest_log.ex')
 PREREQUISITE = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'spell', 'prerequisite.ex')
@@ -61,6 +65,9 @@ COMPLETED = 3
 # Creature groups: types that list creatures, and types that list groups (`Quest.Relations`).
 CREATURE_GROUPS = {1, 9}
 GROUP_GROUPS = {10, 11}
+# A group of this type can stand for other units than it lists (`UnitNameGroups.units/1`).
+UNIT_NAME_GROUP = 9
+STATED_UNITS = stated_units()
 
 
 def data_dir():
@@ -231,10 +238,13 @@ class Game:
     # -- groups --------------------------------------------------------------------------------------------
 
     def group_creatures(self, gid, depth=0):
-        """The creature ids a TargetGroup lists, through groups of groups (`Paths.target_group_creatures/1`)."""
+        """The creature ids a TargetGroup stands for, through groups of groups (`Paths.target_group_creatures/1`): what it
+        lists, or for some groups of type 9 the units the server counts in their place (`BezgelorData.UnitNameGroups`)."""
         g = self.groups.get(gid)
         if not gid or g is None or depth > 4:
             return []
+        if g['type'] == UNIT_NAME_GROUP and gid in STATED_UNITS:
+            return list(STATED_UNITS[gid])
         members = [g['data%d' % i] for i in range(7) if g.get('data%d' % i, 0) > 0]
         if g['type'] in CREATURE_GROUPS:
             return members
