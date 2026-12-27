@@ -6889,6 +6889,7 @@ defmodule BezgelorWorld.Zone.Instance do
          false <- Map.get(creature, :despawned, false) do
       viewers = BezgelorWorld.CreatureViewers.viewers(guid)
       packets = creature |> as.() |> BezgelorProtocol.CreatureView.packets_for()
+      seen_within = if creature.spawn_def[:far_view], do: Creatures.far_view_range(), else: @view_range
 
       # (Not to a player it is kept from, `unseen_units/1`: an uncovered discovery that respawned
       # came back into the view of the player who uncovered it. Not to another player than the one a
@@ -6898,7 +6899,7 @@ defmodule BezgelorWorld.Zone.Instance do
           connection not in viewers,
           not unseen?(info, guid),
           %Entity{position: player_position} <- [state.entities[player_guid]],
-          distance(player_position, BezgelorWorld.Zone.Platforms.seen_from(creature, position)) <= @view_range do
+          distance(player_position, BezgelorWorld.Zone.Platforms.seen_from(creature, position)) <= seen_within do
         BezgelorWorld.CreatureViewers.add(guid, connection)
         send(connection, {:remember_creature, guid})
 

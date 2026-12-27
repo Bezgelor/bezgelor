@@ -447,6 +447,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 22308,
+   "entity_type": 0,
+   "position": [
+    4598.11,
+    -793.98,
+    -2470.09
+   ],
+   "rotation": [
+    -0.6457713,
+    0.0,
+    0.0
+   ],
+   "area_id": 1000,
+   "display_info": 21369,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 4761,
+   "role": "scenery",
+   "basis": "The Anti-Air Cannon of 'Anti-Air Support' (4761, Galeras; GitHub #2572) once the quest is achieved: Creature2 22308 'Q4761 - Exile AA Cannon - Galeras - Tract 1 - After', shown by its own gate (prerequisite 6820). The capture has the one before it, 21012 '... - Before' (gate 6995, the opposite), at this place and with this facing (those of WorldLocation2 12979). Two recordings show the one fade out and the other in on the same spot (https://www.youtube.com/watch?v=YF28O2IInvY&t=674, https://www.youtube.com/watch?v=9thTkJVQ2wQ&t=198). Which of the two rows of that description (21013, 22308) stood there is not in the data; they have the same model and display group. 22308 is our choice: it has the three animations 21012 has, 21013 has one. A capture by a character with the quest achieved would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "creature_id": 14032,
    "entity_type": 14,
    "position": [

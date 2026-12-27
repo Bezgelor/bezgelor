@@ -796,13 +796,17 @@ defmodule BezgelorWorld.Quest.Info do
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
+
+  Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
+  (4761, 7821) comes two seconds after the visible one.
   """
   def undriven?(objective) do
-    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == [] and
-       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
-      unitless_virtual_collect?(objective) or
-      BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+          Map.get(objective, :locations, []) == [] and
+          (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+         unitless_virtual_collect?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective))
   end
 
   @virtual_collect 32

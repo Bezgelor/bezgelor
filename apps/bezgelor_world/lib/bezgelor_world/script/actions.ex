@@ -241,6 +241,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:bring_in, who}` - the units of `who` are sent to the players in view range (for one with `far_view` 500 m) who do not have
+      them yet. A player's view is otherwise looked at as they move, so one who stands still is not sent a unit that comes
+      by on its way (the attackships of `BezgelorWorld.Scripts.AntiAirSupport`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
       not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
       `{:show_to, player, who}` or the player's leaving the zone. Sent from
@@ -404,7 +407,7 @@ defmodule BezgelorWorld.Script.Actions do
             set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door ride_route advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
-            path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
+            path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push bring_in
             set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
             award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 

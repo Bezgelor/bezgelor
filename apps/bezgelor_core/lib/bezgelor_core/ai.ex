@@ -118,6 +118,8 @@ defmodule BezgelorCore.AI do
   - `:patrol_spline` - a `BezgelorCore.Spline` the client follows by itself
     (takes precedence over waypoints)
   - `:patrol_spline_elapsed` - where on the spline to start, in ms from its start
+  - `:patrol_started_at` - the monotonic time at which it set out along `:patrol_spline`: it is under way from the
+    start, whether or not anybody ticks it (default: it sets out on its first tick)
   - `:patrol_ground` - `fn x, z -> y end`, the ground height a waypoint patrol follows: each point of
     a leg takes its height from it (default: legs run between the waypoints' own heights)
   """
@@ -143,7 +145,15 @@ defmodule BezgelorCore.AI do
       patrol_spline_elapsed: Keyword.get(opts, :patrol_spline_elapsed, 0.0) / 1,
       patrol_ground: Keyword.get(opts, :patrol_ground)
     }
+    |> under_way(Keyword.get(opts, :patrol_started_at))
   end
+
+  @doc "A creature set out along its `:patrol_spline` at `at` (monotonic ms), without a tick; one without a spline, or without a time, stays as it is."
+  @spec under_way(t(), integer() | nil) :: t()
+  def under_way(%__MODULE__{patrol_spline: %BezgelorCore.Spline{}} = ai, at) when is_integer(at),
+    do: %{ai | state: :patrol, movement_start_time: at - trunc(ai.patrol_spline_elapsed)}
+
+  def under_way(%__MODULE__{} = ai, _at), do: ai
 
   @doc """
   Get current AI state.

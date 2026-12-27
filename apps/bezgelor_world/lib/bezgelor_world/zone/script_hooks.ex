@@ -2587,6 +2587,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # Units sent to the players in view range who do not have them: `{:bring_in, who}`.
+  defp apply_action(state, key, {:bring_in, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:introduce_creature, &1}))
+
   # The effects a creature is created with (`BezgelorData.CreatureVisualEffects`) end for who sees it.
   defp apply_action(state, key, {:creation_effects_end, who}, _effect) do
     for guid <- units(state, key, who),

@@ -34,6 +34,21 @@ defmodule BezgelorCore.SplineTest do
     x
   end
 
+  describe "next_pass_ms/3" do
+    test "counts to the next pass of a node on a round, in this lap or the next" do
+      round = spline(2)
+      # Nodes at 0, 10, 20 and 30 m, 3 m/s.
+      assert_in_delta Spline.next_pass_ms(round, 1, 0), 3_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 1, 5_000), 8_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 2, 25_000), 1_667, 2
+    end
+
+    test "nothing for a way back, or a node the spline does not have" do
+      assert Spline.next_pass_ms(spline(8), 1, 0) == nil
+      assert Spline.next_pass_ms(spline(2), 4, 0) == nil
+    end
+  end
+
   describe "new/5" do
     test "needs the two control nodes plus at least two travelled nodes" do
       assert {:error, :too_few_nodes} = Spline.new(1, Enum.take(nodes(), 3), 0, 2, 3.0)
