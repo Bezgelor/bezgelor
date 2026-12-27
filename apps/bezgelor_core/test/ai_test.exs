@@ -157,6 +157,11 @@ defmodule BezgelorCore.AITest do
   end
 
   describe "respawn/1" do
+    test "a unit made before the field for units under way existed is idle again" do
+      old = AI.new({0.0, 0.0, 0.0}) |> Map.delete(:patrol_always)
+      assert %{state: :idle, movement_start_time: nil} = AI.respawn(old)
+    end
+
     test "returns to idle from dead" do
       ai = make_ai(%{state: :dead})
       ai = AI.respawn(ai)

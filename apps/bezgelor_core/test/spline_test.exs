@@ -235,4 +235,40 @@ defmodule BezgelorCore.SplineTest do
       assert AI.tick(ai, %{}) == :none
     end
   end
+
+  describe "a route timed by the nodes (speed -1)" do
+    test "a step that takes no time is a jump, and the rest keeps its timing" do
+      timed =
+        for {x, at} <- [
+              {-5.0, 0.0},
+              {0.0, 0.0},
+              {2.0, 0.0},
+              {12.0, 1.0},
+              {22.0, 3.0},
+              {30.0, 0.0}
+            ],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 0.5), 7.0, 0.01
+      assert_in_delta x_at(route, 2.0), 17.0, 0.01
+    end
+
+    test "a point timed later than the one after it takes that one's time" do
+      timed =
+        for {x, at} <- [{-5.0, 0.0}, {0.0, 0.0}, {10.0, 1.0}, {20.0, 4.0}, {30.0, 2.0}, {40.0, 3.0}, {50.0, 3.0}],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 1.5), 15.0, 0.01
+      assert_in_delta x_at(route, 2.5), 35.0, 0.01
+    end
+
+    test "a route without times goes at a walk" do
+      {:ok, route} = Spline.new(1, nodes(), 0, 2, -1)
+      assert route.cycle_ms == 10_000.0
+    end
+  end
 end

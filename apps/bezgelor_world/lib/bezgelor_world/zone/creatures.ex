@@ -1103,13 +1103,14 @@ defmodule BezgelorWorld.Zone.Creatures do
             current = position_now(creature_state, now)
 
             cond do
-              Map.get(creature_state, :despawned, false) or AI.distance(current, position) > @far_view_range ->
+              Map.get(creature_state, :despawned, false) or not kept_from_afar?(creature_state, current, position) ->
                 acc
 
               MapSet.member?(known, guid) ->
                 {entering, List.delete(leaving, guid)}
 
-              MapSet.member?(hidden, guid) or List.keymember?(entering, guid, 0) ->
+              not seen_from_afar?(creature_state, current, position) or MapSet.member?(hidden, guid) or
+                  List.keymember?(entering, guid, 0) ->
                 acc
 
               true ->
@@ -1184,11 +1185,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   # the view range (its newcomer's state, or nil), so the newcomers come out in the order a map of all of them gives
   # (the same set of keys gives the same order, whichever order they were put in: the walk and the index agree).
   # `kept`: the known guids still within the forget range. Creatures out of the forget range, and despawned ones,
-  # change nothing.
+  # change nothing. Nor does a unit seen from afar: `with_far_view/6` looks at each of them.
   defp view_step({qx, qy, qz} = position, view_range, forget_range, known, hidden, now) do
     reach = forget_range * (1 + 1.0e-9) + 1.0e-9
 
-    fn creature_state, {near, kept} = acc ->
+    step = fn creature_state, {near, kept} = acc ->
       current = position_now(creature_state, now)
       {x, y, z} = from = BezgelorWorld.Zone.Platforms.seen_from(creature_state, current)
 
@@ -1211,6 +1212,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       else
         acc
       end
+    end
+
+    fn
+      %{spawn_def: %{far_view: far}}, acc when far != false -> acc
+      creature_state, acc -> step.(creature_state, acc)
     end
   end
 
@@ -1628,6 +1634,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         broadcast_to_viewers(guid, health_update(guid, new_entity.health))
 
         Logger.debug("Respawned creature #{new_entity.name} (#{guid})")
+        send_route(guid, AI.respawn(creature_state.ai))
 
         put(
           cs,
@@ -1686,6 +1693,12 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: spawn_rotation(rotation)
 
   defp respawn_rotation(creature_state), do: creature_state.entity.rotation
+
+  # A unit that sets out again with its respawn (a far round): who still has it is told its way after the stop.
+  defp send_route(guid, ai) do
+    with {_elapsed, t} <- AI.spline_progress(ai, System.monotonic_time(:millisecond)),
+         do: broadcast_entity_commands(guid, CreatureMovement.spline_commands(ai.patrol_spline, t))
+  end
 
   # Under its old unit id, as a zone spawns it. (Its corpse has gone by now; a client that still has it
   # is told so first, or it would draw the corpse sliding over.)
@@ -3154,6 +3167,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     creature_id = spawn_def.creature_id
     # A vehicle (the Exile Stinger) is created as one, so the client offers to board it.
     spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
+    spawn_def = mark_far_round(spawn_def)
     # A public event's unit with no QuestChecklistIdx is sent with none, not bit 0.
     spawn_def = BezgelorWorld.Quest.ChecklistIndex.event_unit(spawn_def)
     [x, y, z] = spawn_def.position
@@ -3231,6 +3245,50 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # A ship on a closed round (spline mode 2) timed by the client's table, whose way takes it out of sight of where it
+  # starts: with nobody near its start it would sleep there (`Zone.CreatureActivity`), and whoever stands under its way would
+  # never see it pass. It is under way from the zone's load on (`patrol_opts/4`), and seen from afar (`far_view`).
+  # How far: on a recording of Illium (2017) such a ship (45564 on 20284) fades in on the open sky over a player who
+  # stands still, about 300 m away (its place in the picture, compared with ours from the same spot).
+  @far_round_range 300.0
+
+  defp mark_far_round(%{far_view: _} = spawn_def), do: spawn_def
+
+  defp mark_far_round(%{spline_config: %{spline_id: spline_id, mode: 2, speed: speed}} = spawn_def)
+       when is_number(speed) and speed < 0 do
+    with {:ok, %{nodes: nodes}} <- Store.get_spline(spline_id),
+         [start | way] <- nodes |> Enum.slice(1..-2//1) |> Enum.map(&{&1.position0, &1.position1, &1.position2}),
+         true <- Enum.any?(way, &(AI.distance(start, &1) > BezgelorProtocol.CreatureView.view_range())) do
+      Map.put(spawn_def, :far_view, @far_round_range)
+    else
+      _ -> spawn_def
+    end
+  end
+
+  defp mark_far_round(spawn_def), do: spawn_def
+
+  @doc "The units (guids) spawned with `far_view`."
+  @spec far_units(t()) :: MapSet.t(non_neg_integer())
+  def far_units(%__MODULE__{far_view: far}), do: far
+
+  @doc """
+  Is a unit spawned with `far_view`, now at `at`, seen from `position`? The flag is a range in metres, or true for the
+  widest, 500 m.
+  """
+  @spec seen_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
+  def seen_from_afar?(creature_state, at, position), do: AI.distance(at, position) <= far_range(creature_state)
+
+  @doc """
+  Does a client that has the unit keep it? Up to a tenth farther than it is first seen, as the other units are kept
+  (200 and 220 m), so that one at the edge does not come and go.
+  """
+  @spec kept_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
+  def kept_from_afar?(creature_state, at, position),
+    do: AI.distance(at, position) <= far_range(creature_state) * 1.1
+
+  defp far_range(%{spawn_def: %{far_view: range}}) when is_number(range), do: range
+  defp far_range(_creature_state), do: @far_view_range
+
   @doc false
   # A spawn definition with the steps of spawn_creature_from_def/2 that read only the definition and the
   # data, in its order: the vehicle mark, the event unit's checklist index, the interrupt armor when the
@@ -3239,6 +3297,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # step in spawn_creature_from_def/2 puts what is already there and returns the definition itself.
   def prepare_def(%{creature_id: creature_id} = spawn_def) do
     spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
+    spawn_def = mark_far_round(spawn_def)
     spawn_def = BezgelorWorld.Quest.ChecklistIndex.event_unit(spawn_def)
 
     spawn_def =
@@ -3404,17 +3463,19 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp model_walk_speed(_creature_id), do: nil
 
-  # Surface-to-Air's Exile Patrolships must fly their captured routes. The
+  # A captured spline of speed -1 is timed by the client's own table (its nodes' frameTime). The
   # enriched waypoint list includes off-route spline control points and turns
   # frame-timed flight into walking. Use the captured config retained in the cache.
+  # A far round (`mark_far_round/1`) is under way from its spawn on.
   defp patrol_opts(
-         %{creature_id: 23_417, spline_config: %{spline_id: spline_id, mode: mode, speed: speed}},
-         22,
+         %{spline_config: %{spline_id: spline_id, mode: mode, speed: speed}} = spawn_def,
+         _world_id,
          position,
          _walk
        )
-       when spline_id in [7168, 7169] do
-    table_spline_opts(spline_id, position, mode, speed)
+       when is_number(speed) and speed < 0 do
+    set_out = if spawn_def[:far_view], do: [patrol_started_at: System.monotonic_time(:millisecond)], else: []
+    set_out ++ table_spline_opts(spline_id, position, mode, speed)
   end
 
   # A round flight (`mark_flight/1`) goes along its captured route for the same reason, and is under way at once.
@@ -3786,7 +3847,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # (the units seen from afar, `with_far_view/5`)
-  defp far_entry(cs, guid, %{spawn_def: %{far_view: true}}), do: %{cs | far_view: MapSet.put(cs.far_view, guid)}
+  defp far_entry(cs, guid, %{spawn_def: %{far_view: far}}) when far != false, do: %{cs | far_view: MapSet.put(cs.far_view, guid)}
   defp far_entry(cs, _guid, _creature_state), do: cs
 
   defp drop(cs, guid) do

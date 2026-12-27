@@ -95,6 +95,7 @@ defmodule BezgelorCore.AI do
             patrol_current_index: 0,
             patrol_speed: 2.0,
             patrol_mode: :cyclic,
+            patrol_always: false,
             patrol_direction: :forward,
             patrol_pause_until: nil,
             patrol_leg: [],
@@ -141,6 +142,8 @@ defmodule BezgelorCore.AI do
       patrol_waypoints: patrol_waypoints,
       patrol_speed: Keyword.get(opts, :patrol_speed, 2.0),
       patrol_mode: Keyword.get(opts, :patrol_mode, :cyclic),
+      # (one that set out without a tick does so again at its respawn)
+      patrol_always: is_integer(Keyword.get(opts, :patrol_started_at)),
       patrol_spline: patrol_spline,
       patrol_spline_elapsed: Keyword.get(opts, :patrol_spline_elapsed, 0.0) / 1,
       patrol_ground: Keyword.get(opts, :patrol_ground)
@@ -264,7 +267,7 @@ defmodule BezgelorCore.AI do
   end
 
   @doc """
-  Respawn creature (transition from dead to idle).
+  Respawn creature: it is idle again, or under way at once if it had set out without a tick (`:patrol_started_at`).
   Clears combat participants for fresh combat tracking.
   """
   @spec respawn(t()) :: t()
@@ -282,6 +285,8 @@ defmodule BezgelorCore.AI do
         patrol_spline_done: false,
         movement_start_time: nil
     }
+    # (`Map.get`: a unit that a running zone made before a hot deploy does not have the field)
+    |> under_way(if Map.get(ai, :patrol_always), do: clock())
   end
 
   @doc """
