@@ -28,6 +28,32 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31416,
+   "entity_type": 10,
+   "position": [
+    -2478.68,
+    -862.03,
+    -2875.33
+   ],
+   "rotation": [
+    -2.88,
+    0.0,
+    0.0
+   ],
+   "area_id": 1749,
+   "display_info": 24574,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 6794,
+   "role": "scenery",
+   "basis": "The ninth piece of the circuit of 'The Sunken Temple' (6794, Ellevar), which no capture has: the Circuit Energizer 31518 can be used at a progress of 4 of the hidden step 11509 (prerequisite 19530), and only three Circuit Controllers are captured before it. The straight piece of the circuit (31553) at -2477.59, -2870.97 has a captured controller on its far end and none on the end by the generator, which is this place, turned as the controller on the far end is. In a recording of the live game (https://www.youtube.com/watch?v=jI__2rhHVUw&t=8641) the first piece the player goes to is there, by the generator.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 69943,
    "entity_type": 0,
    "position": [

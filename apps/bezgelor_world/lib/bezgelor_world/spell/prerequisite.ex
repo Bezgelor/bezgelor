@@ -987,6 +987,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :unlocked_amp_ids,
         :costume_unlocks,
         :known_dye_ramps,
+        :riding,
         :path_level,
         :path_missions,
         :path_episode,

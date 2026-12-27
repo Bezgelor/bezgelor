@@ -15136,7 +15136,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # A script takes a player out of the world vehicle it sits in (`{:leave_vehicle, who}`).
   defp script_effect(state, {:leave_vehicle, guid}), do: leave_vehicle(state, guid)
 
-  # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told.
+  # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told. A player's end
+  # as a move ends them.
+  defp script_effect(%{player_info: players} = state, {:stop_casting, guid}) when is_map_key(players, guid) do
+    update_caster(state, guid, fn caster, unit ->
+      Caster.interrupt(%{caster | queued: %{}}, @cast_result_caster_movement, unit, now())
+    end)
+  end
+
   defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)
 
   # Take an aura off a player (a mask carrier who scored or died) or a creature (a

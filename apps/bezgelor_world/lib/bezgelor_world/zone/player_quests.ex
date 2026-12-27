@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ScanSteps,
     StarterItems,
     StepPlaces,
-    Store
+    Store,
+    TempleCircuit
   }
 
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
@@ -1033,7 +1034,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     match? = fn quest_id, o ->
       ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id) and
         not (kind == :activate and KillDrops.use_leaves?(o, creature_id)) and
-        not StepPlaces.elsewhere?(o.id, unit_key)
+        not StepPlaces.elsewhere?(o.id, unit_key) and
+        TempleCircuit.counts?(o, log(info).quests[quest_id], creature_id, checklist_bit)
     end
 
     {info, out} = credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit)
@@ -3031,8 +3033,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
   # Mutagenic Deconstructor of "Symptoms May Include" (7754); the Eldan Control Panel, the Eldan Switch, the Eldan Circuit and the
-  # Caretaker of "Closing the Circuit" (4825).
-  @kept_when_used [24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593]
+  # Caretaker of "Closing the Circuit" (4825); the controllers and the energizer of "The Sunken Temple" (6794).
+  @kept_when_used [24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593, 31_416, 31_518, 31_558]
 
   @doc """
   Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of
@@ -3040,7 +3042,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   `prerequisiteIdPriority00`: 8346, the first step of 5696; 12091, the quest achieved), and it offers no use of them.
   So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in, and the
   switch, the circuit, the panel and the Caretaker of "Closing the Circuit" (4825) in that of theirs (7031, 7032 and 7846),
-  the Caretaker with its last line over it.
+  the Caretaker with its last line over it. The pieces of the circuit of "The Sunken Temple" (6794) stay lit over all tries in
+  the recording of that quest; a lit one can be used again and does not count (`Quest.TempleCircuit.counts?/4`).
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
   # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used

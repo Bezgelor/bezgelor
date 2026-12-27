@@ -779,7 +779,7 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not one whose units are known (`ObjectiveRules.designed_use_units/1`);
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -800,6 +800,7 @@ defmodule BezgelorWorld.Quest.Info do
   def undriven?(objective) do
     (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
        Map.get(objective, :locations, []) == [] and
+       BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(objective, :id)) == [] and
        (objective.data == 0 or unsourced_virtual_collect?(objective))) or
       unitless_virtual_collect?(objective) or
       BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)

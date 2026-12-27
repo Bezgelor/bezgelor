@@ -1016,8 +1016,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @recover_meadow_point_data 10_588
 
-  # Units that count for an objective instead of its own data: our choice, not retail evidence
-  # (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
+  # Units that count for an objective instead of its own data: our choice, not retail evidence, unless an entry says what
+  # it is derived from (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
   @designed_credit_units %{
     # Dropped and Gone (6776), "Recover the Stolen Data": the captured prop's Creature2 row
     # ties its activation spell to this quest and objective index 1. Event 304 has no client row.
@@ -1046,7 +1046,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
     # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
     # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
-    16_257 => [{[:activate], 52_465}]
+    16_257 => [{[:activate], 52_465}],
+    # "The Sunken Temple" (6794): 11509, a hidden Unknown10 with count 9 and neither `data` nor TargetGroup, is the circuit
+    # of the probe's room (`Quest.TempleCircuit`). Each controller draws itself lit by its own bit of that step (Creature2
+    # `prerequisiteIdPriority00` 11375 of 31416 and 31558: QuestChecklistBit, quest 6794, objective 4), and the Circuit
+    # Energizer 31518 can be used at a progress of 4 (prerequisite 19530) and is lit from 5 (19537): four repairs, the
+    # energizer, four repairs. Derived (docs/design/designed-values.md, "The Water Temple's circuits").
+    11_509 => [{[:activate], 31_416}, {[:activate], 31_518}, {[:activate], 31_558}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an

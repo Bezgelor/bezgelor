@@ -4551,9 +4551,9 @@
       "errors": [],
       "handled": 33,
       "routes": {
-        "event": 19,
+        "event": 20,
         "quest_ability": 3,
-        "undriven": 11
+        "undriven": 10
       },
       "rows": 52,
       "unhandled_count": 19,
@@ -5267,13 +5267,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 459,
+        "event": 458,
         "follows_previous": 5,
         "launch": 2,
         "location": 307,
         "purchase": 1,
         "quest_ability": 51,
-        "quest_script": 38,
+        "quest_script": 39,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,

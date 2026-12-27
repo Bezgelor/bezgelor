@@ -40,7 +40,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       triggers on state changes (the client runs those itself). The one
       exception is the tester command `/c quest prep`, whose skipped steps
       ring no calls (`BezgelorWorld.Zone.PlayerQuests.mention_missed_calls/3`).
-    * Quest timers (MaxTimeAllowedMS) aren't run. A script whose quest has one fails it with `fail/2`
+    * Quest timers (MaxTimeAllowedMS) aren't run here. A script can fail a quest with `fail/2`
       (`BezgelorWorld.Scripts.SunkenTemple`).
   """
 
@@ -63,7 +63,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     LiveEventGivers,
     ObjectiveRules,
     Relations,
-    StarterItems
+    StarterItems,
+    TempleCircuit
   }
 
   alias BezgelorData.Store
@@ -159,6 +160,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
           |> reopen_rescue(id, quest.state)
+          |> TempleCircuit.mend(id, quest.state)
           |> fill_alternatives(info.objectives)
 
         normalised = %{
