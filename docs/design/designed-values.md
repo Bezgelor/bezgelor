@@ -3153,7 +3153,9 @@ Within each area the most gameplay-relevant entries come first.
   Dismiss bar; slot 1 names the bot in the lowest slot; a second summon sends slots 1 and 2 again.
   Where: `zone/pets.ex` `bar_unit/2`, `show_slot/3`. Status: designed.
 - **What the bots' stances do:** the client names the five stances; the behaviour is ours. Assist
-  (the default) attacks the owner's target. Stay does the same from the spot where it was given.
+  (the default) attacks the owner's target once it fights the owner, not when it is only selected; a unit
+  that never fights back (an object to destroy) counts once it is hurt. Basis: a player's report (GitHub #3551),
+  no retail source. Stay does the same from the spot where it was given.
   Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the
   nearest creature that does, within 30 m. Aggressive attacks the owner's target, else the nearest
   hostile creature within 15 m. The attack order overrides the stance until the target dies; stop

@@ -1584,11 +1584,14 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # Does a hit put it in combat? Not an object spawned as a creature, nor a pet or a companion
-  # (CreatureCombat.combatant?/1), and not a plain world object (mailbox, bind point, portal,
-  # harvest node), which has no AI tick: one put in combat (a hit, a deflected hit) stayed in
-  # combat for good, and so did every player on its threat list, with no out-of-combat regeneration.
-  defp fights?(creature_state),
+  @doc """
+  Does a hit put it in combat? Not an object spawned as a creature, nor a pet or a companion
+  (CreatureCombat.combatant?/1), and not a plain world object (mailbox, bind point, portal,
+  harvest node), which has no AI tick: one put in combat (a hit, a deflected hit) stayed in
+  combat for good, and so did every player on its threat list, with no out-of-combat regeneration.
+  """
+  @spec fights?(map()) :: boolean()
+  def fights?(creature_state),
     do: CreatureCombat.combatant?(creature_state) and not plain_object?(creature_state)
 
   @doc """
