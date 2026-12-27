@@ -157,11 +157,12 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     [{burnt, _, _, lost} | _] = for {_, :hit, ^ahead, _} = hit <- seen, do: hit
     assert burnt > open and burnt - open < 2_100
     held = HeldHazards.place_hazard(1627, "normal")
-    half = 250_000_000 * held
+    # (of `enter_sturdy`'s 1,000,000,000)
+    half = 500_000_000 * held
     assert lost > half * 0.8 and lost < half * 1.1, inspect(lost)
     [{scorched, _, _, column} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
     assert scorched > floor_open and scorched - floor_open < 3_100
-    fifth = 100_000_000 * held
+    fifth = 200_000_000 * held
     assert column > fifth * 0.8 and column < fifth * 1.1, inspect(column)
     assert for({_, :hit, ^beside, _} = hit <- seen, do: hit) == []
     # (and nobody is knocked over before it burns)
