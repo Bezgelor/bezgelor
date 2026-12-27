@@ -2570,7 +2570,8 @@ defmodule BezgelorWorld.Spell.Caster do
             []
           else
             proxies = proxies ++ ground_proxies(spell4, cast, targets, unit, params)
-            proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
+            proxies = proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
+            Enum.map(proxies, &laid_at_foe(&1, targets, unit))
           end
 
         # The field unit an empty-point shot is aimed at is placed now, ahead of its shot.
@@ -2580,9 +2581,11 @@ defmodule BezgelorWorld.Spell.Caster do
         # It stands in for the foe the cast didn't find: listed as a telegraph target (0x4) of this
         # cast, with no effect, so the client plays the cast's visuals for its telegraph targets
         # (Spell4Visual targetTypeFlags 0x4, such as a ground effect) there, as on a foe it hit.
+        # (Not a unit laid where a foe it did hit stands: `laid_at_foe/3`.)
         targets =
           targets ++
-            for {:spawn_field_unit, field} <- field_spawns,
+            for %{field_unit: field, field_spawned: true} = proxied <- proxies,
+                not Map.has_key?(proxied, :laid_at_foe),
                 do: @target_telegraph |> target(FieldUnit.unit(field)) |> Map.put(:target_shown, true)
         proxies = at_marker(proxies, marker)
 
@@ -2767,7 +2770,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
             request =
               proxied
-              |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms])
+              |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms, :laid_at_foe])
               |> Map.merge(%{
                 user_initiated: false,
                 parent_spell4_id: spell4.id,
@@ -8272,6 +8275,35 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp empty_point_proxies(_spell4, _cast, _proxies, _telegraphs, _unit, _params), do: []
 
+  # A field a player's shot lays where the foe it hit stands (Unsteady Miasma's 41491, GitHub #2413): the spell its Proxy
+  # row casts is one for a point (`@target_type_field`) with a telegraph the client draws at the field position
+  # (`@telegraph_at_field`), and its base names a positional unit. As for a shot that found no foe
+  # (`empty_point_proxies/6`), that unit is placed and the spell cast at it. Cast at the foe itself, its field position
+  # was the caster's: the area lay round the player.
+  defp laid_at_foe(%{spell4_id: id, target_id: foe} = proxied, targets, %{type: :player, guid: guid} = unit)
+       when is_integer(foe) and foe not in [0, guid] and not is_map_key(proxied, :field_unit) and
+              not is_map_key(proxied, :ground_position) do
+    with {:ok, spell4} <- Store.get(:spells, id),
+         true <- field_at_point?(spell4),
+         %{unit: %{position: {_, _, _} = point}} <- Enum.find(targets, &(&1.unit.guid == foe)),
+         %{} = field <- FieldUnit.new(spell4, point, unit) do
+      Map.merge(proxied, %{
+        target_id: field.guid,
+        field_unit: field,
+        places_field_unit: true,
+        field_spawned: true,
+        laid_at_foe: true,
+        ground_position: field.position,
+        target_position: field.position,
+        proxy_delay_ms: max(Map.get(proxied, :proxy_delay_ms, 0), @field_unit_lead_ms)
+      })
+    else
+      _ -> proxied
+    end
+  end
+
+  defp laid_at_foe(proxied, _targets, _unit), do: proxied
+
   # The point of a telegraph farthest along the caster's facing: a rectangle's (shape 7, a lane
   # from the caster) far end, its zPositionOffset plus its length (param02) ahead; any other
   # shape's position. A spell whose only row is its lane has no circle at the end to place at.
@@ -9861,6 +9893,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # draws the row afterwards (0x140542d90). 117 ground spells have one with targetTypeFlags 1, the caster.
   @telegraph_ground_reticle 0x100
   @target_type_ground_spell 4
+  # Spell4TargetMechanics targetType 8 (mechanic 19, 830 of whose 864 bases name a positional unit): the spell another
+  # one casts at a point, as Unsteady Miasma does its field 41491 and the Artillerybot its Barrage 34589.
+  @target_type_field 8
 
   # targetTypeFlags 0x4 alone (the client's group 2): the client draws the shape on every unit the Go
   # lists as a telegraph target (flags 0x4; 0x140541a83 tests the bit, the call at 0x140541ab5 draws it), so
@@ -9892,6 +9927,11 @@ defmodule BezgelorWorld.Spell.Caster do
       target_position != nil and
         (Store.spell4_target_type(spell4) == @target_type_ground_spell or Traps.placed_ahead?(spell4))
 
+    # A player's spell for a point (Unsteady Miasma's field): its field rows lie there.
+    field_at_point? =
+      target_position != nil and Map.get(unit, :type) == :player and
+        Store.spell4_target_type(spell4) == @target_type_field
+
     spell4.id
     |> Store.get_spell4_telegraphs()
     |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
@@ -9899,7 +9939,7 @@ defmodule BezgelorWorld.Spell.Caster do
       flags = Map.get(td, :targetTypeFlags) || 0
 
       if target_position != nil and
-           (Bitwise.band(flags, @telegraph_at_target) != 0 or
+           (Bitwise.band(flags, @telegraph_at_target) != 0 or (field_at_point? and at_field?(td)) or
               (at_point? and
                  (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
                     ground_reticle?(td)))),
@@ -9907,6 +9947,14 @@ defmodule BezgelorWorld.Spell.Caster do
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
+
+  # A spell for a point (`@target_type_field`) with a row the client draws at its field position.
+  defp field_at_point?(spell4) do
+    Store.spell4_target_type(spell4) == @target_type_field and
+      Enum.any?(Store.get_spell4_telegraphs(spell4.id), &at_field?/1)
+  end
+
+  defp at_field?(td), do: Bitwise.band(Map.get(td, :targetTypeFlags) || 0, @telegraph_at_field) != 0
 
   defp ground_reticle?(td),
     do: Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_ground_reticle) != 0

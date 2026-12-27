@@ -2839,6 +2839,15 @@ Within each area the most gameplay-relevant entries come first.
   the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
   of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
   derived (the link, the numbers of the rows).
+- **Barrage and Unsteady Miasma lie on the ground where the target stood.** The spells that do their damage (34589 and
+  35548; 41491, GitHub #2413) have Spell4TargetMechanics 19 (targetType 8, a point) and name an invisible unit for field
+  spells (Spell4Base creature2IdPositionalAoe: 16623, and 39854 "Engineer2 - Invisible Unit for Field Spell Visuals").
+  That unit is placed where the target stands and the spells are cast at it, so the area does not follow the target.
+  Barrage's stands there for the whole channel, and is in the world **100 ms** before it begins; Miasma's is placed with
+  the shot, and its area comes at least **100 ms** later. Basis: the client's tables; a player's memory that Barrage's
+  field stuck to a unit nobody could damage. Where: `spell/caster.ex` `laid_at_foe/3`, `zone/instance.ex`
+  `pet_cast_field/3`, `spell/designed_links.ex` `field_hit/1`. Status: derived (the point and its unit), guess (one unit
+  for all of Barrage's pulses, placed as the channel begins, and not one for each pulse), designed (the 100 ms).
 - **The Diminisherbot's Strobe casts what its tooltip says** (#2911). Its button commands the bot to its target
   ("Strobe - Move", Spell4Base 47622), and the client's rows end there. Two links are restored, each in the tier of the
   spell before it: the move casts "Strobe - Base" (27143: 42958, 56039-56046), which proxies the damage channel (42963,
