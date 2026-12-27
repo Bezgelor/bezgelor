@@ -203,8 +203,20 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @full_pierce_bits 0x3F80_0000
 
   # Damage rows whose tooltip calls dataBits05 a shield pierce: Bolt Caster's Tier 8 in-band row
-  # ("pierces $(eff=179055.data05pct) shields", text 489703). The other rows are unverified.
+  # ("pierces $(eff=179055.data05pct) shields", text 489703).
   @shield_pierce_effects [179_055]
+  # Damage owners whose tooltip states a shield pierce that dataBits05 holds: Charged Shot's stages, from
+  # Tier 4 on ("C1: Pierces ... shield", text 506145). The other rows are unverified.
+  @shield_pierce_bases [
+    # C1, C2, C3
+    20_686,
+    20_688,
+    22_175,
+    # surged C1, C2, C3
+    55_352,
+    20_728,
+    20_729
+  ]
 
   # CombatResult
   @critical 1
@@ -476,11 +488,23 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   end
 
   # The roll carries its row's shield pierce, for a delayed hit too (`apply_shield/2` at impact).
-  defp put_shield_pierce(d, %{id: id, dataBits05: bits})
-       when id in @shield_pierce_effects and is_integer(bits) and bits > 0,
-       do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0))
+  defp put_shield_pierce(d, %{effectType: @damage, dataBits05: bits} = effect)
+       when is_integer(bits) and bits > 0 do
+    if shield_piercing?(effect),
+      do: Map.put(d, :shield_pierce, bits |> bits_to_float() |> max(0.0) |> min(1.0)),
+      else: d
+  end
 
   defp put_shield_pierce(d, _effect), do: d
+
+  defp shield_piercing?(%{id: id}) when id in @shield_pierce_effects, do: true
+
+  defp shield_piercing?(effect) do
+    case effect_base(effect) do
+      {:ok, base} -> base in @shield_pierce_bases
+      _ -> false
+    end
+  end
 
   @doc """
   Split an unsplit main roll between the victim's ordinary shield and the remaining damage.

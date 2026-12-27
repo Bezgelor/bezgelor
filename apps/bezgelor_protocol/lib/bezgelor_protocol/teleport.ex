@@ -86,6 +86,7 @@ defmodule BezgelorProtocol.Teleport do
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
+    ServerGameCameraRotation,
     ServerGenericError,
     ServerLoadingScreen,
     ServerMovementControl,
@@ -96,6 +97,8 @@ defmodule BezgelorProtocol.Teleport do
 
   # MapDefines: GridSize 512 * WorldGridCount 128 / 2 (BaseMap.IsValidPosition).
   @map_radius 512 * 128 / 2
+  # How far the camera looks down on an in-world arrival (radians). Our choice.
+  @arrival_pitch -0.2
   # BezgelorWorld.Instances: the open world's instance id.
   @open_world 1
 
@@ -343,7 +346,8 @@ defmodule BezgelorProtocol.Teleport do
       cooldown_auras: spell_state.cooldown_auras,
       cooldown_windows: Map.get(spell_state, :cooldown_windows, %{}),
       # The persistent buffs (`BezgelorWorld.Spell.CarriedBuffs`): their time runs on too.
-      carried_buffs: Map.get(spell_state, :carried_buffs, [])
+      carried_buffs: Map.get(spell_state, :carried_buffs, []),
+      buffs_unread: Map.get(spell_state, :buffs_unread, false)
     }
 
     state = put_in(state.session_data[:pending_teleport], pending)
@@ -481,6 +485,16 @@ defmodule BezgelorProtocol.Teleport do
         do: [],
         else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
 
+    # The camera goes behind the player, as in a recording of the live game (docs/design/designed-values.md);
+    # without this it kept the way it looked before.
+    turned =
+      if screen != [] and location[:rotation] != nil,
+        do: [
+          {:server_game_camera_rotation,
+           encode(%ServerGameCameraRotation{yaw: elem(rotation, 0) / 1, pitch: @arrival_pitch})}
+        ],
+        else: []
+
     # A camera that a fall has left behind follows the player again.
     {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data)
 
@@ -490,7 +504,7 @@ defmodule BezgelorProtocol.Teleport do
        [
          {:server_movement_control,
           encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-       ] ++ camera, %{state | session_data: session_data}}
+       ] ++ turned ++ camera, %{state | session_data: session_data}}
   end
 
   @doc """
@@ -827,6 +841,8 @@ defmodule BezgelorProtocol.Teleport do
       cooldown_auras: Map.get(pending, :cooldown_auras, %{}),
       cooldown_windows: Map.get(pending, :cooldown_windows, %{}),
       carried_buffs: Map.get(pending, :carried_buffs, []),
+      # The player has others that are only in the table (`BezgelorDb.CharacterBuffs`): the next entry reads them.
+      buffs_unread: Map.get(pending, :buffs_unread, false),
       charges: Map.get(pending, :charges, %{})
     }
   end
@@ -853,9 +869,11 @@ defmodule BezgelorProtocol.Teleport do
 
       _ ->
         # Only the forced return from a failed entry can leave with a
-        # transfer still pending. A vanished source otherwise has no spells.
+        # transfer still pending. A vanished source otherwise has no spells, but the persistent buffs are written down.
         previous_spec = get_in(session, [:pending_teleport, :previous_spec])
-        left_map(state, same_instance?, session[:entity], carried_spell_state(session), previous_spec)
+        spell_state = carried_spell_state(session)
+        spell_state = if session[:pending_teleport], do: spell_state, else: %{spell_state | buffs_unread: true}
+        left_map(state, same_instance?, session[:entity], spell_state, previous_spec)
     end
   end
 

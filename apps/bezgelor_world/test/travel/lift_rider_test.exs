@@ -171,6 +171,48 @@ defmodule BezgelorWorld.Travel.LiftRiderTest do
     assert_in_delta elem(zone_position(state), 0), px + 500.0, 1.0e-2
   end
 
+  test "a rider whose platform has left the zone stays where they were until their client steps off",
+       %{state: state} do
+    {state, {px, py, pz}, _} = with_platform(state)
+    state = send_packet(state, [{:platform, @platform_guid}, {:position, {1.0, 0.5, 0.0}}])
+    there = zone_position(state)
+    assert_in_delta elem(there, 0), px + 1.0, 1.0e-2
+
+    :sys.replace_state(GenServer.whereis(Instance.via_tuple(@world, 1)), &Map.put(&1, :platforms, %{}))
+
+    # Positions still under way, relative to a platform the zone no longer has.
+    state = send_packet(state, [{:position, {1.5, 0.5, 0.0}}])
+    state = send_packet(state, [{:position, {2.0, 0.5, 0.0}}])
+    assert zone_position(state) == there
+
+    state = send_packet(state, [{:platform, 0}, {:position, {px + 2.0, py, pz}}])
+    assert_in_delta elem(zone_position(state), 0), px + 2.0, 1.0e-2
+
+    # Not for good: a client that never steps off is believed again.
+    state = send_packet(state, [{:platform, 0}])
+    late = System.monotonic_time(:millisecond) - 3_000
+    session = Map.merge(state.session_data, %{platform: {@platform_guid, :lift}, platform_gone: {@platform_guid, late}})
+    state = send_packet(%{state | session_data: session}, [{:position, {3.0, 0.5, 0.0}}])
+    assert_in_delta elem(zone_position(state), 0), 3.0, 1.0e-2
+  end
+
+  test "a player who lands on a platform that has just left the zone stays where they were", %{state: state} do
+    # The player as the zone and the connection hold them, some hundred metres from the map's origin.
+    there = {412.0, 20.0, 330.0}
+    state = send_packet(state, [{:position, there}])
+    assert zone_position(state) == there
+
+    # The first packet that names the platform comes after the platform went.
+    state = send_packet(state, [{:platform, @platform_guid}, {:position, {-2.4, 2.4, 2.4}}])
+    state = send_packet(state, [{:position, {-2.3, 2.4, 2.5}}])
+    assert zone_position(state) == there
+    assert %{platform_gone: {@platform_guid, _}} = state.session_data
+
+    state = send_packet(state, [{:platform, 0}, {:position, {413.0, 20.0, 330.0}}])
+    assert zone_position(state) == {413.0, 20.0, 330.0}
+    refute Map.has_key?(state.session_data, :platform_gone)
+  end
+
   test "a ride does not start from far away", %{state: state} do
     {state, {px, py, pz}, _} = with_platform(state)
     state = put_in(state.session_data[:entity].position, {px + 300.0, py, pz})

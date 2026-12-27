@@ -120,6 +120,23 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
+  @doc """
+  What the zone knows of player `guid`'s feet: `:carried` by a lift, a taxi or a vehicle, `:swimming`
+  (`Zone.Breath.mode/4`), in the `:air` (`airborne?/2`), else `:ground`. The small steps at the top of a jump read as
+  `:ground`.
+  """
+  @spec footing(map(), non_neg_integer()) :: :ground | :air | :carried | :swimming
+  def footing(state, guid) do
+    info = state.player_info[guid] || %{}
+
+    cond do
+      carried?(info) -> :carried
+      Map.has_key?(info, :swim) -> :swimming
+      airborne?(state, guid) -> :air
+      true -> :ground
+    end
+  end
+
   # A place this much above the terrain or less is on the ground, however its step looked: a steep slope, at a mount's
   # speed above all.
   @ground_m 2.0

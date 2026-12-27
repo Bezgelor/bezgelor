@@ -272,10 +272,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   end
 
   defp press(zone, player, unit, spell4_id, id, before, tries) do
+    # (The client sends the point it throws at, and the catcher takes the slanks round that point. Without one the
+    # server takes those round the player. The cooldown can make this the third press, 5 s on, and the slanks walk.)
+    unit = current(zone, unit)
+    lone(zone, unit)
+
     Instance.cast_objective_ability(zone, player, %{
       spell4_id: spell4_id,
       target_id: unit.entity.guid,
-      client_cast_id: 100 + tries
+      client_cast_id: 100 + tries,
+      ground_position: unit.entity.position
     })
 
     cond do

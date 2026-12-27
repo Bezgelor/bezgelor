@@ -628,8 +628,9 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     on_exit(fn -> :persistent_term.put(key, index) end)
 
     :persistent_term.put(key, %{
-      all: [plan | Enum.reject(index.all, &(&1.objective_id == @step))],
-      by_objective: Map.put(index.by_objective, @step, plan)
+      index
+      | all: [plan | Enum.reject(index.all, &(&1.objective_id == @step))],
+        by_objective: Map.put(index.by_objective, @step, plan)
     })
 
     :ok

@@ -9,7 +9,8 @@ defmodule BezgelorData.Loot do
 
   `imbuements.json` has a generator of its own (`tools/loot/imbuement_drops.py`): the items that carry an imbuement,
   which the client gives no source. Those many creatures dropped join the gear pool; those of a rare or world boss are
-  that boss's own list (`boss_items/1`).
+  that boss's own list (`boss_items/1`). `tools/loot/veteran_imbuements.py` adds which creature of a veteran instance is
+  recorded with which of them (`veteran_pieces/1`).
 
   Rates are not here: they are config (`BezgelorWorld.Loot.Config`), except
   the path resource drops, whose chance is the archived page's recorded share
@@ -107,6 +108,13 @@ defmodule BezgelorData.Loot do
   """
   @spec boss_items(non_neg_integer() | nil) :: [map()]
   def boss_items(creature_id), do: Map.get(tables().boss_items, creature_id, [])
+
+  @doc """
+  The items of the gear pool above an ordinary creature's item level that Jabbithole's archived page of a veteran
+  instance's creature names, by its Creature2 id. Empty for every other creature.
+  """
+  @spec veteran_pieces(non_neg_integer() | nil) :: [non_neg_integer()]
+  def veteran_pieces(creature_id), do: Map.get(tables().veteran_pieces, creature_id, [])
 
   @doc "The rare and world bosses with a list of their own (`boss_items/1`) that has `item_id`."
   @spec bosses_with(non_neg_integer()) :: [non_neg_integer()]
@@ -241,7 +249,11 @@ defmodule BezgelorData.Loot do
 
     gear_items = Enum.map(Map.get(gear, "items", []) ++ Map.get(imbuements, "world", []), &named(atomize(&1)))
 
+    veteran_pieces =
+      Map.new(Map.get(imbuements, "veteran", %{}), fn {creature, items} -> {String.to_integer(creature), items} end)
+
     %{
+      veteran_pieces: veteran_pieces,
       models:
         Map.new(Map.get(families, "models", %{}), fn {k, v} -> {String.to_integer(k), v} end),
       families:

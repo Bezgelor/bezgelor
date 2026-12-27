@@ -1436,6 +1436,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       bombs = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, _}}, &1)) end
       assert eventually(fn -> bombs.() == length(spots) end, 3_000), "one for each place, out of the gate"
+      # (each of the grid gives experience, once in a run)
+      grid = length(spots)
+      assert Enum.all?(for({_, {:spawn, 35_538, ^gate, opts}} <- actions(zone), do: opts.experience == grid))
       # he comes back when the last is gone: phase 3
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [:drokk_bombs_done, nil])
       assert_action(zone, {:signal, {:creature_id, @drokk}, :phase, "3"}, 2_000)
@@ -1483,6 +1486,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:timer, {:drokk_construct, 9}, 45_000}, 2_000)
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_construct, 0}, nil])
       assert eventually(fn -> creatures_of(zone, 35_424, gate, 5.0) != [] end, 3_000), "a construct out of the gate"
+      assert [%{spawn_def: %{experience: 10}} | _] = creatures_of(zone, 35_424, gate, 5.0)
       assert_action(zone, {:cast, {:spawned, {:drokk_construct, 0}}, 63_237, ^player}, 2_000)
       # (the warning with the player's name: "A tracking beacon has been attached to $(Beacon_Target.name)!")
       assert_action(
@@ -1499,7 +1503,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "drokk_bombs", %{}})
       # (the script log keeps the latest 100 actions, and the waves' timers have pushed the grid's out: these are
       # counted by where they fly)
-      at_player = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, %{script_data: %{to: {596.0, _, 930.0}}}}}, &1)) end
+      at_player = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, %{experience: false, script_data: %{to: {596.0, _, 930.0}}}}}, &1)) end
       assert eventually(fn -> at_player.() == 3 end, 3_000), "three Bombshells, to the player"
 
       # a reset takes it all away

@@ -42,7 +42,7 @@ def gurk_and_murk():
 
 
 def elemental_horror():
-    minor = {'spawn': 20585, 'count': 3, 'radius': 6.0, 'tag': 'minor', 'attack': True, 'level': nv(45, 50), 'faction': 586}
+    minor = {'spawn': 20585, 'count': 3, 'radius': 6.0, 'tag': 'minor', 'attack': True, 'level': nv(45, 50), 'faction': 586, 'experience': 3}
     phases = [ph(1, 100, 'derived', 'Opening'),
               ph(2, 50, 'guess',
                  'Elemental Split ([WOA]: four taunt-immune copies whose damage carries over): three Minor Horrors join it. The copies share no health here (the carrying over is not built, #278-like leftover)',
@@ -76,7 +76,7 @@ def obmar():
 
 
 def stormmother():
-    adds = {'spawn': 19524, 'count': nv(1, 2), 'radius': 6.0, 'tag': 'stormcallers', 'attack': True, 'level': nv(45, 50), 'faction': 854}
+    adds = {'spawn': 19524, 'count': nv(1, 2), 'radius': 6.0, 'tag': 'stormcallers', 'attack': True, 'level': nv(45, 50), 'faction': 854, 'experience': nv(2, 4)}
     phases = [ph(1, 100, 'derived', 'Opening'), ph(2, 60, 'guess', 'Stormcallers answer her (the outpost\'s Murgh come to the Stormmother; thresholds ours)', on_enter=[adds]),
               ph(3, 30, 'guess', 'Another Stormcaller', on_enter=[adds])]
     return boss('stormmother', 'Skywing Stormmother (Skywing Outpost)', ids(34427), 'skywing-stormmother-24', 'skywing-stormmother-24-veteran', objective=800,

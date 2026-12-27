@@ -134,6 +134,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       (`while_channeling/1`): the row's 5 s outlast the 2 s channel of Tier 8 and any interrupted one.
       Its own caster persistence is not asked (`while_channeling?/1`).
 
+    * Whirlwind's Swiftness (Spell4Base 19778, Warrior, every tier; issue 2911): its tooltips (texts
+      251682, 452850 to 452860) promise the one of 79695 for as long as it channels. 79695,
+      "Warrior - Whirlwind - Swiftness", has one row, 25% movement speed for 3 s, and no row casts
+      it. Nor does one cast "Remove Swiftness" (79696), which force-removes it. It goes on and off as
+      Meditate's does: the row's 3 s outlast the 2.5 s channel.
+
     * Regenerative Pulse (Spell4Base 23959, surged 31034, Spellslinger, issue 2911) from Tier 4 and
       at Tier 8. Text 506197: "Cooldown is only triggered if `$(spell=39646)` is cast a second time
       within `$(eff=204584.durationMS)`s"; 204584 is the 5 s Fluff row of "CD Debuff" (78082), whose
@@ -248,6 +254,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       767524 promises half of Magnum's cooldown back, and with Spell Surge 20% damage for 7.5 s, to
       who catches it. That is "Magnum - Recharge" (88041, surged 88308), which no row casts: `casing/1`.
 
+    * Fusion Probe (Spell4Base 63410, Medic, issue 2911): each rank launches the probe (63021) while its
+      Medic is not under "Active Probe Fluff" (88570, Prerequisite 44533) and looks for one to detonate
+      while they are (44532). 88570 also has the rows that make Crisis Wave and Flash crit at Tier 8
+      (231975, 231980; text 769874, "while you have an active" probe; `Spell.ForcedAction`). "Remove
+      Fluff" (88590) takes 88570 off. No row casts either. Cast on the Medic: the marker when the launch
+      executes, the removal when a detonation (63022) does.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -263,7 +276,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     # Triage's Actuator (moduledoc).
     16336 => [42568],
     # Neutralize's Suit Power cost debuff (moduledoc).
-    23218 => [58664]
+    23218 => [58664],
+    # Fusion Probe's launch and detonation: its marker goes on and comes off (moduledoc).
+    63021 => [88570],
+    63022 => [88590]
   }
 
   # Pulse Blast's damage spell (Spell4Base) => `{tier index, bonus}`: cast from that tier index up
@@ -535,16 +551,20 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     21_677 => [{5, 77_226}],
     # Meditate: 55281 (damage taken halved while it channels, `while_channeling/1`).
     19_028 => [{5, 55_281}],
+    # The Warrior's Whirlwind, every tier: 79695 (+25% movement speed while it channels, `while_channeling/1`).
+    19_778 => [{1, 79_695}],
     # The Medic's Crisis Wave (GitHub #2588): 41385 (a Multi-Heal of the wave casts 83461, +1 Actuator).
     25_579 => [{5, 41_385}],
     # The Medic's Collider: 79737 (a hit casts 79729, a stack of Residual Energy; two build an Actuator).
     47_793 => [{5, 79_737}],
+    # The Medic's Dematerialize: 79746 (its purge, 79747, casts 52498, +1 Actuator).
+    25_735 => [{5, 79_746}],
     # The Medic's Quantum Cascade: 79268 (+3% damage dealt while it channels, `while_channeling/1`).
     26_061 => [{9, 79_268}]
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268, 42_872]
+  @while_channeling [55_281, 79_268, 42_872, 79_695]
 
   # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
   # Defense.
@@ -574,8 +594,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   Multiphase ability, Arcane Missiles: as its first phase runs): the passives of the
   Spellslinger's Arcane Missiles, Rapid Fire and True Shot at Tier 4 and Tier 8, each a spell
   with a Proc row for the ability's own damage, that of the Medic's Collider at Tier 4 (79737,
-  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), and the damage reduction of the
-  Esper's Meditate at Tier 4. No client row casts them. `root` is the spell of
+  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), the damage reduction of the
+  Esper's Meditate at Tier 4 and the Swiftness of the Warrior's Whirlwind at every tier. No client row casts them. `root` is the spell of
   the ability's first press, which carries the tier: a later tap (Rapid Fire, True Shot) is a
   spell of its own whose tier index is not the ability's.
 
@@ -587,6 +607,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   prints row 220599 of 83461, which "Crisis Wave - T4" (41385) casts on a Multi-Heal of group 497, the
   wave's own ranks from Tier 4 up. Only a deprecated proxy (79430) casts 41385. It lasts 2 s and the
   wave takes 1.25 s, so it goes on with the press, before the heal it listens for.
+
+  The Medic's Dematerialize from Tier 4 up (issue 2911): "Purging a buff builds 1 Actuator" (text 512951)
+  prints row 124105 of 52498, which "Dematerialize - T4 Proc" (79746) casts when the purge 79747 lands. It
+  lasts 500 ms and answers once in 500 ms, so a press builds one Actuator however many buffs it takes.
 
   The Medic's Quantum Cascade at Tier 8 (issue 2911), text 514901: "grants an Empower while channeling.
   $(spell=79268.cTooltip)". 79268, "Medic - Quantum Cascade - T8 Buff", is three rows on its caster (+3%

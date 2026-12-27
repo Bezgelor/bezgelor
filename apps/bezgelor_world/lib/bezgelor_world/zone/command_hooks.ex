@@ -197,7 +197,7 @@ defmodule BezgelorWorld.Zone.CommandHooks do
       true ->
         case Stuck.destination(%{
                world_id: state.zone_id,
-               checkpoint: TeleporterHooks.escape_checkpoint(state, guid),
+               checkpoint: TeleporterHooks.stuck_checkpoint(state, guid),
                position: entity.position,
                faction_id: Map.get(info.character, :faction_id),
                bind: entry.bind

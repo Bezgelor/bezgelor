@@ -16,10 +16,14 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
 
   A record with `"replace": true` takes the place of the markers the objective has: The Final Showdown's
   (3930) chamber and lair steps carry only the quest's marker in the mine, and completed there.
+  So does Alpha Sanctum Expedition's "Make your way through" (19313, 19318), an ActivateEntity that names nothing
+  to use: its one marker is the portal's, in the city, and the step was done there without going in.
 
   A record with `"stand_in": true` is for an ActivateEntity that has a TargetGroup (done by using or defeating
   one of its units) and is also done by being at the record's places, which take the place of its markers:
-  "Find the Webwood Queen" (12591), whose retail way, a spiderbot disguise, the server does not have.
+  "Find the Webwood Queen" (12591), whose retail way, a spiderbot disguise, the server does not have. Its
+  `"travel_locations"` say where the player is sent when that is not where the step counts: Boon of Hydris' (11479)
+  is done on arriving in the Water Temple, and the way in is the door on the bed of the lake.
 
   A record with `"place": true` is for an ActivateEntity whose `data` is not what the step is about (a placeholder
   creature, or one that stands elsewhere): the step is done at the record's places only, as one without `data` is.
@@ -83,6 +87,7 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
        %{
          quest_id: a["quest_id"],
          world_locations: a["world_locations"] || [],
+         travel_locations: a["travel_locations"] || [],
          zones: a["zones"] || [],
          also: a["also"] == true,
          replace: a["replace"] == true,

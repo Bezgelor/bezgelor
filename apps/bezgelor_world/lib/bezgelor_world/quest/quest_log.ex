@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Progress.Reputation
-  alias BezgelorWorld.Quest.UnservedDailies
+  alias BezgelorWorld.Quest.{TaskHandIn, UnservedDailies}
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -158,6 +158,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
           |> reopen_rescue(id, quest.state)
+          |> fill_alternatives(info.objectives)
 
         normalised = %{
           id: id,
@@ -192,7 +193,39 @@ defmodule BezgelorWorld.Quest.QuestLog do
         {id, normalised}
       end
 
-    %__MODULE__{quests: quests}
+    %__MODULE__{quests: Map.new(quests, fn {id, quest} -> {id, mend_agent(quest, quests)} end)}
+  end
+
+  # A save from before the accept did the steps of the other openers (`other_openers/3`).
+  defp mend_agent(%{state: @accepted} = quest, quests) do
+    {:ok, info} = Info.get(quest.id)
+    info |> other_openers(quests, quest) |> Enum.reduce(quest, &fill_step(&2, info, &1))
+  end
+
+  defp mend_agent(quest, _quests), do: quest
+
+  # Of the steps that stand for each other (`ObjectiveRules.alternatives/1`) those that are not the player's: all but the step
+  # of a quest they completed of those that lead to one. Of several the one whose step is open, so that a quest completed
+  # after the accept changes nothing, else the first in the order of the steps. [] when they completed none (a quest given by
+  # a command): any of the steps will do then.
+  defp other_openers(info, quests, quest) do
+    steps =
+      for {o, index} <- Enum.with_index(info.objectives),
+          opener = ObjectiveRules.alternative_opener(o.id),
+          opener != nil,
+          do: {index, opener}
+
+    mine = for {index, opener} <- steps, match?(%{state: @completed}, quests[opener]), do: index
+
+    case Enum.find(mine, List.first(mine), &(Enum.at(quest.objectives, &1) == 0)) do
+      nil -> []
+      mine -> for {index, _} <- steps, index != mine, do: index
+    end
+  end
+
+  defp fill_step(quest, info, index) do
+    max = info.objectives |> Enum.at(index) |> Info.max_progress()
+    %{quest | objectives: List.replace_at(quest.objectives, index, max)}
   end
 
   # A work order saved before its row was drawn: it names one now, and one that was ready at the count its
@@ -397,6 +430,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
            :ok <- check_contract(info),
            :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
+           :ok <- check_hand_in(quest, info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_offered_today(log, info, ctx),
            :ok <- check_starter(info, ctx),
@@ -444,6 +478,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
       reason -> {:error, reason}
     end
   end
+
+  # A task that nobody would take back (Quest.TaskHandIn). One the player failed is in the log already, and may be
+  # started again.
+  defp check_hand_in(%{state: @botched}, _info), do: :ok
+
+  defp check_hand_in(_quest, info),
+    do: if(TaskHandIn.offered?(info), do: :ok, else: {:error, :no_hand_in})
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
@@ -734,6 +775,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     events = pushed ++ supplied ++ used ++ [state_change(quest)]
 
+    # The steps of the other quests that lead to this one are done with the accept.
+    {quest, events} =
+      Enum.reduce(other_openers(info, log.quests, quest), {quest, events}, fn index, {quest, events} ->
+        quest = fill_step(quest, info, index)
+        {quest, events ++ [objective_packet(quest, Enum.at(info.objectives, index), index)]}
+      end)
+
     # Deviation: a quest without objectives is Achieved straight away (and so
     # is one whose objectives are all optional or undriven, once they're filled).
     {quest, events} =
@@ -769,8 +817,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @typedoc """
   What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
   except on a dynamic kill objective, where the creature's difficulty sets its per mille
-  (`BezgelorWorld.Quest.KillCredit`), or `{:pieces, n}`, a used or broken unit that gives `n` of a virtual item, which is
-  one unit for any other objective (`ObjectiveRules.pieces/1`).
+  (`BezgelorWorld.Quest.KillCredit`), or `{:pieces, n}`, a used or broken unit that counts `n` for a step that counts what a
+  unit holds (`ObjectiveRules.counts_pieces?/1`; `n`: `ObjectiveRules.pieces/1`,
+  `BezgelorWorld.Quest.KillDrops.collected_pieces/2`) and one for any other objective.
   """
   @type progress :: integer() | {:kill, non_neg_integer()} | {:pieces, pos_integer()}
 
@@ -798,20 +847,41 @@ defmodule BezgelorWorld.Quest.QuestLog do
   already advanced for the player (an activation of it, `quest.used_units`) is skipped, so a unit
   that is both used and killed (the Murgh a Rocket Barrage hits: its Activate effect, then its
   death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
-  Nothing is recorded: a unit dies once a life.
+  The unit is not recorded: it dies once a life.
+
+  `checklist_bit` is the unit's QuestChecklistIdx, recorded as by `objective_update_by_unit/5`: a checklist objective
+  (`Info.checklist?/1`) counts the unit of one index once, also when that unit stands again. Of the checklist objectives a
+  kill does only those of type 10 with `data` 0 ("Destroy the Power Cores", 6972: two cores, which come back within seconds).
   """
-  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), progress(), term()) ::
-          {:ok, t(), [event()]}
-  def objective_update_unless_used(log, match?, progress, nil),
+  @spec objective_update_unless_used(
+          t(),
+          (non_neg_integer(), map() -> boolean()),
+          progress(),
+          term(),
+          non_neg_integer() | nil
+        ) :: {:ok, t(), [event()]}
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit \\ nil)
+
+  def objective_update_unless_used(log, match?, progress, nil, nil),
     do: objective_update_matching(log, match?, progress)
 
-  def objective_update_unless_used(log, match?, progress, unit_key) do
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit) do
     update_active(log, fn quest, info ->
+      done? = fn o ->
+        index = Enum.find_index(info.objectives, &(&1.id == o.id))
+        checklist_bit?(quest, o, index, checklist_bit)
+      end
+
       quest_objective_update(
         quest,
         info,
-        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
-        &apply_progress(&1, &2, progress)
+        fn o ->
+          match?.(quest.id, o) and not (unit_key != nil and unit_used?(quest, o.id, unit_key)) and
+            not done?.(o)
+        end,
+        &apply_progress(&1, &2, progress),
+        nil,
+        checklist_bit
       )
     end)
   end
@@ -820,7 +890,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   `objective_update_matching/3` for an activation of the unit `unit_key`: an
   objective that this unit already advanced for the player (`quest.used_units`)
   is skipped, unless the step counts its unit again (`Info.counts_again?/1`,
-  QuestObjective flag 0x4), and every objective that moves records the unit, so pressing one
+  the designed list), and every objective that moves records the unit, so pressing one
   unit N times credits an N-count objective once while a later objective of the
   same quest (Veggie Cannon, quest 2716: four steps on one unit) can still use
   it. The record is part of the quest map, so it is saved with the progress and
@@ -1139,6 +1209,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
         end
       end)
 
+    {quest, events} = complete_alternatives(quest, info, events)
     {quest, events} = complete_optional_objectives(quest, info, events)
     {quest, events} = complete_paired_events(quest, info, events)
 
@@ -1187,6 +1258,35 @@ defmodule BezgelorWorld.Quest.QuestLog do
       end)
     else
       true
+    end
+  end
+
+  # One of several steps that stand for each other is done: the others are done with it.
+  defp complete_alternatives(quest, info, events) do
+    filled = fill_alternatives(quest.objectives, info.objectives)
+    done = %{quest | objectives: filled}
+
+    updates =
+      for {o, i} <- Enum.with_index(info.objectives),
+          Enum.at(filled, i) != Enum.at(quest.objectives, i),
+          do: objective_packet(done, o, i)
+
+    {done, events ++ updates}
+  end
+
+  # The progress with every step done that one of its alternatives has done
+  # (`ObjectiveRules.alternatives/1`). Asked on loading a log too: one saved with one agent of
+  # The Emissary (5263) spoken with goes on to Avra, and its tracker shows no open agent. One step that is open alone is
+  # not filled here: the accept leaves the player's own so (`other_openers/3`).
+  defp fill_alternatives(progress, objectives) do
+    done = for {o, value} <- Enum.zip(objectives, progress), complete?(o, value), do: o.id
+
+    for {o, value} <- Enum.zip(objectives, progress) do
+      others = ObjectiveRules.alternatives(o.id)
+
+      if not complete?(o, value) and Enum.any?(others, &(&1 in done)) and not Enum.all?(others, &(&1 in done)),
+        do: Info.max_progress(o),
+        else: value
     end
   end
 
@@ -1277,9 +1377,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
-  # (type 32: VirtualCollect)
   defp apply_progress(objective, current, {:pieces, n}),
-    do: apply_progress(objective, current, if(objective.type == 32, do: n, else: 1))
+    do: apply_progress(objective, current, if(ObjectiveRules.counts_pieces?(objective), do: n, else: 1))
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do

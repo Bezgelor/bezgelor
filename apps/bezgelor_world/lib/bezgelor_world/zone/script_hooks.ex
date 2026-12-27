@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     * `zone_loaded/2` (after the static spawns), `reloaded/2`
     * `player_entered/4`, `player_logout/3`, `player_removed/3`,
-      `player_died/3`, `zone_entered/4`
+      `player_died/3`, `player_woke/3`, `zone_entered/4`
     * `creatures_ticked/4` (combat transitions, range checks, `update`)
     * `creature_damaged/6` (enter combat, `on_damaged`, health phases, death)
     * `quests_changed/5`, `spell_cast/5`
@@ -305,6 +305,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "The match is over (`winner` 0, 1 or `:draw`): `on_pvp_match_finish/3` (NF `OnPvpMatchFinish`)."
   def pvp_finish(state, winner, reason, effect),
     do: fire_type(state, :map, :on_pvp_match_finish, [winner, reason], effect)
+
+  @doc "A dead player is alive again: the map scripts' on_wake."
+  def player_woke(state, guid, effect) do
+    case player_view(state, guid) do
+      nil -> state
+      player -> fire_type(state, :map, :on_wake, [player], effect)
+    end
+  end
 
   @doc "ClientZoneChange: map and player on_enter_zone (NF IWorldEntityScript.OnEnterZone)."
   def zone_entered(state, guid, world_zone_id, effect) do
@@ -604,7 +612,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           end
 
         cond do
-          killed? -> creature_died(state, guid, attacker, keys, effect)
+          killed? -> creature_died(state, guid, attacker, elem(result, 2), keys, effect)
           yielded? -> creature_yielded(state, guid, attacker, elem(result, 2), effect)
           true -> state
         end
@@ -617,26 +625,29 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       nil ->
         state
 
-      %{entity: entity} = c ->
-        fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
-
-        credited =
-          state
-          |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
-          |> Enum.filter(&Map.has_key?(state.player_info, &1))
-
-        view = c |> Context.creature_view() |> Map.put(:credited, credited)
-        fire_type(state, :map, :on_unit_yield, [view, attacker], effect)
+      c ->
+        fire_type(state, :map, :on_unit_yield, [credited_view(state, c, attacker, info), attacker], effect)
     end
   end
 
-  defp creature_died(state, guid, killer, keys, effect) do
+  defp credited_view(state, %{entity: entity} = c, attacker, info) do
+    fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    credited =
+      state
+      |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+    c |> Context.creature_view() |> Map.put(:credited, credited)
+  end
+
+  defp creature_died(state, guid, killer, info, keys, effect) do
     state = Enum.reduce(keys, state, &fire(&2, &1, :on_death, [killer], effect))
 
     state =
       case state.zone_creatures.creatures[guid] do
         nil -> state
-        c -> fire_type(state, :map, :on_unit_death, [Context.creature_view(c), killer], effect)
+        c -> fire_type(state, :map, :on_unit_death, [credited_view(state, c, killer, info), killer], effect)
       end
 
     s = scripts(state)
@@ -648,6 +659,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       _ ->
         state
+    end
+  end
+
+  @doc """
+  A creature came back after its death: what was recorded of its last life (`seen`: dead) is dropped, so a fight that
+  starts before the zone has looked at it once alive still fires its `on_enter_combat`.
+  """
+  def creature_respawned(state, guid) do
+    case scripts(state) do
+      %{seen: seen} = s when is_map_key(seen, guid) -> put(state, %{s | seen: Map.delete(seen, guid)})
+      _ -> state
     end
   end
 
@@ -1575,6 +1597,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
 
+  # A body leaves before its time; its respawn stays as it was. A living unit is left alone.
+  defp apply_action(state, key, {:clear_corpse, who}, effect) do
+    for guid <- units(state, key, who),
+        match?(%{ai: %{state: :dead}}, state.zone_creatures.creatures[guid]),
+        reduce: state do
+      state ->
+        state = effect.(state, {:release_riders, guid})
+        %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}
+    end
+  end
+
   # A platform sent off with the spawn's `rail:` stops where it is.
   defp apply_action(state, key, {:halt_platform, who}, _e) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
@@ -1679,6 +1712,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     update_creatures(state, units(state, key, who), &Map.put(&1, :next_attack_at, max(Map.get(&1, :next_attack_at) || at, at)))
   end
 
+  # Along a client spline, once, from its point nearest to where the creature stands; the client moves it by itself.
+  defp apply_action(state, key, {:follow_spline, who, spline_id, speed}, _e),
+    do: update_creatures(state, units(state, key, who), &Creatures.launch_spline(&1, spline_id, speed))
+
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
     # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,
@@ -1751,6 +1788,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &CreatureCombat.script_pose(&1, samples, now(), still: true)
       )
 
+  defp apply_action(state, key, {:pose, who, [_ | _] = samples, :off_ground}, _e),
+    do:
+      update_creatures(
+        state,
+        units(state, key, who),
+        &CreatureCombat.script_pose(&1, samples, now(), off_ground: true)
+      )
+
   defp apply_action(state, key, {:settle, who}, _e) do
     guids = units(state, key, who)
     state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
@@ -1760,6 +1805,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # (`:idle`: the same, without the attack: it starts a fight only by the usual rules, `CreatureCombat.aggro_target/3`)
   defp apply_action(state, key, {:settle, who, :idle}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_settle(&1, now()))
+
+  defp apply_action(state, key, {:leave, who}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      state = effect.(state, {:release_riders, guid})
+      %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
+    end)
+  end
 
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
@@ -2145,6 +2197,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:mount, player, creature_id, opts}, effect),
     do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:mount, &1, creature_id, opts}))
+
+  defp apply_action(state, key, {:ride_route, player, creature_id}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:ride_route, &1, creature_id}))
 
   defp apply_action(state, key, {:dismount, player}, effect),
     do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:dismount, &1}))
@@ -2545,6 +2600,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     state
   end
+
+  # Units sent to the players in view range who do not have them: `{:bring_in, who}`.
+  defp apply_action(state, key, {:bring_in, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:introduce_creature, &1}))
 
   # The effects a creature is created with (`BezgelorData.CreatureVisualEffects`) end for who sees it.
   defp apply_action(state, key, {:creation_effects_end, who}, _effect) do
@@ -2956,7 +3015,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :socket_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :socket_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy, :wears])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

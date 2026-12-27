@@ -82,6 +82,22 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "when you defeat: Dirt Pile"
   end
 
+  test "a step that a use alone does names what to use, and says that a kill of the others does not count" do
+    say = fn quest ->
+      {:ok, result} = Objective.explain(quest, 0, snap(%{log: in_progress(quest)}))
+      inspect(first_step(result), printable_limit: :infinity)
+    end
+
+    for {quest, use, kill} <- [
+          {5324, "Osun Chains", "Vishal-Thun Soul Slaver"},
+          {8059, "Dead Corrupted Cankertail", "Corrupted Cankertail"}
+        ] do
+      text = say.(quest)
+      assert text =~ ~r/It counts when you use: [^.]*#{use}[^.]*\. Killing does not count: [^.]*#{kill}/
+      refute text =~ "talk to"
+    end
+  end
+
   test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
     {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
     assert result.answer == :nothing_wrong
@@ -183,13 +199,21 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
           16_341 -> "at Altar Focus."
+          # (the last of the four journals, not the device's areas the step marks)
+          id when id in [18_396, 18_400] -> "at #{creature_name(63_334)}."
           id when id in [13_973, 14_619] -> "at Luring Flare."
+          id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
           id when id in [15_320, 16_210] -> "at Platform Control Panel."
           _ -> "at the place marked on your map."
         end
 
       assert counts =~ place, holdout.name
     end
+  end
+
+  test "the step the player sees while hidden ones are the holdouts says so too" do
+    {:ok, result} = Objective.explain(7443, 0, snap(%{log: in_progress(7443)}))
+    assert first_step(result).counts =~ "when you defeat the waves of attackers at Rations Flare. Using Rations Flare starts them."
   end
 
   test "a stop of a quest's companion that its place does says so" do

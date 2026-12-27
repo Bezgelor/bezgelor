@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       listed for a player instead, whose client flies it: when the player casts it on itself, or a
       non-player unit does that is not hostile to the player or whose spell does no damage, one row
       per cast (`lifts_player?/5`). Snow Blast's kind 12 row, a throw away from its caster, is
-      listed the same way.
+      listed the same way. A kind 4 row of `@thrown_away`, a throw away from the caster too, is
+      listed for a player when the caster is not a player.
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
       auto-attack picks Pistol Shot 1 or 2 at 50/50.
@@ -69,7 +70,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       row 57386): the Trapped Scanbot becomes "Scanbot" (213169).
   """
 
-  alias BezgelorProtocol.{CreatureView, PacketWriter}
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Group.Manager, as: GroupManager
@@ -79,6 +80,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     DamageCalculator,
     PersonalSpellModifiers,
     PropertyModifiers,
+    SpellModification,
     Unit
   }
 
@@ -87,6 +89,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_forced_move 0x03
   @snow_blast 83_902
   @land_mine 39_279
+  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
+  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`).
+  @thrown_away [@land_mine, 70_394, 41_355]
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
   @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
@@ -391,8 +396,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     if resource_healable?(target, caster_unit) do
       d = DamageCalculator.heal(caster_unit, target, effect, Keyword.put(opts, :crit, false))
       # The formula's part (the client's formula reads no dataBits for
-      # Absorption) plus the flat dataBits01 amount (DamageCalculator.absorb_flat/1).
-      amount = d.adjusted_damage + DamageCalculator.absorb_flat(effect)
+      # Absorption) plus the flat dataBits01 amount (DamageCalculator.absorb_flat/1),
+      # as the caster's ModifySpellEffect auras scale it (Shock Pulse's tier 8).
+      amount =
+        trunc(
+          (d.adjusted_damage + DamageCalculator.absorb_flat(effect)) *
+            SpellModification.absorb_multiplier(effect)
+        )
+
       duration = Map.get(effect, :durationTime, 0) || 0
 
       # The zone grants the pool only when the player-cast aura lands.
@@ -612,14 +623,18 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # The kind 4 row of Land Mine Proximity (the mines of the Volatile Field, `Zone.Hazards`): away from the mine, up an
   # arc of 18 m over 2.25 s. A retail recording shows the player thrown up by it, foe of the mine or not
-  # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. Any other kind 4 row is moved as before.
+  # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. So it does the
+  # Knockback of the Crumbling Floor above the Nursery, for who stands under the floor (25 m in 0.5 s, read from its row;
+  # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
+  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before.
   defp lifts_player?(
          %{dataBits00: 4},
          %{unit: %{type: :player}},
-         %{id: @land_mine},
+         %{id: id},
          %{type: caster},
          _targets
-       ),
+       )
+       when id in @thrown_away,
        do: caster != :player
 
   defp lifts_player?(_effect, _t, _spell4, _caster_unit, _targets), do: false
@@ -711,7 +726,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       not Faction.friendly_to_all_faction?(Map.get(unit, :faction))
   end
 
-  defp client_flown?(%{entry: %{effectType: @effect_forced_move, spellId: @land_mine}}), do: true
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, spellId: id}}) when id in @thrown_away, do: true
 
   defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind}}),
     do: kind in @client_flown
@@ -822,6 +837,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @move_ahead 3
   @ahead_pulls [53_596, 72_356]
 
+  # Portable Black Hole's Large Pull (text 767162): every tier's hole casts it at the foe it opened on. The hole is at
+  # the cast's primary target, where the 6 m circle of its damage lies too (88034, TelegraphDamage 16382, at the
+  # target), not at the Engineer.
+  @pulls_to_primary [88_035]
+
   # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
   defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
@@ -858,9 +878,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
             (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
                BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
                Faction.units_hostile?(caster_unit, t.unit)) ->
-          if mode == @move_ahead and Map.get(effect, :spellId) in @ahead_pulls,
-            do: pull(t.unit, caster_unit, distance),
-            else: target_move(mode, t.unit, caster_unit, distance)
+          cond do
+            Map.get(effect, :spellId) in @pulls_to_primary ->
+              pull_to_primary(t.unit, primary_target(targets, caster_unit))
+
+            mode == @move_ahead and Map.get(effect, :spellId) in @ahead_pulls ->
+              pull(t.unit, caster_unit, distance)
+
+            true ->
+              target_move(mode, t.unit, caster_unit, distance)
+          end
 
         true ->
           nil
@@ -926,7 +953,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     healer = Map.get(caster, :heals_as) || caster
 
     # Check before AoeTargets ranks allies, so a private unit cannot take another ally's place.
-    visible = Map.get(healer, :type) != :player or CreatureView.shown_to?(target, healer.guid)
+    visible = Unit.shown_to_caster?(target, healer)
 
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
     visible and not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
@@ -1045,6 +1072,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     apart = :math.sqrt((cx - x) * (cx - x) + (cz - z) * (cz - z))
     toward(from, to, max(@stop_short, apart - distance))
   end
+
+  # To the unit the cast was aimed at, short of it as the other pulls are; that unit stays where it is.
+  defp pull_to_primary(_unit, nil), do: nil
+  defp pull_to_primary(%{guid: guid}, %{guid: guid}), do: nil
+  defp pull_to_primary(unit, primary), do: toward(unit.position, primary.position, @stop_short)
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do

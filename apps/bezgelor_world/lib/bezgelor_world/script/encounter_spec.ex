@@ -86,7 +86,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       warning, for 5 s)
     * `{"spawn": creature_id, "count": n, "radius": r, "tag": "adds", "attack": true, "faction": f, "level": l}`
       (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral; an add drops no
-      loot unless the spawn says `"loot": true` or the instance names its creature a boss)
+      loot unless the spawn says `"loot": true` or the instance names its creature a boss; a boss's add gives no
+      experience either, but with `"experience": n` the first n of its creature do in one run: for a fight that brings
+      a fixed number, n is what one try of it brings)
     * `{"despawn": "adds"}` (a tag) or `{"despawn": "self"}`
     * `{"signal": "map", "name": "boss_reset"}` (to the zone's map scripts)
     * `{"flags": {"invulnerable": true, "passive": false, "stationary": true}}`
@@ -649,7 +651,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
         aggro: a["attack"] == true,
         faction: a["faction"],
         level: a["level"],
-        loot: if(a["loot"] == true, do: true)
+        loot: if(a["loot"] == true, do: true),
+        experience: a["experience"]
       ]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 

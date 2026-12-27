@@ -54,8 +54,16 @@ defmodule BezgelorWorld.Spell.Traps do
   **Designed** (docs/design/designed-values.md, "Spells: auras and effects"): the owner casts the
   spell (its rows aimed at the caster land on the player: Tether Mine's AMP proc, prerequisite
   37037), the trap is used up by the first unit that sets it off, and `dataBits03` and `dataBits06`
-  to `dataBits08` are not read. Rejuvenator's row aims at the primary target, so its field lies where
-  the Medic stands and the Medic sets it off at once; its tooltip puts it ahead of the Medic (#2280).
+  to `dataBits08` are not read.
+
+  ## A trap placed ahead of its caster
+
+  Rejuvenator's activator goes "in front of the caster" (#2280). Its spell is of target type 7: the client sends
+  no point for it (ClientMoveToCast is type 4's alone), and its rows say where that is. One TelegraphDamage row lies
+  on the caster (targetTypeFlags 0x1), 15 m ahead (2825, `zPositionOffset`), the other for 60 s at the cast's field
+  position (0x8, 2826); its base's `parameterAEDistance` and the first rank's range are 15 m too. `point_ahead/4` is that
+  point, where the cast then places its field unit (`Spell.FieldUnit`), the primary target the SummonTrap row lands
+  on. Of the SummonTrap spells only Rejuvenator's nine ranks have both rows.
 
   ## Pickups
 
@@ -68,11 +76,27 @@ defmodule BezgelorWorld.Spell.Traps do
   take a spark; here none can.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorCore.Telegraph
+  alias BezgelorData.{Floors, Store, Terrain}
   alias BezgelorWorld.Spell.{AoeTargets, Vital}
 
   @effect_summon_trap 0x6A
   @effect_vital_modifier 0x01
+
+  # Spell4TargetMechanics targetType 7, and TelegraphDamage targetTypeFlags on the caster and at the field position.
+  @target_type_ahead 7
+  @row_on_caster 0x1
+  @row_at_field 0x8
+
+  # Designed: terrain this far (m) over the caster's feet, or a floor this far (`Zone.CorpseFall`), is still under them.
+  # From there the way to the point ahead goes up or down by at most @way_step for each metre (56 degrees), and at its
+  # end to a surface at most @ground_snap away (further is a cliff).
+  @on_terrain 0.75
+  @floor_step 0.6
+  @way_step 1.5
+  @ground_snap 10.0
+  # UnitProperty2
+  @jump_height 129
 
   @type trap :: %{
           creature_id: non_neg_integer(),
@@ -124,6 +148,149 @@ defmodule BezgelorWorld.Spell.Traps do
       pickup: pickup?(Map.get(effect, :dataBits01) || 0)
     }
   end
+
+  @doc "Does `spell4` place its trap at a point ahead of its caster that its own rows give (see the moduledoc)?"
+  @spec placed_ahead?(map()) :: boolean()
+  def placed_ahead?(spell4), do: row_ahead(spell4) != nil
+
+  @doc """
+  The point ahead of `caster` (a Spell.Unit) where `spell4` places its trap, or nil when it places none that way
+  (`placed_ahead?/1`). Its height is that of what the caster stands on in world `world_id`, or comes down on from a
+  jump, followed to the point: along the terrain and the floors (`BezgelorData.Floors`), up and down their ramps, and
+  down to the surface below past an edge. A swimmer's lies at the swimmer's height, or on the shore ahead where that is
+  higher. `footing` is the zone's word on the caster (`Zone.FallDamage.footing/2`).
+  """
+  @spec point_ahead(map(), map(), non_neg_integer() | nil, :ground | :air | :carried | :swimming) ::
+          {float(), float(), float()} | nil
+  def point_ahead(spell4, caster, world_id, footing \\ :ground)
+
+  def point_ahead(spell4, %{position: {_, _, _} = from} = caster, world_id, footing) do
+    with %{} = row <- row_ahead(spell4) do
+      {x, y, z} = Telegraph.new(row, from, yaw(caster)).position
+      {x, height_ahead(surface_under(world_id, from, footing), world_id, from, {x, y, z}), z}
+    end
+  end
+
+  def point_ahead(_spell4, _caster, _world_id, _footing), do: nil
+
+  defp row_ahead(%{id: id} = spell4) do
+    with @target_type_ahead <- Store.spell4_target_type(spell4),
+         true <-
+           Enum.any?(
+             Store.get_spell4_effects(id),
+             &(Map.get(&1, :effectType) == @effect_summon_trap)
+           ),
+         rows = Store.get_spell4_telegraphs(id),
+         true <- Enum.any?(rows, &(Map.get(&1, :targetTypeFlags) == @row_at_field)) do
+      Enum.find(
+        rows,
+        &(Map.get(&1, :targetTypeFlags) == @row_on_caster and
+            (Map.get(&1, :zPositionOffset) || 0) > 0)
+      )
+    else
+      _ -> nil
+    end
+  end
+
+  defp row_ahead(_spell4), do: nil
+
+  defp height_ahead({:own, y}, _world_id, _from, _to), do: y / 1
+
+  # (In the water at the swimmer's height, unless the shore rises above that.)
+  defp height_ahead({:water, y}, world_id, _from, {x, _y, z}) do
+    case Terrain.height_at(world_id, x, z) do
+      ahead when is_number(ahead) and ahead > y and ahead - y <= @ground_snap -> ahead / 1
+      _ -> y / 1
+    end
+  end
+
+  # Along the ground, metre by metre: a ramp or a slope leads up or down, and neither a roof nor the ground under a
+  # floor is mistaken for the way. Where no surface goes on (a gap, a wall), the height stays as it was.
+  defp height_ahead({kind, under}, world_id, {fx, _, fz}, {tx, _, tz}) do
+    metres = max(ceil(:math.sqrt((tx - fx) ** 2 + (tz - fz) ** 2)), 1)
+
+    height =
+      Enum.reduce(1..metres, under, fn i, height ->
+        point = {fx + (tx - fx) * i / metres, fz + (tz - fz) * i / metres}
+        {_known?, surfaces} = surfaces(world_id, point)
+        way_on(surfaces, height) || height
+      end)
+
+    come_down(kind, surfaces(world_id, {tx, tz}), height) / 1
+  end
+
+  # The highest surface a step up or down from `height`: the ramp, not the ground its foot stands on.
+  defp way_on(surfaces, height) do
+    heights = for {at, _kind} <- surfaces, abs(at - height) <= @way_step, do: at
+    Enum.max(heights, fn -> nil end)
+  end
+
+  # At the point itself: past an edge the surface below, and for a caster on the terrain the top of a bank. A caster on
+  # a floor keeps its height where the floors ahead are not known.
+  defp come_down(kind, {known?, surfaces}, height) do
+    below =
+      for {at, _kind} <- surfaces, at <= height + @way_step, height - at <= @ground_snap, do: at
+
+    bank = for {at, :terrain} <- surfaces, at > height, at - height <= @ground_snap, do: at
+
+    cond do
+      kind == :floor and not known? -> height
+      below != [] -> Enum.max(below)
+      kind == :terrain and bank != [] -> Enum.min(bank)
+      true -> height
+    end
+  end
+
+  # Are the floors at `{x, z}` known, and all its surfaces. (The terrain's own file is finer than the floors' and goes
+  # first.)
+  defp surfaces(world_id, {x, z}) do
+    floors = Floors.at(world_id, x, z)
+    known = if floors == :unknown, do: [], else: floors
+
+    case Terrain.height_at(world_id, x, z) do
+      nil -> {floors != :unknown, known}
+      height -> {floors != :unknown, [{height, :terrain} | for({_, :floor} = f <- known, do: f)]}
+    end
+  end
+
+  # What the caster at `{x, y, z}` stands on, or is over in a jump, and its height; its `:own` height when nothing
+  # better is known, or it is on a unit that carries it (a lift is in neither file). A swimmer is in the water, however
+  # far down its bed is; one under the terrain (a cave's water) has no shore on it.
+  defp surface_under(world_id, {_x, y, _z}, footing) when world_id == nil or footing == :carried,
+    do: {:own, y}
+
+  defp surface_under(world_id, {x, y, z}, :swimming) do
+    case Terrain.height_at(world_id, x, z) do
+      bed when is_number(bed) and bed <= y + @on_terrain -> {:water, y}
+      _ -> {:own, y}
+    end
+  end
+
+  defp surface_under(world_id, {x, y, z}, footing) do
+    {known?, surfaces} = surfaces(world_id, {x, z})
+    terrain = highest(surfaces, :terrain, y + @on_terrain)
+    floor = highest(surfaces, :floor, y + @floor_step)
+
+    cond do
+      # (A floor as good as on the terrain, a road's, is the terrain.)
+      floor && (terrain == nil or floor > terrain + @on_terrain) ->
+        {:floor, if(y - floor <= @floor_step, do: y, else: floor)}
+
+      terrain && (known? or footing == :air or y - terrain <= jump_height()) ->
+        {:terrain, terrain}
+
+      true ->
+        {:own, y}
+    end
+  end
+
+  defp highest(surfaces, kind, limit) do
+    heights = for {height, ^kind} <- surfaces, height <= limit, do: height
+    Enum.max(heights, fn -> nil end)
+  end
+
+  # A player's own jump (UnitProperty2 JumpHeight, 2.5 m): one who is no further above the terrain may be in one.
+  defp jump_height, do: Store.unit_property_default(@jump_height)
 
   @doc "Does the spell a trap casts only raise vitals, so that the trap is its owner's to pick up?"
   @spec pickup?(non_neg_integer()) :: boolean()

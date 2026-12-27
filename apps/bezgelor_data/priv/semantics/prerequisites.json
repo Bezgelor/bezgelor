@@ -2604,7 +2604,9 @@
    "tests": []
   },
   "141": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2625,24 +2627,22 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 35, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 141"
-     ],
-     "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049e540",
+     "source": "WildStar64.exe 1.7.8.16042: case 141 calls manager vtable +0x280 = 0x14049e540(comparison, objectId): the WorldLocation2 row (0x14024b980), its worldId (+0x28) == the current world (else false for either comparison), sqrt of the squared distance in x, y and z from the unit (+0x11e0) to the row's position (+0xc..+0x14) < the row's radius (+0x4); comparison 1 returns that, 2 its opposite, any other false; `value` and maxVerticalDistance are not read"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'.",
+   "hypotheses": [],
+   "meaning": "The unit is in the area of WorldLocation2 `objectId`: in its world and nearer to it than its radius, in three dimensions (Equal), or in its world and not (NotEqual). `value` is not read. The client's failure text says: 'You are out of bounds'.",
    "name": "IsOutOfBounds",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Run the client's type 141 function under the oracle with a unit just inside and just outside a sampled row's radius, above it, and in another world.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "142": {
    "consumers": [],
@@ -9964,9 +9964,22 @@
    "meaning": "The spell being evaluated (the context's spell) is (not) the one the unit has an aura of `value` from: the client matches an aura whose spell id is `value` and whose caster/spell field (+0x154) equals the context spell; with no spell context, NotEqual holds.",
    "name": "Unknown50",
    "next_experiment": "Identify aura+0x154 (caster id or source spell) and pass the spell context to met?/2.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      40089
+     ],
+     "issue": "#2911",
+     "match": "@checked_under_spell_by_other",
+     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Other rows using type 50 still ignore the caster.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/spell/annihilation_t8_zone_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "51": {
    "consumers": [
