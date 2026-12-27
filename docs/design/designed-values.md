@@ -3125,6 +3125,14 @@ Within each area the most gameplay-relevant entries come first.
   slot 1 is sent again if it named that bot; the next bot takes the free slot; a third bot gets no
   Dismiss bar; slot 1 names the bot in the lowest slot; a second summon sends slots 1 and 2 again.
   Where: `zone/pets.ex` `bar_unit/2`, `show_slot/3`. Status: designed.
+- **An Engineer's bot goes when its summon changes rank in the active action set**, as it does when the summon leaves
+  the set; the other bot stays, and the button summons the new rank. The client's button casts the bot's ability only
+  while a pet summoned by the present rank's own Spell4 is out (WildStar64.exe 0x1405a4b80, 0x1403a8000). At another rank
+  it is the summon again, and with two bots out the client refuses that press without sending it: prerequisite 23199 wants
+  fewer than two stacks of the limiter 56487, which the client sums over the casts on the player (type 59, 0x1404a4f60).
+  So a bot kept at its old rank could be neither ordered nor replaced by its button. What retail did with it is not
+  known. Where: `zone/spec_hooks.ex` `put_spec/5`, `zone/pets.ex` `dismiss_bots/3`. Status: client (the two checks),
+  designed (that the bot goes).
 - **What the bots' stances do:** the client names the five stances; the behaviour is ours. Assist
   (the default) attacks the owner's target. Stay does the same from the spot where it was given.
   Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the
