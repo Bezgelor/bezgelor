@@ -3039,6 +3039,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   the Caretaker with its last line over it.
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
+  # The four test animals of "Some Testing Required" (5057): in the recording of the quest they stay before Vikmos once
+  # fed, the two that died too, until the hand-in.
+  def kept_when_used?(creature_id) when creature_id in [20_478, 20_479, 20_480, 20_481], do: true
+
   # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
