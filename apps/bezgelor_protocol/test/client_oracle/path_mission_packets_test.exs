@@ -130,6 +130,29 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
         path_soldier_event_id: 183
       })
     end
+
+    test "a holdout's units one by one: an item in its place, a thief with one, and out again" do
+      payload =
+        check(W.ServerPathSoldierTowerDefenseUnitUpdate, %W.ServerPathSoldierTowerDefenseUnitUpdate{
+          path_soldier_event_id: 388,
+          unit_id: 0x0200_0011,
+          value: 1,
+          max_health: 3.0
+        })
+
+      assert <<388::little-32, 0x0200_0011::little-32, 1::little-32, 3.0::little-float-32, _::binary>> =
+               struct_bytes(W.ServerPathSoldierTowerDefenseUnitUpdate, payload)
+
+      payload =
+        check(W.ServerPathSoldierTowerDefenseUnitRemove, %W.ServerPathSoldierTowerDefenseUnitRemove{
+          path_soldier_event_id: 388,
+          unit_id: 0x0200_0011,
+          value: 2
+        })
+
+      assert <<388::little-32, 0x0200_0011::little-32, 2::little-32, _::binary>> =
+               struct_bytes(W.ServerPathSoldierTowerDefenseUnitRemove, payload)
+    end
   end
 
   describe "Scientist" do

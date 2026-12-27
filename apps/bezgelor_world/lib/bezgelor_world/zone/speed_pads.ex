@@ -66,6 +66,10 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   its kin), records of kind "trampoline", launch any player who steps on
   one with the spell of their record. They work whether or not the Maintenance Platform Control
   (61394) beside the first was used (designed-values.md, "The vista and challenge trampolines").
+  So do the Primal Air Vortices of the Bloodtalon Perch in Deradune (25225), whose spell (31082) aims
+  at the units in its circle: the rider is the one in it (`Spell.Caster`, "The Primal Air Vortices").
+  None of them launches a player who is still on the loading screen (`Zone.Arrival`) or whom a taxi or a
+  vehicle carries, whose ride moves them.
 
   **Mushrooms.** The Airshrooms of Wilderrun (28047, 28417) and the Jumpshrooms (37703, 37681, 51462, 70184) are one
   mushroom (display 26872): a player who lands on the middle of the cap is thrown up by the spell of the mushroom's own
@@ -135,7 +139,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
-  alias BezgelorWorld.Zone.{Creatures, Discoveries, PlayerChallenges}
+  alias BezgelorWorld.Zone.{Arrival, Creatures, Discoveries, PlayerChallenges}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -524,12 +528,25 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
         open?(state, pad),
+        launches?(pad, info),
         path_matches?(Map.get(pad, :path), info),
         meets?(Map.get(pad, :prerequisite_id), state, guid, info),
         located = located(state, pad, now),
         located != nil,
         do: located
   end
+
+  @doc """
+  May `pad` fire for the player of `info`, by where they are: a trampoline launches neither one who is still
+  arriving nor one whom a taxi or a vehicle carries. Every other kind fires as before.
+  """
+  @spec launches?(map(), map()) :: boolean()
+  def launches?(%{kind: "trampoline"}, info) do
+    not Arrival.arriving?(info) and Map.get(info, :taxi) == nil and
+      Map.get(info, :vehicle) == nil
+  end
+
+  def launches?(_pad, _info), do: true
 
   # The record's `prerequisite_id`, read from the player's quests and challenges.
   defp meets?(nil, _state, _guid, _info), do: true

@@ -643,37 +643,13 @@
     },
     "141": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 36,
+      "routes": {
+        "evaluated": 36
+      },
       "rows": 36,
-      "unhandled_count": 36,
-      "unhandled_sample": [
-        7963,
-        8121,
-        8167,
-        8457,
-        9328,
-        9772,
-        11148,
-        11148,
-        11148,
-        11434,
-        11446,
-        11447,
-        11448,
-        11449,
-        11622,
-        11999,
-        12423,
-        12634,
-        12634,
-        12806,
-        12806,
-        18299,
-        23831,
-        23832,
-        23833
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "142": {
       "errors": [],
@@ -4873,22 +4849,20 @@
     },
     "23": {
       "errors": [],
-      "handled": 89,
+      "handled": 91,
       "routes": {
         "event": 80,
-        "quest_ability": 1,
+        "quest_ability": 3,
         "spell_effect": 8
       },
       "rows": 96,
-      "unhandled_count": 7,
+      "unhandled_count": 5,
       "unhandled_sample": [
         6653,
         6657,
         8323,
         9393,
-        9819,
-        12978,
-        12979
+        9819
       ]
     },
     "24": {
@@ -4906,8 +4880,8 @@
       "handled": 152,
       "routes": {
         "event": 1,
-        "public_event": 94,
-        "quest_script": 55,
+        "public_event": 88,
+        "quest_script": 61,
         "spell_effect": 1,
         "undriven": 1
       },
@@ -5007,9 +4981,10 @@
       "errors": [],
       "handled": 645,
       "routes": {
-        "event": 585,
+        "event": 584,
         "loot": 8,
         "purchase": 1,
+        "quest_ability": 1,
         "spell_effect": 22,
         "undriven": 29
       },
@@ -5279,13 +5254,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 495,
+        "event": 459,
         "follows_previous": 5,
         "launch": 2,
         "location": 307,
         "purchase": 1,
-        "quest_ability": 18,
-        "quest_script": 35,
+        "quest_ability": 51,
+        "quest_script": 38,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
@@ -7050,14 +7025,14 @@
     },
     "56": {
       "errors": [],
-      "handled": 21,
+      "handled": 22,
       "routes": {
-        "action": 17,
+        "action": 18,
         "gated": 4
       },
       "rows": 82,
-      "static_handled": 21,
-      "unhandled_count": 61,
+      "static_handled": 22,
+      "unhandled_count": 60,
       "unhandled_sample": [
         12545,
         14939,

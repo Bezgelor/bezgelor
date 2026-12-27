@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Loot.Roller do
       highest tier at or below the level, or a meat named after the family;
     * **a sign** (tier chance): a runecrafting elemental sign of the level's tier;
     * **gear**: pieces of the world gear pool (`Loot.gear/3`) of the rolled quality
-      whose required level is within the band below the creature's level,
+      whose required level is within the band below the creature's level and
+      whose item level is within the cap of the place (`BezgelorWorld.Loot.Place`),
       usable by the looter (`:classes`) - armor weight and weapon by
       ItemProficiency, and the faction an item asks for - for the `smart_loot`
       share of rolls. A rare or world boss with a list of its own
@@ -38,7 +39,10 @@ defmodule BezgelorWorld.Loot.Roller do
   """
 
   alias BezgelorData.Loot
-  alias BezgelorWorld.Loot.{Config, DecorFinds, Profile}
+  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
+
+  # The lowest quality of the gear pool (Good).
+  @lowest_gear 3
 
   @type drop :: %{
           kind: :cash | :item,
@@ -246,9 +250,19 @@ defmodule BezgelorWorld.Loot.Roller do
     looter = if classes != [] and chance?(config.smart_loot, rand), do: pick(classes, rand)
 
     case Enum.filter(list, &(looter == nil or Loot.usable_by?(&1, looter))) do
-      [] -> world_piece(profile, quality, config, looter, rand)
+      [] -> world_piece(profile, quality, as_high_as(config, profile, list), looter, rand)
       items -> weighted(Enum.map(items, &{&1, &1.n}), rand)
     end
+  end
+
+  @doc """
+  The config with the cap of the profile's place raised to the best piece of `list`. A boss with a list of its own is
+  outside the place's cap: who can use nothing of the list gets world gear as good.
+  """
+  @spec as_high_as(map(), Profile.t(), [map(), ...]) :: map()
+  def as_high_as(config, %Profile{place: place}, list) do
+    best = list |> Enum.map(& &1.pl) |> Enum.max()
+    Map.update(config, :item_level_caps, %{}, fn caps -> Map.replace_lazy(caps, place, &max(&1, best)) end)
   end
 
   @doc "The looter a character is for `:classes`: its class with its faction, or nil without a class."
@@ -264,7 +278,7 @@ defmodule BezgelorWorld.Loot.Roller do
     world_piece(profile, quality, config, looter, rand)
   end
 
-  defp world_piece(%Profile{level: level}, quality, config, class, rand) do
+  defp world_piece(%Profile{level: level} = profile, quality, config, class, rand) do
     band = config.gear_level_band
     usable = fn items -> if class, do: Enum.filter(items, &Loot.usable_by?(&1, class)), else: items end
 
@@ -274,7 +288,28 @@ defmodule BezgelorWorld.Loot.Roller do
         found -> found
       end
 
-    if candidates == [], do: nil, else: pick(candidates, rand)
+    case within_cap(candidates, profile, config) do
+      # A quality that has no piece so low (legendary begins at 56) gives one of the next below.
+      [] when candidates != [] and quality > @lowest_gear -> world_piece(profile, quality - 1, config, class, rand)
+      [] -> nil
+      items -> pick(items, rand)
+    end
+  end
+
+  @doc """
+  The pieces of gear that may come from where the profile's creature is killed, by their item level, and those it is
+  recorded with (`Place.recorded/1`).
+  """
+  @spec within_cap([map()], Profile.t(), map()) :: [map()]
+  def within_cap(items, %Profile{place: place, creature_id: creature_id}, config) do
+    case config |> Map.get(:item_level_caps, %{}) |> Map.get(place) do
+      nil ->
+        items
+
+      cap ->
+        recorded = Place.recorded(creature_id)
+        Enum.filter(items, &(&1.pl <= cap or &1.id in recorded))
+    end
   end
 
   # -- path resources ----------------------------------------------------------------

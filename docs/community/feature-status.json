@@ -49,7 +49,7 @@
     "overview.races": {"played": "faction-starts", "note": "Both faction starts"},
     "overview.classes": {"state": "partial", "note": "Levels 1 to 30 run by test players; 31 to 50 not tested", "evidence": "roadmap-state.json: classes levelled 1 to 30 by the automated runs; 'Class abilities, AMP and tier caps, levels 31 to 50' untested; fidelity-map.md 'Combat rules (every class)': documented rules missing"},
     "overview.combat": {"roadmap": "Combat rules (every class)", "note": "Some combat rules not built yet"},
-    "overview.housing": {"roadmap": "Housing", "note": "Some plot kinds not built"},
+    "overview.housing": {"roadmap": "Housing", "note": "Community plots not built yet"},
     "overview.paths": {"roadmap": "Paths", "note": "Some mission targets are guesses"},
     "overview.dungeons": {"instances": ["adventures", "dungeons", "raids"], "note": "Some finished by players on the live server"},
     "overview.adventures": {"instances": ["adventures"]},
@@ -79,7 +79,7 @@
 
     "housing.sky_plot": {"state": "built", "evidence": "fidelity-map.md Housing: a house placed over the wire (housing_session_test.exs)"},
     "housing.decor": {"state": "built", "evidence": "fidelity-map.md Housing: decor moved over the wire"},
-    "housing.plugs": {"state": "partial", "evidence": "fidelity-map.md Housing: some challenge and expedition plugs missing"},
+    "housing.plugs": {"state": "partial", "evidence": "fidelity-map.md Housing: many plugs work, some are still scenery (#152)"},
     "housing.harvest_plugs": {"state": "built", "evidence": "fidelity-map.md Housing: a harvest plug gathered (housing_plugs_session_test.exs)"},
     "housing.neighbours": {"state": "built", "evidence": "fidelity-map.md Housing: a neighbour invited who visits"},
     "housing.privacy": {"state": "built", "evidence": "designed-values.md privacy rules; no test evidence found, so not more than built"},
@@ -96,7 +96,7 @@
     "races": {"item": "overview.races", "text": "Both faction starts have been played in the real client. Which races were used is not recorded, so each race below says what our testing records show."},
     "classes": {"state": "built", "text": "Every class has been levelled from 1 to 30 by our automated test players in both factions. Levels 31 to 50 are not tested yet, and some combat rules are not built."},
     "combat": {"item": "overview.combat", "text": "We have played the basics of combat in the real client: fighting, telegraphs and dodging. Interrupt armor is built. Some other documented combat rules are not, and much of the rest is still being checked by our automated test players."},
-    "housing": {"state": "built", "text": "Housing is run by our automated test players and is still being checked. Community plots are not built yet, and some challenge and expedition plugs are missing."},
+    "housing": {"state": "built", "text": "Housing is run by our automated test players and is still being checked. As of release 1.2.11, community plots are not built, and some plugs are still scenery."},
     "paths": {"state": "built", "text": "Path missions are run by our automated test players and are still being checked. More than a third of the mission targets, among them the waves of every holdout, are our best guesses."},
     "dungeons": {"state": "built", "text": "Dungeons, adventures, expeditions and raids are run by automated test groups and an encounter simulator, and players have finished some of them on the live server. The others are still being checked. Raids also need level 50 gear and attunement, which are not tested."}
   }

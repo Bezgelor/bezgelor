@@ -23,6 +23,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   Links no rule of the tool finds are designed here (`@designed`) and added to the file's: "Feed
   Famished Farmers at the Bingberry Distillery" (Vital Harvest 6215, QuestObjective 9447) with
   Spell4 32541 "bingberry toss", and the two Shade's Eve effigy quests with Spell4 72901 "Throw Torch".
+
+  A step that asks for the use of a unit and has such an ability is done with it alone: a kill of the unit
+  counts nothing (`BezgelorWorld.Quest.ObjectiveRules.tool_only?/1`, GitHub #923; "Implant Tracking Chips",
+  Conservation Efforts 5881, was done by killing the animals). The ability is no item. It comes from the quest
+  log, so nobody can lose or destroy it, it needs no bag space or action bar slot, and a player who took the
+  quest long ago or logs in again has it as well.
   """
 
   require Logger
@@ -32,7 +38,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @default_radius 25.0
 
   # Links no client-table rule finds, our choice (docs/design/designed-values.md, "Quest abilities"):
-  # objective id => {spell4 id, reach in metres}. A file link for the same objective wins.
+  # objective id => {spell4 id, reach in metres}. A file link for the same objective wins (the tool's
+  # twelfth rule finds two of these by itself, 9447 and 13944, with the same spell and reach).
   #
   # "Feed Famished Farmers at the Bingberry Distillery" (Vital Harvest 6215, 9447: ActivateEntity,
   # data 0, TargetGroup 3279 = Famished Farmer 27490, 27491) names units with nothing to press.
@@ -201,9 +208,42 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     {10_432, 0}
   ]
 
-  @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
+  @doc """
+  Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count? For the
+  listed steps, and for a link the file marks with the step its spell advances (`advances_step`: the subpoena
+  39619 of You've Been Served! 7402, and Freebot Refuel 8166, whose Spell4 42691 both activates the freebot and
+  advances the quest 3 s later).
+  """
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()
-  def counted_by_unit?(quest_id, index), do: {quest_id, index} in @counted_by_unit
+  def counted_by_unit?(quest_id, index),
+    do:
+      {quest_id, index} in @counted_by_unit or MapSet.member?(data().advancing, {quest_id, index})
+
+  @doc """
+  Does QuestObjective `objective_id` have an ability that can always do it without a kill? True for every step
+  with an ability, with two exceptions, where the kill goes on counting:
+
+    * the ability is for a dead unit (`dead_target` in the file: Incinerate Corpse 39937, Burn the Brides 7411);
+      the server looks for a living unit to use;
+    * the client refuses the button until the unit's health is low enough (`target_health` in the file, percent:
+      Hotfix 28447 at 45, Control, Halt, Defeat 5041). A strong player kills the unit with one hit and could
+      never use it.
+  """
+  @spec tool_only?(term()) :: boolean()
+  def tool_only?(objective_id) do
+    case spell_for(objective_id) do
+      nil -> false
+      spell4_id -> not MapSet.member?(data().kill_first, spell4_id)
+    end
+  end
+
+  @doc """
+  Does a cast of Spell4 `spell4_id` count every unit it reaches, not only one? The spells for an area of
+  the steps on units a player fights (`every_unit` in the file: Throw Flare 34275 at the scavengers of
+  Scaring the Scavengers 6616).
+  """
+  @spec every_unit?(non_neg_integer()) :: boolean()
+  def every_unit?(spell4_id), do: MapSet.member?(data().every_unit, link_spell(spell4_id))
 
   @doc "`%{objective_id => spell4_id}` for every linked objective."
   @spec all() :: %{non_neg_integer() => non_neg_integer()}
@@ -275,17 +315,55 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @spec friendly_spent?(non_neg_integer()) :: boolean()
   def friendly_spent?(spell4_id), do: link_spell(spell4_id) in @friendly_spent
 
+  # Spell4Effects type DespawnUnit: the cast takes its unit away, `delayTime` ms later.
+  @effect_despawn_unit 0x61
+
+  @doc """
+  How long a unit used up by a cast of Spell4 `spell4_id` stays in the player's view (ms): the delay of the
+  spell's own DespawnUnit, in which the client shows what the cast did to it (5 s for the ice of the Water
+  Spouts 38083 and 38065, Frozen Assets 7081 and 7082). 0 for a spell without one.
+  """
+  @spec leaves_after_ms(non_neg_integer()) :: non_neg_integer()
+  def leaves_after_ms(spell4_id) do
+    for(
+      %{effectType: @effect_despawn_unit} = effect <-
+        BezgelorData.Store.get_spell4_effects(spell4_id),
+      do: Map.get(effect, :delayTime) || 0
+    )
+    |> Enum.max(fn -> 0 end)
+  end
+
   @doc false
   def parse(%{"abilities" => abilities}) do
     %{
       links: Map.new(abilities, fn a -> {a["objective_id"], a["spell4_id"]} end),
       radii: for(%{"radius" => r} = a when is_number(r) <- abilities, into: %{}, do: {a["spell4_id"], r / 1}),
       aimed: for(%{"spends_unit" => false} = a <- abilities, into: MapSet.new(), do: a["spell4_id"]),
-      targets: for(%{"targets" => t} = a <- abilities, into: %{}, do: {a["spell4_id"], t})
+      targets: for(%{"targets" => t} = a <- abilities, into: %{}, do: {a["spell4_id"], t}),
+      advancing:
+        for(%{"advances_step" => i} = a <- abilities, into: MapSet.new(), do: {a["quest_id"], i}),
+      kill_first:
+        for(
+          a <- abilities,
+          a["dead_target"] == true or is_number(a["target_health"]),
+          into: MapSet.new(),
+          do: a["spell4_id"]
+        ),
+      every_unit:
+        for(%{"every_unit" => true} = a <- abilities, into: MapSet.new(), do: a["spell4_id"])
     }
   end
 
-  def parse(_), do: %{links: %{}, radii: %{}, aimed: MapSet.new(), targets: %{}}
+  def parse(_),
+    do: %{
+      links: %{},
+      radii: %{},
+      aimed: MapSet.new(),
+      targets: %{},
+      advancing: MapSet.new(),
+      kill_first: MapSet.new(),
+      every_unit: MapSet.new()
+    }
 
   defp load do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
@@ -306,18 +384,16 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc false
   def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
+    # `:effigy_torch`, the Shade's Eve torch (18322, 18324), is off by default: a designed ability the client has not
+    # been seen to use (docs/design/designed-values.md).
     off =
-      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}],
+      for {key, ids, default} <- [
+            {:fire_extinguisher, [6_619], true},
+            {:effigy_torch, [18_322, 18_324], false}
+          ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id
-
-    # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
-    # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).
-    off =
-      if Application.get_env(:bezgelor_world, :effigy_torch, false) == true,
-        do: off,
-        else: off ++ [18_322, 18_324]
 
     designed = Map.drop(@designed, Map.keys(links) ++ off)
 

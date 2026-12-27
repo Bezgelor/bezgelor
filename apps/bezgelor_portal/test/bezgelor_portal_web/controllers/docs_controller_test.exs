@@ -28,7 +28,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
   } do
     html = conn |> get("/community/docs/instance-testing") |> html_response(200)
     assert html =~ "<table"
-    assert html =~ "Nobody on the project has timed footage"
+    assert html =~ "None of these kill times was measured from footage"
     assert html =~ "Blade-Wind the Invoker"
   end
 

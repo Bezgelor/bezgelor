@@ -122,6 +122,10 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.RefugeeCamp`).
     * **The Dueling Arena** (356): its two gates and the unseen units before and behind them
       (`BezgelorWorld.Scripts.Housing.DuelingArena`).
+    * **The Lopp Treasure Paradise** (535): the Wheelbarrow and the Shiny Leaf Hookah, and through them its Lopps
+      (`BezgelorWorld.Scripts.Housing.LoppTreasureParadise`).
+    * **Snow Man's Land** (547): the Shovel, and through it the Lopp Vandals and the snowballs
+      (`BezgelorWorld.Scripts.Housing.SnowMansLand`).
 
     * **The Geyser Gully** (537): an unseen unit in the vent of each of its three geysers
       (`BezgelorWorld.Scripts.Housing.GeyserGully`).
@@ -1289,6 +1293,36 @@ defmodule BezgelorWorld.Housing.Plugs do
         end
   }
 
+  # The Lopp Treasure Paradise and Snow Man's Land (docs/research/2026-12-25-housing-lopp-snow.md): the units that are
+  # always there. The others come and go (`BezgelorWorld.Scripts.Housing.PlugCrew`).
+  @lopp_units Map.new(
+                %{
+                  # The Wheelbarrow and the Hookah on those the cell draws, bound to them (reference: the props' places).
+                  3409 => [
+                    {:paradise_wheelbarrow, 71_410, {9.82, -0.06, 22.25}, -2.732,
+                     %{active_prop_id: 7_030_118}},
+                    {:paradise_hookah, 71_425, {-0.22, -0.38, 3.17}, -1.43,
+                     %{active_prop_id: 7_030_055}}
+                  ],
+                  # The Shovel on the open ground between the two forts (designed).
+                  3441 => [{:snow_shovel, 73_127, {0.0, -0.1, 1.0}, 0.6, %{}}]
+                },
+                fn {world, units} ->
+                  {world,
+                   for {kind, creature_id, offset, yaw, more} <- units do
+                     %{
+                       kind: kind,
+                       creature_id: creature_id,
+                       offset: offset,
+                       yaw: yaw,
+                       entity_type: 10,
+                       display_info: 0,
+                       spawn: Map.merge(%{keep_height: true}, more)
+                     }
+                   end}
+                end
+              )
+
   # Seats (docs/research/2026-12-25-housing-small-plugs.md), each bound to a chair that the cell draws, and unseen, as
   # the seats of decor are. The client has a chair to sit on for three 1x1 plugs by name: every upright chair of theirs has
   # one. plug world => [{Creature2, [{prop, offset, yaw}]}].
@@ -1452,6 +1486,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   @prop_units @prop_units
               |> Map.merge(@biome_portal_units)
               |> Map.merge(@festival_units)
+              |> Map.merge(@lopp_units)
               |> Map.merge(@small_plug_units)
               |> Map.merge(@seat_units, fn _world, units, seats -> units ++ seats end)
               |> Map.merge(@room_units, fn _world, units, room -> room ++ units end)

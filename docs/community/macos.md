@@ -24,7 +24,7 @@ distribute it, and nothing on this page downloads it.
 
    * **Chip:** Apple M1 or later (Apple silicon), or Intel.
    * **macOS version.** CrossOver 27 and the Game Porting Toolkit need macOS 14 (Sonoma) or later.
-   * **Free disk space:** the client takes 14 GB or more, and the installer about 1.5 GB.
+   * **Free disk space:** the client takes about 30 GB, and the installer about 1.5 GB.
 
 2. **Install Rosetta 2 and the command line tools.** On Apple silicon, Wine runs under Rosetta 2:
 

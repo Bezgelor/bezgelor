@@ -20,7 +20,11 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestSpellShortcut do
   objective in the tracker and quest log), 3 a public event objective (source =
   PublicEventObjective id; the handler fires no tracker event for it, but
   PublicEventObjective:GetSpell, 0x14068dc10, looks the shortcut up by reason 3
-  and the objective id, 0x1403ba420). The client keys its shortcuts by
+  and the objective id, 0x1403ba420), 4 a challenge (source = Challenge id; the
+  button sits on the challenge tracker: a button given a challenge by
+  SetContentId becomes a `TSCBar` button, 0x1406ca6fc, and that bar looks its
+  spell up by reason 4, 0x1406c580c; the handler fires only `AddSpellShortcut`
+  and `RemoveSpellShortcut` for it). The client keys its shortcuts by
   (spell, reason, source), so a repeated add is harmless.
   """
   @behaviour BezgelorProtocol.Packet.Writable
@@ -31,6 +35,7 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestSpellShortcut do
   @reason_quest 1
   @reason_objective 2
   @reason_public_event_objective 3
+  @reason_challenge 4
 
   @type t :: %__MODULE__{
           spell4_id: non_neg_integer(),
@@ -45,6 +50,7 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestSpellShortcut do
   def reason_quest, do: @reason_quest
   def reason_objective, do: @reason_objective
   def reason_public_event_objective, do: @reason_public_event_objective
+  def reason_challenge, do: @reason_challenge
 
   @impl true
   def opcode, do: :server_quest_spell_shortcut

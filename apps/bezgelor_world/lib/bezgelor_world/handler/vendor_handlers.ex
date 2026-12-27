@@ -14,7 +14,14 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
   def handle(payload, state) do
     case ClientVendorPurchase.read(PacketReader.new(payload)) do
       {:ok, p, _} ->
-        if for_war_coins?(p.vendor_index), do: buy_for_warparty(state, p), else: buy(state, p)
+        if Vendor.repeated?(p.vendor_index) do
+          Logger.debug("[Vendor] the client's repeat of the purchase at #{p.vendor_index}: not bought twice")
+          {:ok, state}
+        else
+          result = if for_war_coins?(p.vendor_index), do: buy_for_warparty(state, p), else: buy(state, p)
+          Vendor.bought(p.vendor_index)
+          result
+        end
 
       {:error, reason} ->
         {:error, reason}

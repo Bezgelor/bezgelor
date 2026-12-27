@@ -139,7 +139,7 @@ defmodule BezgelorWorld.Account.Unlocks do
         do: ramp_id
   end
 
-  @doc "Every dye entry whose ramp can be learnt (DyeColorRamp flag bit 1): what a dye box can give."
+  @doc "Every dye entry whose ramp can be learnt (DyeColorRamp flag bit 1)."
   @spec learnable_entry_ids() :: [integer()]
   def learnable_entry_ids do
     for e <- Store.list(:generic_unlock_entries),
@@ -160,6 +160,43 @@ defmodule BezgelorWorld.Account.Unlocks do
         {:ok, %{costMultiplier: c}} when is_number(c) <- [Store.get_dye_color_ramp(ramp_id)],
         abs(c - cost) < 1.0e-6,
         do: id
+  end
+
+  # Item2 bindFlags bit 0x08: bound when picked up. Item2Type 332: a dye.
+  @bind_on_pickup 0x08
+  @dye_type 332
+
+  @doc """
+  The dyes a dye crate can hold, `%{entry_id => item_id}`: the tradeable dye item of each learnable dye that the
+  client has both as a bound item and as a tradeable one, unless the store sells one of the two (an AccountItem
+  row). That leaves out the store's and the events' dyes. Derived; the dyes the archived pages of the Expedition
+  Supplies record are all in it (designed-values.md, "Loot bags"). With a crate's Item2 quality, only the dyes
+  that crate can hold: those of a lower quality.
+  """
+  @spec crate_dyes(pos_integer() | :all) :: %{integer() => pos_integer()}
+  def crate_dyes(crate_quality \\ :all) do
+    learnable = MapSet.new(learnable_entry_ids())
+    sold = for a <- Store.list(:account_items), a.item2Id != 0, into: MapSet.new(), do: a.item2Id
+
+    items =
+      for %{id: item_id, genericUnlockSetId: set_id} <- Store.list(:item_generic_unlocks),
+          {:ok, %{type_id: @dye_type, bind_flags: bind}} <- [Store.get(:items, item_id)],
+          {:ok, %{genericUnlockEntryId00: entry}} <- [Store.get_generic_unlock_set(set_id)],
+          MapSet.member?(learnable, entry),
+          do: {entry, {item_id, bind}}
+
+    for {entry, dyes} <- Enum.group_by(items, &elem(&1, 0), &elem(&1, 1)),
+        Enum.any?(dyes, fn {_, bind} -> (bind &&& @bind_on_pickup) != 0 end),
+        not Enum.any?(dyes, fn {id, _} -> MapSet.member?(sold, id) end),
+        {item_id, 0} <- [Enum.find(dyes, &match?({_, 0}, &1))],
+        crate_quality == :all or below_quality?(item_id, crate_quality),
+        into: %{},
+        do: {entry, item_id}
+  end
+
+  defp below_quality?(item_id, quality) do
+    {:ok, item} = Store.get(:items, item_id)
+    item.quality_id < quality
   end
 
   @doc """

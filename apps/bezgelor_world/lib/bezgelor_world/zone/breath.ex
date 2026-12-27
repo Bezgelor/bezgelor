@@ -20,10 +20,10 @@ defmodule BezgelorWorld.Zone.Breath do
   changes; once it is back to 100 it is sent one last time and forgotten. An empty meter hurts them
   through the zone's damage pipeline (`hit`, the health update's Suffocate flag 0x200).
 
-  No meter, no drain and no damage for: a dead player or a ghost; a rider of a mount; a pilot or
+  No drain and no damage for: a dead player or a ghost; a rider of a mount; a pilot or
   passenger of a vehicle; a taxi passenger; a player with a BreathDecay modifier of 0 or less
-  (water breathing). A player who becomes one of these keeps what they have until they come out
-  of the water, and their meter is put back to 100 at once.
+  (water breathing, and the air of `Zone.AirCircles`). The meter of such a player fills a step at a time, as at the
+  surface.
   """
 
   alias BezgelorCore.Breath
@@ -120,13 +120,21 @@ defmodule BezgelorWorld.Zone.Breath do
     seconds = min(now - Map.get(info, :breath_at, now), @max_step_ms) / 1000
 
     {submerged?, decay} = submerged(info, entity, &depth.(Map.get(state, :zone_id), &1))
-    {breath, damage} = Breath.step(breath, submerged?, decay, seconds)
+
+    {breath, damage, info} =
+      if Breath.drains?(submerged?, decay) do
+        {breath, damage} = Breath.step(breath, submerged?, decay, seconds)
+        {breath, damage, info}
+      else
+        {breath, info} = refill(breath, info, now)
+        {breath, 0.0, info}
+      end
 
     info = Map.put(info, :breath_at, now)
 
     info =
       if breath >= Breath.max() and not Map.has_key?(info, :swim),
-        do: Map.delete(info, :breath),
+        do: Map.drop(info, [:breath, :refill_at]),
         else: Map.put(info, :breath, breath)
 
     changed? = breath != Map.get(state.player_info[guid], :breath, Breath.max())
@@ -135,6 +143,25 @@ defmodule BezgelorWorld.Zone.Breath do
 
     amount = damage_amount(entity, damage)
     if amount > 0, do: hit.(state, guid, amount, @mask), else: state
+  end
+
+  # The meter fills by a step at a time, the first at the next look, and never two within the interval, also when the player
+  # was under water in between: coming up often gives no more air than staying up. The zone's tick is not exact: one a little
+  # early counts.
+  @tick_slack_ms 100
+  defp refill(breath, info, now) do
+    last = Map.get(info, :refill_at)
+
+    cond do
+      breath >= Breath.max() ->
+        {breath, info}
+
+      last == nil or now - last >= Breath.refill_every_ms() - @tick_slack_ms ->
+        {Breath.refill(breath), Map.put(info, :refill_at, now)}
+
+      true ->
+        {breath, info}
+    end
   end
 
   # Whether the player counts as under the water now, and their decay a second.

@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Zone.CrashedShipsTest do
   @under_ground -1300.0
   # The Fist of Azrion is west of this x, the Widowmaker 500 m east of it.
   @between 1680.0
+  # Both lie north of this z. The caves of the path mission 3227 are as deep, 250 m south of the ships.
+  @south_end -4650.0
 
   # {quest, creatures that count for its step, how many it needs, ship}
   @targets [
@@ -93,6 +95,31 @@ defmodule BezgelorWorld.Zone.CrashedShipsTest do
     end
   end
 
+  # A Scientist's survey counts the units of its episode, which it tells by their zone: Project: Mutt, aboard with the
+  # zone of The Defile (2228), was left out, and "The Starblight Spreads" (3119) ended without its scan.
+  test "every unit aboard is in a zone of its own ship" do
+    # WorldZone rows of the two ships: 4231 Fist of Azrion, 4232 Widowmaker.
+    ship = %{azrion: 4231, widowmaker: 4232}
+
+    outside =
+      for s <- DesignedSpawns.for_world(@world),
+          on = aboard(s),
+          ship[on] not in zones_above(s.area_id),
+          do: {on, s.creature_id, s.area_id}
+
+    assert outside == []
+  end
+
+  defp zones_above(zone_id) do
+    case BezgelorData.Store.get(:zones, zone_id) do
+      {:ok, %{parent_zone_id: parent}} when is_integer(parent) and parent > 0 ->
+        [zone_id | zones_above(parent)]
+
+      _ ->
+        [zone_id]
+    end
+  end
+
   test "no two enemies stand on one point" do
     places = Enum.map(enemies(), & &1.position)
     assert places -- Enum.uniq(places) == []
@@ -129,9 +156,9 @@ defmodule BezgelorWorld.Zone.CrashedShipsTest do
   defp spawns(creatures),
     do: Enum.filter(DesignedSpawns.for_world(@world), &(&1.creature_id in creatures))
 
-  defp aboard(%{position: [x, y, _]}) do
+  defp aboard(%{position: [x, y, z]}) do
     cond do
-      y > @under_ground or x > 2_100.0 or x < 1_150.0 -> nil
+      y > @under_ground or z < @south_end or x > 2_100.0 or x < 1_150.0 -> nil
       x < @between -> :azrion
       true -> :widowmaker
     end

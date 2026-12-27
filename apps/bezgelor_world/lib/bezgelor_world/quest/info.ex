@@ -72,8 +72,6 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveFlags
   @objective_sequential 0x0002
-  # A unit of the step counts again: the step counts uses, not units (see counts_again?/1).
-  @objective_counts_again 0x0004
   @objective_hidden 0x0008
   @objective_optional 0x0020
   @objective_unknown_0200 0x0200
@@ -272,6 +270,23 @@ defmodule BezgelorWorld.Quest.Info do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
       nil -> o
       area -> Map.put(o, :locations, area.world_locations)
+    end
+  end
+
+  # Such an ActivateEntity whose own marker counts it somewhere it is not done (`"replace": true`): "Make your
+  # way through" (Alpha Sanctum Expedition, 19313 and 19318) has only the marker of the portal, in the city, that
+  # the step before it uses. `/c tp next` knows both: in the city it goes to the portal, inside to the place.
+  defp put_designed_area(
+         %{type: @activate_entity, data: 0, target_group: 0, locations: [_ | _] = locations} = o
+       ) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{replace: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(locations ++ area.world_locations)
+
+      _ ->
+        o
     end
   end
 
@@ -709,15 +724,14 @@ defmodule BezgelorWorld.Quest.Info do
   QuestObjective flag 0x4.
 
   The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
-  counts a mine once per player (docs/design/designed-values.md, Quests). So every other quest
-  keeps the once-per-unit rule (`Quest.QuestLog`), and only the designed list counts again. A
-  designed value (docs/design/designed-values.md, Quests).
+  counts a mine once per player (docs/design/designed-values.md, Quests). Nor is it needed: the
+  Dominion's "Recommended Doses" (7757, objective 14295) does not carry it, and a recording shows four
+  shots at one creature count four times. So every other quest keeps the once-per-unit rule
+  (`Quest.QuestLog`), and only the designed list counts again. A designed value
+  (docs/design/designed-values.md, Quests).
   """
   @spec counts_again?(objective()) :: boolean()
-  def counts_again?(objective) do
-    ((Map.get(objective, :flags) || 0) &&& @objective_counts_again) != 0 and
-      BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
-  end
+  def counts_again?(objective), do: BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.

@@ -78,6 +78,220 @@
    "provenance": "derived"
   },
   {
+   "world_id": 1061,
+   "creature_id": 63328,
+   "entity_type": 10,
+   "position": [
+    4717.218,
+    -935.269,
+    -4892.979
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 2228,
+   "display_info": 21780,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "Doctor Rose's Cryo Pod of 'A Rose Forgotten' (9614, 9615, The Defile; GitHub #3574): the place the quest's texts link as the crashed cryo pod (WorldLocation2 46686), facing as that row does. Creature2 63328 has the empty model; the client shows it only to who is on the quest (prerequisiteIdVisibility 31330).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63346,
+   "entity_type": 10,
+   "position": [
+    5130.76,
+    -861.8,
+    -5254.98
+   ],
+   "rotation": [
+    1.293539,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 23423,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "Doctor Rose's Medkit of 'A Rose Forgotten' (9614, 9615, The Defile; GitHub #3574), in the blood its Creature2 row brings along (spell4VisualGroupIdAttached 18461), beside the third journal. No capture has it: the client shows it only to who is on the quest (prerequisiteIdVisibility 31330). The place is read from a recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5685), 1.7 m from the journal, by the same view in the client, within about half a metre, on the terrain; which way it is turned is not to be seen.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5926.5,
+    -835.0,
+    -5141.0
+   ],
+   "rotation": [
+    -2.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5930.0,
+    -834.625,
+    -5134.0
+   ],
+   "rotation": [
+    -1.55,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5921.0,
+    -835.0,
+    -5140.0
+   ],
+   "rotation": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5928.0,
+    -834.375,
+    -5130.0
+   ],
+   "rotation": [
+    0.55,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5919.0,
+    -834.813,
+    -5130.5
+   ],
+   "rotation": [
+    1.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63618,
+   "entity_type": 0,
+   "position": [
+    5932.0,
+    -834.938,
+    -5139.0
+   ],
+   "rotation": [
+    2.65,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 28186,
+   "outfit_info": 0,
+   "faction1": 373,
+   "faction2": 373,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "wander": 3.0,
+   "quest_id": 9614,
+   "role": "scenery",
+   "basis": "A Squirg of 'A Rose Forgotten' (9614, 9615; GitHub #3574), one of Doctor Rose's children, in her cave (Creature2 63618, 'Q9614/Q9615 Flavor NPC'). A recording of the retail quest (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=6010) has them about her on the ground, moving, up to four in one view. How many there are (six), where each starts, 5 to 9 m from her, and how far it goes (3 m) is ours.",
+   "provenance": "guess"
+  },
+  {
    "world_id": 51,
    "creature_id": 34531,
    "entity_type": 0,
@@ -3473,8 +3687,754 @@
    "respawn_time_ms": 60000,
    "quest_id": 5263,
    "role": "exit",
-   "basis": "The Emissary (5263; GitHub #2880): Special Agent Boyd 'Inside Avra's Lair' (Creature2 21971, 'Leave Avra's Lair? - Yes/No' Spell4 32349), on the first marker of 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954, the lair's exit marker 20731), facing as the marker does, towards the arrival (WorldLocation2 15903). In no capture; that he stood on this marker is our reading",
-   "provenance": "derived"
+   "basis": "The Emissary (5263; GitHub #2880): Special Agent Boyd 'Inside Avra's Lair' (Creature2 21971, 'Leave Avra's Lair? - Yes/No' Spell4 32349), on the first marker of 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954, the lair's exit marker 20731), facing as the marker does, towards the arrival (WorldLocation2 15903). In no capture; a recording of the live game shows him there (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=36), and Jabbithole's users saw a Boyd at (4559, -1186)",
+   "provenance": "reference",
+   "outfit_info": 8991
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 33465,
+   "position": [
+    4459.5,
+    -1066.7,
+    -1183.5
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 23560,
+   "outfit_info": 8123,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 24,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "exit",
+   "basis": "Exit Guide ('Exit Guide - Inside Avra's Lair'), who asks a player to leave the lair (Spell4 32349, text 235532): one with Escape from Junction Snowshadow (5112) completed (its own gate, prerequisite 12212). Jabbithole's users saw her at (4459, -1183), in the corridor between Avra's hall and the entrance; the height is that of the captured guards there (22014 at -1066.7) and she looks towards the hall: derived.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4578.5,
+    -1069.27,
+    -1186.5
+   ],
+   "rotation": [
+    -1.661456,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29947,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4578, -1186), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4578.5,
+    -1069.27,
+    -1182.5
+   ],
+   "rotation": [
+    -1.480136,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29946,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4578, -1182), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4563.5,
+    -1069.23,
+    -1178.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29943,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it; the recording shows the two by the entrance there, not which way they look); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4563, -1178), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4561.5,
+    -1069.23,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29944,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it; the recording shows the two by the entrance there, not which way they look); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4561, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4539.5,
+    -1069.44,
+    -1180.5
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4539, -1180), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4539.5,
+    -1069.44,
+    -1187.5
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29157,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4539, -1187), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4506.5,
+    -1066.65,
+    -1186.5
+   ],
+   "rotation": [
+    -1.670465,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4506, -1186), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4506.5,
+    -1066.65,
+    -1181.5
+   ],
+   "rotation": [
+    -1.421906,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4506, -1181), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4535.5,
+    -1069.44,
+    -1193.5
+   ],
+   "rotation": [
+    2.356194,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29158,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4535, -1193), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4535.5,
+    -1069.44,
+    -1174.5
+   ],
+   "rotation": [
+    0.732815,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4535, -1174), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4524.5,
+    -1069.44,
+    -1171.5
+   ],
+   "rotation": [
+    -0.152649,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4524, -1171), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4528.5,
+    -1069.44,
+    -1171.5
+   ],
+   "rotation": [
+    0.152649,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4528, -1171), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4517.5,
+    -1069.44,
+    -1174.5
+   ],
+   "rotation": [
+    -0.732815,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4517, -1174), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4517.5,
+    -1069.44,
+    -1193.5
+   ],
+   "rotation": [
+    -2.356194,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4517, -1193), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4489.5,
+    -1066.62,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4489, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4491.5,
+    -1066.62,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4491, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 10,
+   "creature_id": 22264,
+   "position": [
+    4526.5,
+    -1069.44,
+    -1168.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 21397,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The cage ('Scary Cage - Avra's Lair Flavor') in the first hall of Avra's Lair (GitHub #3576): the recording (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=53, also at 0:45) shows one on the hall's south side with a guard at each side of it, the two Jabbithole's users saw at (4524, -1171) and (4528, -1171). Placed by eye from those two views. The hall's seven captives are entries of their own.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22078,
+   "position": [
+    4542.675,
+    -1066.132,
+    -1164.538
+   ],
+   "rotation": [
+    2.063161,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25769,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6197,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22104,
+   "position": [
+    4511.042,
+    -1066.171,
+    -1166.017
+   ],
+   "rotation": [
+    2.508811,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25897,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6198,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22106,
+   "position": [
+    4528.229,
+    -1065.957,
+    -1210.139
+   ],
+   "rotation": [
+    0.767575,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29399,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6199,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22107,
+   "position": [
+    4509.011,
+    -1066.059,
+    -1203.994
+   ],
+   "rotation": [
+    -1.000312,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 26143,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6203,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22108,
+   "position": [
+    4542.583,
+    -1066.215,
+    -1198.284
+   ],
+   "rotation": [
+    -2.47547,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 30639,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6204,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22261,
+   "position": [
+    4543.551,
+    -1065.989,
+    -1206.66
+   ],
+   "rotation": [
+    0.852926,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25913,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6205,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22262,
+   "position": [
+    4544.542,
+    -1066.166,
+    -1199.229
+   ],
+   "rotation": [
+    -1.461968,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25914,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6206,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22032,
+   "position": [
+    4537.226,
+    -1066.3,
+    -1165.469
+   ],
+   "rotation": [
+    -2.297264,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 24677,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6200,
+   "patrol_mode": 3,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Black Hoods Scanner Bot of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has one such bot, and two sweeping paths (Spline2 6200 and 6202) in the corners of the lair's first hall, which it goes up and down.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22032,
+   "position": [
+    4516.161,
+    -1066.294,
+    -1203.057
+   ],
+   "rotation": [
+    1.004787,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 24677,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6202,
+   "patrol_mode": 3,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Black Hoods Scanner Bot of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has one such bot, and two sweeping paths (Spline2 6200 and 6202) in the corners of the lair's first hall, which it goes up and down.",
+   "provenance": "guess"
   },
   {
    "world_id": 22,
@@ -7654,6 +8614,56 @@
    "role": "activate",
    "basis": "\"Incongruous Pillow\" of \"Incongruous Implications\" (9276), step 17741: a place where Jabbithole's users saw it (creature 24756 on https://datacube.nexus; places within 5 m of another are left out). Reference: the place; guess: the height (on the terrain), the 60 s until it is back.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 40511,
+   "entity_type": 10,
+   "position": [
+    3260.706,
+    -706.485,
+    -4160.077
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 24099,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7907,
+   "role": "scenery",
+   "basis": "The cardboard box Adventurer Kiyai hides in on the Ulgar Skybridge ('Soulrot Survivor' 7907, 'Unchained' 7905; GitHub #3644). No capture has it. Creature2 40511 ('Unassuming Box', 'Wilderrun - Tract 2 - Flavor - Kel Ulgar'). A retail recording shows Adventurer Kiyai and Shinequester Andro there, each in an open box with the ears out of it (https://www.youtube.com/watch?v=TgZX9iYvPZw&t=2054); Kiyai's call as the quest is done says that they hide there (text 452416). It stands where Adventurer Kiyai stands (WorldLocation2 30729).",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 40511,
+   "entity_type": 10,
+   "position": [
+    3259.815,
+    -706.486,
+    -4156.212
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 24099,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7907,
+   "role": "scenery",
+   "basis": "The cardboard box Shinequester Andro hides in on the Ulgar Skybridge ('Soulrot Survivor' 7907, 'Unchained' 7905; GitHub #3644). No capture has it. Creature2 40511 ('Unassuming Box', 'Wilderrun - Tract 2 - Flavor - Kel Ulgar'). A retail recording shows Adventurer Kiyai and Shinequester Andro there, each in an open box with the ears out of it (https://www.youtube.com/watch?v=TgZX9iYvPZw&t=2054); Kiyai's call as the quest is done says that they hide there (text 452416). It stands where Shinequester Andro stands (WorldLocation2 30731).",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -12464,6 +13474,410 @@
    "basis": "The captive in the cage of 'Pell Interrogation' (5500, Galeras; GitHub #3443). No capture has it. A recording of the quest (https://www.youtube.com/watch?v=zleXBuwP5eE&t=388, 2014) shows it under the name Thundercall Windrunner, a friend, in the lit cage: Creature2 16600 is the only Thundercall Wind-Runner. It stands in the middle of the captured cage (16853), on the cage's floor: 0.65 m above the cage's own height, set by eye.",
    "provenance": "reference",
    "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36533,
+   "entity_type": 10,
+   "position": [
+    -22135.52,
+    -991.27,
+    -28020.77
+   ],
+   "rotation": [
+    0.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: the Daily Rations of the collecting step (36533). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22135.32,
+    -991.27,
+    -28019.27
+   ],
+   "rotation": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22134.22,
+    -991.27,
+    -28022.12
+   ],
+   "rotation": [
+    0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.87,
+    -991.27,
+    -28020.42
+   ],
+   "rotation": [
+    -0.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.77,
+    -991.27,
+    -28018.97
+   ],
+   "rotation": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22134.97,
+    -989.92,
+    -28021.47
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.67,
+    -989.92,
+    -28021.17
+   ],
+   "rotation": [
+    0.25,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36533,
+   "entity_type": 10,
+   "position": [
+    -21996.98,
+    -993.59,
+    -27947.55
+   ],
+   "rotation": [
+    0.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: the Daily Rations of the collecting step (36533). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21996.78,
+    -993.59,
+    -27946.05
+   ],
+   "rotation": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.68,
+    -993.59,
+    -27948.9
+   ],
+   "rotation": [
+    0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.33,
+    -993.59,
+    -27947.2
+   ],
+   "rotation": [
+    -0.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.23,
+    -993.59,
+    -27945.75
+   ],
+   "rotation": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21996.43,
+    -992.24,
+    -27948.25
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.13,
+    -992.24,
+    -27947.95
+   ],
+   "rotation": [
+    0.25,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56732,
+   "entity_type": 0,
+   "position": [
+    -22134.02,
+    -991.27,
+    -28023.37
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 25769,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The Bloodstone Laborer who takes over the rations of 'Supply Drop' (7443), western drop zone, beside the pile. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1137, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=998) have his bubbles there, by their words those of 56732, and one shows him low beside the crates.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56729,
+   "entity_type": 0,
+   "position": [
+    -22134.02,
+    -991.27,
+    -28023.37
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 25913,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 7442,
+   "role": "scenery",
+   "basis": "The Crimson Laborer who takes over the rations of 'Supply Drop' (7442), western drop zone, beside the pile. The Dominion's counterpart of the one two recordings show for 7443; which of the two laborers is at which drop zone is a guess.",
+   "provenance": "guess"
   },
   {
    "world_id": 2997,

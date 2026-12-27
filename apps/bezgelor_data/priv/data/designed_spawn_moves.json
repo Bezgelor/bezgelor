@@ -471,6 +471,156 @@
   },
   {
    "world_id": 2997,
+   "creature_id": 36985,
+   "from": [
+    -22140.0,
+    -991.5,
+    -28025.0
+   ],
+   "to": [
+    -22140.934,
+    -991.0,
+    -28025.637
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Rations Flare, western drop zone (quests 7442 and 7443, Supply Drop)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's step marks the flare's place, WorldLocation2 29269."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36412,
+   "from": [
+    -22004.0,
+    -994.5,
+    -27951.0
+   ],
+   "to": [
+    -22003.797,
+    -994.001,
+    -27950.812
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Rations Flare, eastern drop zone (quests 7442 and 7443, Supply Drop)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's step marks the flare's place, WorldLocation2 28650."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56730,
+   "from": [
+    -22132.0,
+    -991.5,
+    -28021.0
+   ],
+   "retire": true,
+   "label": "Bloodstone Laborer (quest 7443, Supply Drop), western drop zone",
+   "basis": "derived: the archive keys a unit by its name, and the quest's two laborers share one; the other, 56732, whose lines two recordings show there, stands at the western pile (designed_scenery.json)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56730,
+   "from": [
+    -21994.0,
+    -993.5,
+    -27950.0
+   ],
+   "to": [
+    -21995.48,
+    -993.59,
+    -27950.15
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "label": "Bloodstone Laborer (quest 7443, Supply Drop), eastern drop zone",
+   "basis": "designed: beside the pile of rations at the step's marker, WorldLocation2 43942, 1.5 m from the sighting, turned to it, as the recordings show the one in the west."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56728,
+   "from": [
+    -22132.0,
+    -991.5,
+    -28021.0
+   ],
+   "retire": true,
+   "label": "Crimson Laborer (quest 7442, Supply Drop), western drop zone",
+   "basis": "derived: the archive keys a unit by its name, and the quest's two laborers share one; the other, 56729 (a guess), stands at the western pile (designed_scenery.json)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56728,
+   "from": [
+    -21994.0,
+    -993.5,
+    -27950.0
+   ],
+   "to": [
+    -21995.48,
+    -993.59,
+    -27950.15
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "label": "Crimson Laborer (quest 7442, Supply Drop), eastern drop zone",
+   "basis": "designed: beside the pile of rations at the step's marker, WorldLocation2 43942, 1.5 m from the sighting, turned to it, as the recordings show the one in the west."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36498,
+   "from": [
+    -22028.0,
+    -992.5,
+    -28152.0
+   ],
+   "to": [
+    -22029.016,
+    -992.537,
+    -28152.594
+   ],
+   "rotation": [
+    -2.3054,
+    0.0,
+    0.0
+   ],
+   "label": "Katya Brekarin, giver of 7443 (Supply Drop) and 7447",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest names where she takes it in, WorldLocation2 28686, 1.2 m from the sighting; she is turned as that row is."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36494,
+   "from": [
+    -21870.0,
+    -990.5,
+    -27854.0
+   ],
+   "to": [
+    -21870.578,
+    -990.468,
+    -27854.783
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Gaetus Cricus, giver of 7442 (Supply Drop) and 7446",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest names where he takes it in, WorldLocation2 28685, 1 m from the sighting; he is turned as that row is."
+  },
+  {
+   "world_id": 2997,
    "creature_id": 36371,
    "from": [
     -22165.0,

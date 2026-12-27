@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Matching.Data do
   @moduledoc """
   The group finder's static data: the client's MatchingGameMap (99 maps),
   MatchingGameType (69 types: match type, team size, level range, flags,
-  timings) and MatchingRandomReward (the daily random reward per match type)
+  timings) and MatchingRandomReward (the random queue's bonus per match type)
   tables joined into one record per map, plus which maps the server can run.
 
   A map is **available** when this server can put a team into it: an
@@ -115,11 +115,24 @@ defmodule BezgelorWorld.Matching.Data do
   @spec difficulty(map_info()) :: 0 | 1
   def difficulty(m), do: if(m.veteran?, do: 1, else: 0)
 
-  @doc "The random-queue reward row of a match type (MatchingRandomReward), or nil."
+  # The match types whose reward the client looks up by the run's difficulty (its mask 0xE106: dungeons 1,
+  # adventures 2, expeditions 8 and the scaled prime types 13 to 15); any other type is looked up at 0.
+  @reward_by_difficulty [1, 2, 8, 13, 14, 15]
+
+  @doc """
+  The random-queue reward row of a match type (MatchingRandomReward), or nil when the client's
+  Content Finder shows none (MatchingGame `GetReward`, client 0x14073b390 and 0x1405c2d40): the row of
+  exactly this type and difficulty. The adventures' only row is for veteran runs, and those of the
+  prime types 10 and 11 are for a difficulty the client never asks them at.
+  """
   @spec random_reward(non_neg_integer(), 0 | 1) :: map() | nil
   def random_reward(match_type, difficulty) do
-    rows = Enum.filter(Store.list(:matching_random_rewards), &(&1.matchTypeEnum == match_type))
-    Enum.find(rows, &(&1.worldDifficultyEnum == difficulty)) || List.first(rows)
+    difficulty = if match_type in @reward_by_difficulty, do: difficulty, else: 0
+
+    Enum.find(
+      Store.list(:matching_random_rewards),
+      &(&1.matchTypeEnum == match_type and &1.worldDifficultyEnum == difficulty)
+    )
   end
 
   @doc "A display name for a map (the client's text)."

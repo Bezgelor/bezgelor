@@ -41,7 +41,6 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     ServerAmpRespecResult,
     ServerGenericError,
     ServerSpecChanged,
-    ServerSpellUpdate,
     ServerStanceChanged,
     ServerUnlockedAmps
   }
@@ -267,7 +266,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
         packets =
           [AbilityPackets.action_set_packet(new, index, ctx.level)] ++
-            for({base, _old, tier} <- changes.tiers, do: spell_update(base, tier, index)) ++
+            Enum.flat_map(changes.tiers, fn {base, _old, tier} ->
+              AbilityPackets.tier_updates(base, tier, index)
+            end) ++
             [AbilityPackets.ability_points_packet(new, ctx.level)] ++
             if(changes.amps_added == [], do: [], else: [AbilityPackets.amp_list_packet(new, index)])
 
@@ -1014,9 +1015,6 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   end
 
   defp send_money(info, structs), do: send_packets(info.connection, Enum.map(structs, &AbilityPackets.encode/1))
-
-  defp spell_update(base, tier, spec),
-    do: %ServerSpellUpdate{spell4_base_id: base, tier_index: tier, spec_index: spec, activated: true}
 
   defp send_all(info, packets), do: send_map_packets(info, Enum.map(packets, &AbilityPackets.encode/1))
 

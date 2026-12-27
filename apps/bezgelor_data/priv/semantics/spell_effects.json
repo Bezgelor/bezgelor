@@ -2300,9 +2300,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "@scene_spells",
-          "ids": [57750, 62968],
+          "ids": [28992, 57750, 62968],
           "issue": "#268",
-          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks. Their crowd control row lands on the player that casts it, and no persistence prerequisite takes either off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
+          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks, and the blow of The Emissary (28992, issue #3576). Their crowd control row lands on the player that casts it, and no persistence prerequisite takes them off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
@@ -2310,6 +2310,13 @@
           "ids": [45013, 45014, 45015, 47135, 75581],
           "issue": "#1020",
           "reason": "\"Housing - 1x1 Tiki Lounge - Packs a Punch\", \"- Blackout\" and \"- Disorient\", and \"Housing - 1x2 Hobo Train - Blind Drunk\": the only effect of each is a crowd control of 8 s or 4 s on its target, and the two plugs have no enemy to cast it. It is what a drink does to the player who drinks it. 75581 \"Ghastly Distraction\" of the Containment Unit is what collecting its Shade Trap puts on the collector: a Disorient of 18 s on the target of a spell the player casts."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@quest_holds",
+          "ids": [31105],
+          "issue": "#2061",
+          "reason": "Designed: \"Q3751_Knockdown\" (6 s) is what the crate of Citizen Concerns does to the player who delivers it; the quest's script has the player cast it. No unit has it as its activate spell, so the rule for those does not take it, and no column of the client's tables marks a quest's own spell (docs/design/designed-values.md)."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
@@ -6648,6 +6655,8 @@
           77226,
           19028,
           55281,
+          19778,
+          79695,
           25579,
           41385,
           47793,
@@ -6658,7 +6667,7 @@
           79268
          ],
           "issue": "#2911",
-          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider, Dematerialize and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts; a rule would need the client's link from an ability's tier to its passive"
+          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider, Dematerialize and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts, and Whirlwind (19778) its Swiftness (79695) at every tier (texts 251682, 452850 to 452860); a rule would need the client's link from an ability's tier to its passive"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6666,10 +6675,11 @@
           "ids": [
             55281,
             79268,
-            42872
+            42872,
+            79695
           ],
           "issue": "#2911",
-          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so does Tier 8 Frenzy's Defense (42872, until removed; 514857)"
+          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so do Tier 8 Frenzy's Defense (42872, until removed; 514857) and Whirlwind's Swiftness (79695, 3 s against a channel of 2.5 s)"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -13231,9 +13241,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@round_player_spells",
-          "ids": [32900],
+          "ids": [32900, 42792],
           "issue": "#3209",
-          "reason": "Derived: Detonate's area (constraints 169) lies round the player who presses it, whatever they have targeted."
+          "reason": "Derived: the area of Detonate (constraints 169) and of the tool of quest 8214 lies round the player who presses it, whatever they have targeted."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",

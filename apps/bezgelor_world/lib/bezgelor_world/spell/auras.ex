@@ -73,7 +73,11 @@ defmodule BezgelorWorld.Spell.Auras do
   @per_caster_spells [77_045]
   # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
   # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
-  @tick_on_landing [40_935]
+  # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
+  # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
+  # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
+  # have it.
+  @tick_on_landing [40_935, 69_369, 69_510]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,

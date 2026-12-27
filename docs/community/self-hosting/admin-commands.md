@@ -160,7 +160,7 @@ From NexusForever's teleport commands. `/c teleport` can also be typed `/c tp`, 
 | `/c tp quest <quest id or title words>` | `characters.teleport` | To the creature that gives the quest, or, for a quest no creature gives, to its first objective or the one who takes it back |
 | `/c tp next` | `characters.teleport` | To the next step of your tracked quest (else your first active one): its map marker, else the nearest creature it asks for; a finished quest takes you to whoever receives it |
 | `/c tp next <id or title>` | `characters.teleport` | The same for one quest you have, by its number or title words |
-| `/c tp challenge <challenge id or title words>` | `characters.teleport` | To the challenge's map marker (else its start place), where its objects are; a challenge unlocks when you enter its area and starts from the challenge log. Several matches give a numbered list that `/c tp challenge <number>` picks from |
+| `/c tp challenge <challenge id or title words>` | `characters.teleport` | To the challenge's map marker (else its start place), where its objects are; most challenges unlock when you enter their area and start from the challenge log. Several matches give a numbered list that `/c tp challenge <number>` picks from |
 
 Example: `/c tp quest 5694` to reach a quest's giver, then `/c tp next` once you have taken it; `/c tp challenge pilfering pearls` to reach the clams of that challenge.
 

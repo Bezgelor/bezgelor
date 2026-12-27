@@ -743,6 +743,52 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert Map.has_key?(caster.pending, id)
     end
 
+    # GitHub #2964. A retail recording (https://www.youtube.com/watch?v=RY8AU5eXZic&t=517): a second press after the
+    # global cooldown restarts the window; a third, 0.4 s later, is told "You cannot do that yet" and never comes back.
+    test "a press inside the global cooldown is refused while the ability's window is open; one after it restarts it" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true, client_cast_id: 7}
+      {caster, actions} = Caster.cast(Caster.new(), fetish, @unit, 0)
+      {:schedule, 120_000, first} = List.last(actions)
+      {caster, _} = Caster.client_side_interaction(caster, first, :started, @unit, 16)
+
+      for at <- [100, 1_499] do
+        assert {^caster, [{:to_caster, :server_spell_cast_result, result}]} = Caster.cast(caster, fetish, @unit, at)
+        assert result == encode_result(7, 34_608, 0x0E)
+      end
+
+      assert caster.queued == %{}
+      assert Map.keys(caster.pending) == [first]
+
+      {caster, actions} = Caster.cast(caster, fetish, @unit, 1_700)
+      {:schedule, 120_000, second} = List.last(actions)
+      assert Enum.any?(actions, &match?({_, :server_spell_start, _}, &1))
+
+      # The client drops its old window as the new one opens, and says so (0): the new one waits on.
+      {caster, _} = Caster.client_side_interaction(caster, first, :failed, @unit, 1_710)
+      assert Map.keys(caster.pending) == [second]
+      {_, actions} = Caster.client_side_interaction(caster, second, :succeeded, @unit, 5_000)
+      assert Enum.any?(actions, &match?({_, :server_spell_go, _}, &1))
+    end
+
+    test "with no window of its own open, a press inside the global cooldown is still queued" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true}
+      {caster, _} = Caster.cast(Caster.new(), %{fetish | spell4_id: 34_610}, @unit, 0)
+      {caster, actions} = Caster.cast(caster, fetish, @unit, 500)
+      assert [{:schedule_queued, 1_000, _}] = actions
+      assert map_size(caster.queued) == 1
+    end
+
+    test "another ability pressed inside the global cooldown is still queued while a window is open" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true}
+      {caster, actions} = Caster.cast(Caster.new(), fetish, @unit, 0)
+      {:schedule, 120_000, id} = List.last(actions)
+
+      {caster, actions} = Caster.cast(caster, %{fetish | spell4_id: 34_610}, @unit, 500)
+      assert [{:schedule_queued, 1_000, _}] = actions
+      assert map_size(caster.queued) == 1
+      assert %{csi: :waiting} = caster.pending[id]
+    end
+
     test "Construct the Moodie Fear Fetish (34608, ClientSideInteraction 345): 20 s after its start" do
       # RapidTappingInverse (interactionType 7) starts as it opens; the client fails it
       # itself once the row's duration (20 000 ms) has passed since the start (0x1407799e0).
