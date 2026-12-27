@@ -134,6 +134,11 @@ class RealData(unittest.TestCase):
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
 
+    def test_one_vehicle_takes_its_rider_in_the_air(self):
+        taken = [r for r in self.routes.values() if r.get('taken_in_air')]
+        self.assertEqual([(r['creature_id'], r['spline_ids'], r['speed'], r['objective_id'], r['passenger_spell4_id'])
+                          for r in taken], [(58809, [20031], gen.OWN_TIMES, 13779, 69791)])
+
     def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
         self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
 

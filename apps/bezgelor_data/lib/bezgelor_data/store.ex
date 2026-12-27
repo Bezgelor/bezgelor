@@ -2866,45 +2866,39 @@ defmodule BezgelorData.Store do
 
   # Resolve display_id from ItemDisplaySourceEntry table
   defp resolve_display_from_source(source_id, type_id, power_level, fallback_display_id) do
-    # Get all entries for this source_id
-    entries = get_display_source_entries(source_id)
-
-    # Filter by type_id
-    matching_entries =
-      Enum.filter(entries, fn entry ->
-        entry_type_id = source_entry_field(entry, :item2TypeId) || 0
-        entry_type_id == type_id
-      end)
-
-    case matching_entries do
+    case display_entries(source_id, type_id) do
       [] ->
-        # No entries, use fallback
         fallback_display_id
 
-      [single] ->
-        # Single entry, use its display_id
-        source_entry_field(single, :itemDisplayId) || fallback_display_id
+      [{_, _, display_id}] ->
+        display_id || fallback_display_id
 
-      multiple when is_list(multiple) ->
-        # Multiple entries - check if we have an explicit display_id first
-        if fallback_display_id > 0 do
-          fallback_display_id
-        else
-          # Find entry matching level range
-          level_match =
-            Enum.find(multiple, fn entry ->
-              min_level = source_entry_field(entry, :itemMinLevel) || 0
-              max_level = source_entry_field(entry, :itemMaxLevel) || 999
-              power_level >= min_level and power_level <= max_level
-            end)
+      _entries when fallback_display_id > 0 ->
+        fallback_display_id
 
-          if level_match do
-            source_entry_field(level_match, :itemDisplayId) || fallback_display_id
-          else
-            fallback_display_id
-          end
+      entries ->
+        case Enum.find(entries, fn {low, high, _} ->
+               power_level >= low and power_level <= high
+             end) do
+          {_, _, display_id} -> display_id || fallback_display_id
+          nil -> fallback_display_id
         end
     end
+  end
+
+  # Keep just the ranges for this type, in source order (the first match wins).
+  # Items sharing them can have different explicit displays and power levels.
+  defp display_entries(source_id, type_id) do
+    key = {__MODULE__, :display_entries, source_id, type_id}
+
+    BezgelorData.Derived.memo(key, __MODULE__.module_info(:md5), fn ->
+      for entry <- get_display_source_entries(source_id),
+          (source_entry_field(entry, :item2TypeId) || 0) == type_id do
+        {source_entry_field(entry, :itemMinLevel) || 0,
+         source_entry_field(entry, :itemMaxLevel) || 999,
+         source_entry_field(entry, :itemDisplayId)}
+      end
+    end)
   end
 
   # ItemDisplaySourceEntry fields are camelCase in the extracted data

@@ -30,6 +30,11 @@ defmodule BezgelorWorld.VehicleRoutes do
   (`BezgelorProtocol.PositionSave.let_off/4`). The vehicle goes on along the spline, to its end at most, and is
   removed `vehicle_route_park_ms` after the rider left it.
 
+  A route with `taken_in_air` has no vehicle standing anywhere: a script puts the player in it in the air
+  (`{:ride_route, player, creature_id}`, `taken_in_air/2`), at its spline's first travelled node. It sets off with no
+  takeoff, keeps the heading of its spline and is gone once its rider is down: the whirl of "What Goes Up..." (7414,
+  `BezgelorWorld.Scripts.WhatGoesUp`).
+
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
   rider as it gets there (`lines/2`).
@@ -48,6 +53,10 @@ defmodule BezgelorWorld.VehicleRoutes do
   # for one line and 12 to 20 s for two (Spline2Node `delay`).
   @next_line_ms 8_000
 
+  # A whirl that took its rider in the air stands this long with them where it ends (the recording of 7414: 9:42.2 to
+  # 9:43.2).
+  @whirl_stands_ms 1_000
+
   @doc """
   The taxi flight (`BezgelorProtocol.TaxiFlight.start/2`) for riding `unit`, a world vehicle
   of Creature2 `creature_id` in world `world_id` (`%{position, rotation, display_info,
@@ -63,6 +72,7 @@ defmodule BezgelorWorld.VehicleRoutes do
         splines: hops,
         lines: lines(route, hops),
         let_off: let_off(route, hops),
+        taken_in_air: route[:taken_in_air] == true,
         origin: %{position: unit.position, rotation: Map.get(unit, :rotation)},
         destination: %{
           world_id: world_id,
@@ -74,10 +84,34 @@ defmodule BezgelorWorld.VehicleRoutes do
           vehicle_id: vehicle_id,
           display_info: Map.get(unit, :display_info) || 0,
           faction: Map.get(unit, :faction) || 0,
-          passenger_spell4_id: nil,
-          kind: :quest_vehicle
+          passenger_spell4_id: route[:passenger_spell4_id],
+          kind: :quest_vehicle,
+          park_ms: if(route[:taken_in_air] == true, do: 0),
+          set_down_ms: if(route[:taken_in_air] == true, do: @whirl_stands_ms)
         }
       }
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The flight of `creature_id`'s route in world `world_id` for a player whom a script puts in it in the air
+  (`taken_in_air`), from where the route starts, or nil when it has no such route there. The unit is the
+  creature's own: its UnitVehicle, display and faction (no spawn of it stands anywhere).
+  """
+  @spec taken_in_air(non_neg_integer(), non_neg_integer()) :: map() | nil
+  def taken_in_air(world_id, creature_id) do
+    with {:ok, %{taken_in_air: true, at: [x, y, z]}} <- Store.get_vehicle_route(creature_id),
+         {:ok, creature} <- Store.get_creature_full(creature_id),
+         vehicle_id when is_integer(vehicle_id) and vehicle_id > 0 <-
+           Map.get(creature, :unitVehicleId) do
+      flight(world_id, creature_id, vehicle_id, %{
+        position: {x / 1, y / 1, z / 1},
+        display_info:
+          Store.display_info_for_group(Map.get(creature, :creature2DisplayGroupId) || 0) || 0,
+        faction: Map.get(creature, :factionId) || 0
+      })
     else
       _ -> nil
     end
