@@ -4239,7 +4239,15 @@ Within each area the most gameplay-relevant entries come first.
   cast. A multiphase spell's phases run from the start of the cast in this
   server, whatever its cast time, so some with a cast bar are held too.
   A spell a recording shows the creature cast is not held: its record in `creature_abilities.json` names it
-  (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25).
+  (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25). Since 2026-12-26 that goes
+  for every captured spell: 80 creatures cast one more so. Nearly all are a series of four to ten hits with one telegraph,
+  of which the first, 6 to 23 % of the damage (Slashing Strikes, 54241: 43 % in the first two), comes 0.03 to 0.25 s
+  after it (SpellPhase phaseDelay), so who steps out misses the rest. 126 creatures whose archived page lists a spell that
+  was captured of another creature cast it too (derived), when a whole cast takes at most 25 % of the health of a
+  player in quest gear where it hits hardest (`MOST_BY_PAGE`, ours). Held all the same (`STILL_HELD`, ours): Radiation
+  Leak (58547) and Charged Blast (58549) of two warbot bosses (24273, 24282), 80 and 132 % for a player who stays.
+  The captured beam of the Creeping Eyestalk (46789) hits once a second for 30 s, 3 % each. Where:
+  `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
 
 - **Open-world creatures no source lists cast their kit.** 4,462 hostile

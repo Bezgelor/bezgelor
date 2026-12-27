@@ -28,6 +28,11 @@ than 40 % whose telegraph leaves less than 1 s to get out (0.2 s are for seeing 
 the longest hold of a boss whose abilities together take a player's control away for more than 3 s (its abilities come
 up every 10 s).
 
+Cast although the first hit comes as the telegraph appears (`unwarned`; the world holds such a spell back otherwise): a
+spell captured of the creature itself, and one of a page's list that was captured of another creature, when a whole
+cast takes at most MOST_BY_PAGE of the health where it hits hardest. Nearly all are a series of four to ten hits of
+which the first, a small one, comes 0.03 to 0.25 s after the telegraph (SpellPhase phaseDelay).
+
 Left out of both sources: Spell4 ids missing from the client's table, and creatures that are summoned pets (the
 Creature2 of a SummonPet effect: a player's pet casts its owner's tier of a spell, so captures pool many players).
 The world leaves out more when it loads a list (auto-attacks, passives, proxied spells, hits with no warning).
@@ -67,10 +72,14 @@ MOST_CONTROL_MS = 3000
 MOST_UNHURRIED = 0.40
 LEAST_TIME_MS = 1000
 SEEN_AFTER_MS = 200
+# Designed too: the most a whole cast with no warning may take when only a page says the creature casts it.
+MOST_BY_PAGE = 0.25
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
                            'lasts 15 s in place of 29 s'},
             62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'}}
+# Captured spells with no warning that stay held back, by hand: a whole cast takes 132 % and 80 % of the health.
+STILL_HELD = {24273: {58547, 58549}, 24282: {58547, 58549}}
 
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '
@@ -86,8 +95,8 @@ HOW_TO_READ = ('Keys of `creatures` are Creature2 ids. `abilities`: the Spell4 i
                'them), ours (captured; no page lists the creature), both (captured; a page lists the creature too, and '
                '`jabbithole_only` names the page spells that are not cast), derived (by rule, from the recorded '
                'creatures of the same body, race, weapon and role that `basis` names), or designed (a hand-written '
-               'override: an empty list turns abilities off). `unwarned`: those of `abilities` a recording shows it cast '
-               'although they hit as their telegraph appears; the world casts them. `opens`: the one of `abilities` '
+               'override: an empty list turns abilities off). `unwarned`: those of `abilities` a recording shows it, or for a '
+               'page\'s list another creature, cast although they hit as their telegraph appears; the world casts them. `opens`: the one of `abilities` '
                'recordings show it cast first in a fight. `held_back`: the spells the rule gives a boss that it does '
                'not cast, and why; the world does not read it. Rebuilt by tools/ground_truth/creature_abilities.py.')
 CREDIT = ('quanticascience: the captured spells, from retail packet captures (pull request #429). Jabbithole '
@@ -96,6 +105,9 @@ CREDIT = ('quanticascience: the captured spells, from retail packet captures (pu
           'to Jabbithole and to everyone who contributed to it.')
 CAPTURE_BASIS = ('Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least '
                  '2 units); not checked against captures of our own.')
+UNWARNED_BASIS = 'The recording shows it cast %s, although the first hit comes as the telegraph appears.'
+BY_PAGE_BASIS = ('Its archived page lists %s, whose first hit comes as the telegraph appears; the recording that shows it cast '
+                 'is of another creature (%s, #429): that this one casts it too is derived.')
 
 
 def data_dir(arg):
@@ -155,14 +167,51 @@ def ours_from_existing(doc):
             if rec.get('source') in ('ours', 'both')}
 
 
-def by_rule(creatures, spells, effects, ddir):
-    """The derived records of the placed group bosses with no list, and what they are held back from."""
+def world(spells, effects, ddir):
+    """(what a cast does (`creature_damage.Model`), the Creature2 rows)."""
     find = creature_damage.finder(ddir, PRIV)
     rows = {}
     for part in range(1, 5):
         table = creature_damage.read(find('creatures_part%d.json' % part), creature_damage.CREATURE_COLUMNS)
         rows.update({r['ID']: r for r in table['creature2']})
-    model = creature_damage.Model(find, spells, effects, rows)
+    return creature_damage.Model(find, spells, effects, rows), rows
+
+
+def cast_unwarned(creatures, spells, effects, model, rows):
+    """Names in `unwarned` what recordings show cast although it hits as its telegraph appears."""
+    captured_of = {}
+    for cid, rec in creatures.items():
+        if rec['source'] in ('ours', 'both'):
+            for i in rec['abilities']:
+                captured_of.setdefault(i, []).append(cid)
+    for cid, rec in creatures.items():
+        cid, own = int(cid), rec['source'] in ('ours', 'both')
+        if cid not in rows or rec['source'] == 'designed':
+            continue
+        ids = sorted(i for i in castable(rec['abilities'], spells, effects)
+                     if i in captured_of and i not in STILL_HELD.get(cid, ()) and model.unwarned(i)
+                     and (own or most(model, cid, i, rows[cid]) <= MOST_BY_PAGE))
+        if ids and own:
+            rec['unwarned'] = ids
+            rec['basis'] = '%s %s' % (rec['basis'], UNWARNED_BASIS % ', '.join(map(str, ids)))
+        elif ids:
+            rec['unwarned'] = ids
+            rec['basis'] = BY_PAGE_BASIS % (', '.join(map(str, ids)), ', '.join(captured_of[i][0] for i in ids))
+
+
+def levels(row):
+    low = row.get('minLevel') or row.get('maxLevel') or 1
+    return range(low, max(row.get('maxLevel') or 0, low) + 1)
+
+
+def most(model, cid, sid, row):
+    """The share of the health a whole cast takes where it hits hardest, at the level that takes the most."""
+    return max(model.cast(cid, level, sid)['all'] for level in levels(row))
+
+
+def by_rule(creatures, spells, effects, ddir, model, rows):
+    """The derived records of the placed group bosses with no list, and what they are held back from."""
+    find = creature_damage.finder(ddir, PRIV)
     weapons = {r['ID']: r['type'] for r in load(find('ModelEvents.json'))['itemweapons']}
 
     def key(cid):
@@ -208,11 +257,9 @@ def by_rule(creatures, spells, effects, ddir):
 
 def safe(model, cid, picked, row):
     """(the spells of `picked` the creature may cast, {spell: why not}), at the level that takes the most."""
-    low = row.get('minLevel') or row.get('maxLevel') or 1
-    levels = range(low, max(row.get('maxLevel') or 0, low) + 1)
     keep, out = {}, {}
     for i in picked:
-        casts = [dict(model.cast(cid, level, i), level=level) for level in levels]
+        casts = [dict(model.cast(cid, level, i), level=level) for level in levels(row)]
         hit, whole = max(casts, key=lambda c: c['hit']), max(casts, key=lambda c: c['all'])
         if i in LEFT_OUT.get(cid, {}):
             out[i] = LEFT_OUT[cid][i]
@@ -225,7 +272,7 @@ def safe(model, cid, picked, row):
         elif whole['all'] > MOST_UNHURRIED and (left := time_left(model, i)) is not None and left < LEAST_TIME_MS:
             out[i] = 'a whole cast takes %d %% of the health at level %d and leaves %.1f s to get out' % (
                 math.ceil(100 * whole['all']), whole['level'], max(left, 0) / 1000)
-        elif why := too_much_running(model, cid, levels, i):
+        elif why := too_much_running(model, cid, levels(row), i):
             out[i] = why
         else:
             keep[i] = casts[0]['cc']
@@ -350,7 +397,9 @@ def main():
 
     spells, effects, pets = client(ddir)
     creatures, stats = build(jabbithole(jpath), ours, designed, spells, effects, pets)
-    derived, held = by_rule(creatures, spells, effects, ddir)
+    model, rows = world(spells, effects, ddir)
+    cast_unwarned(creatures, spells, effects, model, rows)
+    derived, held = by_rule(creatures, spells, effects, ddir, model, rows)
     creatures = dict(sorted((creatures | derived).items(), key=lambda kv: int(kv[0])))
     doc = {
         'schema': SCHEMA,
