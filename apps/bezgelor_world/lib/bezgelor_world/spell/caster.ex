@@ -6426,14 +6426,59 @@ defmodule BezgelorWorld.Spell.Caster do
       Enum.reduce(
         rows,
         {mark_second_entry(targets, rows), [], []},
-        &run_effect(&1, spell4, caster_unit, &2, world, params)
+        &run_row(&1, spell4, caster_unit, &2, world, params)
       )
     end)
   end
 
-  # The primary target that stands in the cast's area is listed twice, for each of the two roles, and takes a row aimed
-  # at both twice. Where a damage row hits it as the primary target, its hits as one of the area's say so
-  # (`source()` `:landed_again?`): the AMPs that count hits take the two for one (`Spell.Procs`).
+  # The primary target that stands in the cast's area is listed twice, once for each role. A row aimed at both roles
+  # takes it once: Flash Bang's Damage and Blind rows (110720, 110721, targetFlags 0x6) hit a lone foe twice and took 2
+  # interrupt armor for the tooltip's 1 (GitHub #2911). Its entry as the primary target takes the row, marked
+  # `:in_area` for the row, and one entry as an area target sits the row out. Two rows, one for each role (Target
+  # Acquisition 38093), both land.
+  defp run_row(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
+    case listed_twice(targets, Map.get(row, :targetFlags) || 0) do
+      [] ->
+        run_effect(row, spell4, caster_unit, acc, world, params)
+
+      pairs ->
+        once =
+          Enum.reduce(pairs, targets, fn {primary, area}, ts ->
+            ts
+            |> List.update_at(primary, &Map.put(&1, :in_area, true))
+            |> List.update_at(area, &%{&1 | flags: 0})
+          end)
+
+        {targets, actions, proxies} =
+          run_effect(row, spell4, caster_unit, {once, actions, proxies}, world, params)
+
+        restored =
+          Enum.reduce(pairs, targets, fn {primary, area}, ts ->
+            ts
+            |> List.update_at(primary, &Map.delete(&1, :in_area))
+            |> List.update_at(area, &%{&1 | flags: @target_telegraph})
+          end)
+
+        {restored, actions, proxies}
+    end
+  end
+
+  # The units a row aimed at `row_flags` would take both as the primary target and as an area target: the indexes of the
+  # two entries.
+  defp listed_twice(targets, row_flags) do
+    if Bitwise.band(row_flags, @target_telegraph) == 0 do
+      []
+    else
+      for {%{flags: flags, unit: %{guid: guid}}, primary} <- Enum.with_index(targets),
+          Bitwise.band(flags, @target_primary) != 0 and Bitwise.band(flags, row_flags) != 0,
+          area = Enum.find_index(targets, &(&1.flags == @target_telegraph and &1.unit.guid == guid)),
+          do: {primary, area}
+    end
+  end
+
+  # The primary target that stands in the cast's area takes a damage row aimed at each role (`run_row/6`). Where a damage
+  # row hits it as the primary target, its hits as one of the area's say so (`source()` `:landed_again?`): the AMPs that
+  # count hits take the two for one (`Spell.Procs`).
   defp mark_second_entry(targets, rows) do
     primary =
       if Enum.any?(rows, &primary_damage_row?/1),
@@ -7550,9 +7595,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # A closing row (`closing_row_delay/2`) belongs to an aura already on the target: like the aura's
     # ticks, it needs no line when it lands. The cast itself was checked by `primary_reach/4`.
+    # A hit on the primary target that is the area's too (`run_row/6`) lands as an area hit does.
     blocked =
-      if targeted_hit?(t, caster_unit) and not List.keymember?(landed, :closing_row, 0) and
-           not Map.get(timing, :late, false),
+      if targeted_hit?(t, caster_unit) and not Map.get(t, :in_area, false) and
+           not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false),
         do: line_of_sight_result(caster_unit, Map.get(params, :root_spell4_id, 0))
 
     if landed == [] or ms == 0,

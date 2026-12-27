@@ -391,6 +391,15 @@ Within each area the most gameplay-relevant entries come first.
   Where: `spell/caster.ex` `select_targets/5`; tests
   `test/combat/paralytic_surge_armor_test.exs`. Status: derived (tooltips and
   shapes), to confirm in the client.
+- **An effect row aimed at the primary target and the area (targetFlags 0x6) takes a unit that is both
+  once** (2026-12-25, GitHub #2911). The primary target that stands in the cast's area is listed for each
+  role, and took such a row twice. Basis: Flash Bang's blast (47202) has one Damage row (110720) and one
+  Blind row (110721, dataBits03 1), both 0x6, and its tooltip destroys 1 Interrupt Armor; a lone foe took
+  two hits and lost 2. Every spell with such a row follows, creatures' included. Two rows, one for each
+  role (Target Acquisition 38093, targetFlags 2 and 4), both land as before, and a script's `every_area`
+  cast still counts each area. No client code states the server's selection. Where: `spell/caster.ex`
+  `run_row/6`; tests `test/combat/flash_bang_targets_test.exs`. Status: derived (row and tooltip), to
+  confirm in the client.
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
@@ -1814,7 +1823,7 @@ Within each area the most gameplay-relevant entries come first.
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
 - **A cast's main target that stands in its area counts as one hit for Unstable Volatility and Duelist**
-  (2026-12-23, GitHub #1203). Such a unit takes a damage row for both roles twice. Unstable Volatility (57424)
+  (2026-12-23, GitHub #1203). Such a unit takes a damage row for each role, two hits. Unstable Volatility (57424)
   counts hits, every third one bursts, and Duelist (57777) rolls 50% on each, so one landing would have given
   them two. Now the second landing, as one of the area's units, sets neither off. Its damage is as before, and
   the zones of one blast still count one hit each. Where: `spell/caster.ex` `mark_second_entry/2`,
