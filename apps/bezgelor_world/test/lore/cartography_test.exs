@@ -21,6 +21,9 @@ defmodule BezgelorWorld.Lore.CartographyTest do
   @northern_wilds_map 1
   @whitevale_map 2
   @cartography 1254
+  @halon_ring 2047
+  @halon_ring_subzone 2048
+  @halon_ring_cartography 2414
   @position {4125.596, -686.9635, -5246.481}
 
   setup do
@@ -114,9 +117,9 @@ defmodule BezgelorWorld.Lore.CartographyTest do
     %{id: id, completed: completed == 1}
   end
 
-  defp completed?(zone) do
+  defp completed?(zone, mission \\ @cartography) do
     {:ok, %{missions: missions}} = Instance.path_admin(zone, @character_id, :state)
-    match?(%{completed: true}, missions[@cartography])
+    match?(%{completed: true}, missions[mission])
   end
 
   test "revealing the whole zone map completes the episode's cartography mission", %{
@@ -176,6 +179,40 @@ defmodule BezgelorWorld.Lore.CartographyTest do
     Instance.zone_entered(zone, guid, @northern_wilds)
 
     refute_receive {:sent, :server_path_mission_update, _}, 500
+    refute completed?(zone)
+  end
+
+  # What the connection does when its player enters a WorldZone: the report, then the episode.
+  defp cross_into({world_id, instance_id}, guid, world_zone_id) do
+    session = %{world_id: world_id, instance_id: instance_id, entity_guid: guid, character: nil}
+    BezgelorProtocol.WorldZone.entered(%{session_data: session}, world_zone_id)
+  end
+
+  # Halon Ring (world zone 2047, MapZone 48) has no hex groups: its map can never be revealed.
+  test "Halon Ring's cartography, whose map has nothing to reveal, completes in its subzone", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    conn = fake_connection()
+    guid = join(zone, world_id, conn)
+
+    cross_into(zone, guid, @halon_ring)
+    refute_receive {:sent, :server_path_mission_update, _}, 300
+
+    cross_into(zone, guid, @halon_ring_subzone)
+    assert %{completed: true} = await_mission(@halon_ring_cartography)
+    assert completed?(zone, @halon_ring_cartography)
+  end
+
+  test "the subzone counts too when the player first enters Halon Ring there", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    conn = fake_connection()
+    guid = join(zone, world_id, conn)
+
+    cross_into(zone, guid, @halon_ring_subzone)
+    assert %{completed: true} = await_mission(@halon_ring_cartography)
     refute completed?(zone)
   end
 end

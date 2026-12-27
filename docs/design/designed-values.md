@@ -13091,9 +13091,11 @@ messages; everything below is ours.
   mission as that map's revealed hexes over its hexes (`GetNumCompleted`
   `0x14056d0d0`, type 16, through the map-zone entry `0x140448420`), so 100% is
   the full map; that retail completed it at that moment is inferred, not
-  captured. Halon Ring (2414, MapZone 48) has no hex groups, so only the
-  client's report completes it (known limit). Where: `path/explorer.ex`
-  `map_zone/1`, `zone/path_hooks.ex` `map_completed/4`, `lore/events.ex`.
+  captured. Halon Ring (2414, MapZone 48) has no hex groups, so nothing can be
+  revealed there: entering a subzone of its episode's zone (2047, whose one
+  subzone is 2048) completes it, or the client's report (designed). Where:
+  `path/explorer.ex` `map_zone/1`, `explored_by_entering?/2`,
+  `zone/path_hooks.ex` `map_completed/4`, `entered/3`, `lore/events.ex`.
   Status: derived (client); the completion moment inferred.
 - **Scavenger hunts:** started by activating the start creature and started for
   good (mission state flag bit 30, which the client reads: `0x14056b410`,

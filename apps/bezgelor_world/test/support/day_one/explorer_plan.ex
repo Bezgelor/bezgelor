@@ -294,7 +294,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
       "path mission #{id} (scavenger hunt): server gap, clue #{index} (kill) names #{inspect(Enum.take(ids, 6))}, which are placed as objects (entity type 10 or 32, not units): an attack on one is refused (cast result 0x33), and the server solves a kill clue only by a kill; an activation counts for an activate clue only"
 
   def describe_gap(id, {:no_hex_groups, map}) do
-    "path mission #{id} (cartography): server gap, its zone map (MapZone #{map}) has no hex groups: the server has nothing to reveal there and completes the mission only on a fully revealed map, and the client's tracker reads 0% (what retail did with it is not known)"
+    "path mission #{id} (cartography): server gap, its zone map (MapZone #{map}) has no hex groups: the server has nothing to reveal there; entering a subzone of its zone completes the mission, which this plan does not do, and the client's tracker reads 0% (what retail did with it is not known)"
   end
 
   def describe_gap(id, :power_map) do

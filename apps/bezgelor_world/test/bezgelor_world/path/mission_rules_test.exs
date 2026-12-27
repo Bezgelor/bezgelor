@@ -393,7 +393,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
                "mission #{m.id}: no MapZone #{m.objectId}"
       end
 
-      # Halon Ring (2414, MapZone 48) has none: the client's tracker reads 0% there (a known limit).
+      # Halon Ring (2414, MapZone 48) has none: the client's tracker reads 0% there, and entering its subzone completes it.
       no_groups =
         for m <- cartography, BezgelorData.Lore.hex_groups(Explorer.map_zone(m)) == %{}, do: m.id
 

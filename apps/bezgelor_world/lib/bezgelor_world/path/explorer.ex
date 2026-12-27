@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Path.Explorer do
     * Cartography (ExploreZone 16): the mission is the zone map its objectId
       names (`map_zone/1`; the client's tracker shows the revealed share of that
       MapZone); the server completes it when the player has revealed the whole
-      map, or on the client's report;
+      map, or on the client's report; a map with nothing to reveal (Halon Ring)
+      by entering a subzone of the episode's zone (`explored_by_entering?/2`);
     * a scavenger hunt starts when its start creature is activated and stays
       started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a
@@ -107,6 +108,20 @@ defmodule BezgelorWorld.Path.Explorer do
   """
   @spec map_zone(map()) :: non_neg_integer()
   def map_zone(%{objectId: map_zone_id}), do: map_zone_id
+
+  @doc """
+  Does entering world zone `zone_id` complete an ExploreZone mission? Only where the
+  mission's map has no hex groups (Halon Ring, MapZone 48), so that nothing can be
+  revealed: entering a subzone of the episode's zone completes it (designed).
+  """
+  @spec explored_by_entering?(map(), non_neg_integer()) :: boolean()
+  def explored_by_entering?(row, zone_id) do
+    BezgelorData.Lore.hex_groups(map_zone(row)) == %{} and
+      case PathData.episode(row.pathEpisodeId) do
+        %{worldZoneId: zone} -> zone_id in Store.get_subzone_ids(zone)
+        _ -> false
+      end
+  end
 
   # -- Scavenger hunts ------------------------------------------------------------------
 

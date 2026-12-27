@@ -74,8 +74,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # Players
 
   @doc """
-  A player entered the zone (after its episodes were sent): settler spawns, build status, and the open
-  clues of the scavenger hunts an Explorer has started.
+  A player entered the zone or a WorldZone in it, or took up a path there, once the episode of that place is
+  the current one: settler spawns, build status, and for an Explorer the open clues of the scavenger hunts it
+  has started and the cartography whose map has nothing to reveal.
   """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
@@ -84,8 +85,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
-      %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
+      %{path: %{active: 3}} = info -> state |> resume_hunts(guid, info) |> explore(guid, info, effect)
       _ -> state
+    end
+  end
+
+  # An open cartography mission whose map has nothing to reveal (`Explorer.explored_by_entering?/2`). Read
+  # after the episode is set, so the subzone by which the player first enters the episode's zone counts.
+  defp explore(state, guid, info, effect) do
+    for {row, _} <- PlayerPaths.open_missions(info, [Explorer.explore_zone_type()]),
+        Explorer.explored_by_entering?(row, Map.get(info.path, :zone_id) || 0),
+        reduce: state do
+      state -> effect.(state, {:path_mission, guid, row.id, :complete})
     end
   end
 

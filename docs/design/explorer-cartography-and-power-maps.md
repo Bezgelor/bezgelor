@@ -32,8 +32,9 @@ into a zone of that map; `PathHooks.map_completed/4` completes the open cartogra
 
 Known limits:
 
-* Halon Ring (2414, MapZone 48) has no hex groups: there is nothing to reveal, the client reads 0%, and only the
-  client's report completes the mission. What retail did with it is not known.
+* Halon Ring (2414, MapZone 48) has no hex groups: there is nothing to reveal and the client reads 0%. Entering a
+  subzone of its episode's zone (2047, whose one subzone is 2048) completes the mission, as it did before
+  (`Explorer.explored_by_entering?/2`, designed). What retail did with it is not known.
 * That retail completed the mission at the full map is inferred from the tracker; no capture shows it.
 * Whether the client sends ClientPathExplorerProgressReport for a cartography mission is not known.
 
