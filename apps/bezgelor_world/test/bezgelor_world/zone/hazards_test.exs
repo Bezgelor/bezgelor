@@ -158,6 +158,36 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"}
   }
 
+  # The client colours the circle a creature's spell draws (WildStar64.exe 0x14054cf70): with bit 0x1 of the spell base's
+  # telegraphFlagsEnum by the row itself (telegraphSubtypeEnum 1 and 3 green, the others red), whoever casts it;
+  # without it by what the caster is to the player who looks (green when friendly). Rows with 0x140 are not drawn.
+  test "the circle of every hazard is red for the players it hurts" do
+    for {creature_id, hazard} <- Hazards.all(),
+        spell <- Enum.filter([hazard.spell, hazard[:arm]], & &1),
+        {:ok, row} = BezgelorData.Store.get(:spells, spell),
+        {:ok, base} = BezgelorData.Store.get_spell4_base(row.base_spell_id),
+        circle <- BezgelorData.Store.get_spell4_telegraphs(spell),
+        Bitwise.band(circle.telegraphDamageFlags, 0x140) == 0,
+        player <- List.wrap(hazard[:foe] || [166, 167]) do
+      green? =
+        if Bitwise.band(base.telegraphFlagsEnum, 1) == 1,
+          do: circle.telegraphSubtypeEnum in [1, 3],
+          else:
+            BezgelorWorld.Faction.client_disposition(player, captured(creature_id).faction1) ==
+              :friendly
+
+      refute green?, "#{creature_id}: spell #{spell}, row #{circle.id}, faction #{player}"
+    end
+
+    # (a warning that draws nothing warns of nothing)
+    for {creature_id, %{arm: arm}} <- Hazards.all() do
+      rows = BezgelorData.Store.get_spell4_telegraphs(arm)
+
+      assert Enum.any?(rows, &(Bitwise.band(&1.telegraphDamageFlags, 0x140) == 0)),
+             "#{creature_id}: spell #{arm} draws no circle"
+    end
+  end
+
   test "every listed hazard casts the spell recorded as its ability, or one named for it" do
     for {creature_id, %{spell: spell}} <- Hazards.all() do
       assert {:ok, row} = BezgelorData.Store.get(:spells, spell)
@@ -309,12 +339,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert Enum.sort(spared) == Enum.sort([unseeing, loading])
   end
 
-  # The Sunderstone mine (#1139): its warning (72840) when a player comes near, its blast (29856) 2 s later.
+  # The Sunderstone mine (#1139): its warning (34072) when a player comes near, its blast (29856) 2 s later.
   test "a mine with a fuse warns first and goes off when the fuse has run out" do
     {mine, near} = in_reach(23_151, {1000.5, 10.0, 1000.0})
     guid = mine.entity.guid
 
-    assert {armed, [{^guid, %{spell4_id: 72_840, target_id: ^guid}}]} =
+    assert {armed, [{^guid, %{spell4_id: 34_072, target_id: ^guid, visual_only: true}}]} =
              Hazards.cast(mine, near, 0)
 
     assert {^armed, []} = Hazards.cast(armed, near, 1_900)
@@ -324,7 +354,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
              Hazards.cast(armed, %{}, 2_000)
 
     assert {^spent, []} = Hazards.cast(spent, near, 11_900)
-    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(spent, near, 12_000)
+    assert {_, [{^guid, %{spell4_id: 34_072}}]} = Hazards.cast(spent, near, 12_000)
   end
 
   test "a mine that is disarmed before its fuse has run out does not go off, and later warns again" do
@@ -333,7 +363,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert {disarmed, []} = Hazards.cast(Map.put(armed, :busy, true), near, 1_000)
     assert {disarmed, []} = Hazards.cast(disarmed, near, 2_500)
 
-    assert {_, [{_, %{spell4_id: 72_840}}]} =
+    assert {_, [{_, %{spell4_id: 34_072}}]} =
              Hazards.cast(Map.put(disarmed, :busy, false), near, 34_000)
   end
 
@@ -365,7 +395,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     loading = put_in(near[@player][:arriving?], true)
     assert {out, []} = Hazards.cast(armed, loading, 60_000)
     assert {^out, []} = Hazards.cast(out, loading, 60_250)
-    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 62_000)
+    assert {_, [{^guid, %{spell4_id: 34_072}}]} = Hazards.cast(out, near, 62_000)
   end
 
   test "a fuse held by a player who is gone goes out too" do
@@ -377,7 +407,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     # (they come back, or somebody else comes)
     for players <- [put_in(near[@player][:arriving?], true), %{(@player + 1) => near[@player]}] do
       assert {out, []} = Hazards.cast(held, players, 60_000)
-      assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(out, near, 60_250)
+      assert {_, [{^guid, %{spell4_id: 34_072}}]} = Hazards.cast(out, near, 60_250)
     end
   end
 
@@ -414,12 +444,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
     # (somebody else who does see it sets it off, and is hurt)
     both = Map.put(unseen, @player + 1, near[@player])
-    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, both, 0)
+    assert {_, [{^guid, %{spell4_id: 34_072}}]} = Hazards.cast(mine, both, 0)
     assert Hazards.blast(mine, both, 0) == {[@player], [{@player + 1, 3_000}]}
 
     # (another unit out of their view changes nothing)
     other = put_in(near[@player][:unseen], MapSet.new([guid + 1]))
-    assert {_, [{^guid, %{spell4_id: 72_840}}]} = Hazards.cast(mine, other, 0)
+    assert {_, [{^guid, %{spell4_id: 34_072}}]} = Hazards.cast(mine, other, 0)
   end
 
   test "a blast takes who is within 3 m of its height only" do

@@ -4,9 +4,12 @@ defmodule BezgelorWorld.Account.Entitlements do
   `CharacterEntitlementManager`): counted unlocks such as CostumeSlots,
   AdditionalCostumeUnlocks, BaseCharacterSlots or ExtraBankSlots.
 
-  An entitlement is **account** or **character** scope by its Entitlement.tbl
-  `flags` (bit 0: character). `maxCount` caps it; a disabled entitlement (bit 1)
-  can't be changed. Changes are checked as NexusForever does (not above the
+  A count belongs to an **account** or to a **character**. An account item says
+  whose it gives (AccountItem.tbl `entitlementScopeEnum`: 1 the character that
+  takes it, 2 the account, `item_scope/1`); anything else goes by the
+  Entitlement.tbl `flags` (bit 0: character). What a character has is both
+  counts together. `maxCount` caps it; a disabled entitlement (bit 1) can't be
+  changed. Changes are checked as NexusForever does (not above the
   maximum, not below zero), stored, sent to the client
   (ServerAccountEntitlement / ServerEntitlement) and, when a reward property
   uses the entitlement, followed by ServerPremiumRewards with the new property
@@ -22,6 +25,7 @@ defmodule BezgelorWorld.Account.Entitlements do
   alias BezgelorDb.Entitlements, as: Db
   alias BezgelorProtocol.Packets.World.{ServerAccountEntitlement, ServerEntitlement}
   alias BezgelorWorld.Account.{Rewards, Tier}
+  alias BezgelorWorld.{Bank, WorldManager}
 
   require Logger
 
@@ -37,6 +41,20 @@ defmodule BezgelorWorld.Account.Entitlements do
     case Store.get_entitlement(id) do
       {:ok, %{flags: flags}} -> if (flags &&& @character) != 0, do: :character, else: :account
       :error -> :error
+    end
+  end
+
+  @doc """
+  The scope an account item's own row gives its entitlement: `entitlementScopeEnum`
+  1 is the character that takes it, 2 the account, and 0 or absent the
+  entitlement's own flags (`scope/1`).
+  """
+  @spec item_scope(map()) :: :account | :character | :error
+  def item_scope(%{entitlementId: id} = entry) do
+    case Map.get(entry, :entitlementScopeEnum) do
+      1 -> :character
+      2 -> :account
+      _ -> scope(id)
     end
   end
 
@@ -63,27 +81,58 @@ defmodule BezgelorWorld.Account.Entitlements do
     }
   end
 
-  @doc "One entitlement's count for this context (0 when it has none)."
+  @doc """
+  One entitlement's count for this context, as the client counts it: the
+  account's and the character's counts together, never above the maximum (0 for
+  an unknown id).
+  """
   @spec count(ctx(), integer()) :: non_neg_integer()
   def count(ctx, id) do
-    case scope(id) do
-      :account -> counts(ctx).account |> Map.get(id, 0)
-      :character -> counts(ctx).character |> Map.get(id, 0)
+    case Store.get_entitlement(id) do
+      {:ok, %{maxCount: max}} -> min(stored(ctx, id, :account) + stored(ctx, id, :character), max)
       :error -> 0
     end
   end
 
+  @doc "The count stored in one scope for this context (0 when it has none)."
+  @spec stored(ctx(), integer(), :account | :character) :: non_neg_integer()
+  def stored(ctx, id, :account), do: ctx.account_id |> Db.list_account() |> Map.get(id, 0)
+
+  def stored(%{character_id: c}, id, :character) when c != nil,
+    do: c |> Db.list_character() |> Map.get(id, 0)
+
+  def stored(_ctx, _id, :character), do: 0
+
   @doc """
-  Change an entitlement's count by `delta` (positive or negative). Returns the
-  new count and the packets for the client.
+  Change an entitlement's count by `delta` (positive or negative) in its scope
+  (`:scope` in `opts` overrides the entitlement's own). Returns the new count in
+  that scope and the packets for the client: of the character `:to` in `opts`, else
+  of the account's character in the world.
   """
-  @spec add(ctx(), integer(), integer()) :: {:ok, non_neg_integer(), [struct()]} | {:error, error()}
-  def add(ctx, id, delta) do
-    with {:ok, entry, scope} <- fetch(ctx, id),
+  @spec add(ctx(), integer(), integer(), keyword()) ::
+          {:ok, non_neg_integer(), [struct()]} | {:error, error()}
+  def add(ctx, id, delta, opts \\ []) do
+    scope = opts[:scope]
+
+    with {:ok, _entry, scope} <- fetch(ctx, id, scope),
+         :ok <- check_add(ctx, id, delta, scope) do
+      store(ctx, id, scope, stored(ctx, id, scope) + delta, opts[:to])
+    end
+  end
+
+  @doc """
+  Whether `delta` may be added in `scope` (`nil` for the entitlement's own): not
+  below zero, and not above the maximum. A character's count is checked with the
+  account's counts together, since that is what the client counts; taking away
+  is never refused for being over the maximum.
+  """
+  @spec check_add(ctx(), integer(), integer(), :account | :character | nil) ::
+          :ok | {:error, error()}
+  def check_add(ctx, id, delta, scope \\ nil) do
+    with {:ok, entry, scope} <- fetch(ctx, id, scope),
          :ok <- check_enabled(entry),
-         current = count(ctx, id),
-         :ok <- check_range(entry, current + delta) do
-      store(ctx, id, scope, current + delta)
+         :ok <- check_change(entry, ctx, id, delta, scope) do
+      :ok
     end
   end
 
@@ -103,13 +152,13 @@ defmodule BezgelorWorld.Account.Entitlements do
         do: %ServerAccountEntitlement{entitlement_id: id, count: count}
   end
 
-  defp fetch(ctx, id) do
+  defp fetch(ctx, id, scope \\ nil) do
     case Store.get_entitlement(id) do
       :error ->
         {:error, :unknown}
 
       {:ok, entry} ->
-        scope = if (entry.flags &&& @character) != 0, do: :character, else: :account
+        scope = scope || if((entry.flags &&& @character) != 0, do: :character, else: :account)
 
         if scope == :character and ctx[:character_id] == nil,
           do: {:error, :no_character},
@@ -123,7 +172,25 @@ defmodule BezgelorWorld.Account.Entitlements do
   defp check_range(%{maxCount: max}, amount) when amount > max, do: {:error, :over_max}
   defp check_range(_entry, _amount), do: :ok
 
-  defp store(ctx, id, scope, amount) do
+  defp check_change(entry, ctx, id, delta, :account),
+    do: check_range(entry, stored(ctx, id, :account) + delta)
+
+  defp check_change(entry, ctx, id, delta, :character) do
+    own = stored(ctx, id, :character)
+
+    cond do
+      own + delta < 0 ->
+        {:error, :below_zero}
+
+      delta > 0 and own + stored(ctx, id, :account) + delta > entry.maxCount ->
+        {:error, :over_max}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp store(ctx, id, scope, amount, to \\ nil) do
     packet =
       case scope do
         :account ->
@@ -132,11 +199,17 @@ defmodule BezgelorWorld.Account.Entitlements do
 
         :character ->
           Db.set_character(ctx.character_id, id, amount)
-          %ServerEntitlement{entitlement: id, count: amount}
+
+          # For the bank's slots the client is told one count: these and the ones bought with credits.
+          count =
+            if id == Bank.entitlement(),
+              do: Bank.Slots.client_count(ctx.character_id),
+              else: amount
+
+          %ServerEntitlement{entitlement: id, count: count}
       end
 
-    tier = Tier.of(ctx.account_id)
-    rewards = Rewards.packet(tier, counts(ctx), only_entitlements: [id])
+    rewards = reward_packet(ctx, id, to)
     packets = if rewards.properties == [], do: [packet], else: [packet, rewards]
 
     Logger.info("[Entitlement] #{scope} entitlement #{id} is now #{amount}",
@@ -146,5 +219,24 @@ defmodule BezgelorWorld.Account.Entitlements do
 
     :telemetry.execute([:bezgelor, :account, :entitlement], %{count: amount}, %{id: id, scope: scope})
     {:ok, amount, packets}
+  end
+
+  # The bank window's slots are the account's and the character's own together, so they come from
+  # the bank's own count, for the character whose client is told.
+  defp reward_packet(ctx, id, to) do
+    character_id = to || online_character(ctx.account_id) || ctx[:character_id]
+
+    if id == Bank.entitlement() and character_id != nil do
+      Bank.Slots.packet(character_id)
+    else
+      Rewards.packet(Tier.of(ctx.account_id), counts(ctx), only_entitlements: [id])
+    end
+  end
+
+  defp online_character(account_id) do
+    case WorldManager.get_session(account_id) do
+      %{character_id: id} -> id
+      _ -> nil
+    end
   end
 end

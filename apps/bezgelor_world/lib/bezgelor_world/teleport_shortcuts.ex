@@ -21,8 +21,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
     * `challenge <challenge id or title words>` - the challenge's map marker (`worldLocation2IdIndicator`,
       where the client shows it), else its start location, else the first place of its zone's marker list;
-      the title words are searched as a quest's. A challenge unlocks when its area is entered and starts from
-      the challenge log, so this is the way to its objects (Pilfering Pearls: the clams).
+      the title words are searched as a quest's. Most challenges unlock when their area is entered and start
+      from the challenge log, so this is the way to a challenge's objects (Pilfering Pearls: the clams).
 
   The player lands 2 units in front of the spawn, facing it. A list is kept per connection in the session
   (`:tp_offered`) for five minutes.

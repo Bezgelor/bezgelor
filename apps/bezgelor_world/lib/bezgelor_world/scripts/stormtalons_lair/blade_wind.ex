@@ -238,6 +238,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     {despawn_wisps(ctx) ++ barriers ++ respawn_missing(ctx), Map.merge(state(ctx), %{down: 0, strike: nil})}
   end
 
+  # (The four that stand here from the start give their experience; one that fills a post again is his add and gives none.)
   defp respawn_missing(ctx) do
     live = live_channelers(ctx)
     id = @channeler[Encounter.difficulty(ctx)] || @channeler["normal"]

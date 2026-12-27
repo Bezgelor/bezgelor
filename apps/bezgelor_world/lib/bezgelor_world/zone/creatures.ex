@@ -446,7 +446,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
   # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
   # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), the Garden Gate of Thayd's
-  # Arborian Gardens (47494), opened the same way (BezgelorWorld.Scripts.GardenGate), the Crumbling Floor above the
+  # Arborian Gardens (47494), opened by who comes near (BezgelorWorld.Scripts.GardenGate), the Crumbling Floor above the
   # Nursery (52496, "The Never-Ending Corruption" 9013), which breaks under who steps on it
   # (BezgelorWorld.Scripts.CrumblingFloor), and eight kinds of doors a
   # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,

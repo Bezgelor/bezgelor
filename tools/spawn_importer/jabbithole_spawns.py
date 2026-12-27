@@ -462,8 +462,8 @@ def camp_lead(zone, position, faction):
 
 
 def share_sightings(zone, tables, designed=frozenset()):
-    """Step 5 on `zone` (changed in place), but for the `designed` units, which designed_spawns.json already places in
-    this world. Returns [(unit, the unit that had its sightings, rule, how many)]."""
+    """Step 5 on `zone` (changed in place), but for the `designed` units, which designed_spawns.json or step 7
+    (`right_units`) places in this world. Returns [(unit, the unit that had its sightings, rule, how many)]."""
     creatures, roles = tables["creatures"], Roles(zone["world_id"], tables)
     spawns = collections.defaultdict(list)
     for s in zone["creature_spawns"] + zone["object_spawns"]:
@@ -782,6 +782,19 @@ WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
+    (1421, 28961, 37918, (-1281.0, -1279.0), "the boards of Farside are all named \"Bounty Board\"; this one stands in the "
+     "Exiles' camp where \"WANTED: Big Graw\" (7734) is handed in, and 28961 is the second tract's, on the moon"),
+    (1421, 28961, 37919, (-1840.0, -1838.0), "the same: in the Dominion's camp where \"WANTED: Big Graw\" (7735) is handed in"),
+    (1421, 28961, 37920, (-1171.0, -1169.0), "the same: in the Exiles' camp where \"WANTED: Gritmaw\" (7948) is handed in"),
+    (1421, 28961, 37921, (-1966.0, -1964.0), "the same: in the Dominion's camp where \"WANTED: Gritmaw\" (8014) is handed in"),
+    (1421, 28961, 29129, (-5391.0, -5389.0), "the Dominion's board of the second tract, in Warbringer's Break, their camp"),
+    (1421, 28961, 29129, (-5225.0, -5223.0), "the same, in Sovereign's Landing: the client's Settler mission 3003 names this place "
+     "for its jobs 6445 and 6447, so tools/designed_spawns no longer stands it beside Deathclaw, whom 6445 has killed"),
+    (1421, 28961, 29129, (-7188.0, -7186.0), "the same, at the Dominion's post of the Ravenous Ravine"),
+    (1421, 28961, 37918, (-1065.0, -1063.0), "the Exiles' hub of the first tract: the client's Settler mission 2324 names this "
+     "place, Cascade Cliffs and Camp Flameward for 7734 and 7948, which 37918 and 37920 offer alike"),
+    (1421, 28961, 37919, (-2051.0, -2049.0), "the Dominion's hub of the first tract: mission 2325 does so for 7735 and 8014, "
+     "which 37919 and 37921 offer alike"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
@@ -951,9 +964,16 @@ def designed_units(world_id):
     return frozenset(e["creature_id"] for e in doc["spawns"] if e["world_id"] == world_id)
 
 
+def right_units(world_id, wrong=WRONG_ROWS):
+    """The Creature2 ids step 7 gives their places in the world (`right_rows`): step 5 looks for none of its own."""
+    return frozenset(unit for world, _old, new, _part, _why in wrong if world == world_id and new is not None
+                     for unit in ([u for u, _ in new] if isinstance(new, list) else [new]))
+
+
 def finish(zone, tables):
     """Steps 5, 7, 8 and 6 on `zone`, with a line for each change."""
-    for unit, other, rule, n in share_sightings(zone, tables, designed_units(zone["world_id"])):
+    placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
+    for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
     for old, new, n in right_rows(zone, tables):

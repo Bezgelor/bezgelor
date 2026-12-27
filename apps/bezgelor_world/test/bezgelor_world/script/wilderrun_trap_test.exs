@@ -4,8 +4,9 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   walked into it. It now casts the client's spell of its name (47818) at a player who comes within 2.4 m
   (`Zone.Hazards`: its model's 1 m hit radius at modelScale 1.4, plus the player's own): held for 3.5 s (CCState 12,
   Disable) and taking about a third of the maximum health in all (ours, `spell_effect_overrides.json`: the client's row
-  holds 10 s and takes 11 % a second). The trap is the captured one the report was made at. It is a plant drawn as an
-  attached effect, so the unit has no pose of its own and never sends one.
+  holds 10 s and takes 11 % a second). The trap is the captured one the report was made at. Its open plant is a picture
+  attached to an invisible box, which no pose reaches; the plant that closes is a second unit (49811), which comes up
+  around the player it caught and is gone as the hold ends (`Scripts.SprungTraps`).
 
   Every drop of the health is checked on its own: the row is a share of the target's maximum health, so a tick is a
   truncated roll of that share in the calculator's normal spread, with no deflect, glance, shield, absorb, crit,
@@ -14,7 +15,11 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import Bitwise
+
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Spell.DamageCalculator
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -24,6 +29,10 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   @trap 49_808
   @trap_at {1505.544, -784.5911, -2564.724}
   @spell 47_818
+  @plant 49_811
+  @stand_state 12
+  @open 3
+  @shut 4
   @damage_effect 161_791
   @disabled 12
   @hold_ms 3_500
@@ -33,7 +42,16 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
   @share 0.11
 
   setup do
-    zone = start_zone(world_id: 22, instance_id: 998_000 + System.unique_integer([:positive]))
+    # (the trap's own script and no other of world 22, whose actions would fill the log the tests read)
+    assert [{BezgelorWorld.Scripts.SprungTraps, args}] = Registry.lookup(:creature, @trap)
+
+    zone =
+      start_zone(
+        world_id: 22,
+        instance_id: 998_000 + System.unique_integer([:positive]),
+        scripts: [{:creature, [@trap], BezgelorWorld.Scripts.SprungTraps, args}]
+      )
+
     conn = connection()
     walker = enter_at(zone, conn, 6.0, 9_101)
     [%{entity: %{guid: trap}}] = creatures_of(zone, @trap, @trap_at, 2.0)
@@ -350,8 +368,219 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     walk_to(zone, walker, 4.0)
     assert springs(conn, 1_000) == 0
     walk_to(zone, walker, 0.5)
+
+    assert eventually(fn -> length(plants(zone)) == 1 end, 4_000),
+           "the plant does not close a second time"
+
     assert_caught(zone, conn, walker)
     assert script_errors(zone) == []
+  end
+
+  test "a plant rises around whom the trap caught and is gone as it lets go", ctx do
+    %{zone: zone, conn: conn, walker: walker} = ctx
+    _other = enter_at(zone, other_connection(), 4.0, 9_102)
+    assert plants(zone) == []
+
+    walk_to(zone, walker, 0.5)
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+    start = System.monotonic_time(:millisecond)
+
+    # (one: for the walker, where they stand, and none for the player beside the trap)
+    assert eventually(fn -> plants(zone) != [] end, 1_000), "no plant"
+    assert [%{entity: %{guid: plant, position: {x, _y, z}}}] = plants(zone)
+    {px, _py, pz} = beside(0.5)
+    assert_in_delta x, px, 0.01
+    assert_in_delta z, pz, 0.01
+
+    # It comes in the ground, and rises.
+    assert_action(zone, {:spawn, @plant, _, _})
+    [opts] = for {_script, {:spawn, @plant, _, opts}} <- actions(zone), do: opts
+    assert opts[:stand_state] == @open
+
+    assert eventually(fn -> stand_state(zone, plant) == @shut end, 2_000),
+           "the plant does not rise"
+
+    # It is there to be seen only: nothing can hit it, and it hits nobody.
+    assert %{script_flags: %{untargetable: true, invulnerable: true, passive: true}} =
+             Instance.get_creature(zone, plant)
+
+    assert {:error, :invulnerable} = damage(zone, plant, walker, 500)
+    assert Instance.get_creature(zone, plant).ai.state != :combat
+
+    # It stays shut for the hold and goes with it.
+    {seen, released} = watch_plant(zone, walker, start, [])
+    assert released, "still held after 6 s: #{inspect(seen)}"
+
+    assert Enum.all?(seen, fn {_ms, plants} -> plants == [plant] end),
+           "not one plant for the whole hold: #{inspect(seen)}"
+
+    assert Enum.any?(seen, fn {ms, _} -> ms >= 2_500 end), "let go early: #{inspect(seen)}"
+    assert eventually(fn -> plants(zone) == [] end, 1_000), "the plant stays after the hold"
+    packets = packets_so_far(conn)
+
+    # The walker's client was told: a unit that comes, then rises.
+    told =
+      for {op, <<^plant::little-32, rest::binary>>} <- packets,
+          op in [:server_entity_create, :server_entity_stand_state],
+          do: {op, rest}
+
+    assert [{:server_entity_create, _}, {:server_entity_stand_state, <<pose, _::binary>>}] = told
+    assert (pose &&& 0xF) == @shut
+
+    # (and that it is in use: its row has an activate spell, which would free nobody)
+    assert [<<used, _::binary>>] =
+             for({:server_unit_in_use, <<^plant::little-32, rest::binary>>} <- packets, do: rest)
+
+    assert (used &&& 1) == 1
+    assert script_errors(zone) == []
+  end
+
+  test "the plant stays when its player's client reports the last steps of a run late", ctx do
+    %{zone: zone, walker: walker} = ctx
+    walk_to(zone, walker, 0.5)
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+    assert eventually(fn -> plants(zone) != [] end, 1_000), "no plant"
+
+    # (5 m: half a second at a run)
+    walk_to(zone, walker, 5.5)
+    refute eventually(fn -> plants(zone) == [] end, 1_200), "the plant went during the hold"
+    assert script_errors(zone) == []
+  end
+
+  # The hold goes on for 3.5 s; each of these ends it for the plant soon after it closed.
+  for {what, ends} <- [
+        {"is freed", :freed},
+        {"dies", :dies},
+        {"is moved away", :moved},
+        {"leaves the zone", :leaves}
+      ] do
+    test "the plant goes at once when its player #{what}", %{zone: zone, walker: walker} do
+      walk_to(zone, walker, 0.5)
+      assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+      assert eventually(fn -> plants(zone) != [] end, 1_000), "no plant"
+      start = System.monotonic_time(:millisecond)
+
+      end_hold(unquote(ends), zone, walker)
+      assert eventually(fn -> plants(zone) == [] end, 6_000), "the plant stays"
+
+      # (dying takes the trap's next tick, a second after the last)
+      took = System.monotonic_time(:millisecond) - start
+      assert took < 2_500, "the plant went after #{took} ms, with the hold's own end"
+      assert script_errors(zone) == []
+    end
+  end
+
+  defp end_hold(:freed, {world, instance}, guid) do
+    :sys.replace_state(
+      Instance.via_tuple(world, instance),
+      &put_in(&1, [:player_info, guid, :auras], %{})
+    )
+  end
+
+  defp end_hold(:dies, zone, guid), do: Instance.update_entity(zone, guid, &%{&1 | health: 1})
+  defp end_hold(:leaves, zone, guid), do: Instance.leave(zone, guid)
+
+  defp end_hold(:moved, zone, guid),
+    do: Instance.update_entity_position(zone, guid, beside(40.0))
+
+  # Two traps 11 m apart, the nearest pair there is.
+  @neighbours [{1403.86, -786.0865, -2820.502}, {1392.855, -786.7299, -2819.339}]
+
+  test "two players caught by neighbouring traps have a plant each", %{zone: zone} do
+    caught =
+      for {{x, y, z} = trap, id} <- Enum.zip(@neighbours, [9_103, 9_104]) do
+        guid = enter_at(zone, other_connection(), 200.0, id)
+        assert [_] = creatures_of(zone, @trap, trap, 2.0)
+        Instance.player_moved(zone, guid, {x, y, z + 0.5}, {0.0, 0.0, 0.0})
+        {guid, trap}
+      end
+
+    for {guid, trap} <- caught do
+      assert eventually(fn -> held?(zone, guid) end, 4_000), "not held"
+      assert eventually(fn -> creatures_of(zone, @plant, trap, 3.0) != [] end, 1_000), "no plant"
+      assert [_] = creatures_of(zone, @plant, trap, 3.0)
+    end
+
+    # (one is freed: the other's plant stays until its own hold ends)
+    [{first, first_trap}, {second, second_trap}] = caught
+    end_hold(:freed, zone, first)
+    assert eventually(fn -> creatures_of(zone, @plant, first_trap, 3.0) == [] end, 2_000)
+
+    if held?(zone, second),
+      do: assert([_] = creatures_of(zone, @plant, second_trap, 3.0), "the other's plant went too")
+
+    assert eventually(fn -> creatures_of(zone, @plant, second_trap, 3.0) == [] end, 6_000)
+    assert script_errors(zone) == []
+  end
+
+  test "a shield takes its share of the trap: about an eighth of the health is lost, not a third",
+       ctx do
+    %{zone: zone, conn: conn, walker: walker} = ctx
+    full = entity(zone, walker).max_health
+
+    # A full shield that takes 62.5% of a hit (ShieldMitigationMax, property 175), as most shield items do.
+    wear_shield(zone, walker, full, 0.625)
+
+    walk_to(zone, walker, 0.5)
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+    start = System.monotonic_time(:millisecond)
+    {_samples, packets, released} = sample_hold(zone, conn, walker, start, 6_000)
+    assert released, "still held after 6 s"
+
+    hits = for a <- damage_announcements(packets), [hit] = a.results, do: hit
+    assert length(hits) == 3, "expected 3 ticks: #{inspect(hits)}"
+
+    for hit <- hits do
+      whole = hit.adjusted_damage + hit.shield_absorb_amount
+      assert hit.shield_absorb_amount == trunc(whole * 0.625), "#{inspect(hit)}"
+      assert_in_delta whole / full, @share, 0.007
+    end
+
+    lost = hits |> Enum.map(& &1.adjusted_damage) |> Enum.sum()
+    assert_in_delta lost / full, 0.12, 0.01
+    assert script_errors(zone) == []
+  end
+
+  # The plants that stand while the trap holds `guid`, looked at about every 100 ms until it lets go:
+  # `{[{elapsed_ms, plants}], released?}`. (Looked at first, held afterwards: a hold that ends in between is not counted.)
+  defp watch_plant(zone, guid, start, seen) do
+    plants = for creature <- plants(zone), do: creature.entity.guid
+    elapsed = System.monotonic_time(:millisecond) - start
+
+    cond do
+      # (the last half second of the hold is the plant's to go in: it goes with the hold, and the aura that is looked at
+      # here is cleared a tick of the zone later)
+      not held?(zone, guid) ->
+        {Enum.reject(seen, fn {ms, _} -> ms > min(elapsed - 300, 3_000) end), true}
+
+      elapsed > 6_000 ->
+        {seen, false}
+
+      true ->
+        Process.sleep(100)
+        watch_plant(zone, guid, start, [{elapsed, plants} | seen])
+    end
+  end
+
+  # `guid` wears a full shield of `capacity` that takes `share` of a hit.
+  defp wear_shield({world, instance}, guid, capacity, share) do
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      state
+      |> update_in(
+        [:player_info, guid, :properties],
+        &Map.merge(&1, %{41 => capacity / 1, 175 => share})
+      )
+      |> put_in([:player_info, guid, :shield], capacity)
+    end)
+  end
+
+  # The plants that stand closed around a player at the trap.
+  defp plants(zone), do: creatures_of(zone, @plant, @trap_at, 5.0)
+
+  # The pose the plant is sent in to who comes now.
+  defp stand_state(zone, guid) do
+    stats = ServerEntityCreate.from_creature(Instance.get_creature(zone, guid)).stats
+    Enum.find_value(stats, fn {id, _type, value} -> if id == @stand_state, do: value end)
   end
 
   # The trap holds the walker, and their client was told of the one spell it cast.

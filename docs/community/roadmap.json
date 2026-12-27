@@ -501,7 +501,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Drop pools are not yet taken from the archive for most creatures."
+                "reason": "The recorded drops of the archive are used for imbued gear, housing decor, and some bosses. For most creatures the pools and the rates are still our own."
               }
             },
             {
@@ -632,8 +632,24 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Community plots are not built yet, and some challenge and expedition plugs are missing."
+                "reason": "As of release 1.2.11, community plots are not built, and some plugs are still scenery."
               }
+            },
+            {
+              "title": "Holiday events",
+              "source": {
+                "kind": "hand"
+              },
+              "state": "in progress",
+              "note": "Winterfest runs in Thayd and Illium from 16 December 2026 through 1 January 2027 (Pacific time), with its daily quests and its vendor. Protostar's SuperMall stays closed for it. The quests of a live event such as Shade's Eve are offered only while the event is on."
+            },
+            {
+              "title": "Contracts",
+              "source": {
+                "kind": "hand"
+              },
+              "state": "untested",
+              "note": "Not built as of release 1.2.11. The Contract Board opens and says that contracts are not available yet."
             },
             {
               "title": "",
@@ -1104,7 +1120,7 @@
       "challenges": [
         "The level bands of Wilderrun, Malgrave, Grimvault and Farside are not yet confirmed from the game data.",
         "Farside is built from the places where players recorded its creatures and objects in retail, to about a metre, and no test character has levelled through it yet.",
-        "Class abilities, AMP and tier caps for levels 31 to 50 are still to be done."
+        "Many AMPs and Tier 8 abilities were repaired in releases 1.2.10 and 1.2.11, but no leveling run has tested the classes at levels 31 to 50."
       ],
       "components": [
         {
@@ -1499,7 +1515,7 @@
                 "kind": "hand"
               },
               "state": "untested",
-              "note": "Still to be done."
+              "note": "Many AMPs and Tier 8 abilities were repaired in releases 1.2.10 and 1.2.11. As of 1.2.11, no leveling run has tested the classes at these levels."
             }
           ]
         }
@@ -1749,7 +1765,7 @@
               },
               "completeness": {
                 "ceiling": "in progress",
-                "reason": "Rated play is not built, and 22 of the 45 battleground values are guesses."
+                "reason": "As of release 1.2.11, Daggerstone Pass and rated play are not built, and 22 of the 45 battleground values are guesses."
               }
             },
             {
