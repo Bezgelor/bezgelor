@@ -271,8 +271,8 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     Manager.sync()
     {:ok, 0} = Guilds.spend_influence(gid, Guilds.get(gid).data.influence)
 
-    # the cached influence says 2000, the database says 0: the spend fails
-    assert Manager.state().guilds[gid].influence == 2000
+    # the cached influence says 1000, the database says 0: the spend fails
+    assert Manager.state().guilds[gid].influence == 1000
 
     Manager.set_standard(a.id, gid, %{@standard | background: %{id: 7, ramps: [0, 0, 0]}})
     Manager.sync()
@@ -295,23 +295,6 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     Manager.logout(b.id, b.pid)
     Manager.sync()
     assert :server_guild_member_change in opcodes(a)
-  end
-
-  test "influence follows experience", %{a: a} do
-    register(a)
-    gid = guild_id(a)
-    Manager.earned_experience(a.id, 1000)
-    Manager.sync()
-    # 100 influence for 1000 experience, doubled by the day's bonus
-    assert Manager.state().guilds[gid].influence == 200
-    assert Guilds.get(gid).data.influence == 200
-
-    # a circle earns none
-    register(a, "Chatters", %{type: 2, fee: 0})
-    [_guild, circle] = Manager.guild_ids(a.id)
-    Manager.earned_experience(a.id, 1000)
-    Manager.sync()
-    assert Manager.state().guilds[circle].influence == 0
   end
 
   test "bank history is asked for with a request", %{a: a} do

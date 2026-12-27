@@ -43,6 +43,8 @@ defmodule BezgelorWorld.KillExperience do
   # The client's nine bands (LevelDifferentialAttribute.tbl): -4 and below give no XP.
   @grey_diff -4
   @max_diff 4
+  # The level cap: XpPerLevel's row after it is no level to reach.
+  @max_level 50
   # UnitProperty2 131
   @xp_multiplier 131
 
@@ -53,14 +55,29 @@ defmodule BezgelorWorld.KillExperience do
   below their rank's, and no recording shows what a kill paid there (designed, docs/design/designed-values.md).
   """
   @spec for_kill(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: non_neg_integer()
-  def for_kill(creature_id, creature_level, player_level, world_id \\ nil)
-  def for_kill(nil, _creature_level, _player_level, _world_id), do: 0
+  def for_kill(creature_id, creature_level, player_level, world_id \\ nil),
+    do: worth(creature_id, creature_level - player_level, creature_level, level_span(player_level), world_id)
 
-  def for_kill(creature_id, creature_level, player_level, world_id) do
-    diff = creature_level - player_level
+  @doc """
+  What a kill by a player at the level cap counts as for the guild's influence. The cap has no next
+  level to take a share of, so the span of the level before it (49) stands in: a creature of the
+  player's level is worth what one is at level 49, by the same rule for an adventure. Our own choice
+  (docs/design/designed-values.md). Only the guild counts it: `for_kill/4` stays 0 at the cap.
+  """
+  @spec for_guild(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: non_neg_integer()
+  def for_guild(creature_id, creature_level, player_level, world_id \\ nil) do
+    span = level_span(min(player_level, @max_level - 1))
+    worth(creature_id, creature_level - player_level, creature_level, span, world_id)
+  end
 
-    with true <- diff > @grey_diff,
-         span when span > 0 <- level_span(player_level),
+  @doc "Is `level` the level cap, where nothing gives experience any more?"
+  @spec capped?(pos_integer()) :: boolean()
+  def capped?(level), do: level >= @max_level
+
+  defp worth(nil, _diff, _creature_level, _span, _world_id), do: 0
+
+  defp worth(creature_id, diff, creature_level, span, world_id) do
+    with true <- diff > @grey_diff and span > 0,
          weight when weight > 0 <- xp_weight(creature_id, creature_level, Rules.kind(world_id)) do
       round(span * @span_fraction * weight * level_modifier(diff))
     else
@@ -79,7 +96,7 @@ defmodule BezgelorWorld.KillExperience do
 
   @doc "The XP a level needs to reach the next (XpPerLevel.MinXpForLevel); 0 at the cap (50)."
   @spec level_span(pos_integer()) :: non_neg_integer()
-  def level_span(level) when level >= 50, do: 0
+  def level_span(level) when level >= @max_level, do: 0
 
   def level_span(level) do
     with {:ok, this} <- Store.get_xp_per_level(level),

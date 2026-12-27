@@ -13,7 +13,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   ## Validation
 
-  - Name format (3-24 characters, alphanumeric + spaces)
+  - Name format (3-29 characters, alphanumeric + spaces)
   - Name availability (case-insensitive)
   - Valid character creation template
   - Character slots: the account's slots as the client counts them (the base 2 plus the
@@ -37,15 +37,12 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   require Logger
 
-  # Character name validation: 3-24 characters, letters, numbers, spaces, apostrophes
+  # Character name validation: letters, numbers, spaces, apostrophes
   # Must start with a letter, no consecutive spaces
-  @name_min_length 3
-  @name_max_length 24
   @name_regex ~r/^[A-Za-z][A-Za-z0-9' ]*$/
 
   # Customization limits to prevent abuse
-  # The character list carries at most 15 pairs (ServerCharacterList), so a longer look could be stored
-  # and never shown; the creation screen sends far fewer.
+  # At most 15 pairs (ServerCharacterList.max_look_pairs/0); the creation screen sends far fewer.
   @max_customization_count BezgelorProtocol.Packets.World.ServerCharacterList.max_look_pairs()
   @max_bone_count 200
   @max_bone_value 10.0
@@ -113,8 +110,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     len = String.length(name)
     trimmed = String.trim(name)
 
-    len >= @name_min_length and
-      len <= @name_max_length and
+    len in BezgelorDb.Schema.Character.name_length_range() and
       trimmed == name and
       not String.contains?(name, "  ") and
       Regex.match?(@name_regex, name)

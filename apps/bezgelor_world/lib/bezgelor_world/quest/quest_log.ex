@@ -849,20 +849,41 @@ defmodule BezgelorWorld.Quest.QuestLog do
   already advanced for the player (an activation of it, `quest.used_units`) is skipped, so a unit
   that is both used and killed (the Murgh a Rocket Barrage hits: its Activate effect, then its
   death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
-  Nothing is recorded: a unit dies once a life.
+  The unit is not recorded: it dies once a life.
+
+  `checklist_bit` is the unit's QuestChecklistIdx, recorded as by `objective_update_by_unit/5`: a checklist objective
+  (`Info.checklist?/1`) counts the unit of one index once, also when that unit stands again. Of the checklist objectives a
+  kill does only those of type 10 with `data` 0 ("Destroy the Power Cores", 6972: two cores, which come back within seconds).
   """
-  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), progress(), term()) ::
-          {:ok, t(), [event()]}
-  def objective_update_unless_used(log, match?, progress, nil),
+  @spec objective_update_unless_used(
+          t(),
+          (non_neg_integer(), map() -> boolean()),
+          progress(),
+          term(),
+          non_neg_integer() | nil
+        ) :: {:ok, t(), [event()]}
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit \\ nil)
+
+  def objective_update_unless_used(log, match?, progress, nil, nil),
     do: objective_update_matching(log, match?, progress)
 
-  def objective_update_unless_used(log, match?, progress, unit_key) do
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit) do
     update_active(log, fn quest, info ->
+      done? = fn o ->
+        index = Enum.find_index(info.objectives, &(&1.id == o.id))
+        checklist_bit?(quest, o, index, checklist_bit)
+      end
+
       quest_objective_update(
         quest,
         info,
-        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
-        &apply_progress(&1, &2, progress)
+        fn o ->
+          match?.(quest.id, o) and not (unit_key != nil and unit_used?(quest, o.id, unit_key)) and
+            not done?.(o)
+        end,
+        &apply_progress(&1, &2, progress),
+        nil,
+        checklist_bit
       )
     end)
   end

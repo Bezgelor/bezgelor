@@ -306,24 +306,27 @@ defmodule BezgelorWorld.Why.Quest do
     end
   end
 
-  @doc "The objectives still to do: `[\"Kill 3 Yetis (1 of 3)\"]`."
+  @doc """
+  The objectives still to do: `["Kill 3 Yetis (1 of 3)"]`. A hidden one, whose text is a note of the developers, is named
+  only when nothing the player sees is left.
+  """
   @spec unfinished(map(), Info.t()) :: [String.t()]
   def unfinished(quest, info) do
-    info.objectives
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {o, i} ->
-      progress = Enum.at(quest.objectives, i, 0)
-      max = Info.max_progress(o)
+    open =
+      for {o, i} <- Enum.with_index(info.objectives),
+          progress = Enum.at(quest.objectives, i, 0),
+          progress < Info.max_progress(o) and not Info.optional?(o) and not Info.undriven?(o),
+          do: {o, i, progress}
 
-      if progress >= max or Info.optional?(o) or Info.undriven?(o) do
-        []
-      else
-        text = Context.objective_text(WorkOrders.shown_row(o, quest))
-        text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
-        text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
-        [text <> emote_hint(o, text)]
-      end
-    end)
+    shown = Enum.reject(open, fn {o, _, _} -> Info.hidden?(o) end)
+
+    for {o, i, progress} <- if(shown == [], do: open, else: shown) do
+      max = Info.max_progress(o)
+      text = Context.objective_text(WorkOrders.shown_row(o, quest))
+      text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
+      text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
+      text <> emote_hint(o, text)
+    end
   end
 
   # A step done with an emote names its command, unless its text already does ("Perform a /kneel ...").

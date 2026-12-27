@@ -447,6 +447,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 22308,
+   "entity_type": 0,
+   "position": [
+    4598.11,
+    -793.98,
+    -2470.09
+   ],
+   "rotation": [
+    -0.6457713,
+    0.0,
+    0.0
+   ],
+   "area_id": 1000,
+   "display_info": 21369,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 4761,
+   "role": "scenery",
+   "basis": "The Anti-Air Cannon of 'Anti-Air Support' (4761, Galeras; GitHub #2572) once the quest is achieved: Creature2 22308 'Q4761 - Exile AA Cannon - Galeras - Tract 1 - After', shown by its own gate (prerequisite 6820). The capture has the one before it, 21012 '... - Before' (gate 6995, the opposite), at this place and with this facing (those of WorldLocation2 12979). Two recordings show the one fade out and the other in on the same spot (https://www.youtube.com/watch?v=YF28O2IInvY&t=674, https://www.youtube.com/watch?v=9thTkJVQ2wQ&t=198). Which of the two rows of that description (21013, 22308) stood there is not in the data; they have the same model and display group. 22308 is our choice: it has the three animations 21012 has, 21013 has one. A capture by a character with the quest achieved would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "creature_id": 14032,
    "entity_type": 14,
    "position": [
@@ -3613,6 +3638,32 @@
    "mode": 2,
    "role": "scenery",
    "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 43062,
+   "entity_type": 10,
+   "position": [
+    1668.5,
+    -818.4,
+    2914.6
+   ],
+   "rotation": [
+    1.5708,
+    1.5708,
+    3.14159
+   ],
+   "area_id": 427,
+   "display_info": 21366,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 0,
+   "quest_id": 7414,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Whirlygig's body (\"Malgrave - 2 - Flavor - Whirlygig's Body\") beside his head (43061, the receiver of 7414 at WorldLocation2 28766), as a recording of the retail quest shows it on the ground of Area 77 (Kirsti, 2015, https://www.youtube.com/watch?v=Ck4NUoXCSH4&t=586): on his back, an arm up, his legs to the east. The model stands, so it is tilted. Its place was measured on the ground of that frame against the same rocks and barrel in the client, to about half a metre. The client's own gate (Prerequisite 17008: 7414 achieved or completed) shows both",
    "provenance": "derived"
   },
   {
@@ -15895,6 +15946,256 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    617.0,
+    -909.38,
+    110.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 8059,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's, and 1.5 m of the place: the middle of the square metre is inside a rock of the client's map, and this is the nearest free spot. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    849.5,
+    -936.34,
+    139.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 8059,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3109.5,
+    -953.12,
+    400.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3114.5,
+    -952.78,
+    496.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2082,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3141.5,
+    -952.97,
+    369.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3160.5,
+    -950.16,
+    488.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3197.5,
+    -957.91,
+    561.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2082,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3202.5,
+    -951.56,
+    354.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3274.5,
+    -952.69,
+    342.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3302.5,
+    -954.53,
+    506.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 34754,
    "entity_type": 0,
    "position": [
@@ -16529,6 +16830,367 @@
    "basis": "The stand of the World Destroyer Control Panel (36382) of 'Electrical Disturbance' (7488): Creature2 36580 'Q7488_WorldDestroyer_ControlPanel_BASE', which no sighting has. Recordings show the panel on it (https://www.youtube.com/watch?v=XrEiFKCtpe0&t=430, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276). Place and facing are the step's marker, WorldLocation2 28612.",
    "provenance": "derived",
    "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34335,
+   "entity_type": 0,
+   "position": [
+    3209.3,
+    -921.49,
+    -1745.1
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 26849,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34335, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands beside the lower green platform in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=2, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1802); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34336,
+   "entity_type": 0,
+   "position": [
+    3183.2,
+    -905.75,
+    -1720.8
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 25811,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34336, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands on the ledge where the tree root begins in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=21, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1808); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34337,
+   "entity_type": 0,
+   "position": [
+    3225.0,
+    -887.6,
+    -1709.0
+   ],
+   "rotation": [
+    1.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 27031,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34337, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands on top of the tree root in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=31, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1811); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34338,
+   "entity_type": 0,
+   "position": [
+    3235.0,
+    -890.5,
+    -1672.0
+   ],
+   "rotation": [
+    -0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25813,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34338, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands at the silo's edge, by the upper green platform in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=33, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1819); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34383,
+   "entity_type": 10,
+   "position": [
+    3106.7,
+    -880.58,
+    -1506.6
+   ],
+   "rotation": [
+    0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 26084,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The kiosk of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34383, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands beside the technician in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1942); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34382,
+   "entity_type": 0,
+   "position": [
+    3104.5,
+    -880.58,
+    -1508.5
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27042,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 60000,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The technician of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34382, with TaxiNode 79, whose own gate (12096) shows him from the achieved quest on. No capture has him. Jabbithole's users saw him here (https://datacube.nexus/#/creatures/2943, whole metres), and so do two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1942); the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34343,
+   "entity_type": 10,
+   "position": [
+    3097.7,
+    -881.0,
+    -1494.0
+   ],
+   "rotation": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27805,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The parked taxi of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34343, shown from the achieved quest on (BezgelorWorld.Zone.VisibilityGates, prerequisite 12096; its own gate, 12883, joins 12096 with a condition of type 85, so the server does not apply it). No capture has it. It stands behind the kiosk in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=389, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34350,
+   "entity_type": 0,
+   "position": [
+    3099.5,
+    -881.0,
+    -1497.5
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 26838,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34350, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands beside the parked taxi in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34350,
+   "entity_type": 0,
+   "position": [
+    3150.0,
+    -880.78,
+    -1568.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27031,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34350, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof between the Power Core and the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=380, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1930); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34351,
+   "entity_type": 0,
+   "position": [
+    3122.5,
+    -881.05,
+    -1549.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25811,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34351, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof halfway to the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=386, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1935); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34351,
+   "entity_type": 0,
+   "position": [
+    3092.0,
+    -881.0,
+    -1522.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25813,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34351, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof near the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=388, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1938); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52479,
+   "entity_type": 0,
+   "position": [
+    2627.947,
+    -951.907,
+    -1723.73
+   ],
+   "rotation": [
+    1.926121,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52479 ('Q6972 Complete - Green Caretaker'). No capture has it. It stands on the display module, where the Augmentation Avatar 32994 is before (WorldLocation2 25322); Jabbithole's users saw both on this spot (https://datacube.nexus/#/creatures/2951); shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52483,
+   "entity_type": 0,
+   "position": [
+    2633.5,
+    -952.24,
+    -1720.5
+   ],
+   "rotation": [
+    1.052,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 29265,
+   "outfit_info": 9086,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "receiver",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52483 ('Tomas Borgoli - Q6972 Achieved'). No capture has it. Jabbithole's users saw Tomas here (https://datacube.nexus/#/creatures/2934, whole metres); that this is his later copy, and that he looks at the Avatar, is our reading; shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52484,
+   "entity_type": 0,
+   "position": [
+    2634.5,
+    -952.24,
+    -1723.5
+   ],
+   "rotation": [
+    1.54,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 29868,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52484 ('Q6972 Achieved - Ashella Sunfell'). No capture has it. Jabbithole's users saw Ashella here (https://datacube.nexus/#/creatures/2910, whole metres); that this is her later copy, and that she looks at the Avatar, is our reading; shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
   },
   {
    "world_id": 1061,

@@ -35,6 +35,10 @@ defmodule BezgelorWorld.Quest.KillCredit do
   developer's statement that a kill's quest credit follows the experience it pays
   (docs/research/2026-10-12-quest-audit.md, B13).
 
+  A step whose recording shows another worth has it (`@recorded`): a Snowshadow Saboteur of "Spy Hunter" (Quest2 5075, objective
+  7306, count 5) gives half of the step to who kills him alone (https://youtu.be/hVUE_kVAb2I?t=833, 2018; about 12% in 2014,
+  https://youtu.be/NuFSMnbOvRQ?t=270).
+
   A creature with no XpMultiplier (difficulty 0, critters, 0 of its own) counts as before: one kill
   is `1/count`. So does a kill for the hidden tally of "Eaten!" (3297, QuestObjective 7943, 4 mammodins), which the player
   never sees as a percentage: in a recording of the quest (https://youtu.be/-DUw6GjDXHQ?t=1495) four of them die, and
@@ -52,6 +56,9 @@ defmodule BezgelorWorld.Quest.KillCredit do
   # Tallies of kills, whatever was killed.
   @plain_tallies [7943]
 
+  # {objective, creature} => the per mille of the step one kill gives in a recording.
+  @recorded %{{7306, 21_599} => 500}
+
   @doc "Does every kill for QuestObjective `objective_id` count the same, whatever the creature's rank?"
   @spec plain_tally?(non_neg_integer()) :: boolean()
   def plain_tally?(objective_id), do: objective_id in @plain_tallies
@@ -64,6 +71,9 @@ defmodule BezgelorWorld.Quest.KillCredit do
   """
   @spec permille(map(), non_neg_integer()) :: pos_integer() | nil
   def permille(%{id: id}, _creature_id) when id in @plain_tallies, do: nil
+
+  def permille(%{id: id}, creature_id) when is_map_key(@recorded, {id, creature_id}),
+    do: @recorded[{id, creature_id}]
 
   def permille(%{count: count}, creature_id) when is_integer(count) and count > 1 do
     case weight(creature_id) do
