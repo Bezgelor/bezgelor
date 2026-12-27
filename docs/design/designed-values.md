@@ -3582,26 +3582,22 @@ docs/research/2026-10-14-death-and-flavour.md.
 
 ## Experience and progression
 
-- **Kill XP** = the XP the player's level needs to reach the next
-  (XpPerLevel span) x **1%** x the creature's XpMultiplier (UnitProperty2 131
-  through Creature2Difficulty, Tier and ArcheType: Fodder 0.2, Minion 0.3, Grunt
-  0.5, Challenger 1.0, Superior 1.75, Prime 3.2) x the level modifier, where the
-  modifier follows the client's level-differential bands (creature level minus
-  player level): **+10% per level above, up to +4 (140%); -20% per level below
-  (-1 80%, -2 60%, -3 40%); nothing at -4 or lower** (the client's "Trivial"
-  con, "No XP"). A same-level Challenger gives 12 XP to a level 3 player (1% of
-  1,150) and 303 to a level 15 one. Basis: the rank weights are the client's
-  XpMultiplier column, which matches a Carbine developer's statement exactly
-  (Fodder 20%, Superior +75%, Challenger the baseline; `reddit.com/r/WildStar`
-  2k7l9u, 2014); the 1% is two player measurements (a level 15 creature at level
-  15: 1.00% of the bar, a level 19 one 1.2%; level 35 Wilderrun: 0.7-1.2%); the
-  band edges are the client's (TargetFrame.lua `karConInfo`,
-  LevelDifferentialAttribute.tbl); the percentages per level are ours. It
-  replaced `base quest XP x 0.2 x clusterContributionValueDifficulty` (24 XP at
-  level 3, 0.55% at level 15, and the wrong rank weights: Challenger 0.8,
-  Prime 1.8). Where: `kill_experience.ex` `@span_fraction`, `@grey_diff`,
-  `@max_diff`, `level_modifier/1`. Status: designed, anchored on two retail
-  measurements; the level-3 to 10 values have no retail evidence (client check).
+- **Kill XP** = retail's base for the **creature's** level (a Challenger's worth: 38 at
+  level 1, 150 at 10, 278 at 15, 461 at 20, 1,495 at 30, 3,839 at 40, 6,078 at 50) x the
+  creature's XpMultiplier (UnitProperty2 131 through Creature2Difficulty, Tier and ArcheType:
+  Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2) x the level
+  difference's multiplier (creature level minus player level): **-3 50%, -2 70%, -1 90%,
+  0 100%, +1 102%, +2 104%, +3 107%, +4 and above 110%; nothing at -4 or lower** (the
+  client's "Trivial" con, "No XP"), truncated; none at level 50 (Elder Points). Basis:
+  reference: the base and the multipliers are NexusForever's (9e17d3b1, "based off network
+  sniffs": retail's ServerExperienceGained), and they agree with a player's measurement (a
+  level 15 creature at level 15: about 1% of the bar; the sniffs give 0.92%) and a Carbine
+  developer ("a bit of a boost in XP for tackling higher level creatures, but the difficulty
+  of the creature has far more of an impact", `reddit.com/r/WildStar` 2k7l9u, 2014); the rank
+  weights are the client's XpMultiplier column. It replaced 1% of the player's level span x
+  +10% / -20% per level (ours), which gave three times retail's XP from level 25 (a level 40
+  Challenger 11,294, retail 3,839). Where: `kill_experience.ex` `@base`, `@differential`.
+  Status: reference (NF says the sniffed values "may not be 100% correct").
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
@@ -24323,7 +24319,7 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
 
 - **No kill experience while boosted (SuperMall, Shade's Eve).** Provenance `guess`; status: our choice, not a
   retail value. Basis: the mall's units are level 50, so a boosted level 10 killing them would level up quickly
-  (a level 10 kill of a level 50 turret gives 36 XP, of a bot 60, at level 35 a bot gives 4,713), which would be a
+  (a level 10 or 35 kill of a level 50 turret would give 2,005 XP, of a bot 3,342), which would be a
   levelling shortcut. Kill experience is zero while `boost` is set (`Zone.Instance.grant_kill_experience/3`); quest
   and event rewards are unchanged, and so are kills outside a flag-8 world. The alternative (a same-level cap) was
   not chosen.
