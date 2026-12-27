@@ -7018,9 +7018,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # covers (BezgelorWorld.Sight.clear?/3, where both stand now), `blocked` instead: the hit
   # misses. Telegraph hits have no check. A unit no longer found counts as clear.
   defp impact_actions(state, caster, target, landed, blocked) do
+    landed = Caster.landing_results(caster_of(state, caster), landed)
+
     if hostile_impact_allowed?(state, caster, target, landed),
       do: impact_in_sight(state, caster, target, landed, blocked),
       else: []
+  end
+
+  defp caster_of(state, guid) do
+    case Map.get(state.player_info, guid) do
+      %{caster: caster} -> caster
+      _ -> Map.get(state.creature_casters, guid)
+    end
   end
 
   # Rejuvenator's heal over time and Nullifier's Affliction each have one slot across Medics (stack

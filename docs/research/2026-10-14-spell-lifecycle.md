@@ -104,6 +104,7 @@ cast that opened a threshold window (ThresholdStart names its cast id) waits for
 and a cast waits for the casts its Proxy effects started (at once or delayed) to finish: each child
 carries its parent's cast id, and a child's Finish (or its failure, cancellation or interruption)
 releases the parent. Channels and multiphase casts keep their Finish at the last pulse or phase.
+(Since 2026-12-27 they wait for the hits still on their way after it, whose results the client attaches to the cast.)
 
 Waiting for the children is a precaution. The client keeps the objects apart (a child refers to its
 parent's Spell4 id, not its cast id), but a Leap press (32128, propertyFlags 0x4000000) sits in the
