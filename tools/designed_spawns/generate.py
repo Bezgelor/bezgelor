@@ -138,7 +138,9 @@ DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'designed_spawns'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from scan_units import SCAN_UNITS, UNBODIED_SCAN_UNITS  # noqa: E402
+from unit_name_groups import stated_units  # noqa: E402
 
 # The quests that matter for levelling a new character (the day-one test): the
 # worlds of every faction's start and first levelling zones, up to this level,
@@ -618,7 +620,7 @@ CORRECTED_PLACES = {
     # Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828). The way-in rule (WAY_IN_MARKER_OBJECTIVES) stands the
     # Avatar Control Panel on WorldLocation2 16147 inside the lab, where Jabbithole's users saw it, facing north: a client
     # test found it 90 degrees off the console it belongs to, and a second test turned it half a turn more. The Purifiers
-    # are not placed: a script brings them once the panel is used (SCRIPTED_UNITS).
+    # are not placed: a script brings them once the panel is used (SCRIPT_SPAWNED).
     (51, 22115, 4828): ((5036.505, -1229.096, -4218.751),
                         "stands on WorldLocation2 16147, where the way-in rule puts it and Jabbithole's users saw the "
                         "Avatar Control Panel (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); "
@@ -698,14 +700,19 @@ CORRECTED_PLACES = {
                           "where Jabbithole's users saw Treasure Hunter Pallavi at Infiltrator's Advance, on the terrain; she "
                           "faces west, as in a recording of the retail quest (#3465)", 1.570796, 'reference'),
 }
-# Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
-# `leave_to_scripts` takes out the ones a rule has placed.
+# Quest units a map script spawns when their moment comes: (creature, quest) -> the reason written to `unplaced`, which begins
+# with the script's module name (tools/day_one/quest_path.py reads it there). `leave_to_scripts` takes out the ones a rule has
+# placed.
 SCRIPT_SPAWNED = {
     (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
     (20478, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20479, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20480, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20481, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    # Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used, one after the other (a retail
+    # recording and a client test).
+    (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',
+    (21571, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
@@ -713,12 +720,9 @@ SCRIPT_SPAWNED = {
     (33887, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)',
 }
 # Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
-# Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
-# one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
-SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one
 # (19899, SIGHTED_HIDDEN_UNITS; BezgelorWorld.Scripts.CovertATron).
-SCRIPTED_UNITS |= {(51, 21599, 5075)}
+SCRIPTED_UNITS = {(51, 21599, 5075)}
 # Units the rule places on a marker although the same creature already stands where the quest sends the player:
 # (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
@@ -1561,26 +1565,6 @@ def face_as_markers(out, wl, creatures):
             yaw = math.atan2(math.sin(yaw), math.cos(yaw))
             if abs(yaw) > 0.02:
                 e['rotation'] = [round(yaw, 6), 0.0, 0.0]
-
-
-UNIT_NAME_GROUPS = os.path.join(ROOT, 'apps/bezgelor_data/lib/bezgelor_data/unit_name_groups.ex')
-
-
-def stated_units():
-    """TargetGroup id -> the creatures that take the place of its members: the `@stated_units` of
-    BezgelorData.UnitNameGroups, read from the module so that the server and this tool have one list. With the
-    members themselves, seven units of other content stood at the marker of Xenophobia (7896: group 7090 lists a
-    Dominion Scientist, a Turbine Engine and the troopers of quest 8945)."""
-    with open(UNIT_NAME_GROUPS) as f:
-        block = re.search(r'^  @stated_units %\{\n(.*?)^  \}', f.read(), re.S | re.M)
-    if not block:
-        sys.exit('no @stated_units in %s' % UNIT_NAME_GROUPS)
-    rows = re.sub(r'\s+', '', re.sub(r'#.*', '', block.group(1)))
-    entry = r'(\d[\d_]*)=>\[((?:\d[\d_]*(?:,\d[\d_]*)*)?)\]'
-    # Anything but plain numbers in there (a range, an attribute, a sum of lists) would be read wrong without a word.
-    if not re.fullmatch('%s(?:,%s)*,?' % (entry, entry), rows):
-        sys.exit('@stated_units in %s is not a plain table of `id => [ids]`' % UNIT_NAME_GROUPS)
-    return {int(gid): [int(i) for i in ids.split(',') if i] for gid, ids in re.findall(entry, rows)}
 
 
 def main():

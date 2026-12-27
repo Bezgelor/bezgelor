@@ -73291,6 +73291,18 @@
    "reason": "objective 8848 has no map marker in a world the server spawns"
   },
   {
+   "creature_id": 21009,
+   "role": "activate",
+   "quest_id": 4828,
+   "reason": "BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used"
+  },
+  {
+   "creature_id": 21571,
+   "role": "activate",
+   "quest_id": 4828,
+   "reason": "BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead"
+  },
+  {
    "creature_id": 21678,
    "role": "activate",
    "quest_id": 5263,
