@@ -2468,7 +2468,8 @@ defmodule BezgelorData.Store do
   `stackPriority` (default 100), `spellCastStealthChange`,
   `spell4IdMechanicAlternateSpell`, `spell4IdPetSwitch`, `spell4GroupListId`,
   `prerequisiteIdCasterPersistence`, `prerequisiteIdTargetPersistence`,
-  `uiFlags`. Defaults are filled in.
+  `uiFlags`, `sharedCooldownUsesReduction` (does cooldown reduction shorten the spell's
+  personal and shared cooldowns? missing: an older export). Defaults are filled in.
   """
   @spec get_spell4_aura(non_neg_integer()) :: map()
   def get_spell4_aura(spell4_id) do

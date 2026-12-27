@@ -1070,7 +1070,7 @@ defmodule BezgelorWorld.Spell.Caster do
     with %{spell4_id: last} <- Map.get(caster.charges, base),
          {{:ok, spell4}, publish?} <- charge_recharge_spell(base, last, tiers) do
       {charges, actions} =
-        Charges.recharge(caster.charges, spell4, now, publish?, cooldown_factor(unit))
+        Charges.recharge(caster.charges, spell4, now, publish?, cooldown_reduction(unit))
 
       {%{caster | charges: charges}, actions}
     else
@@ -1475,13 +1475,25 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The spell's own cooldown, scaled by the caster's CooldownReductionModifier (UnitProperty2 136,
   # default 1.0: a multiplier on the cooldown time; the 18 AMPs that carry it add -0.05 per rank).
-  # This applies to personal and eligible shared cooldowns and to charge recharges
-  # (`Spell.Charges`), not global cooldowns. A cooldown scaled to zero starts none. Without a
-  # unit, use the table value.
+  # Build 16042 scales the personal and shared cooldowns only of spells tagged 1, 2 or 7 (Assault,
+  # Support, Utility; Spell4 spell4TagId00-04), as its cooldown start (0x14046b1e0) and
+  # `Spell:GetCooldownTime` (0x1405ea630) both call 0x1404823c0 before multiplying by the property. The extractor
+  # writes that as sharedCooldownUsesReduction on Spell4Aura: false means known untagged, true means
+  # tagged, and an omitted flag means an older export (keeps the property's effect). The client's
+  # recharge bar (0x1405a6e32, 0x1405a7160) asks for no tag, so a charge's recharge (`Spell.Charges`)
+  # is scaled for every spell. Global cooldowns never are. A cooldown scaled to zero starts none.
+  # Without a unit, use the table value.
   @property_cooldown_reduction 136
 
-  defp cooldown_factor(nil), do: 1.0
-  defp cooldown_factor(unit), do: Vital.property_factor(unit, @property_cooldown_reduction)
+  defp cooldown_reduction(nil), do: 1.0
+  defp cooldown_reduction(unit), do: Vital.property_factor(unit, @property_cooldown_reduction)
+
+  defp cooldown_factor(unit, spell4_id) do
+    case Store.get_spell4_aura(spell4_id)[:sharedCooldownUsesReduction] do
+      false -> 1.0
+      _ -> cooldown_reduction(unit)
+    end
+  end
 
   # (A buff that came with the player through a change of world starts none: its cast did, back there.)
   defp start_cooldown(caster, _spell4, _now, _unit, %{carried_rows: %{}}, _packet_timing), do: {caster, []}
@@ -1494,7 +1506,7 @@ defmodule BezgelorWorld.Spell.Caster do
          %{ability_cooldown?: ability_cooldown?, pressed_spell4_id: pressed_id},
          packet_timing
        ) do
-    factor = cooldown_factor(unit)
+    factor = cooldown_factor(unit, spell4.id)
     cooldown = round((Map.get(spell4, :cooldown) || 0) * factor)
 
     # Selector 3 matches the source Spell4 of both timer types, not the timer key.
@@ -4633,7 +4645,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # A player-started cast of an ability with charges uses one.
   defp use_charge(caster, spell4, request, unit, now) do
     if user_initiated?(request) do
-      {charges, actions} = Charges.use(caster.charges, spell4, now, cooldown_factor(unit))
+      {charges, actions} = Charges.use(caster.charges, spell4, now, cooldown_reduction(unit))
       {%{caster | charges: charges}, actions}
     else
       {caster, []}

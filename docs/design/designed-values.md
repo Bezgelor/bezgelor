@@ -690,12 +690,21 @@ Within each area the most gameplay-relevant entries come first.
 - **AMP property effects on other spells** (`docs/design/amp-spell-effects.md`).
   Four UnitProperty2 values that AMP augment spells modify are read by the spell
   system, each a multiplier that defaults to 1.0 (so no AMP, no change):
-  136 CooldownReductionModifier scales a spell's personal cooldown (rounded)
-  and its shared cooldowns (see above), and each ability charge recharge as it
-  starts (`spell/charges.ex`; the client scales its recharge bar by the same
-  property, WildStar64.exe 0x1405a6e32 and 0x1405a7160). A scaled recharge is
-  at least 1 s (our choice). It does not scale the global cooldown or
-  ModifySpellCooldown.
+  136 CooldownReductionModifier scales the personal cooldown (rounded) and the
+  shared cooldowns (see above) of a spell tagged 1, 2 or 7 (Assault, Support,
+  Utility; Spell4 `spell4TagId00-04`), and each ability charge recharge as it
+  starts, whatever the spell's tags (`spell/charges.ex`; the client scales its
+  recharge bar by the same property and asks for no tag, WildStar64.exe
+  0x1405a6e32 and 0x1405a7160). For cooldowns the client asks for the tag: its
+  cooldown start (0x14046b1e0) and `Spell:GetCooldownTime` (0x1405ea630) both
+  call 0x1404823c0 before they multiply by the property. For a spell without
+  one of these tags the factor is 1.0: gadgets, potions, nearly all other item
+  spells, innates and path abilities (tag 3) keep their table cooldown. The extractor writes the tags as
+  Spell4Aura `sharedCooldownUsesReduction` for every spell with a cooldown of
+  its own or a shared cooldown group: false means none of the three tags,
+  true means one of them. A spell whose row has no flag (an older export) keeps the property's
+  effect, as before. A scaled recharge is at least 1 s (our choice).
+  It does not scale the global cooldown or ModifySpellCooldown.
   135 FocusCostModifier scales Focus costs only (the client's Character window
   shows it times 100); 162 HealingMultiplierOutgoing (healer) and 163
   HealingMultiplierIncoming (healed unit) scale what a Heal effect restores,
