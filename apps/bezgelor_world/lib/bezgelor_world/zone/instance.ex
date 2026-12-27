@@ -7416,7 +7416,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     t3 = TickPhases.now_us()
     state = ScriptHooks.creatures_ticked(state, @creature_tick_ms, now, &script_effect/2)
-    state = PathHooks.tick(state, now, &script_effect/2)
+    # The paths' once-a-second work, a look round for every scanbot that is out, keeps out of the idle tick: every idle
+    # creature has its turn in that one. Both began with the zone's first tick and would stay together, so the tick
+    # that was the longest anyway would do both. Due then, it runs on the next tick and stays there. With no
+    # player in the zone the idle tick may be the only one (Zone.EmptyZone), and does it.
+    state =
+      if rem(n, @idle_ticks) == 0 and MapSet.size(state.players) > 0,
+        do: state,
+        else: PathHooks.tick(state, now, &script_effect/2)
+
     t4 = TickPhases.now_us()
 
     state =
