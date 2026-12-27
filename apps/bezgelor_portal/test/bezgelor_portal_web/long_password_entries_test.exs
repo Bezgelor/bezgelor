@@ -1,10 +1,9 @@
 defmodule BezgelorPortalWeb.LongPasswordEntriesTest do
   @moduledoc """
-  The game client cuts a password to 16 characters, and so did the sign-up, reset and settings
-  fields: a longer pasted password was saved silently and could never be typed in the game. The
-  pages that set a password now keep the whole entry and refuse it with the message; the pages
-  that check a password try the whole entry first and its first 16 characters otherwise, as one
-  attempt.
+  The game client takes 16 characters of a password at most. The sign-up, reset and settings fields used to cut a
+  longer pasted password to 16 without a word, so a player could keep a longer one than the account had. The pages
+  that set a password now keep the whole entry and refuse it with the message; the pages that check one try the
+  whole entry first and then its first 16 characters, as one attempt.
   """
   use BezgelorPortalWeb.ConnCase, async: false
   @moduletag :database

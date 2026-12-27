@@ -82,8 +82,8 @@ defmodule BezgelorPortal.Auth do
     case Accounts.get_by_email(email) do
       nil ->
         # The same password work as for an account, so the time of the answer does not tell
-        # which addresses have accounts: a signed-in account entry longer than 16 characters
-        # costs two rounds (the full entry, then its first 16), so the decoy does two as well.
+        # which addresses have accounts. An entry longer than 16 characters costs an account two
+        # rounds (the full entry, then its first 16), so it costs the decoy two as well.
         {salt, verifier} = @decoy_credentials
         Password.verify_password(email, "", salt, verifier)
 
