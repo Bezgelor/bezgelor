@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Spell.AmpBuffs do
   says which AMPs left and the zone takes the buffs off.
 
   An AMP's lasting spell (`EldanAugmentation.spell4IdAugment`) often holds no buff itself. It casts one:
-  a Proxy row as it goes on, a Proc row when its condition is met ("While above ? shields gain an
+  a Proxy row as it goes on (dataBits00), a periodic Proxy row at each tick (dataBits01: 59440, the AMP
+  901, casts 61048 every 250 ms), a Proc row when its condition is met ("While above ? shields gain an
   Empower", Boost: 59443 casts 61051). 61051's rows last until removed, so taking 59443 off leaves
   them on. Some go through a spell between: Fortify's proxy holder 78219 picks one of three Defenses,
   and Tactician's 77183 waits 1 s before it casts its buff.
@@ -24,24 +25,27 @@ defmodule BezgelorWorld.Spell.AmpBuffs do
 
   Only the player's own auras end. What an AMP put on another unit keeps its own rules: Flame Armor's
   and Frost Armor's proc auras on an ally last while that ally has the Spellslinger's absorb
-  (persistence 36838).
+  (persistence 36838). A known limit: the AMP 541's 61312 is aimed at the units round the player
+  (targetFlags 4), lasts until removed and has no persistence condition, so on another unit nothing
+  ends it, the AMP's leaving included.
   """
 
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.Procs
+  alias BezgelorWorld.Spell.{AuraEffects, Procs}
 
   @effect_proc 0x0E
   @effect_proxy 0x1A
-  # And ProxyLinearAE and ProxyRandomExclusive: each names the spell it casts in dataBits00.
+  # And ProxyLinearAE and ProxyRandomExclusive: each names the spell it casts in dataBits00 (their dataBits01 is no
+  # spell of a tick).
   @effect_proxies [@effect_proxy, 0x13, 0x60]
   @flag_until_removed 0x2
   @endless_duration 0xFFFF_FFFF
 
   @doc """
   What ends when the augment spells `gone` leave a player whose loadout gives the spells `loadout` and
-  who has the auras of the spells `auras`:
+  who has the auras of the spells `auras` (an AMP that joins in the same change has no aura yet):
 
     * `buffs` - the until-removed spells only `gone` reaches, whose auras come off;
     * `casts` - those and the spells on the way to them: one of them already under way would put its
@@ -79,25 +83,36 @@ defmodule BezgelorWorld.Spell.AmpBuffs do
   end
 
   defp cast_by(spell),
-    do: for(row <- Store.get_spell4_effects(spell), id = cast_of(spell, row), id > 0, do: id)
+    do:
+      for(
+        row <- Store.get_spell4_effects(spell),
+        id <- casts(spell, row),
+        is_integer(id) and id > 0,
+        do: id
+      )
 
   # A Proc row on a trigger the server does not fire casts nothing.
-  defp cast_of(spell, %{effectType: @effect_proc} = row) do
+  defp casts(spell, %{effectType: @effect_proc} = row) do
     id = Map.get(row, :dataBits01) || 0
     proc = %{trigger: Map.get(row, :dataBits00) || 0, spell4_id: id}
 
     if Procs.listens?(%{spell4_id: spell, effect_id: Map.get(row, :id), proc: proc}),
-      do: id,
-      else: 0
+      do: [id],
+      else: []
   end
 
+  # A Proxy casts dataBits00 at once and, when it is periodic, dataBits01 at each tick (`AuraEffects`).
+  defp casts(_spell, %{effectType: @effect_proxy} = row),
+    do: [at_once(row) | if(AuraEffects.periodic?(row), do: [Map.get(row, :dataBits01)], else: [])]
+
+  defp casts(_spell, %{effectType: type} = row) when type in @effect_proxies,
+    do: [Map.get(row, :dataBits00)]
+
+  defp casts(_spell, _row), do: []
+
   # dataBits08 1: dataBits00 is a Spell4Base, cast at the caster's tier. An ability's row; no AMP's has it.
-  defp cast_of(_spell, %{effectType: @effect_proxy, dataBits08: 1}), do: 0
-
-  defp cast_of(_spell, %{effectType: type} = row) when type in @effect_proxies,
-    do: Map.get(row, :dataBits00) || 0
-
-  defp cast_of(_spell, _row), do: 0
+  defp at_once(%{dataBits08: 1}), do: 0
+  defp at_once(row), do: Map.get(row, :dataBits00)
 
   @doc "Does a row of the spell last until something removes it (no time on the row, none on the spell)?"
   @spec until_removed?(pos_integer()) :: boolean()

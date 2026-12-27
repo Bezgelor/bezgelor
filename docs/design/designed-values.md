@@ -1149,11 +1149,13 @@ Within each area the most gameplay-relevant entries come first.
   Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`. Status: designed (the reading), client (the effect and its window).
 
 - **An AMP's lasting buffs end with it** (2026-12-27). An AMP's augment spell often casts its buff through a Proc or
-  Proxy row, and the buff's rows last until removed (Boost: 59443 casts 61051). Ours: when an AMP leaves (a respec, a
+  Proxy row, at once or at each tick of a periodic Proxy (dataBits01: 59440 casts 61048 every 250 ms), and the buff's
+  rows last until removed (Boost: 59443 casts 61051). Ours: when an AMP leaves (a respec, a
   commit without it, another action set), the until-removed spells its augment reaches through such rows, at any depth,
   come off the player, and a cast of one that is under way is stopped, unless the loadout or another aura of the player
   casts the spell too. What stays: a spell with its own time (the 120 s cooldown markers 62569 and 61168 among them) and
-  what the AMP put on another unit. Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
+  what the AMP put on another unit. Known limit: the AMP 541's 61312 (targetFlags 4, until removed, no persistence
+  condition) never ends on another unit. Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
   gives; no source shows how retail took it off. Where: `BezgelorWorld.Spell.AmpBuffs`,
   `Zone.SpecHooks.amp_buffs_ended/3`, `Zone.Instance`. Status: designed. Test: `test/combat/amp_buffs_end_test.exs`.
 

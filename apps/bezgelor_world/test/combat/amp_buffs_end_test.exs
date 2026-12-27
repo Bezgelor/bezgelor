@@ -23,8 +23,8 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
   # An unrelated buff that lasts until removed: the spell of an AMP the player has not taken.
   @control 56_845
 
-  # {class, AMP, the until-removed spells its augment spell casts}, every AMP a player can take that has any.
-  # Read from Spell4Effects; the data test below finds a missing or a new one.
+  # {class, AMP, the until-removed spells its augment spell casts}, every AMP a player can take that has any
+  # (the shared ones under class 1). The data test below reads the same from the client's rows by itself.
   @until_removed [
     {1, 13, [60_819, 60_823]},
     {1, 55, [60_921]},
@@ -35,8 +35,14 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
     {1, 241, [60_980]},
     {1, 242, [60_981]},
     {1, 261, [57_040]},
+    {1, 405, [57_224]},
+    {1, 406, [62_577]},
+    {1, 407, [62_578]},
     {1, 541, [61_312]},
     {1, 613, [56_944]},
+    {1, 901, [61_048]},
+    {1, 902, [61_049]},
+    {1, 903, [61_050]},
     {2, 408, [57_404]},
     {2, 433, [43_313]},
     {2, 567, [57_399]},
@@ -60,7 +66,7 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
     {5, 904, [61_051]},
     {7, 198, [79_965]},
     {7, 265, [57_139]},
-    {7, 278, [79_154]},
+    {7, 278, [57_145, 79_154]},
     {7, 312, [57_779, 87_506]},
     {7, 313, [78_867]},
     {7, 315, [79_151]},
@@ -193,6 +199,16 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
   # -- the client's packets -------------------------------------------------------------------------
 
   defp client(p, handler, fields) do
+    post(p, handler, fields)
+    # The request, then the `:spec_auras` message it sends the zone.
+    zone_state(p.zone)
+    zone_state(p.zone)
+    :ok
+  end
+
+  defp respec_only(p, amp), do: post(p, SpecHandler.Respec, [{0, 3}, {2, 3}, {amp, 32}])
+
+  defp post(p, handler, fields) do
     payload =
       fields
       |> Enum.reduce(PacketWriter.new(), fn {value, bits}, w ->
@@ -208,9 +224,6 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
         session_data: %{world_id: world, instance_id: instance, entity_guid: p.guid}
       })
 
-    # The request, then the `:spec_auras` message it sends the zone.
-    zone_state(p.zone)
-    zone_state(p.zone)
     :ok
   end
 
@@ -273,17 +286,83 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
 
   # -- the data -------------------------------------------------------------------------------------
 
+  # Read from the rows here, not through `Spell.AmpBuffs`, the code under test: a Proc (0x0E) casts dataBits01, a Proxy
+  # (0x1A, 0x13, 0x60) dataBits00, and a 0x1A row with a tickTime casts dataBits01 at each tick.
+  defp cast_by(spell) do
+    Enum.flat_map(Store.get_spell4_effects(spell), fn row ->
+      case row do
+        %{effectType: 0x0E} -> [row[:dataBits01]]
+        %{effectType: 0x1A, tickTime: tick} when tick > 0 -> [row[:dataBits00], row[:dataBits01]]
+        %{effectType: type} when type in [0x1A, 0x13, 0x60] -> [row[:dataBits00]]
+        _ -> []
+      end
+    end)
+    |> Enum.filter(&(is_integer(&1) and &1 > 0))
+  end
+
+  defp all_cast(spell, seen \\ []) do
+    Enum.reduce(cast_by(spell), seen, fn id, seen ->
+      if id in seen, do: seen, else: all_cast(id, [id | seen])
+    end)
+  end
+
+  # A row with no time and the until-removed flag (0x2), on a spell with no time either (0 or 0xFFFFFFFF).
+  defp endless?(spell) do
+    {:ok, spell4} = Store.get(:spells, spell)
+
+    spell4[:duration] in [nil, 0, 0xFFFF_FFFF] and
+      Enum.any?(
+        Store.get_spell4_effects(spell),
+        &((&1[:durationTime] || 0) == 0 and rem(div(&1[:flags] || 0, 2), 2) == 1)
+      )
+  end
+
+  defp timed?(spell),
+    do: Enum.any?(Store.get_spell4_effects(spell), &((&1[:durationTime] || 0) > 0))
+
+  # Buffs behind a Proc whose trigger the server does not fire (36 and 93): no player ever has them.
+  @never_cast [
+    {1, 446, [57_763]},
+    {1, 530, [57_454]},
+    {1, 913, [61_037]},
+    {1, 914, [61_039]},
+    {1, 915, [61_040]}
+  ]
+
   test "the table of until-removed buffs is what the client's tables hold" do
     found =
       for class <- [1, 2, 3, 4, 5, 7],
           amp <- Amps.catalog(class),
           amp.classId == class or class == 1,
           amp.spell4IdAugment > 0,
-          %{buffs: [_ | _] = buffs} <- [AmpBuffs.ended([amp.spell4IdAugment], [], [])],
+          buffs = amp.spell4IdAugment |> all_cast() |> Enum.filter(&endless?/1) |> Enum.sort(),
+          buffs != [],
           do: {class, amp.id, buffs}
 
-    assert found -- @until_removed == [], "AMPs with a lasting buff the table lacks"
-    assert @until_removed -- found == [], "AMPs of the table whose buffs the rule no longer finds"
+    expected = @until_removed ++ @never_cast
+
+    assert found -- expected == [],
+           "AMPs with a lasting buff the table lacks: #{inspect(found -- expected, limit: :infinity)}"
+
+    assert expected -- found == [], "AMPs of the table whose buffs the client's rows do not hold"
+
+    for {_class, amp, buffs} <- @never_cast,
+        do:
+          assert(
+            AmpBuffs.ended([augment(amp)], [], []).buffs == [],
+            "AMP #{amp} casts one of #{inspect(buffs)} now"
+          )
+  end
+
+  # The AMPs joining in the same commit are not on the player yet when the ones leaving come off.
+  test "a buff that another spell of the loadout casts stays, on the player already or not" do
+    # Blood Rush's 40946 and the Eviscerator set's 82519 both cast 79269.
+    assert AmpBuffs.ended([40_946], [], []).buffs == [79_269]
+    assert AmpBuffs.ended([40_946], [82_519], []) == %{buffs: [], casts: []}
+    assert AmpBuffs.ended([40_946], [], [82_519]) == %{buffs: [], casts: []}
+    # And one cast by a tick: 59440's.
+    assert AmpBuffs.ended([59_440], [], []) == %{buffs: [61_048], casts: [61_048]}
+    assert AmpBuffs.ended([59_440], [59_440], []) == %{buffs: [], casts: []}
   end
 
   # -- every AMP ------------------------------------------------------------------------------------
@@ -306,7 +385,7 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
           )
         end)
 
-        timed = Enum.reject(AmpBuffs.reached([augment(amp)]), &AmpBuffs.until_removed?/1)
+        timed = Enum.filter(all_cast(augment(amp)), &(not endless?(&1) and timed?(&1)))
         own = Map.new(buffs, &{&1, inject(p, &1, p.guid)})
         theirs = Map.new(buffs, &{&1, inject(p, &1, 4_242)})
         kept = Map.new(timed, &{&1, inject(p, &1, p.guid)})
@@ -400,6 +479,58 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
            "the end time this test is about is gone"
 
     assert_ends(p, 749, 79_284, &respec(&1, 2, 749))
+  end
+
+  # Shared AMPs whose own spell casts the buff with each tick of a periodic Proxy: 901 to 903 (Support Power, 36,
+  # every 250 ms) and 405 to 407 (property 162, every 500 ms), of each series the rank taken last.
+  for {ranks, buffs, property} <- [
+        {[901, 902, 903], [61_048, 61_049, 61_050], 36},
+        {[405, 406, 407], [57_224, 62_577, 62_578], 162}
+      ] do
+    for {amp, buff} <- Enum.zip(ranks, buffs) do
+      test "AMP #{amp}: the buff a periodic Proxy casts ends, with its property #{property}",
+           ctx do
+        [amp, buff, property] = [unquote(amp), unquote(buff), unquote(property)]
+        bare = property(enter(ctx, 5, []), property)
+        p = enter(ctx, 5, [amp])
+        # The buffs' conditions: a shield that is up (24734), health of at most half (8581).
+        set_shield(p, 0.8)
+        set_health(p, 0.2)
+        eventually(fn -> has?(p, buff) end, 5_000, "AMP #{amp} never gave its buff")
+        assert property(p, property) > bare
+
+        told = assert_ends(p, amp, buff, &respec(&1, 2, amp))
+        assert_in_delta property(p, property), bare, 0.001
+
+        assert_in_delta told.properties[property],
+                        bare,
+                        0.001,
+                        "the client still shows the buffed property #{property}"
+
+        Process.sleep(1_200)
+        refute has?(p, buff), "a tick put AMP #{amp}'s buff back"
+      end
+    end
+  end
+
+  # The zone handles the respec, then a tick that was due, then the removal the respec asked for: the tick's cast
+  # is under way by then and would land after it.
+  test "AMP 901: a tick due as the AMP leaves does not put its buff back", ctx do
+    p = enter(ctx, 5, [901])
+    set_shield(p, 0.8)
+    eventually(fn -> has?(p, 61_048) end)
+    zone = pid(p)
+    :sys.suspend(zone)
+    respec_only(p, 901)
+    send(zone, {:creature_tick, 1_000})
+    # Its tick time is long past when the zone goes on.
+    Process.sleep(600)
+    :sys.resume(zone)
+    zone_state(p.zone)
+    zone_state(p.zone)
+    refute 901 in taken(p)
+    Process.sleep(600)
+    refute has?(p, 61_048), "a tick that was due put AMP 901's buff back after the respec"
   end
 
   test "Fortify (164): the buff an intermediate spell cast ends", ctx do
