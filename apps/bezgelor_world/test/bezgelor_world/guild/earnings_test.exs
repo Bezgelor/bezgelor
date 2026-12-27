@@ -366,7 +366,7 @@ defmodule BezgelorWorld.Guild.EarningsTest do
 
     # Level 50, with experience and a rested pool left from before the cap.
     @capped %{level: 50, total_xp: 26_400_000, rest_bonus_xp: 5_000}
-    # What a level 50 Challenger is worth: 1% of the span of level 49 (KillExperience.for_guild/4).
+    # What a level 50 Challenger is worth: 1% of the span of level 49 (KillExperience.for_guild/3).
     @capped_kill 24_981
 
     test "two level 50s grouped earn from kills, and gain nothing themselves", ctx do
@@ -457,6 +457,18 @@ defmodule BezgelorWorld.Guild.EarningsTest do
         # and a loose one still pays
         assert earned.(%{}) == nobodys
       end
+    end
+
+    # Crimelords of Whitevale: Overbot, whose own XpMultiplier is 10, his rank's 25. The guild counts his own
+    # (KillExperience.for_guild/3), though a player below the cap is paid by his rank there (for_kill/4).
+    @tag world: 1323
+    test "two level 50s' kill in an adventure counts by the creature's own XpMultiplier", ctx do
+      [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
+      gid = guild([a, b])
+      group([a, b])
+
+      # 1% of the span of level 49 (2,498,080), ten times, for each of the two; 10 experience are 1 influence.
+      assert influence_for(ctx, gid, a, 23_809, 50, %{}) in 49_961..49_962
     end
 
     test "two level 50s stop at the day's 200,000 like anyone", ctx do

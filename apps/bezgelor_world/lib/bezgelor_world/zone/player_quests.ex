@@ -2327,7 +2327,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   Experience that counts for the guild's influence only: a kill by a player at the level cap
-  (`KillExperience.for_guild/4`). The player gains nothing and is told nothing.
+  (`KillExperience.for_guild/3`). The player gains nothing and is told nothing.
   """
   @spec guild_experience(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def guild_experience(info, amount, reason) do

@@ -6675,7 +6675,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # At the level cap a kill gives the player nothing, and counts for the guild only.
         if KillExperience.capped?(level) do
-          worth = KillExperience.for_guild(id, creature_level, level, world)
+          worth = KillExperience.for_guild(id, creature_level, level)
           PlayerQuests.guild_experience(info, worth, @xp_reason_kill_creature)
         else
           PlayerQuests.grant_xp(info, KillExperience.for_kill(id, creature_level, level, world), @xp_reason_kill_creature)
