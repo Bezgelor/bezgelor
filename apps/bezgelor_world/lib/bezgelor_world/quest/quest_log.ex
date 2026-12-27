@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Progress.Reputation
-  alias BezgelorWorld.Quest.{TaskHandIn, UnservedDailies}
+  alias BezgelorWorld.Quest.{PeriodicLimit, TaskHandIn, UnservedDailies}
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -440,6 +440,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
            :ok <- check_hand_in(quest, info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_offered_today(log, info, ctx),
+           :ok <- check_periodic_limit(log, info, ctx),
            :ok <- check_starter(info, ctx),
            :ok <- check_prerequisites(log, info, ctx) do
         add(log, info, now(ctx))
@@ -510,6 +511,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
     if HolidayDailies.available?(info.id, Map.get(ctx, :faction), now(ctx), log),
       do: :ok,
       else: {:error, :not_offered_today}
+  end
+
+  # Enough of its rotating group taken this period (Quest.PeriodicLimit): one Weekly Elder Gem bonus a week.
+  defp check_periodic_limit(log, info, ctx) do
+    if PeriodicLimit.reached?(info.id, log.quests, now(ctx)),
+      do: {:error, :periodic_limit},
+      else: :ok
   end
 
   defp check_starter(info, %{item: %{} = item}) do
@@ -1771,14 +1779,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   @doc """
   Reset time for a completed quest with QuestRepeatPeriod `period`: daily at
-  10:00 UTC, weekly on Tuesday 10:00 UTC (NexusForever
-  `GlobalQuestManager.CalculateResetTimes`), monthly on the 1st and yearly on
+  10:00 UTC, weekly on Wednesday 10:00 UTC (NexusForever
+  `PeriodicQuestRotation.Initialise`; the raids' day too, `Instances.Rules`), monthly on the 1st and yearly on
   1 January, at the same hour (the days are ours, docs/design/designed-values.md);
   nil for a quest with no period.
   """
   @spec next_reset(non_neg_integer(), DateTime.t()) :: DateTime.t() | nil
   def next_reset(1, now), do: next_at(now, fn date -> date end, 1)
-  def next_reset(2, now), do: next_at(now, &next_tuesday/1, 7)
+  def next_reset(2, now), do: next_at(now, &next_weekly/1, 7)
 
   def next_reset(3, now) do
     first = now |> DateTime.to_date() |> Date.beginning_of_month()
@@ -1807,8 +1815,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
       else: DateTime.add(candidate, step * 86_400, :second)
   end
 
-  defp next_tuesday(date) do
-    days = rem(2 - Date.day_of_week(date) + 7, 7)
+  @weekly_reset_day 3
+
+  @doc "The day of the week the weekly quests reset on (1 Monday to 7 Sunday): Wednesday."
+  @spec weekly_reset_day() :: 1..7
+  def weekly_reset_day, do: @weekly_reset_day
+
+  defp next_weekly(date) do
+    days = rem(@weekly_reset_day - Date.day_of_week(date) + 7, 7)
     Date.add(date, days)
   end
 
@@ -2002,9 +2016,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
-  The number this player's client draws the rotating quests from. The client keeps the one it got at login until
-  the next login, so a player who stays online past 10:00 UTC still sees the earlier day's quests: the log carries
-  that number (`PlayerQuests.load/1`, from the session). Without one, the number of the day of `now`.
+  The number this player's client draws the rotating quests from. The client keeps the one it got at login until a
+  ServerQuestPeriodicReset gives it the new day's (`Quest.DayReset`, within half a minute of 10:00 UTC), so the log
+  carries that number (`PlayerQuests.load/1`, from the session). Without one, the number of the day of `now`.
   """
   @spec seed(t(), DateTime.t()) :: non_neg_integer()
   def seed(log, now \\ BezgelorCore.WallClock.now())

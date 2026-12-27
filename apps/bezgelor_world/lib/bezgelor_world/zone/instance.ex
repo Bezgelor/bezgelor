@@ -1489,6 +1489,10 @@ defmodule BezgelorWorld.Zone.Instance do
   @spec live_events_changed(pid()) :: :ok
   def live_events_changed(instance), do: GenServer.cast(instance, :live_events_changed)
 
+  @doc "The day's quest number and the repeat periods that began with it (`BezgelorWorld.Quest.DayReset`)."
+  @spec quest_day(pid(), non_neg_integer(), 0..15) :: :ok
+  def quest_day(instance, seed, flags), do: GenServer.cast(instance, {:quest_day, seed, flags})
+
   @doc """
   A public event or challenge message from a player (`{:vote, msg}`,
   `{:scoreboard, msg}`, `{:challenge, msg}`; `BezgelorWorld.Zone.ActivityHooks`).
@@ -1976,6 +1980,25 @@ defmodule BezgelorWorld.Zone.Instance do
           |> update_quests(guid, &PlayerQuests.live_events_changed/1)
           |> refresh_gates(guid)
           |> live_event_auras(guid)
+      end
+
+    {:noreply, state}
+  end
+
+  # Who draws from another day's number gets this one; the session keeps it for the next map entry.
+  @impl true
+  def handle_cast({:quest_day, seed, flags}, state) do
+    behind = for {guid, %{quests: %{seed: old}}} <- state.player_info, is_integer(old) and old != seed, do: guid
+
+    state =
+      for guid <- behind, reduce: state do
+        state ->
+          connection = get_in(state.player_info, [guid, :connection])
+          if is_pid(connection), do: send(connection, {:daily_seed, seed})
+
+          state
+          |> update_quests(guid, &PlayerQuests.quest_day(&1, seed, flags))
+          |> refresh_gates(guid)
       end
 
     {:noreply, state}

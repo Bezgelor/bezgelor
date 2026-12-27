@@ -640,6 +640,26 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert zone_seed(state.session_data.world_id, state.session_data.entity_guid) == QuestLog.daily_seed()
   end
 
+  test "a new quest day reaches a player who is online: packet, log and session, once", %{character: character, state: state} do
+    state = log_in(state, character)
+    guid = state.session_data.entity_guid
+    assert zone_seed(@world_a, guid) == QuestLog.daily_seed()
+
+    # Wednesday 30 December 2026: the daily and the weekly quests reset.
+    now = ~U[2026-12-30 10:00:05Z]
+    seed = QuestLog.daily_seed(now)
+    BezgelorWorld.Quest.DayReset.check(now)
+    assert zone_seed(@world_a, guid) == seed
+    assert_receive {:daily_seed, ^seed}
+    payload = <<seed::little-64, 3>>
+    assert_receive {:"$gen_cast", {:send_packet, :server_quest_periodic_reset, ^payload}}
+    assert {:noreply, %{session_data: %{daily_seed: ^seed}}} = Connection.handle_info({:daily_seed, seed}, state)
+
+    BezgelorWorld.Quest.DayReset.check(now)
+    assert zone_seed(@world_a, guid) == seed
+    refute_received {:daily_seed, _}
+  end
+
   defp zone_seed(world, guid) do
     {:ok, zone} = InstanceSupervisor.get_or_start_instance(world, 1)
     :sys.get_state(zone).player_info[guid].quests.seed
