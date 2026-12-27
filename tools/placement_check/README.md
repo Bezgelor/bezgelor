@@ -53,6 +53,29 @@ python3 -I tools/placement_check/room_walk.py ultimate-protogames --room bev_o_r
 The walk knows no jump, lift or teleporter: outside instances with rooms, "NO WAY" is a question to look into, not a
 verdict. One room takes up to three minutes and about 600 MB. Exit 0 means that every goal is reached.
 
+## Walk from where a door sets a player down
+
+`landing_walk.py` asks of each destination of `objective_teleports.json`: can a player walk from there into the void?
+A zone's exit marker can lie outside its door, where the floor ends over nothing; the Enigma Chamber's two do, and
+players whom the door in Illium set down on the Reception's fell out of the world. Run it for a row you add or change, and for the whole table after a
+batch of them.
+
+```sh
+python3 -I tools/placement_check/landing_walk.py --creature 62188
+python3 -I tools/placement_check/landing_walk.py --all --jobs 3
+```
+
+* `void`: a walk that stays within 23 m of the landing ends in the void, and the player sees the void from where they
+  are set down; or the landing has no floor at all. Correct the row.
+* `open`: such a walk under the open sky, where terrain often has a hole at the mouth of a cave. Look at it in the
+  client.
+* `unread`: a piece of the map there could not be read, which looks like the void. Look at it in the client.
+* `closed`: none of these.
+
+A unit of the table that `creature_spawns.json`, `designed_spawns.json` or `designed_scenery.json` places counts as a
+shut door, a lever or a console too; a landing that only such a unit closes is printed with its id. Exit 0 means that no
+landing is `void` or `unread`.
+
 ## When to run it
 
 Run it after every merge that adds or moves units, such as a daily batch or a content pull request. Use

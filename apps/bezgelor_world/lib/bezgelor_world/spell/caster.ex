@@ -185,6 +185,7 @@ defmodule BezgelorWorld.Spell.Caster do
     DesignedLinks,
     EffectCoverage,
     FieldUnit,
+    FusionProbe,
     ForcedAction,
     HitTiming,
     LinearProxy,
@@ -541,6 +542,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
           | {:delayed_cast, non_neg_integer(), map()}
           | {:impact, non_neg_integer(), non_neg_integer(), [tuple()], [tuple()] | nil}
+          | {:fly_field_unit, non_neg_integer(), tuple(), pos_integer()}
           | {:spawn_field_unit, FieldUnit.t()}
           | {:despawn_field_unit, non_neg_integer()}
           | {:despawn_field_unit, non_neg_integer(), pos_integer()}
@@ -648,6 +650,7 @@ defmodule BezgelorWorld.Spell.Caster do
     client_cast_id = Map.get(request, :client_cast_id, 0)
 
     with :ok <- deferred_prerequisite(request, unit),
+         :ok <- probe_out(caster, request),
          {:ok, pressed} <- fetch_spell4(request, tier),
          {:ok, switched} <- pet_switch(pressed, unit, request),
          {:ok, spell4} <- mechanic_alternate(switched, unit, request),
@@ -686,10 +689,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
       {caster, threshold_actions} = advance_threshold(caster, threshold, cast_id, unit, now)
       {caster, passive_actions} = tier_passives(caster, spell4, cast_request, unit, now)
+      {caster, probe_actions} = end_probe(caster, cast_request)
 
       {caster,
        cancel_actions ++
-         channel_actions ++ actions ++ charge_actions ++ threshold_actions ++ passive_actions}
+         channel_actions ++
+         actions ++ charge_actions ++ threshold_actions ++ passive_actions ++ probe_actions}
     else
       # A delayed Proxy whose caster prerequisite no longer holds when it goes off casts
       # nothing (`deferred_caster_prerequisite/3`); the cast that proxied it can finish. Nor does
@@ -697,6 +702,11 @@ defmodule BezgelorWorld.Spell.Caster do
       # nothing, so no CastResult says so.
       {:prerequisite_unmet, prerequisite_id} ->
         log_refused(unit, request, "prerequisite #{prerequisite_id} not met")
+        release_parents(caster, [request], [])
+
+      # A detonation of a Fusion Probe that has detonated, or went with its Medic (`end_probe/2`).
+      {:probe_gone, guid} ->
+        log_refused(unit, request, "Fusion Probe #{guid} is gone")
         release_parents(caster, [request], [])
 
       # A press while a ChargeRelease spell charges (the zone's repeat of a
@@ -1687,7 +1697,8 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # A field a player laid at their feet (`@fields_at_caster`, Defense Grid) stands for its spell's duration: "granting
+  # A field a player laid at their feet (`@fields_at_caster`, Defense Grid; `@proxied_fields_at_caster`, Locus of
+  # Power, whose only taker is its Esper) stands for its spell's duration: "granting
   # a Defense to allies inside the field" and, at tier 8, "Restore 31.75% shield to yourself and party members when they
   # enter the field". Its press took the units inside it then; every `@field_check_ms` after that the units that came in
   # take its rows, for the time the field has left, and those that went out lose what it put on them. Coming back in is
@@ -1695,12 +1706,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # with the cast's `finishing` entry, not among the pending casts: it is on the ground, so nothing interrupts it, and
   # a check costs nothing and starts no cooldown.
   # Designed (docs/design/designed-values.md): how often it looks, and that who leaves loses the Defense at once.
+  # The hole Portable Black Hole opens at a foe (`@fields_at_target`) stands so too, for the foes in it.
   @field_check_ms 250
 
-  defp stand_field(caster, next, cast_id, %{owns_field_unit: true} = cast, targets, telegraphs, params, now) do
+  defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, now) do
     duration = Map.get(cast.spell4, :duration) || 0
 
-    if field_at_caster?(cast.spell4) and is_map_key(caster.finishing, cast_id) and
+    if stands?(cast) and is_map_key(caster.finishing, cast_id) and
          duration > 0 and duration < 0xFFFF_FFFF do
       field = %{
         cast: cast,
@@ -1717,13 +1729,36 @@ defmodule BezgelorWorld.Spell.Caster do
           action -> action
         end)
 
-      {put_in(caster.finishing[cast_id][:standing], field), next ++ [{:schedule, @field_check_ms, cast_id}]}
+      {caster, replaced} = end_earlier_fields(caster, cast_id, cast.spell4)
+
+      {put_in(caster.finishing[cast_id][:standing], field),
+       replaced ++ next ++ [{:schedule, @field_check_ms, cast_id}]}
     else
       {caster, next}
     end
   end
 
-  defp stand_field(caster, next, _cast_id, _cast, _targets, _telegraphs, _params, _now), do: {caster, next}
+  defp stands?(%{spell4: spell4} = cast),
+    do: field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4))
+
+  # A new Locus of Power (40 s, a cooldown of 5 s below tier 4) ends the one its Esper laid before: each has a
+  # SpellForceRemoveChanneled row that names their base (231500 to 231502), and a field that stands is not among the
+  # pending casts that row stops. Its unit goes with it.
+  defp end_earlier_fields(caster, cast_id, %{base_spell_id: base} = spell4) do
+    earlier =
+      for {id, %{standing: %{cast: %{spell4: %{base_spell_id: ^base}}}} = entry} <-
+            caster.finishing,
+          id != cast_id and proxied_field_spell?(spell4),
+          do: {id, entry}
+
+    Enum.reduce(earlier, {caster, []}, fn {id, entry}, {caster, acc} ->
+      off =
+        for guid <- entry.standing.inside, do: {:remove_auras, guid, {:cast_id, id}, :removed, []}
+
+      {caster, finish} = finish_if_released(caster, id, %{entry | due: true, field_circle_ms: 0})
+      {caster, acc ++ off ++ finish}
+    end)
+  end
 
   # A unit the field's area took (the field unit itself is only its primary target).
   defp in_field?(%{flags: flags, unit: unit}),
@@ -1742,7 +1777,10 @@ defmodule BezgelorWorld.Spell.Caster do
       |> Enum.take(field_places(cast.spell4, stayed))
 
     off = for guid <- left, do: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
-    {caster, on} = enter_field(caster, cast_id, field, entered, unit, now, world)
+
+    # (a row with a time of its own ends with the field as well: the hole's tier 4 mark, row 231493, 6 s)
+    lasting = put_in(field.params[:aura_duration_ms], field.until - now)
+    {caster, on} = enter_field(caster, cast_id, lasting, entered, unit, now, world)
     came = Enum.map(entered, & &1.unit.guid)
 
     caster =
@@ -1773,10 +1811,17 @@ defmodule BezgelorWorld.Spell.Caster do
         true -> nil
       end
 
-    held != nil and SupportEffects.healable?(held, unit) and
+    held != nil and field_for?(cast.spell4, held, unit) and
       telegraphs
       |> TelegraphRows.hit_areas(params.phase)
       |> Enum.any?(&Telegraph.inside?(&1, flat_position(cast, &1, held.position), Map.get(held, :hit_radius, 1.0)))
+  end
+
+  # Whether a unit inside is still one the field is for: a foe for the black hole, an ally for Defense Grid.
+  defp field_for?(spell4, held, unit) do
+    if field_at_target?(spell4),
+      do: can_damage?(held, unit),
+      else: SupportEffects.healable?(held, unit)
   end
 
   defp enter_field(caster, _cast_id, _field, [], _unit, _now, _world), do: {caster, []}
@@ -2007,6 +2052,71 @@ defmodule BezgelorWorld.Spell.Caster do
         reduce: 0,
         do: (longest -> max(longest, Map.get(row, :telegraphTimeEndMs) || 0))
   end
+
+  # The Medic's Fusion Probe (Spell.FusionProbe) detonates once: a detonation, at the end of its flight or by the
+  # second press, names the probe it is at (`probe`, `at_probe/2`), and is cast only while that probe is out.
+  defp probe_out(caster, %{probe: guid}), do: if(probe_launch(caster, guid), do: :ok, else: {:probe_gone, guid})
+  defp probe_out(_caster, _request), do: :ok
+
+  # ... and the launch ends with it: no tick follows, and it gets its ServerSpellFinish. The detonation's own DespawnUnit
+  # row takes the probe away as it goes off; should it not go off (its Medic dies first), the probe goes all the same.
+  defp end_probe(caster, %{probe: guid}) do
+    {cast_id, launch} = probe_launch(caster, guid)
+
+    caster = %{
+      caster
+      | pending: Map.delete(caster.pending, cast_id),
+        finishing: Map.delete(caster.finishing, cast_id)
+    }
+
+    {caster, release} = release_child(caster, Map.get(launch, :parent_cast_id) || Map.get(launch, :parent))
+    {caster, [finish_packet(cast_id) | release] ++ [{:despawn_field_unit, guid, @field_unit_lead_ms}]}
+  end
+
+  defp end_probe(caster, _request), do: {caster, []}
+
+  # The launch of the probe `guid`: its cast id with its pending cast or its `finishing` entry, or nil.
+  defp probe_launch(caster, guid),
+    do: Enum.find(probe_launches(caster), fn {_id, launch} -> launch.probe.field.guid == guid end)
+
+  defp probe_launches(caster) do
+    for casts <- [caster.pending, caster.finishing], {_id, %{probe: %{}}} = launch <- casts, do: launch
+  end
+
+  # The second press's detector takes the Medic's own probe, the nearest within its reach
+  # (Spell4AoeTargetConstraints 326: one unit, the closest, within 100 m; prerequisite 44534: the probe).
+  defp with_probe(targets, spell4, caster, unit, now) do
+    here =
+      if FusionProbe.detector?(spell4),
+        do: for({_id, %{probe: probe}} <- probe_launches(caster), do: FusionProbe.at(probe, now)),
+        else: []
+
+    here
+    |> Enum.filter(&(Telegraph.distance(unit.position, &1.position) <= marker_range(spell4)))
+    |> Enum.min_by(&Telegraph.distance(unit.position, &1.position), fn -> nil end)
+    |> case do
+      nil -> {targets, nil}
+      field -> {targets ++ [target(@target_telegraph, FieldUnit.unit(field))], field}
+    end
+  end
+
+  # A cast proxied at the probe `field` lands where that is, and only while the probe is out (`probe_out/2`).
+  defp at_probe(%{target_id: guid} = request, %{guid: guid} = field),
+    do: Map.merge(request, %{ground_position: field.position, field_unit: field, probe: guid})
+
+  defp at_probe(request, _field), do: request
+
+  # The launch's own detonation comes at the end of the flight, not where the probe is as the launch goes off.
+  defp at_flown_probe(request, %{probe: %{} = probe}, at), do: at_probe(request, FusionProbe.at(probe, at))
+  defp at_flown_probe(request, _cast, _at), do: request
+
+  # The probe sets off as its launch goes off.
+  defp probe_flight(%{probe: %{} = probe} = cast) do
+    to = FusionProbe.at(probe, probe.launched_at + probe.move_ms).position
+    if Map.get(cast, :went, false), do: [], else: [{:fly_field_unit, probe.field.guid, to, probe.move_ms}]
+  end
+
+  defp probe_flight(_cast), do: []
 
   # A player's press of a spell (Spell4Base) whose cast bar is still running
   # doesn't cast it again, and never cancels the cast under way: a cast can't
@@ -2281,6 +2391,29 @@ defmodule BezgelorWorld.Spell.Caster do
   # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura). The field a Medic's Restrictor
   # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So are
   # Field Probes' two fields (`probe_field?/3`).
+  #
+  # The Medic's Fusion Probe (Spell.FusionProbe) is a laid field that flies: its launch lasts until removed, so its rows
+  # say when it ends, and its area is where the probe is at each tick.
+  defp field_step(%{flying_field: true, field_unit: %{} = field} = cast, now) do
+    probe = Map.get(cast, :probe) || FusionProbe.new(cast.spell4, field, now)
+    here = FusionProbe.at(probe, now)
+    tick = field_tick(cast.spell4)
+
+    cast =
+      Map.merge(cast, %{
+        probe: probe,
+        field_unit: here,
+        ground_position: here.position,
+        telegraphs: Enum.map(cast.telegraphs, &%{&1 | position: here.position}),
+        # (its launch was paid for as it went off; a tick is no pulse of a channel)
+        costs: if(Map.get(cast, :went, false), do: [], else: cast.costs)
+      })
+
+    if now + tick < probe.launched_at + probe.life_ms,
+      do: Map.put(cast, :repeat_ms, tick),
+      else: cast |> Map.delete(:repeat_ms) |> Map.put(:hold_finish_ms, FusionProbe.finish_hold(probe, now))
+  end
+
   defp field_step(%{field: true, spell4: spell4} = cast, now) do
     # A laid field that went off is on the ground: the unit its press was aimed at may walk off, die or be gone.
     cast =
@@ -2336,7 +2469,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp field_tick(spell4) do
     spell4.id
     |> Store.get_spell4_effects()
-    |> Enum.filter(&(periodic_damage_row?(&1) or periodic_area_proxy?(&1)))
+    |> Enum.filter(&(periodic_damage_row?(&1) or periodic_area_proxy?(&1) or probe_tick?(&1, spell4)))
     |> Enum.map(&Map.get(&1, :tickTime))
     |> Enum.min(fn -> 0 end)
   end
@@ -2345,6 +2478,8 @@ defmodule BezgelorWorld.Spell.Caster do
     do:
       Map.get(row, :effectType) in [@effect_damage, @effect_transference] and
         (Map.get(row, :tickTime) || 0) > 0
+
+  defp probe_tick?(row, spell4), do: FusionProbe.launch?(spell4) and FusionProbe.tick_row?(row)
 
   # A Proxy row that casts its spell (dataBits01) at the units in the telegraphs every tickTime.
   defp periodic_area_proxy?(row),
@@ -2602,6 +2737,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         # False Retreat's Return takes the caster's own marker (Spell.DesignedLinks).
         {targets, marker} = with_marker(targets, spell4, cast, unit, world)
+        {targets, probe} = with_probe(targets, spell4, caster, unit, now)
 
         if Map.get(cast, :telegraphs) && Map.get(unit, :type) == :creature,
           do: log_telegraph_hit(unit, cast_id, cast, telegraphs, targets, world)
@@ -2680,7 +2816,8 @@ defmodule BezgelorWorld.Spell.Caster do
             []
           else
             proxies = proxies ++ ground_proxies(spell4, cast, targets, unit, params)
-            proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
+            proxies = proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
+            Enum.map(proxies, &laid_at_foe(&1, targets, unit))
           end
 
         # The field unit an empty-point shot is aimed at is placed now, ahead of its shot.
@@ -2690,11 +2827,13 @@ defmodule BezgelorWorld.Spell.Caster do
         # It stands in for the foe the cast didn't find: listed as a telegraph target (0x4) of this
         # cast, with no effect, so the client plays the cast's visuals for its telegraph targets
         # (Spell4Visual targetTypeFlags 0x4, such as a ground effect) there, as on a foe it hit.
+        # (Not a unit laid where a foe it did hit stands: `laid_at_foe/3`.)
         targets =
           targets ++
-            for {:spawn_field_unit, field} <- field_spawns,
+            for %{field_unit: field, field_spawned: true} = proxied <- proxies,
+                not Map.has_key?(proxied, :laid_at_foe),
                 do: @target_telegraph |> target(FieldUnit.unit(field)) |> Map.put(:target_shown, true)
-        proxies = at_marker(proxies, marker)
+        proxies = proxies |> at_marker(marker) |> Enum.map(&at_probe(&1, probe))
 
         # A Dazeroot hit by the horn's Buzzbing proxy counts once for challenge 480.
         # Spare that unit on later pulses of this channel, as for a scripted telegraph.
@@ -2771,6 +2910,10 @@ defmodule BezgelorWorld.Spell.Caster do
             do: caster,
             else: remember_shared_cooldown_resets(caster, unit.guid, targets, now)
 
+        # ActivateSpellCooldown effects start one of the caster's abilities' cooldowns.
+        {activated, effect_actions} = Enum.split_with(effect_actions, &match?({:activate_cooldown, _}, &1))
+        {caster, cooldown_changes} = activate_cooldowns(caster, activated, unit, now, cooldown_changes)
+
         # ModifyAbilityCharges effects change the caster's own charges.
         {charge_mods, effect_actions} =
           Enum.split_with(effect_actions, &match?({:modify_charges, _, _}, &1))
@@ -2793,9 +2936,12 @@ defmodule BezgelorWorld.Spell.Caster do
           end)
 
         # Spells the tables don't link but the ability's tooltip does
-        # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution.
+        # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution. A Fusion Probe's go with its
+        # launch, not with the last tick of its flight: its Medic is marked while it is out (`Spell.FusionProbe`).
+        links? = if is_map_key(cast, :probe), do: not Map.get(cast, :went, false), else: last?
+
         designed =
-          if last?,
+          if links?,
             do:
               Enum.map(DesignedLinks.on_finish(spell4), &Map.put(aimed_command(spell4, targets, unit, world), :spell4_id, &1)) ++
                 Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}) ++
@@ -2842,8 +2988,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
         # A single cast's last execution keeps its ServerSpellFinish until the casts it
         # proxies have finished (`schedule_finish/6`): they carry its cast id.
-        # (Not a laid field's: it ends with its duration, not with the last spell it cast.)
-        laid? = Map.get(cast, :laid_field) == true
+        # (Not a laid field's: it ends with its duration, not with the last spell it cast. Nor Locus of Power's, whose
+        # collapse leaves a debuff of 10 s.)
+        proxied_field? = Map.get(cast, :owns_field_unit) == true and proxied_field_spell?(spell4)
+        laid? = Map.get(cast, :laid_field) == true or proxied_field?
         tracked? = last? and Map.get(cast, :kind, :single) == :single and not laid?
         parent = if tracked?, do: %{parent_cast_id: cast_id}, else: %{}
 
@@ -2877,7 +3025,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
             request =
               proxied
-              |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms])
+              |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms, :laid_at_foe])
               |> Map.merge(%{
                 user_initiated: false,
                 parent_spell4_id: spell4.id,
@@ -2899,6 +3047,7 @@ defmodule BezgelorWorld.Spell.Caster do
               )
               |> with_target_position(unit, world)
               |> with_ground_position(cast, unit)
+              |> at_flown_probe(cast, now + delay)
               |> with_drawn_telegraphs(cast, unit)
               |> with_origin_unit(cast)
               |> with_pre_move_origin(spell4, unit, delay)
@@ -2965,9 +3114,15 @@ defmodule BezgelorWorld.Spell.Caster do
               uniq: true,
               do: t.unit.guid
 
-        go_actions = go_packet(cast, hit, go)
+        # (Each tick of a Fusion Probe that heals someone, its Medic too, sends one: it lists the heals.)
+        go_actions =
+          if Map.has_key?(cast, :probe) and Enum.any?(targets, &(&1.effects != [])),
+            do: [{:to_all, :server_spell_go, go}],
+            else: go_packet(cast, hit, go)
 
-        ended = Map.put(cast, :field_circle_ms, field_circle_ms(cast, proxies))
+        # (from now, and such a field's unit goes only as the field ends: what is left of it then)
+        stands = if proxied_field?, do: Map.get(spell4, :duration) || 0, else: 0
+        ended = Map.put(cast, :field_circle_ms, max(field_circle_ms(cast, proxies) - stands, 0))
 
         {caster, next} =
           cond do
@@ -3031,7 +3186,7 @@ defmodule BezgelorWorld.Spell.Caster do
            ravel_signal_action(unit, spell4, targets) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
-           teleports ++ proxy_actions ++ shield_heals ++ next}
+           teleports ++ probe_flight(cast) ++ proxy_actions ++ shield_heals ++ next}
     end
   end
 
@@ -3376,6 +3531,7 @@ defmodule BezgelorWorld.Spell.Caster do
         field_unit: owned_field_unit(cast),
         field_circle_ms: Map.get(cast, :field_circle_ms, 0)
       })
+      |> Map.merge(Map.take(cast, [:probe]))
 
     # A missile still in flight or a swing still on its way (Spell.HitTiming) holds the cast until
     # it lands, and an aura that lands late a little longer, so `finish_due/4` finds it on its unit.
@@ -3772,6 +3928,24 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, before ++ after_go}
   end
 
+  # ActivateSpellCooldown (SupportEffects): the ability's cooldown starts as a press at the caster's rank of it
+  # starts one, over what is left of the last.
+  defp activate_cooldowns(caster, activated, unit, now, packets) do
+    Enum.reduce(activated, {caster, packets}, fn {:activate_cooldown, base}, {caster, packets} ->
+      rank = Map.get(Map.get(unit, :ability_tiers) || %{}, base, 1)
+
+      case Store.get_spell4_for_tier(base, rank) do
+        {:ok, spell4} ->
+          press = %{ability_cooldown?: true, pressed_spell4_id: nil}
+          {caster, started} = start_cooldown(caster, SpellModification.apply(spell4, unit), now, unit, press, :before_go)
+          {caster, packets ++ started}
+
+        _ ->
+          {caster, packets}
+      end
+    end)
+  end
+
   # Finite ModifySpellCooldown resets to zero belong to the caster, not the
   # tap window. Keep the longest surviving reset when their lifetimes overlap.
   defp remember_shared_cooldown_resets(caster, guid, targets, now) do
@@ -4112,8 +4286,8 @@ defmodule BezgelorWorld.Spell.Caster do
   waits for its execution goes on. A dash's proc casts its buff when the dash starts and the dash's
   counter runs a moment later, at its execution: it stopped the buff (Speed Burst's Swiftness, Dash
   for Heals!' Beacon). Magnum's void casing goes on too (`DesignedLinks.casing?/1`): it has left the
-  gun, and a dash is how a player reaches it. The player's own presses and every other cast under way
-  stop as before.
+  gun, and a dash is how a player reaches it. So does a Fusion Probe in flight (`Spell.FusionProbe`).
+  The player's own presses and every other cast under way stop as before.
   """
   @spec counter_own(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def counter_own(%__MODULE__{} = caster, cast_result, unit, now) do
@@ -4122,7 +4296,7 @@ defmodule BezgelorWorld.Spell.Caster do
     {kept, stopped} =
       Map.split_with(caster.pending, fn {_id, cast} ->
         not Map.get(cast, :user_initiated, false) and
-          (CastMethod.duration(cast.spell4) == 0 or DesignedLinks.casing?(cast.spell4))
+          (CastMethod.duration(cast.spell4) == 0 or DesignedLinks.casing?(cast.spell4) or is_map_key(cast, :probe))
       end)
 
     {caster, actions} = interrupt_pending(caster, stopped, kept, cast_result, unit.guid)
@@ -4183,13 +4357,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc """
   The Spell4 id of the cast under way (one with a cast time or a channel, as `interrupt_under_way/3`
-  counts them; not Magnum's void casing in the air), or 0 when there is none. Prerequisite type 191
-  compares it (`Spell.Prerequisite`).
+  counts them; not Magnum's void casing in the air, nor a Fusion Probe in flight), or 0 when there is
+  none. Prerequisite type 191 compares it (`Spell.Prerequisite`).
   """
   @spec casting_spell4_id(t()) :: non_neg_integer()
   def casting_spell4_id(%__MODULE__{pending: pending}) do
     Enum.find_value(Map.values(pending), 0, fn cast ->
-      if casts?(cast.spell4), do: cast.spell4.id
+      if casts?(cast.spell4) and not is_map_key(cast, :probe), do: cast.spell4.id
     end)
   end
 
@@ -5030,6 +5204,8 @@ defmodule BezgelorWorld.Spell.Caster do
       field: laid? or Map.get(request, :field, false) == true,
       # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
+      # (the Medic's Fusion Probe, which flies off from there: Spell.FusionProbe)
+      flying_field: laid? and FusionProbe.launch?(spell4),
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
       aura_stacks: Map.get(request, :aura_stacks, 1),
       # A buff that came with the player through a change of world: the rows it has left (`Spell.CarriedBuffs`).
@@ -5201,7 +5377,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp field_unit(spell4, request, {_, _, _} = ground, unit) do
     with true <-
            user_initiated?(request) or Map.get(request, :place_field_unit, false) or
-             laid_field?(spell4, request, unit) or TravellingField.travels?(spell4),
+             laid_field?(spell4, request, unit) or proxied_field?(spell4, request, unit) or
+             TravellingField.travels?(spell4),
          %{} = field <- FieldUnit.new(spell4, ground, unit) do
       {Map.merge(request, %{target_id: field.guid, field_unit: field}), field, true}
     else
@@ -5250,6 +5427,17 @@ defmodule BezgelorWorld.Spell.Caster do
     if user_initiated?(request), do: position, else: nil
   end
 
+  # The same kind of field, which the player's ability proxies at them: the Esper's Locus of Power (87948, 88378 and
+  # 88379 of Spell4Base 63010, castMethod Aura, positional unit 12045, the telegraph at the field's position), cast by
+  # a Proxy row of the pressed 63009: a place to stand in (text 766988, GitHub #2911). It ran at the
+  # Esper with no point and no unit, so it was no place to stand in, and the collapse of tier 8 (88382), which that
+  # unit is to be the target of, had none.
+  @proxied_fields_at_caster [63_010]
+
+  defp ground_position(%{base_spell_id: base} = spell4, request, unit)
+       when base in @proxied_fields_at_caster,
+       do: if(proxied_field?(spell4, request, unit), do: unit.position, else: nil)
+
   # A field that moves sets off from its caster, whether pressed or proxied by its ability; one laid by a proxy
   # (`laid_field?/3`) stays where the player stands.
   defp ground_position(spell4, request, %{position: {_, _, _} = position} = unit) do
@@ -5286,6 +5474,11 @@ defmodule BezgelorWorld.Spell.Caster do
        when base in @laid_fields,
        do: not user_initiated?(request)
 
+  # The Medic's Fusion Probe ("Fusion Probe - Aura", every rank, positional unit 75688) starts where the Medic stands
+  # and flies off (Spell.FusionProbe).
+  defp laid_field?(spell4, request, %{type: :player, position: {_, _, _}}),
+    do: FusionProbe.launch?(spell4) and not user_initiated?(request)
+
   defp laid_field?(_spell4, _request, _unit), do: false
 
   # The two fields that Field Probes proxies, for allies ("Medic - Field Probes - Ben Field", Spell4Base 25601) and for
@@ -5302,7 +5495,27 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp probe_field?(_spell4, _request, _unit), do: false
 
-  defp field_at_caster?(%{base_spell_id: base}), do: base in @fields_at_caster
+  defp proxied_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
+       when base in @proxied_fields_at_caster,
+       do: not user_initiated?(request)
+
+  defp proxied_field?(_spell4, _request, _unit), do: false
+
+  defp proxied_field_spell?(spell4),
+    do: Map.get(spell4, :base_spell_id) in @proxied_fields_at_caster
+
+  defp field_at_caster?(%{base_spell_id: base} = spell4),
+    do: base in @fields_at_caster or proxied_field_spell?(spell4)
+
+  # The hole of Portable Black Hole ("Engineer - Portable Black Hole - AOE", every tier: 88034, 88143 to 88150), opened
+  # at the foe it is cast at: "pulls in up to ... foes ... and collapses over 6s. Foes caught within the event horizon
+  # will take ... damage every 1s" (text 767162). An Aura spell of 6 s with a positional unit (39854), its area the
+  # 6 m circle of TelegraphDamage 16382. The pull comes after its damage rows have chosen their foes, so the foes it
+  # brings in are found by the field's later looks (`stand_field/8`, GitHub #2911). Listed by base: other Aura spells
+  # placed at their target are not shown to work so.
+  @fields_at_target [63_072]
+
+  defp field_at_target?(spell4), do: Map.get(spell4, :base_spell_id) in @fields_at_target
 
   defp within_reach({x, y, z} = point, %{position: {cx, _cy, cz}}, spell4) do
     range = Map.get(spell4, :max_range) || 0.0
@@ -6433,6 +6646,7 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
+        |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)
         |> ally_listener_row(caster_unit))
     )
@@ -6520,7 +6734,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # elsewhere (the caster's Fluff) run at the first tick only.
   defp field_row(row, _spell4, nil), do: [row]
 
-  defp field_row(row, _spell4, %{tick: tick, again: again?}) do
+  defp field_row(row, spell4, %{tick: tick, again: again?}) do
     telegraph? = Bitwise.band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0
 
     lasting? =
@@ -6528,13 +6742,23 @@ defmodule BezgelorWorld.Spell.Caster do
         Bitwise.band(Map.get(row, :flags) || 0, 0x2) != 0
 
     cond do
-      periodic_damage_row?(row) -> [Map.put(row, :tickTime, 0)]
+      periodic_damage_row?(row) or probe_tick?(row, spell4) -> [Map.put(row, :tickTime, 0)]
       periodic_area_proxy?(row) -> [Map.merge(row, %{dataBits00: row.dataBits01, dataBits01: 0, tickTime: 0})]
       not telegraph? and again? -> []
       telegraph? and lasting? and tick > 0 -> [Map.put(row, :durationTime, 2 * tick)]
       true -> [row]
     end
   end
+
+  # A row with a time of its own ends with the field that put it on (`check_field/6`: Portable Black Hole's Tier 4 mark).
+  defp cap_duration(effect, ms) when is_integer(ms) and ms > 0 do
+    case Map.get(effect, :durationTime) do
+      duration when is_integer(duration) and duration > ms -> Map.put(effect, :durationTime, ms)
+      _ -> effect
+    end
+  end
+
+  defp cap_duration(effect, _ms), do: effect
 
   @endless_duration 0xFFFF_FFFF
 
@@ -8642,6 +8866,35 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp empty_point_proxies(_spell4, _cast, _proxies, _telegraphs, _unit, _params), do: []
 
+  # A field a player's shot lays where the foe it hit stands (Unsteady Miasma's 41491, GitHub #2413): the spell its Proxy
+  # row casts is one for a point (`@target_type_field`) with a telegraph the client draws at the field position
+  # (`@telegraph_at_field`), and its base names a positional unit. As for a shot that found no foe
+  # (`empty_point_proxies/6`), that unit is placed and the spell cast at it. Cast at the foe itself, its field position
+  # was the caster's: the area lay round the player.
+  defp laid_at_foe(%{spell4_id: id, target_id: foe} = proxied, targets, %{type: :player, guid: guid} = unit)
+       when is_integer(foe) and foe not in [0, guid] and not is_map_key(proxied, :field_unit) and
+              not is_map_key(proxied, :ground_position) do
+    with {:ok, spell4} <- Store.get(:spells, id),
+         true <- field_at_point?(spell4),
+         %{unit: %{position: {_, _, _} = point}} <- Enum.find(targets, &(&1.unit.guid == foe)),
+         %{} = field <- FieldUnit.new(spell4, point, unit) do
+      Map.merge(proxied, %{
+        target_id: field.guid,
+        field_unit: field,
+        places_field_unit: true,
+        field_spawned: true,
+        laid_at_foe: true,
+        ground_position: field.position,
+        target_position: field.position,
+        proxy_delay_ms: max(Map.get(proxied, :proxy_delay_ms, 0), @field_unit_lead_ms)
+      })
+    else
+      _ -> proxied
+    end
+  end
+
+  defp laid_at_foe(proxied, _targets, _unit), do: proxied
+
   # The point of a telegraph farthest along the caster's facing: a rectangle's (shape 7, a lane
   # from the caster) far end, its zPositionOffset plus its length (param02) ahead; any other
   # shape's position. A spell whose only row is its lane has no circle at the end to place at.
@@ -10331,6 +10584,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # draws the row afterwards (0x140542d90). 117 ground spells have one with targetTypeFlags 1, the caster.
   @telegraph_ground_reticle 0x100
   @target_type_ground_spell 4
+  # Spell4TargetMechanics targetType 8 (mechanic 19, 830 of whose 864 bases name a positional unit): the spell another
+  # one casts at a point, as Unsteady Miasma does its field 41491 and the Artillerybot its Barrage 34589.
+  @target_type_field 8
 
   # targetTypeFlags 0x4 alone (the client's group 2): the client draws the shape on every unit the Go
   # lists as a telegraph target (flags 0x4; 0x140541a83 tests the bit, the call at 0x140541ab5 draws it), so
@@ -10362,6 +10618,11 @@ defmodule BezgelorWorld.Spell.Caster do
       target_position != nil and
         (Store.spell4_target_type(spell4) == @target_type_ground_spell or Traps.placed_ahead?(spell4))
 
+    # A player's spell for a point (Unsteady Miasma's field): its field rows lie there.
+    field_at_point? =
+      target_position != nil and Map.get(unit, :type) == :player and
+        Store.spell4_target_type(spell4) == @target_type_field
+
     spell4.id
     |> Store.get_spell4_telegraphs()
     |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
@@ -10369,7 +10630,7 @@ defmodule BezgelorWorld.Spell.Caster do
       flags = Map.get(td, :targetTypeFlags) || 0
 
       if target_position != nil and
-           (Bitwise.band(flags, @telegraph_at_target) != 0 or
+           (Bitwise.band(flags, @telegraph_at_target) != 0 or (field_at_point? and at_field?(td)) or
               (at_point? and
                  (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
                     ground_reticle?(td)))),
@@ -10377,6 +10638,14 @@ defmodule BezgelorWorld.Spell.Caster do
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
+
+  # A spell for a point (`@target_type_field`) with a row the client draws at its field position.
+  defp field_at_point?(spell4) do
+    Store.spell4_target_type(spell4) == @target_type_field and
+      Enum.any?(Store.get_spell4_telegraphs(spell4.id), &at_field?/1)
+  end
+
+  defp at_field?(td), do: Bitwise.band(Map.get(td, :targetTypeFlags) || 0, @telegraph_at_field) != 0
 
   defp ground_reticle?(td),
     do: Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_ground_reticle) != 0

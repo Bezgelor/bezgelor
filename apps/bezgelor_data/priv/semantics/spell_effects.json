@@ -2041,6 +2041,15 @@
           "reason": "Portable Black Hole's Large Pull is a kind 9 row, and kind 9 brings a unit to the caster. Text 767162 says the hole pulls, and the hole is at the foe the pull is cast at. No column read so far tells a pull to the cast's primary target from one to the caster; a rule that does would replace the list"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@fields_at_target",
+          "ids": [
+            63072
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's hole (88034 and its tiers) damages the foes in it each second for its 6 s (text 767162), and its own pull brings foes in after its rows chose their targets; it looks for who is inside while it stands. Other Aura spells placed at their target are not shown to be fields that stay there"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@fetching_spells",
           "ids": [
@@ -4579,6 +4588,12 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_proxy_bases",
          "ids": [28614, 22861, 179953, 70663, 21812], "issue": "#2588",
          "reason": "Personal Defense Unit, Restrictor (Tier 8 row 179953 casting 70663) and Projected Spirit (21812, #2911) have caster-aimed proxies whose children aim at the primary target; for these bases the caster is passed on as that target."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@proxied_fields_at_caster",
+         "ids": [63010], "issue": "#2911",
+         "reason": "Locus of Power's field (87948, 88378, 88379), which the pressed 63009 proxies at the Esper, lies where they stand (text 766988); other proxied Aura spells with a positional unit are not shown to be placed fields."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aoe_targets.ex", "match": "@caster_areas",
+         "ids": [63010, 63239], "issue": "#2911",
+         "reason": "Locus of Power's field and its tier 8 collapse are for the casting Esper alone (texts 766988 and 768389; mechanics 69 and 29 count the caster); other areas keep their mechanic's disposition."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@once_per_cast_lines",
          "ids": [22180], "issue": "#2911",
          "reason": "Projected Spirit's line heal (36696 and its tiers) stays where the dash began, and one cast takes the Esper and each ally once, at most its 5 allies in all (text 292646, \"restoring ... health to yourself and\" its AoE target count of allies); no other live player spell has a Multiphase line on its caster cast with a dash."},
@@ -7054,6 +7069,16 @@
           ],
           "issue": "#238",
           "reason": "The two of `@bot_commands` whose command is cast at the unit the button took, Blitz (21192) and Barrage (34051), as tooltips 281281 and 465895 say; Strobe's stays on the caster"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@field_channels",
+          "ids": [
+            32710,
+            20559
+          ],
+          "issue": "#238",
+          "reason": "Barrage's channel (32710) is cast at the invisible unit its hit (20559, the same tier) names in creature2IdPositionalAoe, placed where the target stands, so the area stays there; only the tooltip (465895) names the two spells together, no client row links the channel to the hit"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -19134,9 +19159,16 @@
     },
     "146": {
       "name": "ActivateSpellCooldown",
-      "meaning": "Named ActivateSpellCooldown by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Starts the cooldown of the caster's ability dataBits01 (a Spell4Base), as a press of it does.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "The row starts the named ability's cooldown: the enum name, and its one row (231973 of 88590 \"Fusion Probe - Remove Fluff\"), which names Fusion Probe (63410) as the first press's ModifySpellCooldown row 231891 does (dataBits00 0, dataBits01 63410) when it cuts that cooldown to 1 s for the second press. Without it a probe that detonates by itself leaves the ability with no cooldown, against its tooltip.",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -19155,12 +19187,15 @@
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (ActivateSpellCooldown)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/fusion_probe_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 1 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x92), or a retail capture of its spell 88590; read dataBits02 (1).",
       "columns": {
         "dataBits01": {
           "name": "dataBits01",

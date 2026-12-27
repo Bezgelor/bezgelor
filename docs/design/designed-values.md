@@ -1006,6 +1006,19 @@ Within each area the most gameplay-relevant entries come first.
   out. Where: `Spell.SupportEffects` `@pulls_to_primary`. Status: the count, the 15 m and what the pull goes to are
   derived (text and tables); the 1.5 m stop, the foe that stays and the hit radius at the edge are designed, not
   checked in a client.
+- **Portable Black Hole damages the foes in the hole while it stands** (2026-12-25, issue 2911). Its damage row (230481
+  at tier 0: every second, until the 6 s spell ends) went to the foes in the 6 m circle as the hole opened. The pull
+  comes after that, so the foes it brought in took nothing, and a foe who left was damaged to the end. Text 767162 says
+  that foes "caught within the event horizon" take the damage every second. Now the hole looks who is in it every
+  250 ms, as Defense Grid's field does. A foe who comes in takes its rows for the time the hole has left, with the first
+  tick a second later, so a pulled foe takes five ticks and one who was there at the start six. A foe who leaves loses
+  them at the next look, and gets them again on coming back. The four units of Spell4AoeTargetConstraints 665 count the
+  foes inside at one time: who is inside keeps their place, and the place of one who dies or leaves goes to another. The
+  hole stays where it opened when the foe it opened on walks off. The mark from tier 4 (Proc rows 231493 to 231497)
+  follows the same rules and ends with the hole. An Engineer who dies ends the looks, as with Defense Grid. Where:
+  `Spell.Caster` `@fields_at_target`, `stand_field/8`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
+  the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
+  tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
   the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
   in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at
@@ -1997,6 +2010,28 @@ Within each area the most gameplay-relevant entries come first.
   area from their telegraphs, and tooltip 361255, whose duration is the spell's);
   designed (the first tick at once, that Beacon and Wound run out rather than go at
   once on leaving, and what ends the fields).
+- **The Medic's Fusion Probe flies, and detonates once (Spell4Base 63021, every
+  rank)** (2026-12-25, GitHub #2911): the launch sets the probe (creature 75688)
+  where the Medic stands; it flies 30 m forward in 4 s and heals up to its
+  target limit within 6 m of where it is every 0.5 s. It detonates (base 63022,
+  15 m) when the 4 s are over, or at the second press, whose detector (base
+  63411) finds the Medic's own probe within 100 m. The launch ends with the
+  detonation, and a detonation whose probe is gone casts nothing. The Medic pays
+  for the launch once, not at each tick. As with Restrictor's field, crowd control
+  on the Medic leaves the probe flying; death or leaving the zone ends it with no
+  detonation. Each tick that heals someone sends a ServerSpellGo with the heals.
+  A spell that `Spell.DesignedLinks` links to the launch (the marker 88570) is cast
+  as the launch goes off, not with its last tick. The first press cuts the ability's
+  cooldown to 1 s (row 231891); "Remove Fluff" (88590) starts it in full at the
+  Medic's rank (row 231973, ActivateSpellCooldown).
+  Where: `spell/fusion_probe.ex`, `spell/caster.ex` `field_step/2`, `end_probe/2`,
+  `activate_cooldowns/5`, `spell/support_effects.ex`.
+  Status: derived (distance, times, areas, the detector's reach and the one
+  detonation from the client's tables and text 769840; ActivateSpellCooldown from its
+  name and its one row, its dataBits02 not read); designed (the first tick
+  at once and none at the end, a level flight at an even speed that no wall or
+  slope stops, the 250 ms the launch waits for its detonation, the ticks' Go, and
+  what ends a probe besides its detonation).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
   Hold, Knockdown, Disorient, Disable, Blind, Knockback, Pushback, Pull,
   PositionSwitch, Interrupt, Subdue) uses interrupt armor and is blocked while
@@ -2634,11 +2669,34 @@ Within each area the most gameplay-relevant entries come first.
   count of the spell's Spell4AoeTargetConstraints row (391: 10 units) holds for
   the units inside at one time, and who is inside keeps their place. The field
   looks every 250 ms, and the Defense goes at the first look after a unit left:
-  both are our choice. Only this field (`@fields_at_caster`) works so. A
+  both are our choice. Only this field (`@fields_at_caster`) and Portable
+  Black Hole's, for foes (`@fields_at_target`), work so. A
+  both are our choice. Only this field (`@fields_at_caster`) and the Esper's
+  Locus of Power (`@proxied_fields_at_caster`, below) work so. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
   end. Where: `spell/caster.ex` `stand_field/8`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the
   loss on leaving and the second restore are designed.
+- **The Esper's Locus of Power is a place to stand in, for the Esper alone**
+  (2026-12-25, GitHub #2911). The spell its press casts (Spell4Base 63010) ran
+  at the Esper with no point of its own, and its one place went to the closest
+  unit in the 4 m circle, a foe before the Esper. Its tooltip (text 766988)
+  raises the Esper's own magic damage while they stand in it, and target
+  mechanic 69 counts the caster (0x20) and names neither allies nor foes. Now
+  the field lies where the Esper stood, with its unit (12045), and gives its
+  rows to that Esper only: they go at the first look after leaving and are
+  back, for the time left, on return (`@field_check_ms`, as Defense Grid's). A
+  new one ends the earlier: rows 231500 to 231502 name their own base. At tier 8
+  the unit is the target of row 231478, which casts the collapse (88382) 10 s
+  after the field was laid: it halves the magic damage of the Esper still inside
+  for 10 s and of nobody else. By the rows' times alone the bonus (10.5 s) would
+  overlap the collapse for 0.5 s, but the collapse's ForcedMove row (231479,
+  kind 4, 8 m) moves the Esper backwards out of the circle, as that kind does
+  for any caster, so the bonus normally ends at the field's next look.
+  Where: `spell/caster.ex` `@proxied_fields_at_caster`,
+  `end_earlier_fields/3`, `spell/aoe_targets.ex` `@caster_areas`. Status:
+  derived (the tooltips, rows and mechanics); the interval and the loss on
+  leaving at the next look are designed.
 - **The Engineer's Electro-Drill sends a drill 30 m ahead that hits each foe
   it reaches once** (2026-12-25, GitHub #2911). The ability (87977) proxies
   "Electro-Drill - Aura" (87970, base 63032) at the caster, and that spell ran
@@ -2938,6 +2996,15 @@ Within each area the most gameplay-relevant entries come first.
   the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
   of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
   derived (the link, the numbers of the rows).
+- **Barrage and Unsteady Miasma lie on the ground where the target stood.** The spells that do their damage (34589 and
+  35548; 41491, GitHub #2413) have Spell4TargetMechanics 19 (targetType 8, a point) and name an invisible unit for field
+  spells (Spell4Base creature2IdPositionalAoe: 16623, and 39854 "Engineer2 - Invisible Unit for Field Spell Visuals").
+  That unit is placed where the target stands and the spells are cast at it, so the area does not follow the target.
+  Barrage's stands there for the whole channel, and is in the world **100 ms** before it begins; Miasma's is placed with
+  the shot, and its area comes at least **100 ms** later. Basis: the client's tables; a player's memory that Barrage's
+  field stuck to a unit nobody could damage. Where: `spell/caster.ex` `laid_at_foe/3`, `zone/instance.ex`
+  `pet_cast_field/3`, `spell/designed_links.ex` `field_hit/1`. Status: derived (the point and its unit), guess (one unit
+  for all of Barrage's pulses, placed as the channel begins, and not one for each pulse), designed (the 100 ms).
 - **The Diminisherbot's Strobe casts what its tooltip says** (#2911). Its button commands the bot to its target
   ("Strobe - Move", Spell4Base 47622), and the client's rows end there. Two links are restored, each in the tier of the
   spell before it: the move casts "Strobe - Base" (27143: 42958, 56039-56046), which proxies the damage channel (42963,
@@ -3587,9 +3654,8 @@ Within each area the most gameplay-relevant entries come first.
   Fluff" (88590) removes the marker. No client row casts 88570 or 88590. Ours: the launch (Spell4Base 63021) casts the
   marker and the detonation (63022) the removal, on the Medic, as each executes; no cast uses the marker up (dataBits01
   999 is read as no limit). The marker lasts 4 s and its two rows 5 s, so without a detonation the critical heals go on
-  for the fifth second. Not done yet: under the marker a second press casts the detector (Spell4Base 63411), which
-  finds no probe, so it neither detonates one nor launches another, and the detonation after 4 s does not come either.
-  Nor is the marker's row 231994 (ModifySpell on the ranks of Fusion Probe itself, group 784) read.
+  for the fifth second. Not read: the marker's row 231994
+  (ModifySpell on the ranks of Fusion Probe itself, group 784).
   Where: `spell/designed_links.ex` `@links`, `spell/forced_action.ex` `group_crits/2`,
   `spell/prerequisite.ex`. Status: client (the spells, groups, chance, durations and conditions), designed (the links
   and their moment), not checked in a client.
@@ -13658,7 +13724,7 @@ and no capture has her there, so the key could not be received.
 - **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
   beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
   Both heights are the upper side of the client's own collision there. On the same geometry a player reaches her on foot
-  from where the lever or the elevator sets them down (45985, 46291). Status: derived.
+  from where the lever or the elevator sets them down (46297, 46291). Status: derived.
 - **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
   level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
   quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
@@ -15368,13 +15434,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **Objective teleports: five more doors, in and out** (2026-12-02). Doors into interiors whose activate spells are
   Activate only, chosen by the shape of the five doors above: each entrance is an exit unit for anyone that lands on
   the client's exit marker of the zone it leads into (WorldZone.worldLocation2IdExit), beside that zone's own exit
-  unit, and each exit lands on the marker of the quest step at the entrance (or, where no quest names the door, the
-  marker the client's own pairing names). The Slave Den in the Toiling Fields (Creature2 27568, "Breaker of Bonds"
+  unit (the Thayd lever instead lands on 46297, on the platform of the Secret Ops Center: that zone's exit marker, 45985,
+  lies in the housing of the exit lever), and each exit lands on the marker of the quest step at the entrance (or, where
+  no quest names the door, the marker the client's own pairing names). The Slave Den in the Toiling Fields (Creature2 27568, "Breaker of Bonds"
   6188) to WorldLocation2 21293 and back by 28160 to 20987, the marker of 9405 "Investigate the slave den"; the Whitevale Geyser into Flurry's
   Pass (24927, an Explorer door: PathExplorerDoorEntrance 44 pairs it with the inside geyser 24928, PathExplorerDoor
   26's inside zone 1266) to 20737 and back by 24928 to 18684, the entrance row's surface marker; the Spider Burrow into
   Shadow Queen's Den (47690, 8842 and 8853) to 38399 and back by 47691 to 15889's marker 38412; the Thayd lever to
-  the Exile War Room, the Secret Ops Center (62142, "Teleport to Exile War Room", Spell4 71917) to 45985 and back by
+  the Exile War Room, the Secret Ops Center (62142, "Teleport to Exile War Room", Spell4 71917) to 46297 and back by
   62159 ("Teleport FROM Exile War Room", 71918) to 46290, the Pilgrim's Promenade entry of the directions into the
   War Room; and the Dusty Vending Machine of "Painting a Picture" 5373 (22832, "Micro Entrance") into Viscera
   Enclave, 20732, and back by the Enclave Exit 22833 to 7981's marker 16478. Each unit has one spawn, and none is

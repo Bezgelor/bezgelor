@@ -668,10 +668,10 @@
    "quest": null,
    "label": "Thayd: the 'Lever' to the Exile War Room (Secret Ops Center) on Pilgrim's Promenade",
    "to": {
-    "world_location": 45985
+    "world_location": 46297
    },
    "provenance": "derived",
-   "derived": "WorldLocation2 45985, the client's exit marker of WorldZone 4368 (Secret Ops Center, under Thayd); the War Room's exit lever (Creature2 62159, 'Lever - Thayd - Exile War Room exit') stands 0.5 m from it. The lever's activate spell is 'Thayd - Teleport to Exile War Room - CSI' (Spell4 71917), which has an Activate effect only, so nothing in the client data moves the player. No quest gate."
+   "derived": "WorldLocation2 46297 (no table uses it), in the middle of the platform of the Secret Ops Center (WorldZone 4368, under Thayd), facing the room. Not 45985, the zone's exit marker, which QuestDirectionEntry 3762 names for the way out: it lies in the housing of the War Room's exit lever (Creature2 62159, 'Lever - Thayd - Exile War Room exit'). The lever's activate spell is 'Thayd - Teleport to Exile War Room - CSI' (Spell4 71917), which has an Activate effect only, so nothing in the client data moves the player. No quest gate."
   },
   {
    "creature": 62159,

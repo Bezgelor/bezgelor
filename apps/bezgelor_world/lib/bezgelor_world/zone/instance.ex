@@ -4584,6 +4584,10 @@ defmodule BezgelorWorld.Zone.Instance do
       {_, %{places_field_unit: true, field_unit: %{guid: unit}}} ->
         {:noreply, despawn_field_unit(state, unit)}
 
+      # (a Fusion Probe whose Medic left goes when it would have detonated: Spell.FusionProbe)
+      {_, %{probe: unit}} ->
+        {:noreply, despawn_field_unit(state, unit)}
+
       _ ->
         {:noreply, state}
     end
@@ -5620,6 +5624,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:swap_positions, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
   defp state_action?({:fuel_tank_blast, _}), do: true
+  defp state_action?({:fly_field_unit, _, _, _}), do: true
 
   defp state_action?({:unit_activated, _, _, _}), do: true
   defp state_action?({:set_busy, _, _, _}), do: true
@@ -5638,6 +5643,10 @@ defmodule BezgelorWorld.Zone.Instance do
     publish_progress(state, target, {:reputation_gain, faction, amount, {:spell, spell4_id}})
     state
   end
+
+  # The field unit of a bot's channel is in the world this long before the channel begins, as an empty-point shot's is
+  # before its area (Spell.Caster `@field_unit_lead_ms`): the client dropped a first cast made in the same instant.
+  @pet_field_lead_ms 100
 
   # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
   # owner's target when they may be sent at it (`pet_cast_target/5`), else at the unit the owner's
@@ -5668,7 +5677,15 @@ defmodule BezgelorWorld.Zone.Instance do
             user_initiated: false
           }
 
-          update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+          case pet_cast_field(state, pet, request) do
+            nil ->
+              update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+
+            field ->
+              request = Map.merge(request, %{target_id: field.guid, field_unit: field, places_field_unit: true, field_spawned: true})
+              actions = [{:spawn_field_unit, field}, {:delayed_cast, @pet_field_lead_ms, request}]
+              perform_creature_actions(state, pet, actions)
+          end
         end)
 
       _ ->
@@ -6073,6 +6090,17 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         state
     end
+  end
+
+  # A Fusion Probe sets off (Spell.FusionProbe): straight to `to` at an even speed, looking ahead.
+  defp apply_state_action(state, _guid, {:fly_field_unit, unit_id, {tx, ty, tz} = to, ms}) do
+    fly = fn %{entity: %{position: {x, y, z} = from}} = unit ->
+      ahead = {2 * tx - x, 2 * ty - y, 2 * tz - z}
+      samples = [{0, from, ahead}, {ms, to, ahead}]
+      BezgelorWorld.Zone.CreatureCombat.script_pose(unit, samples, now(), still: true)
+    end
+
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, unit_id, fly)}
   end
 
   # DespawnUnit: the creature leaves `delay_ms` after the cast (its leaving animation).
@@ -7195,6 +7223,20 @@ defmodule BezgelorWorld.Zone.Instance do
         nil -> nil
         u -> u.guid
       end
+    else
+      _ -> nil
+    end
+  end
+
+  # The field unit (Spell.FieldUnit) a bot's channel is cast at, where the channel's target stands now, for one whose
+  # area stays on the ground (`DesignedLinks.field_hit/1`: Barrage); nil for any other cast, or at no target.
+  defp pet_cast_field(_state, pet, %{target_id: pet}), do: nil
+
+  defp pet_cast_field(state, pet, %{target_id: target, spell4_id: spell4_id}) do
+    with %{} = hit <- DesignedLinks.field_hit(spell4_id),
+         %{position: {_, _, _} = point} <- spell_world(state).unit.(target),
+         %{} = caster <- spell_world(state).unit.(pet) do
+      FieldUnit.new(hit, point, caster)
     else
       _ -> nil
     end

@@ -36,7 +36,7 @@ Of the **33,305** pieces of generated data on this page, **6,787** (20.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 15,967 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,551 | 31.7% |
 
-Besides the data, 3,525 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 866 of them are guesses or still to be tuned.
+Besides the data, 3,529 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 867 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -152,7 +152,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,198 | 1,041 | 42 | 1.3% | 64 / 518 |
+| [Combat and classes](#combat-and-classes) | 2,198 | 1,041 | 42 | 1.3% | 65 / 522 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 326 | 514 | 334 | 28.4% | 85 / 454 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,526 | 3,227 | 1,521 | 24.2% | 66 / 347 |
@@ -163,7 +163,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 85 | 453 | 18 | 3.2% | 71 / 140 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 111 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,787 | 15,967 | 10,551 | 31.7% | 866 / 3,525 |
+| **All** | 6,787 | 15,967 | 10,551 | 31.7% | 867 / 3,529 |
 
 ## Combat and classes
 
@@ -218,7 +218,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-518 entries in the [designed-values register](../design/designed-values.md): 64 guess or to tune, 268 designed with a stated basis, 16 deviations from NexusForever, 170 taken from the client.
+522 entries in the [designed-values register](../design/designed-values.md): 65 guess or to tune, 268 designed with a stated basis, 16 deviations from NexusForever, 173 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -231,7 +231,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: position save | 6 | 4 | 2 | 0 | 0 |
 | Movement: search squares | 5 | 1 | 4 | 0 | 0 |
 | Movement: sprint and dash | 16 | 3 | 11 | 0 | 2 |
-| Spells: auras and effects | 246 | 23 | 120 | 2 | 101 |
+| Spells: auras and effects | 250 | 24 | 120 | 2 | 104 |
 
 The guesses and the values still to tune:
 
@@ -292,6 +292,7 @@ The guesses and the values still to tune:
 | Spells: auras and effects | Code Red's siphon and Tactical Retreat's threat drop reach the units round the caster. | derived (15 m and 2, 10 m and 10), guess (the two nearest allied players, grouped or not) |
 | Spells: auras and effects | Threat from healing and absorbs (#37, #111) | designed, to tune with group play (client check C12) |
 | Spells: auras and effects | The Bruiser Bot's Blitz casts what its tooltip says. | derived (the links, the numbers of the rows), guess (a button that took no unit) |
+| Spells: auras and effects | Barrage and Unsteady Miasma lie on the ground where the target stood. | derived (the point and its unit), guess (one unit for all of Barrage's pulses, placed as the channel begins, and not... |
 | Spells: auras and effects | A bot's telegraph with targetTypeFlags 0x4 takes no targets. | derived (what is drawn), guess (that it takes nothing) |
 | Spells: auras and effects | The creatures a bot's Taunt holds attack the bot. | guess (that the bot is attacked, and that it is on no threat list) |
 | Spells: auras and effects | An Engineer's bot can be attacked, and takes 10% of area damage. | guess (the 10%, what counts as area damage, that creatures can attack a bot at any time) |
