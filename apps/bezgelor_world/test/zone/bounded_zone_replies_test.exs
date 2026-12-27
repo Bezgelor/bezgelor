@@ -58,8 +58,18 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     all = Instance.creatures_in_range(@zone, {0.0, 0.0, 0.0}, 100_000.0, true)
     # (A unit on a route of the client's table may be a ship that never stands still: those are looked at apart.)
     {routed, others} = Enum.split_with(all, & &1.ai.patrol_spline)
-    heaviest = Enum.max_by(others, &:erts_debug.flat_size/1)
-    {:ok, all: all, heaviest: heaviest, routed: routed}
+    walker = others |> Enum.filter(&(length(&1.ai.patrol_waypoints) > 1)) |> Enum.max_by(&:erts_debug.flat_size/1)
+    # The world's longest patrols are routes of the client's table now, so the heaviest that is left walks its own round
+    # over and over: as many waypoints as the longest had.
+    guid = walker.entity.guid
+    rounds = ceil(1_500 / length(walker.ai.patrol_waypoints))
+
+    :ok =
+      Instance.update_creature(@zone, guid, fn c ->
+        %{c | ai: %{c.ai | patrol_waypoints: c.ai.patrol_waypoints |> List.duplicate(rounds) |> Enum.concat()}}
+      end)
+
+    {:ok, all: all, heaviest: Instance.get_creature(@zone, guid), routed: routed}
   end
 
   setup do
