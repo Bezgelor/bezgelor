@@ -134,22 +134,24 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
     eventually(fn -> stays in zone_state(ctx.zone).players_in_combat end)
 
     field_at = start(ctx, @field, ctx.boss)
+    # Both stand in the circle when the Field goes off.
+    assert_receive {:go, @field, _}, 2_000
     move(ctx.zone, ctx.player, ahead(@pos, 0.0, -12.0))
     assert_receive {:start, @burst, at}, 6_000
     assert at - field_at >= 4_000
 
+    assert_receive {:targets, @burst, struck}, 2_000
+    assert stays in struck
+    refute ctx.player in struck
     eventually(fn -> player(ctx.zone, stays).health < 1_000_000 end, 2_000, "nobody was struck")
+    # (Still in the fight, so nothing it lost would have come back.)
+    assert ctx.player in zone_state(ctx.zone).players_in_combat
     assert player(ctx.zone, ctx.player).health == 1_000_000
   end
 
-  # A player who outlives it all and deflects nothing. Entering gives a player its level's health, and what is cast on
-  # it then (its stance) sets that once more, so this waits for those casts.
+  # A player who outlives it all and deflects nothing. (Entering gives a player its level's health, whatever
+  # `health:` asks.)
   defp hardy(zone, guid) do
-    eventually(fn ->
-      caster = zone_state(zone).player_info[guid][:caster]
-      caster == nil or caster.pending == %{}
-    end)
-
     :ok =
       Instance.update_entity(zone, guid, fn player ->
         player
@@ -159,7 +161,7 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
   end
 
   # The player's connection: every ServerSpellStart it is sent goes to the test as `{:start, spell4, ms}`, every
-  # ServerSpellGo as `{:go, spell4, ms}`.
+  # ServerSpellGo as `{:go, spell4, ms}` and `{:targets, spell4, guids}`.
   defp spell_starts(test, casts \\ %{}) do
     receive do
       {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
@@ -168,8 +170,10 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
         spell_starts(test, Map.put(casts, start.server_unique_id, start.spell4_id))
 
       {:"$gen_cast", {:send_packet, :server_spell_go, bin}} ->
-        spell4 = casts[SpellPacketDecode.go(bin).server_unique_id]
+        go = SpellPacketDecode.go(bin)
+        spell4 = casts[go.server_unique_id]
         send(test, {:go, spell4, System.monotonic_time(:millisecond)})
+        send(test, {:targets, spell4, go.target_ids})
         spell_starts(test, casts)
 
       _ ->

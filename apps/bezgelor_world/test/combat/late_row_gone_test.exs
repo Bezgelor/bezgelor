@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
   @cannon 55_204
   @elemental_strike 28_547
   @strike_hit 49_178
+  @cannon_hit 131_718
   @due_ms 4_250
   @all_landed_ms 5_000
 
@@ -49,13 +50,8 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
         |> put_in([:spawn_def, :respawn_time_ms], 0)
       end)
 
-    # (What is cast on a player as it enters sets its health to its level's.)
-    eventually(fn ->
-      caster = zone_state(zone).player_info[fighter][:caster]
-      caster == nil or caster.pending == %{}
-    end)
-
-    # Nothing is deflected and nothing is critical.
+    # Nothing is deflected and nothing is critical. (Entering gives a player its level's health, whatever `health:`
+    # asks.)
     :ok =
       Instance.update_entity(
         zone,
@@ -89,7 +85,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
       })
 
       # (The witness sees it.)
-      assert_receive {:sent, 1, :server_spell_go, _}, 3_000
+      eventually(fn -> went_off?(@cannon_hit) end, 3_000, "no shot")
       # Nothing has landed with the Go.
       assert foe_health(ctx) == @full
       :ok
@@ -127,7 +123,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
       eventually(fn -> foe_health(ctx) < @full end, @due_ms + 2_000, "the late hit never landed")
       # The shot kills the foe, and with the zone's next tick nobody is in combat any more.
       assert %{ai: %{state: :dead}} = foe(ctx)
-      eventually(fn -> MapSet.size(zone_state(ctx.zone).players_in_combat) == 0 end)
+      eventually(fn -> MapSet.size(zone_state(ctx.zone).players_in_combat) == 0 end, 1_000, "still in combat")
       assert_consistent(ctx.zone)
     end
   end
@@ -144,14 +140,14 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
       )
 
       # (The witness sees it.)
-      eventually(fn -> strike_went_off?() end, 3_000, "no Elemental Strike")
+      eventually(fn -> went_off?(@strike_hit) end, 3_000, "no Elemental Strike")
       # Nothing has landed with the Go.
       assert player(ctx.zone, ctx.fighter).health == @full
       :ok
     end
 
     test "lands on a player who is still there", ctx do
-      eventually(fn -> player(ctx.zone, ctx.fighter).health < @full end, 3_000, "it never landed")
+      eventually(fn -> fighter_struck?(ctx) end, 3_000, "it never landed")
     end
 
     test "does nothing to a player who died", ctx do
@@ -180,17 +176,29 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
         Instance.damage_creature(ctx.zone, ctx.foe, ctx.witness, 2_000_000_000)
 
       assert %{ai: %{state: :dead}} = foe(ctx)
-      eventually(fn -> player(ctx.zone, ctx.fighter).health < @full end, 3_000, "it never landed")
+      eventually(fn -> fighter_struck?(ctx) end, 3_000, "it never landed")
       assert_consistent(ctx.zone)
     end
   end
 
-  defp strike_went_off? do
+  # The ServerSpellGo with this row, sent to the witness.
+  defp went_off?(row) do
     receive do
       {:sent, 1, :server_spell_go, bin} ->
         Enum.any?(SpellPacketDecode.go(bin).targets, fn target ->
-          Enum.any?(target.effects, &(&1.spell4_effect_id == @strike_hit))
+          Enum.any?(target.effects, &(&1.spell4_effect_id == row))
         end)
+    after
+      0 -> false
+    end
+  end
+
+  # The witness was sent a health of the fighter's below full. (Not read from the zone: a player out of combat has a
+  # hit this small back with the next tick.)
+  defp fighter_struck?(%{fighter: fighter}) do
+    receive do
+      {:sent, 1, :server_entity_health_update, <<^fighter::little-32, health::little-32, _::binary>>} ->
+        health < @full
     after
       0 -> false
     end
@@ -209,10 +217,17 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
     refute Enum.any?(packets, &match?({:server_spell_effect_result_announce, _}, &1)),
            "a result of the late hit"
 
+    refute Enum.any?(packets, &struck?(&1, ctx.fighter)), "the fighter was struck"
+
     check.()
     assert zone_pid(ctx.zone) == pid
     assert_consistent(ctx.zone)
   end
+
+  defp struck?({:server_entity_health_update, <<guid::little-32, health::little-32, _::binary>>}, fighter),
+    do: guid == fighter and health < @full
+
+  defp struck?(_packet, _fighter), do: false
 
   defp remove_foe(ctx) do
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, ctx.foe, ctx.witness, 2_000_000_000)

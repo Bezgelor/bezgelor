@@ -155,9 +155,11 @@ Within each area the most gameplay-relevant entries come first.
   draws the circle until the hit. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the 10 ms
   of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule (`closing_row_delay/2`), and a
   creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row starts its first
-  period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick, 2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on
-  its own caster is told to the client 500 ms later (the server deals no creature its own damage). Basis: Spell4Effects delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`,
-  `spell/auras.ex` `first_tick/2`. Status: derived (timing), designed (who is hit, the 50 ms, the six spells by name).
+  period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick,
+  2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
+  ServerSpellGo with a DelayTime of 500 ms (the server deals no creature its own damage). Basis: Spell4Effects
+  delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`, `spell/auras.ex` `first_tick/2`.
+  Status: derived (timing), designed (who is hit, the 50 ms, the six spells by name).
 - **A player's ServerSpellGo goes out when the cast goes off**, not after the effect delay.
   The client plays a spell's Go-stage visuals (the weapon trail, the swing sound) when
   ServerSpellGo arrives, while ServerSpellConfirmCast had already started the animation, so a

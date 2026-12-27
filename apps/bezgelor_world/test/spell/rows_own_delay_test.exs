@@ -108,16 +108,16 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
 
   defp impacts(actions, guid), do: for({:impact, ms, ^guid, landed, _} <- actions, do: {ms, landed})
 
-  # The EffectInfo of the row in the ServerSpellGo (two alike where the spell's own target also stands in its area).
-  defp info(actions, row) do
-    [found | others] =
+  # The EffectInfo of the row for the unit `guid` in the ServerSpellGo.
+  defp info(actions, row, guid) do
+    [found] =
       for {_, :server_spell_go, bin} <- actions,
           target <- Decode.go(bin).targets,
+          target.unit_id == guid,
           effect <- target.effects,
           effect.spell4_effect_id == row,
           do: effect
 
-    assert Enum.all?(others, &(&1.delay_time == found.delay_time))
     found
   end
 
@@ -134,7 +134,7 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
 
   # The row lands `late` ms after the Go plus the client's own part, and the Go tells the client `late`, once.
   defp assert_late(actions, spell4_id, row, late, caster, target) do
-    assert info(actions, row).delay_time == late
+    assert info(actions, row, target.guid).delay_time == late
     at = late + clients_part(spell4_id, row, caster, target)
     assert [landed] = for({^at, landed} <- impacts(actions, target.guid), do: landed)
     assert landed != []
@@ -147,13 +147,16 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
     assert_late(actions, @elemental_strike, 49_178, 900, boss, ally())
   end
 
-  test "a Flameling's blast hits the others at once; its row on itself is told half a second later" do
+  test "a Flameling's blast hits the others at once; its row on itself has a delay of 500 ms and hurts nobody" do
     flameling = mob(@pos)
     request = Map.put(proxied(@detonate, flameling), :all_players, true)
     {0, actions} = go(request, flameling, [ally()])
 
-    assert info(actions, 199_270).delay_time == 0
-    assert info(actions, 199_271).delay_time == 500
+    assert %{delay_time: 0, damage: %{}} = info(actions, 199_270, @other)
+    assert Enum.all?(impacts(actions, @other), fn {ms, _} -> ms < 500 end)
+    assert info(actions, 199_271, @creature).delay_time == 500
+    assert impacts(actions, @creature) == []
+    assert for({:damage, @creature, _, _} = hit <- actions, do: hit) == []
   end
 
   # The hit is due when those the spell threw up come down; the server throws no player up, so they could be anywhere.
@@ -168,7 +171,7 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
       target = unit(@other, :player, 1, ahead(unquote(distance)))
       actions = every_step(proxied(unquote(spell), boss), boss, [target])
 
-      assert info(actions, unquote(row)).delay_time == 0
+      assert %{delay_time: 0, damage: %{}} = info(actions, unquote(row), @other)
       assert Enum.all?(impacts(actions, @other), fn {ms, _} -> ms < 1_000 end)
     end
   end
@@ -255,8 +258,8 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
                [{500, 185_833} | Enum.map(1..10, &{1_000 * (&1 + 1), 202_296 + &1})]
 
       # Its buff lasts till then.
-      assert info(actions, 202_306).time_remaining == 11_001
-      assert info(actions, 202_306).delay_time == 0
+      assert info(actions, 202_306, @other).time_remaining == 11_001
+      assert info(actions, 202_306, @other).delay_time == 0
     end
 
     test "Razor Disk's hit lands at once, its burn from 1 s later on" do
@@ -264,7 +267,7 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
       {0, actions} = go(proxied(@razor_disk, ally()), skeledroid, [ally()])
 
       assert ticks(actions, @other) == Enum.map(2..11, &{1_000 * &1, 112_431})
-      assert info(actions, 112_435).delay_time == 0
+      assert info(actions, 112_435, @other).delay_time == 0
     end
   end
 
