@@ -86,7 +86,10 @@ EARLY_MS = 250
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
                            'lasts 15 s in place of 29 s'},
-            62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'}}
+            62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'},
+            # Ranked below Prime: one hit takes more than MOST_ORDINARY allows.
+            61598: {52080: 'one hit takes 27 % of the health at level 7'},
+            62026: {35978: 'one hit takes 26 % of the health at level 17'}}
 # Spells with no warning that stay held back, by hand: a new player in starting gear who stands still loses more than 80 % of
 # the health in the first 12 s of a fight with one of these creatures of level 6 or 7 (creature_ability_kits.py `first_seconds`;
 # 130 % with the Needlebrook Brute 30325, which casts the Icemaw Frostclaw's two spells and has only a page).

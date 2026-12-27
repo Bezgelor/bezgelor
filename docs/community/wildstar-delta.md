@@ -218,14 +218,14 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-522 entries in the [designed-values register](../design/designed-values.md): 65 guess or to tune, 268 designed with a stated basis, 16 deviations from NexusForever, 173 taken from the client.
+522 entries in the [designed-values register](../design/designed-values.md): 65 guess or to tune, 269 designed with a stated basis, 16 deviations from NexusForever, 172 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 2 | 10 | 2 | 4 |
 | Classes and resources | 37 | 4 | 18 | 0 | 15 |
 | Combat: creatures | 71 | 9 | 48 | 0 | 14 |
-| Combat: player | 71 | 3 | 36 | 7 | 25 |
+| Combat: player | 71 | 3 | 37 | 7 | 24 |
 | Death, corpses, respawn | 31 | 7 | 14 | 3 | 7 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 6 | 4 | 2 | 0 | 0 |
