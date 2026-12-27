@@ -409,7 +409,7 @@ end
 #   GAME_MAX_CONNECTIONS_PER_IP  realm or world connections one address may hold at once (32)
 #   GAME_AUTH_TIMEOUT_SECONDS    time a realm or world connection has to authenticate (15)
 #   GAME_IDLE_TIMEOUT_SECONDS    silence after which a realm or world connection closes (180)
-#   GAME_SEND_TIMEOUT_SECONDS    longest a send to a realm or world client that reads nothing waits (60)
+#   GAME_SEND_TIMEOUT_SECONDS    longest a send to a realm or world client that reads nothing waits (30)
 #   STS_MAX_CONNECTIONS          connections the login listener accepts (4096)
 #   STS_MAX_CONNECTIONS_PER_IP   login connections one address may hold at once (32)
 #   STS_IDLE_TIMEOUT_SECONDS     silence after which a login connection closes (90)

@@ -244,6 +244,110 @@ defmodule BezgelorDb.MarketplaceTest do
       {:ok, _} = sell(s, 4, 110)
       assert [%{side: :sell, unit_price: 110, quantity: 7}] = Marketplace.price_levels(@item, @now)
     end
+
+    test "the one-query book matches the old separate stats and levels" do
+      s = MarketLedger.player()
+      b = MarketLedger.player(10_000_000)
+
+      # More than 10 sell levels, several orders at one price, more than 50 sell units.
+      for price <- 100..111 do
+        {:ok, _} = sell(s, 2, price)
+        {:ok, _} = sell(s, 3, price)
+      end
+
+      # More than 10 buy levels below them, several orders at one price, more than 50 buy units.
+      for price <- 50..61 do
+        {:ok, _} = buy(b, 2, price)
+        {:ok, _} = buy(b, 4, price)
+      end
+
+      # The best order of each side has expired.
+      expired = DateTime.add(@now, -60, :second)
+      {:ok, %{rests: 9}} = sell(s, 9, 90)
+      {:ok, %{rests: 9}} = buy(b, 9, 70)
+      Ecto.Adapters.SQL.query!(BezgelorDb.Repo, "UPDATE market_orders SET expires_at = $1 WHERE item_id = $2 AND unit_price IN (70, 90)", [expired, @item])
+
+      # Another item with more than 50 orders of one unit on one side, and nothing on the other.
+      single = @item + 2
+      for price <- 160..101//-1, do: {:ok, _} = sell(s, 1, price, params: [item_id: single])
+
+      for item <- [@item, single], n <- [10, 3] do
+        assert Marketplace.commodity_stats(item, @now) == old_stats(item, @now)
+        assert Marketplace.price_levels(item, @now, n) == old_levels(item, @now, n)
+      end
+
+      # What was compared: 12 levels and more than 50 units on both sides, cut at the best ten.
+      assert %{buy_units: 72, sell_units: 60} = Marketplace.commodity_stats(@item, @now)
+      assert length(Marketplace.price_levels(@item, @now, 100)) == 24
+      levels = Marketplace.price_levels(@item, @now)
+      assert for(%{side: :buy, unit_price: p} <- levels, do: p) == Enum.to_list(61..52//-1)
+      assert for(%{side: :sell, unit_price: p} <- levels, do: p) == Enum.to_list(100..109)
+      assert %{buy_units: 0, sell_units: 60} = Marketplace.commodity_stats(single, @now)
+
+      empty = @item + 1
+      assert Marketplace.commodity_stats(empty, @now) == %{item_id: empty, buy_units: 0, sell_units: 0, buy_prices: [0, 0, 0], sell_prices: [0, 0, 0]}
+      assert Marketplace.price_levels(empty, @now) == []
+    end
+  end
+
+  # The old separate queries, kept in the test to compare the one-query book against.
+  defp old_stats(item, now) do
+    %{
+      item_id: item,
+      buy_units: old_units(item, :buy, now),
+      sell_units: old_units(item, :sell, now),
+      buy_prices: BezgelorDb.Marketplace.Matching.top_prices(:buy, old_book(item, :buy, now)),
+      sell_prices: BezgelorDb.Marketplace.Matching.top_prices(:sell, old_book(item, :sell, now))
+    }
+  end
+
+  defp old_book(item_id, side, now) do
+    import Ecto.Query
+    order = if side == :sell, do: [asc: :unit_price, asc: :id], else: [desc: :unit_price, asc: :id]
+
+    from(o in BezgelorDb.Schema.MarketOrder,
+      where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now and o.remaining > 0,
+      order_by: ^order,
+      limit: 50
+    )
+    |> BezgelorDb.Repo.all()
+  end
+
+  defp old_units(item_id, side, now) do
+    import Ecto.Query
+
+    from(o in BezgelorDb.Schema.MarketOrder,
+      where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now,
+      select: coalesce(sum(o.remaining), 0)
+    )
+    |> BezgelorDb.Repo.one()
+    |> Kernel.||(0)
+    |> to_int()
+  end
+
+  defp to_int(%Decimal{} = d), do: Decimal.to_integer(d)
+  defp to_int(n) when is_integer(n), do: n
+
+  defp old_levels(item_id, now, n) do
+    import Ecto.Query
+
+    for side <- [:buy, :sell], reduce: [] do
+      acc ->
+        order = if side == :sell, do: [asc: :unit_price], else: [desc: :unit_price]
+
+        levels =
+          from(o in BezgelorDb.Schema.MarketOrder,
+            where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now and o.remaining > 0,
+            group_by: o.unit_price,
+            order_by: ^order,
+            limit: ^n,
+            select: {o.unit_price, sum(o.remaining), min(o.listed_at), min(o.expires_at)}
+          )
+          |> BezgelorDb.Repo.all()
+          |> Enum.map(fn {price, qty, listed, expires} -> %{side: side, unit_price: price, quantity: to_int(qty), listed_at: listed, expires_at: expires} end)
+
+        acc ++ levels
+    end
   end
 
   describe "cancelling and expiry" do

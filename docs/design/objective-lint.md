@@ -14,7 +14,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 66 blocker, 5 note | 71 | 53 | No creature of the objective has a spawn |
+| `no-spawn` | 62 blocker, 4 note | 66 | 50 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
 | `marker-world` | 5 warning | 5 | 4 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
@@ -26,16 +26,14 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 254 | 216 | |
+| **Total** | | 249 | 213 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
-The objective is credited by creatures (its `data` or TargetGroup), and none of them stands in any world: not in `creature_spawns.json`, `designed_spawns.json` or an instance definition. Nothing can be killed, used or talked to.
+The objective is credited by creatures (its `data` or TargetGroup), and none of them stands in any world: not in `creature_spawns.json`, `designed_spawns.json` or an instance definition, and no map script spawns one for the quest. Nothing can be killed, used or talked to.
 
 | Quest | Objective | Severity | Evidence |
 |---|---:|---|---|
-| 4536 Yeti Extermination | 6176 | blocker | creatures 16040, 16041, 16042: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 4828 Breaching Security | 6883 | blocker | creatures 21009, 21571: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6835 | blocker | creatures 18241: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6858 | blocker | creatures 18506: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6941 | blocker | creatures 18329: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
@@ -52,9 +50,6 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 4985 WANTED: The Canimid Problem [GROUP 2+] | 7121 | note | creatures 1922: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 5607 Capture the Mercenary | 8295 | note | creatures 30705: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6901 The Reaper's Harvest | 12933 | blocker | creatures 4024: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 6972 Caretaker Showdown | 12840 | note | creatures 33720: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 6972 Caretaker Showdown | 12918 | blocker | creatures 33720: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 6972 Caretaker Showdown | 13061 | blocker | creatures 33887: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 12875 | blocker | creatures 50312: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19154 | blocker | creatures 54184: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19156 | blocker | creatures 71087: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |

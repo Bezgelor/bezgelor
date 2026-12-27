@@ -1045,7 +1045,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   A taxi vehicle (EntityType 9, `BezgelorWorld.Zone.TaxiVehicle`): its creature,
   UnitVehicle and passengers, with the creature's display info and faction;
   Health 800, Level 3 and BaseHealth 800 like a mount (NexusForever's vehicle
-  placeholders). Its commands are explicit (state 0, not lowered onto the
+  placeholders), or its `:level`. Its commands are explicit (state 0, not lowered onto the
   ground): it is created at the passenger and then flown along a spline.
 
   Its StandState (Stat 12) is the taxi model's animated-prop state: State0 (3)
@@ -1067,7 +1067,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       create_flags: Map.get(taxi, :create_flags, 0x01),
       stats: [
         {@stat_health, @stat_type_integer, 800},
-        {@stat_level, @stat_type_integer, 3},
+        {@stat_level, @stat_type_integer, Map.get(taxi, :level) || 3},
         {@stat_stand_state, @stat_type_data, Map.get(taxi, :stand_state, 4)}
       ],
       properties: [{@property_base_health, 800.0, 800.0}],
@@ -1148,8 +1148,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       else
         character.id
         |> WornCache.equipped()
-        |> BezgelorProtocol.EquippedSlot.visuals()
-        |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+        |> BezgelorProtocol.EquippedSlot.coloured_visuals()
       end
 
     # The worn costume (BezgelorProtocol.Appearance) lies over the gear.
@@ -1629,11 +1628,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     # Try to get display_ids from inventory items using ItemDisplaySourceEntry lookup
     # Visible equipped items, keyed by the item's ItemSlot (ItemDisplaySourceEntry
-    # resolves display ids for items with item_source_id > 0)
+    # resolves the display ids of items without one of their own)
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults
     if Enum.any?(gear_from_inventory) do

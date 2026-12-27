@@ -164,10 +164,24 @@ defmodule BezgelorWorld.Why.Objective do
       {:ok, {:ready, names}} ->
         {"ready", ["Every step of #{title} is done: hand it in#{to(names)}."], :nothing_wrong}
 
+      {:ok, {:far, []}} ->
+        {"ready", ["Every step of #{title} is done. The one who takes it is not near you."],
+         :blocked}
+
       {:ok, {:far, names}} ->
         {"ready",
          ["Every step of #{title} is done. Hand it in to #{join(names)}, who is not near you."],
          :blocked}
+
+      {:ok, :nobody} ->
+        {"ready",
+         [
+           "Every step of #{title} is done, but there is nobody on this server to hand it in to. You can abandon it."
+         ], :blocked}
+
+      {:ok, :communicator} ->
+        {"ready", ["Every step of #{title} is done: hand it in from your communicator."],
+         :nothing_wrong}
 
       _ ->
         {"ready", ["Every step of #{title} is done."], :nothing_wrong}
@@ -217,6 +231,7 @@ defmodule BezgelorWorld.Why.Objective do
     {waiting, blocked?} =
       cond do
         done? -> {["This step is done."], false}
+        ObjectiveRules.by_chance?(o) -> {["It may happen while you do the other steps. The quest does not need it."], false}
         Info.undriven?(o) -> {["It finishes by itself when you finish the other steps."], false}
         not QuestLog.can_update?(quest, info, o, i) -> {[earlier(info, quest, i)], false}
         true -> waiting(o, progress, max, units)
@@ -333,6 +348,12 @@ defmodule BezgelorWorld.Why.Objective do
   defp counts_text(%{id: 13_589}, _ids) do
     {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
        "A yes and a no both count.", false}
+  end
+
+  # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
+  defp counts_text(%{id: 12_987}, _ids) do
+    {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>
+       "Sylvan Glade starts.", false}
   end
 
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
