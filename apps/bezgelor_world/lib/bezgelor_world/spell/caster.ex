@@ -4078,8 +4078,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc """
   The caster leaves the zone: as `interrupt/4`, and a cast that has run its last execution and waits for hits on their
-  way gets its ServerSpellFinish now, whatever its cast method. Those hits do not land, so nothing would send it later,
-  and the client keeps a cast, and its animation, until it is told of its end.
+  way gets its ServerSpellFinish now, whatever its cast method. Those hits land only if the player is back under the
+  same unit id by then, and as combat log entries (`landing_results/2`), so nothing would send it later, and the client
+  keeps a cast, and its animation, until it is told of its end.
   """
   @spec leave(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def leave(%__MODULE__{} = caster, cast_result, unit, now) do
