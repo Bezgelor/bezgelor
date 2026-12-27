@@ -72,7 +72,9 @@ defmodule BezgelorProtocol.CreatureMovement do
   @doc """
   Commands for following a client table spline from time parameter `t`
   (NexusForever SplineAI: SetMode(Walk) + LaunchSpline). The client animates the
-  whole spline, including mode, pauses and Catmull-Rom curves, by itself.
+  whole spline, including mode, pauses and Catmull-Rom curves, by itself. `t` is
+  sent within the mode's period: the parameter is a 32-bit float, too coarse for
+  the rounds of a unit that has been under way for days.
   """
   @spec spline_commands(Spline.t(), float()) :: [map()]
   def spline_commands(%Spline{} = spline, t) do
@@ -85,7 +87,7 @@ defmodule BezgelorProtocol.CreatureMovement do
         type: :set_position_spline,
         spline_id: spline.spline_id,
         speed: spline.speed,
-        position: t,
+        position: within_period(t, spline.mode),
         mode: spline.mode,
         offset: 0,
         blend: false,
@@ -123,13 +125,7 @@ defmodule BezgelorProtocol.CreatureMovement do
   """
   @spec platform_commands(Spline.t(), number()) :: [map()]
   def platform_commands(%Spline{} = spline, elapsed_ms) do
-    t = Spline.t_at(spline, elapsed_ms)
-
-    t =
-      case period(spline.mode) do
-        nil -> t
-        period -> t - Float.floor(t / period) * period
-      end
+    t = spline |> Spline.t_at(elapsed_ms) |> within_period(spline.mode)
 
     platform_motion(Application.get_env(:bezgelor_protocol, :platform_motion, :still)) ++
       [
@@ -192,6 +188,13 @@ defmodule BezgelorProtocol.CreatureMovement do
       %{type: :set_state, state: @state_still},
       %{type: :set_move, move: {0.0, 0.0, 0.0}, blend: false}
     ]
+
+  defp within_period(t, mode) do
+    case period(mode) do
+      nil -> t
+      period -> t - Float.floor(t / period) * period
+    end
+  end
 
   # How much of the time parameter one cycle of a looping spline mode takes (BezgelorCore.Spline).
   defp period(mode) when mode in [1, 4, 6, 7], do: 2.0

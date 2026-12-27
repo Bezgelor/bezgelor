@@ -1525,6 +1525,8 @@
     "48368": {"abilities": [48569, 48582, 48633, 48634, 48639], "source": "jabbithole", "provenance": "reference"},
     "48373": {"abilities": [65950, 65951, 66105], "source": "jabbithole", "provenance": "reference"},
     "48375": {"abilities": [48013, 48023], "source": "jabbithole", "provenance": "reference"},
+    "48380": {"abilities": [51828, 65459], "source": "designed", "provenance": "guess", "basis": "The level 25 twin a script puts in the place of Creature2 24033 of \"The Squirg and I\" (8811, 8817). The archived page of that name pools the levels 25 and 60 (https://datacube.nexus/#/creatures/4581): the twin is given its spells, which the page does not tell apart."},
+    "48381": {"abilities": [51828, 51899, 52010, 65459], "source": "designed", "provenance": "guess", "basis": "The level 25 twin a script puts in the place of Creature2 25028 of \"The Squirg and I\" (8811, 8817). The archived page of that name pools the levels 25 and 60 (https://datacube.nexus/#/creatures/529): the twin is given its spells, which the page does not tell apart."},
     "48454": {"abilities": [4537, 39474, 54212], "source": "jabbithole", "provenance": "reference"},
     "48458": {"abilities": [4537, 39474, 54212], "source": "jabbithole", "provenance": "reference"},
     "48461": {"abilities": [28936, 28937], "source": "jabbithole", "provenance": "reference"},

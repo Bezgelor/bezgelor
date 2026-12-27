@@ -46,8 +46,9 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:unit_activated, player_guid, unit_guid}` - an Activate effect (0x07) of a
       player's spell hit a creature: the activation succeeded, so it counts (quest,
       path and activity objectives, scripts, lore). Once per activation cast: a cast
-      started by ClientActivateUnitCast (`activate_unit` in the request) whose spell has
-      Activate row naming the unit emits it at the cast's first execution instead.
+      started by ClientActivateUnitCast (`activate_unit` in the request) that no
+      Activate row credits can emit it too, at the execution `credit_index/2` gives
+      (`activation_actions/5`).
     * `{:set_busy, guid, busy?, duration_ms}` / `{:despawn_unit, guid, delay_ms}` - a SetBusy
       (0x6B) or DespawnUnit (0x61) effect hit a creature (`Spell.UnitEffects`)
     * `{:quest_advance_by_unit, target_guid, quest_id, objective_index, amount, unit_guid}` -
@@ -541,7 +542,8 @@ defmodule BezgelorWorld.Spell.Caster do
   How execution sees the world: `units_near.(position, radius)` returns candidate
   units (`BezgelorWorld.Spell.Unit` maps) and `unit.(guid)` one unit or nil.
   `units_near_where.(position, radius, keep?)`, when given, is `units_near` filtered by
-  `keep?`, which reads only a unit's `guid`, `position`, `hit_radius` and `field_unit?`.
+  `keep?`, which reads only a unit's `guid`, `position`, `hit_radius`, `field_unit?` and, by
+  `Unit.shown_to_caster?/2`, `spawn_def`.
   `random` (C# `Random.Next` semantics) and `effect_id` let tests fix the
   damage rolls and effect ids.
   """
@@ -2253,8 +2255,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # the one execution (`bound_periodic_damage/2`): it ticked on them for the whole duration wherever they went, and on
   # nobody who walked in later (Darkwitch Gurka's Afflicted Soil, upstream #2456). Designed (opt-in, the encounter
   # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura). The field a Medic's Restrictor
-  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So is
-  # Field Probes' field for allies (`ally_field?/3`).
+  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So are
+  # Field Probes' two fields (`probe_field?/3`).
   defp field_step(%{field: true, spell4: spell4} = cast, now) do
     # A laid field that went off is on the ground: the unit its press was aimed at may walk off, die or be gone.
     cast =
@@ -3006,8 +3008,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # activation counts when the spell executes, not when the client asked. The quest steps
   # it takes count the unit once (`:quest_advance_by_unit`); a spell with no Activate
   # effect row (464 of the 8,658) credits the unit at its first execution instead, unless
-  # it opens a minigame that has the row (`minigame_activates?/1`).
-  defp activation_actions(actions, %{activate_unit: unit_id}, spell4, unit, index)
+  # it opens a minigame that has the row (`minigame_activates?/1`). A multiphase spell whose
+  # Activate row waits for a later phase ("Burn Corpse" 45693, the end of its 3 s) credits
+  # the unit there and not before (`credit_index/2`): a use broken off counts nothing.
+  defp activation_actions(actions, %{activate_unit: unit_id} = cast, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
     actions =
       Enum.map(actions, fn
@@ -3021,7 +3025,8 @@ defmodule BezgelorWorld.Spell.Caster do
     # The Activate row did not name the unit: the spell has none (464 of 8,658), or it
     # targets "yourself or an ally" (169; the unit named by the client is not the
     # spell's target then, `select_targets/4`).
-    if index == 0 and not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
+    if index == credit_index(cast, spell4) and
+         not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
          not minigame_activates?(spell4) and
          spell4.id != @first_feeding,
        do: actions ++ [{:unit_activated, unit.guid, unit_id}],
@@ -3051,6 +3056,15 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp activation_actions(actions, _cast, _spell4, _unit, _index), do: actions
+
+  # The execution at which a cast credits the unit its Activate row did not name: the first phase of a multiphase spell
+  # that such a row runs in, else the first execution. 12 of the units' 18 multiphase spells have the row in a later phase.
+  defp credit_index(%{kind: :multiphase, steps: steps}, spell4) do
+    rows = Enum.filter(Store.get_spell4_effects(spell4.id), &(effect_type(&1) == @effect_activate))
+    Enum.find_index(steps, fn step -> Enum.any?(rows, &CastMethod.in_phase?(&1, step.phase)) end) || 0
+  end
+
+  defp credit_index(_cast, _spell4), do: 0
 
   # An activate spell that only opens a minigame: it has no Activate row and proxies a
   # ClientSideInteraction spell that has one (12 of the units' spells, all of them adventures'
@@ -3493,15 +3507,6 @@ defmodule BezgelorWorld.Spell.Caster do
   # (the caster died or evaded) never gets here. Players' casts have no such listener.
   defp completed_action(true, %{type: :creature}, spell4, hit),
     do: [{:spell_completed, spell4.id, hit}]
-
-  # A player's quest spell that its own endless aura would block (`Spell.SelfBlocking`): the aura
-  # goes once the cast has landed and its quest credit is in (`:spell_success` goes first), credited
-  # or not.
-  defp completed_action(true, %{type: :player} = unit, spell4, _hit) do
-    if BezgelorWorld.Spell.SelfBlocking.ends_with_cast?(spell4.id),
-      do: [{:remove_auras, unit.guid, {:spell4, spell4.id}, :removed, []}],
-      else: []
-  end
 
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
 
@@ -4765,11 +4770,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
-    ally_field? = ally_field?(spell4, request, unit)
-    laid? = ally_field? or laid_field?(spell4, request, unit)
+    probe_field? = probe_field?(spell4, request, unit)
+    laid? = probe_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (an ally field's
-    # where its press was aimed, `ally_field?/3`).
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (Field Probes'
+    # where its press was aimed, `probe_field?/3`).
     placed_telegraphs =
       if laid?,
         do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
@@ -4810,8 +4815,8 @@ defmodule BezgelorWorld.Spell.Caster do
       channel_passives: channel_passives(spell4, request, unit),
       # The spell the press named when this cast is its class-mechanic alternate (`with_pressed/3`).
       pressed_spell4_id: Map.get(request, :pressed_spell4_id),
-      # (what an ally field casts at its ticks is a periodic's, as when an aura on each ally cast it)
-      periodic_origin: ally_field? or Map.get(request, :periodic_origin, false),
+      # (what Field Probes' fields cast at their ticks is a periodic's, as when an aura on each unit cast it)
+      periodic_origin: probe_field? or Map.get(request, :periodic_origin, false),
       lethal_crit_group: lethal_crit_group,
       opener: opener(request, unit, spell4, check_stealth),
       ability_cooldown?: ability_cooldown?(request),
@@ -4918,7 +4923,7 @@ defmodule BezgelorWorld.Spell.Caster do
       every_area: Map.get(request, :every_area, false),
       # A field: its telegraphs strike whoever stands in them at each tick, for the spell's duration (`field_step/2`).
       field: laid? or Map.get(request, :field, false) == true,
-      # A field a player's ability left behind (`laid_field?/3`) or laid for allies (`ally_field?/3`).
+      # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
       aura_stacks: Map.get(request, :aura_stacks, 1),
@@ -5168,19 +5173,19 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp laid_field?(_spell4, _request, _unit), do: false
 
-  # The field for allies that Field Probes proxies ("Medic - Field Probes - Ben Field", Spell4Base 25601, every tier):
-  # text 361255, "Grants a Beacon to allies" (GitHub #2911). Its rows are those of Restrictor's field:
-  # the Aura cast method, positional unit 16623, a duration, and a Proxy row that casts Beacon (4 s) every 0.5 s at the
-  # units in its telegraph. So it takes whoever stands in it at each tick (`field_step/2`). It lies where that telegraph
-  # was placed before (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic), over the
-  # ability's other field, for foes (base 35779), which still puts its ticks on the foes in it at the cast.
-  @ally_fields [25_601]
+  # The two fields that Field Probes proxies, for allies ("Medic - Field Probes - Ben Field", Spell4Base 25601) and for
+  # foes ("... - Det Field", 35779), every tier: text 361255, "Grants a Beacon to allies and a Wound to enemies" (GitHub
+  # #2911). Their rows are those of Restrictor's field: the Aura cast method, positional unit 16623, a duration, and
+  # Proxy rows that cast Beacon or Wound (4 s) every 0.5 s at the units in the telegraph. So each takes whoever stands
+  # in it at each tick (`field_step/2`). Both lie where their telegraphs, of one shape and offset, were placed before
+  # (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic).
+  @probe_fields [25_601, 35_779]
 
-  defp ally_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
-       when base in @ally_fields,
+  defp probe_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
+       when base in @probe_fields,
        do: not user_initiated?(request)
 
-  defp ally_field?(_spell4, _request, _unit), do: false
+  defp probe_field?(_spell4, _request, _unit), do: false
 
   defp field_at_caster?(%{base_spell_id: base}), do: base in @fields_at_caster
 
@@ -5757,6 +5762,7 @@ defmodule BezgelorWorld.Spell.Caster do
               Telegraph.search_radius(t) + @search_margin,
               fn candidate ->
                 candidate.guid != unit.guid and not FieldUnit.field_unit?(candidate) and
+                  Unit.shown_to_caster?(candidate, unit) and
                   candidate.guid not in Map.get(cast, :spared, []) and
                   candidate.guid not in Map.get(cast, :reached, []) and
                   within_height?(cast, t, candidate) and
@@ -6089,7 +6095,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
-  # radius and field-unit flag, so a world with `units_near_where` (the zone's) can answer it before
+  # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) can answer it before
   # building each creature's whole unit; otherwise `units_near` filtered, the same units in order.
   defp units_near(world, position, radius, keep?) do
     case Map.get(world, :units_near_where) do
@@ -8552,8 +8558,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # (NexusForever Player.CanAttack is always false), except by their opponent
   # in an active duel (Zone.Duels.hostile?/2), whatever their factions.
   defp can_damage?(victim, caster_unit) do
+    # (a unit that is there for one player alone does no other player, nor their pet, damage: they are not sent it)
     Unit.attackable?(victim) and victim.alive? and victim.health > 0 and
-      not Map.get(victim, :evading?, false) and
+      not Map.get(victim, :evading?, false) and Unit.shown_to_caster?(caster_unit, victim) and
       (BezgelorWorld.Zone.Duels.hostile?(victim, caster_unit) or
          BezgelorWorld.Pvp.Combat.hostile?(victim, caster_unit) or
          (not (Map.get(victim, :type) == :player and Map.get(caster_unit, :type) == :player) and
@@ -9484,6 +9491,30 @@ defmodule BezgelorWorld.Spell.Caster do
     Enum.map(targets, fn
       %{unit: %{guid: ^id}} = t -> t |> Map.put(:target_shown, true) |> timed_rows(cast, spell4, world)
       t -> t
+    end)
+  end
+
+  # The Covert-A-Tron (28343, "Bug Sweep" 5074 and "Spy Hunter" 5075) waits half a second for its row on the player, a Proxy, and
+  # recordings have the spell's icon over the player's health for that long (hVUE_kVAb2I 14:28.7 to 14:29.3). The client shows it
+  # for a row the Go lists with the time left.
+  @shows_its_wait [28_343]
+  defp visual_target(targets, _cast, %{id: id}, world) when id in @shows_its_wait do
+    waits =
+      for row <- Store.get_spell4_effects(id),
+          Bitwise.band(Map.get(row, :targetFlags) || 0, 0x01) != 0,
+          delay = Map.get(row, :delayTime) || 0,
+          delay > 0,
+          do: {row, delay}
+
+    Enum.map(targets, fn t ->
+      if Bitwise.band(t.flags, 0x01) != 0 do
+        listed =
+          for {row, delay} <- waits, do: %{entry: row, effect_unique_id: next_effect_id(world), time_remaining: delay}
+
+        %{t | effects: t.effects ++ listed}
+      else
+        t
+      end
     end)
   end
 
