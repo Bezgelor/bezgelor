@@ -542,13 +542,13 @@ defmodule BezgelorProtocol.Connection do
   end
 
   # The player stands on a platform that has moved on (BezgelorWorld.Zone.Platforms): the client of one who stands still
-  # sends no position, so the zone says where they are, and what they see follows. Not once they have stepped off or are
-  # being teleported.
+  # sends no position, so the zone says where they are, and what they see follows. Not once they have stepped off, are
+  # being teleported, or fly with a taxi.
   def handle_info({:ridden, unit, position}, state) do
     session = state.session_data
 
     if match?(%{entity: %{}, riding: {^unit, true}}, session) and
-         not is_map_key(session, :pending_teleport) and not is_map_key(session, :relocating),
+         not Enum.any?([:pending_teleport, :relocating, :taxi_flight], &is_map_key(session, &1)),
       do:
         {:noreply,
          state

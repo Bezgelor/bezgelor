@@ -230,6 +230,8 @@ defmodule BezgelorWorld.Travel.LiftRiderTest do
     assert Connection.handle_info({:ridden, guid, at}, off) == {:noreply, off}
     pending = put_in(state.session_data[:pending_teleport], %{})
     assert Connection.handle_info({:ridden, guid, at}, pending) == {:noreply, pending}
+    flying = put_in(state.session_data[:taxi_flight], %{})
+    assert Connection.handle_info({:ridden, guid, at}, flying) == {:noreply, flying}
     assert GenServer.whereis(Instance.via_tuple(@world, 1)) == zone_pid
   end
 

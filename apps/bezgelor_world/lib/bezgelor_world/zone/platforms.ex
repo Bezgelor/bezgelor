@@ -107,6 +107,9 @@ defmodule BezgelorWorld.Zone.Platforms do
   @leaves_soon_ms 300
   # A teleport to a place this near the platform the player rides may be one onto it (`relocated/4`).
   @aboard_m 40.0
+  # The farthest a place aboard can be from the platform's own (the connection takes one of up to 30 m to the sides and
+  # 40 m up as relative, `EntityCommandHandler`).
+  @deck_m 60.0
   # How often a rider's connection is told where the ride has brought them, and the platforms that come are looked for.
   @told_ms 1_000
 
@@ -582,10 +585,14 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   @doc """
   Where the player stands on a platform, `{unit, relative}`, for those who are shown them: on a launched one
-  (`note_rider/4`) or as a rider the zone carries; nil on none.
+  (`note_rider/4`) or as a rider the zone carries; nil on none. One in a saddle or in a taxi is where that is: their own
+  unit must not be taken off it.
   """
   @spec standing_on(map(), non_neg_integer()) :: {non_neg_integer(), vec()} | nil
-  def standing_on(state, player), do: get_in(state, [:player_info, player, :on_platform]) || riders(state)[player]
+  def standing_on(state, player) do
+    info = get_in(state, [:player_info, player]) || %{}
+    if info[:mount] || info[:taxi], do: nil, else: info[:on_platform] || riders(state)[player]
+  end
 
   @doc "The platform of unit `unit_id`, or nil."
   @spec get(map(), non_neg_integer()) :: t() | nil
@@ -852,7 +859,8 @@ defmodule BezgelorWorld.Zone.Platforms do
   defp carry_riders(%{rail_riders: riders} = state, now) when map_size(riders) > 0 do
     Enum.reduce(riders, state, fn {player, {unit_id, relative}}, state ->
       with %{halted: nil} = platform <- get(state, unit_id),
-           %{position: {_, _, _}} = entity <- state.entities[player] do
+           %{position: {_, _, _}} = entity <- state.entities[player],
+           true <- within?(relative, {0.0, 0.0, 0.0}, @deck_m) do
         at = to_world(platform, now, relative)
 
         %{
@@ -863,6 +871,8 @@ defmodule BezgelorWorld.Zone.Platforms do
       else
         # (stopped: they stand where they are; the player or the platform gone: a ride no more)
         %{halted: at} when is_integer(at) -> state
+        # (not aboard yet, or no longer: their next place says)
+        false -> state
         _ -> Map.put(state, :rail_riders, Map.delete(riders(state), player))
       end
     end)

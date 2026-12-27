@@ -289,6 +289,36 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     assert Platforms.tick(%{state | players: MapSet.new()}, 250).rail_riders == %{}
   end
 
+  test "one in a saddle or in a taxi is not shown standing on the platform" do
+    {world, up, _down} = boats(0)
+    state = zone(world, @dock) |> Platforms.platform_changed(1, up, 0)
+    assert {^up, _} = Platforms.standing_on(state, 1)
+
+    for seat <- [:mount, :taxi] do
+      assert Platforms.standing_on(put_in(state.player_info[1][seat], %{}), 1) == nil
+      assert {^up, _} = Platforms.standing_on(put_in(state.player_info[1][seat], nil), 1)
+    end
+  end
+
+  test "a rider the server moves aboard rides on from there; one who is not aboard is not carried" do
+    {world, up, _down} = boats(0)
+    boat = elem(world, 1)[up]
+    state = zone(world, Platforms.to_world(boat, 0, {1.0, 2.0, 3.0})) |> Platforms.platform_changed(1, up, 0)
+
+    moved = Platforms.rider_moved(state, 1, Platforms.to_world(boat, 0, {4.0, 2.0, -5.0}), 0) |> Platforms.tick(20_000)
+    assert dist(moved.entities[1].position, Platforms.to_world(boat, 20_000, {4.0, 2.0, -5.0})) < 0.01
+
+    {x, y, z} = Platforms.position(boat, 0)
+    away = {x + 300.0, y, z}
+    far = zone(world, away) |> Platforms.platform_changed(1, up, 0) |> Platforms.tick(20_000)
+    assert far.entities[1].position == away
+
+    # A corner of the largest deck a client names a place on.
+    edge = {29.0, 39.0, 29.0}
+    aboard = zone(world, Platforms.to_world(boat, 0, edge)) |> Platforms.platform_changed(1, up, 0) |> Platforms.tick(20_000)
+    assert dist(aboard.entities[1].position, Platforms.to_world(boat, 20_000, edge)) < 0.01
+  end
+
   test "the N22 lift goes up and down, and a new viewer gets it where it is now" do
     now = System.monotonic_time(:millisecond)
     {creature, lift} = find(loaded(51, now), @n22, @n22_at)

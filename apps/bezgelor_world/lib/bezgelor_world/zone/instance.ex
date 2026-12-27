@@ -11326,6 +11326,8 @@ defmodule BezgelorWorld.Zone.Instance do
              do: send(connection, {:server_moved, position})
 
         state = BezgelorWorld.Zone.FallDamage.exempt(state, guid)
+        # (aboard a moving platform the ride goes on from there)
+        state = BezgelorWorld.Zone.Platforms.rider_moved(state, guid, position, now())
 
         %{
           state
