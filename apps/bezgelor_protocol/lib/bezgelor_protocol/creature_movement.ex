@@ -116,7 +116,8 @@ defmodule BezgelorProtocol.CreatureMovement do
   which makes the client face the unit where its path goes. The time parameter is taken within the mode's period,
   so it stays small however long the zone has run.
 
-  The unit faces as the same spline's node facings say (SetRotationSpline, at the same time
+  The unit faces as the same spline's node facings say, turned by 180 degrees in the reversed modes 3 and 5
+  (docs/research/2026-10-09-client-error-logs.md has every mode; SetRotationSpline, at the same time
   parameter), so the client turns it with its path. Without it the unit keeps the rotation it was
   created with, and a captured moving platform's capture has 0 there where its spline's facing does
   not (the A9 retest of 1.1.4: lifts drawn turned).

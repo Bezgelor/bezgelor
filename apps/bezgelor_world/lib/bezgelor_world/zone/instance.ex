@@ -294,7 +294,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Timeout for GenServer calls to prevent deadlocks (10 seconds)
   @call_timeout 10_000
-  # When a player standing on a flying platform is shown on it again: to a viewer after its introduction, and to all
+  # When a player standing on a moving platform is shown on it again: to a viewer after its introduction, and to all
   # (the first) after it got on (a client test: two players on the Hycrest drop ship saw each other only after the jump).
   @rider_again_ms [500, 2_000, 5_000]
   # The mid-air question of the periodic position save: asked by the player's connection on the
@@ -433,7 +433,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @doc """
   Remove a player like `leave/2`, and say which place to store for it (`Zone.FallDamage.place/3`): `:here`, the
-  entity's own; the last place it stood, when it leaves in mid-air; or nil, when the zone knows of none and what is stored
+  entity's own; the last place it stood, when the zone has it in mid-air or on a moving
+  platform (`Zone.Platforms`); or nil, when the zone knows of none and what is stored
   stays. Asked in the same call, so a busy zone cannot cost a logout its place by not replying in time.
   """
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer()) ::
@@ -2475,6 +2476,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {:player_moved, guid, position, rotation},
         state
         |> BezgelorWorld.Zone.FallDamage.forget_ground(guid)
+        |> BezgelorWorld.Zone.Platforms.relocated(guid, position, now())
         |> TeleporterHooks.arrived(guid)
         |> PortalPads.arrived(guid)
         |> SpeedPads.arrived(guid)
@@ -2496,9 +2498,9 @@ defmodule BezgelorWorld.Zone.Instance do
       |> BezgelorWorld.Zone.Platforms.platform_changed(guid, unit_id, now())
       |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)
 
-    # (getting on a flying platform: the others are told so by the server too, a moment later when the zone knows
+    # (getting on a moving platform: the others are told so by the server too, a moment later when the zone knows
     # where on it the player stands, since the client's own SetPlatform reaches only those who saw it then)
-    if unit_id != 0 and match?(%{facings: _}, BezgelorWorld.Zone.Platforms.get(state, unit_id)),
+    if unit_id != 0 and BezgelorWorld.Zone.Platforms.moving?(state, unit_id),
       do: Process.send_after(self(), {:show_rider, guid}, @rider_again_ms |> hd())
 
     # (after a delay: the rocket pack fires a second into the fall)
@@ -2511,7 +2513,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:player_grounded, guid}, state),
-    do: {:noreply, BezgelorWorld.Zone.FallDamage.grounded(state, guid)}
+    do: {:noreply, state |> BezgelorWorld.Zone.Platforms.platform_changed(guid, 0, now()) |> BezgelorWorld.Zone.FallDamage.grounded(guid)}
 
   def handle_cast({:player_moved, guid, position, rotation}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -4181,24 +4183,28 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
-  # A player on a flying platform shown again to one viewer (`introduce_player_to/3`), or to all who see it (it got
+  # A player on a moving platform shown again to one viewer (`introduce_player_to/3`), or to all who see it (it got
   # on: `handle_cast({:player_platform, ...})`), while it still stands on it.
   def handle_info({:show_rider, guid, viewer}, state) do
-    with %{on_platform: {_, _}} = info <- state.player_info[guid],
+    with {_, _} = place <- BezgelorWorld.Zone.Platforms.standing_on(state, guid),
          true <- MapSet.member?(PlayerViews.seen(player_views(state), viewer), guid),
          %{connection: connection} <- state.player_info[viewer] do
-      Connection.send_packet(connection, :server_entity_command, rider_command(guid, info))
+      Connection.send_packet(connection, :server_entity_command, rider_command(guid, place))
     end
 
     {:noreply, state}
   end
 
   def handle_info({:show_rider, guid}, state) do
-    with %{on_platform: {_, _}} = info <- state.player_info[guid],
-         do: send_near_player(state, guid, :server_entity_command, rider_command(guid, info), guid)
+    with {_, _} = place <- BezgelorWorld.Zone.Platforms.standing_on(state, guid),
+         do: send_near_player(state, guid, :server_entity_command, rider_command(guid, place), guid)
 
     {:noreply, state}
   end
+
+  # A platform of a round has stood long enough at the end of a spline (`Zone.Platforms`).
+  def handle_info({:platform_leaves, guid}, state),
+    do: {:noreply, BezgelorWorld.Zone.Platforms.leave(state, guid, now())}
 
   # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone,
   # not back on a platform and not carried off it by a script (`carry/4`'s `off_platform`).
@@ -4912,6 +4918,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp drop_player(state, guid, reason, transition \\ :leave) do
     # First, so that no bar taken off on the way out brings the house's back.
     state = update_player_info(state, guid, &BezgelorWorld.Zone.HouseBar.left/1)
+    # (the same guid may come back before the next tick, which would put it on the platform the old unit rode)
+    state = BezgelorWorld.Zone.Platforms.platform_changed(state, guid, 0, now())
     state = PvpHooks.left(state, guid)
 
     state =
@@ -5149,8 +5157,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp put_player_views(state, views), do: Map.put(state, :player_views, views)
 
-  # Where a player stands on a flying platform, as a command for the others (`Zone.Platforms.note_rider/4`).
-  defp rider_command(guid, %{on_platform: {unit, relative}}) do
+  # Where a player stands on a moving platform, as a command for the others (`Zone.Platforms.standing_on/2`).
+  defp rider_command(guid, {unit, relative}) do
     BezgelorProtocol.CreatureMovement.encode(guid, [
       %{type: :set_platform, unit_id: unit},
       %{type: :set_position, position: relative, blend: false}
@@ -5172,12 +5180,12 @@ defmodule BezgelorWorld.Zone.Instance do
         Connection.send_packet(connection, opcode, bin)
       end
 
-      # (standing on a flying platform: shown on it, where it stands on it, as its own client said it last; and
+      # (standing on a moving platform: shown on it, where it stands on it, as its own client said it last; and
       # again a little later, since a client that has not yet created the platform drops what stands on it, and a
       # newcomer gets the platform with its creature view, which may come after the players)
-      case info[:on_platform] do
-        {_unit, _relative} ->
-          Connection.send_packet(connection, :server_entity_command, rider_command(subject, info))
+      case BezgelorWorld.Zone.Platforms.standing_on(state, subject) do
+        {_unit, _relative} = place ->
+          Connection.send_packet(connection, :server_entity_command, rider_command(subject, place))
           for ms <- @rider_again_ms, do: Process.send_after(self(), {:show_rider, subject, viewer}, ms)
 
         _ ->
@@ -7303,6 +7311,9 @@ defmodule BezgelorWorld.Zone.Instance do
     state = Summons.tick(state, now, &summoner_fighting?(state, &1, now))
     # Tether anchors whose unit, caster or player is gone end (Zone.TetherAnchors).
     state = TetherAnchors.tick(state, tether_anchor_ops(now))
+    # A platform that comes to players who stand still, whose views nothing else looks over, is shown to them.
+    {coming, state} = BezgelorWorld.Zone.Platforms.coming(state, now, @view_range)
+    Enum.each(coming, &introduce_creature(state, &1))
     # The lifts go where the players on them want (Zone.Lifts).
     state = Lifts.tick(state, now)
     state = BezgelorWorld.Zone.Platforms.tick(state, now)

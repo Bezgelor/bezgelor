@@ -13883,21 +13883,22 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   choice). Where: `scripts/exo_lab_22_door.ex`.
 
 - **Moving platforms** (2026-12-05, player reports 1000, 1015, 1188, 1288, 1290). Every captured Platform unit
-  with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and
-  moves all the time (our choice; whether retail started some of them on use or on an event is not in the data).
-  The captured mode is used; a one-way spline (mode 0 or 3: Whitevale's ferry and the skyboats) runs back and
-  forth instead. Platform units that are doors (Exanite Door 53573) are left out. Each starts at the point of
-  its path nearest its captured place when the zone loads, so platforms retail ran in step may not be. A rider
-  who gets on within 40 m of the platform's place is not held to the movement speed check for positions relative
+  with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and runs
+  without being called (our choice; the skyboats and the ferry stand at the ends of their round, below; whether retail
+  started some of them on use or on an event is not in the data).
+  The captured mode is used; the three units on a one-way spline (mode 0 or 3), Thermock Lake's two skyboats and
+  Whitevale's ferry, make a round ("Skyboats" and "Ferry", below). Platform units that are doors (Exanite Door 53573) are left out. Each starts at the point of
+  its path nearest its captured place when the zone loads (the skyboats and the ferry at the start of theirs), so platforms
+  retail ran in step may not be. A rider who gets on within 40 m of the platform's place is not held to the movement speed check for positions relative
   to it. A captured platform on the spline of a designed lift (the lifts below: the Algoroc cliff's two cars, the
   Celestion silo lift and approach elevator) is not spawned: the lift is that unit, and it rests at the spline's
   start, up to 79 m from where the capture parked the unit, so both would otherwise stand there. Where:
   `zone/platforms.ex`, `handler/entity_command_handler.ex`. Status: derived (units, paths) /
   designed (when they move). A recording of any of these platforms would settle its timing.
   Facing (2026-12-06, the A9 retest of 1.1.4: lifts drawn turned, turning in jerks): each platform faces as its
-  spline's node facings say (SetRotationSpline with the same spline and time as its path), and is created facing
-  its node nearest the capture. The capture's rotation is 0 for every moving platform, and for 50 of the 93 the
-  spline's facing is not (N22 lifts 31 and 135 degrees, Walker's Bluff 70; 17 turn along their path, 9 also tilt).
+  spline's node facings say, which the client turns by 180 degrees in modes 3 and 5 (SetRotationSpline with the same
+  spline and time as its path). The capture's rotation is 0
+  for every moving platform, and for 50 of the 93 the spline's facing is not (N22 lifts 31 and 135 degrees, Walker's Bluff 70; 17 turn along their path, 9 also tilt).
   Derived: the Arboretum's parked lift has its spline's facing as its captured rotation to the digit, and
   NexusForever names the table's rotation as what SetRotationSpline launches (not implemented there). Not seen in
   a retail recording; the jerks have not been traced in the client.
@@ -13911,6 +13912,27 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   client, not seen in a retail recording. `config :bezgelor_protocol, :platform_motion` flips it: `:still`
   (default), `:still_state` (state 0, move from the path), `:moving` (round 2). Where:
   `creature_movement.ex` (`platform_motion/1`). Status: designed (read from the client).
+  Skyboats (2026-12-27, report 4086, "Smuggler Shakedown" 5134: the boat flew backwards). Where a one-way spline ends
+  and another one of the same unit begins (within 1 m: designed), the platform goes on along that one: 5475 up to the
+  smuggler's ship, 6048 down to the dock, bow first both ways. It stands 12 s at each end: measured at the dock in a
+  recording of the live game (youtube dW2jEQ4te-E, 34:37.7 to 34:49.7), and at the ship it agrees with where both
+  boats are in the frames of 36:26 to 36:31. Both start at once, each at the start of its captured spline (derived
+  from the same frames). Status: reference (the way, the stand at the dock) / derived (the stand at the ship, the
+  start).
+  Ferry (2026-12-27): Whitevale's ferry (23206) was captured on spline 6571 in mode 3, from the last node to the
+  first. The client has one more spline over the same 11 points in the same 51 s, 6402, with every facing turned by
+  180 degrees. The client turns the facings of a spline it runs in mode 3 by 180 degrees (0x1407a37c0), so at each
+  point the ferry faces the same way on both: it goes out on 6402 bow first and comes back on 6571 stern first, and
+  does not turn at a pier. Status: derived (the client's tables; no recording shows the ferry). That it stands 12 s at
+  the piers, as the skyboats do, is designed.
+  Riders (2026-12-27): the zone carries a player on foot who stands still on any of these platforms along, turned with
+  it, shows them on it to those who come into view, and tells their connection where they are once a second (our
+  choice), so that what is round them comes into view and the platform stays in it. When a player on foot leaves the
+  game on one of these platforms, the zone names the place where it last saw them stand on the ground, or none
+  (designed); with none, or when a periodic save came after that place, what is stored already stays. A teleport to a
+  place within 40 m of the platform does not end the ride by itself (designed). A player who stands still is shown a
+  moving platform that comes within the view range (200 m), looked for once a second (our choice): the recording's
+  player watches the boat come.
 - **A pad end is moved to the captured pad unit within 30 units** (the invisible unit "Generic Invisible Creature -
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;
@@ -16487,7 +16509,8 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `Spell.SupportEffects` `flight_ms/1`; test: `client_flown_moves_test.exs`. Status: derived (the arc's time, not
   checked in a client), guess, to tune (the 2 m and the 1 s).
 
-- **A character is stored where it is, unless its last steps show it in mid-air** (`FallDamage.place/3`, asked when it
+- **A character is stored where it is, unless its last steps show it in mid-air or the zone has it on a moving
+  platform** ("Moving platforms"; `FallDamage.place/3`, asked when it
   leaves). Then it is stored at the last place it stood on a floor, if no periodic save came after that, else what is
   stored stays, as before. On a floor means a step that kept the height exactly (`note_ground/4`); a slope's or a ramp's
   steps are not told from a fall's first ones, so those places are not kept. A place on a lift, in a taxi or in a vehicle
