@@ -420,7 +420,8 @@ defmodule BezgelorWorld.Spell.Caster do
   casts it proxied that haven't finished, `impact_results` results that still need the cast
   on the client, `on_hit` proxies waiting for the first landed damage, `parent` the cast
   that proxied it, `aura_targets` units it put auras on,
-  `standing` a field that takes who walks into it until its time is up (`stand_field/8`).
+  `standing` a field that takes who walks into it until its time is up (`stand_field/8`),
+  `aura_wait` its own effects are over and an aura of it still lasts (set by `Zone.SpellFinish.due/4`).
   """
   @type finishing :: %{
           required(:due) => boolean(),
@@ -430,6 +431,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:on_hit) => [map()],
           required(:parent) => pos_integer() | nil,
           optional(:aura_targets) => [non_neg_integer()],
+          optional(:aura_wait) => boolean(),
           optional(:standing) => map()
         }
 
@@ -3358,7 +3360,7 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  @doc "Casts waiting for their ServerSpellFinish (cast id => state), for diagnostics and tests."
+  @doc "Casts waiting for their ServerSpellFinish (cast id => state)."
   @spec finishing(t()) :: %{pos_integer() => finishing()}
   def finishing(%__MODULE__{finishing: finishing}), do: finishing
 

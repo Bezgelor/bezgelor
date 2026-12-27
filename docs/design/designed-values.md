@@ -1641,7 +1641,10 @@ Within each area the most gameplay-relevant entries come first.
   Proxy effects started (Leap's press, jump and landing end together after the
   landing). Instant hits finish at once, and so does Web Slinging (61382), whose thread the client draws until the
   Finish ("Who is freed in An Eight-Legged Heel-Turn"); Land Mine Proximity (39279) finishes 900 ms after it goes off,
-  not after the 2.25 s of its throw ("The Volatile Field"). Basis:
+  not after the 2.25 s of its throw ("The Volatile Field"). A creature due to leave (DespawnUnit) waits up to 5 s
+  for its casts to finish, but not for an aura on another creature: a cast that only such an aura keeps open is
+  finished and the creature goes (the mine beside a Rockshell Skitter it stunned, GitHub #3709; `SpellFinish.leave/3`),
+  and the aura runs on. Basis:
   the client drops a spell object only on Finish, Interrupted, the last target's
   BuffRemove, a failed CastResult or the caster's removal (no timeout); Finish
   (0x14053e1b0 reason 8) detaches the visuals without stopping them (0x14053ff40)
