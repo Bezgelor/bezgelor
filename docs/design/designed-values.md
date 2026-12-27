@@ -1896,7 +1896,8 @@ Within each area the most gameplay-relevant entries come first.
   caster); 9, 10 to the primary target (the caster) or pulled to the caster
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
-  Land Mine Proximity (39279) and the Crumbling Floor's Knockback (70394) and the kind 12 row of Snow Blast (83902); others nothing.
+  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of
+  Snow Blast (83902); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
   designed (from how the tables use the kinds); kind 1 derived: the client's
@@ -8297,14 +8298,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     are missing (`PlayerQuests.resupply/1`). Of the steps linked before, two on units the player can fight lose
     their kill: 8920 of A Shocking Solution 5924 (the shock collar on a Razortail) and 10326 of Hearts To Grow 6594
     (the ball kicked at a Darkwood Fester). A kill counted for the whole group; a use counts for who makes it.
-  - Two steps on the body a kill leaves (2026-12-23): "Rig dead Corrupted Cankertails to explode", Garbage Collection
-    7669 and 8059 (`@body_steps`). The giver of 8059 says "Kill scrab and inject their corpses with this", and the
-    client has the body as a creature of its own: 39225, with the model, scale and difficulty of the living 37965 and
-    the activate spell 41350 "Planting Explosives" (reference). No capture shows it. Ours (`Zone.QuestCorpses`): the
-    body comes 2 s after the kill, when the creature has fallen and its loot is out, and lies for 60 s, twice an
-    ordinary corpse's 30 s; each player who takes quest credit for the kill and has the step open gets a body that only
-    they see, so one kill serves a whole group. The kill itself no longer counts. The 30 smaller dead ones (39197) that
-    lie on the two battlefields count as before.
   - What the client asks for (its Spell4 rows). Tracking Chip Implantation 31721 (5881) wants an animal that is not
     fighting, 5 to 25 m away; the Roan Prod 26688 (4748) one that is not fighting, within 10 m; the Caretaker's
     message 65242 (9376) a player who is not fighting. All three can be had by not attacking first.
@@ -10995,6 +10988,47 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   so the rules that go by the step hold there too: a step its script does (the Escaped Ravenok 33483), an escort or a
   ride (Sera Melfield 19720) makes no kill target of its unit, and a step that says to defeat its unit (Mercenary Arkos
   33767, the Augmented Kevo 36265) does.
+- **Garbage Collection (8059 Exile, 7669 Dominion; GitHub #3661, player report 4012).** Evidence: retail recordings of the
+  whole Exile quest (2015, https://www.youtube.com/watch?v=9ut0rawRCrw&t=1384 and
+  https://www.youtube.com/watch?v=xMQViTcDIos&t=34) and of two bodies of the Dominion's (2017,
+  https://www.youtube.com/watch?v=KAH4XsSM9j0&t=375).
+  - **A kill counts nothing.** An ActivateEntity step counts no kill when its units are some whose activate spell has a
+    QuestAdvanceObjective row for that very step and some without any activate spell
+    (`ObjectiveRules.done_by_use?/1`). It holds for four steps: 14394 (7669), 14584 (8059), 7829 ("Set Them Free"
+    5324) and 17643 ("Take the Protostar Tram" 9160, only because its `data` is also the number of a deprecated creature).
+    In the first two the death of the live Cankertail 37965 counted; in the third that of the Osun, whose keys the
+    quest's text has the player use on the captives' chains (22381, 10 captured, 3 wanted). Status: reference (8059,
+    7669: the tracker stands at 28 % through a kill and rises with the charge planted on the body),
+    derived (5324, from its texts; in the client a killed Osun gives the key, the chains are offered from then on, and
+    three of them do the step; `test/quest/set_them_free_test.exs`).
+  - **The Dead Corrupted Cankertails (39197) nobody killed are retail's**: 30 are captured, and the first body the
+    recorded player rigs is one. Jabbithole's users saw them at 40 places, of which 30 are the captured ones; the
+    captured ones' `quest_checklist_idx` (0 to 18 in each of the two fields, with gaps) says as well that some are missing.
+    The other ten, two in the Fractured Fields and eight in the Shattered Sands, stand where they were seen, on the
+    terrain, one of them 1.5 m aside, out of a rock (`designed_scenery.json`). Status: reference (the places), guess
+    (that all lie there at once; which way the ten face).
+  - **A killed Cankertail's body becomes the one to rig (39225) after 1.5 s**, in its place, facing its way and of its
+    level. Four recorded kills took 1.1, 1.3, 1.5 and 2.3 s. Status: designed within the recorded span.
+  - **Each player who takes quest credit for the kill and has the step open gets a body of their own**, which nobody else
+    sees, so one kill serves a whole group; the corpse goes as the bodies come, and stays when nobody is on the step. The
+    captured ones are there for everybody. The recordings show one player alone. Status: designed.
+  - **It stays for 60 s when nobody uses it, or until the same Cankertail dies again**. A body
+    that casts its blast then, or has a player within 8 m who is planting a charge, is looked at again every 5 s and goes
+    once neither is so. One in use as the Cankertail dies again stays, unless it blows up, until 60 s after that death. No
+    recording shows either. Status: designed.
+  - **A rigged body casts "Exploding Scrabs" (41355)**: a circle of 10 m, the blast 2.5 s later, and the body goes. The
+    step counts as the charge is planted. Status: reference. The blast hurts the players in the circle, the planter too:
+    derived, from the spell's Damage row and the giver's words ("Beware the shrapnel", text 375385); no recording shows a
+    player hit. Two charges planted on one body at once both count and set it off once: designed. The
+    blast of a killed one's body hurts, of the players, only the one who sees the body and its circle: designed.
+  - **What the blast looks like** is VisualEffects 19168 (purple explosion), 19410 (green strands) and 19169 (pieces of
+    meat): the recordings show the three of Spell4VisualGroup 7977, whose rows wait 2.5 s, the cast of 41355. In the last
+    client no spell names that group and 41355 has one with sounds only, so the server plays them (`{:visual_effect, ...}`),
+    the pieces on an invisible unit (44309) that outlasts the body by the second they fly on. Status: reference (what is
+    seen), derived (that the group is the spell's own).
+  - **It throws who stands in the circle** 5 m away in 0.5 s, by its ForcedMove row of kind 4, which the player's client
+    flies as it does the Land Mine's (`Spell.SupportEffects`), and the landing costs nothing. Status: derived.
+  Where: `Scripts.RiggedCankertails`, `quest/objective_rules.ex`. Test: `test/quest/garbage_collection_blast_test.exs`.
 - **A captive freed by moving through its trap is passed through and cannot be fought** (2026-12-14, GitHub
   #1070, player reports 1595, 1778, 2279, 2360). A unit a move-through objective names (`pass_through_text?/1`)
   with nothing to use (no activate spell, prompt, datacube or seat) whose own faction is friendly (level 8 or
