@@ -940,7 +940,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         true -> @ok
       end
 
-    save = &Store.impl().set_active_path(&1, path, now)
+    # The path left behind is saved with the change: until it has a row of its own, only being
+    # the active path makes it unlocked (`BezgelorDb.Paths.entries/2`).
+    left = info.path.entries[info.path.active]
+
+    save = fn id ->
+      with :ok <- Store.impl().save_entry(id, left), do: Store.impl().set_active_path(id, path, now)
+    end
 
     case result do
       @ok ->
