@@ -8132,14 +8132,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     are missing (`PlayerQuests.resupply/1`). Of the steps linked before, two on units the player can fight lose
     their kill: 8920 of A Shocking Solution 5924 (the shock collar on a Razortail) and 10326 of Hearts To Grow 6594
     (the ball kicked at a Darkwood Fester). A kill counted for the whole group; a use counts for who makes it.
-  - Two steps on the body a kill leaves (2026-12-23): "Rig dead Corrupted Cankertails to explode", Garbage Collection
-    7669 and 8059 (`@body_steps`). The giver of 8059 says "Kill scrab and inject their corpses with this", and the
-    client has the body as a creature of its own: 39225, with the model, scale and difficulty of the living 37965 and
-    the activate spell 41350 "Planting Explosives" (reference). No capture shows it. Ours (`Zone.QuestCorpses`): the
-    body comes 2 s after the kill, when the creature has fallen and its loot is out, and lies for 60 s, twice an
-    ordinary corpse's 30 s; each player who takes quest credit for the kill and has the step open gets a body that only
-    they see, so one kill serves a whole group. The kill itself no longer counts. The 30 smaller dead ones (39197) that
-    lie on the two battlefields count as before.
   - What the client asks for (its Spell4 rows). Tracking Chip Implantation 31721 (5881) wants an animal that is not
     fighting, 5 to 25 m away; the Roan Prod 26688 (4748) one that is not fighting, within 10 m; the Caretaker's
     message 65242 (9376) a player who is not fighting. All three can be had by not attacking first.
@@ -10797,7 +10789,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - **A killed Cankertail's body becomes the one to rig (39225) after 1.5 s**, in its place, facing its way and of its
     level. Four recorded kills took 1.1, 1.3, 1.5 and 2.3 s. Status: designed within the recorded span.
   - **It stays for 60 s when nobody uses it, or until the same Cankertail dies again**, and is there for everybody, as the
-    captured ones are. A body that casts its blast then, or has a player within 8 m who is planting a charge, is looked at
+    captured ones are. (From 2026-12-23 until this entry each member of a group with the step had a body of their own,
+    `Zone.QuestCorpses`; no recording shows a group.) A body that casts its blast then, or has a player within 8 m who is planting a charge, is looked at
     again every 5 s and goes once neither is so. One in use as the Cankertail dies again stays, unless it blows up, until
     60 s after that death. No recording shows either. Status: designed.
   - **A rigged body casts "Exploding Scrabs" (41355)**: a circle of 10 m, the blast 2.5 s later, and the body goes. The

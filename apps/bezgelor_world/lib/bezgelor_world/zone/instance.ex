@@ -4815,10 +4815,6 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:ore_wurm, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.OreWurms.info(state, msg)}
 
-  # The body a quest works on comes or goes (Zone.QuestCorpses).
-  def handle_info({:quest_corpse, msg}, state),
-    do: {:noreply, BezgelorWorld.Zone.QuestCorpses.info(state, msg)}
-
   # A unit Zone.OreWurms spawned (the wurm, its tunnel): shown to the players in view now, not at
   # their next view sync, so the wurm comes up as the node goes.
   def handle_info({:introduce_creature, guid}, state) do
@@ -6614,8 +6610,6 @@ defmodule BezgelorWorld.Zone.Instance do
       bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing))
       state = Loot.virtual_killed(state, guid, creature, bags)
-      # A creature whose body a step works on leaves it (Zone.QuestCorpses).
-      state = BezgelorWorld.Zone.QuestCorpses.killed(state, guid, creature)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 

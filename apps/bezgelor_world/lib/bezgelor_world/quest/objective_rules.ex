@@ -321,25 +321,20 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # or never received one is given again (`Zone.PlayerQuests`, `resupply/1`).
   @item_tool_steps [4849, 6589, 6606]
 
-  # Steps on the bodies of creatures the player kills, whose TargetGroup names the living one as well: "Rig dead
-  # Corrupted Cankertails to explode" (Garbage Collection 7669 and 8059). The kill leaves the body
-  # (`BezgelorWorld.Zone.QuestCorpses`), and the body has a use of its own.
-  @body_steps [14_394, 14_584]
-
   @doc """
   Is `objective` done with its quest's tool alone (GitHub #923)? Steps of three types count the kill of their
   units as well as the use (ActivateEntity 5, Unknown10 10 and VirtualCollect 32), so a step whose units the player
   can fight was done by killing, and its tool was never needed. True for such a step with a quest ability
-  (`BezgelorWorld.Quest.ZoneAbilities.tool_only?/1`), for the three whose tool is an item the quest supplies and for
-  the two done on the body a kill leaves (Garbage Collection 7669 and 8059). A kill step keeps its kills whatever
-  ability it has (System Sweep 8582).
+  (`BezgelorWorld.Quest.ZoneAbilities.tool_only?/1`) and for the three whose tool is an item the quest supplies. A kill
+  step keeps its kills whatever ability it has (System Sweep 8582). A step done by using some of its units is
+  `done_by_use?/1`.
   Designed: that the tool alone counts is our choice (docs/design/designed-values.md, "Quest abilities").
   """
   @spec tool_only?(map()) :: boolean()
   def tool_only?(%{id: id, type: type})
       when type in [@activate_entity, @unknown10, @virtual_collect],
       do:
-        id in @item_tool_steps or id in @body_steps or
+        id in @item_tool_steps or
           BezgelorWorld.Quest.ZoneAbilities.tool_only?(id)
 
   def tool_only?(_objective), do: false
