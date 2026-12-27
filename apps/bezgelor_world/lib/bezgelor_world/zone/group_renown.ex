@@ -107,10 +107,12 @@ defmodule BezgelorWorld.Zone.GroupRenown do
     key = {__MODULE__, ref}
     limited? = p.limited?
 
+    # The day of the kill, not of the write: a write that lands after 10:00 UTC counts for the kill's day.
+    day = if limited?, do: quest_day(), else: nil
+
     fun = fn ->
       tier = BezgelorWorld.Account.Tier.of(p.account_id)
       amount = CoreRenown.amount(p.difficulty_id, p.creature_level, p.size, tier == 1)
-      day = if limited?, do: quest_day(), else: nil
 
       case BezgelorDb.Inventory.add_renown(p.cid, amount, day) do
         {:ok, paid, total} ->
