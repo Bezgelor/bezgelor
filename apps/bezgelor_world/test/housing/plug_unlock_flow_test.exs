@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
   @moduledoc """
-  A plug that a FABkit unlocks (`HousingPlugItem.prerequisiteIdUnlock`, an achievement of type 80), over the way a
-  player goes: the kit is used from the bags with ClientItemUse, its spell runs and uses it up, the achievement is
+  A plug that a FABkit unlocks (`HousingPlugItem.prerequisiteIdUnlock`, or `prerequisiteId00` for four houses: an
+  achievement of type 80), over the way a player goes: the kit is used from the bags with ClientItemUse, its spell runs and uses it up, the achievement is
   completed and sent, and the residence then takes the plug; after a relog too.
   """
   use BezgelorDb.DataCase
@@ -28,6 +28,10 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
   # plug => {the item that unlocks it, the achievement}: the client's HousingPlugItem, Prerequisite,
   # AchievementChecklist and Item2 rows.
   @kits %{
+    367 => {40_687, 4726},
+    543 => {83_625, 6752},
+    554 => {86_652, 6950},
+    557 => {90_399, 7033},
     524 => {85_824, 6894},
     534 => {83_648, 6767},
     545 => {83_673, 6895},
@@ -48,11 +52,16 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
   }
 
   # A plot of the residence for each HousingPlotType of the plugs: {index, HousingPlotInfo}.
-  @plots %{44 => {0, 165}, 2 => {1, 166}, 1 => {2, 167}}
+  @plots %{43 => {0, 165}, 44 => {0, 165}, 2 => {1, 166}, 1 => {2, 167}}
 
   setup do
     {account, owner} = account_with_character(%{level: 50, world_id: @open, world_zone_id: 0})
 
+    # The Osun House asks for 300,000 Cosmic Reward Points (account currency 8) as well.
+    {:ok, _} = BezgelorDb.AccountCurrencies.add(account.id, 8, 300_000, "test")
+
+    # The achievements are read from their table after a relog, as in the game.
+    Application.put_env(:bezgelor_world, :progress_store, Progress.DbStore)
     old = Application.get_env(:bezgelor_world, :housing_build_ms)
     Application.put_env(:bezgelor_world, :housing_build_ms, 40)
 
@@ -67,6 +76,8 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
         Instances.force_reset({world, id})
         InstanceSupervisor.stop_instance(world, id)
       end
+
+      Application.put_env(:bezgelor_world, :progress_store, Progress.MemoryStore)
     end)
 
     {:ok, owner: owner, account: account}
@@ -170,7 +181,7 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
     if told == id, do: assert(completed_at > 0), else: assert_told(id)
   end
 
-  defp allowed(owner, plug), do: Rules.plug_allowed?(Data.plug(plug), Unit.player_facts(owner))
+  defp allowed(owner, plug), do: Rules.plug_allowed?(Data.plug(plug), Unit.player_facts(owner, %{type: :player}))
 
   for {plug, name} <- [{565, "Autumn Park"}, {549, "Arborian Festival"}] do
     test "the kit of the #{name} is used from the bags, and the plug can be placed, after a relog too",
@@ -215,7 +226,8 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
 
   test "these are all plugs that an item unlocks, each by its own item" do
     asked =
-      for %{prerequisiteIdUnlock: id} = plug <- Data.plugs(),
+      for plug <- Data.plugs(),
+          id <- [plug.prerequisiteId00, plug.prerequisiteIdUnlock],
           id > 0,
           {:ok, %{prerequisiteTypeId0: 7, objectId0: achievement}} <- [
             BezgelorData.Store.get_prerequisite(id)
@@ -236,8 +248,9 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
     kits = Enum.sort(@kits)
 
     results =
-      for {plug, {item_id, _achievement}} <- kits do
+      for {plug, {item_id, achievement}} <- kits do
         before = for {id, _} <- kits, allowed(owner, id) == :ok, do: id
+        achieved = PlayerCache.get(owner.id).achievements
         give(owner, item_id)
 
         # The global cooldown of the kit before may still run: press until it takes.
@@ -246,10 +259,16 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
             soon?(fn -> allowed(owner, plug) == :ok end)
 
         now = for {id, _} <- kits, allowed(owner, id) == :ok, do: id
+        # The achievements of the kits this use completed: its own, and no other.
+        completed =
+          for {_, {_, id}} <- kits,
+              id in PlayerCache.get(owner.id).achievements and id not in achieved,
+              do: id
+
         request(state, owner, plug, @place)
-        {plug, used, now -- before, standing(owner, plug)}
+        {plug, used, completed == [achievement], now -- before, standing(owner, plug)}
       end
 
-    assert results == for({plug, _} <- kits, do: {plug, true, [plug], plug})
+    assert results == for({plug, _} <- kits, do: {plug, true, true, [plug], plug})
   end
 end

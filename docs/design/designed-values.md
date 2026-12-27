@@ -18194,7 +18194,9 @@ are not listed.
   player's request that does not meet them is refused with Plug_PrereqNotMet (32), before anything is paid. **Chosen:**
   a condition the server cannot decide does not refuse, as the client has judged it before it offers the plug (of all
   plugs, only the warparty rating of two warplot plugs, 450 and 452: prerequisite type 230); a plug already standing
-  stays; the chat commands place anything. Where: `Housing.Rules.plug_allowed?/2`, `Zone.HousingHooks.plug_allowed/3`. Status:
+  stays; the chat commands place anything. An owner whose home held one of the twenty plugs that only their unlock item
+  opens when migration `20261227100000` ran was given the item's achievement once, so that the plug can be taken away and
+  placed again; not the Osun House (543), which asks for 300,000 Cosmic Reward Points as well. Where: `Housing.Rules.plug_allowed?/2`, `Zone.HousingHooks.plug_allowed/3`. Status:
   reference (the conditions), designed (the rest); not yet tried in a client.
 - **Plug prices are the plug's HousingContributionInfo rows, paid in full at
   placement** (the client shows `tCostRequirements` from the same rows and

@@ -1,11 +1,19 @@
 defmodule BezgelorDb.Repo.Migrations.UnlockPlugsThatStand do
   use Ecto.Migration
 
-  # Seventeen plugs ask for the achievement of their FABkit, an "item used" achievement with one checklist row (bit 0).
-  # They were placed without it before the server asked for it: whose residence holds one when this runs has it, so
-  # that the plug can be taken away and placed again. {plug, achievement}: the client's HousingPlugItem
-  # `prerequisiteIdUnlock` and Prerequisite rows.
+  # Twenty plugs ask only for the achievement of their unlock item, an "item used" achievement with one checklist row
+  # (bit 0). A residence may hold one whose owner never used the item. The owner of a residence that holds one when this
+  # runs gets the achievement, so that the plug can be taken away and placed again. {plug, achievement}: the client's
+  # HousingPlugItem `prerequisiteIdUnlock`, or `prerequisiteId00` for the three houses, and Prerequisite rows.
+  #
+  # Not the Osun House (543, achievement 6752): it asks for 300,000 Cosmic Reward Points as well, and the reward that
+  # brings its item can be claimed only while 6752 is not completed.
   @unlocks [
+    # The Spaceship, the Bird House and the Royal Piglet house.
+    {367, 4726},
+    {554, 6950},
+    {557, 7033},
+    # Asked for as `prerequisiteIdUnlock`.
     {524, 6894},
     {534, 6767},
     {545, 6895},
@@ -24,8 +32,6 @@ defmodule BezgelorDb.Repo.Migrations.UnlockPlugsThatStand do
     {577, 7179},
     {579, 7202}
   ]
-
-  def unlocks, do: @unlocks
 
   def up, do: execute(sql())
 
