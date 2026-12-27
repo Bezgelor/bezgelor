@@ -683,6 +683,35 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       assert bank(gid) == 50
     end
 
+    # A crash hands `terminate/2` the state from before the failed message, with taxes that message may have paid.
+    test "a crash pays nothing, so that no tax is paid twice; a clean stop pays", ctx do
+      a = join(ctx, "Ann")
+      gid = guild([a], flags: @taxes)
+
+      for {reason, money} <- [{:crashed, 0}, {:shutdown, 50}] do
+        loot(ctx, a, 1_000)
+        Manager.sync()
+        assert %{taxes: %{^gid => 50}} = :sys.get_state(Manager)
+
+        manager = Process.whereis(Manager)
+        ref = Process.monitor(manager)
+
+        ExUnit.CaptureLog.capture_log(fn ->
+          :sys.terminate(manager, reason)
+          assert_receive {:DOWN, ^ref, :process, _, ^reason}, 5_000
+        end)
+
+        restarted = fn ->
+          pid = Process.whereis(Manager)
+          is_pid(pid) and pid != manager
+        end
+
+        assert BezgelorWorld.TestHelpers.wait_until(restarted)
+        Manager.sync()
+        assert Guilds.get(gid).data.money == money, "after #{inspect(reason)}"
+      end
+    end
+
     test "a guild whose taxes are on their way to the bank is not empty: its leader can't disband it", ctx do
       a = join(ctx, "Ann")
       gid = guild([a], flags: @taxes)
