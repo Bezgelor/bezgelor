@@ -1460,8 +1460,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # The spell's own cooldown, scaled by the caster's CooldownReductionModifier (UnitProperty2 136,
   # default 1.0: a multiplier on the cooldown time; the 18 AMPs that carry it add -0.05 per rank).
   # Build 16042 scales the personal and shared cooldowns only of spells tagged 1, 2 or 7 (Assault,
-  # Support, Utility; Spell4 spell4TagId00-04), as its cooldown start (0x14046b1e0) and cooldown
-  # evaluator (0x14046a810) both call 0x1404823c0 before multiplying by the property. The extractor
+  # Support, Utility; Spell4 spell4TagId00-04), as its cooldown start (0x14046b1e0) and
+  # `Spell:GetCooldownTime` (0x1405ea630) both call 0x1404823c0 before multiplying by the property. The extractor
   # writes that as sharedCooldownUsesReduction on Spell4Aura: false means known untagged, true means
   # tagged, and an omitted flag means an older export (keeps the property's effect). The client's
   # recharge bar (0x1405a6e32, 0x1405a7160) asks for no tag, so a charge's recharge (`Spell.Charges`)

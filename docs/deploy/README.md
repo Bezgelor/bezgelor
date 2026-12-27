@@ -306,7 +306,8 @@ built with them stay on the server; they are never published or offered for down
   `CCStateAdditionalData.json` supplies Intimidate's threat match and the Taunt and Pacify damage
   multipliers. Without it, eligible targets still receive the control states, but those threat
   and damage adjustments do not apply. Older casting data keeps the previous vital checks.
-  Older aura data leaves shared cooldown timers off, and older spell data restores only one
+  Without the newest `Spell4Aura.json`, cooldown reduction also shortens the cooldowns of gadgets,
+  potions, innates and path abilities. Older aura data leaves shared cooldown timers off, and older spell data restores only one
   charge per interval.
 
   For creatures to fight with the weapons they hold, `ModelEvents.json` needs its `itemweapons` table. Write the file

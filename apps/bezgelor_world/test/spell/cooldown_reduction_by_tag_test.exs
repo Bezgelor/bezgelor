@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Spell.CooldownReductionByTagTest do
   @moduledoc """
   CooldownReductionModifier (UnitProperty2 136) shortens the cooldown only of spells tagged 1, 2 or 7
   (Assault, Support, Utility; Spell4 spell4TagId00-04), as the client's cooldown start
-  (0x14046b1e0) and cooldown evaluator (0x14046a810) both call 0x1404823c0 first.
+  (0x14046b1e0) and `Spell:GetCooldownTime` (0x1405ea630) both call 0x1404823c0 first.
   Spell4Aura's sharedCooldownUsesReduction carries the answer: false is known untagged,
   true is tagged, and an omitted flag is an older export. Charge recharges ask for no tag.
   """
@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Spell.CooldownReductionByTagTest do
       vitals: Map.new(1..20, &{&1, 1_000.0}),
       abilities: [],
       action_set: [],
-      # Breaching Strikes' readiness window (fluff aura 54478).
+      # Breaching Strikes' readiness window (fluff aura 54378).
       auras: [if(class == 1, do: 54_378, else: nil)] |> Enum.reject(&is_nil/1)
     }
   end
@@ -154,6 +154,21 @@ defmodule BezgelorWorld.Spell.CooldownReductionByTagTest do
     assert recharge_delay(true) == 12_000
     assert recharge_delay(:missing) == 12_000
     assert recharge_delay(false) == 12_000
+  end
+
+  test "the recharge after that one is shortened too, whatever the tags say" do
+    with_aura_row(@punish, %{sharedCooldownUsesReduction: false})
+    unit = player(5, %{@property => 0.8})
+    request = %{spell4_base_id: @punish_base, tier: 1}
+    {caster, _} = Caster.cast(Caster.new(), request, unit, 0)
+    {caster, _} = Caster.cast(caster, request, unit, 2_000)
+    assert %{spent: 2, due_at: 12_000} = caster.charges[@punish_base]
+
+    {caster, actions} = Caster.recharge(caster, @punish_base, 12_000, %{@punish_base => 1}, unit)
+    assert %{spent: 1, due_at: 24_000} = caster.charges[@punish_base]
+
+    assert {:schedule_recharge, 12_000, @punish_base, _ref} =
+             List.keyfind(actions, :schedule_recharge, 0)
   end
 
   test "the untagged gadget Vanish keeps its 60 s cooldown at 0.8" do
