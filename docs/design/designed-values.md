@@ -11646,7 +11646,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   `CORRECTED_PLACES` keeps it there and turns it to face along its console (yaw -1.570796, after two client tests
   turned it a quarter and then half a turn; the client tests stood it 0.9 m from there, at Jabbithole's rounded
   sighting). The Purifiers
-  have no designed spawn (`SCRIPTED_UNITS`): a script brings them (below). The rule also stood the Caretaker (18409),
+  have no designed spawn (`SCRIPT_SPAWNED`): a script brings them (below). The rule also stood the Caretaker (18409),
   receiver of "Confronting the Caretaker" (4899), on that door marker; 4899 is handed in to the Caretaker inside the
   lab, so that copy is dropped (`PLACED_ELSEWHERE`; a client test found it at the door). The main room's green
   Caretaker (18409, shown once Last One In 4853 is handed in, prerequisite 5528) stands where the capture places the
@@ -11662,7 +11662,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   0.3 to 0.5 m). The Caretaker keeps the captured height, 0.65 m below the top of its platform.
   Basis: Jabbithole's database (its users' copy), client tests. Status: derived.
 - **Exo-Lab 14's Purifiers come when the Avatar Control Panel is used** (2026-12-12). Breaching Security (4828): no
-  designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPTED_UNITS` in
+  designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPT_SPAWNED` in
   `tools/designed_spawns/generate.py`). `BezgelorWorld.Scripts.ExoLab14Purifiers` brings Mark I out of its chamber at the
   south end of the room (Jabbithole: (5060, -1226, -4257)) once a player on the quest uses the panel, and only then (client test:
   the event started by itself for a player whose panel step was done); it walks to the middle (5058, -4216) at 3 m/s, neutral (219) and
