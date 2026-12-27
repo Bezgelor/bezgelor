@@ -478,8 +478,12 @@ defmodule BezgelorWorld.Guild.Manager do
 
   def handle_info(_message, state), do: {:noreply, state}
 
+  # Only a clean stop pays. After a crash the state is the one before the failed message: what that message had paid
+  # already would be paid again.
   @impl true
-  def terminate(_reason, state), do: pay_earned(state)
+  def terminate(reason, state) when reason in [:normal, :shutdown], do: pay_earned(state)
+  def terminate({:shutdown, _}, state), do: pay_earned(state)
+  def terminate(_reason, _state), do: :ok
 
   ## Loading
 
