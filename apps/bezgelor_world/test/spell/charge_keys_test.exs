@@ -245,6 +245,26 @@ defmodule BezgelorWorld.Spell.ChargeKeysTest do
       end
     end
 
+    test "a foe's interrupt starts the cooldown, and the key coming up afterwards casts nothing" do
+      {c, _} = packet(Caster.new(), :hold, 5, 0)
+      {c, actions} = Caster.interrupt_controlled(c, 0x101, unit(), 1_200, true)
+      check(actions)
+      assert clears(actions) == [{@root, true}]
+      assert :server_spell_cooldown_start in ops(actions)
+      assert c.cooldowns[@root] == 1_200 + 10_000
+      assert c.thresholds == %{}
+
+      {c, _} = packet(c, :hold, 6, 1_900)
+      assert c.thresholds == %{}
+      assert stages(c) == []
+
+      # Crowd control that no other unit did (the player's own flight) costs nothing.
+      {c, _} = packet(Caster.new(), :hold, 5, 0)
+      {c, actions} = Caster.interrupt_controlled(c, 0x101, unit(), 1_200)
+      assert clears(actions) == [{@root, false}]
+      assert c.cooldowns == %{}
+    end
+
     test "hold: the key coming up afterwards casts nothing, and the next press charges" do
       {c, _} = packet(Caster.new(), :hold, 5, 0)
       {c, _} = Caster.interrupt(c, 0x101, unit(), 1_200)
