@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
   @same_cost 3527
   @fragment_only 3516
   @message "These materials are needed for the Lesser Life Rune: Health of Basic Rune Crafting. Make that rune before others."
+  @warning "The Lesser Life Rune: Health of Basic Rune Crafting needs these materials. Craft again if you want to use them anyway."
 
   @accepted 1
   @achieved 2
@@ -62,10 +63,10 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     give(cid, @fragment, 1)
   end
 
-  defp ctx(character),
+  defp ctx(character, session \\ %{}),
     do: %{
       character: %{id: character.id, name: character.name, level: 50},
-      session: %{},
+      session: session,
       station_check: fn _, _, _ -> true end
     }
 
@@ -252,6 +253,49 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
 
       set(cid)
       passed?(craft(ctx(character), @same_cost, 1))
+    end
+  end
+
+  test "the warning through the handler: holds back once, sets the session mark, and the next craft goes through" do
+    for {faction, prequel, quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
+      {_account, character} = account_with_character(%{race: 1, faction_id: faction})
+      cid = character.id
+      TS.enter_world(cid, 50)
+      on_exit(fn -> MemoryStore.reset(cid) end)
+      save(cid, prequel, @completed)
+      set(cid)
+
+      ctx = ctx(character, %{})
+      assert {:ok, packets} = TradeskillHandler.run(ctx, :client_crafting_craft_item_auto_craft, %{
+        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
+      })
+
+      assert [%P.ServerCraftingFinish{pass: false, schematic_id: @same_cost}, %ServerChat{text: @warning}] = packets
+      assert count(cid, @sign) == 2
+      assert count(cid, @fragment) == 1
+
+      # second craft with the mark set goes through
+      ctx2 = ctx(character, %{quest_materials_warned: true})
+      assert {:ok, packets2} = TradeskillHandler.run(ctx2, :client_crafting_craft_item_auto_craft, %{
+        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
+      })
+      passed?(packets2)
+      assert count(cid, 78_251) == 1
+
+      # accepted after a warning is the refusal as today
+      {cid2, character2} = fresh(nil)
+      save(cid2, prequel, @completed)
+      save(cid2, quest, @accepted)
+      set(cid2)
+      ctx3 = %{
+        character: %{id: character2.id, name: character2.name, level: 50},
+        session: %{quest_materials_warned: true},
+        station_check: fn _, _, _ -> true end
+      }
+      assert {:ok, packets3} = TradeskillHandler.run(ctx3, :client_crafting_craft_item_auto_craft, %{
+        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
+      })
+      refused?(packets3, @same_cost)
     end
   end
 

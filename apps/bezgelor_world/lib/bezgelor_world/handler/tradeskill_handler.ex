@@ -238,7 +238,20 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   defp station(m), do: m
 
   defp reply({:ok, []}, state), do: {:ok, state}
-  defp reply({:ok, packets}, state), do: {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+
+  defp reply({:ok, packets}, state) do
+    warning = BezgelorWorld.Crafting.QuestMaterials.warning()
+
+    state =
+      if Enum.any?(packets, fn
+           %BezgelorProtocol.Packets.World.Chat.ServerChat{text: ^warning} -> true
+           _ -> false
+         end),
+         do: put_in(state.session_data[:quest_materials_warned], true),
+         else: state
+
+    {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+  end
 
   defp reply({:error, :not_openable}, state) do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."
