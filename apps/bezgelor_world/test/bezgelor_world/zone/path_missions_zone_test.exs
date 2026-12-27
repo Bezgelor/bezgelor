@@ -33,6 +33,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   @holdout_yeti 156
   @holdout_timed 34
   @vista 35
+  @survey 1254
+  @survey_map 1
   # Vista 35's node: WorldLocation2 8912
   @vista_node {4469.2, -701.6, -5516.5}
   @scan_vitalium 160
@@ -809,6 +811,16 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
       Instance.path_mission(zone, guid, {:progress_report, @vista, 0})
       assert %{completed: true} = await_mission(@vista)
+    end
+
+    # The client reports nodes of areas, vistas and scout caches only (0x56fc9c, 0x57017e).
+    test "cartography takes no progress report; the revealed map finishes it" do
+      {zone, guid} = start(3, 9_101_019)
+      Instance.path_mission(zone, guid, {:progress_report, @survey, 0})
+      refute_packet(:server_path_mission_update, 3_000)
+
+      Instance.map_completed(zone, guid, @survey_map)
+      assert %{completed: true} = await_mission(@survey)
     end
   end
 

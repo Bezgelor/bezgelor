@@ -14218,15 +14218,17 @@ messages; everything below is ours.
   cache). Where: `path/explorer.ex`. Status: designed.
 - **Cartography:** the mission is the zone map its objectId names (each of the
   20 rows names the MapZone of its episode's zone); it completes when that map
-  is fully revealed (every hex group, `ZoneMap.complete?/2`): at that moment, at
+  is fully revealed (every hex group, `ZoneMap.complete?/2`): at that moment and at
   each later zone entry into the map (a map finished before the episode was
-  current), or on the client's report. Basis: the client's tracker shows the
+  current). The client sends no progress report for this type, only for areas,
+  vistas and scout caches (3, 15, 27: `0x56fc9c`, `0x57017e`), so the server
+  takes none for it. Basis: the client's tracker shows the
   mission as that map's revealed hexes over its hexes (`GetNumCompleted`
   `0x14056d0d0`, type 16, through the map-zone entry `0x140448420`), so 100% is
   the full map; that retail completed it at that moment is inferred, not
   captured. Halon Ring (2414, MapZone 48) has no hex groups, so nothing can be
   revealed there: entering a subzone of its episode's zone (2047, whose one
-  subzone is 2048) completes it, or the client's report (designed). Where:
+  subzone is 2048) completes it (designed). Where:
   `path/explorer.ex` `map_zone/1`, `explored_by_entering?/2`,
   `zone/path_hooks.ex` `map_completed/4`, `entered/3`, `lore/events.ex`.
   Status: derived (client); the completion moment inferred.
