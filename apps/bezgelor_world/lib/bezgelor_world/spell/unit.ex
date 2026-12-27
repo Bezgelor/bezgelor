@@ -251,6 +251,8 @@ defmodule BezgelorWorld.Spell.Unit do
       spawn_def: Map.take(spawn_def, [:only_for]),
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
+      # (or its owner's, when it wears their look: `Zone.Pets.mimic/2`)
+      mimic: Map.get(creature_state, :mimic),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
       vendor?: spawn_def[:vendor] == true,
       # Its QuestChecklistIdx: its bit in a checklist objective (prerequisite 94).

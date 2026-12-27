@@ -2820,12 +2820,16 @@ Within each area the most gameplay-relevant entries come first.
   slashes, at the Proxy rows' 133, 433 and 733 ms), Precision Strike every 5 s, and Pounce w/ Snare
   at a target out of the slash's reach and within Pounce's 25 m, once in its 15 s cooldown. Basis: each
   tier's tooltip names the three spells' effect rows and gives the times; range, cooldown and delays are
-  the spells' own. Before, it swung one model attack. Ours: the strike goes first, at once on reaching
-  the target; one cast a tick, so a slash due with a strike goes on the next tick; an attack up to 500 ms
-  late keeps its beat; and a slash never becomes Shred's second hit (38766), which Slash - Base's
+  the spells' own. Before, it swung one model attack. The strike takes a slash's place: the next slash is
+  1.25 s after it, which makes three slashes to a strike. On WildStar Logs a slash's first hit came at least 0.9 s after a
+  Tier 0 strike (73 of them, median 1.5 s), and no more than three slashes came between two strikes. A slash
+  right behind the strike began before its hit (400 ms into the animation) and hid it on the client. The hits are
+  timed by the model and weapon it copies from its owner. Ours: the strike goes first, at once on reaching
+  the target; an attack up to 500 ms late keeps its beat; and a slash never becomes Shred's second hit (38766), which Slash - Base's
   Spell4Thresholds row names. The tooltip's Knockdown is not done. Where: `zone/pets.ex`
-  `pet_rotation/1`, `zone/creature_combat.ex` `rotate/3`, `spell/caster.ex` `threshold_step/4`.
-  Status: derived (spells and times), designed (order and beat).
+  `pet_rotation/1`, `zone/creature_combat.ex` `rotate/3`, `spell/hit_timing.ex` `caster_model/1`,
+  `spell/caster.ex` `threshold_step/4`. Status: derived (spells and times), reference (a slash's beat after the
+  strike), designed (the order).
 - **The Figment AMP's Figment attacks with "Esper - Figment - Auto Attack - Tier 1" (41906) every
   1000 ms:** the AMP's tooltip (text 364188) says the Figment deals that spell's damage row (94422)
   "per second". Before, it swung its model's attack (Shadow Peep's 4495 and 4496) every 2.5 s. The

@@ -371,6 +371,7 @@ defmodule BezgelorWorld.Zone.Pets do
     %{
       race: Map.get(character, :race) || 0,
       sex: Map.get(character, :sex) || 0,
+      class: Map.get(character, :class),
       item_visuals: BezgelorProtocol.Packets.World.ServerEntityCreate.player_visuals(character),
       bones: bones(Map.get(character, :appearance))
     }
