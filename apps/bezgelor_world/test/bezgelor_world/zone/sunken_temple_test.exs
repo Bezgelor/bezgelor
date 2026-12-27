@@ -22,9 +22,9 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Teleport
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Quest.{DesignedAreas, Info, ObjectiveRules}
+  alias BezgelorWorld.Quest.{DesignedAreas, Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Scripts.{SunkenTemple, WaterTempleDoor}
-  alias BezgelorWorld.Teleporters
+  alias BezgelorWorld.{Teleporters, Why}
   alias BezgelorWorld.Zone.{Instance, TeleporterHooks}
 
   @ellevar 22
@@ -259,6 +259,15 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
           do: assert(eventually(fn -> match?(%{state: 2}, boon_state(id)) end, 3_000))
     end
 
+    test "the travel hint points at the door in the lake, not at the place under the hill where the step counts" do
+      log = QuestLog.new([%{id: @boon, state: 1, flags: 0, objectives: [0], reset: nil}])
+      snap = %{world_id: @ellevar, position: @in_the_lake, log: log}
+      assert {:ok, %{position: {x, _, z}, world_id: @ellevar}} = Why.Objective.where(@boon, 0, snap)
+      assert {:ok, %{position: {mx, _, mz}}} = Teleport.world_location(24_566)
+      assert_in_delta x, mx, 0.1
+      assert_in_delta z, mz, 0.1
+    end
+
     test "who has something to do in the temple" do
       # {6785, 6794}: on the way, to be handed in inside, 6794 still to be had from Artemis Zin, and with 6794 done the
       # challenge of the temple (532).
@@ -300,7 +309,8 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
     # The door opens for The Sunken Temple too; its portal carries the player to the temple's exit marker.
     swim(zone, guid, {-2650.6, -858.1, -3153.5})
     await_door(zone, true)
-    Instance.player_moved(zone, guid, {-2650.4, -858.1, -3152.6}, nil)
+    # At arm's length before the open door: the trigger lies in the opening.
+    Instance.player_moved(zone, guid, @at_the_door, nil)
     refute_receive {:teleport_to, _}, 800
 
     Instance.player_moved(zone, guid, @in_the_portal, nil)

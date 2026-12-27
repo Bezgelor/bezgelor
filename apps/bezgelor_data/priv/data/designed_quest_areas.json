@@ -265,9 +265,12 @@
     24295,
     24707
    ],
+   "travel_locations": [
+    24566
+   ],
    "stand_in": true,
    "provenance": "reference",
-   "basis": "Boon of Hydris (Dominion, level 6; GitHub #3715): the only step (text 272099; ActivateEntity with no data) names the Rusty Frame (31371, TargetGroup 7620) round the temple's door, which nobody uses: it is a scan target of the Scientist's mission 1693. In two recordings on the retail servers (youtube sS__6KsjlCk, 0:57.5; jI__2rhHVUw, 2:23:05) the step is done as the player arrives in the temple through the door. WorldLocation2 24295 is where they arrive. Designed: 24707, where Artemis Zin stands, for a player who was in the temple before the step counted."
+   "basis": "Boon of Hydris (Dominion, level 6; GitHub #3715): the only step (text 272099; ActivateEntity with no data) names the Rusty Frame (31371, TargetGroup 7620) round the temple's door, which nobody uses: it is a scan target of the Scientist's mission 1693. In two recordings on the retail servers (youtube sS__6KsjlCk, 0:57.5; jI__2rhHVUw, 2:23:05) the step is done as the player arrives in the temple through the door. WorldLocation2 24295 is where they arrive. Designed: 24707, where Artemis Zin stands, for a player who was in the temple before the step counted. The travel hints point at the step's own marker 24566 before the door."
   },
   {
    "objective_id": 11518,

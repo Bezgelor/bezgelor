@@ -418,6 +418,12 @@ defmodule BezgelorWorld.Why.Objective do
        "If you left the zone before that, fight her again.", false}
   end
 
+  # "Boon of Hydris" (`BezgelorWorld.Scripts.WaterTempleDoor`).
+  defp counts_text(%{id: 11_479}, _ids) do
+    {"It counts when you arrive in the Water Temple. The way in is the Eldan Door on the bed of Lake Larallen, which " <>
+       "opens as you swim up to it.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

@@ -296,7 +296,10 @@ defmodule BezgelorWorld.Quest.Info do
   defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
       %{stand_in: true} = area ->
-        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(area.travel_locations)
+        |> Map.put(:stand_in, true)
 
       _ ->
         o

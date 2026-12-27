@@ -13729,14 +13729,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   back for 6794, which only Artemis Zin in the temple gives, three levels later, and one who has done 6794 for
   challenge 532); the door is one for everybody, open while a player it opens for is near, so who swims in beside them
   is carried as well (no recording has a second player there); it looks at who is near every 0.5 s; a player who was
-  in the temple before the step counted gets it beside Artemis Zin (24707). The way in is a trigger 5 units round a
-  point 4 units behind the door, its edge in the opening, shut with the door; it lands 5 m off the drain pad, on the
-  exit marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
-  `scripts/water_temple_door.ex`, `zone/teleporter_hooks.ex`, `eldan_teleporters.json` (rule designed, kept by
-  `tools/teleporters/generate.py`; `plain`: no effects), `designed_quest_areas.json`,
-  `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: reference (that the door opens for 6785, the step, that
-  the ways land by the drain and in front of the door, the effects) / derived (the reach, the markers they land on) /
-  designed (for whom else it opens, who else gets in, the way in's trigger).
+  in the temple before the step counted gets it beside Artemis Zin (24707); the travel hints for the step point at
+  24566, before the door. The way in is a trigger 5 units round a point 4 units behind the door, its edge in the
+  opening, shut with the door; it lands 5 m off the drain pad, on the exit marker (`teleporters_test.exs`
+  `@lands_off_pad`). Both pads are on; there is no switch. Where: `scripts/water_temple_door.ex`,
+  `zone/teleporter_hooks.ex`, `eldan_teleporters.json` (rule designed, kept by `tools/teleporters/generate.py`;
+  `plain`: no effects), `designed_quest_areas.json`, `test/bezgelor_world/zone/sunken_temple_test.exs`. Status:
+  reference (that the door opens for 6785, the step, that the ways land by the drain and in front of the door, the
+  effects) / derived (the reach, the markers they land on) / designed (for whom else it opens, who else gets in, the
+  way in's trigger).
 - **The Water Temple's terminal takes the player to the circuits and back** (2026-12-22, GitHub #2697 and #2699, "The
   Sunken Temple" 6794). The Circuit Controllers (31416, 31558) of "Route the circuitry to power the Generator" (11491)
   stand in a room of their own (WorldZone 2562, WorldLocation2 26770) shut off from the main room, and the texts say
