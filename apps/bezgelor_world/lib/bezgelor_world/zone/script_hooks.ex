@@ -851,13 +851,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
-  ClientActivateUnit), interacted with (`:interact`), collected (`:loot`:
-  ClientLootItem naming the unit, see `Zone.Instance`) or, with a Scientist's
+  ClientActivateUnit, or the "Collect" of a unit that
+  `ObjectiveRules.press_collectable?/1` names), interacted with (`:interact`), collected (`:loot`:
+  ClientLootItem naming any other unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
   of the unit's own scripts (an extension of NF: projectors, terminals and
   other scripted objects) and of the zone's running public events' scripts (a
-  station's gifts). A scan or a collect reaches the unit's own scripts
+  station's gifts). A `:scan` or a `:loot` reaches the unit's own scripts
   only: a map script's `on_activate` takes every use of its units for a click
   (an adventure's control points), and neither is one.
   """

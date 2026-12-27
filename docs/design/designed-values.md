@@ -6622,20 +6622,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
   found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
   `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
-- **A quest collectable with nothing to press is collected by running into it** (player reports 730,
-  1542, 1601): a CollectableUnit (Creature2 CreationTypeEnum 8) with no activate spell, activation
-  prompt or datacube, in the reward pane of a VirtualCollect objective that holds only such units
-  (`ObjectiveRules.touch_collectable?/1`).
-  One creature in the client tables: the Singed Page 34983 of "The Burned Journal" (7192,
-  QuestObjective 13192, count 8, TargetGroup 8632). Movement through its column (as a pass-through
-  unit's, above) counts it once per page and hides it from that player; a ClientActivateUnit on it
-  counts the same, should a client send one. Basis: nothing in the client tables says how it is
-  collected; it has nothing to press, as the race checkpoint 71712 and other contact objects. Which
-  of the two the client does is not seen: only a client run can show it. The reward pane of an Item
-  or Collect challenge that holds only such units names a challenge one, collected the same way and
-  counted for the challenge as a press is: the Data Beacon 33085 of "Record Time" (315, pane 5336),
-  the one such (issue #982, reports 887, 1620, 1664). Where: `quest/objective_rules.ex`,
-  `zone/instance.ex`. Status: designed.
+- **A quest collectable with a prompt of its own is pressed** (issue #3753): a CollectableUnit (Creature2 CreationTypeEnum
+  8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
+  pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the
+  client tables: the Singed Page 34983 of "The Burned Journal" (7192, QuestObjective 13192, TargetGroup 8632), prompt 26.
+  Basis: reference, [a recording](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) of the whole quest: the button stands beside a page,
+  for a rider too; the press takes the page away at once, without a cast bar, and the step counts; riding
+  up to a page and standing beside it collects nothing (26:55). The client sends ClientLootItem naming the page for the
+  press (WildStar64.exe 0x14039d0f0). Before, a page was collected by touch, a guess. The rule reads the column for quest collectables only: 1,800
+  units with no activate spell, activation prompt or datacube have it, talkers and mailboxes among them. Where:
+  `quest/objective_rules.ex`, `zone/instance.ex`. Status: reference.
+- **A quest collectable with nothing to press is collected by running into it** (player reports 887, 1620, 1664): the same kind of
+  unit without such a prompt (`ObjectiveRules.touch_collectable?/1`). No quest's reward pane holds only such units; that of an
+  Item or Collect challenge does once: the Data Beacon 33085 of "Record Time" (315, pane 5336, issue #982). Movement through its
+  column (as a pass-through unit's, above) counts it once and hides it from that player, and is counted for the challenge as
+  a press is; a ClientActivateUnit on it counts the same, should a client send one. Basis: its row has nothing to press, as the race checkpoint 71712 and
+  other contact objects; not seen in a recording. Where: `quest/objective_rules.ex`, `zone/instance.ex`. Status: designed.
 - **The unit an objective says to use is its means, not a target** (issue #997, player reports 227,
   962, 1043, 1114): when an objective's text says to do it "using a $(creature=X)", X is in its
   TargetGroup and the group also holds inert scenery (nothing to press, cast at or fight), X's use,
@@ -27597,7 +27599,7 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   ([Datacube](https://datacube.nexus), creatures 24753, 24754, 24756 and 24757) saw them, 29 places after leaving out
   those within 5 m of another, all inside the step's marker (`designed_scenery.json`; the heights are ours). Three are
   used with F. The Plushie has no activate spell: the client writes "Activate" beside it but sends nothing for the
-  key, so it is taken by running into it, as the pages of The Burned Journal are. "Baron of the North" (9351) asks for
+  key, so it is taken by running into it. "Baron of the North" (9351) asks for
   three shards; each shrine boss of War of the Wilds leaves one. "Preventative Medicine" (9298) names the Antidote
   Vial by id and its "Toxiplast Chua" by name: we count the Biotech (17911) and the Microchemist (17913) of the same
   site (derived). Not offered, since a player cannot finish or reach them: "Silver Sanctuary" (9289), "Subroutine
