@@ -583,7 +583,8 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       boss = unit(zone, @robomination, @robo_at)
       pull(zone, Robomination, boss, tank)
       fire(zone, Robomination, boss, :on_timer, [{:ability, 0}, nil])
-      assert 75_120 in casts(zone)
+      # (at once, or half a second later when he is in the middle of a swing: `Encounter` tries again)
+      assert_action(zone, {:cast, _, 75_120, _})
       assert eventually(fn -> creatures_of(zone, 73_310, position_of(zone, tank), 6.0) != [] end, 3_000)
       fire(zone, Robomination, boss, :on_timer, [{:ability, 4}, nil])
       assert eventually(fn -> creatures_of(zone, 66_084, @robo_at, 60.0) != [] end, 3_000), "a Cannon Arm"
