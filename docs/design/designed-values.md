@@ -16427,17 +16427,23 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   world connection closed this way logs its player out as any disconnect does. Where:
   `ConnectionLimits` (`idle_timeout_ms`), `GAME_IDLE_TIMEOUT_SECONDS`, `STS_IDLE_TIMEOUT_SECONDS`;
   `Connection` and `Sts.Connection` `:idle_check`. Status: designed.
-- **A send to a realm or world client waits at most 60 s for room in the socket; then the socket
+- **A send to a realm or world client waits at most 30 s for room in the socket; then the socket
   closes and the connection ends.** A send only waits when the client has stopped reading and the
   socket buffers of both ends are full. While it waits the connection process handles no
   disconnect, idle check or shutdown signal, and what the zone sends it collects in its mailbox.
-  Ranch's own limit is 30 s (`ranch_tcp`, `send_timeout` with `send_timeout_close`); before, the
-  connection did not take its failed send as the end and went on until the idle check. Basis:
-  designed. 60 s is a third of the idle timeout and longer than a loading screen; how long a
-  healthy client goes without reading (on a loading screen, or with its window being dragged) was
-  not measured, which is why it is not shorter. A world connection closed this way logs its
-  player out as any disconnect does (disconnect reason `send_timeout`). The listener reads the
-  value when it starts. Where: `ConnectionLimits` (`game: send_timeout_ms`),
+  Basis: the limit the listeners had before they set one. Ranch gives a listener that sets
+  neither a `send_timeout` of 30 s with `send_timeout_close` (`ranch_tcp:listen/1`, Ranch 2.3.0),
+  and the listeners set neither up to 1.2.10. The failed send was then only logged, and the
+  connection ended on the `tcp_closed` that the closing socket sends its owner (disconnect reason
+  `closed`). The value is set here so that it can be configured, is logged as its own case
+  (disconnect reason `send_timeout`) and does not change with Ranch. Measured with a player in
+  world 426 whose client reads nothing and a connection given 64 MB to send: the connection ended
+  after 30.0 s before the value was set here, and ends after 30.0 s with this default. Release
+  1.2.11 ran 60 s (GitHub #3447; 60.0 s in the same measurement): that value was chosen on the
+  reading that a send waited without limit before, which was wrong. How long a healthy client
+  goes without reading (on a loading screen, or with its window being dragged) was not measured.
+  A world connection closed this way logs its player out as any disconnect does. The listener
+  reads the value when it starts. Where: `ConnectionLimits` (`game: send_timeout_ms`),
   `GAME_SEND_TIMEOUT_SECONDS`; `TcpListener` (`send_timeout`, `send_timeout_close`),
   `Connection.handle_send_error/2`. Status: designed, to tune.
 - **A frame is at most 131,076 bytes, and a size field below 6 is refused; either ends the
