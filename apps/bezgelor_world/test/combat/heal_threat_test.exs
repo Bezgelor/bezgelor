@@ -166,6 +166,20 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
       # It gives no credit for the kill.
       assert creatures[1].ai.combat_participants == MapSet.new()
     end
+
+    test "healing oneself is threat, but no part in the fight" do
+      state = %{
+        player_info: %{@healer => %{auras: %{}}},
+        zone_creatures: zone([creature(1, :combat, %{@healer => 10, @tank => 10})])
+      }
+
+      state = HealThreat.apply(state, @healer, @healer, 100)
+      assert state.zone_creatures.creatures[1].ai.threat_table[@healer] == 110
+      refute CreatureCombat.took_part?(state.zone_creatures.creatures[1], @healer)
+
+      state = HealThreat.apply(state, @healer, @tank, 100)
+      assert CreatureCombat.took_part?(state.zone_creatures.creatures[1], @healer)
+    end
   end
 
   describe "helped/2 and took_part?/2" do

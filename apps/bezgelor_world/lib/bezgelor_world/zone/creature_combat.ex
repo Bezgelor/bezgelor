@@ -827,7 +827,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def hit(c, guid, now), do: Map.update(c, :hit_at, %{guid => now}, &Map.put(&1, guid, now))
 
   @doc """
-  Note that `guid` healed or shielded somebody creature `c` fights (`:helped`, a `MapSet` of guids):
+  Note that `guid` healed or shielded somebody else whom creature `c` fights (`:helped`, a `MapSet` of guids):
   it took part in the kill, though it is not a combat participant (`HealThreat`).
   """
   @spec helped(map(), non_neg_integer() | nil) :: map()

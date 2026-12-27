@@ -16177,8 +16177,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `zone/instance.ex` `credit_kill/3`. Status: designed.
 - **Renown for a kill in a group** (2026-12-27, GitHub #2971). Every member of a group to whom a kill gives experience
   (see "Group kill credit"; at level 50, where it would below the cap) is paid Renown (CurrencyType 2), when at
-  least two of them took part: they or their pet hit the creature, or they healed or shielded somebody it
-  fought. Drawing its attention is not enough. The amount is the weight of the creature's rank times the
+  least two of them took part: they or their pet hit the creature, or they healed or shielded somebody else it
+  fought. Drawing its attention is not enough, nor is healing oneself. The amount is the weight of the creature's rank times the
   share for the creature's level times the share for the number of members who are paid:
 
   | Creature2Difficulty | 1, 7 | 2, 8 | 3, 9 | 4, 10 | 5, 11 | 6, 12 |
