@@ -779,7 +779,8 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not 14311 of "Firebomb the Forges" (7911): its units are known, the forges
+      (`ObjectiveRules`' designed credit units), and do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -800,6 +801,8 @@ defmodule BezgelorWorld.Quest.Info do
   Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
   (4761, 7821) comes two seconds after the visible one.
   """
+  def undriven?(%{id: 14_311}), do: false
+
   def undriven?(objective) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and

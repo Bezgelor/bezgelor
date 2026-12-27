@@ -1284,7 +1284,17 @@
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
+     "match": "def undriven?(%{id: 14_311})",
+     "ids": [
+      14311
+     ],
+     "issue": "#3054",
+     "reason": "Firebomb the Forges 7911: the hidden 'Invisible Script checklist for Forge destroyed state' has neither data, TargetGroup nor marker, the shape of a step the server finishes by itself. Its units are known: the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it (prerequisite 15935). A recording of the live game has the quest done with the fourth explosion, not with the fourth bomb."
+    }
+   ],
    "next_experiment": "Find the client's text for the data-0 rows and whether a spell effect advances them.",
    "coverage": "an :activate of creature `data` or of a member of TargetGroup `data` matches"
   },

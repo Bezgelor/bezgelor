@@ -1200,6 +1200,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (`location_objective?/1`). Report 1275, #1451.
   @designed_credit_units Map.put(@designed_credit_units, 10_491, [{[:activate], 30_974}])
 
+  # "Invisible Script checklist for Forge destroyed state." (Firebomb the Forges 7911, 14311; GitHub #3054): type 10 with
+  # neither `data` nor TargetGroup. Its units are the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it
+  # (prerequisite 15935); the bomb on a forge counts it (`BezgelorWorld.Scripts.FirebombTheForges`), nothing else uses one.
+  @designed_credit_units Map.put(@designed_credit_units, 14_311, [{[:activate], 38_061}])
+
   # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
   # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
   # on this server. The way in is the Unstable Ground 36236 on the step's marker (activate spell 64956 "Opening
