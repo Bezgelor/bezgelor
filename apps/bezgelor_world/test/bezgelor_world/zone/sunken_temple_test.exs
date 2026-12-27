@@ -276,10 +276,10 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
     {x, y, z} = @drain
     assert Teleporters.inside(pads, {x + 3.0, y, z}) == []
 
-    # In the lake, on the door's outer side, clear of the portal's trigger.
+    # In the lake, on the door's outer side, clear of the portal's trigger, and too far off to open the door.
     {lx, _, lz} = out.to.position
     {dx, _, dz} = @door_at
-    assert lz < dz and :math.sqrt((lx - dx) * (lx - dx) + (lz - dz) * (lz - dz)) > 5.0
+    assert lz < dz and :math.sqrt((lx - dx) * (lx - dx) + (lz - dz) * (lz - dz)) > WaterTempleDoor.reach()
     assert Teleporters.inside(pads, out.to.position) == []
 
     # The way in lands beside the drain, which does not carry the player straight out again.

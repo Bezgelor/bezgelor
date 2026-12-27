@@ -13707,11 +13707,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `default_off` and `config :bezgelor_world, :teleporters_on` stay for a future pad (`Teleporters.held_off?/1`). Where: `eldan_teleporters.json` (`squirg-cave:in`, `squirg-cave:out`),
   `test/bezgelor_world/zone/squirg_cave_test.exs`. Status: derived (the cave, the landing) / designed (the trigger,
   the way out's landing).
-- **The Water Temple's way in: the Eldan Door on the bed of Lake Larallen opens for who has something to do inside, and
-  the portal in its frame leads into the temple; the Drain Exit leads back out** (2026-12-14, issue 1029; 2026-12-27,
-  GitHub #3715, "Boon of Hydris" 6785 and "The Sunken Temple" 6794). The Water Temple (WorldZone 402) is a building
-  100 m under the hill beside the lake (the map's STR_Exolab_002 at -2519, -860, -2921) with no tunnel to it. Its
-  directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door
+- **The Water Temple's way in: the Eldan Door on the bed of Lake Larallen opens for who has something to do inside,
+  and the portal in its frame leads into the temple; the Drain Exit leads back out** (2026-12-14, issue 1029;
+  2026-12-27, GitHub #3715, "Boon of Hydris" 6785 and "The Sunken Temple" 6794). The Water Temple (WorldZone 402) is a
+  building 100 m under the hill beside the lake (the map's STR_Exolab_002 at -2519, -860, -2921) with no tunnel to it.
+  Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door
   (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3,
   where the capture's "MicroEntrance - watertemple entrance FX" 31863 stands). The zone's exit marker (WorldZone 402
   worldLocation2IdExit) is WorldLocation2 24295, 5 m from the "Drain Exit from micro" pad (31719). No table moves a
@@ -13720,18 +13720,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   gfuqSdXShMw 2:18 to 2:36): the door is shut; it opens by itself in half a second for a player with 6785 who swims up
   to it; for a player at arm's length with neither quest to be seen, and after both quests, it stays shut; the step of
   6785 (11479, whose reward pane names the Rusty Frame 31371 that nobody uses) is done on arriving in the temple; the
-  drain carries the player off the bright disc in its middle (2 m) and out in front of the shut door, looking away from
-  it. Measured from the frames against the client's: the door opens within REACH m of the middle of its opening, and the
-  way out lands LANDING m in front of it. Designed: "something to do" is 6785 or 6794 in the quest log until 6794 is
-  completed (a player who has done 6785 comes back for 6794, which only Artemis Zin in the temple gives, three levels
-  later); the door is one for everybody, open while a player it opens for is near, so who swims in beside them is
-  carried as well (no recording has a second player there); it looks at who is near every 0.5 s; a player who logs in
-  in the temple with the step open gets it then. The way in is the portal, a trigger 4 units round the prop's centre,
-  shut with the door; it lands 5 m off the drain pad, on the exit marker (`teleporters_test.exs` `@lands_off_pad`). Both
-  pads are on; there is no switch. Where: `scripts/water_temple_door.ex`, `scripts/sunken_temple.ex`,
-  `zone/teleporter_hooks.ex`, `eldan_teleporters.json` (rule designed, kept by `tools/teleporters/generate.py`),
-  `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: reference (when the door opens, the step, where the ways
-  land) / designed (who else gets in, the way in's trigger).
+  drain carries the player off the bright disc in its middle (2 m) and out in front of the shut door, looking away
+  from it. Measured from the frames against the client's: the door opens within 10 m of the middle of its opening, and
+  the way out lands on WorldLocation2 24566, the marker of 11479, 15 m in front of it. Designed: "something to do" is
+  6785 or 6794 in the quest log until 6794 is completed (a player who has done 6785 comes back for 6794, which only
+  Artemis Zin in the temple gives, three levels later); the door is one for everybody, open while a player it opens
+  for is near, so who swims in beside them is carried as well (no recording has a second player there); it looks at
+  who is near every 0.5 s; a player who logs in in the temple with the step open gets it then. The way in is the
+  portal, a trigger 4 units round the prop's centre, shut with the door; it lands 5 m off the drain pad, on the exit
+  marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
+  `scripts/water_temple_door.ex`, `scripts/sunken_temple.ex`, `zone/teleporter_hooks.ex`, `eldan_teleporters.json`
+  (rule designed, kept by `tools/teleporters/generate.py`), `test/bezgelor_world/zone/sunken_temple_test.exs`. Status:
+  reference (when the door opens, the step, where the ways land) / designed (who else gets in, the way in's trigger).
 - **The Water Temple's terminal takes the player to the circuits and back** (2026-12-22, GitHub #2697 and #2699, "The
   Sunken Temple" 6794). The Circuit Controllers (31416, 31558) of "Route the circuitry to power the Generator" (11491)
   stand in a room of their own (WorldZone 2562, WorldLocation2 26770) shut off from the main room, and the texts say

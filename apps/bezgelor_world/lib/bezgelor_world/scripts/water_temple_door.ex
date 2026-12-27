@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   `[WaterTemple]`.
   """
   @door 31_358
-  @reach 12.0
+  @reach 10.0
   # The door's unit stands at the foot of its frame, the middle of the opening this much higher (the portal's prop).
   @middle 5.2
 
