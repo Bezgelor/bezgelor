@@ -126,7 +126,7 @@ defmodule BezgelorWorld.Zone.TableTimedRoutesTest do
       {:ok, guid} = CreatureManager.spawn_creature(1, {x + distance, y, z}, world_id)
       # (Before it is one seen from afar: the zone looks at those by itself, once a second.)
       assert CreatureViewers.viewers(guid) == []
-      Instance.update_creature(zone, guid, &Map.put(&1, :spawn_def, Map.put(&1.spawn_def || %{}, :far_view, far_view)))
+      Instance.update_creature(zone, guid, &Map.put(&1, :spawn_def, %{far_view: far_view}))
 
       send(GenServer.whereis(Instance.via_tuple(world_id, instance_id)), {:introduce_creature, guid})
       assert %{} = Instance.get_creature(zone, guid)
