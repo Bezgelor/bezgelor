@@ -1669,7 +1669,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   # Unchosen rewards (Flags 0) always, the chosen one if any, then experience
-  # and money (NexusForever RewardQuest).
+  # and money (NexusForever RewardQuest). A turn-in that names an unchosen reward has made no choice.
   defp rewards(info, reward, ctx) do
     fixed =
       info.rewards
@@ -1679,7 +1679,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     chosen =
       cond do
-        reward == 0 -> {:ok, []}
+        reward == 0 or Enum.any?(fixed, &(&1.id == reward)) -> {:ok, []}
         Map.has_key?(info.rewards, reward) -> {:ok, [Map.fetch!(info.rewards, reward)]}
         true -> {:error, :invalid_reward}
       end
