@@ -68,6 +68,9 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
       )
 
     boss = spawn_creature(world_id, ahead(@pos, 0.0, 4.0), health: 1_000_000)
+    # The player sees the boss, so it is sent the boss's casts.
+    view(boss, zone_state(zone).player_info[player].connection)
+    hardy(zone, player)
 
     :ok =
       Instance.update_creature(zone, boss, fn c ->
@@ -90,21 +93,21 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
   test "a boss who died after the Pin starts no Big Bang", ctx do
     pin(ctx)
     # (The Pin has gone off: its follow-up is on its way.)
-    assert_receive {:go, _}, 3_000
+    assert_receive {:go, @pin, _}, 3_000
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, ctx.boss, ctx.player, 2_000_000_000)
     refute_receive {:start, @big_bang, _}, 2_500
   end
 
   test "a boss who goes home after the Pin starts no Big Bang", ctx do
     pin(ctx)
-    assert_receive {:go, _}, 3_000
+    assert_receive {:go, @pin, _}, 3_000
     goes_home(ctx)
     refute_receive {:start, @big_bang, _}, 2_500
   end
 
   test "a boss who went home and is pulled again starts no Big Bang of the fight before", ctx do
     pin(ctx)
-    assert_receive {:go, _}, 3_000
+    assert_receive {:go, @pin, _}, 3_000
     goes_home(ctx)
     Instance.creature_enter_combat(ctx.zone, ctx.boss, ctx.player)
     assert AI.in_combat?(creature(ctx.zone, ctx.boss).ai)
@@ -114,7 +117,7 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
 
   test "Living Fireball's hit comes at once", ctx do
     start(ctx, @fireball, ctx.player)
-    assert_receive {:go, gone_off_at}, 4_000
+    assert_receive {:go, @fireball, gone_off_at}, 4_000
     assert_receive {:start, @fireball_hit, at}, 1_000
     assert at - gone_off_at < 1_000
   end
@@ -124,14 +127,7 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
     # Beside the boss, as the first player is.
     stays = enter_player(ctx.zone, 2, position: ahead(@pos, 0.0, 8.0), health: 1_000_000)
 
-    for guid <- [ctx.player, stays],
-        do:
-          :ok =
-            Instance.update_entity(
-              ctx.zone,
-              guid,
-              &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0})
-            )
+    hardy(ctx.zone, stays)
 
     field_at = start(ctx, @field, ctx.boss)
     move(ctx.zone, ctx.player, ahead(@pos, 0.0, -12.0))
@@ -142,23 +138,39 @@ defmodule BezgelorWorld.Combat.CreatureFollowUpTest do
     assert player(ctx.zone, ctx.player).health == 1_000_000
   end
 
-  # The player's connection: every ServerSpellStart it is sent goes to the test as `{:start, spell4, ms}`.
-  defp spell_starts(test) do
+  # A player who outlives it all and deflects nothing. Entering gives a player its level's health, and what is cast on
+  # it then (its stance) sets that once more, so this waits for those casts.
+  defp hardy(zone, guid) do
+    eventually(fn ->
+      caster = zone_state(zone).player_info[guid][:caster]
+      caster == nil or caster.pending == %{}
+    end)
+
+    :ok =
+      Instance.update_entity(zone, guid, fn player ->
+        player
+        |> Map.merge(%{health: 1_000_000, max_health: 1_000_000})
+        |> Map.put(:properties, %{33 => 0.0, 101 => 0.0})
+      end)
+  end
+
+  # The player's connection: every ServerSpellStart it is sent goes to the test as `{:start, spell4, ms}`, every
+  # ServerSpellGo as `{:go, spell4, ms}`.
+  defp spell_starts(test, casts \\ %{}) do
     receive do
       {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
-        send(
-          test,
-          {:start, SpellPacketDecode.start(bin).spell4_id, System.monotonic_time(:millisecond)}
-        )
+        start = SpellPacketDecode.start(bin)
+        send(test, {:start, start.spell4_id, System.monotonic_time(:millisecond)})
+        spell_starts(test, Map.put(casts, start.server_unique_id, start.spell4_id))
 
-      {:"$gen_cast", {:send_packet, :server_spell_go, _bin}} ->
-        send(test, {:go, System.monotonic_time(:millisecond)})
+      {:"$gen_cast", {:send_packet, :server_spell_go, bin}} ->
+        spell4 = casts[SpellPacketDecode.go(bin).server_unique_id]
+        send(test, {:go, spell4, System.monotonic_time(:millisecond)})
+        spell_starts(test, casts)
 
       _ ->
-        :ok
+        spell_starts(test, casts)
     end
-
-    spell_starts(test)
   end
 
   defp goes_home(ctx),

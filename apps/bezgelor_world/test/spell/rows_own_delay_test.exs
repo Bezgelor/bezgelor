@@ -5,8 +5,9 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
 
   The spells of the client's tables that this is told by:
 
+    * Elemental Strike 28547 (an Elemental Horror): its hit after 900 ms.
     * Adds (Detonate) 76781 (Flameling): 25% of the health of all others at once, and 200% of its caster's own after
-      500 ms: it is there while its blast shows.
+      500 ms. (The server deals no creature its own damage: only the client is told of that row.)
     * Squirg Toss 72194: ten rows of one tick each, 2 s to 11 s in, each harder than the one before.
 
   The client shows an instant hit's number after the EffectInfo DelayTime plus its own part, the missile or the swing
@@ -106,15 +107,16 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
 
   defp impacts(actions, guid), do: for({:impact, ms, ^guid, landed, _} <- actions, do: {ms, landed})
 
-  # The EffectInfo of the row in the ServerSpellGo.
+  # The EffectInfo of the row in the ServerSpellGo (two alike where the spell's own target also stands in its area).
   defp info(actions, row) do
-    [found] =
+    [found | others] =
       for {_, :server_spell_go, bin} <- actions,
           target <- Decode.go(bin).targets,
           effect <- target.effects,
           effect.spell4_effect_id == row,
           do: effect
 
+    assert Enum.all?(others, &(&1.delay_time == found.delay_time))
     found
   end
 
@@ -144,11 +146,13 @@ defmodule BezgelorWorld.Spell.RowsOwnDelayTest do
     assert_late(actions, @elemental_strike, 49_178, 900, boss, ally())
   end
 
-  test "a Flameling's blast hits the others at once and itself half a second later" do
+  test "a Flameling's blast hits the others at once; its row on itself is told half a second later" do
     flameling = mob(@pos)
-    {0, actions} = go(proxied(@detonate, flameling), flameling, [])
+    request = Map.put(proxied(@detonate, flameling), :all_players, true)
+    {0, actions} = go(request, flameling, [ally()])
 
-    assert_late(actions, @detonate, 199_271, 500, flameling, flameling)
+    assert info(actions, 199_270).delay_time == 0
+    assert info(actions, 199_271).delay_time == 500
   end
 
   # The hit is due when those the spell threw up come down; the server throws no player up, so they could be anywhere.

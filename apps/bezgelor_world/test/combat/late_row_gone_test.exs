@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 60_000
@@ -22,6 +23,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
   @full 1_000_000
   @cannon 55_204
   @elemental_strike 28_547
+  @strike_hit 49_178
   @due_ms 4_250
   @all_landed_ms 5_000
 
@@ -47,17 +49,27 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
         |> put_in([:spawn_def, :respawn_time_ms], 0)
       end)
 
+    # (What is cast on a player as it enters sets its health to its level's.)
+    eventually(fn ->
+      caster = zone_state(zone).player_info[fighter][:caster]
+      caster == nil or caster.pending == %{}
+    end)
+
     # Nothing is deflected and nothing is critical.
     :ok =
       Instance.update_entity(
         zone,
         fighter,
-        &Map.put(&1, :properties, %{
-          33 => 0.0,
-          35 => 1_000.0,
-          36 => 1_000.0,
-          101 => 0.0,
-          102 => 0.0
+        &Map.merge(&1, %{
+          health: @full,
+          max_health: @full,
+          properties: %{
+            33 => 0.0,
+            35 => 1_000.0,
+            36 => 1_000.0,
+            101 => 0.0,
+            102 => 0.0
+          }
         })
       )
 
@@ -119,6 +131,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
 
   describe "a creature's late hit" do
     setup ctx do
+      view(ctx.foe, zone_state(ctx.zone).player_info[ctx.witness].connection)
       flush_sent()
 
       send(
@@ -128,7 +141,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
       )
 
       # (The witness sees it.)
-      assert_receive {:sent, 1, :server_spell_go, _}, 3_000
+      eventually(fn -> strike_went_off?() end, 3_000, "no Elemental Strike")
       # Nothing has landed with the Go.
       assert player(ctx.zone, ctx.fighter).health == @full
       :ok
@@ -166,6 +179,17 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
       assert %{ai: %{state: :dead}} = foe(ctx)
       eventually(fn -> player(ctx.zone, ctx.fighter).health < @full end, 3_000, "it never landed")
       assert_consistent(ctx.zone)
+    end
+  end
+
+  defp strike_went_off? do
+    receive do
+      {:sent, 1, :server_spell_go, bin} ->
+        Enum.any?(SpellPacketDecode.go(bin).targets, fn target ->
+          Enum.any?(target.effects, &(&1.spell4_effect_id == @strike_hit))
+        end)
+    after
+      0 -> false
     end
   end
 
