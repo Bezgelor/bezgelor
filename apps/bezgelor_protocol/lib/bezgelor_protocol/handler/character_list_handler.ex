@@ -318,13 +318,19 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     |> apply_worn_costume(character_id)
   end
 
-  # The worn costume lies over the gear (BezgelorProtocol.Appearance).
+  # The worn costume lies over the gear (BezgelorProtocol.Appearance). In this message the client
+  # takes a dye as it is, without the colour set behind it, so a partly dyed piece is filled in here.
   defp apply_worn_costume(visuals, character_id) do
     visuals
     |> Enum.map(&{&1.slot, &1.display_id, &1.colour_set_id, &1.dye_data})
     |> Appearance.apply_costume(Appearance.worn_costume(character_id))
     |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
-      %ItemVisual{slot: slot, display_id: display_id, colour_set_id: colour_set_id, dye_data: dye_data}
+      %ItemVisual{
+        slot: slot,
+        display_id: display_id,
+        colour_set_id: colour_set_id,
+        dye_data: Appearance.fill_dye(dye_data, colour_set_id)
+      }
     end)
   end
 
@@ -335,9 +341,14 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     # Visible equipped items, keyed by the item's ItemSlot
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} ->
-        %ItemVisual{slot: slot, display_id: display_id, colour_set_id: 0, dye_data: 0}
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
+      |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
+        %ItemVisual{
+          slot: slot,
+          display_id: display_id,
+          colour_set_id: colour_set_id,
+          dye_data: dye_data
+        }
       end)
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults
