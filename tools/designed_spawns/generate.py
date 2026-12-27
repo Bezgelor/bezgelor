@@ -658,6 +658,15 @@ CORRECTED_PLACES = {
                           PORTABLE_GENERATOR % 6067010, (2.657779, -0.088103, -1.570796)),
     (1061, 56100, 9177): ((4255.3784, -995.4091, -4847.8462),
                           PORTABLE_GENERATOR % 6067002, (0.747662, -0.065474, -1.570796)),
+    # "Side Effects" (8076): the Exile's Field Journal Pages. The capture has the Dominion's (48500, quest 7752) alone; in a
+    # recording of each quest the pages lie at the same four places (GitHub #3164).
+    (22, 48498, 8076): ([(2089.768, -762.1816, -4331.333), (2088.826, -762.3403, -4298.244),
+                         (2104.851, -762.1122, -4327.752), (2076.956, -761.5588, -4308.627)],
+                        "where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of "
+                        'both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, '
+                        'https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)',
+                        [(-2.20559, 0.0, 0.0), (2.175148, 0.1411766, 0.169999), (-3.141593, 0.0, 0.0),
+                         (1.858726, 0.06425838, -0.1663655)]),
     # "Buried Shinies! Exploding Mines!" (7149): the marker of the hand-in (WorldLocation2 27062, radius 12 m) has no facing.
     # Jabbithole's users saw Treasure Hunter Pallavi 2 m from it, and a recording of the retail quest shows her there with
     # Treasure Hunter Agni (`designed_scenery.json`), both facing west, the holdout's beacon on her left (#3465).
@@ -708,6 +717,10 @@ PLACED_ELSEWHERE |= {(1061, 52445, 9013)}
 # Only)" in the client's own words: nobody stands at the Mysterious Portal in Illium in a recording of "Opening Doors"
 # (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=173s, and &t=1224s after it).
 PLACED_ELSEWHERE |= {(22, 48664, 8873)}
+# Researcher Anton of the forcefield in Research Camp Echo (58789, "Reckless Research" 8077, `designed_scenery.json`), whom the
+# reward pane of "Subdue Researcher Anton" (7752, 8076) names. The one they subdue is captured at their marker (58772,
+# BezgelorWorld.Scripts.SideEffects): players saw two (GitHub #3164, report 3605).
+PLACED_ELSEWHERE |= {(22, 58789, quest) for quest in (7752, 8076)}
 # The same for one of several units a quest's rules placed: (world, creature, quest, (x, z)). "An Ooze Ate My Lover!"
 # (8044): Vessa Farwander 40081 was captured at (1720.9, -649.6), where Jabbithole's users saw her too (Datacube
 # creatures/12894); its alternate receiver location 32167 is 78 m from there, and nobody saw her on it.

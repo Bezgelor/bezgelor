@@ -12138,31 +12138,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 58789,
-   "entity_type": 0,
-   "position": [
-    2085.336,
-    -762.375,
-    -4318.43
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2771,
-   "display_info": 32693,
-   "faction1": 978,
-   "faction2": 978,
-   "level": 38,
-   "respawn_time_ms": 60000,
-   "quest_id": 7752,
-   "role": "activate",
-   "basis": "objective 15931 marker WorldLocation2 44991 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 39374,
    "entity_type": 0,
    "position": [
@@ -13041,14 +13016,14 @@
    "creature_id": 48498,
    "entity_type": 10,
    "position": [
-    2087.455,
-    -762.5,
-    -4317.386
+    2076.956,
+    -761.5588,
+    -4308.627
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    1.858726,
+    0.064258,
+    -0.166365
    ],
    "area_id": 2073,
    "display_info": 26937,
@@ -13058,7 +13033,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8076,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992)",
+   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992); corrected by hand: where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)",
    "provenance": "derived"
   },
   {
@@ -13066,14 +13041,14 @@
    "creature_id": 48498,
    "entity_type": 10,
    "position": [
-    2099.455,
-    -762.625,
-    -4305.386
+    2088.826,
+    -762.3403,
+    -4298.244
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    2.175148,
+    0.141177,
+    0.169999
    ],
    "area_id": 2073,
    "display_info": 26937,
@@ -13083,7 +13058,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8076,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992)",
+   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992); corrected by hand: where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)",
    "provenance": "derived"
   },
   {
@@ -13091,12 +13066,12 @@
    "creature_id": 48498,
    "entity_type": 10,
    "position": [
-    2099.455,
-    -762.125,
-    -4329.386
+    2089.768,
+    -762.1816,
+    -4331.333
    ],
    "rotation": [
-    0.0,
+    -2.20559,
     0.0,
     0.0
    ],
@@ -13108,7 +13083,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8076,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992)",
+   "basis": "objective 15928 marker WorldLocation2 44992 (activate of 4); corrected by hand: where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)",
    "provenance": "derived"
   },
   {
@@ -13116,12 +13091,12 @@
    "creature_id": 48498,
    "entity_type": 10,
    "position": [
-    2111.455,
-    -762.625,
-    -4317.386
+    2104.851,
+    -762.1122,
+    -4327.752
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -13133,7 +13108,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8076,
    "role": "activate",
-   "basis": "objective 15928 marker WorldLocation2 44992 (activate of 4)",
+   "basis": "top-up to count 4 for objective 15928 (marker WorldLocation2 44992); corrected by hand: where the Dominion's Field Journal Pages (48500, quest 7752) were captured, as in the recordings of both quests (https://www.youtube.com/watch?v=y8lFgsju0HY&t=701, https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2184; GitHub #3164)",
    "provenance": "derived"
   },
   {

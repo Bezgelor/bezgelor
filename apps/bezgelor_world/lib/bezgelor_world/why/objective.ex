@@ -418,6 +418,17 @@ defmodule BezgelorWorld.Why.Objective do
        "If you left the zone before that, fight her again.", false}
   end
 
+  # "Side Effects" (`BezgelorWorld.Scripts.SideEffects`).
+  defp counts_text(%{id: id}, _ids) when id in [15_927, 15_931] do
+    {"Fight Researcher Anton at the Abandoned Research Camp. It counts when he gives up the fight. If he is not there, " <>
+       "he was just taken away: he is back a minute later.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [18_007, 14_316] do
+    {"After Researcher Anton gives up, two Containment Specialists come for him. It counts when they teleport away with him. " <>
+       "If you were not in the zone then, fight him again.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

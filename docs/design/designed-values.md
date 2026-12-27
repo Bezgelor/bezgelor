@@ -10763,6 +10763,32 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   died, which did both steps (GitHub #2104). Where: `scripts/deathbringer_kala.ex`. Test:
   `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: reference, designed for the values named; checked in the
   client.
+- **Researcher Anton gives up** (2026-12-26, GitHub #3164, report 3605). "Side Effects" (8076 Exile, 7752 Dominion,
+  Wilderrun), from a recording of each on the retail servers (8076, 2015:
+  <https://www.youtube.com/watch?v=y8lFgsju0HY&t=701>; 7752, 2018: <https://www.youtube.com/watch?v=MjqQkQkxHg0&t=2110>).
+  Reference: Researcher Anton 58772, captured in the Abandoned Research Camp, does not die. The hit that would kill him ends
+  the fight: his health is whole, "Subdue Researcher Anton" (15927 / 15931) is done, he says 560160 and gives no experience
+  and no loot; his name turns green, he goes down on one knee, and says 563479 after 4 s. Two Containment Specialists of the
+  player's faction (58980 and 58983, 59173 and 59174) run to him; the man says 560344 (563007), 1.9 s later the woman strikes
+  Anton with lightning and says 560394 (563010) while he says 640268, 5.9 s after his first words the man says 560393
+  (563008), and 10.8 s after them the three are teleported out, which does "Hand over" (18007 / 14316). A Field Journal Page
+  shows 562825, 562835, 562837 or 562842, by how many the player has read. The Exile's pages (48498) lie where the
+  Dominion's (48500) were captured.
+  Derived: the specialists set out from WorldLocation2 44986, which no table names and which faces him, 35 m away, with his
+  second line and at 7 m/s: so they arrive when they do in both recordings, where he had been drawn to places about 24 m
+  (its minimap) and about 30 m (the same view in the client) from it.
+  The lightning is that of the two quests' own guns (Spell4 69371 and 69511, group 15512), the strike and the trace on the target; the
+  server sends the trace again every 3.5 s, since the client ends one sent by itself after 4 s. The three leave with Spell4 41121
+  ("Generic Quest Teleport"), the one of six candidates that looks as recorded: the glow on the ground first, then the figure in
+  pieces and the streaks going up; his smoke stays a moment longer.
+  Designed: he is back 60 s after he was taken away (in the recordings he is not back after 8 s, the longest look at the
+  camp); who gets the credit (as for a kill, group members included); a player who is not in the
+  zone at the hand-over fights him again. From the recordings, read by eye: the man stops 1 m from him, the woman 3.2 m; a
+  page's window (panel type 3, below the character) stays 6 s. Ours: they set out 2 m apart. The other faction's players do not see the specialists.
+  Before, a second Anton (58789, who belongs to "Reckless Research") stood 3 m beside him, and using that one did the step.
+  Where: `scripts/side_effects.ex`, `tools/designed_spawns/generate.py`. Test: `test/quest/side_effects_test.exs`,
+  `test/quest/side_effects_scene_test.exs`. Status: reference, derived and designed for the values named; checked in the
+  client on both sides.
 - **The Torine after The Deathbringer's Sword** (2026-12-25, GitHub #3312). Handing the sword (6424, both sides) in to
   Vesta the Tamer gives 32,000 with "Wilderrun - Torine Sisterhood Aggressive" (Faction2 1240), the faction of the wild
   Torine of Wilderrun, for good. Reference: a 2016 recording shows "+32000 Wilderrun - Torine Sisterhood Aggressive Rep" after
