@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations, TempleCircuit}
 
   # QuestObjectiveType: Unknown10, ActivateTargetGroupChecklist, TalkToTargetGroup.
   # (13, SpellSuccess2, names a spell, not units.)
@@ -150,7 +150,19 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
 
       if assigned == %{},
         do: defs,
-        else: Enum.map(indexed, fn {d, pos} -> maybe_put(d, Map.get(assigned, pos)) end)
+        else: indexed |> Enum.map(fn {d, pos} -> maybe_put(d, Map.get(assigned, pos)) end) |> light_parts()
+    end
+  end
+
+  # The parts between the pieces of the Water Temple's circuit, which no objective counts, are lit with the piece before
+  # them (`TempleCircuit.piece_of/1`).
+  defp light_parts(defs) do
+    if Enum.any?(defs, &TempleCircuit.piece_of/1) do
+      units = ObjectiveRules.designed_use_units(TempleCircuit.objective())
+      index = for %{creature_id: c} = d <- defs, c in units, into: %{}, do: {Map.get(d, :id) || 0, index_of(d)}
+      Enum.map(defs, &maybe_put(&1, index[TempleCircuit.piece_of(&1)]))
+    else
+      defs
     end
   end
 
@@ -354,7 +366,8 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       tg > 0 ->
         [{:group, tg}]
 
-      # (the units our rules give it: the forges of "Firebomb the Forges", 14311)
+      # (the units our rules give it: the forges of "Firebomb the Forges", 14311, and the circuit of "The Sunken
+      # Temple", 11509)
       true ->
         o |> Map.get(:id) |> ObjectiveRules.designed_use_units() |> Enum.map(&{:creature, &1})
     end

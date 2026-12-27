@@ -14498,7 +14498,7 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   loading screen, without a world change:** ServerMovementControlRemove, a ServerEntityCommand
   for the player's own unit (state default, move defaults, the facing, the position, none
   blended), ServerLoadingScreen (unless the location says `loading_screen: false`),
-  ServerMovementControl and, after that screen, when the location has a rotation (a
+  ServerMovementControl and, after that screen or with `turn_camera: true`, when the location has a rotation (a
   WorldLocation2 row with the default facing has yaw 0), ServerGameCameraRotation: the camera
   then looks the way the player faces, as after the loading screens inside the Nursery in a
   recording (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1594s), 0.2 rad down (our choice).
@@ -14840,7 +14840,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   from the frames: the door opens at 7 to 8 m from the middle of its opening (8 m here), and the player who comes out
   is 2 m from WorldLocation2 24566, the marker of 11479, 15 m in front of the door. The way out lands there: the
   Teleport effect of the client's Spell4 35515 ("Activate Teleport - Q6794") names it. Designed: "something to do" is
-  6785 or 6794 under way, to be handed in or done (a player who has done 6785 comes back for 6794, which only Artemis
+  6785 or 6794 under way, to be handed in or done, or 6794 failed (a player who has done 6785 comes back for 6794, which only Artemis
   Zin in the temple gives, three levels later, and one who has done 6794 for challenge 532); the door is one for
   everybody, open while a player it opens for is near, so who swims in beside them is carried as well (no recording
   has a second player there); it looks at who is near every 0.5 s; a player who was in the temple before the step
@@ -14852,25 +14852,41 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: reference (that the door opens for 6785, the step, that
   the ways land by the drain and in front of the door, the effects, the way out's marker) / derived (the reach, the
   way in's marker) / designed (for whom else it opens, who else gets in, the way in's trigger).
-- **The Water Temple's terminal takes the player to the circuits and back** (2026-12-22, GitHub #2697 and #2699, "The
-  Sunken Temple" 6794). The Circuit Controllers (31416, 31558) of "Route the circuitry to power the Generator" (11491)
-  stand in a room of their own (WorldZone 2562, WorldLocation2 26770) shut off from the main room, and the texts say
-  so (285048 "they are quarantined", 302328 "control a maintenance probe from this console ... to power a generator in
-  the other room"). The client ties the trip together with a Probe Generator (47824) in that room, WorldLocation2 24289
-  on it, Spell4 35271 "Maintenance Bot" and its button 38190 "Destroy the probe and return to the console". Using the
-  Eldan Terminal (31372) while 11491 is the open step moves the player to 24289; the generator powered, they are back at
-  the console (24391) 2 s later; after 120 s (11491's own maxTimeAllowedMS) they are back there without it, and the
-  terminal, never hidden as a used unit, takes them again. The circuit room has no way out, so whoever enters a
-  zone in it (a login there) without 11491 as the open step, the quest abandoned included, is back at the console 2 s
-  later too, and one with the step open gets the 120 s again. The way back is tried again every 5 s until the player is
-  out (a dead player is not moved). The player's position tells the room, not their zone, which the server learns from
-  the client's report: four boxes and the two doorways up to their shut doors, which hold all of the room's floor in the
-  client's collision mesh and none of the main room's or the hall's behind the second door. Temple Consolation Prize (challenge 532) has its consoles in the same
-  room and starts by itself on the way in: a player who has debugged one stays until it ends (5 minutes at most), and
-  the terminal takes a player whose challenge runs there also with the quest already done. The player goes as themselves: 35271 lasts
-  while its caster is neither in a vehicle nor mounted (Prerequisite 15591, types 83 and 84, which the server does not
-  read), so it would end at once. Where: `scripts/sunken_temple.ex`, `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: derived (the
-  two places, the limit) / designed (moving the player themselves, the 2 s, the way back when the time is up).
+- **The Water Temple's circuits: the player goes there as the Maintenance Probe, repairs nine pieces against one
+  clock, and comes back** (2026-12-22, GitHub #2697 and #2699; 2026-12-27, "The Sunken Temple" 6794). Reference, from
+  two recordings of the live game (youtube jI__2rhHVUw 2:23:30 to 2:29:00, sS__6KsjlCk 1:13 to 2:52) and the client's
+  rows: the Eldan Terminal (31372) takes the player to the Probe Generator (WorldLocation2 24289) under Spell4 35271,
+  the look of the Maintenance Probe (31377) and a bar of one button (ActionBarShortcutSet 334: 38190 "Destroy Probe");
+  the pieces stay lit once repaired, over all tries, each with the line up to the next piece; the ninth does "Route
+  the circuitry to power the Generator" (11491), and 2.0 s later the way back to the console (24391) begins; both ways
+  are a fade to black and back of 1.9 s without the loading picture, and the pads (31897) between the main room and
+  the Bohemoth's cut from one to the other; the four Infesting Snoglugs (31682, aura 46183), the leaking pipe (31629,
+  Water Spray 35355, a beat of 11 s) and the wrong controllers (31557) destroy the probe: the player is at the console
+  with the warning 437747 in a story panel for 5 s; the 120 s of 11491 (maxTimeAllowedMS) start with the step and run
+  on over all tries, and when they are out the quest fails and Artemis Zin offers it again. Derived: the hidden step
+  11509 (Unknown10, count 9, no data and no group) is the checklist of the pieces, because each controller is lit by
+  its own bit of it (prerequisite 11375) and the Circuit Energizer 31518 can be used at a progress of 4 and is lit
+  from 5 (19530, 19537); its units are the controllers 31416 and 31558 and the energizer (`@designed_credit_units`);
+  the controller by the generator, which no capture has, stands on the end by the generator of a straight piece whose
+  other end has a captured controller (`designed_scenery.json`); the energizer counts only at a progress of 4, and a
+  piece that is lit counts no second time. A quest of before with 11491 done is loaded with 11509 full,
+  and with the transporter's step (11518), then done at the lake door, open again while the Bohemoth lives. Before,
+  nothing counted 11509, so the last step (18471), which waits for it, could never be done. Designed: a controller
+  does not count at a progress of 4, while the energizer waits (the recordings show only the right order); a login
+  in the circuit room with the step open starts the clock when none runs for the player, elsewhere the terminal does; the snoglugs have their aura and the pipe sprays
+  only with a player within 120 m, looked for every 1.5 s and at every beat of the pipe; a player in the circuit room
+  who is no probe is back at the console 2 s later, tried again every 5 s until they are out (a dead player is not
+  moved), and every 5 s it is looked whether a probe still has its look, and whether it is still in the room, which
+  ends the look; a repair under way ends with the probe; the timed way back waits while a player who has debugged a
+  console of Temple Consolation Prize (challenge 532) runs it, and the terminal takes a player whose challenge runs
+  there also with the quest done. The player's position tells the room, not their zone, which the server learns from
+  the client's report: four boxes and the two doorways up to their shut doors, which hold all of the room's floor in
+  the client's collision mesh and none of the main room's or the hall's behind the second door. The quest log runs no
+  step limit; a script can run its quest's own, as this one and `scripts/logical_security.ex` do. Where:
+  `scripts/sunken_temple.ex`, `scripts/sunken_temple_hazards.ex`, `scripts/sunken_temple_button.ex`,
+  `quest/objective_rules.ex`, `quest/temple_circuit.ex`, `quest/quest_log.ex` (`fail/2`),
+  `test/quest/sunken_temple_circuit_test.exs`, `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: reference /
+  derived / designed as said.
 - **The Elder Vault's hub pad leads up to Star-Comm Station; the Surfskitter Cave door only leads in**
   (2026-12-05, player reports 403, 984, 1158, 1196, 1211 on Levian Bay; the pairing is pull request 432 by
   quanticascience, from retail packet captures). The quest directions pair the hub pad (WorldLocation2 20473) with
@@ -15912,20 +15928,22 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Temple" (6794, Ellevar), at WorldLocation2 24445, where "Enter the Transporter in the Water Temple" (11518) points,
   and at 24444, where "Return to the main room of the Water Temple" (18471) points: 114 units apart at one height,
   with the quest's force shields (31958) between the rooms and the Augmented Bohemoth to kill 30 units from the far
-  pad. Both steps are EnterArea 3826; 11518 is credited on the pad, the place of 18471 is still its marker 24552 by the
-  lake door. The pads are captured as objects (Platform units the zone
-  does not spawn), so nothing is drawn there by the server; the pad is its trigger at the unit's place, as for the
-  Exo-Lab doors. **The trigger is the pad's own size** (2026-12-03, round 11 case B6: "Pad goes nowhere"). The pad's display
-  (Creature2DisplayInfo 26221, `PRP_Floor_Pod_Teleport_002.m3`) has hitRadius 15.0 and the unit modelScale 0.35: 5.25
-  units, where every other Eldan door takes the default 4. The mesh is wider still: its bounds (read from the m3 header,
-  our reading) are 35.9 by 32.4 units at scale 1.0, about 12.6 by 11.4 at 0.35, its top 1.80 above the unit (the map
-  marker on it is 1.79 up). The test's start, 5.8 units west of the middle, was already on the pad, outside the 4-unit
-  trigger. The generator writes `radius` for this rule (hitRadius times modelScale, the rule `Spell.Unit.hit_radius/1`
-  and the speed pads use), and `Teleporters` reads a record's own radius before the default. Not verified in a
-  client: no log line said where the tester stood. A player who comes within 4 units of a pad's trigger without
-  entering it now logs `[Teleporter] ... near <pad> at <d> m sideways (radius r) ...: player at (x, y, z), trigger at
-  (x, y, z)` (debug), once per approach. Status: guess (no table names the destination; that the trigger's size was
-  the cause); not yet tried in a client.
+  pad. Both steps are EnterArea 3826, credited on the pad. A recording of the live game (youtube sS__6KsjlCk, 3:06 and
+  3:45) shows both ways: a cut from one pad to the other, without the loading picture (`cut` in the record,
+  2026-12-27). The pads are captured as objects (Platform units); the zone places both by name (`Zone.Creatures`
+  `@standing_platforms`, 2026-12-27), since the map has a pad of its own only at 24444. The trigger is at the unit's place, as
+  for the Exo-Lab doors. **The trigger is the pad's own
+  size** (2026-12-03, round 11 case B6: "Pad goes nowhere"). The pad's display (Creature2DisplayInfo 26221,
+  `PRP_Floor_Pod_Teleport_002.m3`) has hitRadius 15.0 and the unit modelScale 0.35: 5.25 units, where every other
+  Eldan door takes the default 4. The mesh is wider still: its bounds (read from the m3 header, our reading) are 35.9
+  by 32.4 units at scale 1.0, about 12.6 by 11.4 at 0.35, its top 1.80 above the unit (the map marker on it is 1.79
+  up). The test's start, 5.8 units west of the middle, was already on the pad, outside the 4-unit trigger. The
+  generator writes `radius` for this rule (hitRadius times modelScale, the rule `Spell.Unit.hit_radius/1` and the
+  speed pads use), and `Teleporters` reads a record's own radius before the default. Not verified in a client: no log
+  line said where the tester stood. A player who comes within 4 units of a pad's trigger without entering it now logs
+  `[Teleporter] ... near <pad> at <d> m sideways (radius r) ...: player at (x, y, z), trigger at (x, y, z)` (debug),
+  once per approach. Status: reference (the two ways and the cut), guess (that the trigger's size was the cause); seen
+  in the client (2026-12-27).
 - **Two more Eldan doors (2026-11-30, bez-8ta3).** `tools/teleporters/generate.py`: a door inside a lab also counts
   when another objective of the same quest names the teleporter ("Security Sync" 5992: the security level of
   Exo-Lab A37, pair `wl24937-wl24938`, from the wing's pad to Security Station's exit marker; status: derived, as

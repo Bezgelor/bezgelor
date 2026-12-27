@@ -11343,7 +11343,9 @@
    "tests": []
   },
   "83": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11376,7 +11378,7 @@
      "statement": "The condition tests what the failure text names ('Vehicle conditions not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Vehicle conditions not met'.",
+   "meaning": "Probably what the client's failure text says: 'Vehicle conditions not met'. One form is read: NotEqual with object 0 and value -1 holds for a player in no vehicle. The other forms are not read.",
    "name": "Vehicle",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
@@ -11384,7 +11386,9 @@
    "tests": []
   },
   "84": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11417,7 +11421,7 @@
      "statement": "The condition tests what the failure text names ('Mount conditions not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Mount conditions not met'.",
+   "meaning": "Probably what the client's failure text says: 'Mount conditions not met'. One form is read: NotEqual with object 0 and value -1 holds for a player on no mount. The other forms are not read.",
    "name": "Mount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],

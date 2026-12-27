@@ -2301,6 +2301,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         )
       )
 
+  defp apply_action(state, key, {:fail_quest, player, quest_id}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(
+          &2,
+          {:player_quests, &1, fn info -> BezgelorWorld.Zone.PlayerQuests.fail(info, quest_id) end}
+        )
+      )
+
   defp apply_action(state, key, {:reset_objective, player, quest_id, index}, effect),
     do:
       Enum.reduce(

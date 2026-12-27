@@ -534,7 +534,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # The nine Pumera Training Pens of Wilderrun (39795), scan targets of the Scientist's "Torine Culture" (2341), are
   # Platforms in the capture too, most of them bound to the map's own pen.
   # And Kendra Fellrock's cage in the Noxbane Prison Camp (17917, "Leave No Man Behind" 4799), bound to the map's own cage.
-  @standing_platforms [33_300, 48_939, 16_853, 39_795, 17_917]
+  # And the two transporters of the Water Temple (31897, "The Sunken Temple" 6794): the map has a pad of its own only
+  # under the one beside the Bohemoth, the one in the main room is this unit alone.
+  @standing_platforms [33_300, 48_939, 16_853, 39_795, 17_917, 31_897]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.

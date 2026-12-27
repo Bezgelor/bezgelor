@@ -139,7 +139,8 @@ defmodule BezgelorWorld.Script.Actions do
       respawn time of its rank, as when a spell's DespawnUnit effect takes it (`BezgelorWorld.Spell.UnitEffects`)
     * `{:stop, who}`
     * `{:pause_patrol, who, ms}` - stand still for `ms`, then walk on along the patrol
-    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
+    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands); a
+      player's end as a move ends them
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
@@ -224,6 +225,8 @@ defmodule BezgelorWorld.Script.Actions do
       progress (like the QuestAdvanceObjective spell effect)
     * `{:reset_objective, player, quest_id, index}` - objective `index` (0-based) of an Accepted quest back to 0,
       its used units forgotten (`QuestLog.objective_reset/3`): a step a failed event undoes
+    * `{:fail_quest, player, quest_id}` - an Accepted quest fails (its time is up): Botched, to be taken again
+      (`QuestLog.fail/2`)
     * `{:quest_objective, player, objective_type, data, amount}` - progress
       objectives by QuestObjectiveType and data (like NF's `quest objective`)
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
@@ -422,7 +425,7 @@ defmodule BezgelorWorld.Script.Actions do
 
   @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
             set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
-            evade set_health kill door ride_route advance_objective reset_objective quest_objective teleport objective_teleport cinematic
+            evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item take_item give_credits mail stand_state

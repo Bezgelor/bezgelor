@@ -11027,6 +11027,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
     # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
     |> Map.put(:creature_near?, creature_near_fun(state))
+    # Does it sit in a vehicle or ride a mount (prerequisites 83, 84)?
+    |> Map.put(:riding, %{vehicle: info[:vehicle] != nil, mount: info[:mount] != nil})
     # The vehicle it sits unseen in (a remote-controlled probe, a tank) and the spells the client is to play on that
     # vehicle (Spell.Caster.as_shown/3).
     |> Map.put(
@@ -15699,7 +15701,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told.
+  # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told. A player's end
+  # as a move ends them.
+  defp script_effect(%{player_info: players} = state, {:stop_casting, guid}) when is_map_key(players, guid) do
+    update_caster(state, guid, fn caster, unit ->
+      Caster.interrupt(%{caster | queued: %{}}, @cast_result_caster_movement, unit, now())
+    end)
+  end
+
   defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)
 
   # Take an aura off a player (a mask carrier who scored or died) or a creature (a
