@@ -1653,13 +1653,15 @@ Within each area the most gameplay-relevant entries come first.
   execution, or once the last hit still on its way from any of their phases or pulses has landed. A multiphase cast
   waits for the auras its phases put on too, as a single cast does: on WildStar Logs Stagger's debuff was removed with
   its stun (about 2.5 s; at once where the stun did not land), and 41753's (phases of 2 s, a stun of 5) after 5.0 s.
-  Only the packet waits; its field unit and the cast that proxied it are let go as before. A channel's Finish does
-  not wait for its auras: no retail record shows either way. Such a hit's result
+  Only the packet waits. For the server such a cast is over at its last execution, or once its last hit has landed
+  (`{:cast_over, id}`): its caster's held facing, its field unit and the cast that proxied it are let go then, and a
+  creature due to leave does not wait for it (its Finish goes out first). A channel's Finish does
+  not wait for its auras: no retail record shows either way. A late hit's result
   is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
   (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When
   a player leaves the zone, any cast that waits for a hit gets its Finish as they go. That hit then lands only if the
   player is back in the zone under the same unit id by the time it is due, and with a combat log entry. Where:
-  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/5`, `landing_results/2`, `leave/4`,
+  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`,
   `zone/spell_finish.ex`. Status: derived (when), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not

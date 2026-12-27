@@ -7592,6 +7592,23 @@ defmodule BezgelorWorld.Zone.Instance do
         Process.send_after(self(), {:despawn_field_unit, unit_id}, delay_ms)
         state
 
+      # (its cast was over before: `{:cast_over, id}`)
+      {:late_finish, data}, state ->
+        send_near_creature(state, guid, :server_spell_finish, data)
+        state
+
+      # A multiphase cast is over and its Finish waits for its auras: its facing goes as if that had gone out.
+      {:cast_over, _cast_id}, state ->
+        %{
+          state
+          | zone_creatures:
+              Creatures.update(
+                state.zone_creatures,
+                guid,
+                &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now())
+              )
+        }
+
       # A cast finished: a facing held for it goes shortly after (CreatureCombat.cast_finished/2).
       {:to_all, :server_spell_finish, data}, state ->
         send_near_creature(state, guid, :server_spell_finish, data)
@@ -11533,6 +11550,12 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, guid, _info, {:to_all, opcode, data}),
     do: send_near_player(state, guid, opcode, data, nil)
 
+  defp perform_spell_action(state, guid, _info, {:late_finish, data}),
+    do: send_near_player(state, guid, :server_spell_finish, data, nil)
+
+  # (what waits for a player's cast is the caster's own business)
+  defp perform_spell_action(_state, _guid, _info, {:cast_over, _cast_id}), do: :ok
+
   # Everyone but the caster (ServerSpellStart beside the caster's ServerSpellConfirmCast).
   defp perform_spell_action(state, guid, _info, {:to_others, opcode, data}),
     do: send_near_player(state, guid, opcode, data, guid)
@@ -14627,7 +14650,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A DespawnUnit takes the creature out of view only once its own casts have ended on the
-  # clients (their ServerSpellFinish sent, `Spell.Caster.finishing/1` empty), at most
+  # clients (their ServerSpellFinish sent, or due once their auras end, `Spell.Caster.finishing?/1`), at most
   # @despawn_cast_wait_ms after it was due. An Exile Mine (24251) casts the explosion 30675 whose
   # DespawnUnit row goes 100 ms after it goes off, while that cast's Finish waits 3 s for its
   # knockback (`Spell.Caster.finish_hold/1`), and the player's disarm (42303) on the mine waits 6 s
@@ -14644,15 +14667,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state
     else
+      # (a cast that waits only for its auras ends on the clients before its unit goes)
+      state = if state.creature_casters[guid], do: finish_over_casts(state, guid), else: state
       state = release_riders(state, guid)
       %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
     end
   end
 
+  defp finish_over_casts(state, guid), do: update_creature_caster(state, guid, &Caster.finish_over/1)
+
+  # (one that waits only for the auras it left does not count: `Caster.finishing?/1`)
   defp open_casts?(state, guid) do
     case Map.get(state.creature_casters, guid) do
       nil -> false
-      caster -> map_size(Caster.finishing(caster)) > 0
+      caster -> Caster.finishing?(caster)
     end
   end
 
@@ -14689,7 +14717,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp cast_open?(state, unit_id) do
     case Map.get(state.creature_casters, unit_id) do
       nil -> false
-      caster -> Caster.casting?(caster) or map_size(Caster.finishing(caster)) > 0
+      caster -> Caster.open_casts?(caster)
     end
   end
 

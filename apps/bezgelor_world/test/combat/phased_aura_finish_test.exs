@@ -94,6 +94,61 @@ defmodule BezgelorWorld.Combat.PhasedAuraFinishTest do
     eventually(fn -> open(ctx) == [] end, 30_000, "a cast stayed open")
   end
 
+  # A creature turns to its telegraph and holds that facing until 250 ms after its cast is over; while it does it neither
+  # swings nor chases. {name, spell}: Stormtalon's Lair's Shockwave and Skullcano's Collapse, with a stun of 2 and 3 s.
+  for {name, spell} <- [{"Shockwave", 39_993}, {"Lava Tube Collapse", 63_698}] do
+    @tag foe_casts: spell
+    test "#{name}: the creature's facing goes when its cast is over, not when the stun is", ctx do
+      now = fn -> System.monotonic_time(:millisecond) end
+
+      {id, {left, kept}} =
+        when_over(ctx, fn state ->
+          c = state.zone_creatures.creatures[ctx.foe]
+          kept = now.() + 600_000
+          # (from here on: a facing of its next cast, which the late Finish of this one must leave alone)
+          c1 = Map.merge(c, %{auto_attack: false, attack_override: nil, facing_held: 0.0, facing_release_at: kept})
+          {{c.facing_release_at - now.(), kept}, put_in(state.zone_creatures.creatures[ctx.foe], c1)}
+        end)
+
+      assert left <= 250, "it holds its facing for another #{left} ms"
+
+      assert_receive {:sent, @id, :server_spell_finish, <<^id::little-32>>}, 30_000
+      assert creature(ctx.zone, ctx.foe).facing_release_at == kept, "the late Finish let go of another cast's facing"
+    end
+  end
+
+  @tag foe_casts: 63_698
+  test "a creature due to leave does not wait for the auras of its cast, which ends on the clients first", ctx do
+    {id, left} =
+      when_over(ctx, fn state ->
+        incarnation = Map.get(state.zone_creatures.creatures[ctx.foe], :incarnation, 0)
+        {:noreply, state} = Instance.handle_info({:despawn_unit, ctx.foe, incarnation}, state)
+        {state.zone_creatures.creatures[ctx.foe], state}
+      end)
+
+    assert left == nil or left.ai.state == :dead, "it waited for the stun it left"
+    assert_receive {:sent, @id, :server_spell_finish, <<^id::little-32>>}, 30_000
+  end
+
+  # Runs `fun.(state)` in the zone as soon as a cast of the foe is over with its Finish still to come: its id and the reply.
+  defp when_over(ctx, fun) do
+    look = fn
+      %{creature_casters: %{} = casters} ->
+        with %{finishing: finishing} <- casters[ctx.foe],
+             {id, _} <- Enum.find(finishing, &match?({_id, %{outlived: true, impact_results: 0}}, &1)),
+             do: id,
+             else: (_ -> nil)
+
+      _ ->
+        nil
+    end
+
+    catch_state(ctx.zone, look, fn _id, state -> fun.(state) end, fn ->
+      :ok = Instance.update_creature(ctx.zone, ctx.foe, &Map.merge(&1, %{auto_attack: true, attack_override: ctx.foe_casts}))
+      Instance.creature_enter_combat(ctx.zone, ctx.foe, ctx.player)
+    end)
+  end
+
   defp started(spell) do
     receive do
       {:sent, @id, :server_spell_start, bin} ->
