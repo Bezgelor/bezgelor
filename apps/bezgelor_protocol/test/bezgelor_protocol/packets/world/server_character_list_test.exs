@@ -115,10 +115,10 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterListTest do
     }
     @chest %ServerCharacterList.ItemVisual{slot: 1, display_id: 8163}
 
-    defp sent(costume, overrides \\ []) do
+    defp sent(costume) do
       packet =
         ServerCharacterList.from_characters(
-          [db_character([appearance: @look] ++ overrides)],
+          [db_character(appearance: @look)],
           12,
           %{
             gear: %{100 => [@chest]},
@@ -131,10 +131,10 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterListTest do
       character
     end
 
-    defp costume(pieces),
+    defp costume(pieces, mask \\ 0x7F),
       do: %{
         index: 0,
-        visibility_mask: 0x7F,
+        visibility_mask: mask,
         items:
           Map.new(pieces, fn {slot, item, dye} -> {slot, %{item2_id: item, dye_data: dye}} end)
       }
@@ -160,9 +160,12 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterListTest do
     end
 
     test "hidden slots: the mask says so, and each item keeps its place" do
-      character = sent(costume([{0, 1, 0}, {4, 1129, 0}]), gear_mask: 0b1101110)
+      character = sent(costume([{0, 1, 0}, {4, 1129, 0}], 0b1101110))
       assert character.gear_mask == 0b1101110
       assert character.costume_items == [1, 0, 0, 0, 1129, 0, 0]
+      # All of it hidden, not all of it shown (what a 0 in the character's own row means).
+      assert sent(costume([{0, 1, 0}], 0)).gear_mask == 0
+      assert sent(nil).gear_mask == 0xFFFF_FFFF
     end
 
     test "dyes: the packed value of each slot, an empty slot's too" do

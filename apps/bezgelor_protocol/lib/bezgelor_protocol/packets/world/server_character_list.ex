@@ -394,7 +394,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
 
         # Get gear visuals from the provided gear map (keyed by character_id)
         gear_items = Map.get(gear_by_character, char.id, [])
-        {costume_items, costume_dyes} = costume_pieces(Map.get(costume_by_character, char.id))
+        costume = Map.get(costume_by_character, char.id)
+        {costume_items, costume_dyes} = costume_pieces(costume)
 
         %CharacterEntry{
           id: char.id,
@@ -417,10 +418,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
           path: char.active_path || 0,
           is_locked: false,
           requires_rename: false,
-          # Gear visibility: set bit = visible, 0xFFFFFFFF = all visible
-          # Database stores as signed (-1 = all visible), convert to unsigned for client
-          # Treat 0 as "all visible" for backward compatibility (old records have 0)
-          gear_mask: normalize_gear_mask(Map.get(char, :gear_mask, -1)),
+          gear_mask: gear_mask(char, costume),
           costume_items: costume_items,
           costume_dyes: costume_dyes,
           bones: bones,
@@ -489,6 +487,11 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
   end
 
   defp convert_visuals_to_item_visuals(_), do: []
+
+  # Gear visibility: set bit = visible, 0xFFFFFFFF = all visible. A worn costume's own mask stands as saved, so
+  # 0 hides all of it, as in the world.
+  defp gear_mask(_char, %{visibility_mask: mask}), do: mask
+  defp gear_mask(char, nil), do: normalize_gear_mask(Map.get(char, :gear_mask, -1))
 
   # Convert gear_mask from database (signed) to protocol (unsigned)
   # -1 (signed) = 0xFFFFFFFF (unsigned) = all visible
