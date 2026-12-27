@@ -231,6 +231,7 @@ defmodule BezgelorWorld.Why.Objective do
     {waiting, blocked?} =
       cond do
         done? -> {["This step is done."], false}
+        ObjectiveRules.by_chance?(o) -> {["It may happen while you do the other steps. The quest does not need it."], false}
         Info.undriven?(o) -> {["It finishes by itself when you finish the other steps."], false}
         not QuestLog.can_update?(quest, info, o, i) -> {[earlier(info, quest, i)], false}
         true -> waiting(o, progress, max, units)
@@ -347,6 +348,12 @@ defmodule BezgelorWorld.Why.Objective do
   defp counts_text(%{id: 13_589}, _ids) do
     {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
        "A yes and a no both count.", false}
+  end
+
+  # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
+  defp counts_text(%{id: 12_987}, _ids) do
+    {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>
+       "Sylvan Glade starts.", false}
   end
 
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).

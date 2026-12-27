@@ -378,22 +378,26 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Explorer.reached(vista, done, {x, y, z}) == []
     end
 
-    test "cartography completes after three quarters of the subzones" do
-      carto = row(1254)
-      subzones = Explorer.subzones(carto)
-      assert length(subzones) >= 4
+    test "cartography is the zone map its objectId names, and every such map but Halon Ring's has hex groups" do
+      cartography =
+        for m <- BezgelorData.Store.list(:path_missions),
+            m.pathMissionTypeEnum == Explorer.explore_zone_type(),
+            do: m
 
-      {p, steps} =
-        Enum.reduce(subzones, {Missions.new(carto), []}, fn zone, {p, steps} ->
-          case Explorer.explore_step(carto, p, zone) do
-            {:flags, f} -> {%{p | objective_flags: f}, [:flags | steps]}
-            :complete -> {p, [:complete | steps]}
-            nil -> {p, steps}
-          end
-        end)
+      assert length(cartography) == 20
+      assert Explorer.map_zone(row(1254)) == 1
 
-      assert :complete in steps
-      assert p.objective_flags > 0
+      for m <- cartography do
+        assert Explorer.map_zone(m) == m.objectId
+        assert %{} = BezgelorData.Lore.map_zone(m.objectId),
+               "mission #{m.id}: no MapZone #{m.objectId}"
+      end
+
+      # Halon Ring (2414, MapZone 48) has none: the client's tracker reads 0% there, and entering its subzone completes it.
+      no_groups =
+        for m <- cartography, BezgelorData.Lore.hex_groups(Explorer.map_zone(m)) == %{}, do: m.id
+
+      assert no_groups == [2414]
     end
 
     test "scavenger hunt clues and kinds" do

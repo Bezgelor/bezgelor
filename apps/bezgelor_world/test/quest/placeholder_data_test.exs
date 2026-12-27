@@ -58,14 +58,38 @@ defmodule BezgelorWorld.Quest.PlaceholderDataTest do
     step = objective(8993, 16_257)
     assert counts?(step, @golden_jabbit)
     refute counts?(step, @recording_panel)
-    # marker 41377, 146.5 m wide; the jabbit of the step before stands 178 m from its centre
+    # on the five captured stations of the quest, in marker 41377 (146.5 m wide) and round it
     assert length(near([@golden_jabbit], 1061, 41_377, 187.0)) == step.count
   end
 
   test "Science Without Bounds (9003): the Auric Gardens keep five jabbits of their own" do
     step = objective(9003, 16_514)
     assert counts?(step, @golden_jabbit)
-    assert length(near([@golden_jabbit], 1061, 42_381, 41.0)) == step.count
+
+    # on the five captured stations of the quest, up to 240 m from the step's point; those of 8993 are 400 m away or more
+    assert length(near([@golden_jabbit], 1061, 42_381, 300.0)) == step.count
+  end
+
+  test "a Golden Jabbit stands on each captured station of 8993 and 9003, those on a stump at their own height" do
+    stations =
+      for s <- Store.get_creature_spawns(1061) |> elem(1) |> Map.get(:creature_spawns),
+          s.creature_id == 52_475,
+          do: s
+
+    assert length(stations) == 10
+    jabbits = for s <- DesignedSpawns.for_world(1061), s.creature_id == @golden_jabbit, do: s
+    assert length(jabbits) == 10
+
+    for %{position: position, id: id} <- stations do
+      [x, y, z] = if is_tuple(position), do: Tuple.to_list(position), else: position
+
+      assert jabbit =
+               Enum.find(jabbits, fn %{position: [a, b, c]} ->
+                 abs(a - x) + abs(b - y) + abs(c - z) < 0.1
+               end)
+
+      assert jabbit[:keep_height] == if(id in [1074, 1075, 1077, 1078, 1079], do: true)
+    end
   end
 
   test "From Genesis to Revelations (9014): the fifth recording panel stands in the fifth observation room" do
