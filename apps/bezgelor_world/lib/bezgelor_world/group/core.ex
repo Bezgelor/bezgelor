@@ -165,7 +165,8 @@ defmodule BezgelorWorld.Group.Core do
   A player entered a zone (login, or a world change on the same connection).
 
   `info`: `name, faction, race, class, sex, level, path, guid, connection,
-  world_id, world_zone_id, instance_id, position, health, health_max`.
+  world_id, world_zone_id, instance_id, position, health, health_max, shield,
+  shield_max`.
 
   On login a grouped member is no longer Disconnected, gets the whole group
   (ServerGroupJoin) and the other members' stats (NexusForever
@@ -265,7 +266,7 @@ defmodule BezgelorWorld.Group.Core do
   end
 
   @doc """
-  The zone's view of a grouped player (every second): level, health, world,
+  The zone's view of a grouped player (every second): level, health, shield, world,
   position. Stats and position are marked dirty when they changed and sent by
   `flush/1` (NexusForever CharacterDirtyStats / GroupDirtyPosition jobs).
   """
@@ -274,7 +275,7 @@ defmodule BezgelorWorld.Group.Core do
       %{online: true} = player ->
         stats? =
           Enum.any?(
-            [:level, :health, :health_max],
+            [:level, :health, :health_max, :shield, :shield_max],
             &(Map.get(snapshot, &1) != Map.get(player, &1))
           )
 
@@ -1678,6 +1679,8 @@ defmodule BezgelorWorld.Group.Core do
       group_member_id: 0,
       health: p[:health] || 0,
       health_max: p[:health_max] || 0,
+      shield: p[:shield] || 0,
+      shield_max: p[:shield_max] || 0,
       realm_id: BezgelorCore.Realm.id(),
       world_zone_id: p[:world_zone_id] || 0,
       world_id: p[:world_id] || 0
