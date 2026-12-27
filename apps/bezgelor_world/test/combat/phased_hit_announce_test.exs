@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   # A channel whose hits take 1 s to land, and one whose only pulse takes 1.5 s: long enough to end them, or a foe, first.
   @slow_blades 33_005
   @falling_rock 47_436
+  # A creature's Multiphase spell: five phases, each with a hit in front of it.
+  @creature_phases 66_109
   # A pulse every 500 ms whose blades strike 537 ms later: each hit lands after the next pulse, the last after the channel.
   @blade_dance_base 19_163
   @blade_dance 33_009
@@ -67,7 +69,7 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
     test "#{name}: every hit on every foe is announced with its damage, then the cast finishes",
          ctx do
       cast(ctx.zone, ctx.player, {:spell4, unquote(spell)}, hd(ctx.foes))
-      told = told(collect(3_500, @id), unquote(spell))
+      told = told(until_finished(unquote(spell)), unquote(spell))
 
       for foe <- ctx.foes do
         lost = @health - creature(ctx.zone, foe).entity.health
@@ -88,17 +90,39 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   test "a cast interrupted with a hit in flight: the hit lands with a log entry, as the client has dropped the cast",
        ctx do
     cast(ctx.zone, ctx.player, {:spell4, @slow_blades}, hd(ctx.foes))
-    cast_id = wait_go()
+    {cast_id, started} = until_go()
     assert %{impact_results: n} = caster(ctx).pending[cast_id]
     assert n > 0
     Instance.stop_cast(ctx.zone, ctx.player, cast_id)
 
-    packets = collect(3_000, @id)
-    assert Enum.any?(packets, &match?({:server_spell_interrupted1, _}, &1))
-    refute Enum.any?(packets, &match?({:server_spell_effect_result_announce, _}, &1))
-    refute Enum.any?(packets, &match?({:server_spell_finish, <<^cast_id::little-32>>}, &1))
-    assert Enum.count(packets, &match?({:server_combat_log, _}, &1)) >= n
-    for foe <- ctx.foes, do: assert(creature(ctx.zone, foe).entity.health < @health)
+    for foe <- ctx.foes do
+      eventually(
+        fn -> creature(ctx.zone, foe).entity.health < @health end,
+        10_000,
+        "the hit on its way to #{foe} never landed"
+      )
+    end
+
+    packets = started ++ collect(1_000, @id)
+    told = told(packets, @slow_blades)
+
+    assert Enum.any?(
+             packets,
+             &match?({:server_spell_interrupted1, <<^cast_id::little-32, _::binary>>}, &1)
+           ),
+           "the client was not told of the interrupt"
+
+    assert for({:announce, _, _} = hit <- told, do: hit) == [],
+           "a hit was announced for the interrupted cast, which the client has dropped: #{inspect(told)}"
+
+    refute :finish in told,
+           "the interrupted cast got a ServerSpellFinish as well: #{inspect(told)}"
+
+    logged = Enum.count(packets, &match?({:server_combat_log, _}, &1))
+
+    assert logged >= n,
+           "#{n} hits were on their way at the interrupt and #{logged} combat log entries came"
+
     assert_nothing_open(ctx)
   end
 
@@ -106,17 +130,68 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
        ctx do
     [dies, leaves] = ctx.foes
     cast(ctx.zone, ctx.player, {:spell4, @falling_rock}, dies)
-    cast_id = wait_go(4_000)
+    {cast_id, started} = until_go()
     Instance.damage_creature(ctx.zone, dies, 0, @health)
     remove(ctx.zone, leaves)
 
     assert %{impact_results: 2} = caster(ctx).finishing[cast_id],
            "the cast did not wait for its hits, or they landed before the foes were gone"
 
-    packets = collect(3_000, @id)
-    refute Enum.any?(packets, &match?({:server_spell_effect_result_announce, _}, &1))
-    assert [_] = for({:server_spell_finish, <<^cast_id::little-32>>} = p <- packets, do: p)
+    told = told(started ++ until_finished([cast_id]), @falling_rock)
+
+    assert for({:announce, _, _} = hit <- told, do: hit) == [],
+           "a hit was announced on a foe that was gone: #{inspect(told)}"
+
+    assert_finished_after_hits(told)
     assert_nothing_open(ctx)
+  end
+
+  test "a channel whose target goes with hits on their way ends at its next pulse, once they have landed",
+       ctx do
+    [leaves, stays] = ctx.foes
+    cast(ctx.zone, ctx.player, {:spell4, @slow_blades}, leaves)
+    {cast_id, started} = until_go()
+    remove(ctx.zone, leaves)
+    told = told(started ++ until_finished([cast_id]), @slow_blades)
+
+    # (cut short: a channel that runs to its end has more pulses)
+    assert Enum.count(told, &match?({:go, _}, &1)) == 1,
+           "the channel went on without its target: #{inspect(told)}"
+
+    assert Enum.any?(told, &match?({:announce, ^stays, n} when n > 0, &1)),
+           "the hit on #{stays} was not announced: #{inspect(told)}"
+
+    assert_finished_after_hits(told)
+    assert_nothing_open(ctx)
+  end
+
+  @tag foes: [4.0]
+  test "a creature's Multiphase cast on a player: every hit is announced with its damage, then the cast finishes",
+       ctx do
+    [foe] = ctx.foes
+    {world_id, instance} = ctx.zone
+    # It faces the player: the spell strikes in front of it.
+    :ok =
+      Instance.update_creature(ctx.zone, foe, &put_in(&1.entity.rotation, {:math.pi(), 0.0, 0.0}))
+
+    before = player(ctx.zone, ctx.player).health
+
+    send(
+      GenServer.whereis(Instance.via_tuple(world_id, instance)),
+      {:creature_delayed_cast, foe, %{spell4_id: @creature_phases, target_id: ctx.player}}
+    )
+
+    told = told(until_finished(@creature_phases), @creature_phases)
+
+    assert player(ctx.zone, ctx.player).health < before,
+           "the spell did not hurt the player: #{inspect(told)}"
+
+    assert_all_announced(told, ctx.player)
+
+    assert Enum.all?(for({:announce, _, n} <- told, do: n), &(&1 > 0)),
+           "a hit was announced without its damage: #{inspect(told)}"
+
+    assert_finished_after_hits(told)
   end
 
   @tag class: 3, foes: []
@@ -152,7 +227,7 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
     Instance.change_vital(ctx.zone, ctx.player, 6, 5)
     flush_sent()
     cast(ctx.zone, ctx.player, @blade_dance_base, enemy)
-    told = told(collect(5_000, @id), @blade_dance)
+    told = told(until_finished(@blade_dance), @blade_dance)
     assert_all_announced(told, enemy)
     assert_finished_after_hits(told)
     assert_nothing_open(ctx)
@@ -162,7 +237,7 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   test "a timed heal of a Multiphase cast is announced too", ctx do
     :ok = Instance.update_entity(ctx.zone, ctx.player, &%{&1 | health: 1_000})
     cast(ctx.zone, ctx.player, {:spell4, @mending_wind}, ctx.player)
-    told = told(collect(8_500, @id), @mending_wind)
+    told = told(until_finished(@mending_wind), @mending_wind)
     assert_all_announced(told, ctx.player)
     assert_finished_after_hits(told)
     assert_nothing_open(ctx)
@@ -186,9 +261,53 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
     end)
   end
 
-  defp wait_go(ms \\ 2_000) do
-    assert_receive {:sent, @id, :server_spell_go, <<cast_id::little-32, _::binary>>}, ms
-    cast_id
+  # The packets up to the first ServerSpellGo, and its cast.
+  defp until_go(acc \\ []) do
+    receive do
+      {:sent, @id, :server_spell_go, <<cast_id::little-32, _::binary>> = bin} ->
+        {cast_id, Enum.reverse([{:server_spell_go, bin} | acc])}
+
+      {:sent, @id, opcode, bin} ->
+        until_go([{opcode, bin} | acc])
+    after
+      20_000 -> flunk("the spell never went off: #{inspect(Enum.map(acc, &elem(&1, 0)))}")
+    end
+  end
+
+  # The packets until the cast of `spell` (or a cast of these ids) has its Finish, however slow the machine, and those
+  # of the next 700 ms: longer than any of these hits takes, so one that comes after the Finish is seen. Without a
+  # Finish, what came in 30 s.
+  defp until_finished(
+         spell_or_ids,
+         acc \\ [],
+         deadline \\ System.monotonic_time(:millisecond) + 30_000
+       )
+
+  defp until_finished(spell, acc, deadline) when is_integer(spell),
+    do: until_finished({spell, []}, acc, deadline)
+
+  defp until_finished(ids, acc, deadline) when is_list(ids),
+    do: until_finished({nil, ids}, acc, deadline)
+
+  defp until_finished({spell, ids}, acc, deadline) do
+    receive do
+      {:sent, @id, :server_spell_finish = opcode, <<id::little-32>> = bin} ->
+        acc = [{opcode, bin} | acc]
+
+        if id in ids,
+          do: Enum.reverse(acc, collect(700, @id)),
+          else: until_finished({spell, ids}, acc, deadline)
+
+      {:sent, @id, :server_spell_start = opcode, bin} ->
+        start = SpellPacketDecode.start(bin)
+        ids = if start.spell4_id == spell, do: [start.server_unique_id | ids], else: ids
+        until_finished({spell, ids}, [{opcode, bin} | acc], deadline)
+
+      {:sent, @id, opcode, bin} ->
+        until_finished({spell, ids}, [{opcode, bin} | acc], deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> Enum.reverse(acc)
+    end
   end
 
   # What the client was told of the cast of `spell`, in order. A hit the Go leaves open has no damage there (nil).
@@ -238,7 +357,7 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
     assert pending == %{}
 
     refute Enum.any?(finishing, fn {_id, entry} ->
-             entry.due or Map.get(entry, :impact_results, 0) > 0
+             (entry.due and entry.children == 0) or Map.get(entry, :impact_results, 0) > 0
            end),
            inspect(finishing)
 

@@ -3453,9 +3453,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc """
   What an impact lands, as the client can be told of it now. The client drops an announce for a cast it no longer has
-  (0x140561c30), so a hit whose cast was interrupted while it was on its way goes as a combat log entry.
+  (0x140561c30), so a hit whose cast was interrupted while it was on its way goes as a combat log entry. So
+  does every hit whose caster has left the zone and come back (`:gone`): its casts ended as it left (`leave/4`).
   """
-  @spec landing_results(t() | nil, [tuple()]) :: [tuple()]
+  @spec landing_results(t() | nil | :gone, [tuple()]) :: [tuple()]
+  def landing_results(:gone, landed) do
+    Enum.map(landed, fn
+      {kind, target, %{announce_cast_id: _} = result} -> {kind, target, %{result | announce_cast_id: nil}}
+      action -> action
+    end)
+  end
+
   def landing_results(caster, landed) do
     Enum.map(landed, fn
       {kind, target, %{mid_cast: true, announce_cast_id: id} = result} ->
@@ -4066,6 +4074,28 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, close} = cancel_charges(caster, unit, now, cast_result, fn _open -> true end)
     {caster, actions} = interrupt_pending(caster, caster.pending, %{}, cast_result, unit.guid)
     {caster, actions ++ close}
+  end
+
+  @doc """
+  The caster leaves the zone: as `interrupt/4`, and a cast that has run its last execution and waits for hits on their
+  way gets its ServerSpellFinish now, whatever its cast method. Those hits do not land, so nothing would send it later,
+  and the client keeps a cast, and its animation, until it is told of its end.
+  """
+  @spec leave(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
+  def leave(%__MODULE__{} = caster, cast_result, unit, now) do
+    {caster, actions} = interrupt(caster, cast_result, unit, now)
+    waiting = for {id, %{impact_results: n}} when n > 0 <- caster.finishing, do: id
+
+    Enum.reduce(waiting, {caster, actions}, fn id, {caster, actions} ->
+      {caster, finish} = finish_without_hits(caster, id)
+      {caster, actions ++ finish}
+    end)
+  end
+
+  # (a cast that waits for this one finishes with it, `release_child/2`, but not while it waits for hits of its own)
+  defp finish_without_hits(caster, id) do
+    entry = Map.merge(caster.finishing[id], %{due: true, held: false, children: 0, impact_results: 0})
+    finish_if_released(caster, id, entry)
   end
 
   @doc """
