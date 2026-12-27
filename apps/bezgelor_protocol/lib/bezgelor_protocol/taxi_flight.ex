@@ -138,7 +138,7 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   @typedoc """
   A quest vehicle's rider let off in the air: ms from the start of its one spline, and the point. The vehicle gets
-  no command then, so it flies on along the spline.
+  no command then: it flies on along the spline, if any of it is left, until it is removed.
   """
   @type let_off :: %{ms: non_neg_integer(), position: position()}
 

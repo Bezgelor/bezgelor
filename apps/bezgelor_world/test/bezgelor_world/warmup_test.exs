@@ -126,6 +126,7 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.inert_steps()
     ObjectiveRules.anim_unit_steps()
     ObjectiveRules.touch_collectables()
+    ObjectiveRules.press_collectables()
     ObjectiveRules.event_success_objectives()
     BezgelorWorld.Quest.KillClusters.mates(1)
     ScanSteps.unit?(1)

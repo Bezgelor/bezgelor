@@ -26,8 +26,9 @@ defmodule BezgelorProtocol.ConnectionLimits do
       auth_deadline_ms: 15_000,
       idle_timeout_ms: 180_000,
       # The longest one send may wait for room in the socket, which fills when the client stops
-      # reading. The listener reads it when it starts (BezgelorProtocol.TcpListener).
-      send_timeout_ms: 60_000,
+      # reading. The listener reads it when it starts (BezgelorProtocol.TcpListener). 30 s is
+      # what Ranch gives a listener that sets none, so the limit the listeners had before.
+      send_timeout_ms: 30_000,
       max_frame_bytes: 131_076,
       # Data held for frames not yet complete; with the frame limit only a frame's own
       # remainder and one read are ever held, far below this.

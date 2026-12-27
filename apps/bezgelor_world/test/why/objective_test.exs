@@ -75,6 +75,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the ride of On to Sylvan Glade, whose script owns the step, says to answer the dealer yes" do
+    {:ok, result} = Objective.explain(7006, 0, snap(%{log: in_progress(7006)}))
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes"
+    refute counts =~ "I can't tell"
+  end
+
   test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
     {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
     counts = inspect(first_step(result), printable_limit: :infinity)
@@ -219,6 +226,12 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   test "a stop of a quest's companion that its place does says so" do
     {:ok, result} = Objective.explain(9176, 3, snap(%{log: in_progress(9176)}))
     assert first_step(result).counts =~ "when you reach the place marked on your map"
+  end
+
+  test "a step that may not happen says so, and not that it finishes by itself" do
+    # Get Along Little Dawngrazer 7191: the hidden step 17905.
+    {:ok, result} = Objective.explain(7191, 1, snap(%{log: in_progress(7191)}))
+    assert ["It may happen" <> _] = first_step(result).waiting
   end
 
   test "the two steps Deathbringer Kala's scene does say so, for both sides" do

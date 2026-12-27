@@ -375,6 +375,29 @@ defmodule BezgelorWorld.Spell.Auras do
     }
   end
 
+  @doc """
+  Of the spells `spells`, cast in that order, the ones that hold the stack groups of the spells `of`: as many as a
+  group's cap allows, the highest priorities first and of equal ones the last cast (`add/4`). Spells of other
+  groups, and of none, are left out.
+  """
+  @spec stack_winners([non_neg_integer()], [non_neg_integer()]) :: [non_neg_integer()]
+  def stack_winners(spells, of) do
+    groups =
+      for spell <- of, %{grouped: true, group: group} <- [rule(spell)], uniq: true, do: group
+
+    spells
+    |> Enum.map(&{&1, rule(&1)})
+    |> Enum.with_index()
+    |> Enum.filter(fn {{_spell, rule}, _index} -> rule.group in groups end)
+    |> Enum.group_by(fn {{_spell, rule}, _index} -> rule.group end)
+    |> Enum.flat_map(fn {_group, [{{_, %{cap: cap}}, _} | _] = held} ->
+      held
+      |> Enum.sort_by(fn {{_spell, rule}, index} -> {rule.priority, index} end, :desc)
+      |> Enum.take(max(cap, 1))
+      |> Enum.map(fn {{spell, _rule}, _index} -> spell end)
+    end)
+  end
+
   # SpellEffectType Scale.
   @scale 18
   defp size_only?(spell4_id) do
