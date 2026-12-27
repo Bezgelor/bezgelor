@@ -2000,6 +2000,15 @@
       "special_cases": [
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@retrorockets",
+          "ids": [
+            40471
+          ],
+          "issue": "#3778",
+          "reason": "Fire Retrorockets (40471) is used in the flight out of the XAS cannon, for which the client names no position: a move of the server's copy would start at the cannon (a client test showed it). The client flies its kind 4 row; the other kind 4 rows on their caster are moved as before. A server that follows a client-flown move would replace the entry"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@thrown_away",
           "ids": [
             39279,
@@ -3080,6 +3089,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
          "ids": [29487, 40784], "issue": "#1240",
          "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@own_burns",
+         "ids": [40706], "issue": "#3778",
+         "reason": "Powder Burns (40706), which the XAS Retrofitted Cannon's row 108602 puts on the player it fires, takes 5 % of that player's maximum health a second for 10 s; a retail recording shows its icon and its ticks. 41 spells have a Damage row with a tickTime aimed at their own caster, and no recording read so far shows another of them on a player, so the others still do no damage. A rule for all of them would replace the list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pet_sparing_spells",
          "ids": [47271], "issue": "#2911",
          "reason": "Experiment X-89's Shattering Shockwave (47271) does the class pets that can be hurt, an Engineer's bots and an Esper's Geist, no damage: the patch notes of 2014-07-31 say that it no longer damages pets. No client row says so, so the Damage row leaves them out for the spells in this list."},
