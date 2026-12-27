@@ -229,33 +229,152 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     assert ClientEntityCommand.facing(packet) == {:face_position, {10.0, 2.0, -30.0}}
   end
 
-  test "relay continues the client's commands at bit 71 of ServerEntityCommand" do
-    payload = movement_payload({10.0, 20.0, 30.0}, {0.5, 0.0, 0.0})
-    {:ok, packet} = ClientEntityCommand.read(payload)
+  describe "relay to the players who watch the mover" do
+    alias BezgelorCore.MoverClock
+    alias BezgelorProtocol.Handler.EntityCommandHandler
 
-    relayed =
-      BezgelorProtocol.Handler.EntityCommandHandler.build_server_entity_command(
-        0x2000_0001,
-        packet,
-        payload
-      )
+    @unit 0x2000_0013
+    # Guid 32 + Time 32 + TimeReset 1 + ServerControlled 1 + CommandCount 5
+    @relay_header 71
 
-    # Bits are LSB-first within each byte; expand to a bit stream to slice at bit 71
-    # (Guid 32 + Time 32 + TimeReset 1 + ServerControlled 1 + CommandCount 5).
-    bits = fn bin ->
-      for <<byte <- bin>>, i <- 0..7, into: <<>>, do: <<Bitwise.band(Bitwise.bsr(byte, i), 1)::1>>
+    # What the watchers are sent for `payload`, when the mover's clock is `offset` ms behind the entity clock.
+    defp relay(payload, offset) do
+      {:ok, packet} = ClientEntityCommand.read(payload)
+      assert packet.complete
+      clock = MoverClock.measure(nil, 0, offset)
+      EntityCommandHandler.build_server_entity_command(@unit, packet, payload, clock)
     end
 
-    client_commands = bits.(binary_part(payload, 8, byte_size(payload) - 8))
-    server_stream = bits.(relayed)
-    <<_header::bitstring-size(71), relayed_commands::bitstring>> = server_stream
+    # The stream as a number, first bit lowest, and a field of it.
+    defp stream(binary), do: :binary.decode_unsigned(binary, :little)
 
-    assert binary_part_bits(relayed_commands, bit_size(client_commands)) == client_commands
-  end
+    defp field(stream, at, bits),
+      do: stream |> Bitwise.bsr(at) |> Bitwise.band(Bitwise.bsl(1, bits) - 1)
 
-  defp binary_part_bits(bits, n) do
-    <<head::bitstring-size(n), _::bitstring>> = bits
-    head
+    defp payload(time, commands) do
+      writer =
+        PacketWriter.new()
+        |> PacketWriter.write_uint32(time)
+        |> PacketWriter.write_uint32(length(commands))
+
+      commands |> Enum.reduce(writer, & &1.(&2)) |> PacketWriter.to_binary()
+    end
+
+    defp set_time(time),
+      do: &(&1 |> PacketWriter.write_bits(0, 5) |> PacketWriter.write_uint32(time))
+
+    defp set_position(p),
+      do: &(&1 |> PacketWriter.write_bits(2, 5) |> vec3(p) |> PacketWriter.write_bits(1, 1))
+
+    # A keys command: the count, the times, `value_bits` per key (all ones: a time read at the wrong
+    # place shows), and the tail with a time offset of 77, a duration.
+    defp keys(kind, times, count_bits, value_bits, type_and_blend?) do
+      fn w ->
+        w =
+          w
+          |> PacketWriter.write_bits(kind, 5)
+          |> PacketWriter.write_bits(length(times), count_bits)
+
+        w = Enum.reduce(times, w, &PacketWriter.write_uint32(&2, &1))
+
+        w =
+          PacketWriter.write_bits(
+            w,
+            Bitwise.bsl(1, length(times) * value_bits) - 1,
+            length(times) * value_bits
+          )
+
+        w = if type_and_blend?, do: PacketWriter.write_bits(w, 0, 2), else: w
+        w = PacketWriter.write_uint32(w, 77)
+        if type_and_blend?, do: PacketWriter.write_bits(w, 1, 1), else: w
+      end
+    end
+
+    test "the commands continue at bit 71, and nothing but the times changes" do
+      payload = movement_payload({10.0, 20.0, 30.0}, {0.5, 0.0, 0.0})
+      sent = stream(relay(payload, 1_000))
+      <<_::binary-size(8), commands::binary>> = payload
+      commands = stream(commands)
+
+      assert field(sent, 0, 32) == @unit
+      assert field(sent, 32, 32) == 123_456 + 1_000
+      assert field(sent, 64, 2) == 0
+      assert field(sent, 66, 5) == 6
+      # SetTime: its kind, its time; then everything after it.
+      assert field(sent, @relay_header, 5) == 0
+      assert field(sent, @relay_header + 5, 32) == 123_456 + 1_000
+      assert Bitwise.bsr(sent, @relay_header + 37) == Bitwise.bsr(commands, 37)
+    end
+
+    # The movement of a jumping player as the server relayed it (34 bytes, its last one a zero after the
+    # last command; the client's own payload is its commands with their padding).
+    test "a captured movement is relayed without the padding of the client's last byte" do
+      captured =
+        Base.decode16!("13000020D7303A000C701CA30320C8AC9E874888A988331A898BA301CA4662568D00")
+
+      commands = captured |> stream() |> field(@relay_header, 193)
+      payload = <<3_813_591::little-32, 3::little-32, commands::little-200>>
+
+      assert relay(payload, 0) == binary_part(captured, 0, 33)
+
+      sent = stream(relay(payload, 44_000_000))
+      assert field(sent, 32, 32) == 47_813_591
+      assert field(sent, @relay_header + 5, 32) == 47_813_831
+    end
+
+    # {kind, bits of the count, bits of a value, whether type and blend surround the time offset}
+    for {name, kind, count_bits, value_bits, type_and_blend?} <- [
+          {"SetPositionKeys", 3, 10, 96, true},
+          {"SetVelocityKeys", 9, 10, 48, true},
+          {"SetMoveKeys", 12, 10, 48, true},
+          {"SetRotationKeys", 15, 10, 96, true},
+          {"SetScaleKeys", 23, 8, 16, true},
+          {"SetStateKeys", 25, 8, 32, false},
+          {"SetModeKeys", 28, 8, 32, false}
+        ] do
+      test "#{name}: every key's time goes on the entity clock, its values and time offset stay" do
+        command = fn times ->
+          keys(
+            unquote(kind),
+            times,
+            unquote(count_bits),
+            unquote(value_bits),
+            unquote(type_and_blend?)
+          )
+        end
+
+        moved = fn time, times ->
+          payload(time, [
+            set_time(time + 250),
+            command.(times),
+            set_position({1.0, 2.0, 3.0}),
+            set_time(time + 900)
+          ])
+        end
+
+        <<_::binary-size(8), expected::binary>> =
+          moved.(9_000_000, [9_000_250, 9_000_500, 9_000_750])
+
+        sent = stream(relay(moved.(1_000, [1_250, 1_500, 1_750]), 8_999_000))
+
+        assert field(sent, 32, 32) == 9_000_000
+        assert Bitwise.bsr(sent, @relay_header) == stream(expected)
+      end
+    end
+
+    test "a time that passes 2^32 wraps, and the commands beside it stay" do
+      relayed =
+        relay(
+          payload(4_294_967_000, [set_time(4_294_967_250), set_position({1.0, 2.0, 3.0})]),
+          1_000
+        )
+
+      <<_::binary-size(8), expected::binary>> =
+        payload(704, [set_time(954), set_position({1.0, 2.0, 3.0})])
+
+      assert field(stream(relayed), 32, 32) == 704
+      assert Bitwise.bsr(stream(relayed), @relay_header) == stream(expected)
+    end
   end
 
   describe "movement mode" do
