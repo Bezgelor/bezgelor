@@ -851,13 +851,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
-  ClientActivateUnit), interacted with (`:interact`), collected (`:loot`:
-  ClientLootItem naming the unit, see `Zone.Instance`) or, with a Scientist's
+  ClientActivateUnit, or the "Collect" of a unit that
+  `ObjectiveRules.press_collectable?/1` names), interacted with (`:interact`), collected (`:loot`:
+  ClientLootItem naming any other unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
   of the unit's own scripts (an extension of NF: projectors, terminals and
   other scripted objects) and of the zone's running public events' scripts (a
-  station's gifts). A scan or a collect reaches the unit's own scripts
+  station's gifts). A `:scan` or a `:loot` reaches the unit's own scripts
   only: a map script's `on_activate` takes every use of its units for a click
   (an adventure's control points), and neither is one.
   """
@@ -2834,6 +2835,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       %{state | zone_creatures: Creatures.forced_move(state.zone_creatures, guid, position, now(), blend: false)}
     end)
+  end
+
+  # A player rides the vehicle a unit stands for, along its route: `{:ride_from, player, unit}` (`VehicleRoutes.boarded_from/2`;
+  # the Kurg Caravan Dealer's yes, "On to Sylvan Glade" 7006).
+  defp apply_action(state, key, {:ride_from, who, unit}, effect) do
+    case one(state, key, unit) do
+      nil -> state
+      unit_id -> Enum.reduce(units(state, key, who), state, &effect.(&2, {:ride_from, &1, unit_id}))
+    end
   end
 
   # Players get out of the world vehicle they sit in, where it stands (Dump Diving's garbage piles

@@ -27,6 +27,14 @@
    "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
   },
   {
+   "objective_id": 16393,
+   "quest_id": 7006,
+   "zones": [300],
+   "also": true,
+   "provenance": "reference",
+   "basis": "On to Sylvan Glade (Exile, level 9; GitHub #3740): 'Travel to Sylvan Glade' (EnterArea, data TriggerVolume2 6772) has one marker, WorldLocation2 49466, at the end of the Kurg's road. A recording of the retail quest (https://www.youtube.com/watch?v=2usHgeVfuPU, 1:37) has the step done on the way, just past the bridge into the glade, 15 s before the ride ends. The road enters WorldZone 300 'Sylvan Glade' there (692 m along Spline2 10473, 46 s at the ride's 15 u/s), so the zone is read as the volume."
+  },
+  {
    "objective_id": 13714,
    "quest_id": 6897,
    "world_locations": [26357],

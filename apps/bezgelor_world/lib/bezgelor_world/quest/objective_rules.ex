@@ -161,12 +161,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @collectable_unit 8
 
   @doc """
-  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2
-  CreationTypeEnum 8) with no activate spell, activation prompt or datacube, in the reward pane of a
-  VirtualCollect objective that holds only such units? "Collect Singed Pages" (The Burned Journal 7192, QuestObjective 13192,
-  TargetGroup 8632 = 34983) is the one such in the client tables (player reports 730, 1542, 1601).
-  The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
-  the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
+  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
+  activate spell, activation prompt, prompt of its own (`press_collectable?/1`) or datacube, in the reward pane of a
+  VirtualCollect objective that holds only such units? No quest has one in the client tables. The reward pane of an Item or
+  Collect challenge that holds only such units names a challenge one: the Data Beacon (33085) of "Record Time" (315, pane
+  5336), the one such (issue #982).
   So is a unit that `@virtual_named` gives an objective and that has nothing to press: the Incongruous Plushie (53556).
   It is collected by running into it, and by a press should the client send one. Designed
   (docs/design/designed-values.md, Quests).
@@ -195,15 +194,44 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  @doc """
+  Is `creature_id` a quest collectable that is pressed though it has no activate spell: one as `touch_collectable?/1` asks for,
+  but with a prompt of its own (`genericStringGroupsIdInteractContext`)? "Collect Singed Pages" (The Burned Journal 7192,
+  QuestObjective 13192, TargetGroup 8632 = 34983) is the one such in the client tables: prompt 26, "Collect". A recording
+  of the live game (https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) shows the button beside a page, and that riding up to
+  one and standing beside it collects nothing (issue #3753). The client's "Collect" sends
+  ClientLootItem naming the page, not an activation packet (WildStar64.exe 0x14039d0f0, for a unit without an activate spell).
+  """
+  @spec press_collectable?(non_neg_integer()) :: boolean()
+  def press_collectable?(creature_id), do: MapSet.member?(press_collectables(), creature_id)
+
+  @doc "Every creature `press_collectable?/1` names, built once from the client tables."
+  @spec press_collectables() :: MapSet.t()
+  def press_collectables do
+    case :persistent_term.get({__MODULE__, :press_collectables}, nil) do
+      nil ->
+        objectives = Store.list(:quest_objectives)
+        units = virtual_collect_units(objectives, &(spell_less_collectable?(&1) and own_prompt?(&1)))
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if objectives != [], do: :persistent_term.put({__MODULE__, :press_collectables}, units)
+        units
+
+      units ->
+        units
+    end
+  end
+
+  defp build_touch_collectables(objectives), do: virtual_collect_units(objectives, &bare_collectable?/1)
+
   # Only where the whole reward pane is such units: a pane that also holds a unit with something to
   # press ("eldan relic fragment" 32819 beside its fellows) has its way already.
-  defp build_touch_collectables(objectives) do
+  defp virtual_collect_units(objectives, such?) do
     for %{type: @virtual_collect} = row <- objectives,
         group = Map.get(row, :targetGroupIdRewardPane, 0),
         group != 0,
         units = BezgelorData.Paths.target_group_creatures(group),
         units != [],
-        Enum.all?(units, &bare_collectable?/1),
+        Enum.all?(units, such?),
         unit <- units,
         into: MapSet.new(),
         do: unit
@@ -225,7 +253,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         do: unit
   end
 
-  defp bare_collectable?(creature_id) do
+  defp bare_collectable?(creature_id), do: spell_less_collectable?(creature_id) and not own_prompt?(creature_id)
+
+  # The prompt the client shows beside a unit in reach, by the unit's own row (GenericStringGroups).
+  defp own_prompt?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> (Map.get(creature, :genericStringGroupsIdInteractContext) || 0) != 0
+      _ -> false
+    end
+  end
+
+  defp spell_less_collectable?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
         Map.get(creature, :CreationTypeEnum) == @collectable_unit and no_activate_spell?(creature) and
@@ -343,6 +381,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           BezgelorWorld.Quest.ZoneAbilities.tool_only?(id)
 
   def tool_only?(_objective), do: false
+
+  # 17905 "Tazed a dawngrazer to death" (Get Along Little Dawngrazer 7191, hidden and optional).
+  @by_chance_steps [17_905]
+
+  @doc """
+  Does `objective` record something that may not happen, so that it is not completed with its quest as other optional
+  steps are? The client itself rings Rancher Rishka's call (CommunicatorMessages 6866: the poor beast disliked the
+  tool) when the hidden step of 7191 is done, so a player who killed no grazer would hear of one at the last use.
+  Derived from the message's condition and words; no recording shows the quest done without a kill.
+  """
+  @spec by_chance?(map()) :: boolean()
+  def by_chance?(%{id: id}), do: id in @by_chance_steps
 
   @doc """
   Does `objective`'s unit stay in the player's view once its tool was used on it? The tools that are only aimed at
@@ -603,7 +653,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has nothing
   # to press, its three fellows have an activate spell. The client writes "Activate" beside it and sends nothing for the key
-  # (seen in the client, 2026-12-24), as for the pages of The Burned Journal: it is taken by running into it.
+  # (seen in the client, 2026-12-24): it is taken by running into it.
   defp named_touch_collectables do
     for {_objective, %{use: units}} <- @virtual_named, unit <- units, bare_collectable?(unit), into: MapSet.new(), do: unit
   end
@@ -760,12 +810,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Build the lookup tables below now (each reads a client table whole), not in the zone that first
-  needs them: the touch collectables, the animation stand-ins, the inert steps, the expedition
+  needs them: the touch and press collectables, the animation stand-ins, the inert steps, the expedition
   success objectives, the emote commands, the units a quest talks to and the steps a fight does.
   """
   @spec warm() :: :ok
   def warm do
     touch_collectables()
+    press_collectables()
     anim_unit_steps()
     ride_steps()
     inert_steps()

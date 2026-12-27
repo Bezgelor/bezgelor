@@ -661,7 +661,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   defp route_place(_objective, _me), do: :none
 
-  # Where a ride is boarded: the spawns of its vehicle, or of the twin it is boarded from when the
+  # Where a ride is boarded: the spawns of its vehicle, or of the unit it is boarded from when the
   # vehicle itself has none (the `boarded_from` field of `Store.get_vehicle_route/1`: Lukov's Speeder
   # 33812, which has no spawn, is boarded by using its twin 32821, whose spawn it takes;
   # `tools/vehicle_routes/generate.py`).
@@ -1198,6 +1198,19 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp now(opts), do: Keyword.get_lazy(opts, :now, fn -> System.monotonic_time(:millisecond) end)
+
+  @doc """
+  Build the `/c tp` lookup tables now, not in the first connection that asks for one. The spawn index
+  reads every world's spawns.
+  """
+  @spec warm() :: :ok
+  def warm do
+    challenge_titles()
+    creature_index()
+    quest_titles()
+    spawn_index()
+    :ok
+  end
 
   @doc """
   The term `build` makes, built once per node under `name` and read from `:persistent_term`. The first
