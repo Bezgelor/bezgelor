@@ -4241,7 +4241,7 @@ Within each area the most gameplay-relevant entries come first.
   server, whatever its cast time, so some with a cast bar are held too.
   A spell a recording shows the creature cast is not held: its record in `creature_abilities.json` names it
   (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25). Since 2026-12-26 that goes
-  for every captured spell within the limits below: 72 creatures. Another 124, whose archived page lists a spell that was
+  for every captured spell within the limits below: 72 creatures. Another 123, whose archived page lists a spell that was
   captured of another creature, cast it too (derived). Nearly all are a series of three to eight hits with one telegraph.
   What lands 0 to 0.25 s after it is 7 to 23 % of the damage (SpellPhase phaseDelay; Slashing Strikes, 54241: 43 %; four
   spells: none, only an effect without damage). There is no time to step out of that; most later hits can be left.
