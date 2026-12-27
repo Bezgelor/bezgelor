@@ -12556,10 +12556,15 @@ Illium moved nobody, and nothing stood in the Enigma Chamber.
 - **The pattern counts only with that key worn, at this step** (its first two done), as for every item imbuement. The
   server does not offer the key's steps yet ("Imbuements"), so no player has the quest
   today. The key that quests give (83765, 83766) has four other steps and not this one. Status: known gap.
-- **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45974), the
-  Reception's elevator control (62186) to the chamber (45975), the chamber's control (62187) back to the Reception
+- **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45956), the
+  Reception's elevator control (62186) to the chamber (46291), the chamber's control (62187) back to the Reception
   (46040), and the Reception's door (62189) back to Illium (45976). Basis: the names of the four units and of their
-  spells, which have an Activate effect only; 45974 and 45975 are the client's exit markers of the two zones. Thayd's two
+  spells, which have an Activate effect only; 45956 and 46291 are the client's markers inside the two rooms, facing in,
+  7 m and 6 m from the door behind the player. Measured on the client's own collision, its doors shut: 13 m on foot from
+  45956 to the elevator control, 32 m from 46291 to Chancellor Juro (61415), who takes "Straining to be Heard" (8873)
+  there, 33 m to Drusera (73125), and 64 m to the teleporter. The exit markers of the two zones (45974, 45975), used before, both lie on the far
+  side of the door. 45974 has a floor that ends 17 m behind the player, where one falls under the map (reports 3668 and
+  4171), and from neither marker is there a way on foot into the room. Thayd's two
   levers (62142, 62159) work the same way. 62186, 62187, 62189 and the teleporter 62122 have no capture: each stands in
   place of the map's one prop of its own model at that spot, turned as the captured units on props are (the unit's yaw is
   the prop's plus half a turn, read from 62121, 62159 and 62188). Status: derived.
@@ -12633,7 +12638,7 @@ and no capture has her there, so the key could not be received.
 - **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
   beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
   Both heights are the upper side of the client's own collision there. On the same geometry a player reaches her on foot
-  from where the lever or the elevator sets them down (45985 and 45975). Status: derived.
+  from where the lever or the elevator sets them down (45985, 46291). Status: derived.
 - **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
   level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
   quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
