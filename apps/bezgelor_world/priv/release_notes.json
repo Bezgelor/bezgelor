@@ -1,31 +1,31 @@
 [
   {
     "version": "1.2.11",
-    "date": "2026-12-26",
-    "title": "Explore the Fist of Azrion and the Widowmaker, face Elyona the Mad, and housing comes alive with 700 decorations, mannequins, and more working plugs",
+    "date": "2026-12-27",
+    "title": "Back to the Furniture: housing comes alive with 700 decorations and mannequins, plus the Fist of Azrion, the Widowmaker, and Elyona the Mad",
     "new": [
       {
-        "text": "You can dress, dye and pose mannequins in your home.",
+        "text": "You can dress, dye, and pose mannequins in your home.",
         "group": "Housing",
         "credit": "Community contribution"
       },
       {
-        "text": "Every housing decoration that can be given now has a source: creatures, bosses, dungeons, challenges, battlegrounds and vendors. Vendor Deckard, on the arrival platform of your home, sells more than 700 of them for renown.",
+        "text": "Most housing decorations now have a source: creatures, bosses, dungeons, challenges, battlegrounds, and vendors. Vendor Deckard, on the arrival platform of your home, sells more than 700 of them for renown.",
         "group": "Housing",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "More of your housing plot works: Biome plugs have portals, three plugs have rooms to enter, mailboxes open your mail, and the piano, outhouse, Pumera den, Bot Workshop and other plugs can be used.",
+        "text": "More of your housing plot works: Biome plugs have portals, three plugs have rooms to enter, mailboxes open your mail, and the piano, outhouse, Pumera den, Bot Workshop, and other plugs can be used.",
         "group": "Housing",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "More housing plugs have something to do: the Arborian Festival, the Arcterra Refugee Camp with its daily quest, the Dueling Arena, the Marauder Cove, the Autumn Park and the Boxing Gym.",
+        "text": "More housing plugs have something to do: the Arborian Festival, the Arcterra Refugee Camp with its daily quest, the Dueling Arena, the Marauder Cove, the Autumn Park, and the Boxing Gym.",
         "group": "Housing",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "More housing plugs do what they show: a laboratory to enter, geysers that throw you up, jabbits in the Hedge Maze, fish in the Zen Pond, the Retris Tower's big jump and chairs to sit on. House doors can be clicked as well as opened with F.",
+        "text": "More housing plugs do what they show: a laboratory to enter, geysers that throw you up, jabbits in the Hedge Maze, fish in the Zen Pond, the Retris Tower's big jump, and chairs to sit on. House doors can be clicked as well as opened with F.",
         "group": "Housing",
         "credit": "Reported by players, community contribution"
       },
@@ -45,9 +45,14 @@
         "credit": "Community contribution"
       },
       {
-        "text": "You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships and escape in a cryo pod.",
+        "text": "You can explore the Fist of Azrion and the Widowmaker in Western Grimvault, complete the quests aboard both ships, and escape in a cryo pod.",
         "group": "Quests",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Alpha Sanctum Expedition: the Mysterious Portals in Thayd and Illium now take you into the Alpha Sanctum, and the last step is done in its last chamber. The sanctum is empty: there are no fights in it yet.",
+        "group": "Quests",
+        "credit": "Reported by players"
       }
     ],
     "improved": [
@@ -61,9 +66,33 @@
         "group": "Everyone"
       },
       {
-        "text": "The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory and Crafting Material Bag from the daily rewards now open.",
+        "text": "The Elder Gem Voucher, Crafting Vouchers, Renown Certificate, Medal of Glory, and Crafting Material Bag from the daily rewards now open.",
         "group": "Items",
         "credit": "Reported by players"
+      },
+      {
+        "text": "Salvaging gear can now give you a Rune Fragment that matches the gear's power level.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "At level 50, gear drops now depend on where you fight: ordinary creatures, expeditions, events, challenges, and most world bosses give up to item level 54, adventure bosses up to 70, and dungeon bosses up to 80. You keep what you have.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Raids and Prime levels drop gear as before. Gargantua and 21 rare bosses now have rewards of their own, up to item level 60.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "World bosses no longer drop legendary gear.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The In-Game Store no longer sells a slot or an unlock that none of your characters could still take. It refuses the purchase before you are charged.",
+        "group": "Store"
       },
       {
         "text": "The Housewarming Party Bundle can now also be bought for 595 Omnibits.",
@@ -86,7 +115,7 @@
         "credit": "Community contribution"
       },
       {
-        "text": "Artificial Mastermind: RIX now haunts the Wreck of the Novus, comments on your work at each terminal and meets his end, and his reformed self appears in Shinysand Oasis only after the quest.",
+        "text": "Artificial Mastermind: RIX now haunts the Wreck of the Novus, comments on your work at each terminal, and meets his end, and his reformed self appears in Shinysand Oasis only after the quest.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -101,12 +130,12 @@
         "credit": "Reported by players"
       },
       {
-        "text": "The Emissary: the Black Hoods agent now knocks you out on the way to Avra's Lair, Avra Darkos gives her briefing and sends you back, and the lair has its guards, interrogation and weapons test.",
+        "text": "The Emissary: the Black Hoods agent now knocks you out on the way to Avra's Lair, Avra Darkos gives her briefing and sends you back, and the lair has its guards, interrogation, and weapons test.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Farside, the Halon Ring and Palaver Point now have low gravity. Characters wear space helmets in the airless parts of Farside and the Halon Ring.",
+        "text": "Farside, the Halon Ring, and Palaver Point now have low gravity. Characters wear space helmets in the airless parts of Farside and the Halon Ring.",
         "group": "World",
         "credit": "Reported by players"
       },
@@ -174,7 +203,7 @@
         "credit": "Reported by players"
       },
       {
-        "text": "Buying, selling and buyback need the vendor close by. A shop window left open no longer works from far away.",
+        "text": "Buying, selling, and buyback need the vendor close by. A shop window left open no longer works from far away.",
         "group": "Everyone",
         "credit": "Community contribution"
       },
@@ -189,6 +218,10 @@
         "credit": "Reported by players"
       },
       {
+        "text": "A creature's attack now finishes where it was aimed when its target is gone.",
+        "group": "Everyone"
+      },
+      {
         "text": "Abilities such as Bio Shell and Mortar Strike now trigger their blasts when the missile arrives.",
         "group": "Everyone",
         "credit": "Community contribution"
@@ -199,7 +232,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Decimate, Stim Drone, Ricochet's Tier 8 and the Shock Absorber AMP now give you their Defense, healing, Boost, Armor and Interrupt Armor.",
+        "text": "Decimate, Stim Drone, Ricochet's Tier 8, and the Shock Absorber AMP now give you their Defense, healing, Boost, Armor, and Interrupt Armor.",
         "group": "Everyone",
         "credit": "Community contribution"
       },
@@ -234,6 +267,11 @@
         "credit": "Reported by players, community contribution"
       },
       {
+        "text": "Dye crates and dye bags that do not name their dyes now give a tradeable dye, and better crates also hold rarer dyes. The four crates sold by vendors cost Renown or Elder Gems.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Costume weapon chests, such as the Fringer and Overcharged Weapon Chests, now open and give you that set's weapon for your class.",
         "group": "Items"
       },
@@ -243,7 +281,7 @@
         "credit": "Reported by players"
       },
       {
-        "text": "Service Tokens, rename tokens, Fortune Coins and boost tokens from the store are added to your balance at once. Any you bought earlier that never arrived are added when you next log in.",
+        "text": "Service Tokens, rename tokens, Fortune Coins, and boost tokens from the store are added to your balance at once. Any you bought earlier that never arrived are added when you next log in.",
         "group": "Store",
         "credit": "Reported by players"
       },
@@ -251,6 +289,16 @@
         "text": "The Character Rename Token works. Rename Character on the character screen gives the character its new name and no longer leaves the screen unresponsive.",
         "group": "Store",
         "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Bank slots from the store stay open after a login and take a bag. A single slot belongs to the character that claims it, the pack of three to the whole account.",
+        "group": "Store",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Costume slots from the store now count for every character of the account.",
+        "group": "Store",
+        "credit": "Reported by players"
       },
       {
         "text": "Madame Fay's Fortunes no longer locks the screen: you can leave the scene, and a coin you lay down is kept. The card game itself is not in yet.",
@@ -278,12 +326,12 @@
         "credit": "Community contribution"
       },
       {
-        "text": "Landscape, Remodel, Crate and the other house buttons come back when you close the bar of a plug, remove the plug, or arrive at a house with another bar open.",
+        "text": "Landscape, Remodel, Crate, and the other house buttons come back when you close the bar of a plug, remove the plug, or arrive at a house with another bar open.",
         "group": "Housing",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "The Décor Limit from the store now counts: up to 2,500 pieces inside your home, 2,500 outside and 5,000 in all. Without it the limit is 500 inside and 500 outside, each counted on its own.",
+        "text": "The Décor Limit from the store now counts: up to 2,500 pieces inside your home, 2,500 outside, and 5,000 in all. Without it the limit is 500 inside and 500 outside, each counted on its own.",
         "group": "Housing"
       },
       {
@@ -296,12 +344,12 @@
         "group": "Housing"
       },
       {
-        "text": "Buffs from housing statues, the Warhorn and the Corrupted Laboratory end when you enter a dungeon, adventure or raid.",
+        "text": "Buffs from housing statues, the Warhorn, and the Corrupted Laboratory end when you enter a dungeon, adventure, or raid.",
         "group": "Housing",
         "credit": "Community contribution"
       },
       {
-        "text": "House decor that shows \"Use\" can be used: your character sits on sofas and chairs, and lamps, gates, cages and screens switch on and off or open and close for everyone in the home.",
+        "text": "House decor that shows \"Use\" can be used: your character sits on sofas and chairs, and lamps, gates, cages, and screens switch on and off or open and close for everyone in the home.",
         "group": "Housing",
         "credit": "Community contribution"
       },
@@ -315,7 +363,7 @@
         "credit": "Community contribution"
       },
       {
-        "text": "Bots now attack as often as their tooltips say: the Artillerybot, Bruiserbot and Diminisherbot every 2 seconds, and the Repairbot every 3 seconds, so the Repairbot restores less shield over time.",
+        "text": "Bots now attack as often as their tooltips say: the Artillerybot, Bruiserbot, and Diminisherbot every 2 seconds, and the Repairbot every 3 seconds, so the Repairbot restores less shield over time.",
         "group": "Engineer",
         "credit": "Community contribution"
       },
@@ -430,7 +478,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Running on Empty now works: at 0 Actuators, Shield Surge, Crisis Wave and Rejuvenator cost no Actuators, and Shield Surge and Crisis Wave have a 5 second cooldown instead.",
+        "text": "Running on Empty now works: at 0 Actuators, Shield Surge, Crisis Wave, and Rejuvenator cost no Actuators, and Shield Surge and Crisis Wave have a 5 second cooldown instead.",
         "group": "Medic",
         "credit": "Community contribution"
       },
@@ -480,7 +528,7 @@
         "credit": "Community contribution"
       },
       {
-        "text": "Tier 8 Nerve Induction now increases the damage of Discharge, Collider, Atomize and Fissure by 50% per stack against enemies hit by the field. Previously it gave no damage bonus.",
+        "text": "Tier 8 Nerve Induction now increases the damage of Discharge, Collider, Atomize, and Fissure by 50% per stack against enemies hit by the field. Previously it gave no damage bonus.",
         "group": "Medic",
         "credit": "Community contribution"
       },
@@ -600,6 +648,11 @@
         "credit": "Community contribution"
       },
       {
+        "text": "Whirlwind now grants its Swiftness while you channel it.",
+        "group": "Warrior",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Reserve Power now converts 20% of the healing you receive into shield healing. Any part your shield has no room for restores health instead.",
         "group": "Warrior",
         "credit": "Community contribution"
@@ -715,7 +768,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Blood for Brew and Revenge on the Rocks: the Secret Rock now reveals the hidden pathway to Merciless Mek's lab. Mek walks about there, talks and uses his spells.",
+        "text": "Blood for Brew and Revenge on the Rocks: the Secret Rock now reveals the hidden pathway to Merciless Mek's lab. Mek walks about there, talks, and uses his spells.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -725,12 +778,27 @@
         "credit": "Community contribution"
       },
       {
+        "text": "32 more quest steps show their tool, such as a tracking chip for an animal that isn't fighting (Conservation Efforts). In nearly all only the tool counts, not a kill. Each group member uses it themselves; some targets vanish after a use.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Frozen Assets, Freebot Refuel, Due Process, Rocket Rescue, Researcher Rescue, Overgrowth, Taming The Forest, Last Man Standing, and Survival of the Fittest: the quest ability is now on the tracker, and using it on a target counts.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Garbage Collection: a Corrupted Cankertail you kill now leaves a body to rig with explosives, and only rigging counts. In a group, every member with the quest gets a body.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Opening Doors: if you had read the lab's datacubes on an earlier run, the teleporter to the Genesis Chamber stayed dark. They now count as soon as you reach their room.",
         "group": "Quests",
         "credit": "Reported by players"
       },
       {
-        "text": "The ways into and out of Drybore Hollow, the Keyuri Catacomb, the Dustrunner, Grimbone Tomb and Lightreach's cellar now work, so the quests inside can be done.",
+        "text": "The ways into and out of Drybore Hollow, the Keyuri Catacomb, the Dustrunner, Grimbone Tomb, and Lightreach's cellar now work, so the quests inside can be done.",
         "group": "Quests",
         "credit": "Reported by players"
       },
@@ -765,12 +833,12 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Leave No Man Behind: a hacked panel opens its pen, the four captives run out and all four count. Kendra Fellrock leaves her cage and thanks you. A failed hack sets off an alarm and brings a sentry.",
+        "text": "Leave No Man Behind: a hacked panel opens its pen, the four captives run out, and all four count. Kendra Fellrock leaves her cage and thanks you. A failed hack sets off an alarm and brings a sentry.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "A Rose Forgotten in The Defile no longer moves on by reading one journal again: four journals, a tracking device that shows the way, a wave defense and Doctor Rose herself lead through the quest.",
+        "text": "A Rose Forgotten in The Defile no longer moves on by reading one journal again: four journals, a tracking device that shows the way, a wave defense, and Doctor Rose herself lead through the quest.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -815,7 +883,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Pell Interrogation: the captive Pell is back in the cage at the XAS Forward Camp in Galeras, rants at passers-by and gives the quest, and only one Lead Scientist Armin stands in the camp.",
+        "text": "Pell Interrogation: the captive Pell is back in the cage at the XAS Forward Camp in Galeras, rants at passers-by, and gives the quest, and only one Lead Scientist Armin stands in the camp.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -840,6 +908,10 @@
         "credit": "Reported by players, community contribution"
       },
       {
+        "text": "Farside's Bounty Boards now stand in the camps of the faction whose jobs they offer. Four of them stood beside Big Graw before.",
+        "group": "Quests"
+      },
+      {
         "text": "Power Denied and Cut Off the Source on Farside can be finished: one broken primal crystal completes its whole step and is seen to shatter.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
@@ -850,7 +922,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "A Purer Form and Upstairs Management: the Pure Loftite Crystals of Shardspire Canyon can be taken by touch. They break, launch you into high jumps for 30 seconds and count for the quest.",
+        "text": "A Purer Form and Upstairs Management: the Pure Loftite Crystals of Shardspire Canyon can be taken by touch. They break, launch you into high jumps for 30 seconds, and count for the quest.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -860,7 +932,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "In Symptoms May Include and Reckless Research in Wilderrun, Researcher Anton now stands in the forcefield, and the test plays out with its effects, its voices and what it leaves behind.",
+        "text": "In Symptoms May Include and Reckless Research in Wilderrun, Researcher Anton now stands in the forcefield, and the test plays out with its effects, its voices, and what it leaves behind.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -910,7 +982,7 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Quest marks now appear beside the names of targets in Neurotoxin Samples, Toxin Feeders, Yeti Extermination, Xenophobia and Purging the Truth(bound).",
+        "text": "Quest marks now appear beside the names of targets in Neurotoxin Samples, Toxin Feeders, Yeti Extermination, Xenophobia, and Purging the Truth(bound).",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
       },
@@ -950,7 +1022,21 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic and in Deep Space Exploration, a player who dies, reconnects or joins late is taken to the group once it has moved on.",
+        "text": "Random dungeons from the Content Finder pay the bonus it shows, in all six dungeons. Below level 50 that is less than before, as it grows with your level.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Normal adventures and prime runs for which the Content Finder shows no bonus no longer pay one. A dungeon closes five minutes after its last goal, and leaving it is final.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Creatures that a boss summons again and again in an instance no longer give experience.",
+        "group": "Instances"
+      },
+      {
+        "text": "The Gauntlet: the shuttle's airlock door and the gates between the arenas now stand open. There, in Rage Logic, and in Deep Space Exploration, a player who dies, reconnects, or joins late is taken to the group once it has moved on.",
         "group": "Instances",
         "credit": "Reported by players"
       },
@@ -970,7 +1056,7 @@
         "credit": "Reported by players"
       },
       {
-        "text": "The boss order in Ultimate Protogames is now fixed. Slimy Feast comes first, Bev-O-Rage second and Hut-Hut last.",
+        "text": "The boss order in Ultimate Protogames is now fixed. Slimy Feast comes first, Bev-O-Rage second, and Hut-Hut last.",
         "group": "Instances",
         "credit": "Community contribution"
       },
@@ -990,6 +1076,11 @@
         "credit": "Reported by players"
       },
       {
+        "text": "Turret Short Circuit, Cooking with Fire, Burn the Bodies, Tar and Feather, and both Disarming Fingers challenges now start when you use the object that belongs to them, instead of appearing in the log when you enter the area.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
         "text": "Collecting hearts for Elemental Grab Bag and feathers for Feather in Your Cap now counts toward the correct challenge.",
         "group": "World",
         "credit": "Community contribution"
@@ -1000,12 +1091,17 @@
         "credit": "Reported by players"
       },
       {
+        "text": "The Primal Air Vortices of the Bloodtalon Perch in Deradune throw a player who steps into one high into the air, and the landing is safe.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
         "text": "The mines of Demolitions Disposal in Whitevale go off when you step up to them, Snap Traps in Celestion hold you inside the trap, and the crate of Citizen Concerns goes off on delivery and knocks you down.",
         "group": "World",
         "credit": "Reported by players"
       },
       {
-        "text": "The traps in Wilderrun spring: step on one and it holds you for three and a half seconds and takes about a third of your health.",
+        "text": "The traps in Wilderrun spring: step on one and it closes around you, holds you for three and a half seconds, and hurts you.",
         "group": "World",
         "credit": "Reported by players"
       },

@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
 
   A record with `"replace": true` takes the place of the markers the objective has: The Final Showdown's
   (3930) chamber and lair steps carry only the quest's marker in the mine, and completed there.
+  So does Alpha Sanctum Expedition's "Make your way through" (19313, 19318), an ActivateEntity that names nothing
+  to use: its one marker is the portal's, in the city, and the step was done there without going in.
 
   A record with `"stand_in": true` is for an ActivateEntity that has a TargetGroup (done by using or defeating
   one of its units) and is also done by being at the record's places, which take the place of its markers:

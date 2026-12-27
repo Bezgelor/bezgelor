@@ -189,8 +189,8 @@ row when its entry gate refuses a `redeem`.
   and logs in again (which always lands on live).
 * What the client draws for a Standby realm, and what it does with a realm select it cannot honour, are not verified
   on the real client. The refusal is a realm broadcast, so the player sees the message in either case.
-* A world that refuses a `ClientHelloRealm` leaves the connection open without an answer, on live as on the test world
-  (unchanged behaviour); what the real client shows then is not verified.
+* A world that refuses a `ClientHelloRealm` closes the connection without an answer, on live as on the test world; what
+  the real client shows then is not verified.
 
 ## Who may enter (the entry gate)
 

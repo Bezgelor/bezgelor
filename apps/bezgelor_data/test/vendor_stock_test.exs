@@ -76,6 +76,23 @@ defmodule BezgelorData.VendorStockTest do
     end
   end
 
+  test "guessed weapon lists hold no Last Resort: Stalker, and say so", %{doc: doc} do
+    holding =
+      for r <- doc["vendor_stock"], i <- r["items"], i["item_id"] == 13_954, do: r["vendor_id"]
+
+    assert holding == []
+
+    said =
+      Enum.filter(doc["vendor_stock"], &(&1["basis"] =~ "Last Resort: Stalker 13954 is left out"))
+
+    assert length(said) == 32
+
+    for record <- said do
+      assert record["provenance"] == "guess", "vendor #{record["vendor_id"]}"
+      assert record["vendor_type"] in ["weapons", "ranged_weapons", "arcane_weapons"]
+    end
+  end
+
   test "no price from the client's tables is copied into the file" do
     refute File.read!(@stock) =~ "client_price"
   end

@@ -79,6 +79,7 @@ run through every part of this walkthrough.
   [Where we differ](../wildstar-delta.md).
 - Bezgelor began as a port of [NexusForever](../glossary.md#nexusforever), the C# WildStar server, and many
   modules say which NexusForever class they follow. NexusForever's source is the best second opinion on how
-  the protocol works.
+  the protocol works. [Where Bezgelor's messages differ from NexusForever's](../../protocol_deviations.md)
+  lists the differences, with the date we compared them.
 - `docs/architecture.md` is an older, longer document from an earlier stage. Some of its diagrams name
   processes that no longer exist; where it and these pages disagree, these pages and the code are current.

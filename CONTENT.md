@@ -340,6 +340,6 @@ BezgelorData.world_locations_for_zone(zone_id)
 
 ## Related Documentation
 
-- [Data Wiring Complete](docs/2025-12-12-data-wiring-complete.md) - Implementation details
-- [Playability Gap Analysis](docs/playability_gap_analysis.md) - Remaining work
-- [Project Status](STATUS.md) - Overall project status
+- [Roadmap](docs/community/roadmap.md) - What is tested and what comes next
+- [Fidelity map](docs/community/fidelity-map.md) - How far each part is
+- [Where Bezgelor and WildStar differ](docs/community/wildstar-delta.md) - How sure we are of each piece of data

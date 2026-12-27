@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
   Sunderstone Proximity Mines" (8 of TargetGroup 5274 = Creature2 23151). The mines never went off. The mines are
   the captured ones of world 51; each is disarmed with its activate spell 34512.
 
-  A mine now arms when a Dominion player comes within 1.5 m (Proximity Mine Arming 72840, 2 s) and then goes off
+  A mine now arms when a Dominion player comes within 1.5 m (a red circle for 2 s, the picture of 34072) and then goes off
   (Sunderstone Mine Explosion 29856, 5 m, 30% of the maximum health before armor). It is disarmed from 3 m in 2 s
   (Creature2 activateSpellCastTime), and its fuse stands still meanwhile (`Zone.Hazards`).
   """
@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
   @moduletag timeout: 120_000
 
   @mine 23_151
-  @arming 72_840
+  @arming 34_072
   @blast 29_856
   @health 1_000
   # Two mines 4.9 m apart, and a point within 5 m of both.
@@ -157,6 +157,24 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     assert health(ctx.zone, ctx.guid) == ctx.full
   end
 
+  # The rows of its spell would hold it open for 5 s more, though none of them runs.
+  test "the warning is over with its circle", ctx do
+    at = hd(@mines)
+    mine = mine_at(ctx.zone, ctx.conn, at)
+    walk_to(ctx.zone, ctx.guid, at, 1.2)
+    packets = collect_packets_for(4_500) ++ packets_so_far(ctx.zone, ctx.guid)
+
+    assert [warning] =
+             for(
+               {:server_spell_start, p} <- packets,
+               {@arming, ^mine} <- [cast(p)],
+               do: cast_id(p)
+             )
+
+    finished = for {:server_spell_finish, p} <- packets, do: cast_id(p)
+    assert warning in finished, "the warning is still open: #{inspect(finished)}"
+  end
+
   test "a mine that is being disarmed does not go off, though disarming takes as long as its fuse",
        ctx do
     at = hd(@mines)
@@ -264,6 +282,12 @@ defmodule BezgelorWorld.Script.SunderstoneMinesTest do
     assert cast?(mine, @blast, 5_000)
     assert eventually(fn -> health(ctx.zone, ctx.guid) < ctx.full end, 2_000)
     assert health(ctx.zone, exile) == exile_full
+  end
+
+  # The cast's server unique id: the first 32 bits of ServerSpellStart and of ServerSpellFinish.
+  defp cast_id(payload) do
+    {:ok, cast_id, _} = payload |> PacketReader.new() |> PacketReader.read_uint32()
+    cast_id
   end
 
   # ServerSpellStart: {spell4 id, caster}.

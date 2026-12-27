@@ -229,12 +229,26 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
     end
 
     test "an entitlement at its maximum refuses and keeps the item", %{ctx: ctx, account: account} do
-      # AccountItem 6: entitlement 4 x1, whose maximum is 1
-      {:ok, _, _} = AccountEntitlements.set(ctx, 4, 1)
+      # AccountItem 6: entitlement 4 x1 for the account (the row's scope), whose maximum is 1
+      :ok = BezgelorDb.Entitlements.set_account(account.id, 4, 1)
       {:ok, row} = AccountItems.add(account.id, 6)
 
       assert {[%ServerAccountOperationResult{operation: 3, result: 14}], []} = Items.take(ctx, row.id)
       assert length(AccountItems.list(account.id)) == 1
+    end
+
+    test "an item whose entitlement is disabled is refused and kept", %{
+      ctx: ctx,
+      account: account
+    } do
+      # AccountItem 26: entitlement 10 x1, which Entitlement.tbl disables (flags 3).
+      {:ok, row} = AccountItems.add(account.id, 26)
+
+      assert {[%ServerAccountOperationResult{operation: 3, result: 1}], []} =
+               Items.take(ctx, row.id)
+
+      assert Enum.map(AccountItems.list(account.id), & &1.id) == [row.id]
+      assert Entitlements.list_account(account.id) == %{}
     end
 
     test "another account's row or an unknown row is InvalidAccountItem", %{ctx: ctx} do

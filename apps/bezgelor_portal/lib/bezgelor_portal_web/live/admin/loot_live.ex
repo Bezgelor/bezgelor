@@ -363,6 +363,9 @@ defmodule BezgelorPortalWeb.Admin.LootLive do
             <li :for={i <- @table.boss}><.quality q={i.q} /> {i.name} ({i.n})</li>
           </ul>
           <ul :if={@table.boss == []} class="text-sm">
+            <li :if={@table.item_level_cap} id="item-level-cap">
+              Up to item level {@table.item_level_cap}; a quality with no piece so low gives one of the next below.
+            </li>
             <li :for={{q, g} <- Enum.sort(@table.gear)}>
               <.quality q={q} /> {g.count} items
               <span :if={g.sample != []} class="text-base-content/60">
