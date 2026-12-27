@@ -3,9 +3,8 @@ defmodule BezgelorDb.CharacterServices do
   A character's everyday-service state: the bind point (BindPoint.tbl row), the
   ExtraBankSlots entitlement bought for the bank, and when the Recall cooldown
   ends (`characters.bind_point_id`, `bank_slots_bought`, `recall_ready_at`),
-  when the death dialog's Wake Here cooldown ends (`wake_here_ready_at`), when the Stuck
-  window's free death is ready again (`stuck_ready_at`), and a Provisionary mount licence's buff
-  (`rental_mount_spell`, `rental_mount_until`).
+  when the death dialog's Wake Here cooldown ends (`wake_here_ready_at`), and when the Stuck
+  window's free death is ready again (`stuck_ready_at`).
 
   Plain reads and writes; the rules (which bind points exist, what a bank slot
   costs, the cooldown) live in `BezgelorWorld.BindPoint`, `BezgelorWorld.Bank`
@@ -22,8 +21,6 @@ defmodule BezgelorDb.CharacterServices do
           bank_slots_bought: non_neg_integer(),
           recall_ready_at: DateTime.t() | nil,
           wake_here_ready_at: DateTime.t() | nil,
-          rental_mount_spell: non_neg_integer() | nil,
-          rental_mount_until: DateTime.t() | nil,
           stuck_ready_at: DateTime.t() | nil
         }
 
@@ -37,8 +34,6 @@ defmodule BezgelorDb.CharacterServices do
       bank_slots_bought: c.bank_slots_bought,
       recall_ready_at: c.recall_ready_at,
       wake_here_ready_at: c.wake_here_ready_at,
-      rental_mount_spell: c.rental_mount_spell,
-      rental_mount_until: c.rental_mount_until,
       stuck_ready_at: c.stuck_ready_at
     })
     |> Repo.one()
@@ -96,19 +91,6 @@ defmodule BezgelorDb.CharacterServices do
   @spec set_stuck_ready_at(integer(), DateTime.t() | nil) :: :ok | {:error, :not_found}
   def set_stuck_ready_at(character_id, ready_at) do
     write(character_id, stuck_ready_at: ready_at && DateTime.truncate(ready_at, :second))
-  end
-
-  @doc """
-  Record a Provisionary mount licence's buff: the licence spell and when the buff
-  ends (`BezgelorWorld.Zone.RentalMountHooks`). nil for both clears it.
-  """
-  @spec set_rental_mount(integer(), non_neg_integer() | nil, DateTime.t() | nil) ::
-          :ok | {:error, :not_found}
-  def set_rental_mount(character_id, spell4_id, until) do
-    write(character_id,
-      rental_mount_spell: spell4_id,
-      rental_mount_until: until && DateTime.truncate(until, :second)
-    )
   end
 
   @doc """

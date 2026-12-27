@@ -2713,17 +2713,17 @@ Within each area the most gameplay-relevant entries come first.
   auras that have one; failing removes the aura. Where:
   `zone/player_auras.ex` `check_persistence/3`. Status: designed.
 - **Death removes a player's timed auras and its pets**; until-removed auras
-  (stances) stay. Where: `zone/instance.ex` `player_died/2`. Status:
+  (stances), reward bonuses and mount licences stay ("Auras at death"). Where: `zone/instance.ex` `player_died/2`. Status:
   designed.
-- **The timed buffs and debuffs of persistent spells go with a player through a change of world, for the time they
-  have left** (2026-12-24, GitHub #3151). This rule carries nothing of a spell that is not persistent. A buff whose
-  persistence prerequisite fails in the new world ends there: most Settler depot buffs do in a dungeon, a raid, an
-  adventure, on a PvP map or in a Warplot (Prerequisite 22735). Persistent is Spell4 propertyFlags 0x08000000, 667 of
-  66,383 spells. Basis: the bit is on both spells named "[TEST] Generic Persistent Spell", on the timed house, Mystery
-  Box and store flasks and potions (40 of 40), on 54 of the 65 Settler depot improvements of ten minutes and more
-  (PathSettlerImprovement spell4IdDisplay; the other 11 end at a change of world), the PvP and PvE Deserter and the
-  24-hour daily rewards; not on food (0 of 49), a mount, or most class and quest buffs. The bit's meaning is read from
-  these names, not from the client's code. A recording of the live game (2015-04-03,
+- **The timed buffs and debuffs of persistent spells go with a player through a change of world and over a logout, for
+  the time they have left** (2026-12-24, GitHub #3151). This rule carries nothing of a spell that is not persistent. A
+  buff whose persistence prerequisite fails in the new world ends there: most Settler depot buffs do in a dungeon, a
+  raid, an adventure, on a PvP map or in a Warplot (Prerequisite 22735). Persistent is Spell4 propertyFlags
+  0x08000000, 667 of 66,383 spells. Basis: the bit is on both spells named "[TEST] Generic Persistent Spell", on the
+  timed house, Mystery Box and store flasks and potions (40 of 40), on 54 of the 65 Settler depot improvements of ten
+  minutes and more (PathSettlerImprovement spell4IdDisplay; the other 11 end at a change of world), the PvP and PvE
+  Deserter and the 24-hour daily rewards; not on food (0 of 49), a mount, or most class and quest buffs. The bit's
+  meaning is read from these names, not from the client's code. A recording of the live game (2015-04-03,
   https://www.youtube.com/watch?v=waPUKVThWQE) shows the same seven buffs, six with 2 hours to 2 days left and an
   experience icon without a time, before and after a ship (77:52), a teleport (77:04), an instance in and out (11:57,
   71:39), a change of character (11:00) and a logout (30:35), while the mount's two icons go. NF keeps none. Not
@@ -2731,9 +2731,24 @@ Within each area the most gameplay-relevant entries come first.
   of a debuff or of a buff with less than 2 hours left. Ours: a buff comes back as its lasting rows alone, without its
   cooldown, its apply conditions or what else its spell does; less than a second left is dropped; of the 118
   persistent spells that last until removed only the store toys' body auras and one vanity look go along (a boss's
-  realm, a teleport lockout or a quest's marker would stay on for good). This rule carries nothing over a logout.
-  Where: `spell/carried_buffs.ex`, `zone/instance.ex` `{:carried_buffs, ...}`. Status: derived (the bit), reference
-  (the recording), designed (the rest).
+  realm, a teleport lockout or a quest's marker would stay on for good). Over a logout they wait in the table
+  `character_buffs`: they are written as the player leaves a zone or the game, the login reads them, and meanwhile
+  their time stands still (next entry). Those put on for 5 minutes or more are also written as they go on or off and
+  every 5 minutes, so that a crash of the server should lose no buff with 5 minutes or more left (designed). A login
+  beside the unit of a lost connection takes them from that unit. Where: `spell/carried_buffs.ex`,
+  `zone/instance.ex` `{:carried_buffs, ...}`, `BezgelorDb.CharacterBuffs`. Status: derived (the bit), reference (the
+  recording), designed (the rest).
+- **While a player is logged out the time of a persistent buff stands still, unless its spell has Spell4 propertyFlags
+  0x10000000: then it runs on** (2026-12-24, GitHub #3151, #2684). Basis: the tooltips of 38 of the 402 timed
+  persistent spells, the store's flasks, boosts and weapon effects, say "Does not tick down when logged out" (or
+  "count down"), and none of the 38 has the bit. Of the other 364, 182 have it. 146 of these last less than a minute,
+  most of them class abilities; among the rest are spells that count real time by their nature: the three 24-hour
+  spells "[Test] Daily Reward Buff", the PvP and PvE Deserter, the queue debuffs. The two spells named "[TEST] Generic
+  Persistent Spell" differ in it: 1 is without, 2 has it, and the tooltip of 2 is "Short term buff with long
+  cooldown". Against this reading: the two 24-hour spells "Daily is Done" (73200, 73261) are without the bit. By this
+  rule the guild flasks (52848 and its like) and nearly all Settler depot buffs stand still; the Warhorn's buffs and
+  four of the five persistent statues' run on. Not found: a text that names a buff whose time runs on. Where:
+  `spell/carried_buffs.ex` `real_time?/1`. Status: reference (the 38), derived (the bit, and by it the rest).
 - **Periodic buffs keep their tick schedule across a change of world.** A tick due while the player is loading
   is skipped. The first tick due at or after arrival runs on its original schedule. This avoids both a burst of
   missed ticks and a new full interval on every transfer. The spell row supplies the interval. The recording
@@ -15213,14 +15228,15 @@ stated.
   `Spell.Caster.telegraphs/3`. Status: client (the grouping); the reticle's place at the aimed point:
   `reference` (the client's code at the addresses above); that the server hits in that circle: derived;
   where a row the client does not place hits: designed.
-- **A Provisionary licence's buff survives logout and world changes, for the time it
-  had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
-  "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
-  are not otherwise saved. We keep the licence spell and the buff's end time on the
-  character (`characters.rental_mount_spell`, `rental_mount_until`) and, on each zone
-  entry with time left, cast the buff-only spell (77501, 77505; the Cold-Weather
-  licence 80223 itself) limited to that time. The time runs out while offline (wall
-  clock). Where: `zone/rental_mount_hooks.ex`. Status: designed.
+- **A Provisionary licence's buff is a persistent buff like any other: it goes through a change of world and a logout,
+  and its time stands still while the player is logged out** (2026-12-24; before, its time ran on: designed).
+  Summoning a rental mount needs it (Prerequisite 36100, "has Spell4Group 576"; the licence permits the mount "for a
+  period of 2 hours", the cold-weather one 1 hour). Its five spells (77357, 77501, 77503, 77505, 80223) have
+  propertyFlags 0x08000000 and not 0x10000000; no text says what a logout does to it. A death does not end it: before,
+  it was back at the next zone entry (designed). The two columns that held it before (`characters.rental_mount_spell`,
+  `rental_mount_until`) are still written, with the end by the clock, and read when an older release changed them: a
+  server can go back a release and forward again, and the licence goes along. Where: `spell/carried_buffs.ex`,
+  `BezgelorDb.CharacterBuffs`. Status: derived.
 - **The mount key is a toggle.** A ClientCastSpell with ButtonPressed clear is a
   press, not a release: the client sends 0x009A only from its cast function
   (0x14039a040), and sets the bit there only when the cvar
@@ -26749,7 +26765,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 - **Auras at death** (2026-12-12, GitHub #1828). A player's death ends their timed auras (lasting-until-removed
   auras and stance passives stay), except a reward bonus: an aura carrying a RewardPropertyModifier
   (`reward_bonus`, Spell4Effects 50), such as the Flask of Experience (Item2 31443, Spell4 52848, +0.1 experience for
-  4 hours), a Settler's Experience Station or a store boost (`Spell.Auras.ends_on_death?/1`). Report 2421: a used
+  4 hours), a Settler's Experience Station or a store boost and except a mount licence's
+  buff (`Spell.Auras.ends_on_death?/1`). Report 2421: a used
   flask was gone after the player died. No client table or function settles what retail did; Spell4 propertyFlags
   0x8000000 is set on the flasks, the housing and settler buffs and the store boosts, but also on class abilities, so
   it is not read as "survives death". Status: designed.
