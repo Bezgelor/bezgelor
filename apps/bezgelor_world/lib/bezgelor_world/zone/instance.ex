@@ -6973,7 +6973,7 @@ defmodule BezgelorWorld.Zone.Instance do
       seen? = fn player_position ->
         from = BezgelorWorld.Zone.Platforms.seen_from(creature, position)
 
-        if creature.spawn_def[:far_view],
+        if Map.get(creature, :spawn_def)[:far_view],
           do: Creatures.seen_from_afar?(creature, from, player_position),
           else: distance(player_position, from) <= @view_range
       end
