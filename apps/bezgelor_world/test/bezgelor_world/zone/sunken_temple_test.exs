@@ -232,7 +232,18 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
     test "who has something to do in the temple" do
       # {6785, 6794}: on the way, to be handed in inside, 6794 still to be had from Artemis Zin, and with 6794 done the
       # challenge of the temple (532).
-      for states <- [{1, nil}, {2, nil}, {3, nil}, {3, 1}, {3, 2}, {nil, 1}, {nil, 2}, {3, 5}, {nil, 3}, {3, 3}],
+      for states <- [
+            {1, nil},
+            {2, nil},
+            {3, nil},
+            {3, 1},
+            {3, 2},
+            {nil, 1},
+            {nil, 2},
+            {3, 5},
+            {nil, 3},
+            {3, 3}
+          ],
           {boon, temple} = states,
           do: assert(WaterTempleDoor.business?(boon, temple), inspect(states))
 
@@ -299,7 +310,10 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
     # In the lake, on the door's outer side, clear of the portal's trigger, and too far off to open the door.
     {lx, _, lz} = out.to.position
     {dx, _, dz} = @door_at
-    assert lz < dz and :math.sqrt((lx - dx) * (lx - dx) + (lz - dz) * (lz - dz)) > WaterTempleDoor.reach()
+
+    assert lz < dz and
+             :math.sqrt((lx - dx) * (lx - dx) + (lz - dz) * (lz - dz)) > WaterTempleDoor.reach()
+
     assert Teleporters.inside(pads, out.to.position) == []
 
     # The way in lands beside the drain, which does not carry the player straight out again.
