@@ -16112,6 +16112,20 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `deploy/postgresql-bezgelor.conf`.
   Status: designed, to tune once there is data.
 
+## Movement: the clock of a relayed player
+
+- **The offset between a player's client clock and the entity clock is the smallest measured, and otherwise rises by
+  1 ms a second.** A client's movement packets carry its own clock (milliseconds since it started). The watching
+  client keeps one clock per unit, starts it with the time in the ServerEntityCreate and drops a time before the
+  newest one (WildStar64.exe 0x14079ab90), so the relay puts the packet's time, each SetTime and each key time
+  on the entity clock. A measurement is the arrival less the client's time in the packet, so it holds the packet's
+  way too, and the smallest has the least of it. The rise follows a client clock that runs slower than the
+  server's: 1 ms a second is 1,000 ppm, and a computer's clock is off by some 100 ppm at most. Where:
+  `BezgelorCore.MoverClock` `@rise_every_ms`. Test: `mover_clock_test.exs`. Status: designed (the rise), not checked in a client.
+- **A measurement more than 10 s above the offset is a client clock that was set back, and is taken as it is.** A late
+  packet keeps its place in time instead. Basis: guess (longer than a connection stalls and lives on). Where:
+  `BezgelorCore.MoverClock` `@clock_set_back_ms`. Status: guess.
+
 ## Movement: search squares
 
 - **Interior markers are kept by 40 m squares** (the reach of the nearest zoned marker) and only the
