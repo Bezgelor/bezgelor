@@ -9,6 +9,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   carries out what `BezgelorWorld.Challenge` returns (packets, records written
   off the zone process, rewards, achievements).
 
+  A run of a housing plug's challenge belongs to the plot it began on (the entry's `plots`: challenge id => plot
+  index). A residence can have two plugs of one kind, with the same challenges: on the other one's plot the player has
+  left their run's area, nothing there counts for it, and its units do not know of the run (`running/4`).
+
   Logging is tagged `[Challenge]`; telemetry is `[:bezgelor, :challenge,
   :activated | :completed | :failed | :unlocked]`.
   """
@@ -17,13 +21,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerChallengeShareTimeout
+  alias BezgelorProtocol.Packets.World.{ServerChallengeShareTimeout, ServerQuestSpellShortcut}
   alias BezgelorWorld.{Challenge, CreatureProperties}
   alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Group.Manager, as: Groups
+  alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.HousingPlugs
+  alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
@@ -162,8 +167,20 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   # -- client -----------------------------------------------------------------------------------
 
-  @doc "ClientChallengeChoice."
-  def choice(state, guid, %{challenge_id: id, choice: choice}, effect) do
+  @doc """
+  ClientChallengeChoice. A housing plug's challenge that begins this way has its plot's units told
+  (`HousingPlugs.challenge_started/4`): their scripts bring its minigame.
+  """
+  def choice(state, guid, %{challenge_id: id} = msg, effect) do
+    ran? = running(state, guid, id) != nil
+    state = chosen(state, guid, msg, effect)
+
+    if not ran? and running(state, guid, id) != nil,
+      do: HousingPlugs.challenge_started(state, guid, id, effect),
+      else: state
+  end
+
+  defp chosen(state, guid, %{challenge_id: id, choice: choice}, effect) do
     update(state, guid, effect, fn p, now ->
       ctx = ctx(state, guid, p)
 
@@ -248,7 +265,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
         ctx = state |> ctx(guid, p) |> Map.put(:kill_weight, weight)
-        {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx)
+        {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx, ctx.elsewhere)
         {%{p | challenges: s}, out}
       end)
     end)
@@ -263,8 +280,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   def activated(state, guid, creature_id, effect, except) when is_integer(creature_id) do
     update(state, guid, effect, fn p, now ->
-      {s, out} =
-        Challenge.event(p.challenges, activation(creature_id), now, ctx(state, guid, p), except)
+      ctx = ctx(state, guid, p)
+      except = ctx.elsewhere ++ except
+      {s, out} = Challenge.event(p.challenges, activation(creature_id), now, ctx, except)
 
       {%{p | challenges: s}, out}
     end)
@@ -273,13 +291,25 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   def activated(state, _guid, _creature_id, _effect, _except), do: state
 
   @doc """
+  A player used a unit that gives a challenge (`Challenge.given_by/1`): it unlocks and starts. The caller
+  has checked that the unit is offered to the player (`Zone.Instance`).
+  """
+  def given(state, guid, challenge_id, effect) do
+    update(state, guid, effect, fn p, now ->
+      {s, out} = Challenge.given(p.challenges, challenge_id, now, ctx(state, guid, p))
+      {%{p | challenges: s}, out}
+    end)
+  end
+
+  @doc """
   A player touched a unit (caught a challenge NPC, `{:touch, player, unit}` from a script): a
   General challenge whose challenge NPCs include `creature_id` counts it, and starts on it
   (`Challenge.touch_creatures/1`).
   """
   def touched(state, guid, creature_id, effect) when is_integer(creature_id) do
     update(state, guid, effect, fn p, now ->
-      {s, out} = Challenge.event(p.challenges, {:touch, creature_id}, now, ctx(state, guid, p))
+      ctx = ctx(state, guid, p)
+      {s, out} = Challenge.event(p.challenges, {:touch, creature_id}, now, ctx, ctx.elsewhere)
       {%{p | challenges: s}, out}
     end)
   end
@@ -312,11 +342,28 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "A player's spell executed (Ability, General)."
-  def cast(state, guid, spell4_id, effect) do
+  @doc """
+  May the player's running challenge have `spell4_id` cast at unit `target_id`, 0 or nil for none
+  (`Challenge.ability_aimed?/3`)?
+  """
+  @spec ability_aimed?(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) ::
+          boolean()
+  def ability_aimed?(state, guid, spell4_id, target_id) do
+    creature_id =
+      state.zone_creatures |> Creatures.creature_ids(List.wrap(target_id)) |> List.first()
+
+    case players(state)[guid] do
+      %{challenges: s} -> Challenge.ability_aimed?(s, spell4_id, creature_id)
+      _ -> false
+    end
+  end
+
+  @doc "A player's spell executed (Ability, General) on the units `hit_guids`."
+  def cast(state, guid, spell4_id, hit_guids, effect) do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
       update(state, guid, effect, fn p, now ->
-        {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx(state, guid, p))
+        ctx = state |> ctx(guid, p) |> Map.put(:hit, Creatures.creature_ids(state.zone_creatures, hit_guids))
+        {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx, ctx.elsewhere)
         {%{p | challenges: s}, out}
       end)
     else
@@ -406,15 +453,30 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "A player's running challenge as a script sees it: `%{count, tier, ends_at}` (system ms), or nil."
-  @spec running(map(), non_neg_integer(), non_neg_integer()) :: map() | nil
-  def running(state, guid, id) do
-    case players(state)[guid] do
-      %{challenges: %{active: %{^id => run}}} ->
-        %{count: run.count, tier: run.tier, ends_at: run.deadline}
+  @doc """
+  A player's running challenge as a script sees it: `%{count, tier, ends_at}` (system ms), or nil. For a unit of
+  housing plot `plot`, nil too when the run belongs to another plot.
+  """
+  @spec running(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) ::
+          map() | nil
+  def running(state, guid, id, plot \\ nil) do
+    with %{challenges: %{active: %{^id => run}}} <- players(state)[guid],
+         true <- of_plot?(state, guid, id, plot) do
+      %{count: run.count, tier: run.tier, ends_at: run.deadline}
+    else
+      _ -> nil
+    end
+  end
 
-      _ ->
-        nil
+  @doc "May a unit of housing plot `plot` (nil: of none) act on the player's run of challenge `id`: not on another plot's."
+  @spec of_plot?(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) ::
+          boolean()
+  def of_plot?(_state, _guid, _id, nil), do: true
+
+  def of_plot?(state, guid, id, plot) do
+    case players(state)[guid] do
+      %{plots: %{^id => began}} when is_integer(began) -> began == plot
+      _ -> true
     end
   end
 
@@ -470,15 +532,44 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         state
 
       p ->
-        # No ServerQuestSpellShortcut for an Ability challenge's spell: the challenge tracker's
-        # button resolves only reason 0, and the client's handler (0x1403b9fb0) fires
-        # PlayerPathMissionUpdate for every reason-0 add or removal with the path mission of the
-        # source id, nil for a challenge id; ZoneMap, MiniMap, PathTracker and FloatText then raise
-        # Lua errors when the challenge starts and ends.
         {p, out} = fun.(p, now())
-        state = put_players(state, Map.put(players(state), guid, p))
+        {p, out} = sync_ability_shortcuts(p, out)
+        state = put_players(state, Map.put(players(state), guid, settle(state, guid, p)))
         apply_out(state, guid, out, effect)
     end
+  end
+
+  # An Ability challenge gives the player the spell it counts while it runs, and takes it back when
+  # it ends (completed, failed or abandoned): ServerQuestSpellShortcut, reason 4, source the
+  # challenge id, which is what the challenge tracker's button looks up (`Challenge.ability_shortcuts/1`).
+  # Never reason 0: that is a path mission's, and the client then fires PlayerPathMissionUpdate
+  # with no mission, on which four add-ons raise Lua errors. The removals go before the change's
+  # own packets, as a quest's do (#1954).
+  defp sync_ability_shortcuts(p, out) do
+    shown = Map.get(p, :shortcuts) || MapSet.new()
+    wanted = Challenge.ability_shortcuts(p.challenges)
+
+    if MapSet.equal?(shown, wanted) do
+      {p, out}
+    else
+      removals =
+        shown |> MapSet.difference(wanted) |> Enum.sort() |> Enum.map(&shortcut(&1, false))
+
+      additions =
+        wanted |> MapSet.difference(shown) |> Enum.sort() |> Enum.map(&shortcut(&1, true))
+
+      {Map.put(p, :shortcuts, wanted), removals ++ out ++ additions}
+    end
+  end
+
+  defp shortcut({spell4_id, challenge_id}, add) do
+    {:send,
+     %ServerQuestSpellShortcut{
+       spell4_id: spell4_id,
+       reason: ServerQuestSpellShortcut.reason_challenge(),
+       source_id: challenge_id,
+       add: add
+     }}
   end
 
   defp apply_out(state, guid, out, effect),
@@ -528,18 +619,24 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:reward, id, tiers, first_gold?}, effect) do
     p = players(state)[guid]
     level = (state.entities[guid] && state.entities[guid].level) || 1
-    class = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{}) |> Map.get(:class)
+    character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
+    class = Map.get(character, :class)
 
     gear =
       Rewards.loot(
         :challenge,
         tiers,
         level,
-        class,
-        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class})
+        BezgelorWorld.Loot.Roller.looter(character),
+        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}),
+        BezgelorWorld.Loot.Place.of_reward(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]))
       )
 
-    actions = Rewards.for_challenge(tiers, level) ++ gear
+    # What the challenge gave in retail: housing decor or a dye collection (Loot.DecorFinds).
+    decor =
+      DecorFinds.challenge(id, tiers, BezgelorWorld.Loot.Seed.rand({:challenge_decor, id, class}))
+
+    actions = Rewards.for_challenge(tiers, level) ++ gear ++ decor
 
     if p,
       do:
@@ -618,15 +715,52 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   # -- helpers ----------------------------------------------------------------------------------------
 
+  # A housing plug's challenge that runs now and did not before: its plot is the one the player is on (nil for a run
+  # begun off its plots, by a GM: any plot's).
+  defp settle(_state, _guid, %{challenges: %{active: active}} = p) when map_size(active) == 0,
+    do: Map.delete(p, :plots)
+
+  defp settle(state, guid, %{challenges: %{active: active}} = p) do
+    known = Map.take(Map.get(p, :plots, %{}), Map.keys(active))
+
+    plots =
+      for {id, _run} <- active,
+          not is_map_key(known, id),
+          %{plug: plug} when is_integer(plug) <- [Challenge.info(id)],
+          into: known,
+          do: {id, List.first(HousingPlugs.plots_at(state, position(state, guid), id))}
+
+    Map.put(p, :plots, plots)
+  end
+
+  # The running challenges of another plot than the one the player is on, whose plug has them too.
+  defp elsewhere(state, p, position) do
+    for {id, began} when is_integer(began) <- Map.get(p, :plots, %{}),
+        [_ | _] = here <- [HousingPlugs.plots_at(state, position, id)],
+        began not in here,
+        do: id
+  end
+
+  defp position(state, guid), do: state.entities[guid] && state.entities[guid].position
+
   defp ctx(state, guid, p) do
-    position = state.entities[guid] && state.entities[guid].position
+    position = position(state, guid)
+    elsewhere = elsewhere(state, p, position)
 
     %{
       position: position,
       zones: p.zones,
       world_id: state.zone_id,
-      # The housing plug challenges whose plot the player stands on (their area).
-      plug_areas: HousingPlugs.challenges_at(state, position)
+      # The Spell4 ids the player is under: some challenges forbid one (`Challenge`, `@barred_by`).
+      spells:
+        for(
+          {_id, %{spell4_id: spell}} <- (state.player_info[guid] || %{})[:auras] || %{},
+          do: spell
+        ),
+      # The housing plug challenges whose plot the player stands on (their area), without the runs of another plot.
+      plug_areas:
+        MapSet.difference(HousingPlugs.challenges_at(state, position), MapSet.new(elsewhere)),
+      elsewhere: elsewhere
     }
   end
 

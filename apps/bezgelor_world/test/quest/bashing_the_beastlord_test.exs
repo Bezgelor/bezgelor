@@ -7,7 +7,10 @@ defmodule BezgelorWorld.Quest.BashingTheBeastlordTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Quest.Info
+  alias BezgelorWorld.Quest.ObjectiveRules
   alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Zone.PlayerQuests
 
   @quest 8110
@@ -39,5 +42,34 @@ defmodule BezgelorWorld.Quest.BashingTheBeastlordTest do
 
   test "Renkel and his pets stay kill targets" do
     for id <- [@renkel | @pets], do: assert(Faction.kill_target?(id))
+  end
+
+  # Two steps of which one unit's death counts: this quest's, and "Eliminate the Purifiers" (6883) of Breaching Security,
+  # which Purifier Mark II 21571 ends and Mark I 21009 does not.
+  test "the others of the group are fought without credit, the one that counts is not among them" do
+    for {quest, step, credited, others} <- [
+          {@quest, 14_657, @renkel, @pets},
+          {4828, 6883, 21_571, [21_009]}
+        ] do
+      {:ok, info} = Info.get(quest)
+      objective = Enum.find(info.objectives, &(&1.id == step))
+
+      for id <- others do
+        groups = Relations.target_groups(id)
+
+        assert ObjectiveRules.fought_without_credit?(objective, id, groups),
+               "#{id} is not fought with #{step}"
+
+        refute ObjectiveRules.matches?(objective, {:kill, id}, groups), "#{id} counts for #{step}"
+      end
+
+      groups = Relations.target_groups(credited)
+
+      assert ObjectiveRules.matches?(objective, {:kill, credited}, groups),
+             "#{credited} does not count for #{step}"
+
+      refute ObjectiveRules.fought_without_credit?(objective, credited, groups),
+             "#{credited} is told as one of the others"
+    end
   end
 end

@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Teleporters do
 
   A player who arrives inside the trigger of the pad it left by (the pairs end at each
   other's pad) must not be sent back at once: a teleporter fires on entering its sphere
-  from outside, never for a player who is already inside it (arrival, login). It is armed
+  from outside, never for a player who is already inside it (arrival, login; a pit, `band`, is the exception). It is armed
   again when the player has left the sphere by `rearm_margin/0` more. That per-player
   state is `t:state/0`; `step/3` is a pure function of the data, the position and the state.
 
@@ -253,7 +253,7 @@ defmodule BezgelorWorld.Teleporters do
   def inside(teleporters, position, radius \\ radius()) do
     Enum.filter(teleporters, fn t ->
       r = trigger_radius(t, radius)
-      distance2(t.position, position) <= r * r
+      distance2(t, position) <= r * r
     end)
   end
 
@@ -271,7 +271,7 @@ defmodule BezgelorWorld.Teleporters do
   def near(teleporters, position, radius \\ radius()) do
     for t <- teleporters,
         r = trigger_radius(t, radius),
-        d2 = distance2(t.position, position),
+        d2 = distance2(t, position),
         d2 != :infinity and d2 > r * r and d2 <= (r + @near_margin) * (r + @near_margin),
         do: {t, :math.sqrt(d2)}
   end
@@ -280,7 +280,8 @@ defmodule BezgelorWorld.Teleporters do
   One position update of a player: `{fired, state}`, `fired` the teleporter to use or nil.
 
   `state` is nil for a player not seen yet: whatever it stands in is then disarmed and nothing
-  fires (it has just arrived, or logged in on a pad).
+  fires (it has just arrived, or logged in on a pad), but for a trigger with a `band`: nobody arrives in a pit, and
+  who logs in there has no other way out.
 
   Anything with an `id` and a `position` is a trigger here, and `radius` (`radius/0` by
   default) the size of its sphere: `BezgelorWorld.Zone.PortalPads` uses the rule for the
@@ -290,7 +291,8 @@ defmodule BezgelorWorld.Teleporters do
   def step(teleporters, position, state, radius \\ radius())
 
   def step(teleporters, position, nil, radius) do
-    {nil, MapSet.new(inside(teleporters, position, radius), & &1.id)}
+    inside = inside(teleporters, position, radius)
+    {Enum.find(inside, &Map.get(&1, :band)), MapSet.new(inside, & &1.id)}
   end
 
   def step(teleporters, position, %MapSet{} = disarmed, radius) do
@@ -302,7 +304,7 @@ defmodule BezgelorWorld.Teleporters do
       Enum.reduce(teleporters, MapSet.new(), fn t, acc ->
         keep = trigger_radius(t, radius) + rearm_margin()
 
-        if MapSet.member?(disarmed, t.id) and distance2(t.position, position) <= keep * keep,
+        if MapSet.member?(disarmed, t.id) and distance2(t, position) <= keep * keep,
           do: MapSet.put(acc, t.id),
           else: acc
       end)
@@ -380,6 +382,7 @@ defmodule BezgelorWorld.Teleporters do
       # A pad that names its own size (`tools/teleporters/generate.py`: the Water Temple's, from its display);
       # nil takes `radius/0`.
       radius: e["radius"],
+      band: e["band"],
       # A hand-written pad held off until the operator names it (`held_off?/1`).
       default_off: e["default_off"] == true
     }
@@ -425,8 +428,10 @@ defmodule BezgelorWorld.Teleporters do
   # patch notes) says retail fought the same thing.
   @standing_band 8.0
 
-  defp distance2({x1, y1, z1}, {x2, y2, z2}) do
-    if abs(y1 - y2) > @standing_band,
+  # A record may name a taller one (`band`): the pit under a platform, which a falling player has to meet on the way
+  # down whatever the time between two reports of its place.
+  defp distance2(%{position: {x1, y1, z1}} = t, {x2, y2, z2}) do
+    if abs(y1 - y2) > (Map.get(t, :band) || @standing_band),
       do: :infinity,
       else:
         (

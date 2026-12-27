@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Zone.HousingMicrophone do
       # On the pad, a prop 6.8 m over the terrain: the client is not to set it down on the ground.
       keep_height: true,
       area_id: 0,
-      # Its own look: an owner's microphone is drawn by its decor and its unit is sent unseen (`Props.unit_display/1`).
+      # The same display as the placed microphone, here at its default scale.
       display_info: Props.display_info(@creature),
       outfit_info: 0,
       faction1: 0,

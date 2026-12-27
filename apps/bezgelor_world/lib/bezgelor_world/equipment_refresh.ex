@@ -57,8 +57,9 @@ defmodule BezgelorWorld.EquipmentRefresh do
   end
 
   @doc """
-  Put on player `guid` the spells its rune set bonuses grant and take off the
-  ones they no longer do, as lasting passives (`{:spec_auras, ...}`); the
+  Put on player `guid` the spells its rune set bonuses and its items' done
+  imbuements (`BezgelorWorld.Imbuements.spells/2`) grant and take off the ones
+  they no longer do, as lasting passives (`{:spec_auras, ...}`); the
   granted list is kept in its player info (`:set_spells`). `equipped` is read
   from the database unless given.
   """
@@ -68,7 +69,7 @@ defmodule BezgelorWorld.EquipmentRefresh do
       nil ->
         state
 
-      # A dead player casts nothing: nothing is recorded, so the next change or entry grants it.
+      # A dead player casts nothing: nothing is recorded, so the wake, the next change or the next entry grants it.
       %{ghost: %{}} ->
         state
 
@@ -77,7 +78,13 @@ defmodule BezgelorWorld.EquipmentRefresh do
           (equipped || PlayerProperties.equipped_items(info.character))
           |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
 
-        spells = BezgelorWorld.ItemProperties.set_spells(worn)
+        # (the item specials' tooltips all end with "Disabled while in PvP instances")
+        imbued =
+          if BezgelorWorld.Instances.Rules.kind(state[:zone_id]) in [:pvp, :warplot],
+            do: [],
+            else: Enum.flat_map(worn, &BezgelorWorld.Imbuements.spells(&1.item_id, Map.get(&1, :imbuement_progress)))
+
+        spells = Enum.uniq(BezgelorWorld.ItemProperties.set_spells(worn) ++ imbued)
         had = Map.get(info, :set_spells, [])
 
         if spells != had do

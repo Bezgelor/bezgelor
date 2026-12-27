@@ -317,6 +317,15 @@ defmodule BezgelorWorld.E2E.BattlegroundSessionTest do
     {x, y, z} = @blue_totem_pos
     Instance.player_moved(key, guid_a, {x + 1.0, y, z + 1.0}, {0.0, 0.0, 0.0})
     Instance.player_moved(key, guid_b, {x, y, z}, {0.0, 0.0, 0.0})
+
+    # Both punches should land unless preparation protects the victim. Remove only the
+    # victim's avoid rating and base deflect chance so neither punch can miss at random.
+    :ok =
+      Instance.update_entity(key, guid_b, fn entity ->
+        properties = Map.merge(Map.get(entity, :properties) || %{}, %{33 => 0.0, 101 => 0.0})
+        Map.put(entity, :properties, properties)
+      end)
+
     {:ok, before} = Instance.get_entity(key, guid_b)
 
     a = TestClient.send_packet(a, :client_entity_select, <<guid_b::little-32>>)

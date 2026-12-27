@@ -155,7 +155,7 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
        {:set_flags, :self, %{passive: true, stationary: true, invulnerable: true}},
        {:auto_attack, :self, false},
        {:timer, :watch, watch_ms()}
-     ], %{diver: nil, starts: %{}}}
+     ], %{starts: %{}}}
   end
 
   # Players come to the pile: the challenge starts for one it does not run for.
@@ -184,29 +184,23 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
   end
 
   # Seated: the minigame opens.
-  def on_timer(:search, player, ctx) do
-    case {Context.state(ctx).diver, pile(own_id(ctx))} do
-      {^player, %{search: search}} -> [{:player_cast, player, search, :self}]
+  def on_timer({:search, player}, _data, ctx) do
+    with true <- inside?(ctx, player), %{search: search} <- pile(own_id(ctx)) do
+      [{:player_cast, player, search, :self}]
+    else
       _ -> :ok
     end
   end
 
   # Too long inside (the minigame was closed): out, with nothing.
-  def on_timer(:eject, player, ctx) do
-    s = Context.state(ctx)
-
-    if s.diver == player,
-      do: {[{:leave_vehicle, player}], %{s | diver: nil}},
-      else: :ok
-  end
+  def on_timer({:eject, player}, _data, ctx),
+    do: if(inside?(ctx, player), do: [{:leave_vehicle, player}], else: :ok)
 
   def on_timer(_name, _data, _ctx), do: :ok
 
   # "Enter The Pile!": the player is seated in it (Zone.VehicleSeats).
   @impl true
   def on_activate(%{guid: player}, _unit, _kind, ctx) do
-    s = Context.state(ctx)
-
     Logger.debug(
       "[DumpDiving] #{player} dives into pile #{own_id(ctx)} on plot #{inspect(plot(ctx))}"
     )
@@ -216,20 +210,18 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
         do: [{:challenge, player, :start, @challenge}],
         else: []
 
-    {start ++
-       [
-         {:timer, :search, search_ms(), player},
-         {:timer, :eject, dive_limit_ms(), player}
-       ], %{s | diver: player}}
+    start ++
+      [
+        {:timer, {:search, player}, search_ms()},
+        {:timer, {:eject, player}, dive_limit_ms()}
+      ]
   end
 
   # The minigame passed (its spell executed: `BezgelorWorld.Scripts.Housing.SearchForTreasure`).
   @impl true
   def on_signal(:searched, %{player: player}, ctx) do
-    s = Context.state(ctx)
-
-    with ^player <- s.diver, %{treasure: treasure} <- pile(own_id(ctx)) do
-      {throw_out(ctx, player, treasure, false), %{s | diver: nil}}
+    with true <- inside?(ctx, player), %{treasure: treasure} <- pile(own_id(ctx)) do
+      throw_out(ctx, player, treasure, false)
     else
       _ -> :ok
     end
@@ -240,12 +232,13 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
   # The minigame failed: thrown out, and a Stinky monster comes instead of a treasure.
   @impl true
   def on_interaction_failed(%{guid: player}, _unit, _spell4_id, ctx) do
-    s = Context.state(ctx)
-
-    if s.diver == player,
-      do: {throw_out(ctx, player, Enum.random(@stinkies), true), %{s | diver: nil}},
+    if inside?(ctx, player),
+      do: throw_out(ctx, player, Enum.random(@stinkies), true),
       else: :ok
   end
+
+  # Is the player in this pile? (Its seat says so: a diver can climb out by themself, and into another one.)
+  defp inside?(ctx, player), do: Context.seated_in(ctx, player) == ctx.owner
 
   defp throw_out(ctx, player, find, aggro?) do
     with %{landing: landing, lies: lies} <- pile(own_id(ctx)),
@@ -253,7 +246,7 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
       data = Map.take(Context.spawn_data(ctx) || %{}, [:plot, :plug])
 
       [
-        {:cancel_timer, :eject},
+        {:cancel_timer, {:eject, player}},
         {:spawn, find, PlugChallenges.place(lies, area),
          keep_height: true, level: 6, aggro: aggro?, tag: :find, script_data: data},
         {:leave_vehicle, player},
@@ -261,7 +254,7 @@ defmodule BezgelorWorld.Scripts.Housing.DumpDiving do
         {:visual, player, @knockback, as_target: true}
       ]
     else
-      _ -> [{:cancel_timer, :eject}, {:leave_vehicle, player}]
+      _ -> [{:cancel_timer, {:eject, player}}, {:leave_vehicle, player}]
     end
   end
 

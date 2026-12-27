@@ -183,6 +183,90 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
     assert CarriedBuffs.request(carried, 7, 90_000) == nil
   end
 
+  test "a row with exactly a second left keeps its deadline through application" do
+    carried = %{spell4_id: @station, stacks: 1, rows: %{1 => 10_000}}
+    refute CarriedBuffs.request(carried, 7, 9_001)
+    request = CarriedBuffs.request(carried, 7, 9_000)
+    assert request.carried_rows == %{1 => 1_000}
+
+    aura = %{
+      caster_guid: 7,
+      spell4_id: @station,
+      effect_id: 1,
+      effect_unique_id: 2,
+      duration: 1_000,
+      type: 50
+    }
+
+    marked = CarriedBuffs.mark(aura, request)
+    {auras, _} = BezgelorWorld.Spell.Auras.add(%{}, marked, 9_100, marked.carried)
+    assert auras[2].expires_at == 10_000
+  end
+
+  test "a periodic buff keeps its next tick across two transfers without catching up missed ticks" do
+    aura = %{
+      caster_guid: 7,
+      spell4_id: @statue,
+      effect_id: 1,
+      effect_unique_id: 2,
+      periodic: %{tick_ms: 2_500, kind: :heal},
+      duration: 12_000,
+      type: 4
+    }
+
+    restore = fn auras, left, arrived ->
+      [buff] = CarriedBuffs.of(auras, left)
+      request = CarriedBuffs.request(buff, 7, arrived)
+      marked = CarriedBuffs.mark(aura, request)
+      {restored, _} = BezgelorWorld.Spell.Auras.add(%{}, marked, arrived, marked.carried)
+      restored
+    end
+
+    {start, _} = BezgelorWorld.Spell.Auras.add(%{}, aura, 0)
+    assert start[2].next_tick_at == 2_500
+    first = restore.(start, 500, 1_100)
+    assert first[2].next_tick_at == 2_500
+    second = restore.(first, 2_000, 8_100)
+    assert second[2].next_tick_at == 10_000
+    assert second[2].expires_at == 12_000
+    assert {^second, []} = BezgelorWorld.Spell.Auras.advance_ticks(second, 9_999)
+    assert {_, [_]} = BezgelorWorld.Spell.Auras.advance_ticks(second, 10_000)
+  end
+
+  test "the cast restoring a periodic row passes its next tick to the aura", %{id: id} do
+    # Mending Probes' periodic heal (Spell.AuraEffectsTest), as a carried row.
+    unit = caster_unit(id)
+    spell = 41_334
+    row = Enum.find(Store.get_spell4_effects(spell), &(&1[:effectType] == 0x0A))
+    buff = %{spell4_id: spell, stacks: 1, rows: %{row.id => 12_000}, ticks: %{row.id => 2_000}}
+    request = CarriedBuffs.request(buff, unit.guid, 1_100)
+    {caster, actions} = Caster.cast(Caster.new(), request, unit, 1_100)
+    assert {:schedule, 0, cast_id} = List.keyfind(actions, :schedule, 0)
+    {_, actions} = Caster.execute(caster, cast_id, unit, 1_100)
+
+    assert [%{periodic: %{kind: :heal, tick_ms: 2_000}, carried_tick: 2_000} = aura] =
+             for({:apply_aura, _, aura} <- actions, do: aura)
+
+    {auras, _} = BezgelorWorld.Spell.Auras.add(%{}, aura, 1_100, aura.carried)
+    assert [%{next_tick_at: 2_000, expires_at: 12_000}] = Map.values(auras)
+  end
+
+  test "a queued restoration belongs only to the visit that requested it", %{id: id} do
+    zone = start_zone([])
+    guid = arrive(zone, id)
+    old = state(zone).player_info[guid].monitor
+    buffed(zone, guid, @flask)
+    {:ok, _, %{carried_buffs: [_ | _] = carried}, _} = Instance.transfer_out(zone, guid, :with_spec)
+    assert arrive(zone, id) == guid
+    refute state(zone).player_info[guid].monitor == old
+    pid = GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+    send(pid, {:carried_buffs, guid, old, carried})
+    refute aura(zone, guid, @flask)
+    refute Enum.any?(state(zone).player_info[guid].caster.pending, fn {_, cast} ->
+             cast.spell4.id == @flask
+           end)
+  end
+
   test "a buff goes on in the next world for the time it has left, and does nothing else again",
        %{id: id} do
     {from, to} = {start_zone([]), start_zone([])}
@@ -223,6 +307,15 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
              |> auras(new)
              |> Enum.filter(&(&1.spell4_id == @flask))
              |> Enum.uniq_by(& &1.cast_key)
+  end
+
+  test "an immediate second transfer takes the restored buff with its original deadline", %{id: id} do
+    {from, to} = {start_zone([]), start_zone([])}
+    guid = arrive(from, id)
+    ends = buffed(from, guid, @flask).expires_at
+    {new, _} = travel(from, to, id, guid)
+    {^guid, _} = travel(to, from, id, new)
+    assert [%{expires_at: ^ends}] = Enum.filter(auras(from, guid), &(&1.spell4_id == @flask))
   end
 
   test "a toy's aura goes on until it is removed, while its spell's cooldown still runs", %{
@@ -371,6 +464,21 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
     # The same spell cast anew waits for its cast time and is told.
     assert {1_000, anew} = done.(%{spell4_id: @toy, target_id: unit.guid, user_initiated: false})
     assert :spell_success in anew and :cast_executed in anew
+  end
+
+  test "restoring a disguise retains its cast and stacks without repeating its delay", %{id: id} do
+    # Polymorph to splorg normally lands as an impact (SpellLifecycleTest).
+    unit = caster_unit(id)
+    spell = 47_545
+    row = Enum.find(Store.get_spell4_effects(spell), &(&1[:effectType] == 31))
+    carried = %{spell4_id: spell, stacks: 2, rows: %{row.id => 12_000}}
+    request = CarriedBuffs.request(carried, unit.guid, 1_000)
+    {caster, actions} = Caster.cast(Caster.new(), request, unit, 1_000)
+    assert {:schedule, 0, cast_id} = List.keyfind(actions, :schedule, 0)
+    {_, actions} = Caster.execute(caster, cast_id, unit, 1_000)
+
+    assert [%{cast_id: ^cast_id, single_cast: true, carried: 2, disguise: 32_327}] =
+             for({:apply_aura, _, aura} <- actions, do: aura)
   end
 
   test "the log says at start-up when the data has not the bit" do

@@ -26,8 +26,8 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   ordinary enemies that stay near the platform and give no loot and no experience. Choosing again replaces them;
   Deactivate removes them and the bar. The workbench's dummy of an adventure or a dungeon stands in the west pit
   and that of a raid in the east one; one replaces another at the same place. The debuffs go on both. The raid's
-  buffs, which have no duration, end when the player leaves the residence. Everything goes with the plug. Logs
-  `[Script] TrainingGrounds`.
+  buffs, which have no duration, end when the player leaves the residence. Everything else goes with the plug, the
+  bars by `BezgelorWorld.Scripts.Housing.PlugBars`. Logs `[Script] TrainingGrounds`.
   """
   use BezgelorWorld.Script, map: 1229
 

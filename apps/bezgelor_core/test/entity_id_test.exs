@@ -49,11 +49,30 @@ defmodule BezgelorCore.EntityIdTest do
       assert EntityId.player(b) == before
     end
 
+    test "bit 27 belongs to the character on every world change" do
+      low = character()
+      high = low + 0x0800_0000
+
+      for base <- [0x2000_0000, 0x3000_0000, 0x2000_0000, 0x3000_0000] do
+        for id <- [low, high] do
+          guid = EntityId.player(id)
+          assert guid == base + id
+          assert EntityId.type(guid) == :player
+          assert EntityId.character_id(guid) == id
+          assert EntityId.next_player(id) == EntityId.other(guid)
+        end
+
+        a = EntityId.player(low)
+        b = EntityId.player(high)
+        assert length(Enum.uniq([a, b, EntityId.other(a), EntityId.other(b)])) == 4
+      end
+    end
+
     test "neither id of the highest character id leaves the players' range" do
-      highest = 0x07FF_FFFF
+      highest = 0x0FFF_FFFF
       ids = [EntityId.player(highest), EntityId.next_player(highest)]
       EntityId.next_player(highest)
-      assert ids == [0x27FF_FFFF, 0x2FFF_FFFF]
+      assert ids == [0x2FFF_FFFF, 0x3FFF_FFFF]
       assert Enum.all?(ids, &(EntityId.type(&1) == :player))
       assert Enum.all?(ids, &(EntityId.character_id(&1) == highest))
     end

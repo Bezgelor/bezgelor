@@ -769,6 +769,45 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc """
+  May this account give its character this name (the character screen's Rename Character)? The
+  character must be the account's and not deleted, and the name passes the checks of a new
+  character's name. The name the character has now, in the same letters, counts as taken, so a
+  request that changes nothing is refused.
+  """
+  @spec rename_check(integer(), integer(), String.t()) ::
+          {:ok, Character.t()} | {:error, :not_found | :invalid_name | :name_taken}
+  def rename_check(account_id, character_id, new_name) do
+    with %Character{} = character <-
+           get_character(account_id, character_id) || {:error, :not_found},
+         :ok <- validate_name_format(new_name),
+         :ok <- if(character.name == new_name, do: {:error, :name_taken}, else: :ok),
+         :ok <- check_name_available_except(new_name, character.id),
+         :ok <- check_bot_name(new_name, account_id) do
+      {:ok, character}
+    end
+  end
+
+  @doc """
+  Rename one of an account's characters at its owner's request, after `rename_check/3`. Call it
+  inside the transaction that takes what the rename costs
+  (`BezgelorDb.AccountCurrencies.subtract/5`, `:write`).
+  """
+  @spec rename_character(integer(), integer(), String.t()) ::
+          {:ok, Character.t()} | {:error, :not_found | :invalid_name | :name_taken}
+  def rename_character(account_id, character_id, new_name) do
+    with {:ok, character} <- rename_check(account_id, character_id, new_name) do
+      character
+      |> Ecto.Changeset.change(name: new_name)
+      |> Ecto.Changeset.unique_constraint(:name, name: :characters_name_index)
+      |> Repo.update()
+      |> case do
+        {:ok, renamed} -> {:ok, renamed}
+        {:error, %Ecto.Changeset{}} -> {:error, :name_taken}
+      end
+    end
+  end
+
   defp check_name_available_except(name, character_id) do
     exists =
       Character

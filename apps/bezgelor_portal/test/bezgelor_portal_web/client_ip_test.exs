@@ -9,6 +9,7 @@ defmodule BezgelorPortalWeb.ClientIpTest do
 
   import Phoenix.LiveViewTest
 
+  alias BezgelorPortal.RateLimiter
   alias BezgelorPortalWeb.ClientIp
 
   @loopback %{address: {127, 0, 0, 1}, port: 4000, ssl_cert: nil}
@@ -61,21 +62,44 @@ defmodule BezgelorPortalWeb.ClientIpTest do
         |> Plug.Conn.put_req_header("x-forwarded-for", ip)
 
       {:ok, view, _html} = live(conn, "/register")
-      # An empty form: it counts as an attempt but creates no account.
+
       render_submit(view, "register", %{
-        "registration" => %{"email" => "", "password" => "", "password_confirmation" => "", "terms_accepted" => "false"}
+        "registration" => %{
+          "email" => "visitor@example.invalid",
+          "password" => "long-enough",
+          "password_confirmation" => "long-enough",
+          "terms_accepted" => "true"
+        }
       })
     end
 
     test "one visitor is limited and a different visitor is not" do
+      # Fill the site cap so valid forms can exercise the proxy without creating accounts.
+      previous = Application.fetch_env(:bezgelor_portal, :rate_limits)
+
+      Application.put_env(:bezgelor_portal, :rate_limits,
+        signup: {5, 3_600_000},
+        signup_global: {1, 3_600_000}
+      )
+
+      Hammer.delete_buckets("registration:all")
+
+      on_exit(fn ->
+        Hammer.delete_buckets("registration:all")
+
+        case previous do
+          {:ok, rates} -> Application.put_env(:bezgelor_portal, :rate_limits, rates)
+          :error -> Application.delete_env(:bezgelor_portal, :rate_limits)
+        end
+      end)
+
+      assert :ok = RateLimiter.check_registration_global()
       a = "203.0.113.#{:rand.uniform(200)}"
       b = "198.51.100.#{:rand.uniform(200)}"
 
-      for _ <- 1..5, do: refute(register_from(a) =~ "Too many registration attempts")
-      assert register_from(a) =~ "Too many registration attempts"
-
-      # Another visitor through the same proxy is not counted against the first.
-      refute register_from(b) =~ "Too many registration attempts"
+      for _ <- 1..5, do: assert(register_from(a) =~ "Sign-up is very busy")
+      assert register_from(a) =~ "sign-ups from your network"
+      assert register_from(b) =~ "Sign-up is very busy"
     end
   end
 end

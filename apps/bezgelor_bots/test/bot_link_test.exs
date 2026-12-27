@@ -406,10 +406,14 @@ defmodule BezgelorBots.BotLinkTest do
       assert {_, [^bot]} = attach(program, [name])
     end
 
+    # A parked bot refuses the request before it can check the target or ability.
+    @tag bots: [activity: %{throttle: false}]
     test "what cannot be done is said", %{port: port} do
       {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
+
+      assert %{tier: "warm"} = Body.info(Body.whereis(character_id(bot)))
 
       for {intent, reason} <- [
             {%{intent: "dance"}, "unknown_intent"},
@@ -450,10 +454,14 @@ defmodule BezgelorBots.BotLinkTest do
       Program.close(program)
     end
 
+    # Exercise the warm bot's intent budget. A slow zone tick can otherwise park the bot
+    # during login and give it a different budget. RulesTest checks load-based parking.
+    @tag bots: [activity: %{throttle: false}]
     test "asking too fast is throttled, and says when to ask again", %{port: port} do
       {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
+      assert %{tier: "warm"} = Body.info(Body.whereis(character_id(bot)))
       for id <- 1..40, do: Program.tell(program, %{op: "do", bot: bot, id: id, intent: "stop"})
       {program, last} = Program.hear(program, "result", &(&1["id"] == 40))
       results = Enum.filter(program.inbox, &(&1["op"] == "result")) ++ [last]

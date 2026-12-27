@@ -83,7 +83,7 @@ timed ground zones the modules share. Full account, sources and the client test 
 `docs/research/2026-10-13-world-bosses-level-2b.md`. Era: the target is the final live game (the
 Reloaded build of 2015-09-29 and later); older facts are marked with their era.
 
-**Level 1.** He spawns at his anchor (WorldLocation2 43960, the Promenade of Ruin) when public event 852 starts (summon, natural respawn 24 to 48 hours); the countdown is objective 5039, the kill objective 5040. Level 50, health 16,781,287 (formula); Jabbithole's Drop 5 page (archived, an older tuning) reads level 50 and 9,659,957. The kill ends the event with rewards for everyone; loot is generic. Real abilities, no phases or enrage (none is documented).
+**Level 1.** He spawns at his anchor (WorldLocation2 43960, the Promenade of Ruin) when public event 852 starts (summon, natural respawn 24 to 48 hours); the countdown is objective 5039, the kill objective 5040. Level 50, health 16,781,287 (formula); Jabbithole's Drop 5 page (archived, an older tuning) reads level 50 and 9,659,957. The kill ends the event with rewards for everyone; his gear comes from a list of his own (`loot/imbuements.json`). Real abilities, no phases or enrage (none is documented).
 
 Reference: "kill the centre of his bubble and dodge his slow effect" (the Gaiscioch world boss thread); the Reloaded patch (2015-09-29) "Lethargic debuff now functions properly"; Jabbithole's page (Drop 5, archived) lists a different, older kit (Tainted Soul, Waves of Corruption, Corporal Punishment, Swipe, Pound, Putrid Pugilance, Noxious Breath) that the final tables replaced.
 

@@ -139,7 +139,7 @@ defmodule BezgelorWorld.Combat.AmpDamageTypeProcsTest do
     end)
   end
 
-  test "the five class AMPs listen on triggers 229-234; Shock Pulse's tier rows do not" do
+  test "the five class AMPs listen on triggers 229-234, and Shock Pulse's CDR Proc on 229 and 230" do
     for {spell4, row, trigger} <- [
           {57_178, 136_353, 229},
           {43_211, 98_744, 229},
@@ -154,9 +154,10 @@ defmodule BezgelorWorld.Combat.AmpDamageTypeProcsTest do
       assert Procs.listens?(%{spell4_id: spell4, effect_id: row, proc: %{trigger: trigger}}), "row #{row}"
     end
 
-    # Shock Pulse's tier 5 "CDR Proc" (69487) names Shock Pulse's own groups; it stays off.
-    refute Procs.listens?(%{spell4_id: 69_487, effect_id: 228_626, proc: %{trigger: 229}})
-    refute Procs.listens?(%{spell4_id: 69_487, effect_id: 174_297, proc: %{trigger: 230}})
+    # Shock Pulse's "CDR Proc" (69487) has a row on each of 229 and 230 (`Spell.ShockPulseT4Test`), none on 231.
+    assert Procs.listens?(%{spell4_id: 69_487, effect_id: 228_626, proc: %{trigger: 229}})
+    assert Procs.listens?(%{spell4_id: 69_487, effect_id: 174_297, proc: %{trigger: 230}})
+    refute Procs.listens?(%{spell4_id: 69_487, effect_id: 174_297, proc: %{trigger: 231}})
 
     assert 333 in Store.get_spell4_groups(@shred)
     assert 333 in Store.get_spell4_groups(@yeti_swing)

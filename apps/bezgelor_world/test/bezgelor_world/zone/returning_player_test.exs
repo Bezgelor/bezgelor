@@ -63,6 +63,29 @@ defmodule BezgelorWorld.Zone.ReturningPlayerTest do
     end
   end
 
+  test "a matching counter, group id or run seed stays unchanged on return" do
+    old = EntityId.player(79)
+    new = EntityId.other(old)
+    friend = EntityId.player(80)
+    aura = %{caster_guid: old, cast_key: {old, old}, cast_id: old, effect_unique_id: old}
+    event = %PublicEvent{id: 1, members: %{old => 79}, definition: %{seed: old}}
+    drop = %{owner: old, members: [old], group_id: old}
+
+    state = %{
+      player_info: %{friend => %{auras: %{old => aura}}},
+      public_events: %{events: %{1 => event}, runs: %{1 => %{seed: old}}},
+      loot: %Loot{drops: %{1 => drop}, round_robin: %{old => 1}}
+    }
+
+    result = state |> ReturningPlayer.left(old) |> ReturningPlayer.returned(new)
+    updated = %{aura | caster_guid: new, cast_key: {new, old}}
+    assert result.player_info[friend].auras == %{old => updated}
+    assert result.public_events.events[1] == %{event | members: %{new => 79}}
+    assert result.public_events.runs == state.public_events.runs
+    assert result.loot.drops[1] == %{drop | owner: new, members: [new]}
+    assert result.loot.round_robin == state.loot.round_robin
+  end
+
   describe "a zone" do
     setup do
       id = 900_000 + System.unique_integer([:positive])
@@ -252,6 +275,29 @@ defmodule BezgelorWorld.Zone.ReturningPlayerTest do
       assert enter(zone, connection(), id: id, position: {0.0, 0.0, 0.0}) == guid
       assert %{visits: %{^guid => 2}} = script_state(zone, "Keeper")
       assert state(zone).scripts.renamed == %{}
+    end
+
+    test "two characters separated by bit 27 keep their own visits through reloads", %{
+      id: id,
+      zone: zone,
+      guid: first
+    } do
+      high = id + 0x0800_0000
+      second = enter(zone, connection(), id: high)
+      refute first == second
+      other = reload(zone, id, first)
+      assert %{visits: visits} = script_state(zone, "Keeper")
+      assert visits == %{other => 2, second => 1}
+
+      next = reload(zone, high, second)
+      assert reload(zone, id, other) == first
+      assert %{visits: visits} = script_state(zone, "Keeper")
+      assert visits == %{first => 3, next => 2}
+      assert state(zone).player_info[first].character.id == id
+      assert state(zone).player_info[next].character.id == high
+      assert reload(zone, high, next) == second
+      assert %{visits: visits} = script_state(zone, "Keeper")
+      assert visits == %{first => 3, second => 3}
     end
 
     test "a second reload renames back", %{id: id, zone: zone, guid: guid} do

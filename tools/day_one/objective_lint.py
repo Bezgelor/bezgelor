@@ -98,6 +98,8 @@ RULE_INFO = {key: (severity, title, text) for key, severity, title, text in RULE
 
 CREATURE_IN_TEXT = re.compile(r'\$\w?\(creature=(\d+)\)')
 LOCATION_IN_TEXT = re.compile(r'Location:(\d+)')
+# Kill clusters (type 15) whose units the text names in plain words only: Gorash and Borash of quest 8181.
+KILL_CLUSTERS = {15167: (41565, 41572)}
 
 
 def credited(g, o):
@@ -123,7 +125,10 @@ def credited(g, o):
     if t in (8, 16, 18, 23, 14):
         return set(group(data))
     if t == 15:
-        return ({data} if data else set()) | set(group(data)) | set(group(tg))
+        # A kill cluster (BezgelorWorld.Quest.KillClusters): `data` is no creature.
+        named = {int(c) for key in ('localizedTextIdFull', 'localizedTextIdShort') if o.get(key)
+                 for c in CREATURE_IN_TEXT.findall(g.text(o[key]))}
+        return (set(group(tg)) & named) or set(group(tg)) or named or set(KILL_CLUSTERS.get(o['ID'], ()))
     if t == 10:
         out = ({data} if data else set()) | set(group(data))
         if data == 0:

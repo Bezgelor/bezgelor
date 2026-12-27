@@ -1,0 +1,18 @@
+{
+ "_comment": "Which creatures each objective of a Specimen Survey (PathMission type 23, PathScientistSpecimenSurvey) counts: one list per objective, in the order of its localizedTextIdObjective columns. The client's tables link no creature to an objective. Written by hand from the objective texts and the Creature2 rows; see docs/design/designed-values.md, 'Scan markers and bits'.",
+ "missions": {
+  "1958": {"provenance": "derived", "basis": "the objective's text is the creature's name", "objectives": [[24037], [24035], [24036], [24038]]},
+  "2085": {"provenance": "derived", "basis": "the text's people, read from Creature2 unitRaceId: Murgh 62, Falkrin 84 (male) and 85 (female), Flamedancer Pell 299; the statue and the megadroid are tagged m2085", "objectives": [[35889, 35893, 36113, 50742, 62089, 62107], [35890, 35895, 35921, 35983, 36114, 36115, 62090, 62093], [35917, 36923, 62110], [37056], [35914, 35916, 37369, 62098, 62115, 62116], [37057]]},
+  "2138": {"provenance": "derived", "basis": "the archived creatures; the Rockhounds are unitRaceId 115 (canimid) and the Slateforms' descriptions say Augmented Gronyx", "objectives": [[21003, 21004, 35251], [21001, 21955, 61579], [21558, 21559, 21560, 37640, 37641, 37642]]},
+  "2218": {"provenance": "derived", "basis": "the objective's text is the creature's name", "objectives": [[38246], [38258], [38104], [38109], [38257], [38113]]},
+  "2219": {"provenance": "derived", "basis": "the objective's text is the creature's name", "objectives": [[38246], [38258], [38104], [38109], [38257], [38113]]},
+  "2341": {"provenance": "derived", "basis": "creatures tagged m2341 or named by the text; Tresayne's Path Shrine: the four shrines the archive records for the mission, those of the quest In Her Footsteps (7789)", "objectives": [[39795], [39794], [39796], [39797], [39168, 39172, 39173, 39174], [39693, 50188], [50179, 50189], [55083], [28167, 28379, 37924]]},
+  "3071": {"provenance": "derived", "basis": "the objective's text is the creature's name, or its M3071 tag", "objectives": [[32492, 34385], [47935], [47656], [32512], [47898], [32491]]},
+  "3118": {"provenance": "derived", "basis": "the objective's text is the creature's name", "objectives": [[46506], [50667], [50498], [46444], [40897]]},
+  "3119": {"provenance": "derived", "basis": "the objective's text is the creature's name", "objectives": [[46506], [50667], [50498], [46444], [47597]]},
+  "3168": {"provenance": "guess", "basis": "the beast and the elemental of each element that the nursery's Creature2 rows (Tract 3.3) hold; which of them counted is not recorded", "objectives": [[51967, 51974], [51966, 51977], [51971, 51978], [51969, 51979], [51965, 51976], [51968, 51975]]},
+  "3188": {"provenance": "derived", "basis": "the text's kinds, by name; the two rare creatures by the unitRaceId of their kind (226, 5)", "objectives": [[46576, 48148, 49387, 49642], [38079, 38082, 38083, 53103], [37963, 46411, 48146, 48147], [37969, 38092, 62183], [38057, 56801, 58879], [37962, 48144, 48145], [38054, 58674]]},
+  "3198": {"provenance": "derived", "basis": "the text's kinds, by name; the two rare creatures by the unitRaceId of their kind (226, 5)", "objectives": [[46576, 48148, 49387, 49642], [38079, 38082, 38083, 53103], [37963, 46411, 48146, 48147], [37969, 38092, 62183], [38057, 56801, 58879], [37962, 48144, 48145], [38054, 58674]]},
+  "3247": {"provenance": "reference", "basis": "the objective's text is the creature's name, and the creature is tagged M3247", "objectives": [[56646], [56647], [56645], [56644], [56648], [56649]]}
+ }
+}

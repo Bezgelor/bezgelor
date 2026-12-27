@@ -99,6 +99,70 @@ defmodule BezgelorWorld.Combat.GlanceProcsTest do
     end
   end
 
+  # Text 517878: "Each Glance increases damage dealt by the next Atomic Spear ... Stacks 5 times" (GitHub #2911:
+  # the first Glance gave none, so five stacks took six).
+  test "Atomic Spear Tier 4 gains a stack from each Glance, the first included, up to 5", %{
+    zone: {world_id, instance} = zone,
+    world: world
+  } do
+    character = 5_919
+    spear = 18_360
+    readiness = 50_150
+    counter = 58_556
+
+    Persistence.reset(character)
+    defender = enter_player(zone, character, class: 1, level: 50)
+    attacker = spawn_creature(world, ahead(@position, 0.0, 2.0), level: 50, health: 100_000)
+    :ok = Instance.update_creature(zone, attacker, &Map.put(&1, :auto_attack, false))
+    set_bar(zone, defender, [spear])
+
+    set_rank = fn rank ->
+      :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+        spec = state.player_info[defender].spec
+        put_in(state.player_info[defender].spec.sets[spec.active].tiers[spear], rank)
+      end)
+    end
+
+    stacks = fn ->
+      case find_aura(zone, defender, &(&1.spell4_id == counter)) do
+        nil -> 0
+        aura -> aura.stacks
+      end
+    end
+
+    assert eventually(fn -> find_aura(zone, defender, &(&1.effect_id == 119_202)) end)
+
+    # Rank 4 is Tier 3: the Glance readies the ability and counts nothing.
+    set_rank.(4)
+    land_hit(zone, attacker, defender, 1.0)
+    assert eventually(fn -> find_aura(zone, defender, &(&1.spell4_id == readiness)) end)
+    Process.sleep(100)
+    assert stacks.() == 0
+
+    # Take the readiness off, so the next Glance is a first one.
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      update_in(state.player_info[defender].auras, fn auras ->
+        Map.reject(auras, fn {_key, aura} -> aura.spell4_id == readiness end)
+      end)
+    end)
+
+    set_rank.(5)
+
+    # The counter is cast asynchronously: wait up to 1 s for the count, then take what is there.
+    counts =
+      for want <- [1, 2, 3, 4, 5, 5, 5] do
+        land_hit(zone, attacker, defender, 1.0)
+        Enum.find(1..20, fn _ -> stacks.() == want or Process.sleep(50) != :ok end)
+        stacks.()
+      end
+
+    assert counts == [1, 2, 3, 4, 5, 5, 5]
+
+    # The last two Glances add nothing later either.
+    Process.sleep(100)
+    assert stacks.() == 5
+  end
+
   test "Feedback Tier 4 shortens only a running Feedback cooldown and rearms", %{
     zone: zone,
     world: world

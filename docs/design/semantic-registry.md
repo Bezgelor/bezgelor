@@ -143,6 +143,7 @@ through our implementation, without a zone or a player:
   routes could complete it: an event that `ObjectiveRules.matches?/3` accepts
   for `data` or a member of the objective's TargetGroups, an existing map
   marker, a reputation threshold, a public event (run, stood in or paired), the
+  launch of a pad whose spell the step names, the
   item / quest / zone / spell / schematic hooks with an existing target, a
   QuestAdvanceObjective spell effect naming the objective, or the
   undriven-hidden rule;

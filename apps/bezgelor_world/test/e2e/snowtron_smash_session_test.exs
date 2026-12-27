@@ -24,7 +24,7 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Inventory}
   alias BezgelorProtocol.{PacketReader, TcpListener}
-  alias BezgelorWorld.{LiveEvents, TestClient, TestHelpers}
+  alias BezgelorWorld.{GroupRun, LiveEvents, TestClient, TestHelpers}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -82,7 +82,8 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
   end
 
   setup do
-    before = {LiveEvents.scheduled(), LiveEvents.overrides()}
+    keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
+    before = for key <- keys, do: {key, Application.fetch_env(:bezgelor_world, key)}
 
     # The pay goes through the quest store, which the test helper keeps in memory: here it is the server's own, so
     # that the database shows what a player really has.
@@ -91,9 +92,13 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
 
     on_exit(fn ->
       Application.put_env(:bezgelor_world, :quest_store, store)
-      {scheduled, overrides} = before
-      Application.put_env(:bezgelor_world, :live_events, scheduled)
-      Application.put_env(:bezgelor_world, :live_event_overrides, overrides)
+
+      for {key, value} <- before do
+        case value do
+          {:ok, previous} -> Application.put_env(:bezgelor_world, key, previous)
+          :error -> Application.delete_env(:bezgelor_world, key)
+        end
+      end
     end)
 
     :ok = LiveEvents.override("winterfest", :on)
@@ -107,18 +112,27 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       zone = capital(city)
 
       {first, first_id} = enter(port, city, {4.0, 0.0, 3.0})
-      assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+      {x, y, z} = city.at
+      first = GroupRun.move(first, {x + 4.0, y, z + 3.0})
+      guid = snowtron_guid(zone, city)
+      start_run(zone, city)
 
       first = await_button(first, city, "the player in the ring as the run started")
       first = throw_snowball(first, 1, city)
       first = await_hits(first, city, 1, "the first player's snowball")
       assert [^first_id] = throwers(zone, city)
+      assert_health_visible(first, guid, city)
+      assert List.last(health_updates(first, guid)) == 39
+      assert "39 hits to go!" in announcements(first)
 
       {second, second_id} = enter(port, city, {-4.0, 0.0, 3.0})
+      second = GroupRun.move(second, {x - 4.0, y, z + 3.0})
       second = await_button(second, city, "the player who came in during the run")
       second = throw_snowball(second, 1, city)
       second = await_hits(second, city, 2, "the latecomer's snowball")
       assert Enum.sort([first_id, second_id]) == throwers(zone, city)
+      {left, max} = meter(%{client: second}, city)
+      assert Enum.take(health_updates(second, guid), -2) == [max, left]
 
       TestClient.close(first)
       TestClient.close(second)
@@ -133,7 +147,7 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       zone = capital(city)
 
       early = for dz <- [3.0, -3.0], do: player(port, city, {4.0, 0.0, dz})
-      assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+      start_run(zone, city)
       early = Enum.map(early, &with_button(&1, city, "a player in the ring as the run started"))
 
       # the meter opens for one player, and the second one's first hit raises it
@@ -160,11 +174,25 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
     zone = capital(city)
 
     alone = player(port, city, {4.0, 0.0, 3.0})
-    assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+    {x, y, z} = city.at
+    alone = %{alone | client: GroupRun.move(alone.client, {x + 4.0, y, z + 3.0})}
+    guid = snowtron_guid(zone, city)
+    start_run(zone, city)
     alone = with_button(alone, city, "the player in the ring as the run started")
 
     [alone] = throw_until_won([alone], 1, city)
     assert meter(alone, city) == {0, 40}
+    # A win restores full health without ever sending zero or two calls on the last hit.
+    assert health_updates(alone.client, guid) == Enum.to_list(40..1//-1) ++ [40]
+
+    assert Enum.filter(announcements(alone.client), &String.contains?(&1, "hits")) == [
+             "39 hits to go!",
+             "30 hits to go!",
+             "20 hits to go!",
+             "10 hits to go!",
+             "No hits left! Snowtron signing off!"
+           ]
+
     assert_paid_once(alone, city)
     TestClient.close(alone.client)
   end
@@ -176,7 +204,7 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
 
     {ring, ring_id} = enter(port, city, {4.0, 0.0, 3.0})
     {far, far_id} = enter(port, %{city | zone: @auroria, at: @kel_voreth}, {0.0, 0.0, 0.0})
-    assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+    start_run(zone, city)
 
     assert until(fn -> music?(zone, ring_id) end), "the player in the ring doesn't hear the event's music"
 
@@ -224,6 +252,101 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
   defp far_away(%{at: {x1, _, z1}}) do
     {x2, _, z2} = @kel_voreth
     round(:math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2)))
+  end
+
+  for {name, city} <- [{"Illium", @illium}, {"Thayd", @thayd}] do
+    @city city
+    test "#{name}: a snowball counts when Winterfest starts in a running capital", %{port: port} do
+      city = @city
+      zone = capital(city)
+      :ok = LiveEvents.override("winterfest", :off)
+      refute snowtron(zone, city)
+
+      :ok = LiveEvents.override("winterfest", :on)
+      assert snowtron(zone, city)
+      {client, id} = enter(port, city, {4.0, 0.0, 3.0})
+      {x, y, z} = city.at
+      client = GroupRun.move(client, {x + 4.0, y, z + 3.0})
+      start_run(zone, city)
+
+      client =
+        client
+        |> await_button(city, "the player after the festival started")
+        |> throw_snowball(1, city)
+        |> await_hits(city, 1, "the first snowball after the festival started")
+
+      assert meter(%{client: client}, city) == {39, 40}
+      assert [^id] = throwers(zone, city)
+      TestClient.close(client)
+    end
+  end
+
+  test "at midnight Pacific both capitals leave a running Snowtron Smash without a medal or pay",
+       %{port: port} do
+    alias BezgelorWorld.LiveEvents.Calendar
+
+    Application.put_env(:bezgelor_world, :live_events, [])
+    rules = Calendar.rules()
+    :ok = LiveEvents.schedule(Calendar.on(rules, ~U[2027-01-02 07:59:59Z]))
+    :ok = LiveEvents.override("winterfest", :auto)
+    assert LiveEvents.active?("winterfest")
+
+    rings =
+      for city <- [@illium, @thayd] do
+        zone = capital(city)
+        p = player(port, city, {4.0, 0.0, 3.0})
+        {x, y, z} = city.at
+        client = GroupRun.move(p.client, {x + 4.0, y, z + 3.0})
+        start_run(zone, city)
+
+        client =
+          client
+          |> await_button(city, "the player before midnight")
+          |> throw_snowball(1, city)
+          |> await_hits(city, 1, "the last throw before midnight")
+
+        assert meter(%{client: client}, city) == {39, 40}
+        assert throwers(zone, city) == [p.id]
+        {city, zone, %{p | client: client}, BezgelorDb.Characters.get_character(p.id).total_xp}
+      end
+
+    :ok = LiveEvents.schedule(Calendar.on(rules, ~U[2027-01-02 08:00:00Z]))
+    refute LiveEvents.active?("winterfest")
+
+    for {city, zone, p, xp} <- rings do
+      removed = {@toss_snowball, @event_objective, city.throwing, 0}
+      # A reset sends Leave (LeftArea), with no End or result.
+      left = {city.event, 3}
+
+      client =
+        p.client
+        |> await(:server_quest_spell_shortcut, &(shortcut(&1) == removed), fn _ ->
+          "the snowball button remained after midnight"
+        end)
+        |> await(:server_public_event_leave, &(event_end(&1) == left), fn _ ->
+          "the event tracker was not dismissed at midnight"
+        end)
+
+      assert ends(client, city) == []
+      refute music?(zone, p.id)
+      refute snowtron(zone, city)
+      event = Instance.scripts(zone, :public_events)[city.event]
+      assert event.status != :active
+      assert event.medals == %{}
+
+      refute Enum.any?(client.inbox, fn
+               {:server_experience_gained, data} ->
+                 elem(experience(data), 1) == @xp_reason_public_event
+
+               _ ->
+                 false
+             end)
+
+      assert BezgelorDb.Characters.get_character(p.id).total_xp == xp
+      assert Inventory.get_currency(p.id, :gold) == p.credits
+      assert item_count(p.id) == p.items
+      TestClient.close(client)
+    end
   end
 
   defp player(port, city, offset) do
@@ -299,6 +422,44 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
 
   defp item_count(character_id), do: length(Inventory.get_items(character_id))
 
+  defp snowtron(zone, city) do
+    Instance.creatures_in_range(zone, city.at, 3.0, true)
+    |> Enum.find(&(&1.entity.creature_id == city.snowtron))
+  end
+
+  defp snowtron_guid(zone, city), do: snowtron(zone, city).entity.guid
+
+  # Only the health-hiding UI bit changes. Thayd already adds 0x40000000 to the first word.
+  defp assert_health_visible(client, guid, city) do
+    {:ok, row} = BezgelorData.Store.get_creature_full(city.snowtron)
+    flags = if city == @thayd, do: Bitwise.bor(row.flags, 0x40000000), else: row.flags
+    ui = Bitwise.band(row.uiFlags, Bitwise.bnot(1))
+
+    sent =
+      for {:server_unit_flags, <<^guid::little-32, f::little-32, u::little-32>>} <- client.inbox,
+          do: {f, u}
+
+    assert List.last(sent) == {flags, ui}
+  end
+
+  defp health_updates(client, guid) do
+    for {:server_entity_health_update, <<^guid::little-32, hp::little-32, _::binary>>} <-
+          client.inbox,
+        do: hp
+  end
+
+  defp announcements(client) do
+    for {:server_chat, data} <- client.inbox do
+      # Channel, chat id, flags, realm and sender id.
+      {:ok, _, reader} = PacketReader.read_bits(PacketReader.new(data), 14 + 64 + 3 + 14 + 64)
+      {:ok, _name, r} = PacketReader.read_wide_string(reader)
+      {:ok, _realm, r} = PacketReader.read_wide_string(r)
+      {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+      {:ok, text, _} = PacketReader.read_wide_string(r)
+      text
+    end
+  end
+
   defp ends(client, city) do
     for {:server_public_event_end, data} <- client.inbox,
         {event, _} = told <- [event_end(data)],
@@ -320,6 +481,13 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
           do: {left, max}
 
     List.last(updates)
+  end
+
+  # A capital already running at the start of the test stays up afterwards. A test that
+  # ends mid-run must leave it free for the next event, even if an assertion failed.
+  defp start_run(zone, city) do
+    assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+    on_exit(fn -> Instance.activity(zone, {:stop, city.event, :reset}) end)
   end
 
   # The capital's open-world instance with its captured spawns, and the festival's Snowtron standing in it.

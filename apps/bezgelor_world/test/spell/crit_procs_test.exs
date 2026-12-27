@@ -235,10 +235,11 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
 
     # The Engineer's and Medic's are cast for their Multi-Hit rows only (multi_hit_test.exs).
     test "only class passives with supported rows are cast" do
-      for cast <- [@on_start, 58_450, 52_081, 70_634, @spellslinger_start],
+      for cast <- [@on_start, 58_450, 75_261, 52_081, 70_634, @spellslinger_start],
           do: assert(SpecHooks.class_start_passive?(cast))
 
-      refute SpecHooks.class_start_passive?(75_261)
+      # The Fluff and the Esper's instant Pyrokinetic Flame are what such passives give, not passives.
+      for given <- [@breaching_fluff, 78_231], do: refute(SpecHooks.class_start_passive?(given))
     end
 
     test "its crit proc gives the Fluff on every critical, past its 60 'charges'" do

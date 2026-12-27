@@ -611,7 +611,7 @@ defmodule BezgelorWorld.Script.BayZoneTest do
       call(zone, :on_timer, [:dig_done, nil])
       step_until(zone, fn -> status_of(zone, 675, 4368) == :active end, "the tunnel step", 6_000)
       assert eventually(fn -> unit(zone, 67_908) != nil end, 3_000), "the tunnel"
-      assert of_ids(zone, [68_206, 68_207]) == [] or true
+      assert eventually(fn -> of_ids(zone, [68_206, 68_207]) == [] end, 3_000), "the canimids go into the hole"
       assert map_state(zone).team_state.beta == :racing_in
       assert status_of(zone, 673, 4361) == :active
       assert script_errors(zone) == []

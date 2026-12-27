@@ -14,6 +14,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   (Creature2 CreationTypeEnum, see the generator). Missing file: no designed spawns.
   """
 
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+
   require Logger
 
   @file_name "designed_spawns.json"
@@ -21,6 +23,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   # The Wurm Tunnels' escape ropes and nodes (`BezgelorWorld.Zone.OreWurms`), loaded as designed spawns.
   @wurm_tunnels_file "wurm_tunnels.json"
   @relic_labs_file "relic_labs.json"
+  # The units aboard the two crashed ships of Western Grimvault (GitHub #3267).
+  @crashed_ships_file "crashed_ships.json"
 
   # Switches a hand-written entry may name (`"switch"`): the entry is left out while
   # `config :bezgelor_world, <switch>: false`. On by default. docs/design/designed-values.md.
@@ -109,12 +113,14 @@ defmodule BezgelorWorld.DesignedSpawns do
       hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
+      # It stands still unless the entry says how far from its place it wanders (metres).
+      wander: e["wander"] || false,
       area_id: e["area_id"] || 0,
       display_info: e["display_info"] || 0,
       outfit_info: e["outfit_info"] || 0,
       faction1: e["faction1"],
       faction2: e["faction2"],
-      respawn_time_ms: e["respawn_time_ms"] || 0,
+      respawn_time_ms: respawn_time(e["role"], e["respawn_time_ms"] || 0),
       # None unless the entry gives one: the Spline2 it goes along, with the client's spline mode and its pace (m/s), as
       # a captured spawn's (`Zone.Creatures`).
       patrol_path_id: e["patrol_path_id"],
@@ -139,7 +145,24 @@ defmodule BezgelorWorld.DesignedSpawns do
     |> put_free_mode()
     |> put_mode(e["mode"])
     |> put_switch(e["switch"])
+    |> put_unpaid(e["role"], e["respawn_time_ms"] || 0)
   end
+
+  # Somebody a quest needs to speak with comes back when killed, as a captured quest giver does: most of their entries
+  # give no respawn time, and with 0 the zone drops a dead unit for good (`Zone.Creatures`), so their quest could be neither taken
+  # nor handed in until the zone started again. A creature's area spell aimed at a player is enough to kill one (#3602).
+  # Designed, docs/design/designed-values.md, "Designed spawns".
+  @people ["giver", "receiver", "talk"]
+  @people_respawn_ms 60_000
+
+  defp respawn_time(role, 0) when role in @people, do: @people_respawn_ms
+  defp respawn_time(_role, ms), do: ms
+
+  # Those same people give no loot and no experience when killed (`Zone.Loot`). What a quest wants of their kill still counts.
+  defp put_unpaid(spawn_def, role, 0) when role in @people,
+    do: Map.merge(spawn_def, %{no_loot: true, no_experience: true})
+
+  defp put_unpaid(spawn_def, _role, _ms), do: spawn_def
 
   # A museum's relic display (`role` "display", a Simple object the generator places on its pedestal's
   # spot, `tools/designed_spawns/generate.py`) is sent at the height it was given: created with the client's
@@ -203,14 +226,17 @@ defmodule BezgelorWorld.DesignedSpawns do
   # The generator gives each entry the entity type its Creature2 CreationTypeEnum names, as
   # the captures carry it (a Simple quest object such as 5960's Skeech Burrow 26640 is not a
   # NonPlayer combatant); only the unit kinds the creature pipeline spawns, else NonPlayer.
-  # An InstancePortal (14) is the one other kind: the way into an instanced map, as the captured
-  # object spawns of a portal carry it (a training room's entrance teleporter, `role` "entrance").
+  # An InstancePortal (14) is one other kind: the way into an instanced map, as the captured
+  # object spawns of a portal carry it (a training room's entrance teleporter, `role` "entrance"). And a Platform (11):
+  # the Utility Platforms (39989) inside the crashed ships of Western Grimvault, which the client lets a player fall
+  # through when they are spawned as another type, and the power pipes of that type there.
   @instance_portal 14
 
   defp entity_type(type) do
-    if type in BezgelorProtocol.Packets.World.ServerEntityCreate.unit_model_types() or type == @instance_portal,
-      do: type,
-      else: 0
+    if type in ServerEntityCreate.unit_model_types() or
+         type in [@instance_portal, ServerEntityCreate.platform_type()],
+       do: type,
+       else: 0
   end
 
   @moves_file "designed_spawn_moves.json"
@@ -313,6 +339,7 @@ defmodule BezgelorWorld.DesignedSpawns do
         |> Map.merge(load_hand_written(@scenery_file), fn _world, a, b -> a ++ b end)
         |> Map.merge(load_hand_written(@wurm_tunnels_file), fn _world, a, b -> a ++ b end)
         |> Map.merge(load_hand_written(@relic_labs_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@crashed_ships_file), fn _world, a, b -> a ++ b end)
 
       Logger.info("[Spawns] #{Enum.sum(for {_, l} <- spawns, do: length(l))} designed spawns")
       spawns
@@ -326,7 +353,7 @@ defmodule BezgelorWorld.DesignedSpawns do
   # `designed_scenery.json`: units the client's world shows that neither the captures nor the
   # generator have, written by hand (the Dominion ships of Camp Icefury), in the generator's
   # entry shape. A separate file, so regenerating `designed_spawns.json` cannot drop them.
-  # `wurm_tunnels.json` and `relic_labs.json` are written by hand the same way. Missing file: none.
+  # `wurm_tunnels.json`, `relic_labs.json` and `crashed_ships.json` are written by hand the same way. Missing file: none.
   defp load_hand_written(file) do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 

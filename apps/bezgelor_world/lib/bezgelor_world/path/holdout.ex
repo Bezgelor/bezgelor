@@ -30,10 +30,17 @@ defmodule BezgelorWorld.Path.Holdout do
       `maxTimeBetweenWaves`; the others by killing every wave (the next wave
       comes `maxTimeBetweenWaves` after the last, or #{3} s after a wave is
       cleared, whichever is sooner), failing when `maxEventTime` runs out. Defend kinds also fail
-      when every defend unit died. WhackAMole, StopTheThieves and TowerDefense
-      are run as kill waves (their burrows, thieves and towers aren't built);
+      when every defend unit died. WhackAMole and TowerDefense are run as kill
+      waves (their burrows and towers aren't built), and so is a StopTheThieves
+      kind whose items are not known (`thieves?/1`);
     * it fails when every participant died or left (#{80} units from the
       holdout's place).
+
+  In a StopTheThieves kind (7, and 8 with a time) whose record has the `items`, its thieves do not fight while there is one for them: each runs to an
+  item (`pick_item/3`), carries it off and is away with it at his exit; dead, he leaves it where he fell. The window
+  counts what is not away. It is lost with the last item (`BezgelorWorld.Scripts.PathHoldout.Thieves`). The recording of
+  "Supply Drop" (7443, event 388) shows the thieves, the carrying and the item where one fell, but no item lost: that
+  one who gets away counts as beaten, and that the last item loses it, are ours.
 
   A quest's timed holdout runs its waves as the kill kinds do, the next one `clear_pause_ms` after the last attacker
   dies (or `maxTimeBetweenWaves` after the last wave, whichever is sooner), and once the last has come runs them again
@@ -62,6 +69,7 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @timed [2, 3, 6, 8]
   @defend [1, 3]
+  @thieves [7, 8]
 
   # PlayerPathSoldierEventMode
   @doc false
@@ -91,6 +99,24 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc "Does the event have units to defend?"
   def defend?(%{type: type, defend: defend}), do: type in @defend and defend != []
+
+  @doc "Do its thieves carry items off (a StopTheThieves kind whose items are known)?"
+  def thieves?(plan), do: Map.get(plan, :type) in @thieves and Map.get(plan, :items) != nil
+
+  @doc """
+  The item a thief at `from` goes for, of `items` (`%{guid, position, dropped?}`) without those in `taken` (another is
+  after them), or nil. One that was dropped before the others, then the nearest: in the recording of "Supply Drop" the
+  thieves of waves 2 and 3 each take the one the thief before them had dropped, the first takes the nearest.
+  """
+  @spec pick_item([map()], {number(), number(), number()}, [term()]) :: map() | nil
+  def pick_item(items, {x, _, z}, taken) do
+    items
+    |> Enum.reject(&(&1.guid in taken))
+    |> Enum.min_by(
+      fn %{dropped?: dropped?, position: {ix, _, iz}} -> {not dropped?, (ix - x) ** 2 + (iz - z) ** 2} end,
+      fn -> nil end
+    )
+  end
 
   @doc "How far a participant may go from the holdout before leaving it."
   def leave_range, do: @leave_range
@@ -260,6 +286,9 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc "Is wave `wave_index` the boss wave?"
   def boss_wave?(plan, wave_index), do: match?(%{boss: true}, Enum.at(plan.waves, wave_index))
+
+  @doc "The boss a quest's record names for wave `wave_index`, or nil."
+  def boss_creature(plan, wave_index), do: Map.get(Enum.at(plan.waves, wave_index) || %{}, :boss_creature)
 
   @doc "The radius of the ring on which attackers without a point of their own appear (`positions/4`)."
   def spawn_radius(plan), do: if(quest?(plan), do: @quest_spawn_radius, else: @spawn_radius)

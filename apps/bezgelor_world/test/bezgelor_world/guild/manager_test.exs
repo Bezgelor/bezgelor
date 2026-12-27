@@ -144,11 +144,16 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     # B is invited and accepts
     op(a, gid, :member_invite, %{text: b.name})
     assert :server_guild_invite in opcodes(b)
+    SocialCase.packets(a.tag)
     Manager.invite_response(b.id, true)
     Manager.sync()
     assert Manager.guild_ids(b.id) == [gid]
     assert b.id in Manager.guild(gid).members
-    assert :server_guild_join in opcodes(a) or true
+    # The guild goes to the one who joins; the others hear of the new member.
+    assert :server_guild_join in opcodes(b)
+    told = opcodes(a)
+    assert :server_guild_member_change in told
+    refute :server_guild_join in told
     assert Guilds.get(gid).members |> length() == 2
 
     # B is a member (rank 9): guild chat works, officer chat does not

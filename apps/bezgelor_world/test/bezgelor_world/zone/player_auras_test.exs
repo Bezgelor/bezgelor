@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
 
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{PlayerProperties, Vital}
-  alias BezgelorWorld.Zone.{PlayerAuras, PlayerResources}
+  alias BezgelorWorld.Zone.{HouseBar, PlayerAuras, PlayerResources}
 
   @guid 0x2000_0001
 
@@ -231,6 +231,24 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
       {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
       assert bars(out) == [{0, 320, @guid}]
     end
+  end
+
+  test "in a residence the floating slot goes back to the house's bar; elsewhere, and in another slot, it is hidden (#3387)" do
+    # The Workbench of the Large Training Grounds (45094): set 419 in the FloatingSpellBar (7), 1658 in the VehicleBar (0).
+    bar = fn slot, set -> %{action_bar: %{shortcut_set: slot, set_id: set}} end
+    home = HouseBar.entered(info())
+
+    ends = fn info, slot, set ->
+      {info, _, _} = PlayerAuras.apply(info, @guid, aura(45_094, 1, bar.(slot, set)), 0)
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 45_094}, :removed)
+      bars(out)
+    end
+
+    assert ends.(home, 7, 419) == [{7, 1553, @guid}]
+    assert ends.(home, 0, 1658) == [{0, 0, 0}]
+    assert ends.(info(), 7, 419) == [{7, 0, 0}]
+    # A player on their way out has none to go back to.
+    assert ends.(HouseBar.left(home), 7, 419) == [{7, 0, 0}]
   end
 
   defp bars(outbound),

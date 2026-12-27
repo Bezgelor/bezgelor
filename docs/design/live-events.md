@@ -119,7 +119,7 @@ holiday quest after the holiday is not known (docs/design/designed-values.md).
 
 Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own worlds. A server needs
 `ProtostarWinterfest.bzt` and `.bzz` beside its other terrain files. Upper floors of the mall are partly props, which
-the server cannot see.
+are not in these files.
 
 ColdCash is CurrencyType 9, a character currency capped at the client's 5,000 (`character_currencies.cold_cash`),
 sent with the character's money at login and with each change. `/c currency character add coldcash <amount>` grants

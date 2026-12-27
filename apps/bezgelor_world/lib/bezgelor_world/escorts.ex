@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Escorts do
           attacker_nodes: [{non_neg_integer(), tuple()}],
           truffles: [{non_neg_integer(), tuple()}],
           truffle_creature_id: non_neg_integer() | nil,
+          lines: %{optional(atom()) => pos_integer() | String.t()},
+          challenge_id: pos_integer() | nil,
           provenance: String.t()
         }
 
@@ -255,6 +257,12 @@ defmodule BezgelorWorld.Escorts do
          attacker_nodes: nodes_of(get_in(record, [:attackers, :nodes]), points),
          truffles: nodes_of(get_in(record, [:truffles, :nodes]), points),
          truffle_creature_id: get_in(record, [:truffles, :creature_id]),
+         # What the unit says, as text ids: the world's own one to a player whose step before the walk is open
+         # (`call`), and the player's own when it sets out (`start`), with four fifths of its points behind it (`near`),
+         # when it has arrived (`end`), to a player who falls behind (`far`) and to one it has lost (`lost`).
+         lines: record[:lines] || %{},
+         # The challenge whose goal the walk's end is (1054, "Carry the Cassian Urn to the graveyard before time runs out").
+         challenge_id: record[:challenge_id],
          provenance: record[:provenance]
        }}
     else

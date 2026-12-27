@@ -1016,7 +1016,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   end
 
   defp mount(["dismount"], state) do
-    zone_cast(state, &Instance.dismount(&1, &2))
+    zone_cast(state, &Instance.take_off_ride(&1, &2))
     reply(state, "Dismounting.")
   end
 

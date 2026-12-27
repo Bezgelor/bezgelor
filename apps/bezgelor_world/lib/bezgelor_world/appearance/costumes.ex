@@ -15,8 +15,9 @@ defmodule BezgelorWorld.Appearance.Costumes do
   here (`BezgelorDb.Costumes`); the zone is not touched.
 
   **Save** (ClientCostumeSave) is checked as NexusForever does, in its order:
-  a personal costume (mannequins belong to housing and are refused with
-  UnknownMannequinError, where NexusForever throws), the index below 12 and
+  a personal costume (a mannequin's is for the zone of its home,
+  `BezgelorWorld.Zone.HousingHooks`, which checks it with `check/3`; `save/2`
+  refuses one with UnknownMannequinError), the index below 12 and
   below the character's slots, then each piece: the item exists, can be worn in
   that slot (NexusForever's TODO: UnusableItem), is unlocked for the account,
   and each dyed channel exists on the item's display, names a real ramp and is
@@ -37,6 +38,10 @@ defmodule BezgelorWorld.Appearance.Costumes do
   (`GetCostOfChanges`). So after the gear under such a slot changed, the dye
   could not be removed and every save was refused. A new dye on a missing
   channel is still InvalidDye.
+
+  An item or a dye the costume already has in that place needs no unlock: a
+  mannequin is dressed by its home's owner and roommates in turn, each from the
+  own wardrobe, and the client sends the whole costume every time.
 
   **Wear** (ClientCostumeSet): the index is -1 (none) or below the character's
   slots, and at least 15 s after the previous change (the client counts the same
@@ -110,14 +115,8 @@ defmodule BezgelorWorld.Appearance.Costumes do
     with :ok <- check_type(request.type),
          :ok <- check_index(ctx, request.index),
          previous = Costumes.get(character.id, request.index),
-         {:ok, pieces} <- check_pieces(ctx, request, previous),
-         {:ok, cost} <- price(ctx, pieces, previous),
+         {:ok, items, cost} <- check(ctx, request, previous),
          {:ok, charged, charge_effects} <- charge(ctx, cost, request.use_service_token) do
-      items =
-        pieces
-        |> Enum.with_index()
-        |> Map.new(fn {piece, slot} -> {slot, %{item2_id: piece.item2_id, dye_data: piece.dye_data}} end)
-
       {:ok, costume} = Costumes.save(character.id, request.index, request.visibility_mask, items)
 
       effects =
@@ -126,6 +125,24 @@ defmodule BezgelorWorld.Appearance.Costumes do
           else: charge_effects
 
       {:ok, costume, charged, effects}
+    end
+  end
+
+  @doc """
+  Check the pieces of a costume to save against the saved one, `previous` (nil: none): its items
+  (`%{slot => %{item2_id, dye_data}}`) and the price of its new dyes in credits, or the
+  ServerCostumeSaveResult that refuses it. Nothing is charged or stored.
+  """
+  @spec check(map(), map(), map() | nil) :: {:ok, map(), non_neg_integer()} | {:error, atom()}
+  def check(ctx, request, previous) do
+    with {:ok, pieces} <- check_pieces(ctx, request, previous),
+         {:ok, cost} <- price(ctx, pieces, previous) do
+      items =
+        pieces
+        |> Enum.with_index()
+        |> Map.new(fn {piece, slot} -> {slot, %{item2_id: piece.item2_id, dye_data: piece.dye_data}} end)
+
+      {:ok, items, cost}
     end
   end
 
@@ -143,7 +160,7 @@ defmodule BezgelorWorld.Appearance.Costumes do
     request.parts
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {part, slot}, {:ok, acc} ->
-      case check_piece(ctx, slot, part, equipped, known_ramps, previous_indexes(previous, slot)) do
+      case check_piece(ctx, slot, part, equipped, known_ramps, previous) do
         {:ok, piece} -> {:cont, {:ok, [piece | acc]}}
         {:error, result} -> {:halt, {:error, result}}
       end
@@ -154,11 +171,11 @@ defmodule BezgelorWorld.Appearance.Costumes do
     end
   end
 
-  defp check_piece(ctx, slot, %{item2_id: item_id, dye_ramp_ids: ramp_ids}, equipped, known_ramps, saved) do
+  defp check_piece(ctx, slot, %{item2_id: item_id, dye_ramp_ids: ramp_ids}, equipped, known_ramps, previous) do
     item_slot = Appearance.item_slot(slot)
 
-    with {:ok, shown_item} <- check_item(ctx, item_id, item_slot, equipped),
-         {:ok, indexes} <- check_dyes(ramp_ids, shown_item, known_ramps, saved) do
+    with {:ok, shown_item} <- check_item(ctx, item_id, item_slot, equipped, previous_item(previous, slot)),
+         {:ok, indexes} <- check_dyes(ramp_ids, shown_item, known_ramps, previous_indexes(previous, slot)) do
       {:ok,
        %{
          item2_id: item_id,
@@ -172,9 +189,9 @@ defmodule BezgelorWorld.Appearance.Costumes do
   end
 
   # The item shown in the slot: the costume's, else the equipped gear's (nil: nothing).
-  defp check_item(_ctx, 0, item_slot, equipped), do: {:ok, Map.get(equipped, item_slot)}
+  defp check_item(_ctx, 0, item_slot, equipped, _saved), do: {:ok, Map.get(equipped, item_slot)}
 
-  defp check_item(ctx, item_id, item_slot, _equipped) do
+  defp check_item(ctx, item_id, item_slot, _equipped, saved) do
     cond do
       Store.get(:items, item_id) == :error ->
         {:error, :invalid_item}
@@ -182,7 +199,7 @@ defmodule BezgelorWorld.Appearance.Costumes do
       Store.get_item_slot(item_id) != item_slot ->
         {:error, :unusable_item}
 
-      not Costumes.unlocked?(ctx.account_id, item_id) ->
+      item_id != saved and not Costumes.unlocked?(ctx.account_id, item_id) ->
         {:error, :item_not_unlocked}
 
       true ->
@@ -191,8 +208,8 @@ defmodule BezgelorWorld.Appearance.Costumes do
   end
 
   # Ramp indexes per channel (0 for none). Every dyed channel needs a real ramp, a
-  # dye channel on the shown item's display (unless the saved costume has that dye
-  # there already: see the module doc) and an unlocked dye. `saved` is the saved
+  # dye channel on the shown item's display and an unlocked dye (unless the saved
+  # costume has that dye there already: see the module doc). `saved` is the saved
   # costume's ramp indexes for the slot.
   defp check_dyes(ramp_ids, shown_item, known_ramps, saved) do
     channels = if shown_item, do: Store.item_display_dye_channels(Store.get_item_display_id(shown_item)), else: 0
@@ -208,7 +225,9 @@ defmodule BezgelorWorld.Appearance.Costumes do
              true <-
                Bitwise.band(channels, Bitwise.bsl(1, channel)) != 0 or index == Enum.at(saved, channel) or
                  {:error, :invalid_dye},
-             true <- MapSet.member?(known_ramps, ramp_id) or {:error, :dye_not_unlocked} do
+             true <-
+               MapSet.member?(known_ramps, ramp_id) or (index != 0 and index == Enum.at(saved, channel)) or
+                 {:error, :dye_not_unlocked} do
           {:cont, {:ok, [index | acc]}}
         else
           {:error, result} -> {:halt, {:error, result}}
@@ -247,6 +266,9 @@ defmodule BezgelorWorld.Appearance.Costumes do
     {:ok, credits}
   end
 
+  defp previous_item(%{items: %{} = items}, slot), do: get_in(items, [slot, :item2_id])
+  defp previous_item(_none, _slot), do: nil
+
   defp previous_indexes(nil, _slot), do: [0, 0, 0]
 
   defp previous_indexes(%{items: items}, slot),
@@ -277,10 +299,26 @@ defmodule BezgelorWorld.Appearance.Costumes do
     end
   end
 
-  defp charge_tokens(ctx) do
-    price = CostumeRules.service_token_price()
+  @doc "Save a mannequin costume with its service-token payment, waived in free mode."
+  @spec save_with_service_tokens(map(), (-> :ok | {:error, term()})) ::
+          {:ok, [struct()]} | {:error, atom()}
+  def save_with_service_tokens(ctx, write) do
+    if BezgelorWorld.Storefront.Mode.free?() do
+      case write.() do
+        :ok -> {:ok, []}
+        {:error, _} -> {:error, :unknown_error}
+      end
+    else
+      with {:ok, charged, _effects} <- charge_tokens(ctx, write: write),
+           do: {:ok, charged_packets(charged)}
+    end
+  end
 
-    case Currencies.spend(ctx.account_id, @service_token, price, "costume_dyes", actor: "character #{ctx.character.id}") do
+  defp charge_tokens(ctx, opts \\ []) do
+    price = CostumeRules.service_token_price()
+    opts = Keyword.put(opts, :actor, "character #{ctx.character.id}")
+
+    case Currencies.spend(ctx.account_id, @service_token, price, "costume_dyes", opts) do
       {:ok, _balance, packets} -> {:ok, {:tokens, price, packets}, []}
       {:error, :insufficient_funds} -> {:error, :not_enough_tokens}
       {:error, _} -> {:error, :unknown_error}

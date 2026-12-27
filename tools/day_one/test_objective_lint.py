@@ -56,6 +56,13 @@ class CreditedTest(unittest.TestCase):
     def test_a_faction_group_holds_no_creature(self):
         self.assertEqual(ol.credited(self.g, objective(8, data=13)), set())
 
+    def test_a_kill_cluster_is_its_group_or_the_creatures_its_text_names(self):
+        self.g.text = {5: 'Kill $(creature=100)', 6: 'Kill $(creature=102) and $(creature=200)'}.get
+        # `data` 200 is the number of a cluster, not the creature 200
+        self.assertEqual(ol.credited(self.g, objective(15, data=200, tg=10)), {100, 101})
+        self.assertEqual(ol.credited(self.g, {**objective(15, data=200, tg=10), 'localizedTextIdFull': 5}), {100})
+        self.assertEqual(ol.credited(self.g, {**objective(15, data=9), 'localizedTextIdFull': 6}), {102, 200})
+
     def test_activate_entity_uses_creature_data_and_the_target_group(self):
         self.assertEqual(ol.credited(self.g, objective(5, data=200, tg=12)), {200, 102})
 

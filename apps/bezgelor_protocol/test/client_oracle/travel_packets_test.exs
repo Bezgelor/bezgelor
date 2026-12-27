@@ -8,6 +8,7 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
 
   alias BezgelorProtocol.Packets.World.{
     ClientRapidTransport,
+    ServerGameCameraRotation,
     ServerGenericError,
     ServerLoadingScreen,
     ServerMovementControlRemove,
@@ -91,6 +92,15 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
 
     payload = BezgelorProtocol.CreatureMovement.encode(0x2000_1234, commands)
     assert :ok = ClientOracle.accepts?(:server_entity_command, payload)
+  end
+
+  test "ServerGameCameraRotation (0x0091): yaw and pitch, 32 bits each" do
+    payload = ClientOracle.encode(ServerGameCameraRotation, %ServerGameCameraRotation{yaw: -2.46, pitch: -0.2})
+
+    assert payload == <<-2.46::float-little-32, -0.2::float-little-32>>
+    assert {:ok, %{consumed_bits: 64}} = ClientOracle.unpack(:server_game_camera_rotation, payload)
+    assert :ok = ClientOracle.accepts?(:server_game_camera_rotation, payload)
+    assert {:error, _} = ClientOracle.accepts?(:server_game_camera_rotation, cut(payload))
   end
 
   test "ServerLoadingScreen (0x083C) has no fields" do

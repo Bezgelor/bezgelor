@@ -242,10 +242,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   # and crashes (bez-x8q7, bez-78a2; docs/research/2026-11-30-rune-crash-circuit-count.md). Any other
   # family counts as present from the start. The other seven bytes (the circuit's properties) are
   # left as they are, so a plain item still has none.
+  #
+  # A circuit that is not all zero needs the byte whatever the family: the client's stat builder
+  # (0x40c660) passes a circuit with a count below 1 to 0x40bdf0, which clears every byte of it
+  # (0x40be66), so crafted modules, which have no rune slots, lost their chosen
+  # stats (#2158).
   @circuit_present Bitwise.bsl(1, 56)
 
   @doc false
   @spec mark_circuit_present(map()) :: map()
+  def mark_circuit_present(%{random_circuit_data: data} = item)
+      when is_integer(data) and data != 0,
+      do: %{item | random_circuit_data: Bitwise.bor(data, @circuit_present)}
+
   def mark_circuit_present(%{random_glyph_data: glyphs, item_id: item_id} = item)
       when is_integer(glyphs) and glyphs != 0 do
     case BezgelorData.Store.get(:items, item_id) do
@@ -308,9 +317,14 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   The item message fields of a crafted item's circuit data
   (`inventory_items.circuit`, built by `BezgelorWorld.Crafting.Circuit`):
 
-    * `RandomCircuitData`: the property chosen for each socket in bytes 0-4 and
-      the Assault/Support position (0-255) in byte 6 (the client's
-      `FUN_1405924b0` copies exactly these from the craft's stats);
+    * `RandomCircuitData`: the property chosen for each socket in bytes 0-4,
+      each the UnitProperty2 id **plus one** (0 = none), and the
+      Assault/Support position (0-255) in byte 6. It is the encoding of the
+      craft's stats (`BezgelorWorld.Crafting.props_from_stats/1`): the client's
+      `FUN_1405924b0` copies those bytes into an item unchanged, and its item
+      stat calculation takes one off again (WildStar64 `0x14040e7a8`-`0x14040e7b6`:
+      0 is property 197, none; any other byte is reduced by one). The stored
+      `props` are the plain ids (#2158);
     * `Microchips`: five float32 multipliers, one per stat slot (1.0 for a slot
       that is not a socket): the client hands this array, as is, to the same
       stat calculation its circuit window uses (decompiled `FUN_14056aa20`,
@@ -326,7 +340,11 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
   def circuit_fields(%{"props" => props} = data) do
     props_bits =
-      props |> Enum.with_index() |> Enum.reduce(0, fn {p, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(p, 0xFF), 8 * i)) end)
+      props
+      |> Enum.with_index()
+      |> Enum.reduce(0, fn {p, i}, acc ->
+        Bitwise.bor(acc, Bitwise.bsl(property_byte(p), 8 * i))
+      end)
 
     max = max(Map.get(data, "apsp_max", 1), 1)
     apsp_byte = round(Map.get(data, "apsp", 0) / max * 255)
@@ -348,6 +366,9 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   def circuit_fields(_), do: %{}
+
+  defp property_byte(property_id) when property_id in 1..254, do: property_id + 1
+  defp property_byte(_none), do: 0
 
   defp write_unknown58(writer) do
     writer

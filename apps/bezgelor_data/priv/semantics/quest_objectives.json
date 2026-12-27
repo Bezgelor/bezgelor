@@ -537,7 +537,7 @@
   },
   "5": {
    "name": "ActivateEntity",
-   "meaning": "Use (activate) something: data = a Creature2, or 0 with the TargetGroup naming the units, or 0 with neither and a map marker (go there), or a reputation threshold.",
+   "meaning": "Use (activate) something: data = a Creature2, or 0 with the TargetGroup naming the units, or 0 with neither and a map marker (go there), or a reputation threshold, or in two rows (9811, 14506) the Spell4 of a pad, whose launch does the step.",
    "status": "probable",
    "hypotheses": [
     {
@@ -588,6 +588,16 @@
      ],
      "counter_evidence": [
       "the item is named only in the text; nothing in the row says what retail's script listened for"
+     ]
+    },
+    {
+     "statement": "data a Spell4 that a pad casts, the pad's unit in the TargetGroup (9811 and 14506 \"Jump on the Airshroom\", Gotta Bounce 6385 and 8027: Spell4 32685): done by the launch, not by a use of the unit",
+     "confidence": "high",
+     "evidence": [
+      "two retail recordings, youtube qIj2TrJiHzk (7:24) and zzzW24AIrSA (45:12 to 45:18): the step is done 0.3 s after the launch, and in the second a press of the Airshroom with the quest open only shows the quest's line to choose and credits nothing"
+     ],
+     "counter_evidence": [
+      "two rows of 1,556"
      ]
     },
     {
@@ -729,16 +739,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@designed_approach_units",
-     "ids": [
-      8204,
-      24218
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462, 469 and 2261). Switch designed_approach_steps, on by default."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@watch_units",
      "ids": [
       7315,
@@ -825,22 +825,23 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@follow_on_kills",
+     "match": "@alternative_steps",
      "ids": [
-      17957,
-      17953
+      7652,
+      7653,
+      7654
      ],
-     "issue": "#2104",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): 'Listen to Deathbringer Kala' of Enemy at the Gates 6373 and 6175 completes with the kill that defeats her (9774 / 9618); here the defeat is her death."
+     "issue": "#2880",
+     "reason": "Derived, not retail evidence (docs/design/designed-values.md, Quests): 'Speak with the Black Hoods Secret Agent' stands three times in The Emissary 5263, once for each of the three quests that open it (preq_flags 1), and each agent takes the player to Avra; speaking with one does the other two, and the accept does those of the quests the player did not come from, as in a recording of the live game (#3576)."
     },
     {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@follow_on_units",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
+     "match": "@unlisted_reputations",
      "ids": [
-      28167
+      6424
      ],
-     "issue": "#2104",
-     "reason": "Designed (docs/design/designed-values.md, Quests): Deathbringer Kala 28167, whose kill is offered once more to the listening step it opens (`@follow_on_kills`)."
+     "issue": "#3312",
+     "reason": "Reference, not a client row (docs/design/designed-values.md, 'The Torine after The Deathbringer's Sword'): the hand-in of The Deathbringer's Sword 6424 gives 32,000 with Faction2 1240, as a recording shows; no table and no reward pane has it."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -890,9 +891,9 @@
      ],
      "issue": "#1346",
      "reason": "Designed (docs/design/designed-values.md, Rowsdower at Stake): Rowsdower Roundup 36312 is refused on a unit already friendly to the player, as one it rounded up is (its target prerequisite 12467 asks that the target is not under 46151 \"Rowsdower Rounded Up\"; the recording shows a rounded-up Rowsdower friendly). No effect row of 36312 or 46151 changes a unit's faction, so their effect rows do not give this rule."
-     },
-     {
-      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
      "match": "@reaches",
      "ids": [
       80406,
@@ -902,10 +903,43 @@
      "reason": "Designed reach, our choice and not retail evidence (docs/design/designed-values.md, \"Static Charge reaches 35 m\"): Static Charge of Snowblower Stoppage (10034, 10035) counts for a Winterfest Snowblower 70903 within 35 m in place of the default 25 m, because the machines hang 10 to 34 m above the street and the spell has no range of its own. To be looked at again when the suit's Jet Boost lifts players."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@item_tool_steps",
+     "ids": [
+      4849,
+      6589,
+      6606
+     ],
+     "issue": "#923",
+     "reason": "Designed (docs/design/designed-values.md, the steps done with a tool): Up, Up, and Away 3769, Roan, Roan on the Range 4748 and Show and Tell 4766 ask for the use of an item the quest supplies, so the use counts and a kill does not. The item is no quest ability, so no link in quest_zone_abilities.json says it. That the use alone counts follows the steps' texts; no recording shows what a kill did."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@body_steps",
+     "ids": [
+      14394,
+      14584
+     ],
+     "issue": "#923",
+     "reason": "Designed (docs/design/designed-values.md, the steps done with a tool): Garbage Collection 7669 and 8059 ask to rig dead Corrupted Cankertails. The step's TargetGroup names the living creature as well as its body 39225, so the use of the body counts and the kill does not; the kill leaves the body (Zone.QuestCorpses)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@item_objectives",
      "issue": "#1684",
      "reason": "Designed: quest items whose use credits a named objective when the client data has no spell link (restored item shortcuts, deduplicated against the unit credit)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@tracking_devices",
+     "issue": "#3574",
+     "reason": "A Rose Forgotten (9614, 9615): the Holographic Tracking Device of the four steps \"Track down Doctor Rose\" is Spell4 73101, 73110, 73111 and 73112, described \"Q9614/Q9615 Objective 1\" to \"4\" and granted by no table. A recording has its button on the step's line. The link from spell to step is read from the descriptions, which no rule reads."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/step_places.ex",
+     "match": "@quests",
+     "issue": "#3574",
+     "reason": "A Rose Forgotten (9614, 9615): four steps name one creature, the journal 63334, and each is done by the journal at its own place. The places are WorldLocation2 rows; the first is its step's marker, and no table ties the other three (46687, 46707, 46708) to their steps."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
@@ -947,6 +981,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@polymorph_potions",
+     "ids": [
+      50364,
+      50369
+     ],
+     "issue": "#3324",
+     "reason": "Designed: the polymorph potions of Crafty Critter stay usable while the quest has an open step, since a fight ends the polymorph and the client offers each potion while its own step or the next is active (Creature2 prerequisiteIdAnimState 27923 and 27925)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "quest_id == 5925",
      "issue": "#1778",
      "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."
@@ -971,16 +1015,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@designed_approach_units",
-     "ids": [
-      8204,
-      24218
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469)."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@stand_in_steps",
      "ids": [
       40448,
@@ -993,12 +1027,12 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "event_matches?(%{id: 10_304}",
+     "match": "event_matches?(%{id: @horn_step}",
      "ids": [
       10304
      ],
      "issue": "#949",
-     "reason": "Watcher's Warning's awakening step (6629, objective 10304) is done only by the Horn of Heralding's channel, which wakes the nearest unused animal in TargetGroup 3670 (ZoneAbilities); killing or talking to a hypnotized animal must not count it. The row names no spell, so the objective is excluded from the kill and interact events by id."
+     "reason": "Watcher's Warning's awakening step (6629, objective 10304) is done only by the Horn of Heralding's channel, which wakes the nearest unused animal in TargetGroup 3670 (ZoneAbilities); killing or talking to a hypnotized animal must not count it. The row names no spell, so the objective is excluded by id from the kill and interact events and from the approach rule."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -1115,10 +1149,19 @@
      ],
      "issue": "#2734",
      "reason": "The objectives that ask for an adventure: A Thirst for Adventure (10495, 10497) and Going On an Adventure! (9910)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/tag_auras.ex",
+     "match": "@not_handed_over",
+     "ids": [
+      26812
+     ],
+     "issue": "#3349",
+     "reason": "A unit offered only while the player is not under a spell gives that spell when used. Left out: the tag of the Poisoned Farmers of 4745, which nothing here takes off as the farmer arrives, so the next farmer would not be offered while the player has it."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
-   "coverage": "a :kill/:activate/:interact of data or of a TargetGroup member matches, or a map marker exists, or it is a reputation objective, or its text names an item to equip"
+   "coverage": "a :kill/:activate/:interact of data or of a TargetGroup member matches, or a map marker exists, or it is a reputation objective, or its text names an item to equip, or the launch of a pad does it (launch_step?/2)"
   },
   "8": {
    "name": "KillTargetGroups",
@@ -1153,7 +1196,17 @@
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/kill_credit.ex",
+     "match": "@plain_tallies",
+     "ids": [
+      7943
+     ],
+     "issue": "#3158",
+     "reason": "The hidden tally of \"Eaten!\" (3297), 4 mammodins: a kill is one of four whatever the mammodin's rank. A retail recording has Scout Furlo in the fourth killed; by weight one Behemoth or Flattener, or two Tramplers, would fill the tally. The player never sees it."
+    }
+   ],
    "next_experiment": "",
    "coverage": "a :kill of a member of TargetGroup `data` matches"
   },
@@ -1319,14 +1372,67 @@
    ],
    "special_cases": [
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/remote_probes.ex",
+     "match": "@probes",
+     "ids": [29491, 28231],
+     "issue": "#3209",
+     "reason": "Derived: which vehicle a Projectionbot Supply gives; no client table links the supply, the probe and its bar."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/psi_drones.ex",
+     "match": "@drones",
+     "ids": [9062, 9121],
+     "issue": "#1256",
+     "reason": "Derived: the drone of each side of Rocket Surgery, its controller, its place over the console and the lines of its Freebot; the quest tags name the parts, a recording of the Exiles' quest shows how they go together, no client table does."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
+     "match": "@tanks",
+     "ids": [7664, 8054],
+     "issue": "#963",
+     "reason": "Derived: the Flank Tank of each side of Gates of Fire, where it takes the player, its commander and his lines; the quest tags name the parts, recordings of both quests show how they go together, no client table does."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [22_429, 17_917]",
+     "ids": [
+      22429,
+      17917
+     ],
+     "issue": "#3035",
+     "reason": "The Fence Control Panels and Kendra's cage of Leave No Man Behind (4799) stay in view once used, as the recording of the quest shows."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@captives_freed",
+     "ids": [
+      22429
+     ],
+     "issue": "#3035",
+     "reason": "A Fence Control Panel of Leave No Man Behind (4799) counts the four captives of its pen; the number is read off a recording of the quest."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
+     "match": "@call_steps",
+     "ids": [14042, 14043, 14573, 14574],
+     "issue": "#963",
+     "reason": "The two steps after the ride beside which a recording has Call in Flank Tank (Spell4 61038) on the quest tracker; no client table links the spell to them."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@kept_when_used",
      "ids": [
       24931,
-      24934
+      24934,
+      39272,
+      39273,
+      19368,
+      19369,
+      19379,
+      23593
      ],
      "issue": "#1479",
-     "reason": "The two consoles of Terminated! (5696) stay in view once used, as the recording of the quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+     "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344) and the four units of Closing the Circuit (4825, #3602) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
@@ -1402,13 +1508,32 @@
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/checklist_index.ex",
+     "match": "defp scan_group(709, creature)",
+     "ids": [
+      709
+     ],
+     "issue": "#3309",
+     "reason": "Quest and path checklists share the spawn index allocator. This exception applies only to Scientist path mission 709. Its four Eldan Buttons have index zero, but other targets elsewhere have assigned indices. Number the buttons as their own group until the mission data identifies the puzzle group."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/giver_counts.ex",
+     "match": "@quests",
+     "ids": [
+      5265
+     ],
+     "issue": "#3318",
+     "reason": "The Poison Barrel that gives Little Barrels of Death (5265) counts for its step as the quest is accepted, as a recording of the live game shows (2014-10-03). The cage that gives Release the Hounds (4948, type 12) does not count on its recording. No rule that tells such quests apart is known."
+    }
+   ],
    "next_experiment": "Client test: watch the tracker of 'Burn Skeech' while activating (count or checklist?).",
    "coverage": "an :activate of a member of TargetGroup `data` matches"
   },
   "15": {
    "name": "Unknown15",
-   "meaning": "Kill a named creature (NexusForever's reading). The client's marker matcher compares `data` with a unit field at +0x138, not with the creature id.",
+   "meaning": "Kill a cluster: a group of units that stand together, all of which have to be dead. `data` is the number of the retail server's cluster, which a unit carries at +0x138 (the client's marker matcher compares the two); the units are the members of the step's TargetGroup (only those the text names, when it names one of them), without a TargetGroup the creatures the text names.",
    "status": "hypothesis",
    "hypotheses": [
     {
@@ -1418,14 +1543,18 @@
       "NexusForever NexusForever.Game.Static/Quest/QuestObjectiveType.cs"
      ],
      "counter_evidence": [
-      "The client matcher reads a different unit field (+0x138)"
+      "The client matcher reads a different unit field (+0x138)",
+      "19959 of 7409 names no Creature2; 17173 of 7396 and 42286 of 15167 are unrelated units"
      ]
     },
     {
-     "statement": "data is a spawn or unit-name id the unit carries at +0x138",
-     "confidence": "medium",
+     "statement": "data is the id of a cluster of spawns, which the unit carries at +0x138",
+     "confidence": "high",
      "evidence": [
-      "client matcher"
+      "client matcher",
+      "the client's public event objective types name KillClusterTargetGroup and KillClusterEventUnit",
+      "unreleased rows of this type read \"Kill 3 Girrok Clusters\" (4797) and \"Girrok Clusters Eliminated\" (4796)",
+      "a recording of quest 5080 (https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=1008): done with the second of two deaths, and both units come back at one moment"
      ],
      "counter_evidence": []
     }
@@ -1450,14 +1579,29 @@
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
-    "BezgelorWorld.Quest.Info.dynamic?/1"
+    "BezgelorWorld.Quest.Info.dynamic?/1",
+    "BezgelorWorld.Quest.KillClusters",
+    "BezgelorWorld.Zone.KillClusters"
    ],
    "tests": [
-    "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+    "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+    "apps/bezgelor_world/test/quest/kill_clusters_test.exs"
    ],
-   "special_cases": [],
-   "next_experiment": "Find what the client stores at unit +0x138 (the entity-create packet field written there).",
-   "coverage": "a :kill of creature `data` or of a member of TargetGroup `data` matches"
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/kill_clusters.ex",
+     "match": "@in_words",
+     "ids": [
+      15167,
+      41565,
+      41572
+     ],
+     "issue": "#3322",
+     "reason": "15167 (Bringing Down the Hammer 8181) has no TargetGroup and names Gorash 41565 and Borash 41572 in plain words, \"Kill Gorash and Borash atop the tower at Zogg's Slip\"; the client has one Creature2 row of each name."
+    }
+   ],
+   "next_experiment": "Send a cluster id at unit +0x138 and see what the client does with it beside the marker (0x14045ad90 registers the unit under it).",
+   "coverage": "a :kill of one of the cluster's units matches; it counts when no other unit of the cluster lives in the zone"
   },
   "16": {
    "name": "KillTargetGroup",
@@ -2047,6 +2191,64 @@
      ],
      "issue": "#2962",
      "reason": "Designed after recordings: the four Marauder pieces of So, Ye Wanna Be a Pirate (10587, 10592) are thrown out by their unit and count when they are picked up. No table says which virtual items drop as loot."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@virtual_named",
+     "ids": [
+      17780,
+      17911,
+      17913,
+      17741,
+      53556,
+      53558,
+      53568,
+      53569
+     ],
+     "issue": "#3327",
+     "reason": "The text of 17780 (Preventative Medicine 9298) names the Antidote Vial by id and the \"Toxiplast Chua\" only by name: the Biotech 17911 and the Microchemist 17913 of the same site. 17741 (Incongruous Implications 9276) names nothing: the four objects called \"Incongruous ...\", whose visibility prerequisite 23703 names the quest (both derived; docs/design/designed-values.md, Imbuements)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@nests",
+     "ids": [
+      53549,
+      53550
+     ],
+     "issue": "#3327",
+     "reason": "The client names the nests of Eager Egg Hunt (9304) \"Vind Eggs (1)\", \"(2)\" and \"(3)\" (Creature2 53548 to 53550); the archive's four places of the first and six of the others, taken as the second, hold the 16 eggs of 17787 (derived; docs/design/designed-values.md, Imbuements)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
+      13216,
+      34794
+     ],
+     "issue": "#3465",
+     "reason": "For 13216 (Buried Shinies! Exploding Mines! 7149) the use of a Dirt Pile 34794, a member of the TargetGroup 8664, does not count: the treasure it uncovers does when it is taken, and the loot of the Lootback that comes out. Seen in a retail recording's tracker (docs/design/designed-values.md, Quests)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@crystals",
+     "ids": [
+      38425,
+      38445,
+      38446
+     ],
+     "issue": "#3470",
+     "reason": "The primal crystals of Power Denied (7728) and Cut Off the Source (7729): a recording of the retail quest (https://www.youtube.com/watch?v=4euUaA8luac&t=1864) shows one broken crystal do the whole step of ten, while the fragments that fall as it is mined count for nothing (reference; docs/design/designed-values.md, \"The primal crystals of Tanglevine Village\")."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
+      16322,
+      16512,
+      52619
+     ],
+     "issue": "#3428",
+     "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
     }
    ],
    "next_experiment": "",

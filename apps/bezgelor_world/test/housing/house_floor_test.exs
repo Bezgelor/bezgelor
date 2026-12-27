@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
   alias BezgelorWorld.{Housing, Instances}
   alias BezgelorWorld.Handler.HousingHandler
   alias BezgelorWorld.Housing.{Commands, Doors, Exterior, Plugs, Rules}
-  alias BezgelorWorld.Zone.{HousingHooks, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{HousingDoors, HousingHooks, Instance, InstanceSupervisor}
 
   @open 625
   @house 1229
@@ -75,6 +75,16 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
     {557, 3509, {1481.6, -903.6, 1439.7}, {1493.5, -714.6, 1439.4},
      {{1458.8, -903.5, 1427.1}, {1495.8, -889.8, 1452.6}}}
   ]
+
+  test "every house's place inside is in the house, its place outside and a fall below it are not" do
+    r = %{property_info_id: 35, plots: %{}}
+
+    for {plug, _, inside, {x, _, z} = outside, _} <- @houses do
+      assert HousingDoors.in_house?(r, inside), "plug #{plug}: the place inside"
+      refute HousingDoors.in_house?(r, outside), "plug #{plug}: the place outside"
+      refute HousingDoors.in_house?(r, {x, -1150.0, z}), "plug #{plug}: below the house"
+    end
+  end
 
   setup do
     {account, character} =
@@ -296,14 +306,13 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
     {_, state} = go_home(ctx.state, ctx.rid, @spacious_chua)
     state = enter_world(state)
     assert door_of(@spacious_chua) == door_of(@cozy_chua)
-    assert [%{guid: g1}, %{guid: g2}] = report(state, ctx.rid, @spacious_chua).housing.doors
+    assert [%{guids: [_, _] = g1}, %{guids: [_, _] = g2}] = report(state, ctx.rid, @spacious_chua).housing.doors
 
     {_, state} = Commands.run(["plug", "0", "#{@cozy_chua}"], state)
     zone = zone_state(state)
     assert zone.housing.residence.plots[0].plug_item_id == @cozy_chua
     assert zone.housing[:doors] in [nil, []]
-    refute Map.has_key?(zone.zone_creatures.creatures, g1)
-    refute Map.has_key?(zone.zone_creatures.creatures, g2)
+    for guid <- g1 ++ g2, do: refute(Map.has_key?(zone.zone_creatures.creatures, guid))
     wait_until(fn -> zone_state(state).housing.residence.plots[0].build_state == 4 end, 3_000)
 
     report(state, ctx.rid, @cozy_chua)

@@ -123,9 +123,11 @@ defmodule BezgelorWorld.Zone.LeapRunesTest do
 
   defp trace_casts(via) do
     {:module, _} = Code.ensure_loaded(Caster)
-    :erlang.trace_pattern({Caster, :cast, 4}, true, [])
-    :erlang.trace(GenServer.whereis(via), true, [:call])
-    on_exit(fn -> :erlang.trace_pattern({Caster, :cast, 4}, false, []) end)
+    # Keep the spell id without copying the zone's world into the trace.
+    casts = [{[:_, %{spell4_id: :"$1"}, :_, :_, :_], [], [{:message, :"$1"}]}]
+    :erlang.trace_pattern({Caster, :cast, 5}, casts, [])
+    :erlang.trace(GenServer.whereis(via), true, [:call, :arity])
+    on_exit(fn -> :erlang.trace_pattern({Caster, :cast, 5}, false, []) end)
   end
 
   # The zone's casts so far (`:sys.get_state` is a sync point: what the zone cast before it is in the mailbox).
@@ -136,7 +138,7 @@ defmodule BezgelorWorld.Zone.LeapRunesTest do
 
   defp drain(acc) do
     receive do
-      {:trace, _pid, :call, {Caster, :cast, [_caster, request, _unit, _now]}} -> drain([request[:spell4_id] | acc])
+      {:trace, _pid, :call, {Caster, :cast, 5}, spell} -> drain([spell | acc])
     after
       0 ->
         Process.put(:casts, acc)

@@ -734,20 +734,21 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
-    test "the Snowtron's own abilities are cast on the cooldowns of their rows" do
+    test "the Snowtron casts Speed Boost but never Ice Blast, even on a stray blast timer" do
       zone = event_zone()
       d = Definitions.get(733)
       enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
       await_packet(:server_public_event_start, 5_000)
       _unit = snowtron(zone, d)
 
-      # Speed Boost on itself (Spell4 80189) and Ice Blast at the nearest player (80267): the client's
-      # ServerSpellStart for each, as their rows have it
-      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:boost, nil])
       :ok = trigger(zone, "SnowtronSmash", :on_timer, [:blast, nil])
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:boost, nil])
 
-      await_spell_start(80_189)
-      await_spell_start(80_267)
+      start = await_spell_start([80_189, 80_267])
+      {:ok, _cast, reader} = PacketReader.read_uint32(PacketReader.new(start))
+      {:ok, spell, _} = PacketReader.read_bits(reader, 18)
+      assert spell == 80_189
+      refute :blast in script(zone, "SnowtronSmash").timers
       assert script_errors(zone) == []
     end
   end
@@ -910,6 +911,9 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
       await_packet(:server_public_event_end, 6_000)
 
+      assert [%{entity: %{health: 40, max_health: 40}}] =
+               creatures_of(zone, @snowtron_illium, stand(d), 40.0)
+
       # the next run opens a fresh meter at the Snowtron's health, and its first snowball takes one
       # point off it (a carried-over count would leave it short of its maximum)
       assert :ok = activity(zone, {:start, 733, :gm})
@@ -917,6 +921,13 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert eventually(fn -> meter(zone, 4868) == {40, 40} end, 5_000)
       throw_snowball(zone, player_guid(), unit)
       assert eventually(fn -> meter(zone, 4868) == {39, 40} end, 5_000)
+
+      assert :ok = activity(zone, {:stop, 733, :reset})
+      await_packet(:server_public_event_leave, 3_000)
+
+      assert [%{entity: %{health: 40, max_health: 40}}] =
+               creatures_of(zone, @snowtron_illium, stand(d), 40.0)
+
       assert script_errors(zone) == []
     end
   end

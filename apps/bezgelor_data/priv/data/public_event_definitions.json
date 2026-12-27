@@ -358,6 +358,28 @@
       "abilities": {"4869": {"spell4_id": 80191}},
       "music": 83876,
       "no_complete": [4869]
+    },
+    {
+      "id": 379,
+      "name": "Dueling Pit",
+      "provenance": "guess",
+      "basis": "reference: the three objectives and their times are the client table's (1456 ParticipantsInTriggerVolume of 2, 1464 of 60 s, 1460 of 300 s) and their order is that of three recordings of 2014 of the housing plug Dueling Arena, whose tracker has the event for the players in the pit alone; designed: the plug's script names the members (scope), a time that runs out starts again (retry), and nothing is paid (docs/design/designed-values.md, Dueling Arena)",
+      "start": {"kind": "script"},
+      "scope": "script",
+      "sequence": [[1456], [1464], [1460]],
+      "retry": [1464, 1460],
+      "no_reward": true
+    },
+    {
+      "id": 375,
+      "name": "Dueling Pit (between two duels)",
+      "provenance": "guess",
+      "basis": "reference: the objective and its 60 s are the client table's, and a recording of 2014 has it on the tracker from the end of a duel in the housing plug Dueling Arena; designed: the plug's script names the members (scope) and ends it after the 60 s, and nothing is paid (docs/design/designed-values.md, Dueling Arena)",
+      "start": {"kind": "script"},
+      "scope": "script",
+      "sequence": [[1459]],
+      "retry": [1459],
+      "no_reward": true
     }
   ]
 }

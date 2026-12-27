@@ -18,7 +18,7 @@ defmodule BezgelorProtocol.MapEntry do
 
   @compile {:no_warn_undefined,
             [
-              BezgelorWorld.Bank,
+              BezgelorWorld.Bank.Slots,
               BezgelorWorld.Recall,
               BezgelorWorld.Housing.Login,
               BezgelorWorld.LiveEvents.Plugs,
@@ -45,7 +45,6 @@ defmodule BezgelorProtocol.MapEntry do
     ServerMovementControl,
     ServerPlayerChanged,
     ServerPlayerCreate,
-    ServerRewardPropertySet,
     ServerSetUnitPathType,
     ServerTimeOfDay,
     ServerTitles,
@@ -121,10 +120,16 @@ defmodule BezgelorProtocol.MapEntry do
     # World entry also opens the character's session cache: this read (after the writes
     # queued by the last session) is what the zone's `BezgelorWorld.Inventory.load/1`
     # serves until logout (BezgelorDb.WriteBehind, "The session cache").
+    # A second selection must leave the existing owner's cache in place.
+    # Read the same flushed rows now and take ownership only on admission.
+    deferred_inventory = player_create? and BezgelorDb.WriteBehind.session?(character.id)
+
     items =
-      character.id
-      |> Inventory.seed_session()
-      |> Enum.filter(&(&1.container_type in [:equipped, :bag, :bank]))
+      if deferred_inventory,
+        do: Inventory.get_items(character.id),
+        else: Inventory.seed_session(character.id)
+
+    items = Enum.filter(items, &(&1.container_type in [:equipped, :bag, :bank]))
 
     inventory = Enum.map(items, &NetworkItem.from_db/1)
 
@@ -190,13 +195,8 @@ defmodule BezgelorProtocol.MapEntry do
         quest_init(player_create?, Map.put(character, :daily_seed, daily_seed)) ++
         [
           # The bank bag slots the bank window unlocks (GameLib.GetNumBankBagSlots). Last, so
-          # the character's bought slots win over the account reward table's property 13.
-          {:server_reward_property_set,
-           encode(
-             ServerRewardPropertySet.with_bank_slots(
-               BezgelorWorld.Bank.bag_slots(Map.get(character, :bank_slots_bought) || 0)
-             )
-           )}
+          # the count with the character's own slots wins over the account reward table's property 13.
+          {:server_reward_property_set, encode(BezgelorWorld.Bank.Slots.packet(character.id))}
         ] ++
         # Tradeskills (ServerProfessionsLoad) and a craft in progress (BezgelorWorld.Tradeskills, Crafting).
         account_packets(tradeskill_packets(character)) ++
@@ -212,6 +212,7 @@ defmodule BezgelorProtocol.MapEntry do
         character_name: character.name,
         character: character,
         spawn_location: spawn,
+        deferred_inventory: deferred_inventory,
         player_guid: player_guid,
         zone_id: spawn.zone_id,
         # The zone instance world entry joins (BezgelorWorld.Instances picked it).
@@ -226,6 +227,9 @@ defmodule BezgelorProtocol.MapEntry do
         live_plugs: live_plugs,
         # Every inventory rebuild starts a new slot layout, even on the same map.
         map_entry_ref: make_ref(),
+        # The action bar slots this entry shows a bar in (the house's), which a late message of the zone left
+        # behind must not touch (`BezgelorProtocol.Connection`).
+        entry_bars: bar_slots(housing.residence),
         # Ability inventory order: a cast's BagIndex indexes this list.
         abilities: AbilityPackets.abilities(character, AbilityPackets.active_amp_ids(spec)),
         # Unlocked mount spells, from Ability slot AbilityPackets.mount_slot_base().
@@ -234,6 +238,10 @@ defmodule BezgelorProtocol.MapEntry do
 
     {packets, %{state | session_data: session_data}}
   end
+
+  # The ShortcutSet slot of each ServerShowActionBar: its first 4 bits.
+  defp bar_slots(packets),
+    do: for({:server_show_action_bar, <<_::4, slot::4, _::bitstring>>} <- packets, uniq: true, do: slot)
 
   # ServerQuestInit: at login only, in the same burst as ServerPlayerCreate. The client
   # indexes its communicator calls from the quest states it has: rows 2187 and 7423

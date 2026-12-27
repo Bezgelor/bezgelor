@@ -80,7 +80,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (an expedition's event), not only those near the anchor; `"zone"`: every
       player in the WorldZone `start.zone_id` (or a sub-zone of it) is a member
       wherever they stand (a cave or a lab the event is named after, started by
-      entering it);
+      entering it); `"script"`: its script names the members (`{:public_event, :members, id, [player]}`), who are those
+      its gather objectives count (the Dueling Pit of a residence, which stands on whichever plot has the plug). Its runs
+      are not written to the history;
     * `no_complete` - objectives with the completes-the-event flag (0x10) whose success does not end the event (a map or event
       script plays the event as a chain of steps and ends it itself: the Crimelords of Whitevale sub-events);
     * `bonus` - objectives active from the start whatever the sequence (medal
@@ -112,7 +114,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `enter_zones` - `%{objective_id => world_zone_id}`: an `enter` objective that a member inside that WorldZone (or a
       sub-zone; the zone its client last reported) also completes, where the area is a marker the group has already passed
       when the objective opens (Fragment Zero's \"Search inside the Incubation Complex\": the marker 48521 lies outside the
-      airlock, and the step opens inside it);
+      airlock, and the step opens inside it). An objective of type 6 (participants in a trigger volume) without a count still
+      wants every member there (the same event's Creche);
     * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
       do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
       Project "Matron", who spawns with phase 4 before her step): a
@@ -269,7 +272,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],
       script_activates: e["script_activates"] || [],
-      scope: Map.get(%{"instance" => :instance, "zone" => :zone}, e["scope"], :area),
+      scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],

@@ -67,12 +67,50 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   defp starts_text({:talk, _creature}), do: ~r/Talking to .+ starts them\.|They come once you have talked to .+\./
   defp starts_text(_accepted_or_step), do: nil
 
+  test "the quiz of On Record, whose script owns the step, says to talk to the Formbot and answer" do
+    {:ok, result} = Objective.explain(7419, 1, snap(%{log: in_progress(7419)}))
+
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Protostar Formbot and answer its question"
+    refute counts =~ "I can't tell"
+  end
+
+  test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
+    {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "take the Darkspur Treasure"
+    refute counts =~ "when you defeat: Dirt Pile"
+  end
+
   test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
     {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
     assert result.answer == :nothing_wrong
     counts = inspect(first_step(result), printable_limit: :infinity)
     assert counts =~ "Darkspur Microphone"
     refute counts =~ "I can't tell"
+  end
+
+  test "the step of somebody eaten says what to defeat, though its script owns it" do
+    for {quest, step, objectives, beast, which} <- [
+          {7964, 0, [0, 3], 48_126, "fifteenth"},
+          {8044, 0, [0, 3], 48_126, "fifteenth"},
+          {3297, 1, [250, 0], 61_490, "fourth"}
+        ] do
+      log = QuestLog.new([%{id: quest, state: 1, flags: 0, objectives: objectives, reset: nil}])
+      {:ok, result} = Objective.explain(quest, step, snap(%{log: log}))
+      refute inspect(result, printable_limit: :infinity) =~ "I can't tell", "#{quest}"
+      assert first_step(result).counts =~ which, "#{quest}"
+
+      ids = Objective.creature_ids(quest, step)
+      assert beast in ids, "#{quest}"
+      # (the Irontusk 61492 is in the group and stands nowhere)
+      assert ids -- Map.keys(BezgelorWorld.TeleportShortcuts.spawn_worlds(ids)) == [], "#{quest}"
+    end
+
+    # The hidden tally of "Eaten!" counts each mammodin the same.
+    log = QuestLog.new([%{id: 3297, state: 1, flags: 0, objectives: [250, 0], reset: nil}])
+    {:ok, tally} = Objective.explain(3297, 0, snap(%{log: log}))
+    refute inspect(tally, printable_limit: :infinity) =~ "tougher enemies"
   end
 
   test "the round-up of Rowsdower at Stake counts the wild Rowsdower, not the ones its ability refuses" do
@@ -145,6 +183,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
           16_341 -> "at Altar Focus."
+          # (the last of the four journals, not the device's areas the step marks)
+          id when id in [18_396, 18_400] -> "at #{creature_name(63_334)}."
+          id when id in [13_973, 14_619] -> "at Luring Flare."
+          id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
+          id when id in [15_320, 16_210] -> "at Platform Control Panel."
           _ -> "at the place marked on your map."
         end
 
@@ -152,9 +195,23 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     end
   end
 
+  test "the step the player sees while hidden ones are the holdouts says so too" do
+    {:ok, result} = Objective.explain(7443, 0, snap(%{log: in_progress(7443)}))
+    assert first_step(result).counts =~ "when you defeat the waves of attackers at Rations Flare. Using Rations Flare starts them."
+  end
+
   test "a stop of a quest's companion that its place does says so" do
     {:ok, result} = Objective.explain(9176, 3, snap(%{log: in_progress(9176)}))
     assert first_step(result).counts =~ "when you reach the place marked on your map"
+  end
+
+  test "the two steps Deathbringer Kala's scene does say so, for both sides" do
+    for {quest, defeat} <- [{6175, 2}, {6373, 3}] do
+      {:ok, result} = Objective.explain(quest, defeat, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives up the fight"
+      {:ok, result} = Objective.explain(quest, defeat + 1, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives you the sword"
+    end
   end
 
   describe "a step in progress" do
@@ -215,6 +272,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert step.counts =~ "quest tracker"
       assert step.counts =~ "target an unfed Famished Farmer within 5 m"
       assert Enum.any?(Objective.lines(result), &(&1 =~ step.counts))
+    end
+
+    test "the two steps a script does in Where Have All the Groomsmen Gone? say what they count" do
+      for {step, word} <- [{0, "caravan"}, {1, "snoglug"}] do
+        {:ok, result} =
+          Objective.explain(5539, step, snap(%{log: in_progress(5539), world_id: 51}))
+
+        assert Enum.any?(Objective.lines(result), &(&1 =~ word)), "step #{step}"
+        refute Enum.any?(Objective.lines(result), &(&1 =~ "I can't tell"))
+      end
     end
 
     test "the units' places: elsewhere in the area, defeated for now, another world, nowhere" do

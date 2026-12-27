@@ -46,7 +46,10 @@ defmodule BezgelorData.UnitFlags do
     24_352 => [0, 1, 0, 0x80],
     17_195 => [0, 0, 0, 0x80],
     32_882 => [0, 0, 0x20, 0],
-    33_385 => [0, 0, 0, 0]
+    33_385 => [0, 0, 0, 0],
+    # Snowtron Smash shows hits left as health. Keep Thayd's first-word addition from the file.
+    70_852 => [0, 0, 0, 0x1],
+    70_853 => [0x40000000, 0, 0, 0x1]
   }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."

@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Spell.ArcaneMissilesExposeTest do
     [physical, tech, {magic_health, magic_shield}] = baseline = hits(zone, caster, target)
     assert magic_health > 0 and magic_shield > 0
 
+    started = System.monotonic_time(:millisecond)
     cast(zone, caster, @arcane_missiles, target)
 
     aura =
@@ -35,10 +36,15 @@ defmodule BezgelorWorld.Spell.ArcaneMissilesExposeTest do
         state = zone_state(zone)
         caster_state = state.player_info[caster].caster
 
-        # Wait for the channel and its children before expiring the final application.
+        # Wait for the final application before expiring it: the third missile leaves after 1.5 s, and its debuff
+        # comes as it lands, after the cast itself is over.
         if caster_state.pending == %{} do
           auras = Map.get(state.player_info[target], :auras, %{})
-          Enum.find(Map.values(auras), &(&1.spell4_id == @expose and &1.caster_guid == caster))
+
+          Enum.find(
+            Map.values(auras),
+            &(&1.spell4_id == @expose and &1.caster_guid == caster and &1.applied_at >= started + 1_500)
+          )
         end
       end)
 

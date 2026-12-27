@@ -166,8 +166,8 @@ defmodule BezgelorWorld.Application do
     # scan Creature2, the pass-through units, the objective and faction tables, the live events' quests)
     # are built once, here, and the zones start when they are done (`BezgelorWorld.StartUp`): built by each
     # zone for itself, at the same time, they cost several times the memory. A step that fails or runs
-    # too long is logged and the zones start anyway. This is a task: the application's start does not
-    # wait for it, and the world listener above is up before it.
+    # too long is logged and the zones start anyway. The application's start does not wait for it, and the
+    # world listener above is up before it: a zone a player starts meanwhile loads after the tables.
     after_tables = fn ->
       # The rest, behind the zones: they start at the same time, and their first ticks must not wait
       # for these tables (at the 07:37 start six zones' first ticks were 0.7 to 3.9 s late). It starts
@@ -191,9 +191,7 @@ defmodule BezgelorWorld.Application do
       end
     end
 
-    Task.start(fn ->
-      BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(warmup?), after_tables)
-    end)
+    BezgelorWorld.StartUp.start(BezgelorWorld.StartUp.tables(warmup?), after_tables)
 
     result
   end

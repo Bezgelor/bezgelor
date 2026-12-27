@@ -6,14 +6,15 @@ defmodule BezgelorWorld.Zone.Summons do
     * **Put** (`summon/4`): `count` of the row's Creature2 at their spots
       (`Spell.Summons.positions/2`), facing as the summoner, on the summoner's faction and level, as the entity type its
       Creature2 `CreationTypeEnum` names; they never wander or come back. A player's creatures
-      only fight back (they start no fight); a creature's join its fight, on its target.
+      only fight back (they start no fight); a creature's join its fight, on its tank (`Creatures.tank/3`).
     * **Gone** when the row's duration runs out (`tick/3`), when their summoner leaves the
       zone (`left/2`), and, put into a creature's fight, when that fight ends (it evades and
       resets, dies or is gone). One killed stays dead.
     * **A scripted creature's are its script's.** An encounter script places its own adds, on
       its own timings and spots, and clears them on a reset (`BezgelorWorld.Script.Encounter`); a
-      creature with a creature script puts nothing through this module (`Zone.Instance`). The script that only listens
-      to a quest holdout's attacker (`BezgelorWorld.Scripts.PathHoldout.Attacker`) does not count: it places nothing.
+      creature with a creature script puts nothing through this module (`Zone.Instance`). The scripts that only
+      listen, to a quest holdout's attacker (`BezgelorWorld.Scripts.PathHoldout.Attacker`) and to a "Check on" fight
+      (`BezgelorWorld.Scripts.FightStep`), do not count: they place nothing.
 
   Kept in the zone's state under `:summons` (`%{guid => %{owner, creature_id, spell4_id,
   expires_at}}`). Designed where the data is silent (docs/design/designed-values.md, "Spells:

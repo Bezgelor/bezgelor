@@ -190,14 +190,14 @@ defmodule BezgelorWorld.E2E.UltimateProtogamesSessionTest do
     assert creatures(key, 67_513, {-12_540.0, -775.7, -2_762.0}, 30.0) != [], "the exit portal"
     assert creatures(key, @bev, @bev_at, 50.0) == [], "Bev-O-Rage comes with his room"
 
-    # The button starts the run; the second room is Bev-O-Rage's.
+    # The button starts the run; the fourth room is Bev-O-Rage's.
     Instance.scripts(key, {:trigger, map_script(key).id, :on_activate, [%{name: "Ult", guid: guid}, %{creature_id: 65_900, guid: 1}, :activate]})
     assert eventually(fn -> status(key, 3250) == :succeeded end), "objective 3250"
-    map_timer(key, {:next, 1})
+    map_timer(key, {:next, 3})
     # the room begins when a player steps out of the starter ring
     [sx, sy, sz] = BezgelorWorld.Scripts.UltimateProtogames.routes()["rooms"]["bev_o_rage"]["start"]
     Instance.player_moved(key, guid, {sx + 15.0, sy, sz}, {0.0, 0.0, 0.0})
-    map_timer(key, {:arrive, 1})
+    map_timer(key, {:arrive, 3})
 
     boss = eventually(fn -> List.first(creatures(key, @bev, @bev_at, 20.0)) end)
     assert boss, "Bev-O-Rage did not spawn: #{inspect(Instance.scripts(key, :errors), limit: 3)}"

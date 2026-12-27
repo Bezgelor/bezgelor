@@ -156,6 +156,12 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def loot_bag_result({:error, :item_inventory_full}, _ctx, message),
     do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
 
+  # A currency the wallet can't hold in full: the client has no message of its own for it.
+  def loot_bag_result({:error, :currency_full}, _ctx, _message) do
+    text = "You can't hold that much more of this currency. The item is still in your inventory."
+    {:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}
+  end
+
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);

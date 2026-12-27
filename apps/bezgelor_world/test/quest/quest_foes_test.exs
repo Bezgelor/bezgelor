@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
   alias BezgelorWorld.{CombatCase, CreatureViewers, DesignedSpawns, Faction}
   alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.Quest.{Foes, Info, MemoryStore, QuestLog}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, QuestFoes}
 
@@ -72,6 +73,15 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       assert Foes.wanted(log(3834, [1, 1, 0])) == MapSet.new([13_526, 13_527])
     end
 
+    test "5080: Agent Lazilo and Agent Zero are turned by their script, after their talk" do
+      assert Foes.wanted(log(5080, [1, 0])) == MapSet.new()
+      assert Registry.scripted_turn?(20_305) and Registry.scripted_turn?(20_306)
+      refute Registry.scripted_turn?(@pyrius)
+      # friends until then, whatever content asks for their kill
+      agent = %{type: :creature, faction: 171, creature_id: 20_306}
+      refute Faction.units_hostile?(Map.put(player(@exile), :type, :player), agent)
+    end
+
     test "a quest for both sides is left alone (9258, the Dominion Ultrabot)" do
       {:ok, info} = Info.get(9258)
       assert Info.field(info, :questPlayerFactionEnum) == 2
@@ -120,13 +130,13 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
             uniq: true,
             do: id
 
-      # 6591 is the one in the levelling scope; 3012, 3555, 3752 and 3834 are untitled rows and 3731 a
-      # developer's test quest. 3943 (type 16) and 9475 (type 8) name a TargetGroup of type 9, a creature
+      # 6591 is the one in the levelling scope; 3012, 3752 and 3834 are untitled rows (3555 and a developer's test
+      # quest, 3731, have a kill cluster step that names no unit). 3943 (type 16) and 9475 (type 8) name a TargetGroup of type 9, a creature
       # list, which the foes now read (the Truthbound cultists' 5397 found the same gap).
       # 3166's Firewalker Jarrok and 8833's Astrovoid Prisoners (Friendly To All) are held until
       # the cage is opened or the simulation booted (`Faction.kill_target?/1`), so they are foes
       # to turn once freed.
-      assert Enum.sort(found) == [3012, 3166, 3555, 3731, 3752, 3834, 3943, 6591, 8833, 9475]
+      assert Enum.sort(found) == [3012, 3166, 3752, 3834, 3943, 6591, 8833, 9475]
     end
 
     test "every quest the scan-first rule holds back, in the whole client table" do
@@ -402,6 +412,12 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
 
       refute MapSet.member?(Instance.hidden_units(zone, guid), pyrius)
       assert Instance.get_creature(zone, pyrius).entity.faction == Foes.turned_faction()
+
+      # One cast, which he may not deflect (33, 101: the 5 % that every creature has).
+      :ok =
+        Instance.update_creature(zone, pyrius, fn c ->
+          %{c | entity: Map.put(c.entity, :properties, %{33 => 0.0, 101 => 0.0})}
+        end)
 
       health = Instance.get_creature(zone, pyrius).entity.health
 

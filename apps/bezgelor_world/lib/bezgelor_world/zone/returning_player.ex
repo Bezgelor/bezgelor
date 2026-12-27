@@ -25,10 +25,12 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
 
   # The parts of the zone's state that are renamed whole. (The scripts, the creatures and the other players have
   # steps of their own in `rename_kept/3`.)
-  @kept [:loot, :public_events, :event_units, :uncovered_discoveries, :discovery_stashes]
+  @kept [:event_units, :uncovered_discoveries, :discovery_stashes]
 
   # The keys of a creature that can name a player, next to its AI and (for a unit of the player's own) its definition.
-  @creature_keys [:auras, :busy_by, :fixate]
+  @creature_keys [:busy_by, :fixate]
+  @drop_keys [:owner, :members, :can_loot, :shown_to, :master, :rolls, :rollers]
+  @event_keys [:members, :participants, :virtual_items, :vote]
 
   @doc "The player `guid` is leaving the zone: remember the id."
   @spec left(map(), non_neg_integer()) :: map()
@@ -69,6 +71,8 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
       end)
 
     state
+    |> rename_part(:loot, &rename_records(&1, :drops, @drop_keys, old, new))
+    |> rename_part(:public_events, &rename_events(&1, old, new))
     |> rename_part(:scripts, &Scripts.rename_player(&1, old, new))
     |> rename_part(:zone_creatures, &rename_creatures(&1, old, new))
     |> rename_part(:player_info, &rename_players(&1, old, new))
@@ -79,6 +83,26 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
       %{^key => part} when part != nil -> Map.put(state, key, fun.(part))
       _ -> state
     end
+  end
+
+  # Run seeds also occupy the player id ranges. Keep the event definitions and draw history intact.
+  defp rename_events(events, old, new) do
+    events
+    |> rename_part(:zones, &rename(&1, old, new))
+    |> rename_records(:events, @event_keys, old, new)
+  end
+
+  defp rename_records(state, part, keys, old, new) do
+    rename_part(state, part, fn records ->
+      Map.new(records, fn {id, record} ->
+        updated =
+          Enum.reduce(keys, record, fn key, acc ->
+            rename_part(acc, key, &rename(&1, old, new))
+          end)
+
+        {id, updated}
+      end)
+    end)
   end
 
   # Only the creatures that fought the player, carry an effect, are the player's own, are busy with the player or
@@ -95,6 +119,7 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
 
   defp rename_creature(creature, old, new) do
     creature = Map.update!(creature, :ai, &rename_ai(&1, old, new))
+    creature = rename_part(creature, :auras, &rename_auras(&1, old, new))
     keys = if owned?(creature, old), do: [:spawn_def | @creature_keys], else: @creature_keys
 
     Enum.reduce(keys, creature, fn key, creature ->
@@ -126,7 +151,7 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
   defp rename_ai(%{threat_table: threat, combat_participants: participants} = ai, old, new) do
     %{
       ai
-      | threat_table: rename(threat, old, new),
+      | threat_table: Map.new(threat, fn {id, amount} -> {rename(id, old, new), amount} end),
         combat_participants: rename(participants, old, new),
         target_guid: rename(ai.target_guid, old, new)
     }
@@ -136,9 +161,25 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
 
   # The effects the player left on the others.
   defp rename_players(infos, old, new) do
-    Map.new(infos, fn
-      {guid, %{auras: auras} = info} -> {guid, %{info | auras: rename(auras, old, new)}}
-      other -> other
+    Map.new(infos, fn {guid, info} ->
+      {guid, rename_part(info, :auras, &rename_auras(&1, old, new))}
+    end)
+  end
+
+  # Cast and effect ids are independent uint32 counters. Only the first half of a cast key is a unit.
+  defp rename_auras(auras, old, new) do
+    Map.new(auras, fn {id, aura} ->
+      updated =
+        aura
+        |> rename_part(:caster_guid, &rename(&1, old, new))
+        |> rename_part(:cast_key, fn
+          {^old, cast} -> {new, cast}
+          key -> key
+        end)
+        |> rename_part(:periodic, &rename(&1, old, new))
+        |> rename_part(:tether, &rename(&1, old, new))
+
+      {id, updated}
     end)
   end
 

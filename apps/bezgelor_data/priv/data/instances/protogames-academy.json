@@ -4989,7 +4989,8 @@
           -29457.42
          ],
          "faction": 233,
-         "attack": true
+         "attack": true,
+         "experience": 3
         },
         {
          "story_panel": 634999

@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Scripts.Housing.TikiLounge do
 
   **Designed** (docs/design/designed-values.md, "Tiki Lounge"): who says which line and when, who is right, which
   drink does what (the two lists in the order of their ids), and that a lounge opens with Mojo behind the bar and a
-  Trivia Night, which the bell and the board change. Logs `[Script] TikiLounge`.
+  Trivia Night, which the bell and the board change. The bars go with the plug
+  (`BezgelorWorld.Scripts.Housing.PlugBars`). Logs `[Script] TikiLounge`.
   """
   use BezgelorWorld.Script, map: 1229
 

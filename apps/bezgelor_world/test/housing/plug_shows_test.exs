@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
     FireworkLauncher,
     HoboTrain,
     Hologram,
+    PlugBars,
     TikiLounge,
     TrainingGrounds
   }
@@ -137,6 +138,16 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       {:ok, computer} = Store.get_creature_full(TrainingGrounds.computer())
       {:ok, workbench} = Store.get_creature_full(TrainingGrounds.workbench())
       assert [computer.spell4IdActivate00, workbench.spell4IdActivate00] == TrainingGrounds.bars()
+    end
+
+    test "the bars that go with their unit are the Training Grounds' and the Tiki Lounge's, each its unit's Activate spell" do
+      units = PlugBars.units()
+      assert Enum.sort(Map.keys(units)) == Enum.sort(TrainingGrounds.bars() ++ TikiLounge.bars())
+      assert Enum.sort(PlugBars.__script__().ids) == Enum.sort(Map.keys(units))
+
+      for {bar, creature_id} <- units do
+        assert {:ok, %{spell4IdActivate00: ^bar}} = Store.get_creature_full(creature_id)
+      end
     end
 
     test "each difficulty has its three holograms, all enemies of the players" do

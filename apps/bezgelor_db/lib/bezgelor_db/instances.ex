@@ -117,10 +117,16 @@ defmodule BezgelorDb.Instances do
     n
   end
 
-  @doc "The highest saved instance id (instance numbering continues above it after a restart)."
+  @doc """
+  The highest saved instance id: a lockout's, or that of the instance a character logged out in. Instance numbering
+  continues above it after a restart, so that neither names another instance then.
+  """
   @spec max_instance_id() :: integer()
   def max_instance_id do
-    Repo.one(from l in InstanceLockout, select: max(l.instance_id)) || 0
+    max(
+      Repo.one(from l in InstanceLockout, select: max(l.instance_id)) || 0,
+      Repo.one(from r in CharacterInstanceReturn, select: max(r.instance_id)) || 0
+    )
   end
 
   @doc "Unexpired lockouts with their character's name (portal), newest first."

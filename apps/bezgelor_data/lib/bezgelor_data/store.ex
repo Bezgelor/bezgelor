@@ -485,6 +485,21 @@ defmodule BezgelorData.Store do
     |> Enum.map(fn {_id, data} -> data end)
   end
 
+  @doc """
+  The rows of `table` whose `field` is a number above 0 (a reference to another row; 0 is "none").
+
+  The table picks the rows, so only those are copied to the caller. `list/1` copies every row first: for
+  `:creatures_full` that is hundreds of megabytes, in each process that builds something from it at once.
+  """
+  @spec list_referencing(atom(), atom()) :: [map()]
+  def list_referencing(table, field) do
+    value = {:map_get, field, :"$1"}
+
+    :ets.select(table_name(table), [
+      {{:_, :"$1"}, [{:is_map_key, field, :"$1"}, {:is_number, value}, {:>, value, 0}], [:"$1"]}
+    ])
+  end
+
   @default_page_size 100
 
   @doc """
@@ -794,7 +809,8 @@ defmodule BezgelorData.Store do
   def decor_chest(item_id) do
     case get(:decor_chests, item_id) do
       {:ok, chest} -> chest
-      _ -> nil
+      # (the bags with recorded contents: decor_finds.json)
+      _ -> BezgelorData.DecorSources.chest(item_id)
     end
   end
 
@@ -3229,7 +3245,11 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:quest_categories, "quest_categories.json", "questcategory") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
-      fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,
+      fn ->
+        load_table(:npc_vendors, "npc_vendors.json", "npc_vendors")
+        rows = BezgelorData.DecorSources.vendor_rows()
+        :ets.insert(table_name(:npc_vendors), Enum.map(rows, &{&1.id, &1}))
+      end,
       fn -> load_vendor_inventories() end,
       fn ->
         load_client_table(
@@ -4049,7 +4069,8 @@ defmodule BezgelorData.Store do
       {:ok, json_path} ->
         case read_vendor_inventories(json_path) do
           {:ok, inventories} ->
-            inventories = add_designed_stock(inventories)
+            inventories =
+              inventories |> add_designed_stock() |> BezgelorData.DecorSources.add_stock()
 
             # Bulk insert indexed by vendor_id
             tuples = Enum.map(inventories, fn inv -> {inv.vendor_id, inv} end)
@@ -4106,7 +4127,7 @@ defmodule BezgelorData.Store do
   @doc """
   Our own buy price of a good the client gives no price (`designed_vendor_stock.json`, "prices"):
   `{:ok, {currency_type_id, amount}}`, or `:error` when the file names none. The client's own price
-  (Item2VendorPrice) always wins; this is read only where the client's row names no currency.
+  (Item2VendorPrice) always wins; this is read only where the client's row names no currency or asks 0 of it.
   """
   @spec designed_vendor_price(non_neg_integer()) :: {:ok, {non_neg_integer(), pos_integer()}} | :error
   def designed_vendor_price(item_id) do
@@ -4115,7 +4136,7 @@ defmodule BezgelorData.Store do
     prices =
       case :persistent_term.get(key, nil) do
         nil ->
-          loaded = load_designed_vendor_prices()
+          loaded = Map.merge(BezgelorData.DecorSources.prices(), load_designed_vendor_prices())
           :persistent_term.put(key, loaded)
           loaded
 

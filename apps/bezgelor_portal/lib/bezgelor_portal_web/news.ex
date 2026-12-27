@@ -9,6 +9,32 @@ defmodule BezgelorPortalWeb.News do
 
   @posts [
     %{
+      id: "since-1-0",
+      date: ~D[2026-12-27],
+      category: "Update",
+      tone: :cyan,
+      title: "What has changed since 1.0",
+      paragraphs: [
+        [
+          "Release 1.2.11 is out. Much of what has changed since 1.0 came from players' reports and from contributors' code. Thank you."
+        ],
+        [
+          "Housing has grown: most decorations now have a source, mannequins can be dressed and posed, and more plugs have challenges, rooms, and stations that work. Community plots are not built yet."
+        ],
+        [
+          "About a hundred AMPs and many Tier 8 abilities now do what they say. You can gather and craft, your breath runs down under water, and players of both factions can group, whisper, and share a guild. Protogames Academy hits at the original game's strength, the Infestation expedition has been reworked, and Winterfest runs in Thayd and Illium through 1 January (Pacific time)."
+        ],
+        [
+          "What we have tested from end to end is still levels 1 to 15. Our test characters have also reached every level up to 30, in runs of five levels each. The levels above that are open and get repairs, but no test character has leveled through them. The ",
+          {:link, "/community/docs/roadmap", "Roadmap"},
+          " says what is tested, and the ",
+          {:link, "/community/release-notes", "release notes"},
+          " list every change."
+        ]
+      ],
+      link: {"/community/release-notes", "Read the release notes →"}
+    },
+    %{
       id: "bezgelor-1-0",
       date: ~D[2026-11-28],
       category: "Announcement",

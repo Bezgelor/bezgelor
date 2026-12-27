@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Telemetry.StallReportTest do
   alias BezgelorWorld.Telemetry.{Alerts, StallReport, Store}
 
   @secret "Mirabel of Thayd"
+  # The kind of the messages the zone holds, a word no other process logs.
+  @kind :whisper_in_thayd
 
   # Zone ids no world has, one per test.
   defp zone_id, do: 900_000 + System.unique_integer([:positive])
@@ -78,7 +80,7 @@ defmodule BezgelorWorld.Telemetry.StallReportTest do
   test "a zone that waits: two looks name the function it waits in, and hold no argument and no message" do
     zone = zone_id()
     pid = stand_in(zone, fn -> wait_with(@secret) end)
-    for _ <- 1..3, do: send(pid, {:chat, @secret})
+    for _ <- 1..3, do: send(pid, {@kind, @secret})
     until(pid, &waits?/1)
 
     log = report(zone, between_ms: 50)
@@ -91,7 +93,7 @@ defmodule BezgelorWorld.Telemetry.StallReportTest do
     assert first =~ ~r/heap \d+ words \(old \d+\)/
     assert reductions(second) - reductions(first) < 10_000
     refute log =~ "Mirabel"
-    refute log =~ "chat"
+    refute log =~ to_string(@kind)
   end
 
   test "a zone in a loop: the reductions rise between the looks, and the stack names the loop" do

@@ -116,8 +116,9 @@ defmodule BezgelorWorld.Combat.AmpTookHealProcsTest do
       assert Procs.listens?(%{spell4_id: spell4, effect_id: row, proc: %{trigger: trigger}}), "row #{row}"
     end
 
-    # Spellslinger Affinity's tier proc (21), a Stalker milestone (50), the Explosive Shields milestone (115).
-    refute Procs.listens?(%{spell4_id: 79_078, effect_id: 207_507, proc: %{trigger: 21}})
+    # A row on 21 no tooltip was checked for, a Stalker milestone (50), the Explosive Shields milestone (115).
+    # (Affinity's rows on 21 listen: AffinityHealTakenTest.)
+    refute Procs.listens?(%{spell4_id: 76_452, effect_id: 198_221, proc: %{trigger: 21}})
     refute Procs.listens?(%{spell4_id: 41_001, effect_id: 91_686, proc: %{trigger: 50}})
     refute Procs.listens?(%{spell4_id: 37_548, effect_id: 79_980, proc: %{trigger: 115}})
 

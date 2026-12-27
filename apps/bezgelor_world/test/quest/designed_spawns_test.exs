@@ -42,6 +42,98 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
 
+  test "Sim Core: Bay of Betrayal (9956) has an interface on each marker of its step 18994, facing the hall" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(2979)
+    interfaces = for s <- defs, s.creature_id == 70_221, do: s
+    assert length(interfaces) == 4
+
+    # WorldLocation2 49779 to 49782, radius 1; the hall's middle is at (172.7, 121.5).
+    for {mx, mz} <- [{146.09, 128.5}, {156.23, 114.57}, {189.21, 114.58}, {199.28, 128.6}] do
+      near =
+        for %{position: [x, _y, z]} = s <- interfaces,
+            :math.sqrt((x - mx) ** 2 + (z - mz) ** 2) < 1.0,
+            do: s
+
+      assert length(near) == 1, "marker #{mx}, #{mz}"
+      [%{position: [x, _y, z], rotation: [yaw | _]}] = near
+      {dx, dz} = {172.7 - x, 121.5 - z}
+      ahead = -:math.sin(yaw) * dx - :math.cos(yaw) * dz
+      assert ahead / :math.sqrt(dx * dx + dz * dz) > 0.8, "marker #{mx}, #{mz} faces #{yaw}"
+    end
+  end
+
+  # Units near a row with a facing that keep 0 ({world, creature}): Preceptor Alpha (5843) stands on his receiver
+  # location 42622, which has no facing; row 19359, 3 cm beside it, has one, and nothing says that it is his. The one
+  # captured unit between two such rows (23620) stands on the unset one too and faces 0.
+  @faces_0_on_purpose [{22, 26_070}]
+
+  test "a designed unit on a WorldLocation2 row faces as the row does, unless it has a facing of its own" do
+    turned =
+      for row <- Store.list(:world_locations),
+          yaw = 2 * :math.atan2(row.facing1, row.facing3),
+          abs(:math.atan2(:math.sin(yaw), :math.cos(yaw))) > 0.02,
+          reduce: %{} do
+        acc ->
+          key = {row[:worldId], round(row.position0), round(row.position2)}
+          Map.update(acc, key, [{row, yaw}], &[{row, yaw} | &1])
+      end
+
+    spawns =
+      :code.priv_dir(:bezgelor_data)
+      |> Path.join("data/designed_spawns.json")
+      |> File.read!()
+      |> Jason.decode!()
+      |> Map.fetch!("spawns")
+
+    on_turned_row =
+      for %{"position" => [x, y, z]} = s <- spawns,
+          rows =
+            for(
+              dx <- -1..1,
+              dz <- -1..1,
+              {row, yaw} <- Map.get(turned, {s["world_id"], round(x) + dx, round(z) + dz}, []),
+              :math.sqrt(
+                (row.position0 - x) ** 2 + (row.position1 - y) ** 2 + (row.position2 - z) ** 2
+              ) <= 0.15,
+              do: yaw
+            ),
+          rows != [],
+          do: {s, rows}
+
+    assert length(on_turned_row) > 250
+
+    keeping_0 =
+      for {%{"rotation" => [0.0 | _]} = s, _rows} <- on_turned_row,
+          {:ok, c} = Store.get_creature_full(s["creature_id"]),
+          not String.contains?(String.downcase(c[:description] || ""), "datacube"),
+          do: {s["world_id"], s["creature_id"]}
+
+    assert Enum.sort(keeping_0) == @faces_0_on_purpose
+
+    as_the_row =
+      Enum.count(on_turned_row, fn {%{"rotation" => [yaw | _]}, rows} ->
+        Enum.any?(rows, &(:math.cos(yaw - &1) > 0.999))
+      end)
+
+    assert as_the_row > 0.8 * length(on_turned_row)
+  end
+
+  test "The Journey Ahead (8791, 8792): each camp has its own three pieces of Expedition Gear" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(1421)
+
+    # The steps' markers, WorldLocation2 37707 and 37706
+    for {units, {mx, mz}} <- [
+          {54_513..54_515, {2937.1, -1111.8}},
+          {54_517..54_519, {2896.1, -2055.4}}
+        ],
+        unit <- units do
+      places = for s <- defs, s.creature_id == unit, do: s.position
+      assert length(places) == 1, "#{unit}"
+      [[x, _y, z]] = places
+      assert :math.sqrt((x - mx) ** 2 + (z - mz) ** 2) < 8.7, "#{unit}"
+    end
+  end
+
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
@@ -113,7 +205,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
           not poxbrew_cage_pair?(world, a, b),
           not exo_lab_cage_pair?(world, a, b),
-          not exo_lab_hologram_pair?(world, a, b) do
+          not exo_lab_hologram_pair?(world, a, b),
+          not blackheart_hut_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -173,6 +266,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         Enum.any?(@exo_lab_holograms, &(MapSet.member?(&1, a) and MapSet.member?(&1, b)))
 
   defp exo_lab_hologram_pair?(_world, _a, _b), do: false
+
+  # Detonator Duplicates (6346): the hut's target unit, shown while its step is open, and the fire that burns in its
+  # place once the quest is achieved. Their gates exclude each other.
+  defp blackheart_hut_pair?(22, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [28_280, 28_337]
+  defp blackheart_hut_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs
@@ -390,16 +488,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert_in_delta x3, -533.88, 0.01
     assert_in_delta z3, -3572.42, 0.01
 
-    # Path mission locations (PathMission worldLocation2Id). Exo-Lab 14's upper floor has its
-    # own Mark II from designed_scenery, so pick the path mission's by its label.
-    assert [%{world_id: 51, position: [x4, _y4, z4]}] =
-             Enum.filter(
-               DesignedSpawns.for_world(51),
-               &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029")
-             )
-
-    assert_in_delta x4, 4840.36, 0.01
-    assert_in_delta z4, -4207.44, 0.01
+    # Path mission locations (PathMission worldLocation2Id). The target of 1029 walks Exo-Lab 14's upper floor
+    # (designed_scenery), and none stands at the mission's marker, the lab's door (#3602).
+    refute Enum.any?(DesignedSpawns.for_world(51), &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029"))
 
     assert [%{world_id: 51, position: [x5, _y5, z5]}] =
              Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 53_484))
@@ -622,9 +713,13 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for e <- designed_entries() do
         expected =
           cond do
+            # A unit on a sighting, in a room whose number of units is our count (`COUNTED_ROOMS` of the generator, 9015).
+            e["basis"] =~ "how many stand in this room is our count" -> "guess"
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
             # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
             e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
+            # A unit for each place of its step's direction, which are the places of the sightings (#3491).
+            e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end
@@ -657,11 +752,20 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       assert sighted["provenance"] == "reference"
 
-      # (A unit stood by hand on a sighting, `CORRECTED_PLACES`, is not in that file: redmoon_fuses_test.exs.)
+      # (A unit stood by hand on a sighting, `CORRECTED_PLACES`, is not in that file: redmoon_fuses_test.exs.
+      # Nor are the units that stand at several sightings, `SIGHTED_QUEST_UNITS`: perfect_blemishes_test.exs,
+      # nor those that are props of the client's map, `SIGHTED_QUEST_PROPS`: checklist_units_count_test.exs,
+      # nor those of rooms, which have the height of the floor, `SIGHTED_ROOM_UNITS`: misery_loves_company_test.exs and
+      # primal_elements_test.exs.
+      # Nor is one on a place of its step's direction: "a unit on each place of its step's direction" below.)
       for e <- designed_entries(),
           e["provenance"] == "reference",
           e["quest_id"] > 0,
-          not (e["basis"] =~ "corrected by hand") do
+          not (e["basis"] =~ "corrected by hand"),
+          not (e["basis"] =~ "places where its users saw this unit"),
+          not (e["basis"] =~ "the height is the floor's of the client's map"),
+          e["active_prop_id"] == nil,
+          not (e["basis"] =~ ~r/QuestDirection \d+ entry \d+ of \d+/) do
         assert Enum.any?(
                  sighted["positions"],
                  &(&1["creature_id"] == e["creature_id"] and &1["quest_id"] == e["quest_id"] and
@@ -891,7 +995,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "Straining to be Heard (8873, Illium level 28) is placed in world 22 though Illium is not a levelling zone" do
     designed = Enum.filter(DesignedSpawns.for_world(22), &(&1.quest_id == 8873))
-    assert Enum.any?(designed, &(&1.creature_id == 61_415))
+    # Chancellor Juro takes it in the Enigma Chamber. Nobody stands at the portal of "Opening Doors": Drusera (48664) only
+    # calls to offer the quest, and a recording shows neither of them there.
+    assert [juro] = Enum.filter(designed, &(&1.creature_id == 61_415))
+    assert Enum.at(juro.position, 1) < -1000
+    refute Enum.any?(DesignedSpawns.for_world(22), &(&1.creature_id == 48_664))
   end
 
   test "no unit is placed for a step on a member its quest ability is refused on (7000: Rowsdower 33385)" do
@@ -939,14 +1047,42 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     end
   end
 
+  # {quest, objective, creatures, world}: steps whose units stood on one ring, though their QuestDirection has a place for each,
+  # where Jabbithole's users saw them (#3491; `UNITS_OF_DIRECTION` of the generator).
+  @units_of_direction [
+    {9958, 19_003, [70_247, 70_248, 70_249], 1061},
+    {5118, 7341, [20_201, 20_203, 20_204, 20_205, 20_206], 51},
+    {9368, 17_863, [57_065], 22},
+    {7663, 14_025, [38_196], 1061},
+    {8053, 14_570, [40_231], 1061}
+  ]
+
+  test "a unit on each place of its step's direction" do
+    for {quest, objective, creatures, world} <- @units_of_direction do
+      {:ok, row} = Store.get_quest_objective(objective)
+
+      places =
+        for id <- Store.quest_direction_locations(row.questDirectionId) do
+          {:ok, place} = Store.get_world_location(id)
+          for at <- [place.position0, place.position1, place.position2], do: Float.round(at, 3)
+        end
+
+      units = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id in creatures))
+      assert Enum.all?(units, &(&1.quest_id == quest))
+      assert units |> Enum.map(& &1.position) |> Enum.sort() == Enum.sort(places), "objective #{objective}"
+      assert length(units) >= row.count
+      # (its own bit each: a checklist counts bits)
+      assert units |> Enum.map(& &1.quest_checklist_idx) |> Enum.sort() == Enum.to_list(0..(length(units) - 1))
+    end
+  end
+
   describe "an activation checklist with no marker in a spawned world (bez-wla)" do
     # {quest, objective, creature, count, world}: activation objectives whose count the
     # captures and the marker rules left short (one unit, beside the giver, or none).
     @direction_objectives [
       {5694, 8491, 25_248, 6, 22},
       {3753, 4822, 25_337, 9, 22},
-      {6639, 10_436, 30_903, 8, 22},
-      {9368, 17_863, 57_065, 8, 22}
+      {6639, 10_436, 30_903, 8, 22}
     ]
 
     test "each gets its count of units where its QuestDirection leads" do
@@ -996,12 +1132,16 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "without a marker or a direction, the units beyond the captured one stand round it (4944: 3 units of 18876)" do
-      designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 18_876))
-      assert length(designed) == 2
-      assert Enum.all?(designed, &(&1.label =~ "beside the captured spawn of 18876"))
-      assert Enum.all?(designed, &String.ends_with?(&1.label, ": guess"))
-      assert length(Scope.places(18_876)) == 3
+    test "without a marker or a direction, the units beyond the captured ones stand round one (7671: 5 units of 39370)" do
+      assert [unit] = Enum.filter(DesignedSpawns.for_world(1061), &(&1.creature_id == 39_370))
+      assert unit.label =~ "beside the captured spawn of 39370"
+      assert String.ends_with?(unit.label, ": guess")
+      assert length(Scope.places(39_370)) == 5
+    end
+
+    test "a hidden step another step counts gets no copies: one Potential Recruit 18876 (4944, report 3965)" do
+      assert Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 18_876)) == []
+      assert length(Scope.places(18_876)) == 1
     end
   end
 
@@ -1347,14 +1487,14 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "the Bomb Marker (5532), the Lopp Groomsman and receiver (5539) and the Dawngrazer (5546) stand on their markers" do
+    test "the Bomb Marker (5532), the receiver of 5539 and the Dawngrazer (5546) stand on their markers" do
       assert [m] = whitevale(24_343, 5532)
       assert_in_delta Enum.at(m.position, 0), 3823.77, 0.01
       assert_in_delta Enum.at(m.position, 2), 811.093, 0.01
       assert m.label =~ "marker WorldLocation2 17938"
 
-      assert [g] = whitevale(24_218, 5539)
-      assert g.label =~ "marker WorldLocation2 17755"
+      # the groomsmen and the snoglug of 5539 are each player's own (`BezgelorWorld.Scripts.LoppGroomsmen`)
+      for unit <- [24_119, 24_120, 24_121, 24_122, 24_218, 25_644], do: assert(whitevale(unit, 5539) == [])
       # the receiver of 5539 is the giver of 5540: one unit at the receiver location, placed once
       assert [r] = whitevale(24_241, 5540)
       assert r.label =~ "receiver location (WorldLocation2 17809)"

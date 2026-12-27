@@ -103,16 +103,21 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   end
 
   # The Emissary (5263, Whitevale; GitHub #2181): each Special Agent Boyd offers "Go to Avra's Lair?" (Spell4 40565,
-  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at its
-  # exit marker (WorldLocation2 20731), where the debriefing with Avra Darkos and the pads back are.
+  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at the
+  # entrance (WorldLocation2 15903), where the debriefing with Avra Darkos and the pads back are.
   test "Special Agent Boyd takes a player on The Emissary into Avra's Lair, and nobody else" do
-    {:ok, marker} = BezgelorData.Store.get_world_location(20_731)
+    {:ok, marker} = BezgelorData.Store.get_world_location(15_903)
 
     for boyd <- [21_688, 27_100, 27_101], progress <- [[0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]] do
       entry = ObjectiveTeleports.exit_unit(boyd, log([{5263, progress}]))
       assert entry.to.world_id == 51
       assert entry.to.position == {marker.position0, marker.position1, marker.position2}
     end
+
+    # the fourth Boyd, for the quest handed in to Avra in the lair (Escape from Junction Snowshadow 5112)
+    entry = ObjectiveTeleports.exit_unit(21_969, log([{5112, [1, 1, 1, 0, 0]}]))
+    assert entry.to.position == {marker.position0, marker.position1, marker.position2}
+    assert ObjectiveTeleports.exit_unit(21_969, log([{5263, [0, 0, 0, 0, 0, 0]}])) == nil
 
     assert ObjectiveTeleports.exit_unit(21_688, log([])) == nil
     assert ObjectiveTeleports.exit_unit(21_688, nil) == nil
@@ -260,7 +265,28 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Plus Mount Tempest's two Secret Doors
     # (20386 down, 20385 up; report 3379).
     # Plus the teleport pad of the Strange Glade (40754, The Gatekeeper; issue 3149).
-    assert length(entries) == 112
+    # Plus the escape from the Terraformer (13691, 13692; Mutually Assured Destruction, issue 3349).
+    # Plus the eight consoles of the crashed ships of Western Grimvault: into and out of each ship and each department
+    # behind the sick bays (issues 2536 and 3267). Plus Boyd's prompt for quest 5112 (21969) and the Boyd inside
+    # Avra's Lair, the way out (21971; GitHub #2880).
+    # Plus the Surface Portal out of the Nursery (54034; The Never-Ending Corruption, issue 3265).
+    # Plus the Portal to Surface of the Genesis Chamber (59947; Descent Into Madness).
+    #
+    # The number follows the table: every row with a destination loads, a unit once per quest. An Explorer door of
+    # two missions has a row for each, with the same destination.
+    rows =
+      :code.priv_dir(:bezgelor_data)
+      |> Path.join("data/objective_teleports.json")
+      |> File.read!()
+      |> Jason.decode!()
+      |> Map.fetch!("teleports")
+      |> Enum.filter(& &1["to"])
+
+    {unit_rows, step_rows} = Enum.split_with(rows, & &1["creature"])
+    units = Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"]})
+    assert units == Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["to"]})
+    assert length(entries) == length(step_rows) + length(units)
+    assert length(entries) == 143
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

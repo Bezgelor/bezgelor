@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"node_display", plain, Map.put(plain, :node_display, 12_345)},
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
+      {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
+      {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
       {"door_open", plain, Map.put(plain, :door_open, true)},
       {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},

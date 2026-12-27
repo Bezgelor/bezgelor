@@ -206,7 +206,8 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
       z = %{
         zone_creatures: %{creatures: creatures},
         faction_limited: limited,
-        player_info: Map.new(limited, fn {id, f} -> {100 + id, %{character: %{faction_id: f}}} end)
+        # A zone keeps the player's character as the schema's struct, which has no `[]`.
+        player_info: Map.new(limited, fn {id, f} -> {100 + id, %{character: %BezgelorDb.Schema.Character{faction_id: f}}} end)
       }
 
       state = %{

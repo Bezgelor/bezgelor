@@ -1,6 +1,6 @@
 """The units the project places itself, from the data files in apps/bezgelor_data/priv/data.
 
-Read: designed_spawns.json, designed_scenery.json, designed_live_event_spawns.json (every event), the targets of
+Read: designed_spawns.json, designed_scenery.json, crashed_ships.json, designed_live_event_spawns.json (every event), the targets of
 designed_spawn_moves.json, the events' decoration of the capitals (designed_live_event_plugs.json), and every unit
 with a creature and a position in instances/*.json (spawns, doors, entrances, totems). Not read: the captured world
 (creature_spawns.json) and the client's own rows.
@@ -13,7 +13,7 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = 'apps/bezgelor_data/priv/data/'
-FILES = ['designed_spawns.json', 'designed_scenery.json', 'designed_live_event_spawns.json',
+FILES = ['designed_spawns.json', 'designed_scenery.json', 'crashed_ships.json', 'designed_live_event_spawns.json',
          'designed_spawn_moves.json', 'designed_live_event_plugs.json']
 EDGE = 7.0         # a decoration this near a unit counts for it (geometry.R)
 SAME_PLACE = 0.05  # how BezgelorWorld.LiveEvents.Plugs.place/2 tells a unit by its place
@@ -129,6 +129,7 @@ def collect(reader):
     spawns = read(DATA + 'designed_spawns.json') or {}
     out += _spawns('designed_spawns', spawns.get('spawns'))
     out += _spawns('designed_scenery', (read(DATA + 'designed_scenery.json') or {}).get('spawns'))
+    out += _spawns('crashed_ships', (read(DATA + 'crashed_ships.json') or {}).get('spawns'))
     events = (read(DATA + 'designed_live_event_spawns.json') or {}).get('events') or {}
     for event in sorted(events):
         out += decorated(_spawns('live_event:' + event, (events[event] or {}).get('spawns')),

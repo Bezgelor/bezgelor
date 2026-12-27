@@ -32,14 +32,14 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
       assert PlugChallenges.plug(978) == 371
     end
 
-    test "29 Housing challenges have a plug; the three no plug names have none" do
+    test "30 Housing challenges have a plug; the two that belong to none have none" do
       housing =
         for c <- BezgelorData.Store.list(:challenges), PlugChallenges.housing?(c), do: c.id
 
       linked = Enum.filter(housing, &PlugChallenges.plug/1)
 
-      assert length(linked) == 29
-      for id <- [1114, 1117, 1137], do: assert(PlugChallenges.plug(id) == nil)
+      assert length(linked) == 30
+      for id <- [1117, 1137], do: assert(PlugChallenges.plug(id) == nil)
       assert Challenge.info(@gold_grab).plug == @prospector
     end
   end

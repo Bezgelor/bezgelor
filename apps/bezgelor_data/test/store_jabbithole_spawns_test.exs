@@ -89,4 +89,21 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert Enum.map(doc["zone_spawns"], & &1["world_id"]) == worlds
     assert Enum.all?(doc["skipped"], &(Map.get(&1, "world_id", @farside) in worlds))
   end
+
+  test "a name several units share does not put the wrong one there" do
+    # The archive does not name a creature's Creature2 row, and the import took the lowest id: 9875 for the Supply
+    # Crates beside two holdouts, Tract 2's Meteorite Fall 45161 for Tract 1's 45961 in Bio-Dome 4, and the Thayd sim
+    # core's Transimulator Interface 53480 for the adventure hub's 70221, which quest 9956 has markers for.
+    {:ok, farside} = Store.get_creature_spawns(@farside)
+    {:ok, basin} = Store.get_creature_spawns(@star_comm_basin)
+
+    z = fn unit ->
+      for %{creature_id: ^unit, position: [_, _, z]} <- farside.object_spawns, do: z
+    end
+
+    assert z.(45_161) != [] and Enum.all?(z.(45_161), &(&1 < -2976.0))
+    assert z.(45_961) != [] and Enum.all?(z.(45_961), &(&1 > -2976.0))
+    refute 9_875 in MapSet.new(farside.creature_spawns, & &1.creature_id)
+    refute 53_480 in MapSet.new(basin.creature_spawns, & &1.creature_id)
+  end
 end

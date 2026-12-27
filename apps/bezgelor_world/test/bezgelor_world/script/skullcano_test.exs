@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest.Spawner do
   def on_signal(:spawn_add, {creature_id, position}, _ctx),
     do: [{:spawn, creature_id, position, tag: :add, level: 35, faction: 219}]
 
+  def on_signal(:free, position, _ctx), do: [{:signal, {:creature_id, 24_507}, :freed, %{position: position}}]
   def on_signal(:move, {creature_id, position, speed}, _ctx), do: [{:move_to, {:creature_id, creature_id}, position, speed}]
   def on_signal(:hurt, {amount, source}, _ctx), do: [{:hurt, :players, amount, source}]
   def on_signal(_name, _data, _ctx), do: :ok
@@ -960,6 +961,19 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
 
       assert eventually(fn -> count_of(zone, 336) == 3 end, 3_000), "three prisoners freed"
       assert eventually(fn -> count_of(zone, 5345) == 1 end, 3_000), "one trash kill"
+      assert_action(zone, {:set_faction, :self, 219})
+    end
+
+    test "a Prisoner is freed though the Jailor's corpse fell to a floor far below, and not by one of another cell" do
+      zone = dungeon_zone(0, [{:creature, [24_507, 24_508, 24_509], BezgelorWorld.Scripts.Skullcano.Prisoner, nil}])
+      join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn_add, {24_507, {7.0, 0.0, 0.0}}})
+      assert eventually(fn -> creatures_of(zone, 24_507, {7.0, 0.0, 0.0}, 3.0) != [] end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, :free, {40.0, 0.0, 0.0}})
+      assert_action(zone, {:signal, _, :freed, %{position: {40.0, _, _}}})
+      refute Enum.any?(actions(zone), &match?({_, {:set_faction, :self, 219}}, &1))
+      Instance.scripts(zone, {:signal_maps, :free, {5.0, -31.0, 0.0}})
       assert_action(zone, {:set_faction, :self, 219})
     end
 

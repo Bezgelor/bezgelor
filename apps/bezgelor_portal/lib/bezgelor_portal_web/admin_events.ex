@@ -76,6 +76,13 @@ defmodule BezgelorPortalWeb.AdminEvents do
     Admin.DuelsLive => %{
       "end_duel" => "characters.manage_duels"
     },
+    Admin.InstancesLive => %{
+      "select" => :open,
+      "deselect" => :open,
+      "kick" => "server.kick_players",
+      "reset_instance" => "instances.close",
+      "teleport_into" => "characters.teleport"
+    },
     Admin.ChatLive => %{
       # The page shows only the tabs the account's keys allow, and refuses any other.
       "change_tab" => :open,
