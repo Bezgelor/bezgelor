@@ -148,7 +148,7 @@ defmodule BezgelorWorld.Spell.Caster do
   effects of that phase), then send ServerSpellFinish. ChargeRelease spells
   (Charged Shot) open a threshold window on the press whose stage advances
   with time (Spell4Thresholds thresholdDuration, ServerSpellThresholdUpdate);
-  the release (`release/4`) or the window's end casts the stage's spell.
+  the release (`release/5`) or the window's end casts the stage's spell.
 
   Costs: Spell4 innate costs (`Vital.costs/1`) are checked when the cast starts
   and spent when it executes (each pulse of a channel; the phases of a
@@ -397,7 +397,8 @@ defmodule BezgelorWorld.Spell.Caster do
             charges: %{},
             finishing: %{},
             activated: [],
-            cooldown_links: %{}
+            cooldown_links: %{},
+            stray_releases: %{}
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -410,7 +411,8 @@ defmodule BezgelorWorld.Spell.Caster do
           charges: %{non_neg_integer() => map()},
           finishing: %{pos_integer() => finishing()},
           activated: [{pos_integer(), non_neg_integer()}],
-          cooldown_links: %{non_neg_integer() => non_neg_integer()}
+          cooldown_links: %{non_neg_integer() => non_neg_integer()},
+          stray_releases: %{non_neg_integer() => integer()}
         }
 
   @typedoc """
@@ -448,6 +450,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:target_id) => non_neg_integer(),
           optional(:client_cast_id) => non_neg_integer(),
           optional(:confirm_cast) => boolean(),
+          optional(:charge_key) => :hold | :toggle,
           optional(:spell4_id) => non_neg_integer(),
           optional(:periodic_origin) => boolean(),
           optional(:default_attack) => non_neg_integer() | nil,
@@ -496,7 +499,6 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:drain_shield, non_neg_integer(), pos_integer()}
           | {:schedule_queued, non_neg_integer(), channel()}
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
-          | {:drop_held_cast, non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
           | {:cast_executed, non_neg_integer()}
           | {:cast_landed, non_neg_integer(), non_neg_integer()}
@@ -627,7 +629,39 @@ defmodule BezgelorWorld.Spell.Caster do
   Returns the new state and the actions to perform.
   """
   @spec cast(t(), request(), map(), integer(), world()) :: {t(), [action()]}
-  def cast(%__MODULE__{} = caster, request, unit, now, world \\ %{}) do
+  def cast(caster, request, unit, now, world \\ %{})
+
+  # A ClientCastSpell for a ChargeRelease ability says only that its key did something: the packet
+  # of the press and that of the release are the same (`charge_key`, see `CastSpellHandler`). With
+  # `:toggle` each tap sends one; with `:hold` the key going down sends one and its release another.
+  # The state of the ability tells which this is.
+  def cast(%__MODULE__{} = caster, %{charge_key: key} = request, unit, now, world) do
+    request = Map.delete(request, :charge_key)
+    base = Map.get(request, :spell4_base_id)
+    client_cast_id = Map.get(request, :client_cast_id, 0)
+    hold? = key == :hold
+
+    cond do
+      not charge_ability?(request) ->
+        cast(caster, request, unit, now, world)
+
+      charging?(caster, base) ->
+        release(caster, base, unit, now, client_cast_id)
+
+      hold? and key_down_queued?(caster, base) ->
+        release(caster, base, unit, now, client_cast_id)
+
+      # The key of a charge that was cancelled, or fired by itself, comes up.
+      hold? and Map.get(caster.stray_releases, base, now) > now ->
+        {forget_stray_release(caster, base), drop_client_cast(client_cast_id, 0)}
+
+      true ->
+        request = if hold?, do: Map.put(request, :key_down, true), else: request
+        cast(forget_stray_release(caster, base), request, unit, now, world)
+    end
+  end
+
+  def cast(%__MODULE__{} = caster, request, unit, now, world) do
     tier = Map.get(request, :tier, 1)
     client_cast_id = Map.get(request, :client_cast_id, 0)
 
@@ -730,7 +764,7 @@ defmodule BezgelorWorld.Spell.Caster do
             cast_result(client_cast_id, spell4_id, @cast_result_spell_global_cooldown)
           ])
         else
-          queue(caster, channel, request, now)
+          queue(caster, channel, request, unit, now)
         end
 
       {:error, result, spell4_id} ->
@@ -849,6 +883,8 @@ defmodule BezgelorWorld.Spell.Caster do
   def threshold_expired(%__MODULE__{} = caster, spell4_id, unit, now) do
     case Map.get(caster.thresholds, spell4_id) do
       %{kind: :charge, expires_at: expires_at} = open when expires_at <= now ->
+        caster = expect_stray_release(caster, open, now)
+
         if unit,
           do: fire_charge(caster, open, unit, now),
           else: close_threshold(caster, open, now)
@@ -887,25 +923,77 @@ defmodule BezgelorWorld.Spell.Caster do
   defp unused_tap(caster, _open, _unit, _now), do: {caster, []}
 
   @doc """
-  The player let go of an ability's key (a cast packet with ButtonPressed
-  false). A charging ChargeRelease spell of that Spell4Base fires at its
-  last announced stage at once. Other releases do nothing (NexusForever ignores
-  releases). The base is the one the press named (the action bar's, which a
-  Spell Surge alternate does not change), falling back to the cast spell's own
-  base.
+  The player let go of an ability's key, or tapped it a second time. A charging
+  ChargeRelease spell of that Spell4Base fires at its last announced stage at once.
+  While its press still waits for the global cooldown the release is kept with it: the
+  charge then opens and fires its first stage when the cooldown ends, since no other
+  release will come. Other releases do nothing (NexusForever ignores releases). The base
+  is the one the press named (the action bar's, which a Spell Surge alternate does not
+  change), falling back to the cast spell's own base.
 
-  The client sends one press when the key goes down and one release when it
-  comes up (0x1403bd3d0 returns early for a key already in its held list,
-  0x1403bd8b0 sends the release and takes the key off it), so no press of the
-  same key follows a release that a wait would have to catch. The zone's
-  repeats of a held key (`Zone.Instance`, `:held_cast`) stop at the release.
+  `client_cast_id` is the id of the ClientCastSpell that released it (0 for a
+  ClientCastSpellContinuous). The client made a spell object of the stage for it, so the
+  stage's cast confirms that object.
   """
-  @spec release(t(), non_neg_integer(), map() | nil, integer()) :: {t(), [action()]}
-  def release(%__MODULE__{} = caster, spell4_base_id, unit, now) do
+  @spec release(t(), non_neg_integer(), map() | nil, integer(), non_neg_integer()) ::
+          {t(), [action()]}
+  def release(%__MODULE__{} = caster, spell4_base_id, unit, now, client_cast_id \\ 0) do
     case charge_of(caster, spell4_base_id) do
-      {_id, open} when unit != nil -> fire_charge(caster, open, unit, now)
+      {_id, open} when unit != nil -> fire_charge(caster, open, unit, now, client_cast_id)
       {_id, open} -> close_threshold(caster, open, now)
-      nil -> {caster, []}
+      nil -> {release_queued(caster, spell4_base_id, client_cast_id), []}
+    end
+  end
+
+  # The key of a charge that is still queued came up (`released`: the packet's client id).
+  defp release_queued(caster, base, client_cast_id) do
+    queued =
+      Map.new(caster.queued, fn {channel, request} ->
+        if Map.get(request, :spell4_base_id) == base and not Map.has_key?(request, :released) and
+             charge_ability?(request),
+           do: {channel, Map.put(request, :released, client_cast_id)},
+           else: {channel, request}
+      end)
+
+    %{caster | queued: queued}
+  end
+
+  # Is a press of a `:hold` key queued whose release has not come yet?
+  defp key_down_queued?(caster, base) do
+    Enum.any?(caster.queued, fn {_channel, request} ->
+      Map.get(request, :spell4_base_id) == base and key_down?(request)
+    end)
+  end
+
+  defp key_down?(request),
+    do: Map.get(request, :key_down, false) and not Map.has_key?(request, :released)
+
+  # How long after a charge ended without its key's release that release is still expected, for a
+  # key whose press and release look the same. Past it the next packet is a new press. Designed.
+  @stray_release_ms 2_000
+
+  defp expect_stray_release(caster, %{key_down: true} = open, now),
+    do: put_stray_release(caster, charge_base(open), now)
+
+  defp expect_stray_release(caster, _open, _now), do: caster
+
+  defp put_stray_release(caster, base, now),
+    do: %{caster | stray_releases: Map.put(caster.stray_releases, base, now + @stray_release_ms)}
+
+  defp forget_stray_release(caster, base),
+    do: %{caster | stray_releases: Map.delete(caster.stray_releases, base)}
+
+  # The client made a spell object for a ClientCastSpell that casts nothing: CastResult 0 (Ok) has
+  # it drop the object (0x1405a5010) and shows no message (0x1403a12a0).
+  defp drop_client_cast(id, spell4_id) when id > 0, do: [cast_result(id, spell4_id, 0)]
+  defp drop_client_cast(_id, _spell4_id), do: []
+
+  @doc "Is the ability of this press a ChargeRelease spell (Charged Shot, Vitality Burst, ...)?"
+  @spec charge_ability?(request()) :: boolean()
+  def charge_ability?(request) do
+    case fetch_spell4(request, Map.get(request, :tier, 1)) do
+      {:ok, spell4} -> CastMethod.of(spell4) == CastMethod.charge_release()
+      :error -> false
     end
   end
 
@@ -1141,9 +1229,36 @@ defmodule BezgelorWorld.Spell.Caster do
         # default-attack press replace an ability queued on the new channel.
         if stale_default_attack?(request, unit),
           do: {caster, []},
-          else: cast(caster, request, unit, now, world)
+          else: cast_waited(caster, request, unit, now, world)
     end
   end
+
+  # A charge whose key came up while it waited: open it, then release it at once (its first stage).
+  # Still blocked, it is queued again with its release; refused, the release goes with it.
+  defp cast_waited(caster, %{released: client_cast_id} = request, unit, now, world) do
+    base = request.spell4_base_id
+    {caster, opened} = cast(caster, Map.delete(request, :released), unit, now, world)
+
+    # What opening it cost is not on `unit` yet.
+    unit = Enum.reduce(opened, unit, &pay_threshold_debit(&1, &2))
+    waiting? = not charging?(caster, base) and key_queued?(caster, base)
+    {caster, fired} = release(caster, base, unit, now, if(waiting?, do: client_cast_id, else: 0))
+
+    # The client made the release's object with no window open: it is of the root spell, not of the
+    # stage, so the stage does not confirm it.
+    dropped = if waiting?, do: [], else: drop_client_cast(client_cast_id, 0)
+    {caster, dropped ++ opened ++ fired}
+  end
+
+  defp cast_waited(caster, request, unit, now, world), do: cast(caster, request, unit, now, world)
+
+  defp key_queued?(caster, base),
+    do: Enum.any?(caster.queued, fn {_channel, r} -> Map.get(r, :spell4_base_id) == base end)
+
+  defp pay_threshold_debit({:modify_vital, guid, _, _} = debit, %{guid: guid} = unit),
+    do: project_threshold_debit(debit, unit)
+
+  defp pay_threshold_debit(_action, unit), do: unit
 
   defp stale_default_attack?(%{default_attack: normal, spell4_id: selected}, unit),
     do: DefaultAttack.for_cast(normal, unit) != selected
@@ -1242,6 +1357,7 @@ defmodule BezgelorWorld.Spell.Caster do
       expires_at: now + spell4.threshold_time,
       request: Map.take(request, [:target_id, :client_cast_id]),
       base_spell4_id: Map.get(request, :spell4_base_id),
+      key_down: Map.get(request, :key_down, false),
       pressed_spell4_id: Map.get(request, :pressed_spell4_id),
       ability_cooldown?: ability_cooldown?(request),
       cast_id: cast_id,
@@ -1386,7 +1502,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Release only the stage already paid for and shown on the cast bar.
   # The stage spell is parented to the root and has no global cooldown of its own.
-  defp fire_charge(caster, open, unit, now) do
+  defp fire_charge(caster, open, unit, now, client_cast_id \\ 0) do
     row = Enum.at(open.rows, open.index)
 
     # Closed first, so the stage cast isn't taken for another press.
@@ -1399,6 +1515,11 @@ defmodule BezgelorWorld.Spell.Caster do
         root_spell4_id: open.spell4.id,
         ignore_global_cooldown: true
       })
+
+    request =
+      if client_cast_id > 0,
+        do: Map.merge(request, %{client_cast_id: client_cast_id, confirm_cast: true}),
+        else: request
 
     {caster, cast_actions} = cast(caster, request, unit, now)
     {caster, cast_actions ++ close_actions}
@@ -1432,16 +1553,18 @@ defmodule BezgelorWorld.Spell.Caster do
   defp clear_threshold(caster, open, now, unit) do
     spell4 = open.spell4
     caster = %{caster | thresholds: Map.delete(caster.thresholds, spell4.id)}
-
-    clear =
-      {:to_caster, :server_spell_threshold_clear,
-       encode(%ServerSpellThresholdClear{spell4_id: spell4.id, process_cooldown: true})}
+    clear = threshold_clear(spell4.id, true)
 
     {caster, cooldown_actions} =
       start_cooldown(caster, spell4, now, unit, open, :after_threshold_clear)
 
     {caster, [clear | cooldown_actions]}
   end
+
+  defp threshold_clear(spell4_id, process_cooldown?),
+    do:
+      {:to_caster, :server_spell_threshold_clear,
+       encode(%ServerSpellThresholdClear{spell4_id: spell4_id, process_cooldown: process_cooldown?})}
 
   # The root's auras on its caster last only while its window is open.
   defp window_auras(caster, %{cast_id: cast_id, caster_guid: guid})
@@ -1575,7 +1698,25 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Queue a cast blocked by global cooldown `channel`. Only the first queued
   # cast schedules the wake-up; later presses replace the request.
-  defp queue(caster, channel, request, now) do
+  #
+  # A `:hold` key's press of a ChargeRelease spell is answered with a ThresholdClear. Until the
+  # client gets a threshold packet for its press it sends no release: it only marks it, and drops
+  # its next press (0x1403be120, 0x1403bdb90; the set at +0x15a0). With no window open a Clear does
+  # nothing else (0x1403bf4e0), so the release comes while the press waits.
+  defp queue(caster, channel, request, unit, now) do
+    caster =
+      case caster.queued[channel] do
+        %{spell4_base_id: base} = replaced ->
+          if key_down?(replaced) and Map.get(request, :spell4_base_id) != base,
+            do: put_stray_release(caster, base, now),
+            else: caster
+
+        _ ->
+          caster
+      end
+
+    answer = if key_down?(request), do: answer_charge_press(request, unit), else: []
+
     actions =
       if Map.has_key?(caster.queued, channel),
         do: [],
@@ -1583,7 +1724,16 @@ defmodule BezgelorWorld.Spell.Caster do
           {:schedule_queued, max((caster.global_cooldowns[channel] || now) - now, 0), channel}
         ]
 
-    {%{caster | queued: Map.put(caster.queued, channel, request)}, actions}
+    {%{caster | queued: Map.put(caster.queued, channel, request)}, answer ++ actions}
+  end
+
+  defp answer_charge_press(request, unit) do
+    with {:ok, spell4} <- fetch_spell4(request, Map.get(request, :tier, 1)),
+         {:ok, spell4} <- mechanic_alternate(spell4, unit, request) do
+      [threshold_clear(spell4.id, false)]
+    else
+      _ -> []
+    end
   end
 
   # Is the window (ClientSideInteraction) of the pressed ability itself open? Its press would restart it, as it does
@@ -4118,18 +4268,19 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | queued: queued}, actions}
   end
 
-  # A cancelled charge must not fire at key-up, on its timer, or from a held-key repeat.
+  # A cancelled charge must not fire at key-up or on its timer, and starts no cooldown (GitHub
+  # #2868): the ability did nothing yet.
   defp cancel_charges(caster, unit, now, cast_result, match?) do
     caster.thresholds
     |> Map.values()
     |> Enum.filter(&(&1.kind == :charge and match?.(&1)))
     |> Enum.reduce({caster, []}, fn open, {caster, actions} ->
-      {caster, clear} = clear_threshold(caster, open, now, unit)
+      caster = %{caster | thresholds: Map.delete(caster.thresholds, open.spell4.id)}
+      caster = expect_stray_release(caster, open, now)
+      clear = [threshold_clear(open.spell4.id, false)]
       remove_auras = window_auras(caster, open)
       {caster, end_root} = cancel_charge_root(caster, open.cast_id, cast_result, unit.guid)
-      base = charge_base(open)
-      drop = if is_integer(base), do: [{:drop_held_cast, base}], else: []
-      {caster, actions ++ end_root ++ clear ++ remove_auras ++ drop}
+      {caster, actions ++ end_root ++ clear ++ remove_auras}
     end)
   end
 

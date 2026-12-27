@@ -604,7 +604,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @doc """
   A player let go of an ability's key (a cast packet with ButtonPressed false):
-  a charging ChargeRelease spell fires (`Spell.Caster.release/4`).
+  a charging ChargeRelease spell fires (`Spell.Caster.release/5`).
   """
   @spec release_spell({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) ::
           :ok
@@ -2083,8 +2083,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # client's mount key sends its cast this way (seen 2026-12-02: Ability slot 256, a new
   # ClientSpellCastUniqueId, the bit clear, once per press). It is cast, except:
   #
-  #   * a charging ChargeRelease spell of that Spell4Base takes it as its release (as
-  #     before; the client sends no ClientCastSpell to release, so this is a guard);
+  #   * a charging ChargeRelease spell of that Spell4Base takes it as its release;
   #   * the mount key's press while mounted, or within `@mount_key_toggle_ms` of the
   #     player leaving the mount (ClientVehicleDisembark), only dismounts. The key is
   #     a toggle; whether the client also sends the disembark is not known, so either
@@ -2102,7 +2101,7 @@ defmodule BezgelorWorld.Zone.Instance do
       %{caster: %Caster{} = caster} = info ->
         cond do
           Caster.charging?(caster, base) ->
-            handle_cast({:release_spell, guid, base}, state)
+            handle_cast({:release_spell, guid, base, request.client_cast_id}, state)
 
           mount_slot? and not Mounts.can_disembark?(info[:mount]) ->
             {:noreply, state}
@@ -2441,12 +2440,17 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_cast({:release_spell, guid, base_id}, state) do
+  def handle_cast({:release_spell, guid, base_id}, state),
+    do: handle_cast({:release_spell, guid, base_id, 0}, state)
+
+  def handle_cast({:release_spell, guid, base_id, client_cast_id}, state) do
     now = System.monotonic_time(:millisecond)
     state = release_held_cast(state, guid, base_id)
 
     {:noreply,
-     update_caster(state, guid, fn caster, unit -> Caster.release(caster, base_id, unit, now) end)}
+     update_caster(state, guid, fn caster, unit ->
+       Caster.release(caster, base_id, unit, now, client_cast_id)
+     end)}
   end
 
   def handle_cast({:end_held_casts, guid}, state), do: {:noreply, let_go_held_keys(state, guid)}
@@ -5291,11 +5295,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # `@held_first_ms`), ahead of the keys already held, whose repeats still queued behind
   # the global cooldown are dropped. A new token stops the old timer. A toggle's key
   # (`Caster.toggle?/1`: Augmented Blade, Spell Surge, Stealth) is not repeated: its
-  # repeat after the cooldown would turn it off again. Keys held before it go on.
+  # repeat after the cooldown would turn it off again. Nor is a ChargeRelease spell's
+  # (Charged Shot): its key charges it, and "Hold down a key to continuously cast an
+  # ability" does not apply to it. Keys held before it go on.
   defp hold_cast(state, guid, request) do
     case Map.get(state.player_info, guid) do
       %{caster: caster} = info ->
-        if Caster.toggle?(SpecHooks.with_tier(request, info)) do
+        press = SpecHooks.with_tier(request, info)
+
+        if Caster.toggle?(press) or Caster.charge_ability?(press) do
           state
         else
           token = make_ref()
@@ -5453,7 +5461,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
-  defp state_action?({:drop_held_cast, _}), do: true
   defp state_action?({:execute_cast, _}), do: true
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:vital_share, _, _, _}), do: true
@@ -5577,9 +5584,6 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
-
-  defp apply_state_action(state, guid, {:drop_held_cast, base_id}),
-    do: release_held_cast(state, guid, base_id)
 
   defp apply_state_action(state, _guid, {:modify_vital, target, vital, delta}) do
     before = state.player_info |> Map.get(target, %{}) |> Map.get(:vitals, %{})
@@ -11452,7 +11456,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     gcd_left = max((Caster.global_cooldown_until(caster) || now) - now, 0)
 
-    queued? = request in Map.values(new_caster.queued)
+    # (the caster keeps a ChargeRelease press with how its key stands)
+    press = &Map.drop(&1, [:charge_key, :key_down])
+    queued? = press.(request) in Enum.map(Map.values(new_caster.queued), press)
 
     # A press the caster takes no action on (a resent press of a spell still being
     # cast, a held ChargeRelease key) starts nothing: it was logged as "started".
