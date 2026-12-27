@@ -177,7 +177,7 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
     boss = mob(@pos)
     {0, actions} = go(proxied(@elemental_strike, ally()), boss, [ally()])
 
-    assert info(actions, 49_178).delay_time == 0
+    assert info(actions, 49_178, @other).delay_time == 0
     assert Enum.all?(impacts(actions, @other), fn {ms, _} -> ms < 900 end)
   end
 
