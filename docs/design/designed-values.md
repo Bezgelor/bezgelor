@@ -10788,15 +10788,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (that all lie there at once; which way the ten face).
   - **A killed Cankertail's body becomes the one to rig (39225) after 1.5 s**, in its place, facing its way and of its
     level. Four recorded kills took 1.1, 1.3, 1.5 and 2.3 s. Status: designed within the recorded span.
-  - **It stays for 60 s when nobody uses it, or until the same Cankertail dies again**, and is there for everybody, as the
-    captured ones are. (From 2026-12-23 until this entry each member of a group with the step had a body of their own,
-    `Zone.QuestCorpses`; no recording shows a group.) A body that casts its blast then, or has a player within 8 m who is planting a charge, is looked at
-    again every 5 s and goes once neither is so. One in use as the Cankertail dies again stays, unless it blows up, until
-    60 s after that death. No recording shows either. Status: designed.
+  - **Each player who takes quest credit for the kill and has the step open gets a body of their own**, which nobody else
+    sees, so one kill serves a whole group; the corpse goes as the bodies come, and stays when nobody is on the step. The
+    captured ones are there for everybody. The recordings show one player alone. Status: designed.
+  - **It stays for 60 s when nobody uses it, or until the same Cankertail dies again**. A body
+    that casts its blast then, or has a player within 8 m who is planting a charge, is looked at again every 5 s and goes
+    once neither is so. One in use as the Cankertail dies again stays, unless it blows up, until 60 s after that death. No
+    recording shows either. Status: designed.
   - **A rigged body casts "Exploding Scrabs" (41355)**: a circle of 10 m, the blast 2.5 s later, and the body goes. The
     step counts as the charge is planted. Status: reference. The blast hurts the players in the circle, the planter too:
     derived, from the spell's Damage row and the giver's words ("Beware the shrapnel", text 375385); no recording shows a
-    player hit. Two charges planted on one body at once both count and set it off once: designed.
+    player hit. Two charges planted on one body at once both count and set it off once: designed. The
+    blast of a killed one's body hurts, of the players, only the one who sees the body and its circle: designed.
   - **What the blast looks like** is VisualEffects 19168 (purple explosion), 19410 (green strands) and 19169 (pieces of
     meat): the recordings show the three of Spell4VisualGroup 7977, whose rows wait 2.5 s, the cast of 41355. In the last
     client no spell names that group and 41355 has one with sounds only, so the server plays them (`{:visual_effect, ...}`),

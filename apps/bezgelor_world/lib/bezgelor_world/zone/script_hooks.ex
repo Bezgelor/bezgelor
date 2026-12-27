@@ -612,7 +612,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           end
 
         cond do
-          killed? -> creature_died(state, guid, attacker, keys, effect)
+          killed? -> creature_died(state, guid, attacker, elem(result, 2), keys, effect)
           yielded? -> creature_yielded(state, guid, attacker, elem(result, 2), effect)
           true -> state
         end
@@ -625,26 +625,29 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       nil ->
         state
 
-      %{entity: entity} = c ->
-        fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
-
-        credited =
-          state
-          |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
-          |> Enum.filter(&Map.has_key?(state.player_info, &1))
-
-        view = c |> Context.creature_view() |> Map.put(:credited, credited)
-        fire_type(state, :map, :on_unit_yield, [view, attacker], effect)
+      c ->
+        fire_type(state, :map, :on_unit_yield, [credited_view(state, c, attacker, info), attacker], effect)
     end
   end
 
-  defp creature_died(state, guid, killer, keys, effect) do
+  defp credited_view(state, %{entity: entity} = c, attacker, info) do
+    fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    credited =
+      state
+      |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+    c |> Context.creature_view() |> Map.put(:credited, credited)
+  end
+
+  defp creature_died(state, guid, killer, info, keys, effect) do
     state = Enum.reduce(keys, state, &fire(&2, &1, :on_death, [killer], effect))
 
     state =
       case state.zone_creatures.creatures[guid] do
         nil -> state
-        c -> fire_type(state, :map, :on_unit_death, [Context.creature_view(c), killer], effect)
+        c -> fire_type(state, :map, :on_unit_death, [credited_view(state, c, killer, info), killer], effect)
       end
 
     s = scripts(state)

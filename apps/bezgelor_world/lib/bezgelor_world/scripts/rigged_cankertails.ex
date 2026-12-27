@@ -17,7 +17,9 @@ defmodule BezgelorWorld.Scripts.RiggedCankertails do
       No Spell4Effects row names 41355: the script casts it when the charge is planted.
 
   Designed (docs/design/designed-values.md, "Garbage Collection"): the delay within the recorded span, how long a body
-  nobody uses stays, and that it is there for everybody.
+  nobody uses stays, and whose it is. The recordings show one player alone. Here each player who takes quest credit for
+  the kill and has the step open gets a body of their own that nobody else sees, so one kill serves a whole group; the
+  ones lying about are there for everybody.
   """
   use BezgelorWorld.Script, map: 1061
 
@@ -26,6 +28,9 @@ defmodule BezgelorWorld.Scripts.RiggedCankertails do
   @live 37_965
   @killed 39_225
   @found 39_197
+  @quests [8059, 7669]
+  # QuestState: accepted, with the step still to do (it is the only one of either quest).
+  @accepted 1
   @blast 41_355
   # The blast as the recordings show it is Spell4VisualGroup 7977: the purple explosion and its green strands, which wait
   # for the 2.5 s of the cast themselves, and pieces of meat. In the last client no spell names that group, and 41355 one
@@ -62,28 +67,30 @@ defmodule BezgelorWorld.Scripts.RiggedCankertails do
   def body?(creature_id), do: creature_id in [@found, @killed]
 
   @impl true
-  def on_unit_death(%{type: :creature, creature_id: @live, guid: guid}, _killer, _ctx),
-    do: [{:timer, {:turn, guid}, @turn_ms}]
+  def on_unit_death(%{type: :creature, creature_id: @live, guid: guid} = unit, _killer, ctx) do
+    case rigging(ctx, Map.get(unit, :credited, [])) do
+      [] -> :ok
+      players -> [{:timer, {:turn, guid}, @turn_ms, players}]
+    end
+  end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   @impl true
-  def on_timer({:turn, guid}, _data, ctx) do
-    case Enum.find(Context.bodies(ctx, @live), &(&1.guid == guid)) do
-      %{position: at, rotation: {yaw, _, _}, level: level} ->
-        # The tag carries the live unit's id, which a respawn keeps: a body left from its last death goes, unless it is
-        # in use; then the new timer takes it with the new one.
-        tag = {:body, guid}
+  def on_timer({:turn, guid}, players, ctx) do
+    # Who left the zone or is done with the step in the meantime gets none; the corpse stays when nobody does.
+    with [_ | _] = players <- rigging(ctx, players),
+         %{} = dead <- Enum.find(Context.bodies(ctx, @live), &(&1.guid == guid)) do
+      %{position: at, rotation: {yaw, _, _}, level: level} = dead
+      # The tag carries the live unit's id, which a respawn keeps: a body left from its last death goes, unless it is
+      # in use; then the new timer takes it with the new ones.
+      tag = {:body, guid}
 
-        [
-          {:despawn, unused(ctx, tag)},
-          {:spawn, @killed, at, %{tag: tag, yaw: yaw, level: level}},
-          {:clear_corpse, guid},
-          {:timer, tag, @body_ms}
-        ]
-
-      nil ->
-        :ok
+      [{:despawn, unused(ctx, tag)}] ++
+        for(player <- players, do: {:spawn, @killed, at, %{tag: tag, yaw: yaw, level: level, only_for: player}}) ++
+        [{:clear_corpse, guid}, {:timer, tag, @body_ms}]
+    else
+      _ -> :ok
     end
   end
 
@@ -101,19 +108,27 @@ defmodule BezgelorWorld.Scripts.RiggedCankertails do
 
   @impl true
   # (Two players can hold the key at one body: both have planted a charge, and it blows up once.)
-  def on_activate(_player, %{creature_id: id} = body, :activate, ctx) when id in [@found, @killed],
-    do: if(Context.casting?(ctx, body.guid), do: :ok, else: blow_up(body))
+  def on_activate(player, %{creature_id: id} = body, :activate, ctx) when id in [@found, @killed],
+    do: if(Context.casting?(ctx, body.guid), do: :ok, else: blow_up(body, player.guid, ctx))
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
-  defp blow_up(%{guid: guid, creature_id: id, position: at}) do
+  defp blow_up(%{guid: guid, creature_id: id, position: at}, player, ctx) do
     tag = {:pieces, guid}
     carrier = %{tag: tag, scale: @scales[id], faction: @friendly_to_all}
+    # A killed one's body is this player's alone, and so are its pieces and its blast: nobody else sees the circle.
+    {carrier, spared} =
+      if id == @killed,
+        do: {Map.put(carrier, :only_for, player), for(%{guid: other} <- Context.players(ctx), other != player, do: other)},
+        else: {carrier, []}
 
-    [{:cast, guid, @blast, guid}, {:hold, guid, @blast_ms}] ++
+    [{:cast, guid, @blast, guid, spared: spared}, {:hold, guid, @blast_ms}] ++
       for(visual <- @blast_visuals, do: {:visual_effect, guid, visual, @seen_from}) ++
       [{:spawn, @carrier, at, carrier}, {:timer, tag, @cast_ms}]
   end
+
+  defp rigging(ctx, players),
+    do: Enum.filter(players, fn player -> Enum.any?(@quests, &(Context.quest_state(ctx, player, &1) == @accepted)) end)
 
   defp unused(ctx, tag),
     do: Enum.reject(Context.spawned(ctx, tag), &(Context.casting?(ctx, &1) or being_rigged?(ctx, &1)))

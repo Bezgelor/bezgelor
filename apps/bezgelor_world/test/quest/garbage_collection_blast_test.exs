@@ -235,7 +235,7 @@ defmodule BezgelorWorld.Quest.GarbageCollectionBlastTest do
       Instance.client_side_interaction(zone, two, second, 1)
       assert eventually(fn -> MemoryStore.dump(other).quests[8059].objectives == [1] end, 3_000)
       assert eventually(fn -> not Enum.any?(there(zone, @found, at), &(&1.entity.guid == guid)) end, 6_000)
-      assert [_] = for({_, {:cast, ^guid, @blast, ^guid}} <- actions(zone), do: guid)
+      assert [_] = for({_, {:cast, ^guid, @blast, ^guid, _}} <- actions(zone), do: guid)
     end
 
     defp health(zone, guid) do
