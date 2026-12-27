@@ -5,6 +5,29 @@
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
+## What is different on purpose
+
+These are choices, not gaps. The table was last checked against release 1.2.11 (26 December 2026).
+
+| What | In the original | In Bezgelor |
+|---|---|---|
+| Starts at character creation | The start at level 3 and the start at level 50 opened once a character of the account had reached that level | Both are open from the first character. A start at level 50 still costs a Character Boost Token |
+| Store | Sold for real money and for OmniBits | Nothing is sold for real money. You pay with OmniBits, which you earn by playing |
+| OmniBits from kills | One weekly limit of 100,000 for everyone since the last patch (September 2018) | At most one drop a minute, usually of 3 OmniBits, and 360 a week. None at level 50 |
+| Dying | After Wake Here, a wait of 1 hour before you could use it again, or 30 minutes with Signature | A wait of 2 minutes ([the numbers](../players/dying.md#the-numbers)) |
+| Exiles and Dominion together | From patch 1.6.2 (November 2016) in veteran dungeons, raids, circles, neighbors, and friends, but not in adventures ([announcement](https://www.mmobomb.com/news/new-cross-faction-features-arriving-wildstar-november-9/)) | In groups everywhere, in everything the group finder offers except PvP, and in guilds and whispers. PvP teams, war parties, and communities stay with one faction |
+| Kills in a group | Not known | Everyone in the group who is alive and within 100 m gets the full experience and the quest credit. In an instance the quest credit reaches the whole group, near or far |
+| Group finder with few players | Not known | After 45 seconds an expedition starts with one player, and an adventure with two. After 3 minutes a battleground starts with five on each side. Dungeons wait for a full group |
+| Gear at level 50 | Bosses had lists of their own, up to item level 70 in adventures and 80 in dungeons | Most bosses draw from one common pool, up to the same item levels. Ordinary creatures, expeditions, and most world bosses give up to 54. World bosses give no legendary gear. Raids and Prime levels have no limit |
+| Reputation from kills | In the Nemesis Regions marked on the world map | In the whole zone, 5 for each kill, until 4,000. Some areas, such as the capitals, give none |
+| Housing decor | About 400 pieces came only from paid packs or promotions | Pieces with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours |
+| Loot amounts | Set by the live servers | The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1 |
+| Commands | No commands of this kind | `/c` commands, and an optional add-on, to [report a problem](../players/reporting-bugs.md) or to [ask why something happens](../players/asking-why.md) |
+
+## How to read the rest
+
+Everything below is about gaps: places where the evidence ran out. It is written by a program from the game data and is very long, so use the contents to go to the area you care about. Each piece of data is labeled **reference**, **derived**, or **guess**, and the counts come first. If you only want to know how far a part of the game is, read the [fidelity map](fidelity-map.md) instead.
+
 Of the **31,672** pieces of generated data on this page, **6,099** (19.3%) come straight from retail sources, **15,054** (47.5%) are worked out from retail data by a rule of ours, and **10,519** (33.2%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
@@ -17,6 +40,8 @@ Besides the data, 3,420 behaviours and numbers are chosen in code (a swing timer
 
 ## Contents
 
+* [What is different on purpose](#what-is-different-on-purpose)
+* [How to read the rest](#how-to-read-the-rest)
 * [How to read this page](#how-to-read-this-page)
 * [Where we stand, by area](#where-we-stand-by-area)
 * [Combat and classes](#combat-and-classes): spells, abilities, damage, death
