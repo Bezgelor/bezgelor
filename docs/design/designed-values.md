@@ -11245,19 +11245,30 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   quest pane names the bushes as the objective's units; in retail the ambusher
   came out of the bush the grenade hit, which the server does not script.
   Status: designed (the ambushers stand beside the bushes from the start).
-- **Timed Explosives are planted beside the Kel Ulgar Forges** (2026-12-13, #1259; `ON_UNIT_OBJECTIVES` in
-  `tools/designed_spawns/generate.py`, `firebomb_the_forges_test.exs`). "Firebomb the Forges" (7911, Wilderrun),
-  objective 14310 (count 4): "Plant Timed Explosives on $m(creature=38061) in Kel Ulgar". Its unit, Plant Timed
-  Explosive 38957 (TargetGroup 4876; an invisible box in its Creature2 description, activate spell 41157 within 5 m),
-  has no capture. The rules stood four of them on the centres of the objective's markers (WorldLocation2 44911-44913,
-  150 to 160 m wide) at the markers' heights, which in Kel Ulgar's multi-level fortress put the one the players went to
-  6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The terrain is no floor there (the reporters
-  stood 39 and 56 m above it). The captured Kel Ulgar Forges (38061, "Q7911 - Firebomb the Forges" in their
-  description, an animation prerequisite on 7911) stand on the fortress's floors. One explosive now stands **2 m**
-  beside each forge inside the objective's markers (15 of the 19 captured; the two raised forges at y -572 and the two
-  outside the areas have none), at the forge's height, nearest the first marker first. Basis: the objective text and
-  the forges' captured positions (derived). One per forge rather than the count of 4 is our choice: retail's
-  placement is not captured, and every forge a player goes to has one. Status: designed.
+- **Timed Explosives are planted on the hoods of the Kel Ulgar Forges, and blow them up** (2026-12-26, #3054; before,
+  #1259 and #1132; `FORGE_SIGNS` in `tools/designed_spawns/generate.py`, `Scripts.FirebombTheForges`,
+  `firebomb_the_forges_test.exs`). "Firebomb the Forges" (7911, Wilderrun), step 14310 (count 4) and hidden step 14311.
+  - *The signs' places (reference).* Plant Timed Explosive 38957 is a red target sign (its display is the client's
+    "Quest Item Placement" model). Jabbithole's users saw 18 of them, whole metres
+    (https://datacube.nexus/#/creatures/12347), 7 to 16 m from the middle of a captured forge (38061), and a recording
+    (https://www.youtube.com/watch?v=TgZX9iYvPZw&t=630, and at 667, 737 and 778 s) shows them on the forges' hoods. In the forge's
+    model, placed as the client's map places it, the point 5.2 along the axis (forges of scale 2.5 and up; the hood's top,
+    15 degrees) or 5.9 (the smaller ones; its slanted end, 44 degrees) lies in 16 of the 18 sighted metres and within
+    0.1 m of the other two. Height and tilt are the hood's there (derived). The nineteenth forge (3265, -3975) has no
+    sighting; its sign lies as on the other forges of its size (derived).
+  - *The explosion (reference).* From the recording: the sign goes and the step counts as the 2 s cast ends; the bomb
+    (38052) and the red circle stand there for 3 s (Spell4 41142, 3 s cast); with the explosion the forge is destroyed.
+    41142 has no damage row: it knocks down, then disorients who stands in its 12 m circle. The quest is done, and the hand-in
+    offered, with the fourth explosion.
+  - *The hidden step (derived).* 14311 "Invisible Script checklist for Forge destroyed state" is a checklist whose bit the client reads for
+    a forge's destroyed look (prerequisite 15935). The server finished it by itself, as the hidden objectives nothing can
+    drive (`Info.undriven?/1`), whose shape it has; now each explosion sets the bit of its forge.
+    A player sees the forges they blew up as destroyed, and all of them once the quest is Achieved or Completed; another player's
+    stay whole for them. That follows from the client's prerequisite.
+  - *Ours (designed).* The bomb and its circle are seen by everybody near, and two players can each plant on one forge.
+    An explosion the player was not there for is made up for when they next enter a zone of world 22; it names no
+    forge, so none looks destroyed for it until the quest is Achieved. The bomb leaves the players' view
+    1.1 s after its blast begins (the client draws the blast on it).
 - **An activation checklist with no marker stands where its QuestDirection
   leads** (2026-10-21, bez-wla): an activation objective that needs more units
   than exist (a used unit counts once until it respawns) and has no map marker

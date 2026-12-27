@@ -762,7 +762,8 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not 14311 of "Firebomb the Forges" (7911): its units are known, the forges
+      (`ObjectiveRules`' designed credit units), and do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -780,6 +781,8 @@ defmodule BezgelorWorld.Quest.Info do
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
   """
+  def undriven?(%{id: 14_311}), do: false
+
   def undriven?(objective) do
     (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
        Map.get(objective, :locations, []) == [] and

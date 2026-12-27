@@ -16,8 +16,8 @@ where the quest says they are, from the client's own tables:
     vehicle to board, and the ride after it with the same TargetGroup: the
     vehicle alone, not the tour's sights the group also holds); a kill target that hides in
     another unit (the objective's targetGroupIdRewardPane names that unit too)
-    beside that unit's captured spawns within the markers, one per spawn; so do the units of an
-    objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
+    beside that unit's captured spawns within the markers, one per spawn; the target signs of Firebomb the Forges
+    (7911) lie on the hoods of the captured forges (FORGE_SIGNS);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
     too, else the first objective's marker; none for a quest no Creature2 row receives;
@@ -233,17 +233,33 @@ WAY_IN_MARKER_OBJECTIVES = {
     7778: 'Breaching Security (4828): the Avatar Control Panel inside Exo-Lab 14',
     6883: 'Breaching Security (4828): the Purifiers inside Exo-Lab 14',
 }
-# Objectives whose units go on another unit the objective's text names, beside each captured spawn of it inside the
-# objective's markers, at that spawn's height, rather than on the markers (`place_on_hosts`). Objective -> (the unit
-# they go on, why).
-ON_UNIT_OBJECTIVES = {
-    # "Firebomb the Forges" (7911, Wilderrun), objective 14310: "Plant Timed Explosives on $m(creature=38061) in Kel
-    # Ulgar". Its unit 38957 (TargetGroup 4876, "invisible medium box", Spell4 41157 within 5 m) was never captured; on
-    # the centres of its markers (WorldLocation2 44911-44913, 150 to 160 m wide) it stood in Kel Ulgar's fortress at the
-    # markers' heights, 6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The Kel Ulgar Forges
-    # (38061, "Q7911 - Firebomb the Forges" in their description; their animation prerequisite 15935 names 7911) are
-    # captured on the fortress's floors: 15 of them inside the markers.
-    14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
+# The target signs of "Firebomb the Forges" (7911, Wilderrun; GitHub #3054), Plant Timed Explosive 38957, which objective
+# 14310 counts: one lies on the hood of each Kel Ulgar Forge (the captured 38061), at one end of it. Jabbithole's users saw
+# 18 of them (whole metres). A recording (TgZX9iYvPZw, 10:30, 11:07, 12:17 and 12:58) has the sign flat on the top of a large
+# forge's hood and on the slanted end of a small one's. In the forges' own model, placed as the client's map places it (its
+# scale is 1.2 to 3.0), one point of each fits every sighting to within 0.1 m: 5.2 along the forge's axis for a scale of
+# 2.5 and up, on a face of 15 degrees, and 5.9 for the smaller ones, on one of 44. Height and tilt are that face's.
+# Forge spawn -> (position, yaw, pitch, seen). Forge 1867 has no sighting: its sign lies as those of its size do.
+FORGE_SIGNS = {
+    1865: ((3242.3, -813.96, -3822.74), 0.0, -0.2618, True),
+    1866: ((3286.69, -813.96, -3848.71), 3.1416, -0.2618, True),
+    1867: ((3278.0, -813.96, -3975.26), 1.5708, -0.2618, False),
+    1868: ((3274.98, -814.73, -3888.9), 1.5708, -0.7679, True),
+    1869: ((3286.69, -813.96, -3931.54), 0.0, -0.2618, True),
+    1870: ((3315.26, -798.51, -3964.68), 0.0, -0.2618, True),
+    1871: ((3242.3, -813.96, -3931.57), 0.0, -0.2618, True),
+    1872: ((3389.76, -792.78, -3890.54), -1.5758, -0.5456, True),
+    1873: ((3333.0, -800.58, -3890.03), -1.5708, -0.7679, True),
+    1874: ((3464.05, -655.5, -4113.82), 3.1366, -0.5456, True),
+    1875: ((3495.47, -570.26, -4230.57), 3.1416, -0.7679, True),
+    1876: ((3495.47, -570.26, -4090.61), 0.0, -0.7679, True),
+    1877: ((3464.69, -655.5, -4207.2), -0.005, -0.5456, True),
+    1878: ((3265.76, -797.15, -4366.32), 3.1366, -0.5456, True),
+    1879: ((3331.21, -799.68, -4398.28), -1.5708, -0.7679, True),
+    1880: ((3288.31, -797.15, -4513.91), -0.005, -0.5456, True),
+    1881: ((3331.13, -799.68, -4462.29), -1.5708, -0.7679, True),
+    1882: ((3331.49, -785.93, -4538.94), 1.0553, -0.5594, True),
+    1883: ((3244.76, -795.63, -4537.66), -1.0232, -0.4929, True),
 }
 # Targets an objective's text speaks of and no column of it names, so no rule above finds them: quest -> (unit, objective,
 # why). Each unit goes on its objective's marker.
@@ -2185,27 +2201,6 @@ def main():
                      % (o['ID'], hid, o['targetGroupIdRewardPane'], role, n), respawn)
         return True
 
-    def place_on_hosts(world, o, role, ids, mk, qid, respawn):
-        """An objective of ON_UNIT_OBJECTIVES: one unit beside each captured spawn of the unit its text names, inside
-        the objective's markers (`hiding_places`' rule of the area), HIDE_OFFSET from it at its height, nearest the
-        first marker first. One per spawn, so each one a player goes to has one. True when the rule applied."""
-        if o['ID'] not in ON_UNIT_OBJECTIVES:
-            return False
-        host = ON_UNIT_OBJECTIVES[o['ID']][0]
-        areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
-        found = sorted((tuple(p) for p in live_in_world[world].get(host, [])
-                        if any(math.dist(tuple(p), c) <= r for c, r in areas)),
-                       key=lambda p: (math.dist(p, areas[0][0]), p))
-        if not found:
-            return False
-        zone = mk[0].get('worldZoneId', 0)
-        for j, (x, y, z) in enumerate(found):
-            # The spawns of the host may stand closer than NEARBY: `repeat` waives that spacing (the 1 m rule stays).
-            place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
-                     'objective %d: beside a captured spawn of %d its text names (%d of %d)' % (o['ID'], host, j + 1, len(found)),
-                     respawn, repeat=True)
-        return True
-
     def one_pass():
         before = len(out)
         for world in WORLDS:
@@ -2301,8 +2296,7 @@ def main():
                     count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
                     n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
-                    if mk and (place_on_hosts(world, o, role, ids, mk, qid, respawn)
-                               or place_hiding(world, o, role, ids, mk, n, qid, respawn)):
+                    if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
                         continue
                     for j in range(n):
                         cid = ids[j % len(ids)]
@@ -2597,8 +2591,7 @@ def main():
                 n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
                 same_world = [m for m in mk if m['worldId'] == mk[0]['worldId']]
-                if (place_on_hosts(mk[0]['worldId'], o, role, ids, same_world, qid, respawn)
-                        or place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn)):
+                if place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn):
                     continue
                 for j in range(n):
                     place_target(mk[j % len(mk)]['worldId'], q, o, role, ids, mk, j, n,
@@ -2648,6 +2641,16 @@ def main():
                          RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('objective %d: the unit %d at %s stands on another one' % (oid, cid, pos))
             out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, active_prop_id=prop, keep_height=True)
+    for forge, (pos, yaw, pitch, seen) in sorted(FORGE_SIGNS.items()):
+        lies = ("on the hood of the captured forge %d, with the height and tilt of the hood in the client's model of the forge"
+                % forge)
+        label = ("Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its "
+                 'users saw this unit; %s' % lies if seen else
+                 'objective 14310: no sighting, so as on the other forges of its size: %s' % lies)
+        if not place(22, 38957, pos, 2071, 7911, 'activate', label, RESPAWN_MS, repeat=True,
+                     provenance='reference' if seen else 'derived'):
+            sys.exit('FORGE_SIGNS: the sign of forge %d stands on another unit' % forge)
+        out[-1].update(rotation=[yaw, pitch, 0.0], faced=True, keep_height=True)
 
     # A placed quest giver offers quests of its own, whose receivers and targets
     # may be missing too: go on until nothing new is placed.

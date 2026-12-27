@@ -12591,13 +12591,13 @@
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3244.299,
-    -819.072,
-    -3944.568
+    3242.3,
+    -813.96,
+    -3931.57
    ],
    "rotation": [
     0.0,
-    0.0,
+    -0.2618,
     0.0
    ],
    "area_id": 2071,
@@ -12608,21 +12608,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (8 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1871, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3244.299,
-    -819.072,
-    -3835.74
+    3242.3,
+    -813.96,
+    -3822.74
    ],
    "rotation": [
     0.0,
-    0.0,
+    -0.2618,
     0.0
    ],
    "area_id": 2071,
@@ -12633,21 +12634,74 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (14 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1865, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3266.065,
-    -817.995,
+    3244.76,
+    -795.63,
+    -4537.66
+   ],
+   "rotation": [
+    -1.0232,
+    -0.4929,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1883, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3265.76,
+    -797.15,
+    -4366.32
+   ],
+   "rotation": [
+    3.1366,
+    -0.5456,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1878, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3274.98,
+    -814.73,
     -3888.9
    ],
    "rotation": [
-    0.0,
-    0.0,
+    1.5708,
+    -0.7679,
     0.0
    ],
    "area_id": 2071,
@@ -12658,21 +12712,48 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (11 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1868, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3267.0,
-    -819.072,
-    -3975.261
+    3278.0,
+    -813.96,
+    -3975.26
+   ],
+   "rotation": [
+    1.5708,
+    -0.2618,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: no sighting, so as on the other forges of its size: on the hood of the captured forge 1867, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3286.69,
+    -813.96,
+    -3931.54
    ],
    "rotation": [
     0.0,
-    0.0,
+    -0.2618,
     0.0
    ],
    "area_id": 2071,
@@ -12683,21 +12764,74 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (5 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1869, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3267.692,
-    -798.415,
-    -4352.41
+    3286.69,
+    -813.96,
+    -3848.71
+   ],
+   "rotation": [
+    3.1416,
+    -0.2618,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1866, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3288.31,
+    -797.15,
+    -4513.91
+   ],
+   "rotation": [
+    -0.005,
+    -0.5456,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1880, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3315.26,
+    -798.51,
+    -3964.68
    ],
    "rotation": [
     0.0,
-    0.0,
+    -0.2618,
     0.0
    ],
    "area_id": 2071,
@@ -12708,21 +12842,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (4 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1870, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3288.686,
-    -819.072,
-    -3835.709
+    3331.13,
+    -799.68,
+    -4462.29
    ],
    "rotation": [
-    0.0,
-    0.0,
+    -1.5708,
+    -0.7679,
     0.0
    ],
    "area_id": 2071,
@@ -12733,121 +12868,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (13 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1881, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3288.687,
-    -819.072,
-    -3944.538
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2071,
-   "display_info": 27794,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7911,
-   "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (7 of 15)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 38957,
-   "entity_type": 10,
-   "position": [
-    3290.38,
-    -798.415,
-    -4527.817
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2071,
-   "display_info": 27794,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7911,
-   "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (15 of 15)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 38957,
-   "entity_type": 10,
-   "position": [
-    3317.262,
-    -804.725,
-    -3980.484
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2071,
-   "display_info": 27794,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7911,
-   "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (3 of 15)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 38957,
-   "entity_type": 10,
-   "position": [
-    3341.442,
-    -802.171,
-    -4462.294
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2071,
-   "display_info": 27794,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7911,
-   "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (12 of 15)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 38957,
-   "entity_type": 10,
-   "position": [
-    3341.527,
-    -802.169,
+    3331.21,
+    -799.68,
     -4398.28
    ],
    "rotation": [
-    0.0,
-    0.0,
+    -1.5708,
+    -0.7679,
     0.0
    ],
    "area_id": 2071,
@@ -12858,21 +12894,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (6 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1879, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3346.679,
-    -804.078,
-    -3890.033
+    3331.49,
+    -785.93,
+    -4538.94
    ],
    "rotation": [
-    0.0,
-    0.0,
+    1.0553,
+    -0.5594,
     0.0
    ],
    "area_id": 2071,
@@ -12883,21 +12920,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (10 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1882, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3405.67,
-    -794.043,
-    -3890.467
+    3333.0,
+    -800.58,
+    -3890.03
    ],
    "rotation": [
-    0.0,
-    0.0,
+    -1.5708,
+    -0.7679,
     0.0
    ],
    "area_id": 2071,
@@ -12908,21 +12946,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (9 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1873, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3465.983,
-    -656.764,
-    -4099.914
+    3389.76,
+    -792.78,
+    -3890.54
    ],
    "rotation": [
-    0.0,
-    0.0,
+    -1.5758,
+    -0.5456,
     0.0
    ],
    "area_id": 2071,
@@ -12933,21 +12972,22 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (1 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1872, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3466.764,
-    -656.764,
-    -4221.115
+    3464.05,
+    -655.5,
+    -4113.82
    ],
    "rotation": [
-    0.0,
-    0.0,
+    3.1366,
+    -0.5456,
     0.0
    ],
    "area_id": 2071,
@@ -12958,8 +12998,87 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310: beside a captured spawn of 38061 its text names (2 of 15)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1874, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3464.69,
+    -655.5,
+    -4207.2
+   ],
+   "rotation": [
+    -0.005,
+    -0.5456,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1877, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3495.47,
+    -570.26,
+    -4230.57
+   ],
+   "rotation": [
+    3.1416,
+    -0.7679,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1875, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3495.47,
+    -570.26,
+    -4090.61
+   ],
+   "rotation": [
+    0.0,
+    -0.7679,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "Jabbithole's database (https://datacube.nexus/#/creatures/12347, whole metres): one of 18 places where its users saw this unit; on the hood of the captured forge 1876, with the height and tilt of the hood in the client's model of the forge",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 22,
