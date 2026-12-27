@@ -144,7 +144,7 @@ def run_worker(runtime, command, op):
 
 def diagnostics(log):
     for line in log.read_text(errors="replace").splitlines()[-150:]:
-        if line.startswith(("** ", "    (", "    local.exs:", "RuntimeError:", "  File ")):
+        if line.startswith(("** ", "    (", "    local.exs:", "RuntimeError:", "  File ", "initdb:", "pg_ctl:", "subprocess.")):
             print(line.split("password")[0][:180].replace(PASSWORD, "***"))
 
 
