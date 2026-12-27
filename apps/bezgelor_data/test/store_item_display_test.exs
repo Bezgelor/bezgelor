@@ -29,6 +29,38 @@ defmodule BezgelorData.StoreItemDisplayTest do
     assert Store.get_item_display_id(30461) == 3706
   end
 
+  test "sharing display ranges keeps the source, type, level and explicit display distinct" do
+    # Source 77, two types, then a second item of the first type with its own display.
+    for {level, first, second} <- [
+          {1, 0, 0},
+          {3, 3856, 3847},
+          {5, 3856, 3847},
+          {6, 3708, 4123},
+          {9, 3852, 4135}
+        ] do
+      assert Store.get_item_display_id(76381, level) == first
+      assert Store.get_item_display_id(76382, level) == second
+      assert Store.get_item_display_id(92197, level) == 4448
+    end
+
+    # The item's own level still applies after explicit levels. A single row ignores the level.
+    assert Store.get_item_display_id(76381) == 3708
+    assert Store.get_item_display_id(81359, 50) == 3838
+
+    # Source 78, including the gap before the first range and both sides of each boundary.
+    for {levels, display} <- [
+          {1..4, 0},
+          {5..19, 127},
+          {20..29, 3223},
+          {30..39, 3210},
+          {40..49, 3478},
+          {50..50, 3477}
+        ],
+        level <- levels do
+      assert Store.get_item_display_id(81281, level) == display
+    end
+  end
+
   test "items carry item_source_id: a re-extract must not drop it" do
     # transform_item must keep itemSourceId. If the extractor stops emitting
     # it, get_item_display_id reads 0 and every level-scaled item falls back

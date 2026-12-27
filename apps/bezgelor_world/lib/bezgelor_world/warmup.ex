@@ -29,7 +29,6 @@ defmodule BezgelorWorld.Warmup do
     {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
     {:pets, &BezgelorWorld.Zone.Pets.warm/0},
     {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
-    {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
     {:live_event_auras, &BezgelorWorld.Zone.LiveEventAuras.spells/0},
     {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
     {:kill_clusters, &BezgelorWorld.Quest.KillClusters.warm/0},

@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Teleporters do
 
   A player who arrives inside the trigger of the pad it left by (the pairs end at each
   other's pad) must not be sent back at once: a teleporter fires on entering its sphere
-  from outside, never for a player who is already inside it (arrival, login; a pit, `band`, is the exception). It is armed
+  from outside, never for a player who is already inside it (arrival, login; the exceptions are a pit,
+  `band`, and the Water Temple's portal, `Zone.TeleporterHooks`). It is armed
   again when the player has left the sphere by `rearm_margin/0` more. That per-player
   state is `t:state/0`; `step/3` is a pure function of the data, the position and the state.
 
@@ -262,6 +263,27 @@ defmodule BezgelorWorld.Teleporters do
   # How far beyond its radius a player still counts as near a pad (the near-miss log).
   @near_margin 4.0
 
+  @doc "How far beyond its radius a player still counts as near a trigger (`near/3`)."
+  @spec near_margin() :: float()
+  def near_margin, do: @near_margin
+
+  @doc """
+  Is any trigger of world `world_id` within its sphere's radius plus `margin` of `position`,
+  sideways? Every trigger of the world counts, switched off or held off or not, and height is
+  left out, so with none a step meets no trigger of `live/1`: it stands in none (`inside/3`) and is
+  near none within `margin` (`near/3`, with `near_margin/0`). A cheap test made before them.
+  """
+  @spec any_within?(non_neg_integer(), position(), float(), float()) :: boolean()
+  def any_within?(world_id, {x, _, z}, margin, radius \\ radius()) do
+    within? = fn %{position: {tx, _, tz}} = t ->
+      r = trigger_radius(t, radius) + margin
+      (tx - x) * (tx - x) + (tz - z) * (tz - z) <= r * r
+    end
+
+    Enum.any?(Map.get(all(), world_id, []), within?) or
+      Enum.any?(Map.get(marker_triggers(), world_id, []), within?)
+  end
+
   @doc """
   The teleporters `position` is near without being inside: `{t, distance}` for each whose sphere
   it misses by at most #{@near_margin} units sideways (within the standing band), `distance` its
@@ -383,6 +405,8 @@ defmodule BezgelorWorld.Teleporters do
       # nil takes `radius/0`.
       radius: e["radius"],
       band: e["band"],
+      # No effects of the Eldan Teleporter on the player, on leaving or on arriving (the Water Temple's lake door).
+      plain: e["plain"] == true,
       # A hand-written pad held off until the operator names it (`held_off?/1`).
       default_off: e["default_off"] == true
     }

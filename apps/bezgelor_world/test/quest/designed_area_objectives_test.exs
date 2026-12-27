@@ -138,6 +138,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
       # (18471: the pad back to the Water Temple's main room, The Sunken Temple.)
       # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
+      # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       assert Enum.sort(Map.keys(areas)) ==
                [
@@ -145,6 +146,8 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  6571,
                  7536,
                  10202,
+                 11479,
+                 11518,
                  12591,
                  12734,
                  13147,

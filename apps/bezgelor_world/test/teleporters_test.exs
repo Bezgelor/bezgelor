@@ -19,7 +19,9 @@ defmodule BezgelorWorld.TeleportersTest do
     "squirg-cave:out" =>
       "the way into the Squirg Cave is the floor of a 44 m funnel no player can climb out of: the way out lands on the rim",
     "water-temple:in" =>
-      "the way into the Water Temple lands on WorldZone 402's exit marker 24295, 5 m from the Drain Exit pad and inside its trigger"
+      "the way into the Water Temple lands on WorldZone 402's exit marker 24295, 5 m from the Drain Exit pad, as in two recordings of the live game",
+    "water-temple:out" =>
+      "the drain sets the player down in the lake in front of the temple's door, which is shut, as in a recording of the live game"
   }
 
   # Exo-Lab 79 ("Terminite Mound containing Exo-Lab 79"): the door in the hillside and the pad inside.
