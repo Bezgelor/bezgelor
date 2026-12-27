@@ -82,6 +82,22 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "when you defeat: Dirt Pile"
   end
 
+  test "a step that a use alone does names what to use, and says that a kill of the others does not count" do
+    say = fn quest ->
+      {:ok, result} = Objective.explain(quest, 0, snap(%{log: in_progress(quest)}))
+      inspect(first_step(result), printable_limit: :infinity)
+    end
+
+    for {quest, use, kill} <- [
+          {5324, "Osun Chains", "Vishal-Thun Soul Slaver"},
+          {8059, "Dead Corrupted Cankertail", "Corrupted Cankertail"}
+        ] do
+      text = say.(quest)
+      assert text =~ ~r/It counts when you use: [^.]*#{use}[^.]*\. Killing does not count: [^.]*#{kill}/
+      refute text =~ "talk to"
+    end
+  end
+
   test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
     {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
     assert result.answer == :nothing_wrong

@@ -167,6 +167,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   from being applied. Only one faction can have each quest, so the quest's condition alone is their gate here: 26366 for
   7442 and 26367 for 7443, the wave defence won or the quest done, as for the pile of rations beside them (26368).
 
+  Camp Viridian (Celestion) after "Caretaker Showdown" (6972): the Safety Avatar (52479, "Q6972 Complete") on the display
+  module where the Augmentation Avatar (32994) stood, with Tomas (52483) and Ashella (52484, both "Q6972 Achieved"). Their
+  rows have no gate; Jabbithole's users saw both Avatars on that spot. The gate is prerequisite 12096, 6972 achieved or
+  completed, which the client's rows of 34350, 34351, 34382 and 34383 on the silo have; that these units use it is our
+  reading (GitHub #2502). The parked taxi there (34343) is put under it too: its own gate, 12883, joins 12096 with a
+  condition of type 85 and so is not applied.
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -340,7 +347,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     42_367 => 13_626,
     42_368 => 13_627,
     34_774 => 29_855,
-    34_791 => 28_860
+    34_791 => 28_860,
+    # Camp Viridian once Caretaker Showdown (6972) is achieved: the Safety Avatar at the display module, in place of the
+    # Augmentation Avatar, with Tomas and Ashella.
+    52_479 => 12_096,
+    52_483 => 12_096,
+    52_484 => 12_096,
+    32_994 => {:not, 12_096},
+    # The parked taxi on Annihilator Silo N22, after the same quest: its client gate 12883 is not applied.
+    34_343 => 12_096
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
@@ -376,6 +391,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # the quest is achieved. The gate of his own row (16469) also asks that none of the three quests before it is
     # completed, which 7176 needs, so nobody would ever see him.
     41_904 => {:not, 16_476},
+    # The Odd Squirg who takes "The Squirg and I" (8811, 8817) in: for who has done the step. A recording shows the giver
+    # alone in the pond (https://www.youtube.com/watch?v=uueIsInCGe8&t=1120).
+    46_670 =>
+      {:any,
+       [
+         {:all, [{:quest_held, 8811}, {:not, {:objective_active, 8811, 0}}]},
+         {:all, [{:quest_held, 8817}, {:not, {:objective_active, 8817, 0}}]}
+       ]},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
     47_371 => {:objective_active, 8833, 4},

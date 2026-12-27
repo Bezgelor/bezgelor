@@ -95,7 +95,7 @@ defmodule BezgelorWorld.Guild.View do
       member_count: map_size(guild.members),
       online_count: online_count(guild, online),
       influence: guild.influence,
-      bonus_influence: guild.bonus_influence,
+      bonus_influence: Rules.influence_left(guild, now),
       money: guild.money,
       war_coins: guild.war_coins,
       bank_tab_count: Rules.bank_tab_count(guild.perks) |> bank_tab_count(guild),

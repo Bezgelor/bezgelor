@@ -5,8 +5,8 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
   read from dataBits00 it was Spell4 0, whose rows harm, so the friendly field took foes
   (`BezgelorWorld.Spell.AoeTargets.disposition/1`).
 
-  The field takes who stands in it at each of its ticks: it put its ticks on the allies in it at the cast as an aura,
-  so one who walked in later got no Beacon and one who left was given it for the field's whole 10 s.
+  Each field takes who stands in it at each of its ticks: it put its ticks on the units in it at the cast as an aura,
+  so one who walked in later got no Beacon (or Wound) and one who left was given it for the field's whole 10 s.
   """
   use BezgelorDb.DataCase
 
@@ -128,6 +128,108 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     for guid <- [near, far, medic], do: refute(wound in ids(auras(zone, guid)))
   end
 
+  test "a foe who walks into the field gets Wound, and one who leaves loses it while the field stands" do
+    {_, _, beacon, wound} = @t0
+    {zone, world} = start_zone()
+    id = 5_300_000 + System.unique_integer([:positive])
+    medic = enter_player(zone, id, class: 4, level: 50, position: @pos, health: 1_000_000)
+
+    ally =
+      enter_player(zone, id + 1,
+        class: 4,
+        level: 50,
+        position: ahead(@pos, 0.0, 5.0),
+        health: 1_000_000
+      )
+
+    inside = ahead(@pos, 0.0, 3.0)
+    away = ahead(@pos, 0.0, 60.0)
+
+    [first, late] =
+      for at <- [inside, away] do
+        foe = spawn_creature(world, at, health: 50_000_000, level: 50)
+        :ok = Instance.update_creature(zone, foe, &Map.put(&1, :auto_attack, false))
+        foe
+      end
+
+    # (put there again at each look: a foe in a fight walks up to the Medic, into the field)
+    has_at? = fn foe, at ->
+      :ok = Instance.update_creature(zone, foe, &%{&1 | entity: %{&1.entity | position: at}})
+      wound in ids(creature_auras(zone, foe))
+    end
+
+    cast(zone, medic, {:spell4, 41_398}, first)
+    eventually(fn -> has_at?.(first, inside) end, 3_000, "no Wound on the foe in the field")
+    refute has_at?.(late, away), "Wound went to a foe out of the field"
+
+    # The two change places.
+    eventually(fn -> has_at?.(late, inside) end, 2_000, "no Wound on the foe who walked in")
+
+    # Wound runs out 4 s after the last tick that reached the foe; the field has some 3 s left then.
+    eventually(fn -> not has_at?.(first, away) end, 5_500, "the foe who left keeps getting Wound")
+    assert has_at?.(late, inside), "the foe who stayed in the field lost Wound"
+
+    for guid <- [medic, ally] do
+      assert beacon in ids(auras(zone, guid))
+      refute wound in ids(auras(zone, guid))
+    end
+
+    for foe <- [first, late], do: refute(beacon in ids(creature_auras(zone, foe)))
+  end
+
+  describe "the hostile field on a clock of its own" do
+    @medic 0x2000_0001
+    @ally 0x2000_0002
+    @foe 0x4000_0001
+    @other_foe 0x4000_0002
+    @in_field {1000.0, 10.0, 990.0}
+    @outside {1000.0, 10.0, 940.0}
+    @every_tick Enum.to_list(0..9_500//500)
+
+    test "Wound goes every 0.5 s for 10 s to a foe who stays, and to no foe outside, ally or Medic" do
+      log = play(fn _ms -> [foe(@in_field), foe(@outside, @other_foe), ally(@in_field)] end)
+      assert lands(log, @foe, 77_085) == @every_tick
+      for guid <- [@other_foe, @ally, @medic], do: assert(lands(log, guid, 77_085) == [])
+      assert lands(log, @ally, 77_068) == @every_tick
+    end
+
+    test "a foe who walks in gets it from the next tick, and one who walks out no more" do
+      walks_in = fn ms -> [foe(if(ms < 1_200, do: @outside, else: @in_field))] end
+      assert lands(play(walks_in), @foe, 77_085) == Enum.to_list(1_500..9_500//500)
+
+      walks_out = fn ms -> [foe(if(ms < 1_200, do: @in_field, else: @outside))] end
+      assert lands(play(walks_out), @foe, 77_085) == [0, 500, 1_000]
+    end
+
+    test "aimed at a foe, it stays where it was cast when that foe or the Medic walks away" do
+      units = fn ms ->
+        [foe(if(ms < 1_200, do: @in_field, else: @outside)), foe(@in_field, @other_foe)]
+      end
+
+      gone = fn ms -> if ms < 1_200, do: {@pos, 0.0}, else: {{1000.0, 10.0, 1060.0}, 3.0} end
+      log = play(units, target: @foe, medic: gone)
+      assert lands(log, @other_foe, 77_085) == @every_tick
+      assert lands(log, @foe, 77_085) == [0, 500, 1_000]
+    end
+
+    test "tier 8's field does the same with its own Wound and the damage beside it" do
+      walks_in = fn ms -> [foe(if(ms < 1_200, do: @outside, else: @in_field))] end
+      log = play(walks_in, spell: 60_453)
+
+      for spell4_id <- [77_093, 79_300],
+          do:
+            assert(
+              lands(log, @foe, spell4_id) == Enum.to_list(1_500..9_500//500),
+              "spell #{spell4_id}"
+            )
+    end
+  end
+
+  # When an effect of `spell4_id` that lasts landed on `guid`.
+  defp lands(log, guid, spell4_id) do
+    for {ms, {:apply_aura, ^guid, %{spell4_id: ^spell4_id}}} <- log, uniq: true, do: ms
+  end
+
   describe "the friendly field on a clock of its own" do
     @medic 0x2000_0001
     @ally 0x2000_0002
@@ -226,10 +328,10 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     }
   end
 
-  defp foe(position) do
+  defp foe(position, guid \\ @foe) do
     Unit.from_creature(%{
       entity: %Entity{
-        guid: @foe,
+        guid: guid,
         type: :creature,
         creature_id: 11_441,
         position: position,

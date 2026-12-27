@@ -875,7 +875,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       refresh_amp_edit(info, old, amp_edit_index, character.level, gone == [])
     end
 
-    removed_bases = (Loadout.action_set(old) -- action_set) ++ gone
+    # An ability at another rank is another Spell4: a bot its old rank summoned goes too (`Pets.dismiss_bots/3`).
+    reranked = for base <- action_set, Loadout.tier(old, base) != Loadout.tier(new, base), do: base
+    removed_bases = (Loadout.action_set(old) -- action_set) ++ reranked ++ gone
 
     state = put_in(state.player_info[guid], info)
     Pets.dismiss_bots(state, guid, removed_bases)
