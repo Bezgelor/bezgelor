@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
       class: class,
       race: 1,
       sex: 0,
-      vitals: %{},
+      # (enough of everything a cast costs)
+      vitals: Map.new(1..20, &{&1, 1_000.0}),
       abilities: [],
       action_set: [],
       auras: []
@@ -93,15 +94,16 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
   defp impacts(actions, guid),
     do: for({:impact, ms, ^guid, landed, _} <- actions, do: {ms, landed})
 
-  # The EffectInfo of the row in the ServerSpellGo.
+  # The EffectInfo of the row in the ServerSpellGo (two alike where the spell's own target also stands in its area).
   defp info(actions, row) do
-    [found] =
+    [found | others] =
       for {_, :server_spell_go, bin} <- actions,
           target <- Decode.go(bin).targets,
           effect <- target.effects,
           effect.spell4_effect_id == row,
           do: effect
 
+    assert Enum.all?(others, &(&1.delay_time == found.delay_time))
     found
   end
 
