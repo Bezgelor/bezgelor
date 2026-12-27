@@ -253,6 +253,19 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert eventually(fn -> creatures_of(zone, @isolation_barrier, boss.position, 100.0) == [] end, 3_000)
   end
 
+  test "Forlorn Rage's circle comes 1 s after it goes off and lasts 2 s: the barrier closes 3 s in" do
+    {zone, boss, guid, [p1]} = fight([{0.0, -10.0}])
+    fire(zone, guid, {:ability, index_of(boss, 82_939)})
+    assert_action(zone, {:timer, {:isolate, ^p1}, 3_000}, 3_000)
+
+    assert [{1_000, 2_000}] =
+             for(
+               %{effectType: 26, dataBits00: 82_940} = row <- BezgelorData.Store.get_spell4_effects(82_939),
+               {:ok, circle} = BezgelorData.Store.get(:spells, 82_940),
+               do: {row.delayTime, circle.cast_time}
+             )
+  end
+
   test "a wipe: the Vein, the barrier and the bubble go with the reset" do
     {zone, boss, guid, [p1]} = fight([{0.0, -20.0}])
     Process.sleep(300)

@@ -141,19 +141,23 @@ Within each area the most gameplay-relevant entries come first.
   combat") and the AMP's row 141648, which starts the counter only while it is not on (Prerequisite 31395).
   Other spells whose delayTime equals their tickTime still wait for it. Where: `spell/caster.ex`
   `@delay_is_first_tick`. Status: derived (client data).
-- **A player's row with a later `delayTime` than its spell's first lands at its own time**: an instant hit or heal of
-  a player, or of a player's pet, waits the difference on top of its missile or swing, and ServerSpellGo's EffectInfo
-  DelayTime says so, so the client shows the number then (Extricate's heal 500 ms after the cast, Purify's and
-  Antidote's 300 ms, Grapple's hit 234 ms after its first row up to tier 3 and 500 ms from tier 4 on). Before, every
-  such row landed with the first. No amount changes. Who is hit is decided when the spell goes off, not when the row
-  lands (ours); it then lands as a missile's hit does: on a target still alive in the zone, from a caster still in the
-  zone, alive or not, and a targeted hit only with a clear line. Two Soldier tools keep landing with their first row, by
-  name (`@lands_with_the_first`): the Cave Thumper 52952 (3 s) and Arachnapocalypse 39998 (3.5 s), whose target could
-  have walked out of the circle since. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the
-  10 ms of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule
-  (`closing_row_delay/2`), and a creature's rows land with the first as before. Basis: Spell4Effects delayTime. Where:
-  `spell/caster.ex` `late/3`, `late_row/4`, `target_infos/5`. Status: derived (timing), designed (who is hit, the
-  50 ms, the two spells by name).
+- **A row with a later `delayTime` than its spell's first lands at its own time**: an instant hit or heal waits the
+  difference on top of its missile or swing, and ServerSpellGo's EffectInfo DelayTime says so, so the client shows the
+  number then (Extricate's heal 500 ms after the cast, Purify's and Antidote's 300 ms, Grapple's hit 234 ms after its
+  first row up to tier 3 and 500 ms from tier 4 on). Before, every such row landed with the first. No amount changes.
+  Who is hit is decided when the spell goes off, not when the row lands (ours); it then lands as a missile's hit does:
+  on a target still alive in the zone, from a caster still in the zone, alive or not, and a targeted hit only with a
+  clear line. Six area spells keep landing with their first row, by name (`@lands_with_the_first`). Four are
+  creatures': Conjure Twister 75924, Knock Up And Away 46801 and 46802, the Ceiling Plant's Knock Up 86857. Their hit
+  is due 1.25 to 3 s in, during or at the end of a throw the server does not make, so players would be hit after they
+  had walked out of a circle that is no longer drawn. Two are Soldier tools, the Cave Thumper 52952 (3 s) and
+  Arachnapocalypse 39998 (3.5 s): a creature that walks out of the circle would be hit all the same, though the client
+  draws the circle until the hit. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the 10 ms
+  of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule (`closing_row_delay/2`), and a
+  creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row starts its first
+  period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick, 2 to 11 s in). Adds (Detonate) 76781 hurts all others at once and kills its own caster 500 ms
+  later. Basis: Spell4Effects delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`,
+  `spell/auras.ex` `first_tick/2`. Status: derived (timing), designed (who is hit, the 50 ms, the six spells by name).
 - **A player's ServerSpellGo goes out when the cast goes off**, not after the effect delay.
   The client plays a spell's Go-stage visuals (the weapon trail, the swing sound) when
   ServerSpellGo arrives, while ServerSpellConfirmCast had already started the animation, so a
@@ -1617,10 +1621,23 @@ Within each area the most gameplay-relevant entries come first.
   rows (Leap's ForcedMove 43051 proxies its landing hit 43046 at 700 ms, the
   jump takes 500 ms, the landing camera shake VisualEffect 23920 has
   startDelay 700); the tables give no cancel rule, so death, logout and zone
-  change dropping it is ours. Where: `spell/caster.ex` `delays_proxies?/1`,
+  change dropping it is ours. Where: `spell/caster.ex` `proxy_wait/3`,
   `zone/instance.ex` `{:spell_delayed_cast, ...}`. Status: derived (timing),
-  designed (cancel rule). Creatures still need the `delay_proxies` opt-in
-  (#303).
+  designed (cancel rule).
+- **A creature's follow-up spell waits out its Proxy row's delayTime too** (#303), as a player's does: Mordechai's Big
+  Bang (39491) 1.5 s after the Pin, Goonbot's and Overbot's Electrostatic Burst (31060) 4 s after its field, Trogun's
+  fire (58767) with his swing, Stormtalon's Static Wave (39681) 1.5 s after Thunder Call. It strikes those in its area
+  then, and one aimed at a unit lands where that unit stood when the first part went off: Lightning Rod's eight strikes
+  (39641) all fall on the rod's place of then. Two exceptions of ours: a row less than 50 ms after the first goes off
+  with it (`@same_moment_ms`), and three spells stay at once by name (`@at_once_by_name`). The Elementalists' Living
+  Fireball (29287, 3 s in the table) has no telegraph of its own and hits the player it was cast at wherever they stand,
+  also outside the drawn circle. Laveka's Absorb Healing End Bomb (75610, 10 s, a 6 s stun with nothing drawn) comes, by
+  its debuff's text (749242), only if the debuff 75608 is not removed first, and the server has no healing absorption
+  (effect type 144) to remove it by. The Operants' Chest Burst (48608, 40 s) is timed by their script. A creature
+  that died, is evading or has left the fight it was in does not cast it any more, also when it is in its next fight by
+  then (ours); one that is stunned casts an instant follow-up, but does not start one with a cast bar. Where:
+  `spell/caster.ex` `proxy_wait/3`, `zone/instance.ex` `{:creature_delayed_cast, ...}`. Status: derived (timing),
+  designed (cancel rule, the exceptions).
 - **Cast ids (ServerUniqueId) come from one server-wide sequence, wrapped to
   1..2^32-1**: every caster, player or creature, in every zone, takes the next
   value of the VM's monotonic unique integer (shared with effect ids, so ids are
@@ -6265,9 +6282,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   delayTime 500, a ProxyRandomExclusive over four spells of equal weight (shrink, ice, fire, electric). Read frame by
   frame in a recording of each quest.
   * *A ProxyRandomExclusive row waits for its own delayTime, as a Proxy row does.* The gun is up at 0:54.60 and the
-    missile leaves at 0:55.00 (8062). A player's cast waits; a creature's still goes off at once unless its script
-    opts in (`delay_proxies`). Where: `spell/caster.ex` `random_proxy_waits/4`. Status: reference (the two guns),
-    derived (the other spells with such a row).
+    missile leaves at 0:55.00 (8062). A player's cast waits, and so does a creature's (`proxy_wait/3`). Where:
+    `spell/caster.ex` `random_proxy_waits/4`. Status: reference (the two guns), derived (the other spells with such a
+    row).
   * *The step counts with the gun, not with the shot.* The tracker's percentage changes 0.13 to 0.20 s after the gun is
     up and 0.27 to 0.40 s before the missile is seen in five uses of 8062, and in the same frame as the gun in four
     shots of 7757 (15 frames a second). The line in the middle of the screen fades in later. Ours: at the cast. Where:
@@ -16775,7 +16792,7 @@ are in `stormtalons-lair.json` (`script` blocks, labelled) and
 - `Telegraph shapes Ring (1) and Cross (3) hit: a ring is the band between param00 and param01; a cross is two centred arms param00 wide and param02 long at right angles (full sizes)` — NF hits nothing with them, so Static Wave, Lightning Rod and Thunder Cross hit nobody; Thunder Cross's 34 m cross continued by 10 m tiles centred at 23, 35 and 47 m fits full sizes (a square of NF's reading, ±param00 by ±param02, would be twice that: client check) — `BezgelorCore.Telegraph.inside?/3` — designed reading (client test)
 - `A creature keeps pace with its target only while the target moves away; one closing in no longer drags it backwards` — the keep-pace rule (2026-10-11 client test) followed the target's velocity whatever its direction: a tank running in pushed a boss across the room (found with the encounter simulator) — `Zone.CreatureCombat` (`moving_away?/3`) — designed (fix)
 - `A multiphase spell's telegraphs belong to phases like its effects (TelegraphDamage.phaseFlags bit = the execution's phase; 0xFFFFFFFF all)` — Static Wave's ten rings close in one per second and Thunder Cross's X grows outwards; without it every ring hit at every step — `Spell.Caster` (execution, `CastMethod.in_phase?/2`) — designed reading of the client table
-- `Static Wave starts when Thunder Call executes (39633 proxies 39681); its interrupt window (armor 2 normal / 4 veteran) and its 10.3 s fuse start then; if Thunder Call didn't execute within 2.6 s the wave is cast directly` — derived proxy; the fallback is designed — `StormtalonsLair.Stormtalon` — derived / designed
+- `Static Wave starts 1.5 s after Thunder Call goes off (39633 proxies 39681 with that delayTime); its interrupt window (armor 2 normal / 4 veteran) and its 10.3 s fuse start then; if Thunder Call didn't execute within 2.6 s the wave is cast directly` — derived proxy; the fallback is designed — `StormtalonsLair.Stormtalon` — derived / designed
 - `Boss damage scale on normal: 0.08 for Blade-Wind, Stormtalon and both minibosses, 0.05 for Aethros; health 117,600 (Blade-Wind, the reference value), 220,000 (Aethros), 650,000 (Stormtalon), 260,000 (each miniboss); veteran untuned` — the encounter simulator: at 1.0 the client's CreatureLevel x Group Prime damage killed a level-20 group in quest gear within 20-90 s whatever it did (GitHub #169; the 2026-10-13 rerun after the Kraggar level fix for adds found no change). The health values of the other three bosses were raised from the reference (137,300 / 170,500 / 128,375) because the bots have unlimited resources (GitHub #171) and killed them in 0:36-2:28; the new kills (Blade-Wind 2:30, Aethros 3:08-3:13, Stormtalon 3:19-3:55, minibosses 1:08-1:27) sit in the retail guesses (estimated from normal-mode video lengths and descriptions). Revisit all of them when the resource model lands — `stormtalons-lair.json` (`tuning`) — designed (sim-tuned, client test)
 - `Thunder Cross every 30 s (first at 15 s), not 20` — with the X growing to 52 m it lands on the group every time it is not interrupted; 30 s leaves the barrier phase readable — `stormtalons-lair.json` (blade_wind) — guess
 - `Thundercall Channeler health 24,000 on normal (client formula 59,493, Jabbithole 70,956)` — at 30,000 the Blade-Wind kill took 2:46-3:27 in the simulator, over its retail guess of 2-3 minutes; at 24,000 it takes 2:30 — `StormtalonsLair.Channeler` — designed (sim-tuned)
@@ -25164,7 +25181,7 @@ one); the Jabbithole kit lists (Drop 5, before the final tables) and the Gaiscio
 - `The Vein casts Euthanize (27 s); if it lives when the cast ends everyone within 23 m is killed` — the table's Euthanize has a signal and a despawn and no damage; "kill the centre of his bubble" (Gaiscioch) needs a cost for not doing it — `Scripts.Gargantua` — guess
 - `Lethargic (no duration in the tables, removed in retail by a dash) wears off 10 s after a player last stood in the bubble` — the server has no dash — `Scripts.Gargantua:@lethargic_ms` — guess
 - `Languid Spores: the 10 x 45 m line burns for 30 s from the end of its 3 s cast, 1.0 x support power every second` — the spell's duration, shape and Damage tick — `Scripts.Gargantua` — derived values, designed delivery
-- `Isolation: the Isolation Barrier unit stands where the victim was 2 s after the cast, for 7.1 s` — the tracking circle's 2 s and the aura's 7.1 s — `Scripts.Gargantua` — derived
+- `Isolation: the Isolation Barrier unit stands where the victim was 3 s after the cast went off, for 7.1 s` — the row's 1 s, the tracking circle's 2 s and the aura's 7.1 s — `Scripts.Gargantua` — derived
 - `Grendelus: Infuse Ground pools last the spell's 180 s, tick 1.0 x assault power a second, at most six at a time (the seventh takes the oldest down)` — the cap is ours — `Scripts.Grendelus:@max_pools` — derived values, designed cap
 - `Augmentation Bomb: set down where the player stood after the 1.55 s cast; unstopped, it explodes after the 15 s cast, 4.0 x assault power physical within 30 m; killing it stops it` — the explosion row has no telegraph; "interrupt his bomb immediately" (Gaiscioch) read as stopping it — `Scripts.Grendelus` — guess
 - `Four Grendelus Probes for 30 s, each lasering a different player with Scorching Beam` — the spell's four summons, duration and channel — `Scripts.Grendelus` — derived, designed targeting
@@ -25195,9 +25212,9 @@ fight survives at all).
 - `Public event areas are 150 m circles round the boss's WorldLocation2, and the arrival wait (countdown 5036, 5029, 5144, 5257) may fail; Renhakul's countdown is his own five minutes` — the client tables give no area; objective 5144 is 300,000 ms — `public_event_definitions.json` (491, 847, 870, 641), `lifecycle` in `wb_scripts.py` — guess area, derived countdown
 - `Renhakul's kill objective (5120) is of type 1 ("Kill ...") rather than 0 ("Defeat ..."): the world boss loader takes either` — the table — `Script.EncounterSpec.world_boss/3` — derived
 - `Western holds four bosses (default Dreamspore) and Eastern four (default Kraggar)` — a signal that names no boss keeps going to the first one the earlier batches chose; `data.boss` or a GM's position name another — `world_boss.default_in_world`, `Scripts.WorldBoss.mine?/2` — designed
-- `A creature script can opt in to delayed Proxy effects (`delay_proxies` in its script flags); only King Plush does (players' casts always delay them, see "A player's Proxy waits out its delayTime")` — the tables give Windbreak's Proxy to Moment of Opportunity a delay of 15 s; the pipeline cast every Proxy at once, which made the Vulnerable window and the Foul Wind come at the start of the wind; other modules (Scorchwing's Fixated, 120 s) sequence such chains themselves and would be cast twice — `Spell.Caster` (`{:delayed_cast, ms, request}`), `Spell.Unit.from_creature/1`, `Zone.Instance` — designed
+- `Windbreak's Vulnerable window and Foul Wind come 15 s after the wind starts` — the tables give Windbreak's Proxy to Moment of Opportunity a delay of 15 s, which every creature's follow-up waits ("A creature's follow-up spell waits out its Proxy row's delayTime too") — `Spell.Caster` (`{:delayed_cast, ms, request}`), `Zone.Instance` — derived
 - `King Crusher: when its 14 s bar runs out everyone its spell did not hit takes 5.0 x assault power (physical); nobody jumps over it` — "jump before his air attack lands" (Gaiscioch) read as King Crusher; the server cannot tell a jump (#274); the coefficient is ours (every Damage row of his kit reads 1.0) — `Scripts.KingPlush` — guess
-- `Windbreak's chain runs on the tables' timeline: the wind at once for 15 s, Vulnerable (82488) and A Foul Wind Blows 15 s later` — Spell4Effects delays 15,000 ms on the Proxy to Moment of Opportunity; cone 60 m, 300 degrees (the 60 degrees behind him are out of it), fart cone behind him — `Spell.Caster` with `delay_proxies` — derived
+- `Windbreak's chain runs on the tables' timeline: the wind at once for 15 s, Vulnerable (82488) and A Foul Wind Blows 15 s later` — Spell4Effects delays 15,000 ms on the Proxy to Moment of Opportunity; cone 60 m, 300 degrees (the 60 degrees behind him are out of it), fart cone behind him — `Spell.Caster` — derived
 - `Foul Weather: three strikes five seconds apart, each from a hazard unit under a random player` — Lightning Base ticks every 5000 ms; the count is ours — `world-bosses.json` — derived tick, guess count
 - `Zoetic: Thunderclap hits everyone its spell did not for 2.0 x support power (magic) when its 3.5 s bar runs out` — the Damage row has no telegraph; the coefficient is ours — `Scripts.Zoetic` — guess
 - `Zoetic: Raging Storms sets a Tornado (59000) down near a random player every 5 s for the 30 s (six), each a 4 m circle of 1.0 x support power a second for 10 s` — Tornado Aura's circle, damage and the 10 s DespawnUnit delay; every 5 s and near a player are ours — `Scripts.Zoetic` — derived values, guess delivery

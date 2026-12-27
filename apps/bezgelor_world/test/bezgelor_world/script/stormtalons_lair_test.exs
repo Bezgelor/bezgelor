@@ -475,7 +475,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     thunder_call(zone, st, :timer)
     assert state_of(zone, st).wave
     assert_action(zone, {:cast, :self, 39_633, _})
-    # Thunder Call proxies Static Wave: its window opens when it executes.
+    # Thunder Call proxies Static Wave 1.5 s after it goes off: its window opens then.
+    assert_action(zone, {:timer, :wave_window, 1_500}, 2_000)
     assert eventually(fn -> state_of(zone, st).wave == true end, 5_000)
 
     # Three Kicks against interrupt armor 2 (a fourth to spare).

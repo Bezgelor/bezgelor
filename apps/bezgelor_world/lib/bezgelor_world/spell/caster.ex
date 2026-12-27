@@ -92,8 +92,7 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:swap_positions, caster_guid, target_guid}` - the two units change places (Spatial Shift)
     * `{:delayed_cast, delay_ms, request}` - call `cast/4` with `request` after the
       delay: a Proxy effect with its own delayTime (Leap's landing hit 700 ms after
-      the jump), for players and for creatures that opt in (`delay_proxies`);
-      or a player's Proxy effect that waits for its spell's missile
+      the jump), a player's or a creature's; or a player's Proxy effect that waits for its spell's missile
     * `{:impact, delay_ms, target_guid, actions, blocked}` - a hit the client times by the
       spell's missile or the caster's animation (`BezgelorWorld.Spell.HitTiming`): perform
       `actions` (the damage or heal, its combat log, the threat) after the delay, when the
@@ -1782,7 +1781,7 @@ defmodule BezgelorWorld.Spell.Caster do
       encode(%ServerSpellGo{
         server_unique_id: cast_id,
         primary_destination: Map.get(cast, :ground_position) || unit.position,
-        target_infos: target_infos(targets, spell4, unit, 0, true),
+        target_infos: target_infos(targets, spell4, unit.guid, 0, true),
         initial_positions: [initial_position(unit)],
         telegraph_positions: [],
         phase: params.phase
@@ -2763,7 +2762,7 @@ defmodule BezgelorWorld.Spell.Caster do
             # A player's early Go (`go_shift`): the proxy still goes off when it did. The later
             # points of a ProxyLinearAE line (`spread_ms`) wait for any caster.
             own = Map.get(proxied, :proxy_delay_ms, 0) + Map.get(cast, :go_shift, 0)
-            delay = if(delays_proxy?(unit, proxied), do: own, else: 0) + Map.get(proxied, :spread_ms, 0)
+            delay = proxy_wait(unit, proxied, own) + Map.get(proxied, :spread_ms, 0)
 
             request =
               proxied
@@ -2823,9 +2822,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
         infos =
           target_infos(
-            targets |> empty_point_target(cast) |> visual_target(cast, spell4, world),
+            targets
+            |> empty_point_target(cast)
+            |> visual_target(cast, spell4, world)
+            |> late_buff_times(spell4, unit),
             spell4,
-            unit,
+            unit.guid,
             Map.get(cast, :go_shift, 0),
             visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
@@ -3867,8 +3869,9 @@ defmodule BezgelorWorld.Spell.Caster do
     do: Application.get_env(:bezgelor_world, :stationary_cast_drift_m, @stationary_drift_m)
 
   @doc """
-  A delayed Proxy (`{:delayed_cast, ...}`) whose caster died before it was due: it is not cast. The cast that set it
-  off no longer waits for it, and the unit it would have placed itself (an empty-point shot's) goes.
+  A delayed Proxy (`{:delayed_cast, ...}`) whose caster died, or is a creature that gave up that fight, before it was
+  due: it is not cast. The cast that set it off no longer waits for it, and the unit it would have placed itself (an
+  empty-point shot's) goes.
   """
   @spec drop_delayed(t(), request()) :: {t(), [action()]}
   def drop_delayed(caster, request) do
@@ -5230,8 +5233,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # connects. NexusForever ignores it, so damage showed at the start of the
   # swing (2026-10-10 client test). Execution, and with it ServerSpellGo and
   # the effects, waits for the earliest effect's delay; a row with a later one waits
-  # the rest: a player's hit or heal by `late/3`, a move by `move_delay/2`, a crowd control by
-  # `late_cc/2`, a proxy by `proxy_delay/2` (a creature's only when its script asks).
+  # the rest: a hit or a heal by `late/2`, a move by `move_delay/2`, a crowd control by
+  # `late_cc/2`, a proxy by `proxy_delay/2`.
   #
   # A spell whose rows only take a unit away (DespawnUnit) does not wait for their delay: the zone
   # waits it out (`Spell.UnitEffects`), and the client plays the Go-stage visuals at the Go. "Level
@@ -5269,37 +5272,45 @@ defmodule BezgelorWorld.Spell.Caster do
   # more.
   @same_moment_ms 50
 
-  # Area spells whose late hit still lands with their first row. Such a hit takes those who stood in the circle at the
-  # start, also one who has walked out since. They can go once such a row chooses its targets when it lands. Two Soldier
-  # tools, a player's hit on creatures: the Cave Thumper (5 m) 3 s after it is planted, Arachnapocalypse (8 m) 3.5 s
-  # after its cast. A creature walks out meanwhile. (The client draws both circles until the hit.)
-  @lands_with_the_first [52_952, 39_998]
+  # Area spells whose late hit still lands with their first row, each with its reason. Such a hit takes those who stood
+  # in the circle at the start, also one who has walked out since. They can go once such a row chooses its targets when
+  # it lands.
+  @lands_with_the_first [
+    # Conjure Twister (Ultimate Protogames, 9 m), the hit 3 s later: the client's data holds the player in the air for
+    # those 3 s and hurts at the fall; our server lifts nobody (`Spell.AuraEffects` `cc_move/6` moves creatures only),
+    # so they walk out of a circle that is no longer drawn.
+    75_924,
+    # Knock Up And Away (Aileron, Datascape, rings of 3 m), the second hit 1.25 s later, during the throw: a throw we
+    # don't make (`Spell.SupportEffects` moves no player for a creature), the rings are gone by then.
+    46_801,
+    46_802,
+    # The Ceiling Plant's Knock Up (Redmoon Terror, 2 m), the hit 2 s later, at the end of the throw: the same.
+    86_857,
+    # Two Soldier tools, a player's hit on creatures: the Cave Thumper (5 m) 3 s after it is planted, Arachnapocalypse
+    # (8 m) 3.5 s after its cast. A creature walks out meanwhile. (The client draws both circles until the hit.)
+    52_952,
+    39_998
+  ]
 
   # How long after the execution, which waited for the spell's earliest row (`effect_delay/1`), an instant hit or heal
-  # (`go_delayed_row?/1`) of a player or a player's pet is due by its own delayTime, in ms: Extricate's heal 500. 0 for
-  # a creature's, which lands with the first row, and for a row that closes a periodic one (`closing_row_delay/2`),
-  # which waits by a rule of its own.
-  defp late(_effect, %{id: id}, _caster) when id in @lands_with_the_first, do: 0
+  # (`go_delayed_row?/1`) is due by its own delayTime, in ms: Extricate's heal 500. 0 for a row that closes a periodic
+  # one (`closing_row_delay/2`), which waits by a rule of its own.
+  defp late(_effect, %{id: id}) when id in @lands_with_the_first, do: 0
 
-  defp late(%{delayTime: delay} = effect, spell4, caster) when is_integer(delay) and delay >= @same_moment_ms do
+  defp late(%{delayTime: delay} = effect, spell4) when is_integer(delay) and delay >= @same_moment_ms do
     late = delay - effect_delay(spell4)
 
-    if late >= @same_moment_ms and go_delayed_row?(effect) and player_side?(caster) and
-         closing_row_delay(effect, spell4) == 0,
-       do: late,
-       else: 0
+    if late >= @same_moment_ms and go_delayed_row?(effect) and closing_row_delay(effect, spell4) == 0,
+      do: late,
+      else: 0
   end
 
-  defp late(_effect, _spell4, _caster), do: 0
-
-  # A player, or a pet or an anchor of a player's (Bruiserbot's Blitz).
-  defp player_side?(%{type: :player}), do: true
-  defp player_side?(unit), do: Map.get(unit, :owner_guid) not in [nil, 0]
+  defp late(_effect, _spell4), do: 0
 
   # Such a row lands that much later, on top of its missile or swing (`{:impact, ms, ...}`), and ServerSpellGo's
   # DelayTime says so (`target_infos/5`).
-  defp late_row(timing, effect, spell4, caster) do
-    case late(effect, spell4, caster) do
+  defp late_row(timing, effect, spell4) do
+    case late(effect, spell4) do
       0 -> timing
       ms when timing == nil -> %{missile: nil, animation_ms: ms}
       ms -> %{timing | animation_ms: timing.animation_ms + ms}
@@ -6891,7 +6902,7 @@ defmodule BezgelorWorld.Spell.Caster do
       ] and caster_apply?(effect, caster_unit) ->
         effect_id = next_effect_id(world)
         timing = HitTiming.timing(effect, spell4, caster_unit) || transference_delay(effect, spell4, caster_unit)
-        timing = late_row(timing, effect, spell4, caster_unit)
+        timing = late_row(timing, effect, spell4)
         closing_ms = closing_row_delay(effect, spell4)
         timing = timing |> closing_row_timing(closing_ms) |> go_timing(effect, params)
 
@@ -6941,7 +6952,7 @@ defmodule BezgelorWorld.Spell.Caster do
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
         timing = HitTiming.timing(effect, spell4, caster_unit) || move_delay(effect, spell4)
-        timing = late_row(timing, effect, spell4, caster_unit)
+        timing = late_row(timing, effect, spell4)
         {timing, calc_opts} = shield_heal_timing(timing, effect, spell4, calc_opts)
         closing_ms = closing_row_delay(effect, spell4)
         timing = timing |> closing_row_timing(closing_ms) |> go_timing(effect, params)
@@ -7149,7 +7160,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Shield Surge gives the capacity proxy an earlier row delay. Resolve the heal
   # at its own delay, with the target's shield state at impact rather than at Go.
-  # (10 ms, less than `@same_moment_ms`: `late/3` leaves it alone.)
+  # (10 ms, less than `@same_moment_ms`: `late/2` leaves it alone.)
   defp shield_heal_timing(timing, %{id: @shield_surge_heal_effect} = effect, spell4, opts) do
     delay = max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
 
@@ -8012,9 +8023,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # the caster's tier (the Warrior auto-attack proxies Relentless Strikes, base
   # 18309, this way; read as a Spell4 id, 18309 is an unrelated Brawler stun).
   # The proxy effect's own delayTime beyond the delay the whole execution already waited
-  # (`effect_delay/1`): the proxied spell is cast that much later (`{:delayed_cast, ms, request}`)
-  # by a player, and by a creature that opts in (`delay_proxies` in its script flags, #303);
-  # other creatures cast it at once.
+  # (`effect_delay/1`): the proxied spell is cast that much later (`{:delayed_cast, ms, request}`),
+  # a creature's with the exceptions of `proxy_wait/3` (#303).
   defp proxy_delay(effect, spell4),
     do: max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
 
@@ -8067,7 +8077,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp deferred_caster_prerequisite(effect, spell4, unit) do
     prerequisite = Map.get(effect, :dataBits06, 0) || 0
 
-    if prerequisite > 0 and delays_proxies?(unit) and proxy_delay(effect, spell4) > 0,
+    if prerequisite > 0 and proxy_wait(unit, proxied_spell(effect), proxy_delay(effect, spell4)) > 0,
       do: prerequisite,
       else: 0
   end
@@ -8075,9 +8085,6 @@ defmodule BezgelorWorld.Spell.Caster do
   defp with_caster_prerequisite(request, 0), do: request
   defp with_caster_prerequisite(request, id), do: Map.put(request, :caster_prerequisite, id)
 
-  # Players always wait: Leap's ForcedMove (43051) proxies its landing hit (43046, 700 ms) and
-  # the landing has to happen where and when the jump ends, not at take-off. Creatures keep
-  # the opt-in because the older encounter scripts sequence such chains themselves (#303).
   # A proxied spell the caster's script casts itself (`scripted_proxies` in its script flags, `Spell.Unit`): the
   # Proxy row does not cast it too. Wrathbone's Magma Rock (77003) proxies the eight shard circles (77004, 77018 ...
   # 77030) at the units it hits; his script spawns the shards, and each holds its own circle on while it flies
@@ -8087,14 +8094,28 @@ defmodule BezgelorWorld.Spell.Caster do
   defp scripted_proxy_spell?(%{spell4_id: id}, %{scripted_proxies: [_ | _] = ids}), do: id in ids
   defp scripted_proxy_spell?(_proxied, _unit), do: false
 
-  defp delays_proxies?(%{type: :player}), do: true
-  defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false) == true
+  # Follow-up spells that never wait for a creature, each with its reason.
+  @at_once_by_name [
+    # The Elementalists' Living Fireball (Siege of Tempest Refuge), 3 s after 29286: it has no telegraph of its own and
+    # hits its marked player wherever they stand, also outside the drawn circle, so 3 s to step out would help nobody.
+    29_287,
+    # Laveka's Absorb Healing End Bomb (Redmoon Terror), 10 s after the debuff 75608 of her skeletons' breath: a 6 s
+    # stun with nothing drawn. The debuff's text (749242) says it comes only if the debuff is not removed in that time;
+    # we read: by healing through what it absorbs (effect type 144). The server has no healing absorption yet: with it,
+    # this entry goes and the bomb waits for its row, if the debuff is still there.
+    75_610,
+    # The Operants' Chest Burst (Initialization Core Y-83), 40 s after Strain Incubation (49303): the encounter's
+    # script times that burst itself and calls it off for a player who was cleansed.
+    48_608
+  ]
 
-  # `delay_proxies` may also name the proxied Spell4 ids that wait for their row's delay, the creature's other proxies
-  # going off at once as before: Trogun's Surge of Primal Fire 58767 lands with his swing (Clobber's row 866 ms, Smash's
-  # 700 ms), while his Exanite Weapon's proxies keep their timing (Ruins of Kel Voreth).
-  defp delays_proxy?(%{delay_proxies: [_ | _] = ids}, proxied), do: Map.get(proxied, :spell4_id) in ids
-  defp delays_proxy?(unit, _proxied), do: delays_proxies?(unit)
+  # How long a proxied spell due `ms` after its cast went off is waited for. It has to come where and when the row says:
+  # Leap's ForcedMove (43051) proxies its landing hit (43046, 700 ms), and the landing is where the jump ends, not at
+  # take-off. The same for a creature: the Forgemaster's fire (58767) lands with his swing, 866 ms in. A creature's row
+  # less than `@same_moment_ms` later goes off at once, as its hits do (such delays order the rows).
+  defp proxy_wait(%{type: :creature}, %{spell4_id: id}, _ms) when id in @at_once_by_name, do: 0
+  defp proxy_wait(%{type: :creature}, _proxied, ms) when ms < @same_moment_ms, do: 0
+  defp proxy_wait(_unit, _proxied, ms), do: ms
 
   # What a bot's button commands its bot with is cast at the one unit the button took (`DesignedLinks.aimed_command?/1`):
   # its target, which comes first when the bot may be sent at it (`bot_target?/4`: not at a friend or a corpse), else
@@ -9502,13 +9523,30 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  # A creature's periodic row that starts later than its spell's first row lasts that much longer on the server
+  # (`Spell.Auras.first_tick/2`): its buff's time says so. The client counts a row's delay in as well when it is given
+  # no time (docs/research/2026-12-06-buff-time.md).
+  defp late_buff_times(targets, spell4, %{type: :creature}) do
+    late = fn
+      %{entry: entry, time_remaining: ms} = effect when is_integer(ms) and ms > 0 ->
+        %{effect | time_remaining: ms + (BezgelorWorld.Spell.Auras.late_start(spell4.id, entry.id) || 0)}
+
+      effect ->
+        effect
+    end
+
+    Enum.map(targets, &%{&1 | effects: Enum.map(&1.effects, late)})
+  end
+
+  defp late_buff_times(targets, _spell4, _unit), do: targets
+
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
   # was dropped (deflected) are left out; proxy effects aren't listed. After a
   # player's early Go (`go_shift`), a hit or heal the client times carries the
   # shift as its DelayTime, so the client shows the number when the server lands it;
-  # so does one whose own delayTime comes later than the spell's earliest (`late/3`). The
+  # so does one whose own delayTime comes later than the spell's earliest (`late/2`). The
   # client adds the missile's or the swing's time itself (`Spell.HitTiming`), not the row's.
-  defp target_infos(targets, spell4, %{guid: caster_guid} = caster, go_shift, visuals?) do
+  defp target_infos(targets, spell4, caster_guid, go_shift, visuals?) do
     self_target? = self_target?(spell4)
 
     targets
@@ -9537,7 +9575,7 @@ defmodule BezgelorWorld.Spell.Caster do
             %{
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
-              delay_time: if(go_delayed_row?(e.entry), do: go_shift + late(e.entry, spell4, caster), else: 0),
+              delay_time: if(go_delayed_row?(e.entry), do: go_shift + late(e.entry, spell4), else: 0),
               time_remaining: time_remaining(e, longest),
               damage: Map.get(e, :damage)
             }

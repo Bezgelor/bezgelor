@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
   @moduledoc """
   A player's hit or heal with a later delayTime than its spell's first row lands at its own time (`Spell.Caster`
-  `late/3`): Extricate, Purify, Antidote, Grapple, Psychic Frenzy below tier 4, the Bruiserbot's Blitz.
+  `late/2`): Extricate, Purify, Antidote, Grapple, Psychic Frenzy below tier 4, the Bruiserbot's Blitz.
 
   The client shows an instant hit's number after the EffectInfo DelayTime plus its own part, the missile or the swing
   (`Spell.HitTiming`), so the row's delay goes there once, and the server lands the hit at the sum.
@@ -25,7 +25,6 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
   @antidote 52_489
   @psychic_frenzy 36_009
   @blitz 51_322
-  @elemental_strike 28_547
   @calm 52_471
   @cave_thumper 52_952
   @arachnapocalypse 39_998
@@ -171,14 +170,6 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
   test "rows a few milliseconds apart land together (Calm's shield heal, 10 ms)" do
     {_, actions} = go(proxied(@calm, medic()), medic(), [])
     assert info(actions, 124_038, @caster).delay_time == 0
-  end
-
-  test "a creature's hit lands with its spell's first row, as before (Elemental Strike, 900 ms)" do
-    boss = mob(@pos)
-    {0, actions} = go(proxied(@elemental_strike, ally()), boss, [ally()])
-
-    assert info(actions, 49_178, @other).delay_time == 0
-    assert Enum.all?(impacts(actions, @other), fn {ms, _} -> ms < 900 end)
   end
 
   test "two Soldier tools still strike when they go off: the creature could have walked out since" do

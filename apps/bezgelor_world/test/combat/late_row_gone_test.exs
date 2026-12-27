@@ -1,13 +1,14 @@
 defmodule BezgelorWorld.Combat.LateRowGoneTest do
   @moduledoc """
-  A player's hit that lands later than its spell's first row (`Spell.Caster` `late/3`) lands by the rules of a missile
-  that is still in the air (`Zone.Instance` `{:spell_impact, ...}`):
+  A hit that lands later than its spell's first row (`Spell.Caster` `late/2`) lands by the rules of a missile
+  that is still in the air (`Zone.Instance` `{:spell_impact, ...}`, `{:creature_spell_impact, ...}`):
 
     * a target that has died, left the zone or logged out by then takes nothing, and nothing breaks;
     * the same for a caster who is gone from the zone;
     * a caster who has died but is still in the zone lands it.
 
-  The Decontamination Cannon (55204, a Soldier's tool), whose hit is due 4.25 s after the shot.
+  The Decontamination Cannon (55204, a Soldier's tool), whose hit is due 4.25 s after the shot, and an
+  Elemental Horror's Elemental Strike (28547: its hit 900 ms after the cast) at a player.
   """
   use BezgelorDb.DataCase
 
@@ -20,6 +21,7 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
   @pos {1000.0, 10.0, 1000.0}
   @full 1_000_000
   @cannon 55_204
+  @elemental_strike 28_547
   @due_ms 4_250
   @all_landed_ms 5_000
 
@@ -111,6 +113,58 @@ defmodule BezgelorWorld.Combat.LateRowGoneTest do
     test "lands when its caster died and is still in the zone", ctx do
       assert {:ok, :killed} = Instance.death_admin(ctx.zone, ctx.fighter, :kill)
       eventually(fn -> foe_health(ctx) < @full end, @due_ms + 2_000, "the late hit never landed")
+      assert_consistent(ctx.zone)
+    end
+  end
+
+  describe "a creature's late hit" do
+    setup ctx do
+      flush_sent()
+
+      send(
+        zone_pid(ctx.zone),
+        {:creature_delayed_cast, ctx.foe,
+         %{spell4_id: @elemental_strike, target_id: ctx.fighter, user_initiated: false}}
+      )
+
+      # (The witness sees it.)
+      assert_receive {:sent, 1, :server_spell_go, _}, 3_000
+      # Nothing has landed with the Go.
+      assert player(ctx.zone, ctx.fighter).health == @full
+      :ok
+    end
+
+    test "lands on a player who is still there", ctx do
+      eventually(fn -> player(ctx.zone, ctx.fighter).health < @full end, 3_000, "it never landed")
+    end
+
+    test "does nothing to a player who died", ctx do
+      assert {:ok, :killed} = Instance.death_admin(ctx.zone, ctx.fighter, :kill)
+      assert_nothing_lands(ctx, fn -> assert player(ctx.zone, ctx.fighter).health == 0 end)
+    end
+
+    test "does nothing to a player who left the zone", ctx do
+      assert {:ok, %{health: @full}} = Instance.leave(ctx.zone, ctx.fighter)
+      assert_nothing_lands(ctx, fn -> refute in_zone?(ctx) end)
+    end
+
+    test "does nothing to a player who logged out", ctx do
+      log_out(ctx)
+      assert_nothing_lands(ctx, fn -> refute in_zone?(ctx) end)
+    end
+
+    test "does not land when the creature is gone", ctx do
+      remove_foe(ctx)
+
+      assert_nothing_lands(ctx, fn -> assert player(ctx.zone, ctx.fighter).health == @full end)
+    end
+
+    test "lands when the creature died and its body is still there", ctx do
+      {:ok, :killed, _} =
+        Instance.damage_creature(ctx.zone, ctx.foe, ctx.witness, 2_000_000_000)
+
+      assert %{ai: %{state: :dead}} = foe(ctx)
+      eventually(fn -> player(ctx.zone, ctx.fighter).health < @full end, 3_000, "it never landed")
       assert_consistent(ctx.zone)
     end
   end

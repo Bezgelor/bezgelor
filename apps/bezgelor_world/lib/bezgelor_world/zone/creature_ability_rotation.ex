@@ -161,9 +161,11 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   casts it, drawn from the start of that cast (plus the row's
   `telegraphTimeStartMs`). The hits are the executions the server runs
   (`CastMethod.schedule/2`) of rows aimed at the primary target or at a
-  telegraph's units; proxied spells are followed, cast at once as the server
-  casts a creature's. Every Spell4Telegraph row counts, whether or not the
-  client draws it (an undrawn one is an area hit with nothing to step out of).
+  telegraph's units; proxied spells are followed as if cast at once. (The
+  server casts a creature's when its Proxy row says, `Spell.Caster`
+  `proxy_wait/3`, so a late one may give more warning than is counted here.)
+  Every Spell4Telegraph row counts, whether or not the client draws it (an
+  undrawn one is an area hit with nothing to step out of).
   A spell with no telegraph anywhere in the chain is aimed at its target, not
   an area, and is not held back.
   """
