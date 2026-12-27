@@ -88,7 +88,8 @@ defmodule BezgelorWorld.CombatCase do
   @doc """
   Enter player `id` into `zone`. Options: `:class` (1 Warrior), `:level` (3),
   `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`, `:equipped`
-  (`%{item_id, slot}` maps: the gear its properties and health come from).
+  (`%{item_id, slot}` maps: the gear its properties and health come from), `:luck` (false: no deflect, which a player
+  has a 5% chance of at every hit).
   Returns the player's guid.
   """
   def enter_player(zone, id, opts \\ []) do
@@ -107,6 +108,12 @@ defmodule BezgelorWorld.CombatCase do
       health: health,
       max_health: health
     }
+
+    # (the avoid rating and base avoid chance)
+    player =
+      if Keyword.get(opts, :luck, true),
+        do: player,
+        else: Map.put(player, :properties, %{33 => 0.0, 101 => 0.0})
 
     character = %{
       id: id,

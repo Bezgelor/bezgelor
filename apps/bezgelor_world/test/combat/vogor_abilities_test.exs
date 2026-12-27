@@ -53,7 +53,8 @@ defmodule BezgelorWorld.Combat.VogorAbilitiesTest do
   # the damage rows of that cast that hit the player, in order.
   defp hits(ctx, creature_id, level, spell) do
     now = System.monotonic_time(:millisecond)
-    player = enter_player(ctx.zone, 1, position: @pos, health: 1_000_000, level: level)
+    player =
+      enter_player(ctx.zone, 1, position: @pos, health: 1_000_000, level: level, luck: false)
 
     boss =
       spawn_creature(ctx.world_id, ahead(@pos, 0.0, 4.0),
