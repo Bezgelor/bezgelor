@@ -1200,6 +1200,19 @@ defmodule BezgelorWorld.TeleportShortcuts do
   defp now(opts), do: Keyword.get_lazy(opts, :now, fn -> System.monotonic_time(:millisecond) end)
 
   @doc """
+  Build the `/c tp` lookup tables now, not in the first connection that asks for one. The spawn index
+  reads every world's spawns.
+  """
+  @spec warm() :: :ok
+  def warm do
+    challenge_titles()
+    creature_index()
+    quest_titles()
+    spawn_index()
+    :ok
+  end
+
+  @doc """
   The term `build` makes, built once per node under `name` and read from `:persistent_term`. The first
   callers queue on a node-local lock and only the first builds; the build runs in a process of its own,
   so its garbage (the spawn index reads every world's spawns: 16.6 million words, past a connection's heap
