@@ -1406,6 +1406,16 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     }
   end
 
+  @doc """
+  The movement mode a creature has by itself, the one it is created in: its spawn's own `mode`, else
+  `creature_mode/2`'s, else 0 (Walk). For what sets a mode later on (a patrol's launch).
+  """
+  @spec movement_mode(map()) :: non_neg_integer()
+  def movement_mode(%{entity: entity} = creature_state) do
+    spawn_def = Map.get(creature_state, :spawn_def) || %{}
+    spawn_def[:mode] || creature_mode(creature_state, entity.creature_id) || 0
+  end
+
   @mode_hover 2
   @flag_hover 0x1000
   @flag_swimmer 0x200

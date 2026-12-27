@@ -58,6 +58,9 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
 
   def damaged(state, _target, _attacker, _amount, _effect), do: state
 
+  @doc "`healer` healed or shielded `target`, whom a creature fights."
+  def healed(state, healer, target), do: PublicEvents.fighter_healed(state, healer, target)
+
   @doc """
   A player activated (`:activate`) or interacted with (`:interact`) unit `unit_id`. What the
   unit already counted for for this player is in `except` (`crediting/4`): public event

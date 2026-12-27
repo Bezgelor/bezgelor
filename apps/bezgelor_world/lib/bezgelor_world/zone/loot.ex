@@ -218,7 +218,9 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp forget(state, guid) do
+  @doc "A creature died and drops nothing: its tag goes."
+  @spec forget(map(), non_neg_integer()) :: map()
+  def forget(state, guid) do
     l = loot(state)
     state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
     %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}

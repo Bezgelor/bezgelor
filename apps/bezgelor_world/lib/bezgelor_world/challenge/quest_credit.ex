@@ -46,6 +46,13 @@ defmodule BezgelorWorld.Challenge.QuestCredit do
       if(@arcterra in zones and tiers >= @gold, do: @arcterra_gold, else: [])
   end
 
+  @doc "Is QuestObjective `objective_id` one that a completed challenge does?"
+  @spec step?(non_neg_integer()) :: boolean()
+  def step?(objective_id) do
+    objective_id in @any or objective_id in @on_housing_plots or objective_id in @arcterra_gold or
+      Enum.any?(@named, fn {_challenge, steps} -> objective_id in steps end)
+  end
+
   defp zone_id(challenge_id) do
     case Challenge.info(challenge_id) do
       %{zone_id: zone_id} -> zone_id

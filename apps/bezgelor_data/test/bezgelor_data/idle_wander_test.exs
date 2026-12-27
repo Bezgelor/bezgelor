@@ -1,0 +1,92 @@
+defmodule BezgelorData.IdleWanderTest do
+  @moduledoc """
+  The walks of idle creatures as a file (`idle_wander.json`, #1291): one that is missing or broken is an error in the
+  log, once, and nobody walks.
+  """
+  use ExUnit.Case, async: false
+
+  import ExUnit.CaptureLog
+
+  alias BezgelorData.IdleWander
+
+  @moduletag :no_client_data
+  @moduletag :tmp_dir
+
+  @row [7, 1.5, 2.0, 3.0, "roan", "race", 6.5, [100, 0, 50], [[0, 1, [50, 10, 25]]]]
+  @file_ok %{"kinds" => %{"roan" => %{"home" => 0.2}}, "worlds" => %{"51" => [@row]}}
+
+  # The real walks are for the whole test run: put them back.
+  setup do
+    before = IdleWander.all()
+    on_exit(fn -> :persistent_term.put({IdleWander, :all}, before) end)
+    {:ok, before: before}
+  end
+
+  # The app's own log formatter lives in bezgelor_core, which this app's test run does not have.
+  defp log_of(fun), do: capture_log([format: "[$level] $message\n"], fun)
+
+  defp write(dir, content) do
+    path = Path.join(dir, "idle_wander.json")
+    File.write!(path, if(is_binary(content), do: content, else: Jason.encode!(content)))
+    path
+  end
+
+  test "the file the server ships is whole", %{before: before} do
+    assert {:ok, all} =
+             IdleWander.read(Application.app_dir(:bezgelor_data, "priv/data/idle_wander.json"))
+
+    assert all == before
+    assert map_size(all) == 7
+
+    evidence = for {_, units} <- all, {_, entry} <- units, uniq: true, do: entry.evidence
+    assert Enum.sort(evidence) == [:name, :race]
+  end
+
+  test "an entry says what its evidence is", %{tmp_dir: dir} do
+    path = write(dir, @file_ok)
+    assert log_of(fn -> IdleWander.load(path) end) == ""
+
+    assert IdleWander.get(51, 7, {1.5, 2, 3}) == %{
+             kind: "roan",
+             home: 0.2,
+             evidence: :race,
+             radius: 6.5,
+             places: {100, 0, 50},
+             legs: [{0, 1, {50, 10, 25}}]
+           }
+  end
+
+  test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do
+    path = Path.join(dir, "gone.json")
+    log = log_of(fn -> assert IdleWander.load(path) == %{} end)
+    assert log =~ "[error]"
+    assert log =~ path
+    assert log =~ "no such file"
+
+    # Asked again and again by the zones: not read or logged a second time.
+    assert log_of(fn ->
+             for _ <- 1..3, do: assert(IdleWander.get(51, 7, {1.5, 2.0, 3.0}) == nil)
+             assert IdleWander.all() == %{}
+           end) == ""
+  end
+
+  test "so is a broken one: cut off, another shape, or with a row that is none", %{tmp_dir: dir} do
+    short = List.delete_at(@row, 5)
+    bad_places = List.replace_at(@row, 7, [100, 0])
+    no_such_place = List.replace_at(@row, 8, [[0, 2, []]])
+    unknown_kind = List.replace_at(@row, 4, "no such kind")
+
+    broken =
+      [String.slice(Jason.encode!(@file_ok), 0..-9//1), "", "[]", %{"worlds" => %{}}] ++
+        for(
+          row <- [short, bad_places, no_such_place, unknown_kind],
+          do: put_in(@file_ok, ["worlds", "51"], [@row, row])
+        )
+
+    for content <- broken do
+      path = write(dir, content)
+      log = log_of(fn -> assert IdleWander.load(path) == %{} end)
+      assert length(String.split(log, "[error]")) == 2, "#{inspect(content)}: #{log}"
+    end
+  end
+end

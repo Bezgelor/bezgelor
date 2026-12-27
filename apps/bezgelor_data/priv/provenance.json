@@ -618,6 +618,11 @@
    "area": "Quests: Collect item drops",
    "provenance": "reference",
    "basis": "The creatures archived Jabbithole quest pages recorded for a quest (quest_creatures), matched to Creature2 by name and world, for VirtualCollect objectives that name no unit (tools/ground_truth/jabbithole_virtual_collect.py)."
+  },
+  "idle_wander.json": {
+   "area": "Open world and spawns: Creature movement",
+   "provenance": "derived",
+   "basis": "Which captured creatures walk about while idle, by the share of the time the archived Jabbithole NPC pages show their kind at one place (tools/idle_wander/kinds.json), and the straight walks round each one's captured position that the client's floors, walls, props and water and the units that stand there leave free (tools/idle_wander/generate.py). Each entry says whether the share is its own name's or only its race's. The figures behind the choice are the archive's; the limits (the share, the circle, the slope, the step and the 15 m a creature that starts fights keeps from the people players come to) are ours. Ids, distances and shares only."
   }
  },
  "excluded": {

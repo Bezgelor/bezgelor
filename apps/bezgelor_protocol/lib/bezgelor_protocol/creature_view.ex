@@ -112,7 +112,7 @@ defmodule BezgelorProtocol.CreatureView do
 
   def shown_to?(_creature_state, _player_guid), do: true
 
-  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path."
+  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path and the casts it holds on."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
     create = ServerEntityCreate.from_creature(creature_state)
@@ -190,10 +190,20 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
+    # The casts it holds on (`BezgelorWorld.Spell.Caster.held_view/1`): a beam's circle, for who comes later.
+    held_casts =
+      for {opcode, %module{} = packet} <- Map.get(creature_state, :held_casts, []), ai.state != :dead do
+        {:ok, writer} = module.write(packet, PacketWriter.new())
+        {opcode, PacketWriter.to_binary(writer)}
+      end
+
     [
       create_packet
       | mimic_packets(creature_state) ++
-          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ standing_aura_packets(creature_state)
+          flags ++
+            effects ++
+            rest_pose ++
+            node_pose ++ movement ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
     ]
   end
 
@@ -444,11 +454,12 @@ defmodule BezgelorProtocol.CreatureView do
 
   # A creature following a client table spline: send the spline from where it is
   # now; the client carries on from that time parameter.
-  defp spline_movement(%{ai: ai, entity: entity}) do
+  defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        {:server_entity_command,
-         CreatureMovement.encode(entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))}
+        mode = ServerEntityCreate.movement_mode(creature_state)
+        commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
+        {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 
       nil ->
         nil
@@ -568,7 +579,13 @@ defmodule BezgelorProtocol.CreatureView do
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
         # Same commands as CreatureManager.broadcast_creature_movement
-        data = CreatureMovement.encode(guid, CreatureMovement.path_commands(adjusted_path, speed))
+        mode = ServerEntityCreate.movement_mode(creature_state)
+
+        data =
+          CreatureMovement.encode(
+            guid,
+            CreatureMovement.path_commands(adjusted_path, speed, mode)
+          )
 
         [{:server_entity_command, data}]
       else

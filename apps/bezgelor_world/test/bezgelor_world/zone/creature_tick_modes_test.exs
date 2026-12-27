@@ -1,11 +1,12 @@
 defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   @moduledoc """
-  The culled creature tick (`Zone.Creatures.tick/4`, mode `:relevant`) gives exactly the creatures and casts the
-  full walk (mode `:walk`) gives.
+  The creature tick (`Zone.Creatures.tick/4`), which looks only at the creatures that can act, gives exactly the
+  creatures and casts the full walk (`BezgelorWorld.EveryCreatureTick`, which goes through the creature map and asks
+  none of the tick's lists) gives.
 
   The simulation runs both side by side over a simulated period of players who walk, stop and jump to camps; camps
-  that wake, fight, evade, wander and patrol; scripted units; hazards; sparring pairs; ambient emotes; and
-  creatures killed and respawned on the way. After every tick it compares the whole creature map (`==`: positions,
+  that wake, fight, evade, wander and patrol; idle creatures that walk about; scripted units; hazards; sparring pairs; ambient emotes;
+  and creatures killed and respawned on the way. After every tick it compares the whole creature map (`==`: positions,
   AI state, legs, timers, threat, auras), the casts (sorted: the order the creatures are met in differs), and the
   set of players in a fight (`engaged/1`). Every 40 ticks it also checks that the indexes are what a rebuild gives
   and that each creature is filed under the cell it stands in.
@@ -14,20 +15,31 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   tick's clock and its own random stream, so the order does not matter.
 
   Run: `mix test test/bezgelor_world/zone/creature_tick_modes_test.exs` (about a simulated 5 minutes). The longer run
-  (`TICK_SIM_SECONDS`, default 3600) is tagged `:slow`: `mix test ... --include slow`.
+  (`TICK_SIM_SECONDS`, default 3600) is tagged `:slow`: `mix test ... --include slow`. Everything else here, the
+  deliberate breaks too, is in the default run.
 
   Not covered by the simulation: pets and summons (`Zone.Pets`), one-way paths that despawn a creature at their end
-  (`put_moved/2`), and the boss scripts of instance zones. Those run through their own tests with the culled tick on
-  (the default).
+  (`put_moved/2`), and the boss scripts of instance zones. Those run through their own tests.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorCore.AI
-  alias BezgelorWorld.Zone.{CreatureActivity, Creatures, Hazards}
+  alias BezgelorWorld.EveryCreatureTick
+  alias BezgelorWorld.Zone.{CreatureActivity, CreatureCombat, Creatures, Hazards}
 
   @world 1
   @snowstalker 11441
   @step_ms 250
+
+  # Two places 8 and 9 m from home and the legs between them (Zone.CreatureWander).
+  @walks %{
+    kind: "test",
+    home: 0.3,
+    evidence: :name,
+    radius: 9.0,
+    places: {800, 0, 0, 0, 0, 900},
+    legs: [{0, 1, {}}, {0, 2, {}}, {1, 2, {}}]
+  }
 
   defp player(position, extra \\ %{}) do
     Map.merge(
@@ -36,8 +48,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     )
   end
 
-  # `camps` creatures in clusters of 5 around a centre, with patrollers, wanderers, scripted units, hazards, sparring
-  # pairs and ambient emoters among them; the rest stand.
+  # `camps` creatures in clusters of 5 around a centre, with patrollers, wanderers, walkers, scripted units, hazards,
+  # sparring pairs and ambient emoters among them; the rest stand.
   defp build(camps, rs) do
     emote_ids = BezgelorData.AmbientEmotes.all() |> Map.keys() |> Enum.sort() |> Enum.take(6)
     hazard_ids = Hazards.all() |> Map.keys() |> Enum.sort()
@@ -98,6 +110,15 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
                   id = Enum.at(emote_ids, rem(i, length(emote_ids)))
                   cr = put_in(cr, [Access.key(:entity), Access.key(:creature_id)], id)
                   %{cr | ai: %{cr.ai | wander_enabled: false}}
+
+                # idle creatures that walk about (Zone.CreatureWander)
+                rem(i, 4) == 1 and j >= 4 ->
+                  Map.merge(cr, %{
+                    ai: %{cr.ai | wander_enabled: false},
+                    spawn_position: pos,
+                    wander: @walks,
+                    wander_at: nil
+                  })
 
                 # most creatures stand: no wandering (the spawn default is off)
                 true ->
@@ -176,11 +197,14 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     end)
   end
 
-  # The walk's set and the culled set, side by side. `mutate` (tests only) changes the culled set before a tick;
-  # `near_margin` changes its prefilter. Raises (ExUnit.AssertionError) at the first tick they differ.
+  # The walk's set and the culled set, side by side. `mutate` (tests only) changes the culled set before a tick, and
+  # its indexes are made anew after it, so only the comparison can notice; `near_margin` changes its prefilter.
+  # Raises (ExUnit.AssertionError) at the first tick they differ; `only:` says which creatures may (a deliberate
+  # break's own: `fun.(creature, players, now)`), any other is a failure of another kind.
   defp simulate(seconds, opts \\ []) do
     steps = div(seconds * 1000, @step_ms)
-    mutate = Keyword.get(opts, :mutate, fn cs -> cs end)
+    mutate = Keyword.get(opts, :mutate)
+    own? = Keyword.get(opts, :only, fn _c, _players, _now -> true end)
     near_margin = Keyword.get(opts, :near_margin, 4.0)
     rs = :rand.seed_s(:exsss, {11, 22, 33})
     {cs0, rs, camps} = build(300, rs)
@@ -191,7 +215,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     base = System.monotonic_time(:millisecond)
 
     init = %{walk: cs0, cull: cs0}
-    zero = %{fights: 0, evades: 0, moved: 0, casts: 0, sparring: 0, scripted: 0, hazards: 0, emotes: 0}
+    zero = %{fights: 0, evades: 0, moved: 0, walks: 0, casts: 0, sparring: 0, scripted: 0, hazards: 0, emotes: 0}
 
     {final, stats, _, _, _} =
       Enum.reduce(1..steps, {init, zero, players, rs, %{}}, fn n, {sts, stats, players, rs, revive} ->
@@ -218,9 +242,15 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
             {guid, revive} -> {elem(outside(sts, guid, &Creatures.respawn(&1, guid)), 0), revive}
           end
 
-        walk_r = Creatures.tick(sts.walk, players, now, idle: idle?, mode: :walk, seed: true)
-        cull_sts = mutate.(sts.cull)
-        cull_r = Creatures.tick(cull_sts, players, now, idle: idle?, mode: :relevant, seed: true, near_margin: near_margin)
+        walk_r = EveryCreatureTick.tick(sts.walk, players, now, idle: idle?, seed: true)
+        cull_sts = if mutate, do: mutate.(sts.cull), else: sts.cull
+
+        cull_r =
+          Creatures.tick(cull_sts, players, now,
+            idle: idle?,
+            seed: true,
+            near_margin: near_margin
+          )
 
         {walk, walk_casts} = walk_r
         {cull, cull_casts} = cull_r
@@ -233,23 +263,18 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         unless cull_norm == walk_norm and cull_casts == walk_casts do
           differing = for {g, c} <- walk_norm, Map.fetch!(cull_norm, g) != c, do: g
 
-          for g <- Enum.take(differing, 1) do
-            w = walk_norm[g]
-            k = Map.fetch!(cull_norm, g)
-            i0 = sts.cull.creatures[g]
-            IO.puts("DBG3 tick #{n} guid #{g} diffkeys=#{inspect(for x <- Map.keys(w), w[x] != k[x], do: x)}")
-            IO.puts("DBG3 input cull ai=#{inspect(Map.take(i0.ai, [:state, :patrol_enabled, :wander_enabled]))} spar=#{inspect(Map.get(i0, :spar_partner))} script=#{inspect(Map.get(i0, :script_flags))} active=#{inspect(Map.has_key?(sts.cull.active, g))} auto=#{inspect(Map.has_key?(sts.cull.autonomous, g))} near=#{inspect(Map.has_key?(sts.cull.grid_cells, g))}")
-            IO.puts("DBG3 walk-input ai=#{inspect(Map.take(sts.walk.creatures[g].ai, [:state, :patrol_enabled, :wander_enabled]))} same_as_cull_input=#{sts.walk.creatures[g] == i0}")
-            IO.puts("DBG3 walk ai=#{inspect(Map.take(w.ai, [:state, :patrol_enabled, :wander_enabled]))} cull ai=#{inspect(Map.take(k.ai, [:state, :patrol_enabled, :wander_enabled]))}")
-            IO.puts("DBG3 walk move=#{inspect(w[:move])} cull move=#{inspect(k[:move])}")
-            IO.puts("DBG3 walk next_emote=#{inspect(w[:next_emote_at])} cull next_emote=#{inspect(k[:next_emote_at])} emote_entry=#{inspect(BezgelorData.AmbientEmotes.get(w.entity.creature_id) != nil)} creature_id=#{w.entity.creature_id}")
-          end
+          stray = for g <- differing, not own?.(walk_norm[g], players, now), do: g
+
+          assert stray == [],
+                 "creatures the break does not touch differ at tick #{n}: #{inspect(Enum.take(stray, 5))}"
 
           flunk(
             "the culled tick differs from the walk at tick #{n} (idle #{idle?}): creatures #{inspect(Enum.take(differing, 5))}, " <>
               "casts equal #{cull_casts == walk_casts}"
           )
         end
+
+        cull = if mutate, do: Creatures.reindex(cull), else: cull
 
         assert Creatures.engaged(cull) == Creatures.engaged_walk(walk), "engaged differs at tick #{n}"
 
@@ -282,6 +307,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
           | fights: stats.fights + Enum.count(states, &(&1.ai.state == :combat)),
             evades: stats.evades + Enum.count(states, &(&1.ai.state == :evade)),
             moved: stats.moved + Enum.count(states, &(&1.ai.state in [:wandering, :patrol])),
+            walks: stats.walks + Enum.count(states, &(Map.has_key?(&1, :wander) and &1.ai.state == :wandering)),
             casts: stats.casts + length(walk_casts),
             sparring: stats.sparring + Enum.count(states, &Map.has_key?(&1, :spar_partner)),
             scripted: stats.scripted + Enum.count(states, &Map.has_key?(&1, :script_flags)),
@@ -296,7 +322,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     assert normalise(final.cull.creatures) == normalise(final.walk.creatures)
 
     # The simulation exercised the paths the cull must not break.
-    for {key, what} <- [fights: "fights", evades: "evades", moved: "moving creatures", casts: "casts", sparring: "sparring pairs", scripted: "scripted units", hazards: "hazards", emotes: "ambient emoters"] do
+    for {key, what} <- [fights: "fights", evades: "evades", moved: "moving creatures", walks: "walks of idle creatures", casts: "casts", sparring: "sparring pairs", scripted: "scripted units", hazards: "hazards", emotes: "ambient emoters"] do
       assert Map.fetch!(stats, key) > 0, "the simulation had no #{what}"
     end
 
@@ -312,15 +338,12 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     {%{walk: walk, cull: cull}, state.ai.state == :dead}
   end
 
-  # Tagged :culling_divergence: excluded from the default run until the autonomous-index divergence is fixed.
-  @tag :culling_divergence
   @tag timeout: 600_000
   test "the culled tick equals the full walk over a simulated period" do
     simulate(String.to_integer(System.get_env("TICK_SIM_SECONDS", "300")))
   end
 
   @tag :slow
-  @tag :culling_divergence
   @tag timeout: 1_800_000
   test "the culled tick equals the full walk over a simulated hour (slow)" do
     simulate(String.to_integer(System.get_env("TICK_SIM_SECONDS", "3600")))
@@ -361,8 +384,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         {cs, players, _guid} = one_pair(distance)
         t = System.monotonic_time(:millisecond)
 
-        walk = Creatures.tick(cs, players, t, idle: true, mode: :walk, seed: true)
-        cull = Creatures.tick(cs, players, t, idle: true, mode: :relevant, seed: true)
+        walk = EveryCreatureTick.tick(cs, players, t, idle: true, seed: true)
+        cull = Creatures.tick(cs, players, t, idle: true, seed: true)
         assert elem(walk, 0).creatures == elem(cull, 0).creatures, "differs at #{distance} m"
         assert elem(walk, 1) == elem(cull, 1), "casts differ at #{distance} m"
       end
@@ -375,13 +398,41 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         for distance <- [4.0, 6.0, 8.0, 10.0] do
           {cs, players, guid} = one_pair(distance)
           t = System.monotonic_time(:millisecond)
-          {walk, _} = Creatures.tick(cs, players, t, idle: true, mode: :walk, seed: true)
-          {cull, _} = Creatures.tick(cs, players, t, idle: true, mode: :relevant, seed: true)
+          {walk, _} = EveryCreatureTick.tick(cs, players, t, idle: true, seed: true)
+          {cull, _} = Creatures.tick(cs, players, t, idle: true, seed: true)
           assert walk.creatures == cull.creatures
           walk.creatures[guid].ai.state
         end
 
       assert Enum.all?(results, &(&1 in [:idle, :combat]))
+    end
+
+    test "a scripted unit with a wider reach notices a player the prefilter leaves out" do
+      states =
+        # On both sides: the creature stands on the edge of its grid cell (40 m), so on one of them the
+        # player's box reaches it up to 60 m away, whatever its script says.
+        for distance <- [20.0, -20.0, 45.0, -45.0, 55.0, -55.0, 75.0, -75.0] do
+          # (of the creature's own level: a player above it is noticed from nearer, `CreatureCombat.level_factor/2`)
+          {cs, players, guid} = one_pair(distance, %{level: 1})
+
+          cs =
+            Creatures.update(cs, guid, fn c ->
+              c
+              |> put_in([Access.key(:entity), Access.key(:creature_id)], @snowstalker)
+              |> Map.merge(%{
+                spawn_def: %{faction1: 171, faction2: 171, entity_type: 0},
+                script_flags: %{aggro_range: 60.0}
+              })
+            end)
+
+          t = System.monotonic_time(:millisecond)
+          {walk, _} = EveryCreatureTick.tick(cs, players, t, idle: true, seed: true)
+          {cull, _} = Creatures.tick(cs, players, t, idle: true, seed: true)
+          assert walk.creatures == cull.creatures, "differs at #{distance} m"
+          walk.creatures[guid].ai.state
+        end
+
+      assert states == List.duplicate(:combat, 6) ++ [:idle, :idle]
     end
 
     test "a player just outside the activity range is treated as the walk treats it" do
@@ -390,8 +441,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       for offset <- [range - 1.0, range, range + 1.0, range + 40.0] do
         {cs, players, _guid} = one_pair(offset)
         t = System.monotonic_time(:millisecond)
-        walk = Creatures.tick(cs, players, t, idle: true, mode: :walk, seed: true)
-        cull = Creatures.tick(cs, players, t, idle: true, mode: :relevant, seed: true)
+        walk = EveryCreatureTick.tick(cs, players, t, idle: true, seed: true)
+        cull = Creatures.tick(cs, players, t, idle: true, seed: true)
         assert elem(walk, 0).creatures == elem(cull, 0).creatures, "differs at offset #{offset}"
       end
     end
@@ -467,8 +518,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       bad = %{cs | creatures: Map.put(cs.creatures, guid, fighting)}
 
       refute Creatures.index_consistent?(bad)
-      {walk, _} = Creatures.tick(bad, players, 0, idle: false, mode: :walk, seed: true)
-      {cull, _} = Creatures.tick(bad, players, 0, idle: false, mode: :relevant, seed: true)
+      {walk, _} = EveryCreatureTick.tick(bad, players, 0, idle: false, seed: true)
+      {cull, _} = Creatures.tick(bad, players, 0, idle: false, seed: true)
       refute walk.creatures == cull.creatures
     end
 
@@ -479,7 +530,10 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       # A drop that forgets the indexes: the creature is gone from the map, its entries are not.
       bad = %{cs | creatures: Map.delete(cs.creatures, guid)}
       refute Creatures.index_consistent?(bad)
-      {ok, _} = Creatures.tick(bad, %{1 => player({3010.0, 0.0, 3000.0})}, 0, idle: true, mode: :relevant, seed: true)
+
+      {ok, _} =
+        Creatures.tick(bad, %{1 => player({3010.0, 0.0, 3000.0})}, 0, idle: true, seed: true)
+
       assert ok.creatures == %{}
     end
 
@@ -491,40 +545,70 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       old = cs |> Map.delete(:active) |> Map.delete(:autonomous)
       refute Map.has_key?(old, :active)
 
-      {after_tick, _} = Creatures.tick(old, %{}, 0, idle: true, mode: :relevant)
+      {after_tick, _} = Creatures.tick(old, %{}, 0, idle: true)
       assert after_tick.active == %{}
       assert Creatures.index_consistent?(after_tick)
       assert Map.has_key?(after_tick.creatures, guid)
     end
+
+    test "a set made by hand, with no grid, is indexed on its first tick, and its creatures act" do
+      {cs, players, guid} = one_pair(4.0)
+      bare = %Creatures{world_id: @world, creatures: cs.creatures}
+      t = System.monotonic_time(:millisecond)
+
+      {after_tick, casts} = Creatures.tick(bare, players, t, idle: true, seed: true)
+      assert Creatures.index_consistent?(after_tick) and is_map(after_tick.grid)
+
+      assert {%{creatures: creatures}, ^casts} =
+               Creatures.tick(cs, players, t, idle: true, seed: true)
+
+      assert after_tick.creatures == creatures
+      assert Map.has_key?(creatures, guid)
+    end
   end
 
-  @tag :slow
-  @tag timeout: 1_800_000
   describe "the comparison catches a cull that is wrong (mutation checks)" do
-    # Each breaks one rule of the cull on purpose; the simulation has to notice within 15 simulated minutes.
-    # Run: mix test test/bezgelor_world/zone/creature_tick_modes_test.exs --include slow
+    # Each breaks one rule of the cull on purpose. The comparison itself has to notice, within two simulated minutes
+    # (the first look round, a second in, should do), and only by the creatures that rule is about.
+    @describetag timeout: 300_000
+
     test "the near prefilter too small (a 16 m shorter margin)" do
-      assert_raise ExUnit.AssertionError, fn -> simulate(900, near_margin: -16.0) end
+      # What a player's look round finds: a creature within 15 m, the player's hit radius and 2 m.
+      seen? = fn c, players, now ->
+        {x, _, z} = CreatureCombat.current_position(c, now)
+
+        Enum.any?(players, fn {_, %{position: {px, _, pz}}} ->
+          :math.sqrt((px - x) ** 2 + (pz - z) ** 2) <= 18.0
+        end)
+      end
+
+      assert_noticed(near_margin: -16.0, only: seen?)
     end
 
     test "the ambient emote creatures left out of the autonomous index" do
-      drop_emoters = fn cs ->
-        keep = for {g, c} <- cs.autonomous, not emoter?(cs.creatures[g]), into: %{}, do: {g, true}
-        %{cs | autonomous: keep}
-      end
-
-      assert_raise ExUnit.AssertionError, fn -> simulate(900, mutate: drop_emoters) end
+      assert_noticed(
+        mutate: &without(&1, fn c -> emoter?(c) end),
+        only: fn c, _, _ -> emoter?(c) end
+      )
     end
 
     test "the patrollers left out of the autonomous index" do
-      drop_patrollers = fn cs ->
-        keep = for {g, c} <- cs.autonomous, not patroller?(cs.creatures[g]), into: %{}, do: {g, true}
-        %{cs | autonomous: keep}
-      end
-
-      assert_raise ExUnit.AssertionError, fn -> simulate(900, mutate: drop_patrollers) end
+      assert_noticed(
+        mutate: &without(&1, fn c -> patroller?(c) end),
+        only: fn c, _, _ -> patroller?(c) end
+      )
     end
   end
+
+  defp assert_noticed(broken),
+    do:
+      assert_raise(ExUnit.AssertionError, ~r/the culled tick differs from the walk/, fn ->
+        simulate(120, broken)
+      end)
+
+  # The set with the creatures `out?` names missing from the autonomous index.
+  defp without(cs, out?),
+    do: %{cs | autonomous: Map.reject(cs.autonomous, fn {g, _} -> out?.(cs.creatures[g]) end)}
 
   defp emoter?(c), do: BezgelorData.AmbientEmotes.get(c.entity.creature_id) != nil
   defp patroller?(c), do: c.ai.patrol_enabled == true

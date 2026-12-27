@@ -557,6 +557,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # `:casting_spell4_id` (`Spell.Caster.casting_spell4_id/1`); a unit without it casts nothing.
   @type_casting_spell 191
 
+  # InPhase24: the phase of the world the unit is in (`value`). The server runs none (`{:world_phase, ...}`,
+  # `Script.Actions`), and what the client compares is unread, so the type stays unhandled but for this one:
+  #   * 36548 (phase 2 and WorldZone 4427, the Promenade of Light): the target persistence of "Logic Buff" 77359, the
+  #     Coherence Fragment a player carries to the rift of the Ward of the Weaver (public event 702). Unhandled, the
+  #     buff was gone on the next tick. The phase holds, the zone is still asked. No other row names it.
+  @type_in_phase 24
+  @checked_in_phase [36_548]
+
   # SpellEffect103 ("Spell effect requirements not met"): the unit is (Equal) or is not (NotEqual) under
   # Spell4Effects row `objectId` put on it by the other unit. The caster part is derived, not read in the
   # client: 10333 and 37424 pair 103 with type 50 on the same spell, and the client's type 50 compares the
@@ -792,6 +800,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
             @type_other_prerequisite -> handled?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
             @type_is_creature -> id in @checked_is_creature
             @type_spell_rank -> id in @checked_spell_rank
+            @type_in_phase -> id in @checked_in_phase
             @type_spell_effect_by_other -> id in @checked_spell_effect_by_other
             type -> type in @handled_types
           end
@@ -2212,6 +2221,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        when comparison in [@equal, @not_equal],
        do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
 
+  # InPhase (24) in a prerequisite of `@checked_in_phase`: everyone is in the world's one phase.
+  defp condition_met?({:in_phase, comparison, _phase, _value}, _unit)
+       when comparison in [@equal, @not_equal],
+       do: comparison == @equal
+
   # Type 87, "is moving" (Equal) or not (NotEqual): Hoverboard Sprint Visual lasts on it (9185).
   # Answered only for a unit whose zone says (`moving?`, a hoverboard rider, `Zone.BoardTrail`); not in
   # `@handled_types`, and unhandled for everyone else as before.
@@ -2241,6 +2255,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A condition's type as the clauses read it, for the scoped types.
   defp checked_type(id, @type_is_creature) when id in @checked_is_creature, do: :is_creature
   defp checked_type(id, @type_spell_rank) when id in @checked_spell_rank, do: :spell_rank
+  defp checked_type(id, @type_in_phase) when id in @checked_in_phase, do: :in_phase
 
   defp checked_type(id, @type_spell_effect_by_other) when id in @checked_spell_effect_by_other,
     do: :spell_effect_by_other
