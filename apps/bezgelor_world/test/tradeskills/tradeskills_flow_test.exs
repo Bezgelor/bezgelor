@@ -218,7 +218,7 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert Tradeskills.modifiers(cid) == []
 
       Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 3})
-      assert {:ok, packets} = Tradeskills.pick_talent(c, @weaponsmith, 359)
+      assert {:ok, packets} = Tradeskills.pick_talent(c, @weaponsmith, 0, 359)
       assert %P.ServerProfessionModifiers{modifiers: mods} = Enum.find(packets, &match?(%P.ServerProfessionModifiers{}, &1))
       assert Enum.sort(Enum.map(mods, & &1.type)) == [8, 13]
       assert Enum.all?(Tradeskills.modifiers(cid), &(&1.bonus_id == 359))
@@ -527,9 +527,9 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
 
     test "pick and reset talents through the database", %{character: c, cid: cid} do
       {:ok, _} = Tradeskills.learn(c, @weaponsmith, 0)
-      assert {:error, :not_enough_points} = Tradeskills.pick_talent(c, @weaponsmith, 360)
+      assert {:error, :not_enough_points} = Tradeskills.pick_talent(c, @weaponsmith, 0, 360)
       Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 3})
-      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: [360 | _]}} = u, %P.ServerProfessionModifiers{}]} = Tradeskills.pick_talent(c, @weaponsmith, 360)
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: [360 | _]}} = u, %P.ServerProfessionModifiers{}]} = Tradeskills.pick_talent(c, @weaponsmith, 0, 360)
       encodes!([u])
       assert {:error, :insufficient_funds} = Tradeskills.reset_talents(c, @weaponsmith)
       # Resetting costs crafting vouchers (the tier's respecCost: 100 for the Weaponsmith's first tier)

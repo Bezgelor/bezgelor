@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   - the supply satchel: `BezgelorWorld.SupplySatchel.Moves`;
   - salvage and loot bags (ClientItemUseLootBag): `BezgelorWorld.Crafting.Salvage.use_item/2`;
   - talents (ClientTradeskillPickTalent / ResetTalents):
-    `BezgelorWorld.Tradeskills.pick_talent/3`, `reset_talents/2`.
+    `BezgelorWorld.Tradeskills.pick_talent/4`, `reset_talents/2`.
   """
 
   import BezgelorWorld.Handler.TradeskillHandler.Macros
@@ -120,8 +120,8 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     end
   end
 
-  def run(ctx, :client_tradeskill_pick_talent, %{tradeskill_id: ts, bonus_id: bonus}),
-    do: Tradeskills.pick_talent(ctx.character, ts, bonus)
+  def run(ctx, :client_tradeskill_pick_talent, %{tradeskill_id: ts, tier: tier, bonus_id: bonus}),
+    do: Tradeskills.pick_talent(ctx.character, ts, tier, bonus)
 
   def run(ctx, :client_tradeskill_reset_talents, %{tradeskill_id: ts}),
     do: Tradeskills.reset_talents(ctx.character, ts)
