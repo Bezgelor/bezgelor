@@ -225,8 +225,6 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
       costume_by_character = Map.new(characters, &{&1.id, Appearance.worn_costume(&1.id)})
 
-      characters = Enum.map(characters, &with_costume_gear_mask/1)
-
       # The creation rows the client may offer (its IsCharacterCreationStartAllowed
       # checks this set): every enabled CharacterCreation row (CreationStart).
       enabled_ids = BezgelorProtocol.CreationStart.enabled_ids()
@@ -328,14 +326,6 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
       %ItemVisual{slot: slot, display_id: display_id, colour_set_id: colour_set_id, dye_data: dye_data}
     end)
-  end
-
-  # NexusForever lists the costume's visibility mask as the gear mask.
-  defp with_costume_gear_mask(character) do
-    case Appearance.worn_costume(character.id) do
-      %{visibility_mask: mask} -> %{character | gear_mask: mask}
-      nil -> character
-    end
   end
 
   defp plain_gear_visuals(character_id, class_id) do
