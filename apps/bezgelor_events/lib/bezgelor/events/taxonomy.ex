@@ -193,7 +193,7 @@ defmodule Bezgelor.Events.Taxonomy do
     {:currency_changed, "currency.changed", :economy, :event,
      subject: :currency,
      doc:
-       "A character's or account's currency changed. `amount` (signed), `balance`, `source` (gains: loot, quest, vendor_sell, mail, admin, refund, ...) or `sink` (costs: vendor_buy, repair, mail_postage, cod, bank_slot, taxi, respec, ...)."},
+       "A character's or account's currency changed. `amount` (signed), `balance`, `source` (gains: loot, quest, vendor_sell, mail, admin, refund, group_kill, ...) or `sink` (costs: vendor_buy, repair, mail_postage, cod, bank_slot, taxi, respec, ...). `group_kill` carries `creature_id`, `world_id`, `group_size`, `took_part`."},
     {:item_acquired, "item.acquired", :economy, :event,
      subject: :item, doc: "Items entered a character's inventory. `amount` (count), `source` (loot, quest, vendor, mail, admin, ...)."},
     {:item_removed, "item.removed", :economy, :event,

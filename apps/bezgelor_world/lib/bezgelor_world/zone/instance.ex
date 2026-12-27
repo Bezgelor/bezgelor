@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
   alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Ability.Loadout
-  alias BezgelorWorld.Zone.{Harvest, Loot, QuestCrystals}
+  alias BezgelorWorld.Zone.{GroupRenown, Harvest, Loot, QuestCrystals}
   alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
@@ -6797,25 +6797,33 @@ defmodule BezgelorWorld.Zone.Instance do
     # An instance boss's add gives no experience, or only the first few of a run do.
     {add_pays?, state} = Loot.add_experience(state, creature)
     bit = checklist_bit(state, creature.guid)
+    pays? =
+      not node? and not Loot.rewardless?(state, creature_id) and not experienceless?(state, creature.guid) and
+        not Loot.no_experience?(state, creature.guid) and add_pays?
 
-    Enum.reduce(quest_credited, state, fn guid, state ->
-      key = unit_key(state, creature.guid, creature_id)
+    state =
+      Enum.reduce(quest_credited, state, fn guid, state ->
+        key = unit_key(state, creature.guid, creature_id)
 
-      # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
-      # wants the next one.
-      bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
-      state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing, bit))
-      state = Loot.virtual_killed(state, guid, creature, bags)
-      state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
-      state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
+        # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
+        # wants the next one.
+        bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
+        state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing, bit))
+        state = Loot.virtual_killed(state, guid, creature, bags)
+        state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
+        state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
-      # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      # (nor does one its script flags `no_experience`: `Loot.no_experience?/2`)
-      if node? or guid not in credited or Loot.rewardless?(state, creature_id) or
-           experienceless?(state, creature.guid) or Loot.no_experience?(state, creature.guid) or not add_pays?,
-        do: state,
-        else: grant_kill_experience(state, guid, creature)
-    end)
+        # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
+        # (nor does one its script flags `no_experience`: `Loot.no_experience?/2`)
+        if not pays? or guid not in credited,
+          do: state,
+          else: grant_kill_experience(state, guid, creature)
+      end)
+
+    if pays?,
+      do: GroupRenown.killed(state, Enum.uniq(guids), credited, creature)
+
+    state
   end
 
   defp reward_kill(state, _guids, _creature), do: state

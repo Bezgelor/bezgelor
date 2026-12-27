@@ -1,0 +1,167 @@
+defmodule BezgelorWorld.Zone.GroupRenown do
+  @moduledoc """
+  Renown paid to a group for a kill (docs/design/designed-values.md, Groups).
+
+  Runs in the zone process and reads ETS only: no Repo, no GenServer.call. It counts the eligible
+  players of each group and queues a write on each character's background writer
+  (`BezgelorDb.WriteBehind`), which works out the payment, writes it and tells the client after
+  the commit.
+  """
+
+  alias BezgelorCore.Entity
+  alias BezgelorCore.GroupRenown, as: CoreRenown
+  alias BezgelorData.Store
+  alias BezgelorDb.WriteBehind
+  alias BezgelorProtocol.{Connection, PacketWriter}
+  alias BezgelorProtocol.Packets.World.{ServerChannelUpdateLoot, ServerCombatReward}
+  alias BezgelorWorld.Group.Manager
+  alias BezgelorWorld.Instances.Rules
+  alias BezgelorWorld.KillExperience
+  alias BezgelorWorld.Rewards.RotationEssence
+  alias BezgelorWorld.Zone.Instance
+
+  @currency_renown 2
+
+  @doc """
+  Pay group renown for a kill. `guids` are the players on the threat list and the killer, `credited`
+  the players `GroupHooks.credited/3` gave the kill to (cut to `state.player_info`).
+  """
+  @spec killed(map(), [non_neg_integer()], [non_neg_integer()], Entity.t()) :: :ok
+  def killed(state, guids, credited, %Entity{creature_id: creature_id} = creature) do
+    creature_level = creature.level || 1
+
+    eligible =
+      Enum.filter(credited, fn guid ->
+        info = state.player_info[guid]
+        entity = state.entities[guid]
+        level = if entity, do: entity.level || 1, else: 1
+
+        info != nil and info[:boost] != true and
+          KillExperience.gives?(creature_id, creature_level, level, state.zone_id)
+      end)
+
+    for {group_id, players} <- group_players(state, eligible) do
+      took_part = Enum.count(players, &(&1.guid in guids))
+      size = length(players)
+
+      if took_part >= 2 and not (Manager.raid?(group_id) and Rules.kind(state.zone_id) != :raid) do
+        pay_group(state, creature_id, creature_level, players, size, took_part)
+      end
+    end
+
+    :ok
+  end
+
+  defp group_players(state, guids) do
+    Enum.reduce(guids, %{}, fn guid, acc ->
+      info = state.player_info[guid]
+
+      with %{character: %{id: cid}} <- info,
+           group_id when group_id != nil <- Manager.group_id(cid) do
+        entry = %{guid: guid, cid: cid, info: info}
+        Map.update(acc, group_id, [entry], &[entry | &1])
+      else
+        _ -> acc
+      end
+    end)
+  end
+
+  defp pay_group(state, creature_id, creature_level, players, size, took_part) do
+    difficulty_id = difficulty_id(creature_id)
+    base = CoreRenown.amount(difficulty_id, creature_level, size, false)
+
+    if base > 0 do
+      day_kind = Rules.kind(state.zone_id)
+
+      for %{cid: cid, guid: guid, info: info} <- players do
+        pay(%{
+          cid: cid,
+          guid: guid,
+          connection: info[:connection],
+          account_id: account_id(info),
+          difficulty_id: difficulty_id,
+          creature_level: creature_level,
+          creature_id: creature_id,
+          size: size,
+          took_part: took_part,
+          day_kind: day_kind,
+          zone_id: state.zone_id,
+          instance_id: state.instance_id
+        })
+      end
+    end
+  end
+
+  defp pay(p) do
+    ref = make_ref()
+    key = {__MODULE__, ref}
+    day_kind = p.day_kind
+
+    fun = fn ->
+      tier = BezgelorWorld.Account.Tier.of(p.account_id)
+      amount = CoreRenown.amount(p.difficulty_id, p.creature_level, p.size, tier == 1)
+
+      day = if day_kind in [:dungeon, :adventure, :expedition, :raid], do: nil, else: quest_day()
+
+      case BezgelorDb.Inventory.add_renown(p.cid, amount, day) do
+        {:ok, paid, total} ->
+          Process.put(key, {paid, total})
+          :ok
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+
+    told = fn
+      :ok ->
+        case Process.delete(key) do
+          {paid, total} when paid > 0 -> told(p, paid, total)
+          _ -> :ok
+        end
+
+      _ ->
+        Process.delete(key)
+    end
+
+    WriteBehind.enqueue(p.cid, :currency, fun, what: "group renown", after: told)
+  end
+
+  defp quest_day, do: RotationEssence.quest_day(DateTime.utc_now())
+
+  defp told(p, paid, total) do
+    if p.connection do
+      send_packet(p.connection, %ServerChannelUpdateLoot{currency_id: @currency_renown, amount: paid})
+      send_packet(p.connection, ServerCombatReward.currency(@currency_renown, total))
+    end
+
+    BezgelorWorld.EconomyEvents.currency(p.cid, @currency_renown, paid, total, :group_kill, %{
+      creature_id: p.creature_id,
+      world_id: p.zone_id,
+      group_size: p.size,
+      took_part: p.took_part
+    })
+
+    Instance.quest_objective({p.zone_id, p.instance_id}, p.guid, 42, @currency_renown, paid)
+    :ok
+  end
+
+  defp send_packet(connection, %module{} = packet) do
+    {:ok, writer} = module.write(packet, PacketWriter.new())
+    BezgelorProtocol.Connection.send_packet(connection, module.opcode(), PacketWriter.to_binary(writer))
+  end
+
+  defp difficulty_id(creature_id) do
+    case Store.get(:creatures, creature_id) do
+      {:ok, creature} -> Map.get(creature, :difficulty_id)
+      _ -> nil
+    end
+  end
+
+  defp account_id(info) do
+    case info[:character] do
+      %{account_id: id} -> id
+      _ -> nil
+    end
+  end
+end
