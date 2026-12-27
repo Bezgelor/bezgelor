@@ -110,11 +110,10 @@ defmodule BezgelorWorld.Script.KingPlushTest do
 
   defp index_of(boss, spell), do: Enum.find_index(boss.encounter.abilities, &(&1.spell4_id == spell))
 
-  test "summon, arrival at his anchor at level 50 with the delayed-proxy opt-in, the kill completes event 847" do
+  test "summon, arrival at his anchor at level 50, the kill completes event 847" do
     {zone, _boss, guid, [p1]} = fight([{6.0, 0.0}])
     assert %{847 => %{status: :active}} = public_events(zone)
     assert Instance.get_creature(zone, guid).entity.level == 50
-    assert Instance.get_creature(zone, guid).script_flags.delay_proxies
     states = Map.new(public_events(zone)[847].objective_states, &{&1.id, &1.status})
     assert states[4991] == :active
     assert states[5029] in [:active, :succeeded]

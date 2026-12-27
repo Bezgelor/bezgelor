@@ -370,7 +370,10 @@
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@delay_is_first_tick",
          "ids": [60755], "issue": "#2911",
-         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."}
+         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@lands_with_the_first",
+         "ids": [75924, 46801, 46802, 86857, 52952, 39998], "issue": "#1783",
+         "reason": "Area spells whose Damage row has a delayTime 1.25 to 3.5 s after the spell's first row keep landing with it. The server chooses an area row's targets when the spell goes off, so a target that has walked out would be hit: the first four hit during or after a throw the server does not make, the last two are Soldier tools."}
       ]
     },
     "threatMultiplier": {
@@ -7141,6 +7144,27 @@
           "ids": [77769, 203516],
           "issue": "#2911",
           "reason": "Transfusion's area spell has no telegraph and an AoE angle of 0, and its one place is for \"a party member within 15m who has less than 80% health\" (tooltip 534308): it is the circle round the Medic, and the row's target prerequisite and the group are asked before the place is given."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [29287],
+          "issue": "#303",
+          "reason": "Living Fireball's hit (Siege of Tempest Refuge) never waits for its Proxy row's delayTime of 3 s: it has no telegraph of its own and hits the marked player wherever they stand. Not needed if the hit is shown to miss who has left the drawn circle."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [75610],
+          "issue": "#303",
+          "reason": "Laveka's Absorb Healing End Bomb (Redmoon Terror) never waits for its Proxy row's delayTime of 10 s: the text of its debuff 75608 (749242) says it comes only if the debuff is not removed in that time, and the server has no healing absorption (effect type 144) to remove it by. Not needed once it has."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [48608],
+          "issue": "#303",
+          "reason": "The Operants' Chest Burst (Initialization Core Y-83) never waits for its Proxy row's delayTime of 40 s: the encounter's script times the burst at 40 s itself and calls it off for a player who was cleansed. Not needed once the script leaves the burst to the spell."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",

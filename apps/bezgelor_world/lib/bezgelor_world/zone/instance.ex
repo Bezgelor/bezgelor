@@ -4659,9 +4659,19 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A creature that died, gave up the fight (evading) or has reset since does not start it, nor does one that is
+  # already in its next fight.
   def handle_info({:creature_delayed_cast, guid, request}, state) do
     now = now()
-    {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
+    {fight, request} = Map.pop(request, :fight)
+    fight_over? = fight != nil and fight != current_fight(state, guid)
+
+    {:noreply,
+     update_creature_caster(state, guid, fn caster, unit ->
+       if fight_over? or not unit.alive? or unit.evading?,
+         do: Caster.drop_delayed(caster, request),
+         else: Caster.cast(caster, request, unit, now)
+     end)}
   end
 
   # A pet's buff left its owner (Zone.Pets): the owner's client is told what the properties are now.
@@ -7497,6 +7507,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp spell_creature(state, creature),
     do: creature |> Unit.from_creature() |> Pets.with_owner_side(state.player_info)
 
+  # The mark of the fight a creature is in, when it began; nil outside one.
+  defp current_fight(state, guid) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{ai: %{} = ai} -> if AI.in_combat?(ai), do: ai.combat_start_time
+      _ -> nil
+    end
+  end
+
   # A pet casts with its owner's power (Zone.Pets.with_owner_power/2); other creatures with their own.
   defp with_owner_power(unit, state, guid) do
     case Pets.power_owner(state, guid) do
@@ -7588,8 +7606,9 @@ defmodule BezgelorWorld.Zone.Instance do
         Process.send_after(self(), {:creature_spell_finish, guid, cast_id}, max(delay_ms, 0))
         state
 
-      # A proxied spell with its own delay (a creature that opted in, `delay_proxies`).
+      # A proxied spell with its own delay.
       {:delayed_cast, delay_ms, request}, state ->
+        request = Map.put(request, :fight, current_fight(state, guid))
         Process.send_after(self(), {:creature_delayed_cast, guid, request}, max(delay_ms, 0))
         state
 
