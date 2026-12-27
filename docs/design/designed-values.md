@@ -129,8 +129,7 @@ Within each area the most gameplay-relevant entries come first.
   `@gcd_none`. Status: derived (client).
 - **Effect timing:** effects run at the earliest effect `delayTime`, so blows
   land with the animation (Kick 166 ms, Relentless Strikes 266 ms). NF ignores
-  delayTime. Later delays are not staggered further. A spell whose rows are all
-  DespawnUnit does not wait for their delay: the zone counts it from the
+  delayTime. A spell whose rows are all DespawnUnit does not wait for their delay: the zone counts it from the
   ServerSpellGo ("Level Up and Leave", 35262: 5 s), on which the client plays the
   Go-stage visuals. A cast that waited for it as well would count the delay
   twice. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
@@ -142,6 +141,19 @@ Within each area the most gameplay-relevant entries come first.
   combat") and the AMP's row 141648, which starts the counter only while it is not on (Prerequisite 31395).
   Other spells whose delayTime equals their tickTime still wait for it. Where: `spell/caster.ex`
   `@delay_is_first_tick`. Status: derived (client data).
+- **A player's row with a later `delayTime` than its spell's first lands at its own time**: an instant hit or heal of
+  a player, or of a player's pet, waits the difference on top of its missile or swing, and ServerSpellGo's EffectInfo
+  DelayTime says so, so the client shows the number then (Extricate's heal 500 ms after the cast, Purify's and
+  Antidote's 300 ms, Grapple's hit 234 ms after its first row up to tier 3 and 500 ms from tier 4 on). Before, every
+  such row landed with the first. No amount changes. Who is hit is decided when the spell goes off, not when the row
+  lands (ours); it then lands as a missile's hit does: on a target still alive in the zone, from a caster still in the
+  zone, alive or not, and a targeted hit only with a clear line. Two Soldier tools keep landing with their first row, by
+  name (`@lands_with_the_first`): the Cave Thumper 52952 (3 s) and Arachnapocalypse 39998 (3.5 s), whose target could
+  have walked out of the circle since. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the
+  10 ms of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule
+  (`closing_row_delay/2`), and a creature's rows land with the first as before. Basis: Spell4Effects delayTime. Where:
+  `spell/caster.ex` `late/3`, `late_row/4`, `target_infos/5`. Status: derived (timing), designed (who is hit, the
+  50 ms, the two spells by name).
 - **A player's ServerSpellGo goes out when the cast goes off**, not after the effect delay.
   The client plays a spell's Go-stage visuals (the weapon trail, the swing sound) when
   ServerSpellGo arrives, while ServerSpellConfirmCast had already started the animation, so a

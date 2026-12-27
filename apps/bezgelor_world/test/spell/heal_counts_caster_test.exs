@@ -104,6 +104,21 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     more ++ follow(state, more ++ rest, caster, world, now + ms, left - 1)
   end
 
+  # What lands later, after its missile, its swing or its row's own delay. A player's heal is settled only then, as the
+  # zone does it (`Zone.Instance` `{:spell_impact, ...}`).
+  defp follow(state, [{:impact, ms, _guid, landed, _blocked} | rest], caster, world, now, left) do
+    settled =
+      Enum.flat_map(landed, fn
+        {:resolve_health_heal, guid, heal} ->
+          Caster.resolve_health_heal(world.unit.(guid), heal, now + ms)
+
+        action ->
+          [action]
+      end)
+
+    settled ++ follow(state, settled ++ rest, caster, world, now, left)
+  end
+
   defp follow(state, [_ | rest], caster, world, now, left),
     do: follow(state, rest, caster, world, now, left)
 
@@ -246,8 +261,12 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     assert seeded.([esper]) == [@caster]
   end
 
-  test "Extricate does not heal the Medic" do
-    assert healed(@extricate, [player(@caster, 4, @pos, 50_000)]) == []
+  # Its heal lands 500 ms after the cast went off: that it is found when it heals an ally is what makes the empty list
+  # of the Medic alone say something.
+  test "Extricate heals the ally in its line, not the Medic" do
+    medic = player(@caster, 4, @pos, 50_000)
+    assert healed(@extricate, [medic, player(@ally, 4, ahead(10.0), 50_000)]) == [@ally]
+    assert healed(@extricate, [medic]) == []
   end
 
   defp spell4(id) do

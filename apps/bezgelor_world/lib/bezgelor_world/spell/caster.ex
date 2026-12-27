@@ -1782,7 +1782,7 @@ defmodule BezgelorWorld.Spell.Caster do
       encode(%ServerSpellGo{
         server_unique_id: cast_id,
         primary_destination: Map.get(cast, :ground_position) || unit.position,
-        target_infos: target_infos(targets, spell4, unit.guid, 0, true),
+        target_infos: target_infos(targets, spell4, unit, 0, true),
         initial_positions: [initial_position(unit)],
         telegraph_positions: [],
         phase: params.phase
@@ -2825,7 +2825,7 @@ defmodule BezgelorWorld.Spell.Caster do
           target_infos(
             targets |> empty_point_target(cast) |> visual_target(cast, spell4, world),
             spell4,
-            unit.guid,
+            unit,
             Map.get(cast, :go_shift, 0),
             visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
@@ -5229,8 +5229,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # (Kick 166 ms, Relentless Strikes' strike 266 ms), when the animation's blow
   # connects. NexusForever ignores it, so damage showed at the start of the
   # swing (2026-10-10 client test). Execution, and with it ServerSpellGo and
-  # the effects, waits for the earliest effect's delay; effects with later
-  # delays aren't staggered further.
+  # the effects, waits for the earliest effect's delay; a row with a later one waits
+  # the rest: a player's hit or heal by `late/3`, a move by `move_delay/2`, a crowd control by
+  # `late_cc/2`, a proxy by `proxy_delay/2` (a creature's only when its script asks).
   #
   # A spell whose rows only take a unit away (DespawnUnit) does not wait for their delay: the zone
   # waits it out (`Spell.UnitEffects`), and the client plays the Go-stage visuals at the Go. "Level
@@ -5262,6 +5263,47 @@ defmodule BezgelorWorld.Spell.Caster do
     if Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_despawn_unit)),
       do: 0,
       else: effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min()
+  end
+
+  # Rows this close to the spell's earliest land with it: the 10 ms of Triage's and Reap's second row order them, no
+  # more.
+  @same_moment_ms 50
+
+  # Area spells whose late hit still lands with their first row. Such a hit takes those who stood in the circle at the
+  # start, also one who has walked out since. They can go once such a row chooses its targets when it lands. Two Soldier
+  # tools, a player's hit on creatures: the Cave Thumper (5 m) 3 s after it is planted, Arachnapocalypse (8 m) 3.5 s
+  # after its cast. A creature walks out meanwhile. (The client draws both circles until the hit.)
+  @lands_with_the_first [52_952, 39_998]
+
+  # How long after the execution, which waited for the spell's earliest row (`effect_delay/1`), an instant hit or heal
+  # (`go_delayed_row?/1`) of a player or a player's pet is due by its own delayTime, in ms: Extricate's heal 500. 0 for
+  # a creature's, which lands with the first row, and for a row that closes a periodic one (`closing_row_delay/2`),
+  # which waits by a rule of its own.
+  defp late(_effect, %{id: id}, _caster) when id in @lands_with_the_first, do: 0
+
+  defp late(%{delayTime: delay} = effect, spell4, caster) when is_integer(delay) and delay >= @same_moment_ms do
+    late = delay - effect_delay(spell4)
+
+    if late >= @same_moment_ms and go_delayed_row?(effect) and player_side?(caster) and
+         closing_row_delay(effect, spell4) == 0,
+       do: late,
+       else: 0
+  end
+
+  defp late(_effect, _spell4, _caster), do: 0
+
+  # A player, or a pet or an anchor of a player's (Bruiserbot's Blitz).
+  defp player_side?(%{type: :player}), do: true
+  defp player_side?(unit), do: Map.get(unit, :owner_guid) not in [nil, 0]
+
+  # Such a row lands that much later, on top of its missile or swing (`{:impact, ms, ...}`), and ServerSpellGo's
+  # DelayTime says so (`target_infos/5`).
+  defp late_row(timing, effect, spell4, caster) do
+    case late(effect, spell4, caster) do
+      0 -> timing
+      ms when timing == nil -> %{missile: nil, animation_ms: ms}
+      ms -> %{timing | animation_ms: timing.animation_ms + ms}
+    end
   end
 
   # Does this cast's ServerSpellGo go out at once rather than after the effect delay? Only a
@@ -6849,6 +6891,7 @@ defmodule BezgelorWorld.Spell.Caster do
       ] and caster_apply?(effect, caster_unit) ->
         effect_id = next_effect_id(world)
         timing = HitTiming.timing(effect, spell4, caster_unit) || transference_delay(effect, spell4, caster_unit)
+        timing = late_row(timing, effect, spell4, caster_unit)
         closing_ms = closing_row_delay(effect, spell4)
         timing = timing |> closing_row_timing(closing_ms) |> go_timing(effect, params)
 
@@ -6898,6 +6941,7 @@ defmodule BezgelorWorld.Spell.Caster do
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
         timing = HitTiming.timing(effect, spell4, caster_unit) || move_delay(effect, spell4)
+        timing = late_row(timing, effect, spell4, caster_unit)
         {timing, calc_opts} = shield_heal_timing(timing, effect, spell4, calc_opts)
         closing_ms = closing_row_delay(effect, spell4)
         timing = timing |> closing_row_timing(closing_ms) |> go_timing(effect, params)
@@ -7105,6 +7149,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Shield Surge gives the capacity proxy an earlier row delay. Resolve the heal
   # at its own delay, with the target's shield state at impact rather than at Go.
+  # (10 ms, less than `@same_moment_ms`: `late/3` leaves it alone.)
   defp shield_heal_timing(timing, %{id: @shield_surge_heal_effect} = effect, spell4, opts) do
     delay = max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
 
@@ -9460,8 +9505,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
   # was dropped (deflected) are left out; proxy effects aren't listed. After a
   # player's early Go (`go_shift`), a hit or heal the client times carries the
-  # shift as its DelayTime, so the client shows the number when the server lands it.
-  defp target_infos(targets, spell4, caster_guid, go_shift, visuals?) do
+  # shift as its DelayTime, so the client shows the number when the server lands it;
+  # so does one whose own delayTime comes later than the spell's earliest (`late/3`). The
+  # client adds the missile's or the swing's time itself (`Spell.HitTiming`), not the row's.
+  defp target_infos(targets, spell4, %{guid: caster_guid} = caster, go_shift, visuals?) do
     self_target? = self_target?(spell4)
 
     targets
@@ -9490,7 +9537,7 @@ defmodule BezgelorWorld.Spell.Caster do
             %{
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
-              delay_time: if(go_shift > 0 and go_delayed_row?(e.entry), do: go_shift, else: 0),
+              delay_time: if(go_delayed_row?(e.entry), do: go_shift + late(e.entry, spell4, caster), else: 0),
               time_remaining: time_remaining(e, longest),
               damage: Map.get(e, :damage)
             }
