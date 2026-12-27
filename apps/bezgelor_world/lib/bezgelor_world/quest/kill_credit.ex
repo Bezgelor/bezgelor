@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
   progress in per mille, and the client shows it as a percentage. Retail did not count every
   kill the same: a kill is worth the creature's XpMultiplier (UnitProperty2 131, from its
   Creature2Difficulty, ArcheType and Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
-  Superior 1.75, Prime 3.2, ...):
+  Superior 1.75, Prime 3.2, ..., or its own value in Creature2OverrideProperties):
 
       XpMultiplier / (0.27 * count)
 
@@ -30,8 +30,13 @@ defmodule BezgelorWorld.Quest.KillCredit do
   The scale 0.27 per count is fitted to the first quest and holds for the next two. Designed value: docs/design/
   designed-values.md, Quests, "Tougher creatures advance kill objectives more".
 
-  A creature with no XpMultiplier (difficulty 0, critters) counts as before: one kill is
-  `1/count`. So does a kill for the hidden tally of "Eaten!" (3297, QuestObjective 7943, 4 mammodins), which the player
+  That a creature's own value counts here is taken from its kill experience and its weight in a
+  Combat challenge, where retail recordings show it (`BezgelorWorld.CreatureProperties`), and from a Carbine
+  developer's statement that a kill's quest credit follows the experience it pays
+  (docs/research/2026-10-12-quest-audit.md, B13).
+
+  A creature with no XpMultiplier (difficulty 0, critters, 0 of its own) counts as before: one kill
+  is `1/count`. So does a kill for the hidden tally of "Eaten!" (3297, QuestObjective 7943, 4 mammodins), which the player
   never sees as a percentage: in a recording of the quest (https://youtu.be/-DUw6GjDXHQ?t=1495) four of them die, and
   Scout Furlo is in the fourth (`BezgelorWorld.Scripts.Swallowed`); by weight one Behemoth or Flattener, or two
   Tramplers, would fill the tally.

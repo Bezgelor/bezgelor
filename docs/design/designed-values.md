@@ -414,8 +414,9 @@ Within each area the most gameplay-relevant entries come first.
   share the shield takes (ShieldMitigationMax, property 175) is multiplied by
   `1 - pierce`, as armor pierce does with mitigation, and health takes the
   rest: 25% to the shield and 75% to health where the shield takes 50%. The
-  size of the hit does not change. Rows that no tooltip calls a shield pierce
-  keep `dataBits05` unread. This formula has not been verified against
+  size of the hit does not change. A creature's shield, which also takes its
+  share of a Multi-Hit, loses the same part of that share (designed). Rows that
+  no tooltip calls a shield pierce keep `dataBits05` unread. This formula has not been verified against
   retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
   `@shield_pierce_effects`. Status: client (row and amount), designed
   (formula).
@@ -1313,7 +1314,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Multi-Hit** (2026-12-04). Chance and share come from the client's rating formulas (UnitProperty2 29 and 154,
   60 and 112); trigger 251 fires on one. Ours: the extra hit is a share of the hit before the critical roll, after
   armor, damage-taken and Vulnerability; it lands after the main hit on what the absorb and health have left; it does
-  not use the shield or glance; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
+  not glance, and only a creature's shield takes its part of it (retail combat logs,
+  docs/research/2026-12-22-creature-shields.md), a player's does not; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
   ServerSpellGo it has its own combat log entry (the client's CombatLogMultiHit, type 6, laid out as the damage
   entry), with combat result Hit; when it is the killing blow, its entry and not the main hit's says so. Where:
   `Spell.DamageCalculator`, `Spell.Caster`, `ServerCombatLog`. Status: designed (the rules, and that the entry is
@@ -1955,13 +1957,15 @@ Within each area the most gameplay-relevant entries come first.
   duration follows the stack rule above (a reapplication replaces the earlier
   one) and is our choice. Where: `spell/auras.ex` `carry_interrupt_armor/3`.
   Status: derived (the points add), designed (the shared duration).
-- **Interrupt armor recharges a point every InterruptArmor_RechargeTime
-  (property 45) after the last point was taken, RechargeCount (46) points
-  at a time; 5000 ms when the creature has no value** (CreatureLevel leaves
-  45 at 0; Creature2OverrideProperties, not extracted, most often sets 5000).
-  Retail: "IA regenerates very quickly; dump your CC all at once" (fan wiki,
-  Carbine loading tip). Evade restores it to full. Where: `zone/creatures.ex`
-  `recharge_armor/2`, `@default_recharge_ms`. Status: designed, to tune.
+- **Interrupt armor recharges every InterruptArmor_RechargeTime (property 45)
+  after the last point was taken, RechargeCount (46) points at a time**, both the
+  creature's own (Creature2OverrideProperties) or else its rows' (3 or 5 s, and as
+  many points as the rows give it armor). 5000 ms when that is 0 (rows without
+  armor), and at least one point. That the timer runs from the last point taken is
+  our reading; no recording was measured. Retail: "IA regenerates very quickly;
+  dump your CC all at once" (fan wiki, Carbine loading tip). Evade restores it to
+  full. Where: `zone/creatures.ex` `recharge_armor/2`, `@default_recharge_ms`.
+  Status: derived (the values), designed (the timer's start and the fallbacks).
 - **Interrupt armor does not recharge in Protogames Academy.** Every encounter of the dungeon sets
   `"interrupt_armor_recharge": false`: a point an interrupt took stays taken until the script sets the armor
   again or the boss resets, on the timer and when a crowd control ends alike. Elsewhere the timer above
@@ -2354,11 +2358,14 @@ Within each area the most gameplay-relevant entries come first.
 - **Interrupt armor:** a creature's base is its spawn stat 21 (NF capture);
   players have none of their own. Base armor comes back to full when the last
   crowd control on the creature ends; aura armor goes first. The client's
-  recharge properties (23/24/45/46, 1000 ms / 1 by default) aren't used: when
+  after-CC recharge properties (23/24, 1000 ms / 1 by default) aren't used: when
   their timer starts is unknown. Where: `spell/interrupt_armor.ex`,
   `zone/creatures.ex` `recharge_armor_after_cc/3`. Status: designed, to tune.
   A spawn without a captured stat 21 takes the client table's InterruptArmor_Threshold
-  (#721), except a creature whose instance encounter data states an
+  (#721): the creature's own value (Creature2OverrideProperties), or without one the
+  CreatureLevel x multiplier default when it has a difficulty. An own value below 0
+  (can't be interrupted) also counts where the spawn was captured with 0 points
+  (docs/research/2026-12-22-interrupt-armor-overrides.md). Both except a creature whose instance encounter data states an
   `interrupt_armor` for any difficulty: its script decides, and a difficulty
   the data names none for has none (Grond the Corpsemaker 32534: veteran 4,
   normal none). Where: `zone/creatures.ex` `encounter_armor_ids/0`. Status:
@@ -3212,8 +3219,7 @@ Within each area the most gameplay-relevant entries come first.
   hit, ShieldRegenPct of the maximum comes back per ShieldTickTime (the
   UnitProperty2 defaults 2500 ms, 0.25, 500 ms unless items change them).
   The values are the client's; reading "reboot, then regen per tick" is ours
-  (NF has no shield regeneration). Creature shields (spawn stat 20) aren't
-  modelled. Every hit counts for the reboot, also one on the health alone
+  (NF has no shield regeneration). Every hit counts for the reboot, also one on the health alone
   while the shield is empty, and any damage that is no hit, a fall for one
   (#2861; the last is our reading). Where: `zone/player_resources.ex`
   `regen_shield/4`, `damaged/2`. Status: designed, to tune.
@@ -3227,6 +3233,15 @@ Within each area the most gameplay-relevant entries come first.
   read the same way; the texts found for some of them name no reboot. Where:
   `spell/support_effects.ex` `shield_heal_actions/5`, `zone/player_resources.ex`
   `reboot_shield/1`. Status: designed.
+- **Creature shields** follow the player's rules with the creature's own table
+  values: the maximum is property 41 (level row x archetype x difficulty x tier,
+  or the creature's override; matches the captures), half of each hit and of each Multi-Hit goes to it (matches retail
+  combat logs), and 10 s after the last hit 5% comes back every 500 ms. Ours: the damage a shield
+  took counts as threat like the damage to the health, so a shield does not change what
+  a hit is worth; it is full again when the creature comes home or respawns; an aura
+  that changes property 41 does not change a creature's maximum. Where:
+  `zone/creature_shield.ex`, docs/research/2026-12-22-creature-shields.md.
+  Status: maximum and share of a hit derived, the rest designed.
 - **Volatile Injection casts its Volatility gain (78061)** when it executes:
   the tooltip names effect 204468; no table links it. Where:
   `spell/designed_links.ex`. Status: designed.
@@ -3728,12 +3743,38 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.CreatureProperties` (`@no_stamina_health`). Status: designed
   (retail video against the captures).
 - **A creature's default properties take its Creature2OverrideProperties value
-  for BaseHealth (7) and Stamina (40) only**; the other overridden properties
-  (interrupt armor, move speed, recharge times, regen, armor) keep the
-  CreatureLevel x multiplier default until each is checked against retail
-  (#240). A Combat challenge kill reads the creature's own XpMultiplier (131)
-  as well (Challenges). Where: `CreatureProperties` `@verified_overrides`,
-  `own_value/2`. Status: designed.
+  for BaseHealth (7), Stamina (40), Armor (42), the shield (41, 175 to 178),
+  interrupt armor (threshold 44, recharge time 45, recharge count 46) and
+  XpMultiplier (131) only**; the other overridden properties (move speed, regen)
+  keep the CreatureLevel x multiplier default until each is checked against retail
+  (#240). XpMultiplier: a level 6 Dominion Ultrabot (a Superior, 1.75, with 0.4
+  of its own) paid a level 8 player 48 XP in a retail recording
+  (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035), a level 6 Dominion
+  Swordsman (Challenger, 1.0) 120 (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=914);
+  a Combat challenge weighs a Vishal-Dagh Alpha the same way (Challenges).
+  Everything that reads XpMultiplier follows: kill XP, quest kill objectives,
+  quest item drops, Combat challenges
+  (docs/research/2026-12-22-creature-xp-overrides.md). Where:
+  `CreatureProperties` `@verified_overrides`. Status: designed.
+- **A creature's own Armor (42) counts, except the Ultimate Symbiote's**
+  (Creature2 56185, own 3000), which keeps the CreatureLevel x multiplier 5550.
+  Basis: retail combat logs. Two creatures with an own 0 take as much more damage
+  as a missing armor gives; the Ultimate Symbiote takes 0.97 times (median of
+  seven raids) what the Genetic Symbiote with 5550 takes, where 3000 would give
+  1.2. No log holds another creature with an own armor above 0, so for those the
+  rule rests on the 0 cases and on health, which reads the same table. Where:
+  `CreatureProperties` `@verified_overrides`, `@table_armor`. Status: reference
+  (own 0, the exception), designed (own values above 0);
+  docs/research/2026-12-22-creature-armor-overrides.md.
+- **The Dominion's champions of War of the Wilds, normal, keep the table's armor**
+  (Creature2 25703 to 25711, 25714 and the Phantasmal Clones 44269 and 44280; own
+  3700 to 13800). Basis: their rows go from level 25 to 50 and the adventure runs at 25,
+  where those values stop 51 to 75 % of a hit in place of 15 to 41 %; the Exile's
+  champions have no value of their own, so only Exile groups would meet it; the one
+  own value above 0 in a retail log was not followed. Their own health and shield
+  count. Veteran is not part of it (rows of level 50 at level 50). To be taken out
+  when a retail log or video of the adventure shows their armor. Where:
+  `CreatureProperties` `@war_champions`. Status: designed.
 - **Chase leads a moving target by 500 ms** (velocity measured between
   position changes, considered still after 400 ms without one). The path is
   renewed when it would be off by 0.5 units, or by 1.5 for a still target.
@@ -4835,7 +4876,8 @@ docs/research/2026-10-14-death-and-flavour.md.
 - **Kill XP** = the XP the player's level needs to reach the next
   (XpPerLevel span) x **1%** x the creature's XpMultiplier (UnitProperty2 131
   through Creature2Difficulty, Tier and ArcheType: Fodder 0.2, Minion 0.3, Grunt
-  0.5, Challenger 1.0, Superior 1.75, Prime 3.2) x the level modifier, where the
+  0.5, Challenger 1.0, Superior 1.75, Prime 3.2; the creature's own value in
+  Creature2OverrideProperties when it has one) x the level modifier, where the
   modifier follows the client's level-differential bands (creature level minus
   player level): **+10% per level above, up to +4 (140%); -20% per level below
   (-1 80%, -2 60%, -3 40%); nothing at -4 or lower** (the client's "Trivial"
@@ -4851,7 +4893,11 @@ docs/research/2026-10-14-death-and-flavour.md.
   level 3, 0.55% at level 15, and the wrong rank weights: Challenger 0.8,
   Prime 1.8). Where: `kill_experience.ex` `@span_fraction`, `@grey_diff`,
   `@max_diff`, `level_modifier/1`. Status: designed, anchored on two retail
-  measurements; the level-3 to 10 values have no retail evidence (client check).
+  measurements. Against it at low levels: a retail recording of November 2018 pays
+  a level 8 player 120 XP for a Challenger of level 6, twice the plain award (its
+  quests pay twice their table XP and the Signature bonus is an eighth, not a
+  quarter), so 60 where the 1% gives 29
+  (docs/research/2026-12-22-creature-xp-overrides.md). Open.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
@@ -17576,7 +17622,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `Collect (5) with no reward pane counts the uses of the one challenge object (Creature2 creation type 8) whose name is the collected virtual item's (target)` — 11 Collect challenges have no pane and were counted by nothing (reports 1021, 1466, 1697, 1745: "Grim Cargo" 1047's Grimvoid Shipping Manifests; production since 12-01: 1047 activated 57 times, 0 completed; Scrap Yard 80, 50 times, 0; Roan Skulls 576, 3, 0). Six get one: 80 "Eldan Scrap" 18441 (its description names CH80), 412 "Solarsting Stalk" 65601 (Ch412), 576 "Roan Skull" 36293, 839 "Phantom Bloom" 43430 (CH839), 1027 "Incongruous Item" 53569 (c1027), 1047 "Grimvoid Shipping Manifest" 54220; only the units of 80, 576, 1027 and 1047 are spawned (1027 counts the four objects of quest 9276). 996 "Eldan Artifact" names many collectables and takes none; 492, 622, 660 and 817 have no such unit. The name match is the rule quest VirtualCollect objectives already use for vendor items (`ObjectiveRules.purchase_matches?/3`). A kill does not count. `Challenge.collect_creatures/1`, `counts?/2` — designed (the link; the tables give no source for the item) (2026-12-08)
 - `Cavern Clearing (44) counts the Icemaw yetis: Alpha 16630, Mauler 16631 and Frostclaw 16632 are members of its target group 1609` — its progress text is "Kill yeti in Icemaw Cavern before time runs out", but group 1609 (type 9) holds only 16040-16042, three "Discovery - Cave Entrance" units no player can kill, so no yeti kill started it (flag 0x20) or counted (reports 1563, 1597). TargetGroup 1894 lists the Icemaw yetis; the three yetis are the ones Yeti Extermination's step of the same text already counts (4536, objective 6176, group 1584 of the same three units; Quests). Only challenge 44 has a Combat target of discovery units. What the group names still counts. No switch — `Challenge:@designed_members` — designed, not checked in a client (2026-12-14)
 - `A Quick Snog(lug) (527) counts the Murkshore Snoglug (46054): it is a member of its target group 4023` — the challenge's text is "Kill Mistymurk Snoglugs" and group 4023 holds the Mistymurk Snoglug (33772, 3 spawns on Mistymurk Shore) and the Mistymurk Slimer (61511), but most of the snoglugs on the shore are the Murkshore Snoglug (46054, 17 spawns, in the same area and level range, the same quest unit Q5698 as 33772), so a first kill of one of those started nothing (the 1.2.4 candidate's test page). The quest groups 6500 and 7674 list 33772, 46054 and 61511 together as the quest's Mistymurk snoglugs. Whether retail counted the Murkshore Snoglug is not known (the table's group names two units). No switch — `Challenge:@designed_members` — designed, not checked in a client (2026-12-16)
-- `A kill counts for a Combat (0) challenge that is not time-tiered by the creature's XpMultiplier (UnitProperty2 131: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2; its own value in Creature2OverrideProperties when it has one) over the challenge's own scale, 0.52 where no recording shows it; such a kill gives one medal at most; a challenge with flags 0x20 and 0x80 counts every kill as 1, and one with flag 0x40 or 0x100 or a goal of 1 gains at least 1 per kill; ObjectiveCompletion (the HUD percentage) is the total over the final tier, rounded down` — retail recordings of 2018, read kill by kill with the creature's name: fifteen challenges, each with its readings and links in `designed_challenge_kill_scales.json`. Within a run the steps keep XpMultiplier's ratios (Snoglug Squasher 454: 21% on a Challenger, 35 points more on a Superior; Buzz Off 48: 82% on a Superior, then about a quarter of bronze on a Grunt), and the scale differs from challenge to challenge: 0.375 (Lifeglade Kills 520) to 1.275 (Grinding Up Gronyx 77), and 3.75 for Arachnicide 252. No client table was found that gives it: the client does not weigh kills, it draws the progress from what ServerChallengeUpdate carries (ObjectiveCompletion and the tier goals, for a Combat challenge with a goal above 1 and no flag 0x40 or 0x100, WildStar64.exe 0x14048f9f0). The scales are not shared with the other uses of XpMultiplier (kill experience, quest item drops). 0.52 for the others is what Buzz Off, Bot Basher and (0.525) Face Off have; the median of the fifteen is 0.525. The creature's own XpMultiplier: in Bleeder of the Pack 50 a Vishal-Dagh Alpha (a Superior with 0.4 of its own) took the run to 51% of gold, where 1.75 would show 100% (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1655); kill experience does not read it yet. One medal: the second Glider of Lifeglade Kills (https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1788) and the Mutilator of Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1636) passed silver and gave bronze, the HUD standing at 100% of silver until the next kill. Flags 0x20 and 0x80 (what 0x80 means is not known): five such challenges counted every kill as 1, Fodder and Challengers alike: Splorg Stomp 440 (24%, 50%, 74% of bronze, bronze on the 4th, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=409), Hacking the System 997 (about 10% of bronze each, bronze on the 10th, https://www.youtube.com/watch?v=xZeLIMBL320&t=5669), Smush Shrooms 59 (1/5, 2/5, 3/5, 4/5, 5/10 ... 8/10, https://www.youtube.com/watch?v=sVtq91ypp1s&t=794), Firestorm Fighter 449 (19% to 39% on a Challenger, https://www.youtube.com/watch?v=lOU0VZM5j_E&t=280) and Guardian Crusher 400 (25% on each Challenger, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1335). With flag 0x80 alone the weight counts (Subvert the Scientists 211, Satisfying Crunch 459). At least 1: the client draws CurrentCount, which is whole, instead of ObjectiveCompletion for a Combat challenge with flag 0x40 or 0x100, or with a GoalCount (the goal of the tier being worked on) of 1 or less (WildStar64.exe 0x14048f880), so a weight below 1 could leave its HUD still. Not settled: none of these runs measures a Prime or a group or raid rank (Creature2Difficulty 7 to 24); some readings are 1 to 7 points off. In Pummel the Pumera 178 and Face Off 1086 a creature one level higher may have counted about a tenth more. The client cannot draw those of Grinding Up Gronyx 77, Subvert the Scientists 211, Satisfying Crunch 459 and Fell the Forge Thralls 487 from the table's tiers, which points to other goals on the retail server. "Kill Skyborn Tempests in Stormtalon's Lair" 346 completes on its first Tempest by this rule; in a 2016 run a Tempest died and the challenge did not start (https://www.youtube.com/watch?v=4ygTM-WqSJQ&t=972). The 18 Combat challenges whose goals are all 0 in the table give a medal a kill here. Retail had goals for at least two of them: the HUD stood at 15% of bronze in They're Around Here Somewhere 428 (https://www.youtube.com/watch?v=eWJBaijrNjU&t=11433) and at 31%, then 63%, in Krogg Slog 432 (https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399), and the client draws a percentage only for a goal above 1. The other per-rank column, Creature2Difficulty.clusterContributionValueDifficulty (Challenger 0.8, Superior 1.25; what the client's Unit:GetClusterContributionValue returns, WildStar64.exe 0x140656b30), does not keep the recorded ratios (Superior to Grunt 2.5, where Buzz Off shows 3.3). An unknown creature, one of difficulty 0 and one with an XpMultiplier of 0 (Creature2ArcheType 3 and 27, or its own value) count 1. We counted every kill as 1. — `Challenge:@weight_per_count`, `designed_challenge_kill_scales.json`, `Challenge:@flags_one_per_kill`, `@flags_current_count` (`step/4`, `medals/2`), `Zone.PlayerChallenges.kill_weight/2` — designed (the scale of a challenge no recording shows; at least 1 per kill where the client draws CurrentCount; a count of 1 in the twelve unrecorded Combat challenges with flags 0x20 and 0x80 that are not time-tiered; one medal per kill in every Combat challenge that is not time-tiered, seen in two; a count of 1 for a creature without a weight), derived (the rank weights, from Creature2Difficulty, Tier and ArcheType; the fifteen scales, fitted to recordings), reference (a count of 1 in the five recorded challenges with flags 0x20 and 0x80) (2026-12-15)
+- `A kill counts for a Combat (0) challenge that is not time-tiered by the creature's XpMultiplier (UnitProperty2 131: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2; its own value in Creature2OverrideProperties when it has one) over the challenge's own scale, 0.52 where no recording shows it; such a kill gives one medal at most; a challenge with flags 0x20 and 0x80 counts every kill as 1, and one with flag 0x40 or 0x100 or a goal of 1 gains at least 1 per kill; ObjectiveCompletion (the HUD percentage) is the total over the final tier, rounded down` — retail recordings of 2018, read kill by kill with the creature's name: fifteen challenges, each with its readings and links in `designed_challenge_kill_scales.json`. Within a run the steps keep XpMultiplier's ratios (Snoglug Squasher 454: 21% on a Challenger, 35 points more on a Superior; Buzz Off 48: 82% on a Superior, then about a quarter of bronze on a Grunt), and the scale differs from challenge to challenge: 0.375 (Lifeglade Kills 520) to 1.275 (Grinding Up Gronyx 77), and 3.75 for Arachnicide 252. No client table was found that gives it: the client does not weigh kills, it draws the progress from what ServerChallengeUpdate carries (ObjectiveCompletion and the tier goals, for a Combat challenge with a goal above 1 and no flag 0x40 or 0x100, WildStar64.exe 0x14048f9f0). The scales are not shared with the other uses of XpMultiplier (kill experience, quest item drops). 0.52 for the others is what Buzz Off, Bot Basher and (0.525) Face Off have; the median of the fifteen is 0.525. The creature's own XpMultiplier: in Bleeder of the Pack 50 a Vishal-Dagh Alpha (a Superior with 0.4 of its own) took the run to 51% of gold, where 1.75 would show 100% (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1655); kill experience reads it too. One medal: the second Glider of Lifeglade Kills (https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1788) and the Mutilator of Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1636) passed silver and gave bronze, the HUD standing at 100% of silver until the next kill. Flags 0x20 and 0x80 (what 0x80 means is not known): five such challenges counted every kill as 1, Fodder and Challengers alike: Splorg Stomp 440 (24%, 50%, 74% of bronze, bronze on the 4th, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=409), Hacking the System 997 (about 10% of bronze each, bronze on the 10th, https://www.youtube.com/watch?v=xZeLIMBL320&t=5669), Smush Shrooms 59 (1/5, 2/5, 3/5, 4/5, 5/10 ... 8/10, https://www.youtube.com/watch?v=sVtq91ypp1s&t=794), Firestorm Fighter 449 (19% to 39% on a Challenger, https://www.youtube.com/watch?v=lOU0VZM5j_E&t=280) and Guardian Crusher 400 (25% on each Challenger, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1335). With flag 0x80 alone the weight counts (Subvert the Scientists 211, Satisfying Crunch 459). At least 1: the client draws CurrentCount, which is whole, instead of ObjectiveCompletion for a Combat challenge with flag 0x40 or 0x100, or with a GoalCount (the goal of the tier being worked on) of 1 or less (WildStar64.exe 0x14048f880), so a weight below 1 could leave its HUD still. Not settled: none of these runs measures a Prime or a group or raid rank (Creature2Difficulty 7 to 24); some readings are 1 to 7 points off. In Pummel the Pumera 178 and Face Off 1086 a creature one level higher may have counted about a tenth more. The client cannot draw those of Grinding Up Gronyx 77, Subvert the Scientists 211, Satisfying Crunch 459 and Fell the Forge Thralls 487 from the table's tiers, which points to other goals on the retail server. "Kill Skyborn Tempests in Stormtalon's Lair" 346 completes on its first Tempest by this rule; in a 2016 run a Tempest died and the challenge did not start (https://www.youtube.com/watch?v=4ygTM-WqSJQ&t=972). The 18 Combat challenges whose goals are all 0 in the table give a medal a kill here. Retail had goals for at least two of them: the HUD stood at 15% of bronze in They're Around Here Somewhere 428 (https://www.youtube.com/watch?v=eWJBaijrNjU&t=11433) and at 31%, then 63%, in Krogg Slog 432 (https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399), and the client draws a percentage only for a goal above 1. The other per-rank column, Creature2Difficulty.clusterContributionValueDifficulty (Challenger 0.8, Superior 1.25; what the client's Unit:GetClusterContributionValue returns, WildStar64.exe 0x140656b30), does not keep the recorded ratios (Superior to Grunt 2.5, where Buzz Off shows 3.3). An unknown creature, one of difficulty 0 and one with an XpMultiplier of 0 (Creature2ArcheType 3 and 27, or its own value) count 1. We counted every kill as 1. — `Challenge:@weight_per_count`, `designed_challenge_kill_scales.json`, `Challenge:@flags_one_per_kill`, `@flags_current_count` (`step/4`, `medals/2`), `Zone.PlayerChallenges.kill_weight/2` — designed (the scale of a challenge no recording shows; at least 1 per kill where the client draws CurrentCount; a count of 1 in the twelve unrecorded Combat challenges with flags 0x20 and 0x80 that are not time-tiered; one medal per kill in every Combat challenge that is not time-tiered, seen in two; a count of 1 for a creature without a weight), derived (the rank weights, from Creature2Difficulty, Tier and ArcheType; the fifteen scales, fitted to recordings), reference (a count of 1 in the five recorded challenges with flags 0x20 and 0x80) (2026-12-15)
 - `Ability (1) counts each executed cast of the target spell; a cast aimed at one unit counts only on a unit of the reward pane, when the pane names any with a place in the world` — the target is a Spell4 id (45 of 45 rows) — `Challenge.counts?/2` — designed
 - `An Ability (1) challenge gives the player its spell while it runs: ServerQuestSpellShortcut, reason 4, source the challenge id, taken back when it ends` — nothing else gives it to them: of the 45 such challenges with a spell, 44 name one no unit offers, and no item grants the ones reported (GitHub #1006, #2367, #2632, #2750). The client's challenge tracker hands its spell button the challenge (ChallengeTracker.lua `SetContentId(clgChallenge)`); the client then makes that button a `TSCBar` one (WildStar64.exe `0x6ca6fc`; the XML's `TSMBar` is only what it starts as) and looks its spell up by reason 4 and the challenge id (`0x6c580c`, `0x3ba420`). A press is the quest ability key's (`0x6c7709`). 1.2.5 sent reason 0, a path mission's, and it was withdrawn in a hotfix (2026-12-18): for every reason-0 add or removal the client's handler (`0x1403b9fb0`) fires `PlayerPathMissionUpdate` with the path mission of the source id, nil for a challenge id, and the ZoneMap, MiniMap, PathTracker and FloatText add-ons raise Lua errors on it. For reason 4 the handler fires only `AddSpellShortcut` and `RemoveSpellShortcut`. No switch: the type's own target is the rule — `Challenge.ability_shortcuts/1`, `PlayerChallenges.sync_ability_shortcuts/2`, `Zone.Instance.cast_objective_ability` — derived (the client's lookup), reference (the button on the tracker with its cooldown running, in Snow's Fall: Snowball Fight 286: https://www.youtube.com/watch?v=iL367Ypmmvw&t=2911), not checked in our client (2026-12-20)
 - **Horn of Heralding (480).** The goal is five uses on Dazeroot Buzzbings (text 281178,

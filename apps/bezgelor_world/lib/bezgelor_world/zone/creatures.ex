@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureCombat,
     CreatureIndex,
     CreatureRest,
+    CreatureShield,
     Hazards,
+    PlayerResources,
     SingleUnits,
     SpawnOverlap,
     Sparring
@@ -76,6 +78,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             loaded: false,
             aura_holders: MapSet.new(),
             ended_auras: [],
+            shields_down: MapSet.new(),
             grid: nil,
             grid_cells: %{},
             grid_mobile: %{},
@@ -903,7 +906,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     :platform,
     :aboard,
     :passengers,
-    :creature_row
+    :creature_row,
+    :max_shield,
+    :shield
   ]
   @view_entity_keys [
     :guid,
@@ -1378,6 +1383,48 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc "A hit took `amount` of a creature's shield (`Zone.CreatureShield`): its viewers are told what is left."
+  @spec consume_shield(t(), non_neg_integer(), non_neg_integer(), integer()) :: t()
+  def consume_shield(%__MODULE__{} = cs, guid, amount, now),
+    do: change_shield(cs, guid, &if(refusal(&1), do: &1, else: CreatureShield.consume(&1, amount, now)))
+
+  @doc "A HealShields effect restored `amount` of a creature's shield."
+  @spec heal_shield(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def heal_shield(%__MODULE__{} = cs, guid, amount), do: change_shield(cs, guid, &CreatureShield.heal(&1, amount))
+
+  @doc "Shields refill over `ms`: only the creatures whose shield is not full are visited."
+  @spec regen_shields(t(), integer(), non_neg_integer()) :: t()
+  def regen_shields(%__MODULE__{shields_down: down} = cs, now, ms) do
+    Enum.reduce(down, cs, fn guid, cs ->
+      case Map.get(cs.creatures, guid) do
+        nil ->
+          %{cs | shields_down: MapSet.delete(cs.shields_down, guid)}
+
+        c ->
+          if CreatureShield.down?(c),
+            do: change_shield(cs, guid, &CreatureShield.regen(&1, now, ms)),
+            else: %{cs | shields_down: MapSet.delete(cs.shields_down, guid)}
+      end
+    end)
+  end
+
+  # A dead or unknown creature is left alone.
+  defp change_shield(cs, guid, fun) do
+    case Map.get(cs.creatures, guid) do
+      %{ai: %{state: state}} = c when state != :dead ->
+        {before, _max} = CreatureShield.values(c)
+        changed = fun.(c)
+        {shield, _max} = CreatureShield.values(changed)
+        if shield != before, do: broadcast_to_viewers(guid, PlayerResources.shield_packet(guid, shield))
+
+        cs = if changed == c, do: cs, else: put(cs, changed)
+        if CreatureShield.down?(changed), do: %{cs | shields_down: MapSet.put(cs.shields_down, guid)}, else: cs
+
+      _ ->
+        cs
+    end
+  end
+
   @doc """
   Take `amount` health from a creature and tell its viewers
   (ServerEntityHealthUpdate, and ServerEntityDeathState when it dies). The
@@ -1448,6 +1495,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     yields? = yields?(creature_state, health)
     health = if yields?, do: max(health, 1), else: health
     creature_state = %{creature_state | entity: %{entity | health: health}}
+    creature_state = if amount > 0, do: CreatureShield.damaged(creature_state, now), else: creature_state
 
     # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
     # the crab's Default_Death): it is gathered and goes (`node_stage/2`, `quiet_death?/1`).
@@ -1611,6 +1659,11 @@ defmodule BezgelorWorld.Zone.Creatures do
         broadcast_to_viewers(guid, death_state(guid, false, new_entity.health))
         broadcast_to_viewers(guid, health_update(guid, new_entity.health))
 
+        if CreatureShield.down?(creature_state) do
+          {_shield, max_shield} = CreatureShield.values(creature_state)
+          broadcast_to_viewers(guid, PlayerResources.shield_packet(guid, max_shield))
+        end
+
         Logger.debug("Respawned creature #{new_entity.name} (#{guid})")
 
         put(
@@ -1645,6 +1698,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
+          |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
         )
@@ -2199,14 +2253,14 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc """
   A creature's interrupt armor: `{current, max}`. The base is its spawn's
-  stat 21 (NexusForever entity_stats InterruptArmour, also sent in its
-  ServerEntityCreate); its ModifyInterruptArmor auras add to the current.
+  stat 21 (captured, or the client tables': `with_table_armor/3`; also sent in
+  its ServerEntityCreate; -1 is infinite); its ModifyInterruptArmor auras add to the current.
   """
   @spec interrupt_armor(t(), non_neg_integer()) :: {non_neg_integer(), non_neg_integer()}
   def interrupt_armor(%__MODULE__{} = cs, guid) do
     case Map.get(cs.creatures, guid) do
       nil -> {0, 0}
-      c -> {base_armor(c) + Auras.interrupt_armor(Map.get(c, :auras, %{})), max_armor(c)}
+      c -> {InterruptArmor.with_auras(base_armor(c), Map.get(c, :auras, %{})), max_armor(c)}
     end
   end
 
@@ -2229,7 +2283,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               |> Map.put(:auras, auras)
               |> Map.put(:armor_hit_at, System.monotonic_time(:millisecond))
 
-            broadcast_to_viewers(guid, armor_stat(guid, base + Auras.interrupt_armor(auras)))
+            broadcast_to_viewers(guid, armor_stat(guid, InterruptArmor.with_auras(base, auras)))
             {:blocked, put(cs, c)}
 
           {:applies, _base, _auras} ->
@@ -2279,9 +2333,10 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   def recharge_armor(c, _now), do: c
 
-  # Creature2OverrideProperties (not extracted) sets RechargeTime per creature,
-  # most often 5000 ms; CreatureLevel leaves it 0. Without a value of its own a
-  # creature recharges a point every 5 s.
+  # RechargeTime and RechargeCount are the creature's own (Creature2OverrideProperties)
+  # or its rows' (3 or 5 s and as many points as the rows give it armor). A time of 0
+  # (rows that give no armor) counts as 5 s, and a recharge brings back at least a
+  # point (own counts of 0 or -1 stand almost only with armor 0 or -1).
   @default_recharge_ms 5_000
 
   defp armor_recharge(%{entity: %{creature_id: id, level: level}}) when is_integer(id) do
@@ -3178,7 +3233,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: Map.put(creature_state, :door_open, true),
             else: creature_state
 
-        {:ok, CreatureRest.spawned(creature_state), templates}
+        {:ok, creature_state |> CreatureShield.spawned() |> CreatureRest.spawned(), templates}
     end
   end
 
@@ -3235,41 +3290,49 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
-  # Interrupt armor (stat 21) for a spawn the retail captures didn't record (designed
-  # spawns, instance and script adds): the client tables' InterruptArmor_Threshold
-  # (property 44: CreatureLevel x Creature2Difficulty x ArcheType x Tier). That formula
-  # gives the captured value for 99.8% of the 48,270 captured spawns. Only for creatures
-  # with a difficulty: without one the bare table default (1) would arm props and world
-  # objects. A Creature2OverrideProperties value for 44 is not read (`CreatureProperties`
-  # honours only the health and stamina overrides): the creatures of three designed spawns
-  # have -1 (infinite) there and get the formula's value. An instance encounter whose data
-  # states an armor is left to its script (`encounter_armor_ids/0`).
+  # Interrupt armor (stat 21) from the client tables. In this order:
+  #
+  #   * An instance encounter whose data states an armor is left to its script
+  #     (`encounter_armor_ids/0`).
+  #   * A creature whose own value (Creature2OverrideProperties) for InterruptArmor_Threshold (44) is
+  #     negative can't be interrupted, also when its spawn was captured with 0: the capture is the
+  #     points it had, the archived Jabbithole pages show the same creatures (Buzzbing Hive, the
+  #     Clones of the Halls, Access Guardian Y-83) with -1.
+  #   * A captured spawn keeps its captured armor (it equals the own value whenever that is 0 or more).
+  #   * Any other spawn (designed spawns, instance and script adds) gets the creature's own value, 0
+  #     included, or without one CreatureLevel x Creature2Difficulty x ArcheType x Tier, which gives the
+  #     captured value for 99.8% of the 48,270 captured spawns. That formula counts only for creatures
+  #     with a difficulty: the bare table default (1) would arm props and world objects.
   @property_interrupt_armor 44
 
   @doc false
   def with_table_armor(spawn_def, creature_id, level) do
-    overrides = spawn_def[:stat_overrides] || []
+    captured = Enum.find_value(spawn_def[:stat_overrides] || [], &(&1.stat_id == @stat_interrupt_armor && &1.value))
+    own = BezgelorWorld.CreatureProperties.own_value(creature_id, @property_interrupt_armor)
 
-    with false <- Enum.any?(overrides, &match?(%{stat_id: @stat_interrupt_armor}, &1)),
-         false <- MapSet.member?(encounter_armor_ids(), creature_id),
-         {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
-           BezgelorData.Store.get(:creatures, creature_id),
-         armor when armor != 0 <-
-           trunc(
-             BezgelorWorld.CreatureProperties.property(
-               creature_id,
-               level,
-               @property_interrupt_armor
-             )
-           ) do
-      Map.put(
-        spawn_def,
-        :stat_overrides,
-        overrides ++ [%{stat_id: @stat_interrupt_armor, value: armor / 1}]
-      )
-    else
-      _ -> spawn_def
+    cond do
+      captured != nil and not (captured == 0 and is_number(own) and own < 0) -> spawn_def
+      MapSet.member?(encounter_armor_ids(), creature_id) -> spawn_def
+      is_nil(own) and not difficulty?(creature_id) -> spawn_def
+      true -> put_armor(spawn_def, table_armor(creature_id, level))
     end
+  end
+
+  defp table_armor(creature_id, level),
+    do: trunc(BezgelorWorld.CreatureProperties.property(creature_id, level, @property_interrupt_armor))
+
+  defp difficulty?(creature_id) do
+    case BezgelorData.Store.get(:creatures, creature_id) do
+      {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 -> true
+      _ -> false
+    end
+  end
+
+  defp put_armor(spawn_def, 0), do: spawn_def
+
+  defp put_armor(spawn_def, armor) do
+    stats = Enum.reject(spawn_def[:stat_overrides] || [], &match?(%{stat_id: @stat_interrupt_armor}, &1))
+    Map.put(spawn_def, :stat_overrides, stats ++ [%{stat_id: @stat_interrupt_armor, value: armor / 1}])
   end
 
   @doc """

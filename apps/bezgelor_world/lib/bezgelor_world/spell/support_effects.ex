@@ -945,8 +945,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @doc "Check periodic shield and absorb eligibility without adding player resources to creatures."
   @spec resource_healable?(map(), map()) :: boolean()
   def resource_healable?(target, caster) do
-    # Creatures have no absorb pool or restorable shield. Preserve existing
-    # creature-cast encounter auras, which do not grant creature resources.
+    # Creatures have no absorb pool, and a player's periodic shield heal is not
+    # given to one. Preserve existing creature-cast encounter auras.
     (Map.get(caster, :type) != :player or Map.get(target, :type) == :player) and
       healable?(target, caster)
   end

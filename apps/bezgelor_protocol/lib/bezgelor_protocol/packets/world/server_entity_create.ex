@@ -1340,6 +1340,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level},
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
+              shield_stat(creature_state) ++
               # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`,
               # the emote follows in ServerEntityStandState), else the state its description names.
               case pose_state(creature_state) || named_stand_state(creature_id) do
@@ -1358,7 +1359,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       cond do
         mailbox? -> []
         door? -> [{@property_base_health, @door_health / 1.0, @door_health / 1.0}]
-        true -> [{@property_base_health, max_health / 1.0, max_health / 1.0}] ++ armor_threshold(spawn_def)
+        true -> [{@property_base_health, max_health / 1.0, max_health / 1.0}] ++ shield_max(creature_state) ++ armor_threshold(spawn_def)
       end
 
     # Get outfit_info from entity (populated from creature data), spawn_def, or default
@@ -1517,6 +1518,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     if(spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0) +
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
   end
+
+  # A creature with a shield (BezgelorWorld.Zone.CreatureShield) is sent with what is left of it and its maximum.
+  defp shield_stat(%{max_shield: max} = creature_state),
+    do: [{@stat_shield, @stat_type_integer, Map.get(creature_state, :shield, max)}]
+
+  defp shield_stat(_creature_state), do: []
+
+  defp shield_max(%{max_shield: max}), do: [{@property_shield_capacity_max, max / 1.0, max / 1.0}]
+  defp shield_max(_creature_state), do: []
 
   # Per-spawn stats captured by NexusForever (entity_stats), e.g. the level a
   # creature was seen at, sheathed weapons, StandState (sitting, lying down).

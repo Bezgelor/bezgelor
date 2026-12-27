@@ -83,7 +83,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
   alias BezgelorWorld.Spell.{Tether, Unit}
-  alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureTurn, SceneProps}
+  alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureShield, CreatureTurn}
+  alias BezgelorWorld.Zone.{PlayerResources, SceneProps}
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityAggroSwitch,
@@ -2072,10 +2073,17 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (A training dummy never left its place nor turned, and stays at the height it was put at.)
     if not training_dummy?(c), do: send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
+    {shield, max_shield} = CreatureShield.values(c)
+
+    if shield < max_shield do
+      {opcode, data} = PlayerResources.shield_packet(guid(c), max_shield)
+      c |> guid() |> CreatureViewers.viewers() |> Enum.each(&Connection.send_packet(&1, opcode, data))
+    end
 
     %{c | ai: AI.complete_evade(c.ai), entity: %{c.entity | position: home, health: health}}
     |> Map.put(:move, nil)
     |> Map.put(:leash_position, nil)
+    |> CreatureShield.reset()
   end
 
   @doc """

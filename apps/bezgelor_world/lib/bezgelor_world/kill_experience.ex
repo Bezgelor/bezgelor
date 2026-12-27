@@ -9,7 +9,9 @@ defmodule BezgelorWorld.KillExperience do
       xp = (XP the player's level needs to reach the next) x 1%
            x the creature's XpMultiplier (UnitProperty2 131, from its
              Creature2Difficulty, Tier and ArcheType: Fodder 0.2, Minion 0.3,
-             Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, ...)
+             Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, ..., or
+             its own value in Creature2OverrideProperties when it has one:
+             most named quest bosses, Superiors, have 0.4)
            x level difference (creature level minus player level, the
              client's `GetLevelDifferential`): +10% per level above, up to
              +4 (the client's last band, "Superior"); -20% per level below
@@ -79,7 +81,7 @@ defmodule BezgelorWorld.KillExperience do
     end
   end
 
-  # The creature's XpMultiplier (Creature2Difficulty x Tier x ArcheType); 0 when
+  # The creature's XpMultiplier (its own, else Creature2Difficulty x Tier x ArcheType); 0 when
   # the creature is unknown (nothing to kill).
   defp xp_weight(creature_id, level) do
     case Store.get(:creatures, creature_id) do
