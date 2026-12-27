@@ -6,8 +6,9 @@ defmodule BezgelorDb.Repo.Migrations.UnlockPlugsThatStand do
   # runs gets the achievement, so that the plug can be taken away and placed again. {plug, achievement}: the client's
   # HousingPlugItem `prerequisiteIdUnlock`, or `prerequisiteId00` for the three houses, and Prerequisite rows.
   #
-  # Not the Osun House (543, achievement 6752): it asks for 300,000 Cosmic Reward Points as well, and the reward that
-  # brings its item can be claimed only while 6752 is not completed.
+  # Not the Osun House (543, achievement 6752): it asks for 300,000 Cosmic Reward Points as well, its item also completes
+  # an achievement with a title and points (6211), and the reward that brings the item can be claimed only while 6752 is
+  # not completed.
   @unlocks [
     # The Spaceship, the Bird House and the Royal Piglet house.
     {367, 4726},

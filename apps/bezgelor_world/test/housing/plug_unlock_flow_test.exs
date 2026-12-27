@@ -181,7 +181,8 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
     if told == id, do: assert(completed_at > 0), else: assert_told(id)
   end
 
-  defp allowed(owner, plug), do: Rules.plug_allowed?(Data.plug(plug), Unit.player_facts(owner, %{type: :player}))
+  defp allowed(owner, plug),
+    do: Rules.plug_allowed?(Data.plug(plug), Unit.player_facts(owner, %{type: :player}))
 
   for {plug, name} <- [{565, "Autumn Park"}, {549, "Arborian Festival"}] do
     test "the kit of the #{name} is used from the bags, and the plug can be placed, after a relog too",
@@ -239,6 +240,19 @@ defmodule BezgelorWorld.Housing.PlugUnlockFlowTest do
           do: {plug.id, {item, achievement}}
 
     assert asked == @kits
+  end
+
+  test "the migration for plugs that stand gives each the achievement of its own item, and the Osun House none" do
+    migration = BezgelorDb.Repo.Migrations.UnlockPlugsThatStand
+    file = "priv/repo/migrations/20261227100000_unlock_plugs_that_stand.exs"
+    unless Code.ensure_loaded?(migration), do: Code.require_file(file, Path.expand("../../../bezgelor_db", __DIR__))
+
+    pairs =
+      for [_, plug, achievement] <- Regex.scan(~r/\((\d+), (\d+)\)/, migration.sql()),
+          into: %{},
+          do: {String.to_integer(plug), String.to_integer(achievement)}
+
+    assert pairs == for({plug, {_item, achievement}} <- Map.delete(@kits, 543), into: %{}, do: {plug, achievement})
   end
 
   test "every kit works from the bags at home: it is used up, and its plug, and no other, is unlocked",

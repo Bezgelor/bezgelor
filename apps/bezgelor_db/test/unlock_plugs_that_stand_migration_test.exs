@@ -5,6 +5,8 @@ defmodule BezgelorDb.UnlockPlugsThatStandMigrationTest do
   """
   use BezgelorDb.DataCase
 
+  import Ecto.Query, only: [from: 2]
+
   alias BezgelorDb.{Achievements, Housing, Repo}
 
   @migration Path.expand(
@@ -55,6 +57,17 @@ defmodule BezgelorDb.UnlockPlugsThatStandMigrationTest do
     before = Achievements.list(owner)
     run()
     assert Achievements.list(owner) == before
+  end
+
+  test "a residence without an owner gives nobody anything" do
+    owner = home([549])
+
+    {1, _} =
+      Repo.update_all(from(r in "residences", where: r.owner_id == ^owner), set: [owner_id: nil])
+
+    run()
+    assert completed(owner) == []
+    assert Repo.aggregate(from(a in "achievements", where: a.achievement_id == 6897), :count) == 0
   end
 
   test "an achievement earned with the kit keeps its date" do
