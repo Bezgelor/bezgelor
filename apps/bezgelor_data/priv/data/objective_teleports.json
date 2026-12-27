@@ -939,7 +939,7 @@
     "world_location": 42125
    },
    "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (six cells, measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
+   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
   },
   {
    "creature": 52961,

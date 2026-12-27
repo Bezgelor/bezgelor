@@ -134,7 +134,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         within DOOR_INSIDE_NEAR of the inside unit, else on the marker of the inside zone (or a zone inside it)
         nearest the inside unit within that distance;
       * the inside unit lands on the row's surface marker, which must stand within DOOR_SURFACE_NEAR of the surface
-        unit (two rows name the wrong one: 38 and 54);
+        unit (two rows name the wrong one: 38 and 54), or on the marker DOOR_SURFACE_INSTEAD names for it;
       * each unit has one spawn, both in one world, and the server has a use for it: an activate spell, a prompt
         (`pressable`), or neither, and then the player walks into it (`walked_into`);
       * the entrance is not a floor or a rock that opens in place (PathExplorerDoorTypeEnum 2,
