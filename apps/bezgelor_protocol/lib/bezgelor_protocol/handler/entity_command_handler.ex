@@ -165,6 +165,10 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # How near a platform a player gets on it (`note_ride/3`).
   @boarding_m 40.0
 
+  # A movement packet longer than this is not relayed. The longest one seen from a client is 334 bytes
+  # (docs/design/designed-values.md, "Movement: the clock of a relayed player").
+  @longest_relayed_bytes 8_192
+
   defp off_gone_platform(packet, unit, state) do
     now = System.monotonic_time(:millisecond)
 
@@ -369,7 +373,8 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
     world_id = state.session_data[:world_id]
     instance_id = state.session_data[:instance_id] || 1
 
-    if entity_guid && world_id && packet.complete && packet.command_count in 1..31 do
+    if entity_guid && world_id && packet.complete && packet.command_count in 1..31 &&
+         byte_size(payload) <= @longest_relayed_bytes do
       movement_packet =
         build_server_entity_command(moved_guid, packet, payload, state.session_data.mover_clock)
 

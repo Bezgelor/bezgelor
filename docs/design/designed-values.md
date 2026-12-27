@@ -16125,6 +16125,9 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
 - **A measurement more than 10 s above the offset is a client clock that was set back, and is taken as it is.** A late
   packet keeps its place in time instead. Basis: guess (longer than a connection stalls and lives on). Where:
   `BezgelorCore.MoverClock` `@clock_set_back_ms`. Status: guess.
+- **A movement packet longer than 8,192 bytes is not relayed.** The longest one seen from a client is 334 bytes. Basis:
+  chosen, about 25 times that. Where: `EntityCommandHandler` `@longest_relayed_bytes`. Test: `movement_viewers_test.exs`.
+  Status: designed.
 
 ## Movement: search squares
 

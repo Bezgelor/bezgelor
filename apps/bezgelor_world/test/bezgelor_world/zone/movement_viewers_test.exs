@@ -202,6 +202,31 @@ defmodule BezgelorWorld.Zone.MovementViewersTest do
     assert second in first..EntityClock.now()
   end
 
+  test "a movement packet far longer than any the client sends is not relayed", %{zone: zone} do
+    {world_id, instance_id} = zone
+    enter(zone, 1, @home)
+    enter(zone, 2, @near)
+    drain()
+
+    state = %{
+      session_data: %{
+        world_id: world_id,
+        instance_id: instance_id,
+        entity_guid: guid(1),
+        entity: entity(1, @home)
+      }
+    }
+
+    relayed = fn payload ->
+      {:ok, _state} = BezgelorProtocol.Handler.EntityCommandHandler.handle(payload, state)
+      length(for {:sent, 2, :server_entity_command, _} = sent <- drain(), do: sent)
+    end
+
+    packet = movement(5, 0.5)
+    assert relayed.(packet <> :binary.copy(<<0>>, 8_192 - byte_size(packet))) == 1
+    assert relayed.(packet <> :binary.copy(<<0>>, 8_193 - byte_size(packet))) == 0
+  end
+
   describe "a player's own unit and its mount" do
     test "movement that arrives after the player has left the zone reaches nobody", %{zone: zone} do
       three_players(zone)
