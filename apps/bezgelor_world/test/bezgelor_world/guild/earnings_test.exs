@@ -689,6 +689,8 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       gid = guild([a], flags: @taxes)
 
       for {reason, money} <- [{:crashed, 0}, {:shutdown, 50}] do
+        # (one that starts anew reads the guilds with the first login)
+        Manager.reload()
         loot(ctx, a, 1_000)
         Manager.sync()
         assert %{taxes: %{^gid => 50}} = :sys.get_state(Manager)
