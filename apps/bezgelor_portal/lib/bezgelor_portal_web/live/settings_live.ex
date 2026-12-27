@@ -410,7 +410,6 @@ defmodule BezgelorPortalWeb.SettingsLive do
                 type="password"
                 label="New Password"
                 placeholder={"8 to #{max_password_length()} characters"}
-                maxlength={max_password_length()}
                 required
                 autocomplete="new-password"
                 phx-debounce="300"

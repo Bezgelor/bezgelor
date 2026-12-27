@@ -82,7 +82,6 @@ defmodule BezgelorPortalWeb.RegisterLive do
           type="password"
           label="Password"
           placeholder={"8 to #{max_password_length()} characters"}
-          maxlength={max_password_length()}
           required
           autocomplete="new-password"
           phx-debounce="300"
