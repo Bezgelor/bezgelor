@@ -6265,6 +6265,7 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
+        |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)
         |> ally_listener_row(caster_unit))
     )
@@ -6322,6 +6323,16 @@ defmodule BezgelorWorld.Spell.Caster do
       true -> [row]
     end
   end
+
+  # A row with a time of its own ends with the field that put it on (`check_field/6`: Portable Black Hole's Tier 4 mark).
+  defp cap_duration(effect, ms) when is_integer(ms) and ms > 0 do
+    case Map.get(effect, :durationTime) do
+      duration when is_integer(duration) and duration > ms -> Map.put(effect, :durationTime, ms)
+      _ -> effect
+    end
+  end
+
+  defp cap_duration(effect, _ms), do: effect
 
   # A field's periodic damage lasts the field (`AuraEffects.bounded/2`): the Damage and
   # Transference rows with a tickTime, no durationTime and flag 0x2 of a spell with a duration
