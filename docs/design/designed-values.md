@@ -6626,18 +6626,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
   pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the
   client tables: the Singed Page 34983 of "The Burned Journal" (7192, QuestObjective 13192, TargetGroup 8632), prompt 26.
+  The function also names the Incongruous Plushie 53556, which has no such prompt (Imbuements).
   Basis: reference, [a recording](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) of the whole quest: the button stands beside a page,
   for a rider too; the press takes the page away at once, without a cast bar, and the step counts; riding
   up to a page and standing beside it collects nothing (26:55). The client sends ClientLootItem naming the page for the
   press (WildStar64.exe 0x14039d0f0). Before, a page was collected by touch, a guess. The rule reads the column for quest collectables only: 1,800
   units with no activate spell, activation prompt or datacube have it, talkers and mailboxes among them. Where:
   `quest/objective_rules.ex`, `zone/instance.ex`. Status: reference.
-- **A quest collectable with nothing to press is collected by running into it** (player reports 887, 1620, 1664): the same kind of
-  unit without such a prompt (`ObjectiveRules.touch_collectable?/1`). No quest's reward pane holds only such units; that of an
+- **"Collect" is the press of a collectable without an activate spell**: the client can give a CollectableUnit (Creature2
+  CreationTypeEnum 8) the "Collect" key (WildStar64.exe 0x140479c54; its quest step, AnimState prerequisite and uiFlags can
+  withhold it, 0x140479560). For one sent with EntityType 8 (0x1403a6440) whose row has no activate spell, the press sends
+  ClientLootItem naming the unit (0x14039d0f0). The server takes that message as a plain activation
+  (`ObjectiveRules.collected_unit?/1`); what counts is for the credit rules. Before, it counted for one quest, 7192 (the entry
+  above). The Anti-Primal Nodule, Orb and Spheroid (62391, 62392, 62393) of "Malevolent Marbles" (9544) could not be
+  collected. Basis: the client. No recording of 9544 was found; the 1 s of the marbles' rows (`activateSpellCastTime`) is not played, as
+  for the Celestial Lily. Where: `zone/instance.ex`, `quest/objective_rules.ex`. Status: reference.
+- **A reward pane's collectable without a prompt of its own is also collected by running into it** (player reports 887, 1620, 1664): a
+  CollectableUnit with no activate spell, activation prompt, prompt of its own or datacube
+  (`ObjectiveRules.touch_collectable?/1`). No quest's reward pane holds only such units; that of an
   Item or Collect challenge does once: the Data Beacon 33085 of "Record Time" (315, pane 5336, issue #982). Movement through its
   column (as a pass-through unit's, above) counts it once and hides it from that player, and is counted for the challenge as
-  a press is; a ClientActivateUnit on it counts the same, should a client send one. Basis: its row has nothing to press, as the race checkpoint 71712 and
-  other contact objects; not seen in a recording. Where: `quest/objective_rules.ex`, `zone/instance.ex`. Status: designed.
+  a press is; the client's "Collect" (above) counts the same. The touch is kept for the beacon because the client withholds its key while the
+  challenge is unlocked and idle (AnimState prerequisite 36822), so that no beacon could start it. The Incongruous
+  Plushie 53556 has no such prompt either, but no reward pane names it: it is pressed only (Imbuements). Basis: a recording shows a
+  beacon pressed (challenge_plain_press_test.exs); none shows a touch. Where: `quest/objective_rules.ex`, `zone/instance.ex`. Status: designed.
 - **The unit an objective says to use is its means, not a target** (issue #997, player reports 227,
   962, 1043, 1114): when an objective's text says to do it "using a $(creature=X)", X is in its
   TargetGroup and the group also holds inert scenery (nothing to press, cast at or fight), X's use,
@@ -27242,8 +27254,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   is achievement 2366 ("Celestial Tender: Find and gather a Celestial Lily from the forests around Sylvan Glade", type
   12, value 1) not completed. Nothing awarded 2366, so the lily was usable and did nothing. `Scripts.CelestialLily`
   awards it on a use and takes that lily out of the player's view. F "Collect" in the real client sends ClientLootItem
-  naming the lily, not an activation packet (a client run on the PR); a loot request that names no drop but a creature
-  is told to that creature's own scripts as a use (`Zone.Instance`), and either activation packet is taken too.
+  naming the lily, not an activation packet (a client run on the PR); that request
+  is taken as a plain activation (`ObjectiveRules.collected_unit?/1`), and either activation packet is taken too.
   Status: derived (the achievement from the lily's description, visibility prerequisite and the achievement text); the
   activation's 2 s cast bar is not played (the unit has no spell to cast).
 
@@ -27672,8 +27684,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   prerequisite (23703) names the quest. They are placed where Jabbithole's archive
   ([Datacube](https://datacube.nexus), creatures 24753, 24754, 24756 and 24757) saw them, 29 places after leaving out
   those within 5 m of another, all inside the step's marker (`designed_scenery.json`; the heights are ours). Three are
-  used with F. The Plushie has no activate spell: the client writes "Activate" beside it but sends nothing for the
-  key, so it is taken by running into it. "Baron of the North" (9351) asks for
+  used with F. The Plushie has no activate spell: the client writes "Activate" beside it and sends ClientLootItem for the
+  key, which counts (`ObjectiveRules.press_collectable?/1`). Until 27 December it was taken by running into it, as that message was not seen. "Baron of the North" (9351) asks for
   three shards; each shrine boss of War of the Wilds leaves one. "Preventative Medicine" (9298) names the Antidote
   Vial by id and its "Toxiplast Chua" by name: we count the Biotech (17911) and the Microchemist (17913) of the same
   site (derived). Not offered, since a player cannot finish or reach them: "Silver Sanctuary" (9289), "Subroutine

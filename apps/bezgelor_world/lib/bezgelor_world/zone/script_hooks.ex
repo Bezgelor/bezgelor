@@ -852,7 +852,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
   ClientActivateUnit, or the "Collect" of a unit that
-  `ObjectiveRules.press_collectable?/1` names), interacted with (`:interact`), collected (`:loot`:
+  `ObjectiveRules.collected_unit?/1` names), interacted with (`:interact`), collected (`:loot`:
   ClientLootItem naming any other unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,

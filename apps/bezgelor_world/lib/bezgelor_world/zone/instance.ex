@@ -2199,9 +2199,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # A loot request that names no drop but a creature is a use of that creature, told to its scripts as an
   # activation of kind :loot. The client sends ClientLootItem naming the unit itself, and neither activation
   # packet, for a unit it offers to "Collect": the Celestial Lily (Creature2 34558, GitHub #1862), seen in the
-  # real client by its server trace. A quest collectable with a prompt of its own (`ObjectiveRules.press_collectable?/1`: a
-  # Singed Page) is pressed with it, as by a plain activation. For any other, quest, harvest and map-script activation are
-  # not run.
+  # real client by its server trace. That is the press of every unit of its kind without an activate spell
+  # (`ObjectiveRules.collected_unit?/1`: a Singed Page, an Anti-Primal Nodule), so it is taken as a plain activation. For any
+  # other unit, quest, harvest and map-script activation are not run.
   def handle_cast({:loot, guid, {:loot_item, unit_id} = request}, state) do
     # (A unit with no creature script is left alone by ScriptHooks.unit_used/5.)
     collect? = not Loot.drop?(state, unit_id)
@@ -2209,7 +2209,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     cond do
       not collect? -> {:noreply, state}
-      press_collectable_unit?(state, unit_id) -> handle_cast({:use_unit, guid, unit_id, :plain, 0}, state)
+      collected_unit?(state, unit_id) -> handle_cast({:activate_unit, guid, unit_id, :plain, 0}, state)
       true -> {:noreply, ScriptHooks.unit_used(state, guid, :loot, unit_id, &script_effect/2)}
     end
   end
@@ -14457,7 +14457,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # ("Collecting" on a Murdered Aurin, Stitched Together 6623): its quest and
   # path objectives count, as an activation does. Units that have an activate
   # spell are credited by ClientActivateUnitCast instead, never twice.
-  # (The "Collect" of a Singed Page comes as ClientLootItem and is credited here too: `press_collectable_unit?/2`.)
+  # (The "Collect" of a unit without an activate spell comes as ClientLootItem and is credited here too: `collected_unit?/2`.)
   defp plain_activation_credit(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
@@ -15212,9 +15212,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp press_collectable_unit?(state, unit_id) do
+  defp collected_unit?(state, unit_id) do
     creature = Creatures.get(state.zone_creatures, unit_id, now())
-    ObjectiveRules.press_collectable?(creature_id_of(creature) || 0)
+    ObjectiveRules.collected_unit?(creature_id_of(creature) || 0)
   end
 
   defp creature_id_of(%{entity: %{creature_id: id}}) when is_integer(id) and id > 0, do: id

@@ -161,13 +161,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @collectable_unit 8
 
   @doc """
-  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
+  Is `creature_id` a collectable that is taken by touch too: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
   activate spell, activation prompt, prompt of its own (`press_collectable?/1`) or datacube, in the reward pane of a
   VirtualCollect objective that holds only such units? No quest has one in the client tables. The reward pane of an Item or
   Collect challenge that holds only such units names a challenge one: the Data Beacon (33085) of "Record Time" (315, pane
   5336), the one such (issue #982).
-  So is a unit that `@virtual_named` gives an objective and that has nothing to press: the Incongruous Plushie (53556).
-  It is collected by running into it, and by a press should the client send one. Designed
+  It is collected by running into it, and by the client's "Collect" (`collected_unit?/1`). Designed
   (docs/design/designed-values.md, Quests).
   """
   @spec touch_collectable?(non_neg_integer()) :: boolean()
@@ -183,7 +182,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         units =
           build_touch_collectables(objectives)
           |> MapSet.union(challenge_touch_collectables())
-          |> MapSet.union(named_touch_collectables())
 
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :touch_collectables}, units)
@@ -195,12 +193,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   @doc """
+  Is `creature_id` a unit whose "Collect" comes as ClientLootItem: a CollectableUnit (CreationTypeEnum 8, activation 26,
+  WildStar64.exe 0x140479c54) without an activate spell (0x14039d0f0)? Whether the client offers the press (quest step,
+  AnimState prerequisite, uiFlags: 0x140479560) is not asked here, and whether it counts is for the credit rules to say.
+  """
+  @spec collected_unit?(non_neg_integer()) :: boolean()
+  def collected_unit?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> Map.get(creature, :CreationTypeEnum) == @collectable_unit and no_activate_spell?(creature)
+      _ -> false
+    end
+  end
+
+  @doc """
   Is `creature_id` a quest collectable that is pressed though it has no activate spell: one as `touch_collectable?/1` asks for,
   but with a prompt of its own (`genericStringGroupsIdInteractContext`)? "Collect Singed Pages" (The Burned Journal 7192,
   QuestObjective 13192, TargetGroup 8632 = 34983) is the one such in the client tables: prompt 26, "Collect". A recording
   of the live game (https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) shows the button beside a page, and that riding up to
   one and standing beside it collects nothing (issue #3753). The client's "Collect" sends
   ClientLootItem naming the page, not an activation packet (WildStar64.exe 0x14039d0f0, for a unit without an activate spell).
+  So is a collectable without an activate spell that `@virtual_named` gives an objective: the Incongruous Plushie (53556),
+  whose key the client shows as "Activate".
   """
   @spec press_collectable?(non_neg_integer()) :: boolean()
   def press_collectable?(creature_id), do: MapSet.member?(press_collectables(), creature_id)
@@ -211,7 +224,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :press_collectables}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = virtual_collect_units(objectives, &(spell_less_collectable?(&1) and own_prompt?(&1)))
+
+        units =
+          objectives
+          |> virtual_collect_units(&(spell_less_collectable?(&1) and own_prompt?(&1)))
+          |> MapSet.union(named_press_collectables())
+
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :press_collectables}, units)
         units
@@ -651,11 +669,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def virtual_collect_reference(_objective), do: %{kill: [], use: []}
 
-  # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has nothing
-  # to press, its three fellows have an activate spell. The client writes "Activate" beside it and sends nothing for the key
-  # (seen in the client, 2026-12-24): it is taken by running into it.
-  defp named_touch_collectables do
-    for {_objective, %{use: units}} <- @virtual_named, unit <- units, bare_collectable?(unit), into: MapSet.new(), do: unit
+  # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has no activate
+  # spell, its three fellows have one. The client writes "Activate" beside it and sends ClientLootItem for the key (seen in
+  # the client, 2026-12-27).
+  defp named_press_collectables do
+    for {_objective, %{use: units}} <- @virtual_named,
+        unit <- units,
+        spell_less_collectable?(unit),
+        into: MapSet.new(),
+        do: unit
   end
 
   @doc "The units used for virtual item `virtual_item_id` in a step that names none (`@virtual_named`), else none."
