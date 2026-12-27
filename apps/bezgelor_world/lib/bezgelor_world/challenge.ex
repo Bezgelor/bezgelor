@@ -114,6 +114,8 @@ defmodule BezgelorWorld.Challenge do
 
   # Challenge 415's client objective text requires reaching the Canopy Tree base without falling damage.
   @careful_descent 415
+  # Bull's-Eye!: a landing gives one medal at most (55 of 50 stays bronze until the next; recordings, designed-values.md).
+  @bulls_eye 621
   # "IMBUEMENT: An Urnest Request" (quest 9306)
   @urnest_request 1054
   @careful_descent_objective 250_553
@@ -1779,7 +1781,8 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc "Advance an active challenge by `n` (events, GM)."
-  def progress(%__MODULE__{} = s, id, n, now), do: advance(s, id, n, now, :any)
+  def progress(%__MODULE__{} = s, id, n, now),
+    do: advance(s, id, n, now, if(id == @bulls_eye, do: 1, else: :any))
 
   # `medals`: how many tiers this step may give, or `:any`.
   defp advance(s, id, n, now, medals) do
@@ -1981,6 +1984,10 @@ defmodule BezgelorWorld.Challenge do
   # "Carry the Cassian Urn to the graveyard before time runs out": its indicator is its own start, the urn. The end of
   # the walk completes it (`challenge_id` of the route, `BezgelorWorld.Scripts.Escorts`).
   defp reached?(%{id: @urnest_request}, _ctx), do: false
+
+  # "Land in the center of the pond after being fired out of the XAS Retrofitted Cannon": the cannon's script counts each
+  # landing (`BezgelorWorld.Scripts.XasCannon`); being in the pond is none.
+  defp reached?(%{id: @bulls_eye}, _ctx), do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a

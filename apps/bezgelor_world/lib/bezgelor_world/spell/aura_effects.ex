@@ -1491,25 +1491,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         AoeTargets.in_group?(Map.get(spell4, :id), t.unit)
 
   @doc """
-  Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed
-  at the caster alone, named by its state) when a row of the spell falls due `delay_ms` after the
-  cast? The row's window is its `delayTime` to `delayTime + durationTime`. A held unit's own client
-  does not make the ForcedMove of a row due in that window (the XAS cannon's launch, 108600, at
-  7000 ms in the Disable of 100 to 7600 ms), so the zone moves the player (`Spell.SupportEffects`).
-  """
-  @spec holds_caster_at?(term(), non_neg_integer()) :: boolean()
-  def holds_caster_at?(spell4_id, delay_ms) do
-    activate_spell?(spell4_id) and
-      Enum.any?(BezgelorData.Store.get_spell4_effects(spell4_id), fn row ->
-        from = Map.get(row, :delayTime) || 0
-        lasts = Map.get(row, :durationTime) || 0
-
-        Map.get(row, :effectType) == 4 and Map.get(row, :targetFlags) == 1 and
-          Map.has_key?(row, :dataBits00) and lasts > 0 and delay_ms >= from and delay_ms < from + lasts
-      end)
-  end
-
-  @doc """
   Is `spell4_id` the activate spell (`spell4IdActivate00` to `03`) of some Creature2? The set is
   read from the creature table once (37 of the 445 spells with a caster-only CCState row are in it).
   """

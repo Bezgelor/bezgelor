@@ -87,8 +87,6 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
-    * `{:carry_unit, guid, launch, flight}` - fly a held player along `launch` (`Spell.LaunchLanding`) (the XAS cannon's launch,
-      inside the `{:impact, ...}` of its ForcedMove row, so at the row's delayTime)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
     * `{:swap_positions, caster_guid, target_guid}` - the two units change places (Spatial Shift)
     * `{:delayed_cast, delay_ms, request}` - call `cast/4` with `request` after the
@@ -222,6 +220,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ServerSpellGo,
     ServerSpellInterrupted1,
     ServerSpellMissed,
+    ServerSpellEffectExecute,
     ServerSpellThresholdClear,
     ServerSpellThresholdStart,
     ServerSpellThresholdUpdate,
@@ -522,7 +521,6 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
-          | {:carry_unit, non_neg_integer(), map(), map()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
           | {:delayed_cast, non_neg_integer(), map()}
@@ -7008,6 +7006,7 @@ defmodule BezgelorWorld.Spell.Caster do
                   acc
                 )
                 |> random_proxy_waits(effect, effect_id, spell4)
+                |> execute_effects(params[:cast_id])
                 |> closing_row(closing_ms, t, caster_unit, spell4, params[:cast_id]),
                 timing,
                 t,
@@ -7391,6 +7390,21 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp impact_position(_targets, t, _caster_unit), do: t.unit.position
+
+  # An effect the caster's client keeps until it is due (`{:execute_effect, guid, effect_id}`): the message that sets it off.
+  defp execute_effects({targets, actions, proxies}, cast_id) do
+    actions =
+      Enum.map(actions, fn
+        {:execute_effect, guid, effect_id} ->
+          {:to_caster, :server_spell_effect_execute,
+           encode(%ServerSpellEffectExecute{server_unique_id: cast_id, unit_id: guid, effect_unique_id: effect_id})}
+
+        action ->
+          action
+      end)
+
+    {targets, actions, proxies}
+  end
 
   # The target at `index` as the effects so far left it.
   defp current_target({targets, _actions, _proxies}, index), do: Enum.at(targets, index)
@@ -7914,7 +7928,7 @@ defmodule BezgelorWorld.Spell.Caster do
               :erlang.map_get(:durationTime, effect) > 0 do
     {targets, actions, proxies} = acc
 
-    if can_apply_periodic_damage?(t.unit, caster_unit) do
+    if can_apply_periodic_damage?(t.unit, caster_unit) or own_burn?(t.unit, caster_unit, spell4) do
       info = %{entry: effect, effect_unique_id: effect_id, time_remaining: effect.durationTime}
       targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
@@ -8596,6 +8610,12 @@ defmodule BezgelorWorld.Spell.Caster do
        do: can_damage?(unit, caster_unit)
 
   defp may_take_health?(_unit, _caster_unit), do: true
+
+  # Damage over time a player's spell puts on the player: Powder Burns (40706), which the XAS cannon leaves on who it fires,
+  # 5 % of the maximum health a second for 10 s (a retail recording: https://www.youtube.com/watch?v=OQuXy0yw_fA&t=436).
+  @own_burns [40_706]
+  defp own_burn?(victim, caster_unit, spell4),
+    do: spell4.id in @own_burns and victim.guid == caster_unit.guid and not Map.get(victim, :invulnerable?, false)
 
   defp can_apply_periodic_damage?(victim, caster_unit),
     do: can_damage?(victim, caster_unit) and not Map.get(victim, :invulnerable?, false)
@@ -9626,7 +9646,7 @@ defmodule BezgelorWorld.Spell.Caster do
             %{
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
-              delay_time: go_delay(e.entry, spell4, go_shift),
+              delay_time: delay_time(e, spell4, go_shift),
               time_remaining: time_remaining(e, longest),
               damage: Map.get(e, :damage)
             }
@@ -9634,6 +9654,13 @@ defmodule BezgelorWorld.Spell.Caster do
       }
     end)
   end
+
+  # A launch its player's client flies (`Spell.SupportEffects`, `launched_by_unit?/4`): with a DelayTime of 0 the client
+  # makes the move as the Go comes, whatever its own table holds; with one it waits for ServerSpellEffectExecute.
+  defp delay_time(%{launch_delay: ms}, spell4, go_shift),
+    do: max(ms - if(go_shift > 0, do: 0, else: effect_delay(spell4)), 1)
+
+  defp delay_time(e, spell4, go_shift), do: go_delay(e.entry, spell4, go_shift)
 
   defp go_delay(entry, spell4, go_shift) do
     late = if Map.get(entry, :effectType) == @effect_damage, do: turned_damage_delay(entry, spell4), else: 0
