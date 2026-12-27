@@ -1894,27 +1894,29 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  # A failure with no tier reached carries no cooldown
-  # (designed, player report 1078): the failed-challenge panel's Retry button starts it again.
-  # The state goes before the result, as in `complete/5`; with no medal in it, as a failure gives none.
+  # A run that ends with a medal is completed with it, whatever ended it: for the timer, the area and
+  # the raid group alike the client then says "Complete!" or "Achieved", plays the completed sound, and
+  # does not list it as a failure (0x14048e2b0 cases 4, 5, 6 and 17; ChallengeLog:OnChallengeFail).
+  # Without one it fails, with no cooldown (designed, player report 1078): the failed-challenge panel's
+  # Retry button starts it again. The state goes before the result, as in `complete/5`.
   defp fail(s, id, reason, now, data \\ 0) do
-    r = record(s, id)
-    run = s.active[id]
-    reached = if run, do: run.tier, else: 0
-    until = if reached == 0, do: nil, else: now + @cooldown_ms
+    case s.active[id] do
+      %{tier: tier} = run when tier >= 1 ->
+        complete(s, run, tier, now, [result(id, reason, data)])
 
-    changes = %{failure_count: r.failure_count + 1, cooldown_until: until}
-    changes = if reached == 0, do: changes, else: Map.put(changes, :last_tier, 0)
-    s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
+      run ->
+        changes = %{failure_count: record(s, id).failure_count + 1, cooldown_until: nil}
+        s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
-    {s,
-     back_in_area(s, run, now) ++
-       [
-         update_packet(s, id, now),
-         result(id, reason, data),
-         {:save, id, Map.merge(changes, %{cooldown_until: until && from_ms(until)})},
-         {:log, :info, "failed #{id} (#{reason})"}
-       ]}
+        {s,
+         back_in_area(s, run, now) ++
+           [
+             update_packet(s, id, now),
+             result(id, reason, data),
+             {:save, id, changes},
+             {:log, :info, "failed #{id} (#{reason})"}
+           ]}
+    end
   end
 
   # The "out of bounds" line under the banner is hidden only when an activated challenge is drawn whose
@@ -1940,7 +1942,7 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Once a second: timers (expiry: TimerExpired, completed with the tiers
   reached or failed), the area (leaving: LeftAreaWarning and the area timer;
-  its end: LeftArea), a spell the challenge forbids, reaching a
+  its end: LeftArea, completed or failed likewise), a spell the challenge forbids, reaching a
   General challenge's indicator, share offers that timed out. `ctx` = `%{position, zones, spells, fall_pending?}`.
   """
   def tick(%__MODULE__{} = s, now, ctx) do
@@ -1954,11 +1956,7 @@ defmodule BezgelorWorld.Challenge do
             {s, out ++ more}
 
           now >= run.deadline ->
-            {s, more} =
-              if run.tier >= 1 and not info.time_tiered,
-                do: complete(s, run, run.tier, now, [result(run.id, :timer_expired)]),
-                else: fail(s, run.id, :timer_expired, now)
-
+            {s, more} = fail(s, run.id, :timer_expired, now)
             {s, out ++ more}
 
           run.area_fail_at && now >= run.area_fail_at ->

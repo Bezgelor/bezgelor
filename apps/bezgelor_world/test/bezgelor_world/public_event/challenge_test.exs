@@ -5,6 +5,7 @@ defmodule BezgelorWorld.ChallengeTest do
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.Challenge
+  alias BezgelorWorld.Zone.PlayerChallenges
 
   # 77 "Grinding Up Gronyx": Combat, TargetGroup 2248, tiers 3/6/8, area 786 (Algoroc 13).
   @gronyx 77
@@ -239,6 +240,49 @@ defmodule BezgelorWorld.ChallengeTest do
              %{time_cooldown_dt: 1_800_000, current_tier: 2}
            ] =
              updates(out)
+  end
+
+  test "leaving the area with a medal completes the challenge with it, once" do
+    {s, _} = Challenge.tick(gronyx_with(4), 1_000, %{zones: [13]})
+    {s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
+
+    assert copy_at_results(out) == [{:left_area, false, 1}, {:completed, false, 1}]
+    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- out, do: r)
+    assert %{completion_count: 1, failure_count: 0, last_tier: 1} = s.records[@gronyx]
+
+    # What a finish by the timer gives, no more: the same reward, record and cooldown.
+    {timed, timed_out} = Challenge.tick(gronyx_with(4), 300_000, %{})
+    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- timed_out, do: r)
+    assert s.records[@gronyx].reward_points == timed.records[@gronyx].reward_points
+    assert s.records[@gronyx].cooldown_until == 11_000 + 1_800_000
+    assert timed.records[@gronyx].cooldown_until == 300_000 + 1_800_000
+
+    # Nothing is left to pay, and the cooldown refuses a new start.
+    assert {^s, []} = Challenge.tick(s, 12_000, %{zones: [13]})
+    {s, out} = Challenge.activate(s, @gronyx, 13_000, %{zones: [786]})
+    assert results(out) == [{11, 0}]
+    refute Challenge.active?(s, @gronyx)
+  end
+
+  test "leaving the area without a medal fails, and it may be started again at once" do
+    {s, _} = Challenge.tick(gronyx_with(2), 1_000, %{zones: [13]})
+    {s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
+    refute Enum.any?(out, &match?({:reward, _, _, _}, &1))
+    assert %{completion_count: 0, failure_count: 1} = s.records[@gronyx]
+    assert %{on_cooldown: false, current_tier: 0} = Challenge.entry(s, @gronyx, 11_000)
+    {s, _} = Challenge.activate(s, @gronyx, 12_000, %{zones: [786]})
+    assert Challenge.active?(s, @gronyx)
+  end
+
+  test "a player who leaves the zone ends a run with a medal quietly: nothing sent, nothing kept" do
+    # (Another world, waking at the Holo-Crypt, a logout.)
+    player = %{challenges: gronyx_with(4), character_id: nil, zones: [786], connection: self()}
+    state = %{zone_id: 786, player_challenges: %{1 => player, 2 => player}}
+
+    state = PlayerChallenges.removed(state, 1)
+    assert PlayerChallenges.get(state, 1) == nil
+    assert Challenge.active?(PlayerChallenges.get(state, 2).challenges, @gronyx)
+    refute_received _
   end
 
   test "a teleport leaves the medal of a challenge that cools down" do
