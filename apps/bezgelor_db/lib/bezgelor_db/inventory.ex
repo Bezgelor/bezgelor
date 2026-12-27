@@ -988,8 +988,10 @@ defmodule BezgelorDb.Inventory do
   paid and the day's columns stay as they are. With a `Date` the count of that day is kept, and
   `BezgelorCore.GroupRenown.within_day/2` says what is paid and the new count; both columns are written with
   the renown in the same update. A payment of 0 writes nothing. It does not flush the writer: it is called
-  from the character's writer (`BezgelorDb.WriteBehind`). A missing character is
-  `{:error, :character_not_found}`.
+  from the character's writer (`BezgelorDb.WriteBehind`). In the writer it takes only the wallet lock, as
+  `queue_gain/4` does (`WriteBehind.Writer.lock_group/1`): a foreground write can hold the character row
+  before taking the wallet, and the writer must not carry that lock into a job that waits on it. A missing
+  character is then `{:error, :character_not_found}` from the wallet's own insert, never a raise.
   """
   @spec add_renown(integer(), non_neg_integer(), Date.t() | nil) ::
           {:ok, non_neg_integer(), non_neg_integer()} | {:error, term()}
@@ -999,7 +1001,12 @@ defmodule BezgelorDb.Inventory do
       when is_integer(character_id) and is_integer(amount) and amount >= 0 do
     result =
       Repo.transaction(fn ->
-        with :ok <- Characters.lock_for_write(character_id),
+        # In the writer, take the wallet lock only, as queue_gain/4 does
+        # (`WriteBehind.Writer.lock_group/1`): a foreground write can hold the character
+        # row before taking the wallet.
+        lock = if WriteBehind.writer?(), do: :ok, else: Characters.lock_for_write(character_id)
+
+        with :ok <- lock,
              {:ok, currency} <- lock_currency(character_id) do
           add_renown_to(currency, amount, day)
         end
