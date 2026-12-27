@@ -4499,6 +4499,26 @@ Within each area the most gameplay-relevant entries come first.
   client draws on the target lies round that unit (the Sticky Grenade of path mission 867, 29855: 5 m).
   Where: `Spell.Caster` `ability_aim/2`, `aimed_at/2`, `with_leaving/4`. Status: reference (69084), derived (the others).
 
+- **The sentry lights of Crimson Isle call mortar fire** (Creature2 25118 and 25777, six lights, GitHub #3902). A recording
+  of the live game (https://www.youtube.com/watch?v=9Z5Q6JaJTq4&t=48, 2016-11-07, read at four frames a second) shows a
+  Dominion player walk into one: it stops and turns from white to red (StandState State0, the model's `AP_State0_Idle`), the
+  Default panel has LocalizedText 221696 for 5 s, and 7.25 to 7.5 s later a shell bursts over the whole light. The player is
+  hurt and knocked down, the light fades within a second, and "Incoming!" (achievement 3484) comes 2.5 s after the blast. The rest is the
+  client's tables: the mortar of the light's own number (25683 for 25118, 25685 for 25777, by their descriptions) casts Spell4
+  31318 at the light, a phase of 6 s and a shell at 100 m/s; 63495, a circle of 6 m, does the rest where it lands; the
+  DespawnUnit row of 31318 takes the light 500 ms later; and the AchievementAdvance row of 63495 waits 2.5 s and asks for a
+  living player (prerequisite 22444). The script casts 63495 and takes the light away itself, since a creature's Proxy and
+  DespawnUnit rows do not wait for the spell's missile, and awards 3484 itself, since the zone does not run that row of a
+  creature's spell. Ours: a light sees a living player of the Dominion within 6 m of its middle (the circle of the blast, which is as
+  wide as the light on the recording), who is not on the loading screen; nobody else is warned once it is red; it comes back
+  after the respawn time of its rank (45 to 75 s; the recording has it gone for the 5 s that follow, and no longer view of the
+  place); a light whose mortar is dead sees nobody, and one whose mortar dies before the shell falls turns white again and goes
+  on. The two mortars are seen from 250 m (`far_view`): their lights go up to 223 m from them, and a client without the
+  unit of the gun is shown neither shell nor blast. Where: `Scripts.CrimsonIsleSentryLights`, `Zone.Creatures`
+  `mark_flight/1`; checked by `test/bezgelor_world/scripts/crimson_isle_sentry_lights_test.exs`. Status: reference (what
+  happens and when), derived (which mortar and text, the spells, the red light's StandState), designed (who is seen and from how far, the return,
+  a dead mortar, 250 m).
+
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
   meter refills at the surface (`Zone.Breath`, `BezgelorCore.Breath`; research:
   `docs/research/2026-12-14-breath-under-water.md`). The client fixes the shape
