@@ -1148,6 +1148,19 @@ Within each area the most gameplay-relevant entries come first.
   For it, a creature's direct heal sets off the procs of a heal (triggers 20 and 21), as its ticks already did.
   Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`. Status: designed (the reading), client (the effect and its window).
 
+- **An AMP's lasting buffs end with it** (2026-12-27). An AMP's augment spell often casts its buff through a Proc or
+  Proxy row, at once or at each tick of a periodic Proxy (dataBits01: 59440 casts 61048 every 250 ms), and the buff's
+  rows last until removed (Boost: 59443 casts 61051). Ours: when an AMP leaves (a respec, a
+  commit without it, another action set), the until-removed spells its augment reaches through such rows, at any depth,
+  come off the player, and a cast of one that is under way is stopped, unless the loadout or another aura of the player
+  casts the spell too. What stays: a spell with its own time (the 120 s cooldown markers 62569 and 61168 among them) and
+  what the AMP put on another unit. Known limit: the AMP 541's 61312 (targetFlags 4, until removed, no persistence
+  condition) never ends on another unit. Of a series whose augment spells share a stack group with a cap of 1 (901 to
+  903, group 1364, priorities 100 to 300) only the highest rank's is on; when it leaves, the highest rank still taken
+  goes on (`Spell.Auras.stack_winners/2`). Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
+  gives; no source shows how retail took it off. Where: `BezgelorWorld.Spell.AmpBuffs`,
+  `Zone.SpecHooks.amp_buffs_ended/3`, `Zone.Instance`. Status: designed. Test: `test/combat/amp_buffs_end_test.exs`.
+
 - **Affinity acts on a heal taken by either player** (2026-12-23, GitHub #2911). The tooltip (text 316675): "When one
   affected ally receives a direct heal, restore ... health to the other ally, and reduce their active cooldowns ...
   Remove a stack from yourself and the ally with each heal". No source names the triggers of its Proc rows. Ours:
@@ -3336,7 +3349,8 @@ Within each area the most gameplay-relevant entries come first.
   was the only way its uses could count. The pane's uses now count for a target that is not a cast
   spell: 708 Help Wanted, 674 Junk Collector (pane 5041), 742 Heart and Souls (pane 6471). Roan
   Tipping (138) and Road Rage (263) target a Spell4 (28252, 30768) counted by its cast, so their panes
-  stay out, one use is one count. Designed: a pane the target does not name holds the objects the
+  stay out, one use is one count (Road Rage counts the zombies run over instead since 2026-12-27, "Road Kill (5535,
+  5722) and Road Rage (263)"). Designed: a pane the target does not name holds the objects the
   challenge is about, as Frantic Field Medicine's pane does (client data: the pane's units and the
   progress text). Where: `challenge.ex` `pane_counts?/1`, `general_use?/2`, `spell_target`. Status:
   designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
@@ -6611,20 +6625,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
   found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
   `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
-- **A quest collectable with nothing to press is collected by running into it** (player reports 730,
-  1542, 1601): a CollectableUnit (Creature2 CreationTypeEnum 8) with no activate spell, activation
-  prompt or datacube, in the reward pane of a VirtualCollect objective that holds only such units
-  (`ObjectiveRules.touch_collectable?/1`).
-  One creature in the client tables: the Singed Page 34983 of "The Burned Journal" (7192,
-  QuestObjective 13192, count 8, TargetGroup 8632). Movement through its column (as a pass-through
-  unit's, above) counts it once per page and hides it from that player; a ClientActivateUnit on it
-  counts the same, should a client send one. Basis: nothing in the client tables says how it is
-  collected; it has nothing to press, as the race checkpoint 71712 and other contact objects. Which
-  of the two the client does is not seen: only a client run can show it. The reward pane of an Item
-  or Collect challenge that holds only such units names a challenge one, collected the same way and
-  counted for the challenge as a press is: the Data Beacon 33085 of "Record Time" (315, pane 5336),
-  the one such (issue #982, reports 887, 1620, 1664). Where: `quest/objective_rules.ex`,
-  `zone/instance.ex`. Status: designed.
+- **A quest collectable with a prompt of its own is pressed** (issue #3753): a CollectableUnit (Creature2 CreationTypeEnum
+  8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
+  pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the
+  client tables: the Singed Page 34983 of "The Burned Journal" (7192, QuestObjective 13192, TargetGroup 8632), prompt 26.
+  Basis: reference, [a recording](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) of the whole quest: the button stands beside a page,
+  for a rider too; the press takes the page away at once, without a cast bar, and the step counts; riding
+  up to a page and standing beside it collects nothing (26:55). The client sends ClientLootItem naming the page for the
+  press (WildStar64.exe 0x14039d0f0). Before, a page was collected by touch, a guess. The rule reads the column for quest collectables only: 1,800
+  units with no activate spell, activation prompt or datacube have it, talkers and mailboxes among them. Where:
+  `quest/objective_rules.ex`, `zone/instance.ex`. Status: reference.
+- **A quest collectable with nothing to press is collected by running into it** (player reports 887, 1620, 1664): the same kind of
+  unit without such a prompt (`ObjectiveRules.touch_collectable?/1`). No quest's reward pane holds only such units; that of an
+  Item or Collect challenge does once: the Data Beacon 33085 of "Record Time" (315, pane 5336, issue #982). Movement through its
+  column (as a pass-through unit's, above) counts it once and hides it from that player, and is counted for the challenge as
+  a press is; a ClientActivateUnit on it counts the same, should a client send one. Basis: its row has nothing to press, as the race checkpoint 71712 and
+  other contact objects; not seen in a recording. Where: `quest/objective_rules.ex`, `zone/instance.ex`. Status: designed.
 - **The unit an objective says to use is its means, not a target** (issue #997, player reports 227,
   962, 1043, 1114): when an objective's text says to do it "using a $(creature=X)", X is in its
   TargetGroup and the group also holds inert scenery (nothing to press, cast at or fight), X's use,
@@ -6688,18 +6704,39 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   derived): the Caravan Kurg of "On to Sylvan Glade" (7006, 34531, Spline2 10473 from Hijunga Village to Sylvan Glade,
   943 m, its objective 12987, which the client's own "Embark on the Kurg" spell 56766 advances too) and the Borrowed
   Speeder of "Honey Troubles" (3900, 27086, Spline2 7567 to the Protostar Honeyworks, 852 m, objective 9224 "Use the
-  borrowed speeder to travel ..."). The Kurg had no spawn: it stands in `designed_scenery.json` at the position and
-  facing of the capture's Caravan Kurg of the same name, model and display (34038, no UnitVehicle, which the client
-  offers nothing on), and that unit is retired (`designed_spawn_moves.json`) so one Kurg stands there (designed).
-  Unknown: whether retail showed the Taxi only after the dealer's talk. Only these two records were added to
+  borrowed speeder to travel ..."). Since
+  2026-12-27 the Kurg has a spawn no more and is ridden from the dealer's question ("On to Sylvan Glade", below).
+  Only these two records were added to
   `vehicle_routes.json`: the committed file predates the 1.1.2 level band, and regenerating it would also add five
   designed (guess) routes and one more derived one (53341), which are left for review (26359 followed with "Creative
   Marketing: the blimp's plushie cannon"; three of the five, 25119, 25120 and 29977, have their client splines since
-  2026-12-15: "A ride ends by its receiver", below). Status: derived (routes), designed
-  (the swap).
+  2026-12-15: "A ride ends by its receiver", below). Status: derived (routes).
+- **"On to Sylvan Glade": the dealer's question is the ride** (2026-12-27, quest 7006, GitHub #3740, report 4080). The talk
+  with the Kurg Caravan Dealer (35625) counted "Talk to the Kurg Caravan Dealer" (12987) and gave no ride, and the
+  Caravan Kurg beside him (the Taxi 34531) could not be used: no objective names it. A recording of the retail quest
+  (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:42 to 1:53) has the talk open the yes/no window of Spell4 56766
+  (ClientSideInteraction 994) with the dealer's line (text 426490); the yes counts the step and puts the player at the
+  first node of Spline2 10473 on a Kurg made for them; 943 m take 63 s (**15 u/s**, where the model's runLand is 10);
+  "Travel to Sylvan Glade" (16393) is done on the way, 47.5 to 48.8 s from the start, just past the bridge, where the
+  road enters WorldZone **300** (46 s); at the end the Kurg goes as it stops and its rider drops to the ground. So:
+  the capture's Kurg 34038 stands in the village again and nothing is ridden there; `vehicle_routes.json` has the
+  dealer (`boarded_from`), the question (`asked_by`), the speed, `from_start` and `seat_height`;
+  `designed_quest_areas.json` adds zone 300 to 16393, on foot too. Chosen: a player who said no can ask again, as the
+  step stays open until a yes; a player with 12987 counted and 16393 open has 12987 open again at their next login
+  (saves from before, a ride cut short), as the client offers the talk only then; the rider drops from **4 m** (read from the
+  fall). The generator's rule for a ride that a question starts gives this route alone.
+  **Five villagers cheer by the road** (57177, 57178 "Q7006 Flavor - Hijunga Villager", gossip set 1597), for a player who
+  has done 7002 and 7003: no capture has them; Jabbithole's users saw them in five places along it, and the recording
+  shows one at a time (1:05, 1:22), so one stands in each (`designed_scenery.json`). The two on the recording have its
+  looks (28125, 28128). The client makes them jump for joy while "Travel to Sylvan Glade" (16393) is open, by the row's own prerequisite 23273.
+  A quest vehicle's nameplate shows its creature's level (the Kurg's 9; it was 3 for all), `Zone.TaxiVehicle`.
+  Where: `Scripts.OnToSylvanGlade`, `VehicleRoutes.as_recorded/2`, `TaxiFlight`,
+  `Zone.TaxiVehicle`.
+  Status: reference (the recording), derived (the other vehicles' level), designed (asking again), guess (the 4 m; the
+  other three villagers' looks).
 - **An EnterArea that a ride does is still a place** (2026-12-08, reports 1660, 1936, 1977): "Travel to Sylvan
-  Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride or by
-  being at the marker, as every EnterArea is. Making it a ride had left it to the ride alone, and a player who walked
+  Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride, by
+  being at the marker, as every EnterArea is, or by entering WorldZone 300. Making it a ride had left it to the ride alone, and a player who walked
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
 - **Walking into the Housing of the Future completes the optional steps on the way to it** (2026-12-24, quests 9160 and
@@ -7370,7 +7407,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   passenger spell): on the spot for the takeoff (`taxi_takeoff_ms`, 2 s), the
   climb to the route's start at `taxi_vertical_speed` (5 u/s), the route at the
   **vehicle's own speed** (the client spline's own node delays kept), then the
-  end of the route at its `destination`. **The speed** (derived, bez-2m8): the
+  end of the route at its `destination`. The Caravan Kurg starts, runs and ends as its recording shows ("On to
+  Sylvan Glade", above). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
   `VehicleRoutes.speed/1`). A route is on the ground when its travelled nodes
@@ -8256,6 +8294,41 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   crowd control otherwise needs a hostile target. Of the nine timed ones only the Webbed Wood's two (45479 and 46021)
   do. Status: to confirm. Where:
   `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+- **The Friendmaker tazer (#3750): "Get Along Little Dawngrazer" (7191, step 13189, Malgrave, both factions).** What the step's
+  tool, Spell4 38856, does to the grazer it is used on. Sources: the client's tables, and two recordings with fourteen uses ([smiley](https://www.youtube.com/watch?v=ZGm9nq6pU8Q&t=32), [Kirsti, 2015](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=767)).
+  Where: `Scripts.FriendmakerTazer`, `tools/designed_spawns/generate.py` (`SIGHTED_QUEST_UNITS`, `SIGHTED_RINGS`),
+  test/quest/friendmaker_tazer_test.exs.
+  - `One use in 5 kills the grazer` — 3 of 14 uses in the two recordings (the first and the fifth; the sixth). It can happen more than
+    once in a quest — derived from these few uses. A grazer running home from a fight is only sent to the camp — designed
+  - `The grazer the use kills is made a friend first` — Insta-Gib (64892) has the target mechanic of a spell for an ally (4) and a
+    Damage row of 300 % of the target's maximum health — `Spell.Caster`, `@friendly_damage_spells` — derived from the client's tables
+  - `A Damage row with dataBits06 10000 is always a critical hit` — the client bursts a body only for a critical killing blow above
+    5 % of the maximum health (its own check at 0x1405d7f3a, GameFormula 487), all three kills burst, and 25 of the 26 rows with the value
+    take 110 % or more of their target's maximum health (24 spells: "Gib Death", "Generic Target Gib", "Road Kill"; the last row, 68371 of "Gib Explosion" 34523, is ordinary damage) — `Spell.DamageCalculator` — derived. Any other share of a target's health still does not crit
+  - `The hidden step 17905 is not completed with the quest when no grazer died` — other optional steps are; done, it makes the
+    client ring Rishka's call about a dead grazer (CommunicatorMessages 6866) — `Quest.ObjectiveRules.by_chance?/1` — derived from the message; no recording shows the quest without a kill
+  - `The kill gives experience and no loot` — the experience is on the second recording; no loot line follows any of the three — reference
+  - `A tazed grazer turns to faction 219 as the cast lands, sets off 0.3 s later and is gone 4 s after the use` — read at 5 frames a
+    second from the target's frame (3.9 s, twice) — reference. Faction 219 is the herd's at the camp — derived
+  - `It gallops at 13 m/s at most, straight for Rishka, and no nearer to her than 6 m; a shorter way takes as long` — one run of some 45 m in the second recording — guess
+  - `It goes for everybody and comes back after the respawn time of its rank` — no recording shows a second player — designed
+  - `Another player's use of a grazer already on its way can count for them too, and starts nothing anew` — so that two players side by
+    side both finish — designed
+  - `A herd of nine (35470) lies at the camp once the steps are done` — the places are Jabbithole's sightings, which fit the first
+    recording (4:12); each looks to the middle of the ring but one, read by eye — reference
+- **Reprogrammed Nanites (#3726): "Nanite Negation" (5395, step 7961, Whitevale, Dominion).** What the step's tool, Spell4
+  29724, does to the convert it is used on. Sources: the client's tables and one recording
+  ([BezScemy](https://www.youtube.com/watch?v=cnv2cPwj3ow&t=231)). Where: `Scripts.ReprogrammedNanites`,
+  test/quest/reprogrammed_nanites_test.exs.
+  - `An idle convert attacks its user as the cast ends, with its whole health, and its death gives what any other's does` — reference
+  - `The other converts within 22 m join it 0.3 s later` — in both uses seen up close (3:57, 5:04) the whole group turns within 0.25 to 0.5 s,
+    before the player hits one — reference. The 22 m are designed: the 51 captured converts stand in 17 groups of three, the longest 16.2 m from end to end, and no convert is closer than 27.2 m to one of another group. Whether an ordinary hit draws the group as well is in no recording
+  - `A quest ability of castBarType 1 with several phases that Quest.ZoneAbilities links to a step counts in its last phase` —
+    before, each phase told the zone of a success, so a use counted as the bar began, and again for the next unit in reach. The
+    rows of 29724 and 38856 on the target carry the flag of the last phase, and the recording shows the count at the end of the
+    bar. It holds for 39908 (6583) and 46283 (6916) as well — `Spell.Caster` — derived
+  - `A convert killed without the nanites does not count` — one clear case in the recording (5:17): a level 23 convert dies beside the
+    level 24 one the nanites were used on, the kill step of 5397 goes from 74 to 77 %, this step stays at 33 %; it is the rule "Steps with a tool are done with the tool alone", seen — reference
 - **Not On My Watch's injured (8057, QuestObjectives 14576 to 14578; GitHub #2528).** The steps are its script's
   (`Scripts.NotOnMyWatch`); standing at the station does not do them. Reference, a recording of retail (2015-05-27,
   youtube.com/watch?v=JKVI6a_HhBw, 14:50 to 17:58): a trooper talked to is up within 0.5 s, says a line in a bubble and
@@ -8308,8 +8381,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     area counts every unit it hits, also one it kills. It takes only units of the area group its Spell4Base names:
     40913 (7925) group 4763, 41754 (7722, 7723) group 12175, 65242 (9376) group 8865 and 42792 (8214) group 5540,
     the last in a circle round the player, since its mechanic starts the area at the caster.
-  - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; no recording
-    shows what a kill did. It holds for each step of the three types with a quest ability, for those linked before
+  - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; one recording shows
+    it, for "Nanite Negation" (5395: "Reprogrammed Nanites" below). It holds for each step of the three types with a quest ability, for those linked before
     as well, and for three whose tool is an item the quest supplies (3769, 4748, 4766: `@item_tool_steps`).
     A quest ability comes from the quest log, so it cannot be lost or destroyed, needs no bag space or action bar
     slot, and is there after a login and for a quest taken earlier. The three items are supplied again when they
@@ -11137,8 +11210,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   9014; the fifth stands on the fifth point of QuestDirection 861, whose other four are the captured panels), and the
   Golden Jabbits of 16257 (quest 8993; using one counts, as in the Dominion's 9003). The jabbits of the two quests are
   counted each in their own area. Where: `tools/designed_spawns/generate.py` (`PLACEHOLDER_DATA`, `other_quests_units`),
-  `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the places of the
-  captives and jabbits are a ring on the step's marker, to be checked in the client.
+  `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the
+  captives stand where Jabbithole's users saw them (`jabbithole_quest_places.json`), the jabbits on their captured stations
+  (below, 2026-12-27), to be checked in the client.
 - **Poxbrew Enclave prisoners** (The New Plague, 5618): the three captured Black Hoods Cages
   (Creature2 13276) already take the cure, but the capture has no occupants. Creature2 13284 is
   the Enclave Prisoner for this quest and shares animation prerequisite 8402 with its cage.
@@ -11202,9 +11276,10 @@ unplaced entries go, the units the sightings already place. Sighted spawns carry
 players saw them anywhere in a marker's area, so in such a world a receiver inside the receiver location's own
 radius is at the hand-in, and a giver inside the radius of the place its accept prerequisite's zone gives stands
 in that zone (Ravenous Ravine: Specialist Millburn 27367 and Specialist Fifield 29319, seen at the camp 92 m above
-the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). WorldLocation2 21155 is
-in `TERRAIN_MARKERS`: its three Expedition Supplies of Picking Up the Pieces (6155) stand on the terrain, not at the
-centre's -692.8, under the camp where the 65 units players saw in its area stand (-604.5 to -585.5).
+the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). The Expedition
+Supplies of Picking Up the Pieces (6155) stand where players saw them (2026-12-27, #3788). WorldLocation2 21155 stays in
+`TERRAIN_MARKERS`: a unit placed by it would stand on the terrain, not at the centre's -692.8, under the camp where the 65
+units players saw in its area stand (-604.5 to -585.5).
 Sightings of two units with one name (2026-12-20, #2686): the archive keys a creature by its name, so one unit had the
 sightings of both, often one faction's of the other's. A quest's unit that stood nowhere gets its own back
 (`tools/spawn_importer/jabbithole_spawns.py`, step 5; provenance derived): those inside its step's marker, or all when
@@ -11240,6 +11315,40 @@ A Combat challenge none of whose target's creatures the world spawns gets them t
 where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Grubling Gluttony 111
 and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
 Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
+The units of a quest step the captures have too few of stand the same way where players saw them, before the top-up on the
+step's markers adds what is still missing (`jabbithole_quest_places.json`, `tools/ground_truth/quest_places.py`, from
+[Datacube](https://datacube.nexus), the archive's public copy; 2026-12-27, #3788: the eight jars of A Farmer's Secret...
+6198 stood on a 12 m ring, the archive has 33 places all over the farm).
+  - **Places.** The square metre of each sighting, within 300 units of a marker of the step that counts most of the unit
+    (ours, as for the challenges; without a marker, of its captured units), the nearest quest's when several share the unit;
+    not within 2 m of a unit of the same name that already stands (ours). Units of two quests seen in one square metre stand
+    1.2 m apart (ours; one part of 9161 stands by hand on the other side of that of 9149, clear of a totem). Status:
+    reference (the square metre), designed (the distances).
+  - **Height.** The public copy has none. It is the client's surface in that square metre, taken where it is settled which:
+    where there is one level to stand on, or where the place lies inside a marker of the step, one level within 1 m of the
+    marker's own height and no other within 10 m of it (both ours). Every other place is left out. How good a single level is: of 320 captured quest objects of worlds 22 and 51
+    with one level under them, 196 stand within 0.7 m of it; 62 of the others fly or hang in trees (Flying Whimfibers,
+    bingberries), the rest are on walls, machines or props of the map. Where there are several, 34 of 155 stand on the lowest,
+    so the lowest is never taken for right. Status: derived.
+    The jars of 6198 are the exception (`LEVELS`): a recording
+    ([BezScemy, 2016](https://www.youtube.com/watch?v=782m0q1wDZ4&t=1716), 28:36 to 34:00) shows them on a rock's
+    ledge, a hay bale, crates, under a shed and on its roof; of the others, those in the barn, on the other hay and on the
+    plank walk over it are placed by the same habit (derived). All 33 places have one. A unit the player uses that stands more than 0.3 m over
+    the terrain is sent at its own height (`keep_height`; the 0.3 m are ours).
+  - **How many.** A thing that stands still has one unit on each place, places less than 2 m apart across the ground
+    counting as one unless a recording shows two (ours). Of the 109 kinds of captured quest objects with
+    eight or more places in the archive, the median kind has a captured unit on all of them, three in four kinds on 81 %
+    or more, and the recording shows jars 4 m apart at once. A creature that walks was seen in many places: no more units
+    than its step needs, inside the step's markers first, as far from every unit of the step as the places allow. Status: derived.
+  - **The Golden Jabbits** (52465) of Clean Room (8993) and Science Without Bounds (9003) stand on ten captured units nobody is
+    shown (52475, "Jabbit - Q8993 - Grimvault"), five for each quest with the indices 0 to 4, as many as "Follow the Golden
+    Jabbit" counts; the first and the last stand on the quest's "Find" and "Catch" markers (`STATIONS`). Status: derived.
+  - **Which quests.** Of the 94 quests with units on such a ring, 39 have theirs where they were seen, 32 of them all and 7
+    in part, and two on captured stations (8993, 9003). In 22 the archive has places
+    that are not used: none has a settled level, or a unit of the same name already stands there, or a script or
+    the client has a better point, or the table leaves the quest out (5074, 6161, 6493, 8076). For 31 it has none.
+    Those units stay on the ring.
+  - **They come back 60 s after their use**, ours, as for every unit a quest has the player use. Status: guess.
 
 - **A point unit inside a designed scenery unit of its quest takes that unit's hit radius** (2026-12-16, Storm the
   Gates 4670, objective 6540 "destroy murgh huts in Mudraker Roost"). Each script unit 17333 (Creature2ModelInfo 2049,
@@ -11316,30 +11425,28 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   51, so its Dominion quests are let through there (`WORLD_ZONE_FACTIONS`). This replaces the one-quest list
   `EXTRA_QUESTS` (5357, 5532, 5535, 5539, 5546), now empty: those quests keep their units under the wider rules.
   Every rule below applies unchanged: the objective's marker, its QuestDirection, the receiver location, the
-  top-up to count. The bike of 5535 is a Vehicle (Creature2 CreationTypeEnum 3, UnitVehicle 346), boarded as the
-  hoverbikes of 6997 are (`Zone.VehicleSeats`); riding it on is not built for it. Open: the Dominion bike 46129
-  belongs to 5722 and stands beside the Exile one because the TargetGroup holds both. Status: designed
-  (positions), derived (markers).
+  top-up to count. The bikes of 5535 and 5722 are placed by hand since 2026-12-27 ("Road Kill (5535, 5722) and Road Rage
+  (263)"). Status: designed (positions), derived (markers).
 - **Repeatable quests are left out, but for a named few** (2026-11-04, bez-krfn). Quest2
   `questRepeatPeriodEnum` quests (650 in the band) are not placed by any rule; `PLACED_REPEATABLES` in the
   generator names the exceptions, each with its reason. "Chomping at the Roots" (9257, a Galeras level 20 daily
   of Farmer Fieldstar at the Oakby Farm) is the one: its giver (56681, who takes the hand-in too, with no receiver
   location in Quest2) and its Pumpkin, Radish and Corn objects (56678-56680, five to use) stood in no world, and
-  objective 17713 has one marker (WorldLocation2 43838, world 51). The objects take the marker rule and the
-  top-up to count; the giver the "first objective marker" rule. All derived from that marker, none guessed.
+  objective 17713 has one marker (WorldLocation2 43838, world 51). The objects stand where Jabbithole's users
+  saw them (2026-12-27, #3788); the giver takes the "first objective marker" rule. None is guessed.
   Opening the rule to every repeatable quest of the band would add 122 spawns for 42 quests (mostly higher-level
   dailies), none of them reviewed: not done. A creature that is both giver and receiver of a quest and now stands
-  is no longer listed `unplaced` as a receiver. Status: designed (positions), derived (marker).
+  is no longer listed `unplaced` as a receiver. Status: reference (the objects' places), derived (the giver's marker).
 - **Three more quests are placed after the audit for levels 26-30** (2026-11-05, `docs/design/quest-gear-audit-26-30.md`):
   the Whitevale level 26 dailies "Special Delivery" (Exile 5837, Dominion 9105) join `PLACED_REPEATABLES`: objective
   8766 / 16448 (activate, count 10) names no creature, its reward-pane TargetGroup 6286 does (26429, 26667, 26668),
-  none had a spawn, and the one marker (WorldLocation2 19297, world 51) places them, with the top-up to count; the
-  giver is the receiver, placed at the receiver location. "Straining to be Heard" (8873, Dominion level 28 in Illium)
+  none had a spawn, and some of the ten units stand where Jabbithole's users saw them (2026-12-27, #3788), the top-up
+  placing the others on the one marker (WorldLocation2 19297, world 51); the giver is the receiver, placed at the receiver location. "Straining to be Heard" (8873, Dominion level 28 in Illium)
   joins `EXTRA_QUESTS` for world 22: Illium is a capital, not a levelling zone, so it was never placed above level 20,
   and its receiver 61415 stood nowhere although its objective markers (WorldLocation2 40027) are in world 22. The
   receiver has no location in Quest2, so it stands beside the giver 48664, the generator's existing 'guess' rule (the
-  same creature is the receiver of a level 22 Illium quest, which this also places). Status: designed (positions),
-  derived (markers), guess (the receiver).
+  same creature is the receiver of a level 22 Illium quest, which this also places). Status: reference (the seen
+  places of the Special Delivery's supplies), designed (the other positions), derived (markers), guess (the receiver).
 - **Dominion Special Delivery supplies are picked up by walking up to them** (2026-12-10, report 2227).
   All three supply templates in TargetGroup 6286 have Creature2 `questAnimStateId` 5837 and the UI flag that
   suppresses their activate spell if that quest is inactive. A Dominion player holding 9105 does not meet
@@ -11606,13 +11713,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   line of sight". The server refuses no use by distance (`Zone.ReachLog` logs, with a reach of at least 5 m), so the
   refusal was the client's, by distance or line of sight into the wreck; the new spot is within 0.6 m (3D) of each
   reporting player. Status: designed, not checked in a client.
-- **Two Grimvault quest props stand at the nearest spot a player can stand** (2026-12-21). The top-up ring of "Science
-  Without Bounds" (9003, objective 16514) stood a Golden Jabbit 3.26 m over the floor, 0.5 m beside the edge of a
-  surface at its height, and the ring of "From Genesis to Revelations" (9014, objective 16300) stood a Holographic
-  Recording Panel inside a control panel and a floor-circuit cap. The placement check (`tools/placement_check`) found
-  both and lists the nearest spot where a player can stand: 0.5 m sideways for the jabbit, 0.37 m up for the panel.
-  `CORRECTED_PLACES` stands each there, so the unit's use (an activate unit with the client's 5 m reach) is
-  unchanged. The exact spots are ours, not the client's. Status: designed, not checked in a client.
+- **A Grimvault quest prop stands at the nearest spot a player can stand** (2026-12-21). The ring of "From Genesis to
+  Revelations" (9014, objective 16300) stood a Holographic Recording Panel inside a control panel and a floor-circuit cap.
+  The placement check (`tools/placement_check`) found it and lists the nearest spot where a player can stand, 0.37 m up.
+  `CORRECTED_PLACES` stands it there, so the unit's use (an activate unit with the client's 5 m reach) is unchanged. The
+  exact spot is ours, not the client's. Status: designed, not checked in a client. The correction of a Golden Jabbit of
+  "Science Without Bounds" (9003) is gone since 2026-12-27 (#3788): its jabbits stand on their captured stations.
 - **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
   Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
   the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
@@ -12234,10 +12340,10 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   whatever stood on them: Risky Riches (7005, "Dig beneath Loose Rocks", 12793,
   count 8) has six captured rocks on three markers and none within 78 m of the
   middle one's centre (WorldLocation2 25432, radius 80); both top-ups went to
-  the other two, and a player reported finding three rocks. The rule moves that one unit
-  onto 25432's ring and changes no other designed spawn. Where:
-  `tools/designed_spawns/generate.py` (`emptiest_first`),
-  `test/quest/designed_spawns_test.exs`. Status: designed.
+  the other two, and a player reported finding three rocks. The rule moved that one unit
+  onto 25432's ring and changed no other designed spawn. Since 2026-12-27 (#3788) the quest's designed rocks stand where
+  Jabbithole's users saw them, and each of the three areas has a rock, captured or designed
+  (`test/quest/designed_spawns_test.exs`). Where: `tools/designed_spawns/generate.py` (`emptiest_first`). Status: designed.
 
   **The Primal Storm Emitters of The Storm's Power (6576)** need no top-up: objective 10373
   counts 13 and has 20 units (`SIGHTED_QUEST_PROPS`). The Jabbithole archive saw emitters in 20
@@ -12263,7 +12369,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   "Collect Eldan Access Key Fragments from Skeech" (5959, 9024) placed on the
   same three markers of Engineering Sublevel Theta, and a test found three of
   them; now seven. Seizing Control (5859, 8787: count 5, the remains of Eldan
-  Constructs in Security Hub Sigma) had none in Sigma at all and gets five.
+  Constructs in Security Hub Sigma) had none in Sigma at all and gets five;
+  since 2026-12-27 (#3788) they stand where Jabbithole's users saw them.
   Status: designed.
 - **A Scientist scan checklist whose area the capture never saw is topped up to its count** (2026-12-14, GitHub
   #1018, player reports 1159, 1470 and 1876): a ScanChecklist path mission (14) counts one bit per scanned unit,
@@ -12591,10 +12698,9 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 - **Road Kill's Dominion hoverbike** (2026-12-08, reports 475, 741, 989, 1858). "Borrow a Hoverbike" (5722,
   QuestObjective 15785, TargetGroup 6403: the Corpse Riders 24340 Exile and 46129 Dominion) had no bike at its marker
   (WorldLocation2 37761, Inception's Hold): the generator put both bikes on the Exile twin quest's marker (5535's
-  15786, WorldLocation2 37755, 826 m away) and then saw the group as present. 46129 now also stands on 37761, the
-  generator's own activation placement for that marker. Where: `designed_scenery.json`. Status: derived (the place);
-  how retail made the run-overs count ("Run over Squirg Zombies", 8537: spell 38731 "Road Kill", which no table
-  grants) is not derived and not changed.
+  15786, WorldLocation2 37755, 826 m away) and then saw the group as present. 46129 stands on 37761, the
+  generator's own activation placement for that marker, and since 2026-12-27 only there. Where: `designed_scenery.json`.
+  Status: derived (the place). The ride and what it runs over: "Road Kill (5535, 5722) and Road Rage (263)".
 - **A rider is unseated before their vehicle goes** (2026-12-12, report 2423, Road Kill). A world vehicle's rider
   leaves the seat (`Zone.Instance.release_riders/2`, `leave_vehicle/2`: ServerVehiclePassengerRemove, movement
   control back) before the vehicle dies, despawns, respawns, is gated or script-hidden from them, and the view
@@ -12604,7 +12710,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   ClientVehicleDisembark is built only by 0x14039e400, which needs the vehicle in the client's entity table. A
   rider whose vehicle went from the client's view therefore stayed attached with no way out (the riding pose in
   combat, no held attack). Status: derived (client). Not covered: why the Road Kill bike left the rider's view in the
-  report is not shown by the log; the run-over step (8537, spell 38731) is still not built.
+  report is not shown by the log. The run-over step: "Road Kill (5535, 5722) and Road Rage (263)".
 - **Survey Says: the visible objective is done with the hidden checklist** (2026-12-10, reports 629, 1501, 1729).
   Quest 5970 has 9039 "Search for survey data on fallen surveyors" (SucceedCSI, count 1, TargetGroup 2901) and a hidden
   checklist 9038 (count 5, `data` 2901, no text) on the same five Fallen Surveyors (Creature2 26656 to 26658). The first
@@ -12850,10 +12956,15 @@ Illium moved nobody, and nothing stood in the Enigma Chamber.
 - **The pattern counts only with that key worn, at this step** (its first two done), as for every item imbuement. The
   server does not offer the key's steps yet ("Imbuements"), so no player has the quest
   today. The key that quests give (83765, 83766) has four other steps and not this one. Status: known gap.
-- **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45974), the
-  Reception's elevator control (62186) to the chamber (45975), the chamber's control (62187) back to the Reception
+- **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45956), the
+  Reception's elevator control (62186) to the chamber (46291), the chamber's control (62187) back to the Reception
   (46040), and the Reception's door (62189) back to Illium (45976). Basis: the names of the four units and of their
-  spells, which have an Activate effect only; 45974 and 45975 are the client's exit markers of the two zones. Thayd's two
+  spells, which have an Activate effect only; 45956 and 46291 are the client's markers inside the two rooms, facing in,
+  7 m and 6 m from the door behind the player. Measured on the client's own collision, its doors shut: 13 m on foot from
+  45956 to the elevator control, 32 m from 46291 to Chancellor Juro (61415), who takes "Straining to be Heard" (8873)
+  there, 33 m to Drusera (73125), and 64 m to the teleporter. The exit markers of the two zones (45974, 45975), used before, both lie on the far
+  side of the door. 45974 has a floor that ends 17 m behind the player, where one falls under the map (reports 3668 and
+  4171), and from neither marker is there a way on foot into the room. Thayd's two
   levers (62142, 62159) work the same way. 62186, 62187, 62189 and the teleporter 62122 have no capture: each stands in
   place of the map's one prop of its own model at that spot, turned as the captured units on props are (the unit's yaw is
   the prop's plus half a turn, read from 62121, 62159 and 62188). Status: derived.
@@ -12927,7 +13038,7 @@ and no capture has her there, so the key could not be received.
 - **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
   beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
   Both heights are the upper side of the client's own collision there. On the same geometry a player reaches her on foot
-  from where the lever or the elevator sets them down (45985 and 45975). Status: derived.
+  from where the lever or the elevator sets them down (45985, 46291). Status: derived.
 - **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
   level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
   quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
@@ -13392,9 +13503,20 @@ messages; everything below is ours.
   horizontally (+25 vertically), on the client's report or by moving there;
   nodes without a WorldLocation2 radius aren't counted (as the client's area
   cache). Where: `path/explorer.ex`. Status: designed.
-- **Cartography:** completed on the client's report, or when the player has
-  entered 75% of the episode zone's subzones (bits kept in the flags, which
-  the client ignores for this type). Status: designed.
+- **Cartography:** the mission is the zone map its objectId names (each of the
+  20 rows names the MapZone of its episode's zone); it completes when that map
+  is fully revealed (every hex group, `ZoneMap.complete?/2`): at that moment, at
+  each later zone entry into the map (a map finished before the episode was
+  current), or on the client's report. Basis: the client's tracker shows the
+  mission as that map's revealed hexes over its hexes (`GetNumCompleted`
+  `0x14056d0d0`, type 16, through the map-zone entry `0x140448420`), so 100% is
+  the full map; that retail completed it at that moment is inferred, not
+  captured. Halon Ring (2414, MapZone 48) has no hex groups, so nothing can be
+  revealed there: entering a subzone of its episode's zone (2047, whose one
+  subzone is 2048) completes it, or the client's report (designed). Where:
+  `path/explorer.ex` `map_zone/1`, `explored_by_entering?/2`,
+  `zone/path_hooks.ex` `map_completed/4`, `entered/3`, `lore/events.ex`.
+  Status: derived (client); the completion moment inferred.
 - **Scavenger hunts:** started by activating the start creature and started for
   good (mission state flag bit 30, which the client reads: `0x14056b410`,
   `0x14056b690`); the open clues are sent again on each zone entry.
@@ -14668,9 +14790,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   2693 on 1.2.3). The cannon of "Small But Effective" (7618) fires the player into the pond, where the pipe (37651 "xas
   warp pipe pond - q7618") did nothing: its spell 40734 "q7618 - entering pipe" has an Activate effect and a signal for a
   server script. Its twin 37650 "xas warp pipe camp - q7618" stands by the cannon and the quest's receiver, with
-  WorldLocation2 29687 on it. A player lands on the open ground 5.6 m before the camp pipe (3733.4, -933.6, -3330.0), not
-  inside its model. For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
-  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / designed (the landing spot).
+  WorldLocation2 29687 on it. A player comes out at that marker, in the mouth of the camp pipe and facing the camp, as in two
+  retail recordings (https://www.youtube.com/watch?v=OQuXy0yw_fA&t=489, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=39),
+  and walks out of it (a client test of 2026-12-27; GitHub #3778). For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
+  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / reference (the landing spot).
 - **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
   the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
   nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
@@ -16396,17 +16519,23 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   world connection closed this way logs its player out as any disconnect does. Where:
   `ConnectionLimits` (`idle_timeout_ms`), `GAME_IDLE_TIMEOUT_SECONDS`, `STS_IDLE_TIMEOUT_SECONDS`;
   `Connection` and `Sts.Connection` `:idle_check`. Status: designed.
-- **A send to a realm or world client waits at most 60 s for room in the socket; then the socket
+- **A send to a realm or world client waits at most 30 s for room in the socket; then the socket
   closes and the connection ends.** A send only waits when the client has stopped reading and the
   socket buffers of both ends are full. While it waits the connection process handles no
   disconnect, idle check or shutdown signal, and what the zone sends it collects in its mailbox.
-  Ranch's own limit is 30 s (`ranch_tcp`, `send_timeout` with `send_timeout_close`); before, the
-  connection did not take its failed send as the end and went on until the idle check. Basis:
-  designed. 60 s is a third of the idle timeout and longer than a loading screen; how long a
-  healthy client goes without reading (on a loading screen, or with its window being dragged) was
-  not measured, which is why it is not shorter. A world connection closed this way logs its
-  player out as any disconnect does (disconnect reason `send_timeout`). The listener reads the
-  value when it starts. Where: `ConnectionLimits` (`game: send_timeout_ms`),
+  Basis: the limit the listeners had before they set one. Ranch gives a listener that sets
+  neither a `send_timeout` of 30 s with `send_timeout_close` (`ranch_tcp:listen/1`, Ranch 2.3.0),
+  and the listeners set neither up to 1.2.10. The failed send was then only logged, and the
+  connection ended on the `tcp_closed` that the closing socket sends its owner (disconnect reason
+  `closed`). The value is set here so that it can be configured, is logged as its own case
+  (disconnect reason `send_timeout`) and does not change with Ranch. Measured with a player in
+  world 426 whose client reads nothing and a connection given 64 MB to send: the connection ended
+  after 30.0 s before the value was set here, and ends after 30.0 s with this default. Release
+  1.2.11 ran 60 s (GitHub #3447; 60.0 s in the same measurement): that value was chosen on the
+  reading that a send waited without limit before, which was wrong. How long a healthy client
+  goes without reading (on a loading screen, or with its window being dragged) was not measured.
+  A world connection closed this way logs its player out as any disconnect does. The listener
+  reads the value when it starts. Where: `ConnectionLimits` (`game: send_timeout_ms`),
   `GAME_SEND_TIMEOUT_SECONDS`; `TcpListener` (`send_timeout`, `send_timeout_close`),
   `Connection.handle_send_error/2`. Status: designed, to tune.
 - **A frame is at most 131,076 bytes, and a size field below 6 is refused; either ends the
@@ -27013,7 +27142,7 @@ done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.Wh
   resilience. Where:
   `Spell.AuraEffects` (`own_cc?/4`, `activate_spell?/1`). Status: established (the rows and the activate spells in the
   client tables), designed (that a unit's activate spell holds its player as a creature's own row holds a creature);
-  whether the client then holds the player in the cannon and launches it is not checked in a client.
+  in the recordings of the live game the player is held in the cannon and launched from it (see below).
 - **The Root of the Medic's Acerbic Injection lands on the Medic, for its row's 2 s** (AMP 767, augment 59034, whose proc
   casts 60841 on the Medic below 30% health). Its row 147526 (state 2, `targetFlags` 1, 2 s) is one of the 408 spells'
   rows above that stayed out, but the AMP's tooltip states it: "When dropping below 30% health you become Rooted and
@@ -27021,35 +27150,57 @@ done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.Wh
   class abilities, which stay as before. The Medic's own CC resilience does not shorten it. Where: `Spell.AuraEffects`
   (`own_root?/4`). Status: established (the row and the tooltip), designed (that resilience does not shorten it); that
   the client holds the Medic in place is not checked in a client.
-- **The zone flies a player its own spell holds when a launch row falls due, along the launcher's facing, to
-  the ground.** A ForcedMove row of a player's activate spell (kind 0 or 3, at least 5 m, `delayTime` above 0)
-  that falls due inside a timed CCState row aimed at the caster alone (`delayTime` to `delayTime` + `durationTime`) is
-  not left to the client: the XAS Retrofitted Cannon's launch (Spell4Effects 108600: Disable 90878 from 100 to 7600 ms,
-  launch at 7000 ms, `dataBits01` 200, `dataBits02` 250, 4000 ms, a 70 m arc) never moved the player in the client
-  test of 2026-12-10, and the client sent no movement from the activation to the end of the Disable. At the row's
-  delay (`Spell.Caster` `move_delay/2`) the zone takes the unit's control and flies it along the arc, as a script's
-  push does (`Zone.Instance` `{:carry_unit, ...}`, `Teleport.flight_commands/3`). Chosen, and what settles each:
-  * **Held client skips the jump:** the missing movement is the evidence, not the client code (designed).
-  * **Direction: the activated unit's facing, not the player's.** Client test of 2026-12-10, build 4b688530c: fired
-    the player's way, 200 m to 3902.5 -3335.5. The cannon (spawn 3339) faces 2.565634, and the unit stands in a
-    ring of open ground on that facing (terrain about -940, the other way a hill to -830). Established by the
-    spawn data and the terrain; that the retail cannon fires along its facing is the tester's report.
-  * **Landing: the "xas warp pipe pond - q7618" unit** (Creature2 37651, `description` of the client table, spawn at
-    3623.4 -947.0 -3192.3), 158.7 m ahead on the cannon's facing (0 degrees off) and in the lowest ground of
-    that line (a basin at 140 to 160 m, terrain -947 to -951 against -938 to -941 around). `Spell.LaunchLanding`
-    uses the nearest spawn of the landing unit within 15 degrees of the facing and 1.5 times the row's distance;
-    the pairing cannon to pond is a table of one (`@landings`). Not `dataBits01` (200 m, 41 m past the pond) nor
-    `dataBits02` (250 m): no unit or point of the tables is there. Without a landing unit the flight lands
-    `dataBits01` metres along the facing (designed; guess).
-  * **Height: the terrain at the landing** (`BezgelorData.Terrain`), else the landing unit's, else the take-off's. The
-    first version kept the take-off's height (-927.6): at the point it fired to (3902.5 -3335.5) the terrain is -895,
-    the player came down 33 m inside the hill and fell to y -1437.7 (`[Fall]`). Established (the log and the terrain).
-  * **Water:** the terrain files hold none (`BezgelorData.Terrain`), so the pond is the unit's place, not a water
-    test. Not verified in a client.
-  * **The "DISABLED" banner** is the hold: Spell4Effects 90878 is the client table's own row (CCState, state 12,
-    7.5 s, targetFlags 1), so the retail client shows it for the same row; kept.
-  The 1 m hop of the same spell (108601) stays the client's. Where: `Spell.SupportEffects` (`forced_move_action/8`),
-  `Spell.LaunchLanding`, `Spell.AuraEffects.holds_caster_at?/2`. Status: designed; the landing is not checked in a client since this change.
+- **A launch of the unit a player used is the player's own client's to fly, set off by ServerSpellEffectExecute.** A
+  ForcedMove row of kind 0 or 3 with a `delayTime`, aimed at the caster, in a Creature2's activate spell is listed in the
+  ServerSpellGo with its delay as DelayTime, and at that time the caster is sent ServerSpellEffectExecute (0x07F5: cast,
+  unit, effect). The server neither moves the player nor takes the control of the character. The client's code (WildStar64
+  1.7.8.16042) carries an effect out as the Go comes when its DelayTime is 0, and only keeps it when it has one
+  (0x1405d6880) until that message names it (0x1403ee277). Its ForcedMove (0x1405d6c10) looks at no crowd control, asks
+  for the control of the character and a free path, goes the way the character faces, and picks the distance between
+  `dataBits01` and `dataBits02`. One spell of the client's table has such rows, the XAS Retrofitted Cannon's 40526
+  (108601, a 1 m hop at 6.5 s, and 108600, 200 to 250 m in 4 s up a 70 m arc at 7 s). It replaces a flight by the zone
+  (GitHub #935), for which the control was taken: no key of the player's worked in it, and it ended on the terrain below
+  the grate of the pond's drain, where the client offers no use of it (GitHub #3778, #3333; reports 4131, 3730). Where:
+  `Spell.SupportEffects` (`launched_by_unit?/4`), `Spell.Caster` (`delay_time/3`, `execute_effects/2`). Status:
+  established (the client's code, two recordings, client tests of 2026-12-27: with a DelayTime of 0 the character hops as
+  the cast ends, with a delay and no message it stays, with both it flies).
+- **The Retrorocket Pack's backward move (40471, ForcedMove kind 4) moves nothing on the server.** It is fired in that
+  flight, for which the client names no position, so the server's copy would jump from the cannon. Status: established (a
+  client test: it did).
+- **Powder Burns (40706) hurts the player who casts it**, 5 % of the maximum health a second for 10 s, as the cannon's row
+  108602 puts it on who is fired. A Damage row with a tickTime
+  that any other spell aims at the player who casts it still does no damage. Status:
+  reference (its rows, and the ticks and the icon in the recording). Where: `Spell.Caster` (`own_burn?/3`).
+
+## The XAS cannon of Rockridge Hollow
+
+"Small But Effective" (7618) and the challenge "Bull's-Eye!" (621), after two recordings of the live game: TheRealLink,
+"Algoroc Questing Part 21", 2018-11-15 (https://www.youtube.com/watch?v=OQuXy0yw_fA, 6:24 to 9:45), and Menelamdir, "WildStar
+Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:55). GitHub #3778. Where:
+`Scripts.XasCannon`, `Challenge`.
+
+- **The player is put into the cannon, facing as it does, behind a black picture.** The camera of both recordings is
+  behind the cannon when the picture comes back, and the launch goes the way the character faces. The place is
+  WorldLocation2 29478, the cannon's own spot and facing, which no other table names. The camera is turned the same way
+  (ServerGameCameraRotation), 0.03 rad down, read from the horizon in the recording. The cannon offers its user no prompt
+  meanwhile (ServerUnitInUse, to them alone), as in the recordings. Black 1 s after the cast, back
+  1 s later (four shots, read at an eighth of a second). Status: reference (the times), derived (the place).
+- **The countdown is three panels, 2, 3.5 and 5 s after the cast, 1 s each** (LocalizedText 106576, 106578, 106579, the
+  texts of StoryPanel 1330 to 1332, which last 1 s). The hop follows at 6.5 s, so the four are 1.5 s apart. Status:
+  reference (the times); that it is those three of several equal texts is a guess.
+- **Lulu Blackbush calls twice.** CommunicatorMessages 3739 as a player on the quest comes within 10 m of the cannon (the
+  radius of its marker, WorldLocation2 29500), 3745 at the first landing in the pond, whose row waits 2 s. Neither came
+  again in the recordings' later shots, so each comes once for a player on the quest. Status: reference (when), designed (the
+  reach; that a restart of the zone or giving up the quest lets them come again).
+- **A landing in the pond adds 50 points to the challenge within 5 m of the drain, 10 within 10 m, else 5, and gives one
+  medal at most.** The recorded runs: 0 (missed), 50, 60, gold and 5, 55 (bronze), 65 (silver), gold, against goals of 25, 50
+  and 100. Being in the pond counted before, whoever swam there. The pond is WorldLocation2 29551, the challenge's place
+  (22.4 m); its water stands at -941.5 (the surface in the client's map, 0.65 m under the marker). Who comes down on the dry
+  ground first has missed: walking into the water after that adds nothing. Status: reference (the points and the
+  medals; by the grate's 5.8 m, 50 was given at about 4 m and 10 at about 7 m), derived (the water's height), designed (the two radii, set between the recorded landings; a landing counts up
+  to 15 s after the shot, the one timed in the recordings took 7.6 s; two places within 2 m of dry terrain are a miss).
+- **Who logs in within 1.5 m of the cannon's place is put beside it**, at 3711.7 -927.7 -3325.3 on its platform. A
+  logout in the cannon leaves the character inside its body. Status: designed.
 
 ## Holotable
 
@@ -27525,7 +27676,7 @@ done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.Wh
   ([Datacube](https://datacube.nexus), creatures 24753, 24754, 24756 and 24757) saw them, 29 places after leaving out
   those within 5 m of another, all inside the step's marker (`designed_scenery.json`; the heights are ours). Three are
   used with F. The Plushie has no activate spell: the client writes "Activate" beside it but sends nothing for the
-  key, so it is taken by running into it, as the pages of The Burned Journal are. "Baron of the North" (9351) asks for
+  key, so it is taken by running into it. "Baron of the North" (9351) asks for
   three shards; each shrine boss of War of the Wilds leaves one. "Preventative Medicine" (9298) names the Antidote
   Vial by id and its "Toxiplast Chua" by name: we count the Biotech (17911) and the Microchemist (17913) of the same
   site (derived). Not offered, since a player cannot finish or reach them: "Silver Sanctuary" (9289), "Subroutine
@@ -29095,3 +29246,37 @@ https://www.youtube.com/watch?v=pELeR-F4CAE (uploaded in 2019). Where: `Bezgelor
   Mad Disciples 53633 (places WorldLocation2 42151 and 42153 to 42157), Mad Zealots 53634, Spitfire 58729 with 58734 and 58568 with 58613 at
   the Spitfire Targets 53831 (42288 to 42303, 46202 to 46209), Elemental Oblivion 58626, which spares who wears One With the
   Elements 58628, and Corrupt 70292. The archive saw the units; no recording from July 2014 on shows any of it.
+
+## Road Kill (5535, 5722) and Road Rage (263) (2026-12-27)
+
+The Corpse Rider hoverbikes of Whitevale (GitHub #3729, #1184, #2084, #3263). Sources, recordings of the live game: A is
+https://www.youtube.com/watch?v=-Ey4BUdRvbs (2014-06-20, Exile, quest and challenge), B
+https://www.youtube.com/watch?v=FZv9IY_ZUGE&t=1405s (2016-08-21, Dominion), C
+https://www.youtube.com/watch?v=uueIsInCGe8&t=1769s (2018-10-28, Dominion, the whole quest). Places: Jabbithole's sightings,
+Datacube creatures/519 (24340), creatures/4599 (46129) and creatures/12103 (46219). Where: `BezgelorWorld.Zone.RunOver`,
+`BezgelorWorld.Scripts.RoadKill`, `BezgelorWorld.Zone.Mounts`. Test: `test/quest/road_kill_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The ride | a bike of the player's own from where the parked one stood, until it is left or lost | `reference` | A, B, C; before, the parked unit seated the player for 5 s |
+| Its bar | ActionBarShortcutSet 217: Turbocharge 30761 and the exit | `reference` | A, B, C show both buttons; no table links the set to the bike |
+| Its health | its own, 5037 at level 29 | `reference` | Datacube creatures/4599; in A the player's frame shows the bike's name, level 29 and a bar |
+| A zombie it touches | Spell4 38731, twice the target's maximum health, never deflected | `derived` | The spell carries the names of both quests and nothing in the tables casts it; 30217 to 46445 shown in C; each zombie touched in the recordings dies |
+| What that costs the bike | Spell4 45009, a tenth of its health | `reference` | 503 at each hit in C, 10 % of the bar in A |
+| Reach | 2.2 m and the hit radius of what it touches (a zombie 0.9 to 1.1 m, a Health Boost 1.0 m) | `derived` | TelegraphDamage 8915 of the bike's aura 30831, a circle of 1 m, and the bike's hit radius, 1.2 m |
+| The same zombie or Health Boost again | not for 1 s | `guess` | a margin for the kill to land; a Health Boost is used up at once |
+| What a zombie run over gives | the step and the challenge; no experience, no loot | `reference` | C's chat, 29:50 to 30:26: nothing for some seventeen zombies, then the challenge's bronze; A's chat, 0:07 to 0:27: nothing for seven |
+| One that another player hit first | pays as any kill of two players does | `guess` | no recording shows one |
+| A zombie running home | not touched, nothing charged | `guess` | nothing can hurt it here (`Creatures.refusal/1`); no recording was found that shows one |
+| Turbocharge | the client's own dash; the zone takes the bike's place from what the client reports | `derived` | Spell4 30761 has a ForcedMove of 30 m in 0.5 s; the pilot's client moves the bike |
+| A bike without health | gone at once, no wreck | `reference` | A at 1:43 |
+| A Health Boost | fills the health | `reference` | A at 1:19, B at 25:06, 25:33 and 25:59, from about 60, 45, 25 and 15 % |
+| Who sees a Health Boost | the rider of a Corpse Rider alone | `reference` | Its visibility prerequisite 18663 (type 83, the two bikes); in C at 32:33 a heart goes as the rider gets off |
+| A Health Boost's return | 30 s | `guess` | |
+| The ten Health Boosts | 7 at Genesis Installation, 3 at Inception's Hold | `reference` | Datacube creatures/12103, whole metres; there may have been more |
+| The parked bike's return | 10 s | `derived` | B: taken at 23:33, there again at 23:43, the first look back |
+| The quest's area | the subzone 1252 for the Exiles' bike, 1250 for the Dominion's | `derived` | 47 of 52 sightings of the bikes lie in them, 5 just outside; the markers' radii (100 and 124 m) leave out hearts that were seen |
+| Outside it | the warning (text 520036), "3" after 3 s, "2", "1", on foot after 6 s; back inside for one of these ends that count | `reference` | A 0:28.5 to 0:34.5 and 0:59, B 23:57.5 to 24:03, C 30:49.5 |
+| Road Rage | starts with the first zombie, at 2 of 20, then one for each | `reference` | B 23:36.7, C 29:51; why the first counts two is not known |
+
+A zombie killed on foot still counts for the quest, as before; no recording shows one.

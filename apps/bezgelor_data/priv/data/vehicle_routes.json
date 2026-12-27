@@ -270,10 +270,12 @@
    "quest_id": 7006,
    "objective_id": 12987,
    "at": [
-    2175.351,
-    -921.62,
-    -1993.167
+    2172.544,
+    -922.212,
+    -1988.121
    ],
+   "boarded_from": 35625,
+   "asked_by": 56766,
    "spline_ids": [
     10473
    ],
@@ -283,10 +285,12 @@
     -2441.842
    ],
    "destination_yaw": -0.67,
-   "speed": 10.0,
+   "speed": 15.0,
    "ground": true,
-   "provenance": "derived",
-   "basis": "Spline2 10473, which nothing else uses, starts 12.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 601 runLand 10 u/s (on the ground: its nodes stand a median of 0.5 m above the terrain)."
+   "from_start": true,
+   "seat_height": 4.0,
+   "provenance": "guess",
+   "basis": "Boarded by a yes to the question (Spell4 56766) of 35625, whose spawn it takes. Spline2 10473, which nothing else uses, starts 11.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is read from the fall and is a guess."
   },
   {
    "creature_id": 51506,

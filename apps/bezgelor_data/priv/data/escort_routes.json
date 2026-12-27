@@ -363,7 +363,7 @@
    "kind": "ride",
    "world_id": 51,
    "vehicle_creature_id": 34531,
-   "provenance": "derived",
+   "provenance": "guess",
    "basis": "Done when the ride on 34531 ends: the objective comes after its boarding (12987) and its marker (WorldLocation2 49466) is where the route ends; the route is the vehicle's (vehicle_routes.json)."
   },
   {

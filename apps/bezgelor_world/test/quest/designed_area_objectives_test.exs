@@ -139,6 +139,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
       # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
+      # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -158,6 +159,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  15016,
                  15096,
                  15120,
+                 16393,
                  16550,
                  16551,
                  16621,

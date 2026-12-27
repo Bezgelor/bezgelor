@@ -279,6 +279,8 @@ defmodule BezgelorWorld.Script.Actions do
       (`BezgelorWorld.ObjectiveTeleports`) that `on_objective_teleport` kept back
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
+    * `{:ride_from, who, unit}` - players ride the vehicle the unit stands for, along its route, while the route's step
+      is open for them (`BezgelorWorld.VehicleRoutes.boarded_from/2`: the Kurg Caravan Dealer's yes)
     * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
       stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
       piles throw their diver out
