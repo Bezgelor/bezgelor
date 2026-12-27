@@ -4520,6 +4520,10 @@ defmodule BezgelorWorld.Zone.Instance do
       {_, %{places_field_unit: true, field_unit: %{guid: unit}}} ->
         {:noreply, despawn_field_unit(state, unit)}
 
+      # (a Fusion Probe whose Medic left goes when it would have detonated: Spell.FusionProbe)
+      {_, %{probe: unit}} ->
+        {:noreply, despawn_field_unit(state, unit)}
+
       _ ->
         {:noreply, state}
     end
@@ -5532,6 +5536,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:swap_positions, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
   defp state_action?({:fuel_tank_blast, _}), do: true
+  defp state_action?({:fly_field_unit, _, _, _}), do: true
 
   defp state_action?({:unit_activated, _, _, _}), do: true
   defp state_action?({:set_busy, _, _, _}), do: true
@@ -5973,6 +5978,17 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         state
     end
+  end
+
+  # A Fusion Probe sets off (Spell.FusionProbe): straight to `to` at an even speed, looking ahead.
+  defp apply_state_action(state, _guid, {:fly_field_unit, unit_id, {tx, ty, tz} = to, ms}) do
+    fly = fn %{entity: %{position: {x, y, z} = from}} = unit ->
+      ahead = {2 * tx - x, 2 * ty - y, 2 * tz - z}
+      samples = [{0, from, ahead}, {ms, to, ahead}]
+      BezgelorWorld.Zone.CreatureCombat.script_pose(unit, samples, now(), still: true)
+    end
+
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, unit_id, fly)}
   end
 
   # DespawnUnit: the creature leaves `delay_ms` after the cast (its leaving animation).

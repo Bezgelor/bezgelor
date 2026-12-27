@@ -19116,9 +19116,16 @@
     },
     "146": {
       "name": "ActivateSpellCooldown",
-      "meaning": "Named ActivateSpellCooldown by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Starts the cooldown of the caster's ability dataBits01 (a Spell4Base), as a press of it does.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "The row starts the named ability's cooldown: the enum name, and its one row (231973 of 88590 \"Fusion Probe - Remove Fluff\"), which names Fusion Probe (63410) as the first press's ModifySpellCooldown row 231891 does (dataBits00 0, dataBits01 63410) when it cuts that cooldown to 1 s for the second press. Without it a probe that detonates by itself leaves the ability with no cooldown, against its tooltip.",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -19137,12 +19144,15 @@
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (ActivateSpellCooldown)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/fusion_probe_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 1 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x92), or a retail capture of its spell 88590; read dataBits02 (1).",
       "columns": {
         "dataBits01": {
           "name": "dataBits01",
