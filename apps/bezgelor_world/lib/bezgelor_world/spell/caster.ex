@@ -539,7 +539,8 @@ defmodule BezgelorWorld.Spell.Caster do
   How execution sees the world: `units_near.(position, radius)` returns candidate
   units (`BezgelorWorld.Spell.Unit` maps) and `unit.(guid)` one unit or nil.
   `units_near_where.(position, radius, keep?)`, when given, is `units_near` filtered by
-  `keep?`, which reads only a unit's `guid`, `position`, `hit_radius` and `field_unit?`.
+  `keep?`, which reads only a unit's `guid`, `position`, `hit_radius`, `field_unit?` and, by
+  `Unit.shown_to_caster?/2`, `spawn_def`.
   `random` (C# `Random.Next` semantics) and `effect_id` let tests fix the
   damage rolls and effect ids.
   """
@@ -3493,15 +3494,6 @@ defmodule BezgelorWorld.Spell.Caster do
   defp completed_action(true, %{type: :creature}, spell4, hit),
     do: [{:spell_completed, spell4.id, hit}]
 
-  # A player's quest spell that its own endless aura would block (`Spell.SelfBlocking`): the aura
-  # goes once the cast has landed and its quest credit is in (`:spell_success` goes first), credited
-  # or not.
-  defp completed_action(true, %{type: :player} = unit, spell4, _hit) do
-    if BezgelorWorld.Spell.SelfBlocking.ends_with_cast?(spell4.id),
-      do: [{:remove_auras, unit.guid, {:spell4, spell4.id}, :removed, []}],
-      else: []
-  end
-
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
 
   # What a cast that went off is told to: the quest steps, and the procs that answer a cast. A buff that came with the
@@ -5759,6 +5751,7 @@ defmodule BezgelorWorld.Spell.Caster do
               Telegraph.search_radius(t) + @search_margin,
               fn candidate ->
                 candidate.guid != unit.guid and not FieldUnit.field_unit?(candidate) and
+                  Unit.shown_to_caster?(candidate, unit) and
                   candidate.guid not in Map.get(cast, :spared, []) and
                   candidate.guid not in Map.get(cast, :reached, []) and
                   within_height?(cast, t, candidate) and
@@ -6091,7 +6084,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
-  # radius and field-unit flag, so a world with `units_near_where` (the zone's) can answer it before
+  # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) can answer it before
   # building each creature's whole unit; otherwise `units_near` filtered, the same units in order.
   defp units_near(world, position, radius, keep?) do
     case Map.get(world, :units_near_where) do
@@ -8566,8 +8559,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # (NexusForever Player.CanAttack is always false), except by their opponent
   # in an active duel (Zone.Duels.hostile?/2), whatever their factions.
   defp can_damage?(victim, caster_unit) do
+    # (a unit that is there for one player alone does no other player, nor their pet, damage: they are not sent it)
     Unit.attackable?(victim) and victim.alive? and victim.health > 0 and
-      not Map.get(victim, :evading?, false) and
+      not Map.get(victim, :evading?, false) and Unit.shown_to_caster?(caster_unit, victim) and
       (BezgelorWorld.Zone.Duels.hostile?(victim, caster_unit) or
          BezgelorWorld.Pvp.Combat.hostile?(victim, caster_unit) or
          (not (Map.get(victim, :type) == :player and Map.get(caster_unit, :type) == :player) and

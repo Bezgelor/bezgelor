@@ -918,7 +918,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     vanished? = Map.get(Map.get(c, :script_flags, %{}), :vanished, false) == true
 
     for {guid, %{alive?: true} = p} <- players,
-        vanished? or Sight.in_view?(p, guid(c), position),
+        # (a unit that is there for one player alone fights nobody else, however they came on its list; a pet, in the same
+        # map, goes by its owner)
+        vanished? or
+          (Sight.in_view?(p, guid(c), position) and
+             BezgelorProtocol.CreatureView.shown_to?(c, Map.get(p, :owner, guid))),
         into: MapSet.new(),
         do: guid
   end

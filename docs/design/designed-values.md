@@ -9881,18 +9881,47 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   406, 731, 1842 (5343). Status: designed reading; client check: after the
   generator a Lowborn Citizen offers "Initiating Scan" and the scan counts;
   after a suit stand the player wears the suit and the station is offered.
-- **A quest spell's own endless aura ends with its cast** (2026-12-15, #2224, #1169). "Squirg Attack!" (Spell4 45285
-  Exile, 45317 Dominion; The Squirg and I, 8811 / 8817) and its Grimvault twins (72895, 72896; The Enemy of My Enemy,
-  9596 / 9597) leave a Fluff aura on the caster with no duration, and their cast prerequisites (18877, 18889, 31181,
-  31182) refuse a caster under it: the client greyed the quest action out after one use of ten. Basis: that the aura
-  ends is derived (the objectives count ten casts); when it ends is our choice, since no client table names a
-  duration or a spell that removes it. It ends once the cast has landed and been credited, also when it credited
-  nothing (a used or wrong target). Not taken: a fixed time such as 5 s (it would look more like an attack, but the
-  number would be a guess), and the target's death or leaving (the Whitevale targets are level 60 and out of a
-  levelling player's reach, so the action would stay blocked). Rule, not a list: a spell a SpellSuccess objective
-  counts, with an aura on its caster that lasts until removed, and a prerequisite that only forbids that aura; a
-  test asserts it finds exactly these four. Where: `spell/self_blocking.ex`, `spell/caster.ex` `completed_action/4`.
-  Status: designed.
+- **The squirg a player sends: The Squirg and I (8811, 8817) and The Enemy of My Enemy (9596, 9597)** (2026-12-26, #2994,
+  #2563; #2224, #1169 before). The attacks (Spell4 45285, 45317, 72895, 72896) have one Fluff row on the caster and no visual;
+  the rest was retail's server script. *Reference:* a recording of 8817
+  (https://www.youtube.com/watch?v=uueIsInCGe8&t=1150, 19:10 to 24:58): the squirg takes the giver's place as the quest is
+  accepted, follows for as long as it is held, goes when it is abandoned; the giver sits alone in the pond. A player's guide
+  of 2014 (https://www.youtube.com/watch?v=YFmyiAOrZ6w), in words: the soldiers are level 60 but level 25 for the quest, the
+  squirg goes and sucks on the head, then they have to be fought, and the quest is turned in where it was taken. *Derived*
+  from the client's tables: the companions (Creature2 46538, 63209), the squirg on the head (Spell4 45290, 72894, a
+  DisguiseOutfit), the level 25 twins of the soldiers (48380 to 48382), one attack at a time (prerequisites 18877, 18889,
+  31181, 31182). *Guess:* no recording shows an attack or the hand-in.
+    - The squirg takes the giver's place for who accepts within 15 m of him; it cannot be fought or aimed at. It runs at
+      12 m/s (30 m, the spell's range, in 2.5 s); one more than 15 m behind its player starts beside them.
+    - For a soldier the step counts at the cast, before the fight (its type is the spell's success).
+    - With a soldier of the quest's world the attack's aura ends at the latest when whoever wears the squirg is dead or has
+      given up, or when the player is more than 60 m away.
+    - The soldier leaves the view of the attacking player alone and the twin is theirs alone, so nobody waits for a soldier
+      somebody else fights, and another player's areas, traps, heals and bots pass the twin by, as he does them no
+      damage and fights nobody else. Retail refused a second squirg on one head; here two
+      that are both on their way can land on one soldier of the Sonic Plaza or one enemy player. The soldier is back one
+      respawn time after the fight, or at once when the player leaves the world, or dies or drops the quest during the fight. One of the Sonic Plaza, who
+      stays in view, has no squirg sent at him a second time before a use of him counts again.
+    - A twin gives no loot and no experience, as other units a script brings against a player; no recording shows what it
+      gave. The Road Warrior and the Gunner cast what the archived page of their name lists, which pools both levels
+      (`creature_abilities.json`); the page of the Infantry has only their shots.
+    - The soldiers of the Sonic Plaza are level 50 and have no twins: they wear the squirg and fight themselves.
+    - An enemy player counts too (the step says "players and troops"), when the squirg reaches them, and wears it for 10 s; the
+      same one counts again after 300 s, as a soldier does. A player of one's own side does not count, nor does a creature
+      the step does not name.
+    - The player's own squirg becomes the receiver (46670) once 8811 or 8817 is achieved, in the whole zone. Quest2 names no
+      place for a receiver, and Jabbithole has the Odd Squirg, ready to take a quest in, at about a hundred places over both
+      camps (https://datacube.nexus/#/creatures/249). The one beside the giver stays, for who has done the step (the guide's
+      "turn it back in where we got it"); within 20 m of him the player's own is not there. After 9596 or 9597 is achieved
+      the player has no squirg.
+    - In a world other than the quest's the player has no squirg with them; an enemy player or a soldier the step counts
+      wears it at once, for 10 s.
+    - A creature shows the outfit and the weapon an aura puts on it (a DisguiseOutfit row) as item visuals, slot by slot, and no
+      longer once it is dead or under another look: the client draws none from the spell itself (seen in the client). This holds for every
+      creature but one a player used whose own activate spell has such a row without an end (the Wounded Alchemists of 6412, the
+      Wounded Researchers of 8841): nothing would take it off again.
+  Where: `scripts/squirg_attack.ex`, `zone/visibility_gates.ex` (46670), `spell/unit.ex`
+  (`shown_to_caster?/2`), `BezgelorProtocol.CreatureView.worn/1`. Status: designed.
 - **Dropped and Gone requires using the Stolen Data prop** (quest 6776, report 1686). Both required objectives
   share WorldLocation2 24174, but its marker now credits only locating the XAS leader. The data-recovery objective
   (10588) names event 304, which has no row in the client event table. The captured Stolen Data prop (Creature2

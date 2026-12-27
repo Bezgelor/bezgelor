@@ -83,7 +83,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     MentalBoon,
     Prerequisite,
     SupportEffects,
-    Transfusion
+    Transfusion,
+    Unit
   }
 
   # Units are searched this far beyond the constraints' range (hit radii).
@@ -190,8 +191,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
   constraints, in the order chosen; `[]` for a cast without a point or a spell without
   constraints. `world` is the caster's (`units_near`, or `units_near_where` when it has one: the
-  units are tested on their guid, position, hit radius and field-unit flag before each is built
-  whole), `can_hurt.(unit, caster)` the caster's hostility rule.
+  units are tested on their guid, position, hit radius, field-unit flag and whom they are there for
+  before each is built whole), `can_hurt.(unit, caster)` the caster's hostility rule.
   """
   @spec select(map(), map(), map(), (map(), map() -> boolean())) :: [map()]
   def select(
@@ -212,7 +213,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
         world
         |> units_near(point, max + @search_margin, fn u ->
           u.guid != caster.guid and u.guid != Map.get(cast, :chained_from) and
-            not FieldUnit.field_unit?(u) and within?(point, u, min, max) and
+            not FieldUnit.field_unit?(u) and Unit.shown_to_caster?(u, caster) and
+            within?(point, u, min, max) and
             in_arc?(point, u, caster, angle)
         end)
         |> Transfusion.eligible(spell4, caster, world)
@@ -659,7 +661,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
-  # radius and field-unit flag, so a world with `units_near_where` (the zone's) answers it before
+  # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) answers it before
   # building each unit whole; otherwise `units_near` filtered, the same units in the same order.
   defp units_near(world, position, radius, keep?) do
     case Map.get(world, :units_near_where) do

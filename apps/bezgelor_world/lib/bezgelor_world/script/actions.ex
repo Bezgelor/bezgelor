@@ -51,7 +51,8 @@ defmodule BezgelorWorld.Script.Actions do
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `socket_id:` (the plot of a residence it belongs to, a plug unit's own
       `Context` view has it: some units are offered to the residence's owner only), `stand_state:` (the pose sent whenever the unit comes into view),
-      `keep_height: true` (keep the supplied height on creation instead of settling
+      `wears: outfit_id` (it comes in with that Creature2OutfitInfo over its own look, until it dies: the squirg on a
+      soldier's head), `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear

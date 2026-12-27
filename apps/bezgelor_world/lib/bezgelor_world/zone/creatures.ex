@@ -950,7 +950,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :stat_overrides,
     :unit_vehicle_id,
     :vendor,
-    :visible_items
+    :visible_items,
+    :wears
   ]
 
   @doc """
@@ -974,15 +975,21 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> project_look(Map.get(creature_state, :auras))
   end
 
-  # Of its auras only those that change its look (`CreatureView.look/1`).
+  # Of its auras only those that change its look (`CreatureView.look/1`) or that it wears an outfit by.
   defp project_look(view, %{} = auras) when map_size(auras) > 0 do
-    case for {id, %{look: _} = aura} <- auras, into: %{}, do: {id, Map.take(aura, [:look, :applied_at])} do
+    case for {id, aura} <- auras,
+             is_map_key(aura, :look) or outfit?(aura),
+             into: %{},
+             do: {id, Map.take(aura, [:look, :outfit_info, :weapon_display, :applied_at])} do
       looks when map_size(looks) > 0 -> Map.put(view, :auras, looks)
       _ -> view
     end
   end
 
   defp project_look(view, _auras), do: view
+
+  defp outfit?(aura),
+    do: (Map.get(aura, :outfit_info) || 0) > 0 or (Map.get(aura, :weapon_display) || 0) > 0
 
   @unit_entity_keys [
     :guid,
@@ -1557,6 +1564,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         into: players do
       {guid,
        %{
+         owner: pet.spawn_def.pet.owner,
          position: CreatureCombat.current_position(pet, now),
          hit_radius: 1.0,
          faction: pet.spawn_def.faction1,
@@ -1805,6 +1813,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     ended = for {_, aura} <- Map.get(creature_state, :auras, %{}), do: {:removed, aura, :death}
     for packet <- BezgelorWorld.Spell.AuraPackets.for_events(guid, ended, %{}), do: broadcast_to_viewers(guid, packet)
 
+    wore? = CreatureView.worn(Map.put(creature_state, :auras, %{})) != []
+
     creature_state =
       creature_state
       |> CreatureCombat.clear_hostility()
@@ -1818,6 +1828,14 @@ defmodule BezgelorWorld.Zone.Creatures do
     if AI.in_combat?(creature_state.ai), do: broadcast_to_viewers(guid, combat_state(guid, false))
 
     unless quiet_death?(creature_state), do: broadcast_to_viewers(guid, death_state(guid, true, 0))
+
+    # What its spawn brought it in wearing (`wears`) goes too; an outfit by an aura went with the aura
+    # (`end_auras_on_death/1`).
+    if wore?,
+      do:
+        %{creature_state | ai: AI.set_dead(creature_state.ai)}
+        |> CreatureView.look_packets()
+        |> Enum.each(&broadcast_to_viewers(guid, &1))
 
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
     # The importer's 300 s placeholder becomes a random time by rank (Zone.Respawn).
@@ -2149,19 +2167,26 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> AuraPackets.for_events(events, auras)
     |> Enum.each(&broadcast_to_viewers(guid, &1))
 
-    # A look that came or went (a timed Disguise row on a used unit, `AuraEffects`).
+    # A look that came or went (a timed Disguise row on a used unit, `AuraEffects`), or an outfit (a DisguiseOutfit).
     if Enum.any?(events, &look_event?/1) do
       c = Map.put(c, :auras, auras)
       c |> CreatureView.look_packets() |> Enum.each(&broadcast_to_viewers(guid, &1))
-      if CreatureView.look(c) == nil, do: Process.send_after(self(), {:lasting_effects, guid}, @effects_after_look_ms)
+
+      # (seen for a new display; nothing shows that an item over the same one drops them)
+      if Enum.any?(events, &display_event?/1) and CreatureView.look(c) == nil,
+        do: Process.send_after(self(), {:lasting_effects, guid}, @effects_after_look_ms)
     end
 
     :ok
   end
 
-  defp look_event?({:added, %{look: _}}), do: true
-  defp look_event?({:removed, %{look: _}, _reason}), do: true
+  defp look_event?({:added, aura}), do: is_map_key(aura, :look) or outfit?(aura)
+  defp look_event?({:removed, aura, _reason}), do: is_map_key(aura, :look) or outfit?(aura)
   defp look_event?(_event), do: false
+
+  defp display_event?({:added, %{look: _}}), do: true
+  defp display_event?({:removed, %{look: _}, _reason}), do: true
+  defp display_event?(_event), do: false
 
   # A creature gaining or losing an immunity (SpellEffectImmunity: an NPE Sim-Turret's Turret
   # Immune) or a crowd-control state (a stun, a Moment of Opportunity's Vulnerability and

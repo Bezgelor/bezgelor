@@ -6964,7 +6964,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       reached
       |> Enum.filter(fn u ->
-        Caster.damageable?(u, owner_unit) and
+        Unit.shown_to_caster?(u, owner_unit) and Caster.damageable?(u, owner_unit) and
           BezgelorWorld.Spell.Prerequisite.met?(prerequisite, u)
       end)
       |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
@@ -11622,7 +11622,7 @@ defmodule BezgelorWorld.Zone.Instance do
         creatures ++ players_near.(position, radius)
       end,
       # `units_near` filtered by `keep?`, which a unit answers from its guid, position, hit radius and
-      # field-unit flag (`Unit.light_from_creature/2`, `Unit.light_from_player/1`): only the units it
+      # field-unit flag and whom it is there for (`Unit.light_from_creature/2`, `Unit.light_from_player/1`): only the units it
       # keeps are built in full (`Unit.from_creature/1` works out every property, 0.1 to 0.5 ms a
       # creature; `player_unit/2` applies every aura's property modifiers; a telegraph keeps few of
       # the units near it). The same units in the same order.

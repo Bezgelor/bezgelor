@@ -1241,11 +1241,14 @@ defmodule BezgelorWorld.Zone.Pets do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
+         owner = owner || owner_unit(info),
+         # Not a unit that is there for another player alone.
+         true <- CreatureView.shown_to?(c, owner.guid),
          # Not the whole unit: a pet asks this of the creatures around it four times a second.
          unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner || owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner, unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil

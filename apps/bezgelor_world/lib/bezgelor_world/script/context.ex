@@ -448,6 +448,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def creatures_in_range(%__MODULE__{z: z, now: now}, position, range),
     do: z.zone_creatures |> Creatures.in_range(position, range, false, now) |> Enum.map(&creature_view/1)
 
+  @doc "How long (ms) a use of creature unit `guid` holds for the player who used it (`Zone.Creatures.life_ms/1`)."
+  def use_ms(%__MODULE__{z: z}, guid), do: Creatures.life_ms(z.zone_creatures.creatures[guid] || %{})
+
   @doc "Unit ids this script spawned with `tag` (still alive or not yet despawned)."
   def spawned(%__MODULE__{spawned: spawned}, tag), do: Map.get(spawned, tag, [])
 

@@ -45,6 +45,22 @@ defmodule BezgelorWorld.Zone.UnitsNearWhereTest do
     end
   end
 
+  test "a unit that is there for one player alone says so in its light form too, and an area of another passes it by" do
+    [{_guid, c} | _] = Enum.to_list(zone(1).zone_creatures.creatures)
+    mine = Map.put(c, :spawn_def, Map.put(Map.get(c, :spawn_def) || %{}, :only_for, 7))
+
+    for unit <- [Unit.from_creature(mine), Unit.light_from_creature(mine, 1.0)] do
+      assert Unit.shown_to_caster?(unit, %{type: :player, guid: 7})
+      refute Unit.shown_to_caster?(unit, %{type: :player, guid: 8})
+      assert Unit.shown_to_caster?(unit, %{type: :creature, guid: 9, owner_guid: 7})
+      refute Unit.shown_to_caster?(unit, %{type: :creature, guid: 9, owner_guid: 8})
+      assert Unit.shown_to_caster?(unit, %{type: :creature, guid: 9, owner_guid: nil})
+    end
+
+    refute is_map_key(Unit.light_from_creature(c, 1.0), :spawn_def)
+    assert Unit.shown_to_caster?(Unit.light_from_creature(c, 1.0), %{type: :player, guid: 8})
+  end
+
   test "the same units, in the same order, as units_near filtered" do
     state = zone(2)
     world = Instance.spell_world(state)

@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       row 57386): the Trapped Scanbot becomes "Scanbot" (213169).
   """
 
-  alias BezgelorProtocol.{CreatureView, PacketWriter}
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Group.Manager, as: GroupManager
@@ -929,7 +929,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     healer = Map.get(caster, :heals_as) || caster
 
     # Check before AoeTargets ranks allies, so a private unit cannot take another ally's place.
-    visible = Map.get(healer, :type) != :player or CreatureView.shown_to?(target, healer.guid)
+    visible = Unit.shown_to_caster?(target, healer)
 
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
     visible and not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
