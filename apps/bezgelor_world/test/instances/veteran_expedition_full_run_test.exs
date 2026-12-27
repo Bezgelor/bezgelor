@@ -470,7 +470,7 @@ defmodule BezgelorWorld.Instances.VeteranExpeditionFullRunTest do
       |> TestClient.send_packet(:client_resurrect_accept, accept)
       |> reload(run.world)
 
-    run = %{run | clients: [leader, member]}
+    run = same_players(%{run | clients: [leader, member]})
     second = List.last(run.players)
     await(run, fn -> near?(run, second, place) end, "the dead one wakes at #{inspect(place)}")
     await(run, fn -> members(run) == 2 end, "the dead one is in the event again")
@@ -479,10 +479,14 @@ defmodule BezgelorWorld.Instances.VeteranExpeditionFullRunTest do
 
   # The event takes both to another part of the world: each client is sent there and loads.
   defp travel(run) do
-    run = %{run | clients: Enum.map(run.clients, &reload(&1, run.world))}
+    run = same_players(%{run | clients: Enum.map(run.clients, &reload(&1, run.world))})
     await(run, fn -> members(run) == 2 end, "both in the event after the way")
     run
   end
+
+  # A player's unit has its other id after a world change (`EntityId.next_player/1`).
+  defp same_players(run),
+    do: %{run | players: Enum.map(run.players, &(&1 |> EntityId.character_id() |> EntityId.player()))}
 
   defp reload(client, world) do
     {client, ^world} = GroupRun.change_world(client)
