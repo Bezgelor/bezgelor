@@ -3042,6 +3042,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
+
+  # Corporal Maxog of "No Man Left For Dead" (5530) and Lieutenant Jareus, his Dominion twin (5717): the dead owners of the
+  # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
+  @flamethrower_owners [24_572, 25_031]
+  def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
   def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """

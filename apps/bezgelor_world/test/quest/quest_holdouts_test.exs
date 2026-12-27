@@ -1318,6 +1318,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert script_errors(zone) == []
     end
 
+    # A cast on a unit of `PlayerQuests.kept_when_used?/1` is refused while the unit is spent for the player ("Extra Crispy" 5531);
+    # the controller has done its own step by then, and still starts the fight that is not won.
+    test "a lost one starts again when the controller, which stays in view, is cast on again", %{id: id, zone: zone} do
+      scale_time(@broodlab_share)
+      guid = in_broodlab(zone, id)
+      controller = console(zone, @controller).entity.guid
+      Instance.activate_unit(zone, guid, controller, :cast, 1)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {172, 0}
+      assert eventually(fn -> objectives(id, @terminated) == [1, 0, 0] end, @patience)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {172, @fail_death}
+      # (only the use can start it then, not the look for a player at the place)
+      hold_check(zone)
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      Instance.activate_unit(zone, guid, controller, :cast, 2)
+      assert next_wave() == {172, 0}
+      assert script_errors(zone) == []
+    end
+
     test "each wave comes whole from one of the ten points, drawn as it comes" do
       h = QuestHoldouts.get(@terminated_step)
       assert Holdout.timed?(h) and Holdout.repeats?(h)
