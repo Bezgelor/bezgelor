@@ -293,4 +293,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)
   end
+
+  # The zone's exit marker (45985) lies in the housing of the lever that leads out.
+  test "the lever in Thayd leads onto the platform of the Secret Ops Center, not to its zone's exit marker" do
+    {:ok, inside} = BezgelorProtocol.Teleport.world_location(46_297)
+    {:ok, exit} = BezgelorProtocol.Teleport.world_location(45_985)
+    assert %{to: to} = ObjectiveTeleports.exit_unit(62_142, nil)
+    assert to.position == inside.position
+    assert to.position != exit.position
+  end
 end
