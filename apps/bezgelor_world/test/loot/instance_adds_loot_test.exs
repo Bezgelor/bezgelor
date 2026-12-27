@@ -206,4 +206,43 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     assert experience?(ctx, spawn_creature(ctx.zone, @fire_totem), me), "nobody's"
     assert experience?(ctx, boss, me), "the boss"
   end
+
+  # The kill asks where it happens: with nothing allowed for ordinary creatures, the boss still gives his piece, and
+  # with nothing allowed for a dungeon's bosses, the others still do.
+  test "the item level a kill can give is its boss's or an ordinary creature's", ctx do
+    one = %{junk: 0.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{4, 1}]}
+    me = join(ctx.zone, player("Capped", level: 10))
+
+    pieces = fn caps ->
+      Application.put_env(:bezgelor_world, :loot, %{decor: 0.0, tiers: %{group_boss: one, group_trash: one}, item_level_caps: caps})
+
+      for creature <- [@wrathbone, @fire_totem] do
+        guid = spawn_creature(ctx.zone, creature)
+        {:ok, :killed, _} = Instance.damage_creature(ctx.zone, guid, me, 100)
+        length(items(ctx.pid, guid))
+      end
+    end
+
+    assert pieces.(%{}) == [1, 1]
+    assert pieces.(%{world: 0}) == [1, 0]
+    assert pieces.(%{dungeon_boss: 0}) == [0, 1]
+  end
+
+  # (the zone's own Prime level: a run entered at one has no limit)
+  test "a kill in a run at a Prime level is not capped" do
+    one = %{junk: 0.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{4, 1}]}
+    Application.put_env(:bezgelor_world, :loot, %{decor: 0.0, tiers: %{group_boss: one, group_trash: one}, item_level_caps: %{world: 0}})
+
+    for {prime_level, count} <- [{0, 0}, {1, 1}] do
+      id = 980_000 + System.unique_integer([:positive])
+      run = %{kind: :dungeon, difficulty: 1, prime_level: prime_level}
+      {:ok, pid} = InstanceSupervisor.start_instance(@world, id, %{id: @world, name: "Protogames Academy", instance: run})
+      on_exit(fn -> InstanceSupervisor.stop_instance(@world, id) end)
+
+      me = join({@world, id}, player("Primed", level: 10))
+      totem = spawn_creature({@world, id}, @fire_totem)
+      {:ok, :killed, _} = Instance.damage_creature({@world, id}, totem, me, 100)
+      assert length(items(pid, totem)) == count
+    end
+  end
 end
