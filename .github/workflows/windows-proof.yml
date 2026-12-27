@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Bezgelor/dred
-          ref: d313c08b7416cabbf22d6dad9f5afd9029dadd0c
+          ref: 522d321551380981d14454c369a2a598ea9f15b1
           path: dred
           persist-credentials: false
       - name: Build native supervisor and DRED protocol driver
@@ -85,3 +85,59 @@ jobs:
         run: ./deploy/windows/assemble.ps1 "$env:RUNNER_TEMP/staging"
       - name: Unpack and boot as a standard user
         run: ./deploy/windows/run-proof.ps1
+      - name: Save only the clean candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x86_64
+          path: ${{ runner.temp }}/bezgelor-local.exe
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      MIX_ENV: prod
+      ERL_FLAGS: "+S 4:4"
+      BEZGELOR_SERVER_VERSION: '0.2.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          otp-version: '28.5.0.7'
+          elixir-version: '1.19.6'
+      - name: Check worker and build the supervisor
+        run: |
+          python3 -IB deploy/linux/test_local.py
+          python3 -IB deploy/windows/test_update.py
+          cargo test --manifest-path tools/bezgelor-local/Cargo.toml --locked
+          cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
+      - name: Build the server with portal assets
+        run: |
+          mix deps.get --only prod --check-locked
+          mix compile
+          (cd apps/bezgelor_portal && mix assets.setup && mix assets.deploy)
+          mix release bezgelor --overwrite
+      - name: Assemble with relocatable PostgreSQL
+        run: |
+          curl --proto '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/pg.tar.bz2" https://ftp.postgresql.org/pub/source/v16.16/postgresql-16.16.tar.bz2
+          deploy/linux/postgres.sh "$RUNNER_TEMP/pg.tar.bz2" "$RUNNER_TEMP/pgsql"
+          mkdir "$RUNNER_TEMP/candidate"
+          deploy/linux/package.sh _build/prod/rel/bezgelor "$RUNNER_TEMP/pgsql" \
+            tools/bezgelor-local/target/release/bezgelor-local "$RUNNER_TEMP/candidate/bezgelor-local"
+      - name: Check the packaged supervisor as an ordinary user
+        run: |
+          cd "$RUNNER_TEMP/candidate"
+          echo '{"protocol":1,"request":1,"world":"personal","action":{"op":"status"}}' |
+            ./bezgelor-local --control-stdio | jq -e '.protocol==1 and .version==env.BEZGELOR_SERVER_VERSION and .stage!="failed"'
+      - name: Save only the clean candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x86_64
+          path: ${{ runner.temp }}/candidate/bezgelor-local
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0

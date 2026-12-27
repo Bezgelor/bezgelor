@@ -36,7 +36,15 @@ Copy-Item LICENSE,NOTICE $root
 foreach ($file in 'local.py','local.exs','account.py','client.py') {
     Copy-Item "$PSScriptRoot/$file" $root
 }
-& "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/bezgelor-local.exe"
+# Keep the clean candidate separate from both test versions.
+$env:BEZGELOR_SERVER_VERSION = '0.2.0'
+try {
+    cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
+    & "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/bezgelor-local.exe"
+} finally {
+    Remove-Item Env:BEZGELOR_SERVER_VERSION
+}
+cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
 
 # Everything below is exclusive to the test bundle. No player archives on CI.
 Get-Content "$PSScriptRoot/fixture.py" | Add-Content "$root/client.py"

@@ -16,7 +16,11 @@ async fn install(root: &Path, binary: &str) {
     let upgrade = matches!(binary, "new-fixture.exe" | "new.bin");
     let target = format!("{}-{}", env::consts::OS, env::consts::ARCH);
     let prefix = format!("/{target}/");
-    let version = if upgrade { "0.1.1" } else { "0.1.0" };
+    let version = match binary {
+        "bezgelor-local.exe" => "0.2.0",
+        _ if upgrade => "0.1.1",
+        _ => "0.1.0",
+    };
     let bytes = fs::read(binary).unwrap();
     let digest = hex::encode(Sha256::digest(&bytes));
     let key = SigningKey::from_bytes(&[41; 32]); // Debug-only loopback feed.
