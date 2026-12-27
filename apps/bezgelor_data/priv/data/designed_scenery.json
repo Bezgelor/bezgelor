@@ -293,28 +293,128 @@
   },
   {
    "world_id": 51,
-   "creature_id": 34531,
+   "creature_id": 57177,
    "entity_type": 0,
    "position": [
-    2175.351,
-    -921.6198,
-    -1993.167
+    2233.5,
+    -927.375,
+    -1989.5
    ],
    "rotation": [
-    3.068979,
+    0.1229,
     0.0,
     0.0
    ],
    "area_id": 303,
-   "display_info": 21763,
-   "faction1": 219,
-   "faction2": 219,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
    "level": 9,
    "respawn_time_ms": 0,
    "quest_id": 7006,
-   "role": "vehicle",
-   "basis": "The Caravan Kurg of \"On to Sylvan Glade\" (7006) that a player rides: Creature2 34531 \"Q7006 - Caravan Kurg\", a Taxi (CreationTypeEnum 9) with UnitVehicle 420 (one passenger seat) and questAnimStateId 7006, which no capture has. It stands where the capture has the Kurg of the same name, model and display (34038, display 21763, with no UnitVehicle: the client offers nothing on it, production report 1009), at its position and facing; that unit is retired (designed_spawn_moves.json). Client Spline2 10473, which nothing else uses, starts 13 m from it and ends 3 m from the marker of \"Travel to Sylvan Glade\" (16393): its route (vehicle_routes.json). Which Kurg retail showed before the dealer's talk is not in the data: derived",
-   "provenance": "derived"
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here one sighting. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2292.5,
+    -921.0,
+    -2011.5
+   ],
+   "rotation": [
+    0.4394,
+    0.0,
+    0.0
+   ],
+   "area_id": 303,
+   "display_info": 28122,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here five sightings between x 2275 and 2301. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2392.5,
+    -929.0,
+    -2030.5
+   ],
+   "rotation": [
+    2.8462,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28125,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here six sightings between x 2388 and 2397; the recording has one here at 1:05, in front and to the left, saying the line of its gossip set (text of entry 8133) with both arms up. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Its look is the recording's (of the kinds' eight in the client, side by side); that it faces the road is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2571.5,
+    -941.344,
+    -2102.5
+   ],
+   "rotation": [
+    2.8371,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28124,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here nine sightings between x 2563 and 2576. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57178,
+   "entity_type": 0,
+   "position": [
+    2627.5,
+    -946.656,
+    -2112.5
+   ],
+   "rotation": [
+    1.5042,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28128,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57178 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here four sightings between x 2626 and 2633; the recording has one here at 1:22, to the right, jumping with both arms up. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Its look is the recording's (of the kinds' eight in the client, side by side); that it faces the road is ours.",
+   "provenance": "guess"
   },
   {
    "world_id": 51,

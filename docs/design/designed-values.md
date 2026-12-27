@@ -6611,18 +6611,39 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   derived): the Caravan Kurg of "On to Sylvan Glade" (7006, 34531, Spline2 10473 from Hijunga Village to Sylvan Glade,
   943 m, its objective 12987, which the client's own "Embark on the Kurg" spell 56766 advances too) and the Borrowed
   Speeder of "Honey Troubles" (3900, 27086, Spline2 7567 to the Protostar Honeyworks, 852 m, objective 9224 "Use the
-  borrowed speeder to travel ..."). The Kurg had no spawn: it stands in `designed_scenery.json` at the position and
-  facing of the capture's Caravan Kurg of the same name, model and display (34038, no UnitVehicle, which the client
-  offers nothing on), and that unit is retired (`designed_spawn_moves.json`) so one Kurg stands there (designed).
-  Unknown: whether retail showed the Taxi only after the dealer's talk. Only these two records were added to
+  borrowed speeder to travel ..."). Since
+  2026-12-27 the Kurg has a spawn no more and is ridden from the dealer's question ("On to Sylvan Glade", below).
+  Only these two records were added to
   `vehicle_routes.json`: the committed file predates the 1.1.2 level band, and regenerating it would also add five
   designed (guess) routes and one more derived one (53341), which are left for review (26359 followed with "Creative
   Marketing: the blimp's plushie cannon"; three of the five, 25119, 25120 and 29977, have their client splines since
-  2026-12-15: "A ride ends by its receiver", below). Status: derived (routes), designed
-  (the swap).
+  2026-12-15: "A ride ends by its receiver", below). Status: derived (routes).
+- **"On to Sylvan Glade": the dealer's question is the ride** (2026-12-27, quest 7006, GitHub #3740, report 4080). The talk
+  with the Kurg Caravan Dealer (35625) counted "Talk to the Kurg Caravan Dealer" (12987) and gave no ride, and the
+  Caravan Kurg beside him (the Taxi 34531) could not be used: no objective names it. A recording of the retail quest
+  (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:42 to 1:53) has the talk open the yes/no window of Spell4 56766
+  (ClientSideInteraction 994) with the dealer's line (text 426490); the yes counts the step and puts the player at the
+  first node of Spline2 10473 on a Kurg made for them; 943 m take 63 s (**15 u/s**, where the model's runLand is 10);
+  "Travel to Sylvan Glade" (16393) is done on the way, 47.5 to 48.8 s from the start, just past the bridge, where the
+  road enters WorldZone **300** (46 s); at the end the Kurg goes as it stops and its rider drops to the ground. So:
+  the capture's Kurg 34038 stands in the village again and nothing is ridden there; `vehicle_routes.json` has the
+  dealer (`boarded_from`), the question (`asked_by`), the speed, `from_start` and `seat_height`;
+  `designed_quest_areas.json` adds zone 300 to 16393, on foot too. Chosen: a player who said no can ask again, as the
+  step stays open until a yes; a player with 12987 counted and 16393 open has 12987 open again at their next login
+  (saves from before, a ride cut short), as the client offers the talk only then; the rider drops from **4 m** (read from the
+  fall). The generator's rule for a ride that a question starts gives this route alone.
+  **Five villagers cheer by the road** (57177, 57178 "Q7006 Flavor - Hijunga Villager", gossip set 1597), for a player who
+  has done 7002 and 7003: no capture has them; Jabbithole's users saw them in five places along it, and the recording
+  shows one at a time (1:05, 1:22), so one stands in each (`designed_scenery.json`). The two on the recording have its
+  looks (28125, 28128). The client makes them jump for joy while "Travel to Sylvan Glade" (16393) is open, by the row's own prerequisite 23273.
+  A quest vehicle's nameplate shows its creature's level (the Kurg's 9; it was 3 for all), `Zone.TaxiVehicle`.
+  Where: `Scripts.OnToSylvanGlade`, `VehicleRoutes.as_recorded/2`, `TaxiFlight`,
+  `Zone.TaxiVehicle`.
+  Status: reference (the recording), derived (the other vehicles' level), designed (asking again), guess (the 4 m; the
+  other three villagers' looks).
 - **An EnterArea that a ride does is still a place** (2026-12-08, reports 1660, 1936, 1977): "Travel to Sylvan
-  Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride or by
-  being at the marker, as every EnterArea is. Making it a ride had left it to the ride alone, and a player who walked
+  Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride, by
+  being at the marker, as every EnterArea is, or by entering WorldZone 300. Making it a ride had left it to the ride alone, and a player who walked
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
 - **Walking into the Housing of the Future completes the optional steps on the way to it** (2026-12-24, quests 9160 and
@@ -7239,7 +7260,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   passenger spell): on the spot for the takeoff (`taxi_takeoff_ms`, 2 s), the
   climb to the route's start at `taxi_vertical_speed` (5 u/s), the route at the
   **vehicle's own speed** (the client spline's own node delays kept), then the
-  end of the route at its `destination`. **The speed** (derived, bez-2m8): the
+  end of the route at its `destination`. The Caravan Kurg starts, runs and ends as its recording shows ("On to
+  Sylvan Glade", above). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
   `VehicleRoutes.speed/1`). A route is on the ground when its travelled nodes

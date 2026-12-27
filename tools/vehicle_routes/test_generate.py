@@ -180,6 +180,15 @@ class RealData(unittest.TestCase):
                    for c, r in self.routes.items() if c in (51506, 51507)}
         self.assertEqual(boarded, {51506: (25417, [7050], 5669, 8437), 51507: (25221, [7009], 5669, 8437)})
 
+    def test_the_caravan_kurg_is_the_yes_to_the_dealers_question(self):
+        # 34531 has no spawn; the step of its quest (7006) is the talk to 35625, and Spell4 56766 asks and counts it.
+        asked = {c: (r['boarded_from'], r['asked_by']) for c, r in self.routes.items() if 'asked_by' in r}
+        self.assertEqual(asked, {34531: (35625, 56766)})
+        kurg = self.routes[34531]
+        self.assertEqual((kurg['spline_ids'], kurg['objective_id']), ([10473], 12987))
+        # As the recording has it, not the model's runLand 10.
+        self.assertEqual((kurg['speed'], kurg['from_start']), (15.0, True))
+
     def test_each_housing_tram_takes_its_own_timed_path(self):
         # {the Taxi: (the tram it is boarded from, the Spline2)}
         expected = {56215: (54143, 20339), 56232: (54179, 20338), 56233: (54192, 20340), 56234: (54193, 20337),

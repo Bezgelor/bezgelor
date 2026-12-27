@@ -75,6 +75,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the ride of On to Sylvan Glade, whose script owns the step, says to answer the dealer yes" do
+    {:ok, result} = Objective.explain(7006, 0, snap(%{log: in_progress(7006)}))
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes"
+    refute counts =~ "I can't tell"
+  end
+
   test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
     {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
     counts = inspect(first_step(result), printable_limit: :infinity)

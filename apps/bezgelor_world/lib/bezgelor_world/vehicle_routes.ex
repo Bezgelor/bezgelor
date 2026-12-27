@@ -21,7 +21,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   quest vehicle (`kind: :quest_vehicle`) it turns to `destination_yaw` on the way down, sets the
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
-  for the others. Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
+  for the others. The Caravan Kurg of "On to Sylvan Glade" (7006) differs: `own_look/2`, `as_recorded/2`.
+  Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
 
   A route whose spline ends in the air (`let_off_event`: Ish'amel's Leaky Blimp of "So, Ye Wanna Be a Pirate") lets
   its rider off at the spline's numbered node: `vehicle_route_set_down_ms` after it the rider leaves the seat, in the
@@ -88,7 +89,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   (`boarded_from`: a unit with an activate spell whose vehicle, of the same name, model and display,
   has no spawn and no activate spell of its own; `tools/vehicle_routes/generate.py`). Lukov's Speeder
   of "The Reaper's Harvest" (6901): using 32821 seats the rider in 33812. The seven Protostar Trams of
-  "Housing of the Future" (9159, 9160) are boarded so too: 54143 seats the rider in 56215. `:error`
+  "Housing of the Future" (9159, 9160) are boarded so too: 54143 seats the rider in 56215. With
+  `asked_by` the unit is no twin: a yes to its question is the ride (the Kurg Caravan Dealer 35625 of 34531). `:error`
   when none.
   """
   @spec boarded_from(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
@@ -102,6 +104,52 @@ defmodule BezgelorWorld.VehicleRoutes do
     end
   end
 
+  @doc """
+  `unit`, where a ride is boarded, with the display and faction of the vehicle's own Creature2: a twin has the same,
+  the unit whose question a yes answers (`asked_by`) has not (the Kurg Caravan Dealer is a Lopp).
+  """
+  @spec own_look(map(), non_neg_integer()) :: map()
+  def own_look(unit, vehicle_creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(vehicle_creature_id),
+         display when is_integer(display) <-
+           Store.display_info_for_group(Map.get(creature, :creature2DisplayGroupId) || 0) do
+      Map.merge(unit, %{
+        display_info: display,
+        faction: Map.get(creature, :factionId) || unit.faction
+      })
+    else
+      _ -> unit
+    end
+  end
+
+  @doc """
+  `flight` (`flight/4`) of a `route` that a yes to a question starts (`asked_by`), as a recording shows it: the Caravan
+  Kurg of "On to Sylvan Glade" (7006, 34531; the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`).
+
+    * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once;
+    * `seat_height`: it is gone the moment it arrives, and its rider drops from there, that many metres over the
+      `destination`, which is the rider's stored place until they are down (as at a `let_off_event`).
+
+  Any other route's flight is returned as it is.
+  """
+  @spec as_recorded(map(), map()) :: map()
+  def as_recorded(
+        %{splines: [%Spline{points: [start | _]} = spline]} = flight,
+        %{from_start: true} = route
+      ) do
+    {x, y, z} = flight.destination.position
+
+    Map.merge(flight, %{
+      origin: %{flight.origin | position: start},
+      # (what TaxiFlight calls a vehicle that sets off at once and keeps the heading of its spline)
+      taken_in_air: true,
+      let_off: %{ms: round(spline.cycle_ms), position: {x, y + (route[:seat_height] || 0.0), z}},
+      vehicle: Map.merge(flight.vehicle, %{set_down_ms: 0, park_ms: 0})
+    })
+  end
+
+  def as_recorded(flight, _route), do: flight
+
   defp beside?(%{at: [x, _y, z]}, {ux, _uy, uz}),
     do: :math.sqrt((x - ux) ** 2 + (z - uz) ** 2) <= @start_range
 
@@ -109,7 +157,8 @@ defmodule BezgelorWorld.VehicleRoutes do
 
   @doc """
   The speed a route is flown at, units/s: the route's `speed` (the vehicle model's Creature2ModelInfo
-  runLand on the ground, runAir in the air: `tools/vehicle_routes/generate.py`), else the taxi speed.
+  runLand on the ground, runAir in the air, or what a recording shows: `tools/vehicle_routes/generate.py`), else the
+  taxi speed.
   -1 plays a client spline by its nodes' own times (`BezgelorCore.Spline`): the housing trams' rides.
   `config :bezgelor_world, vehicle_route_speed: n` overrides both (tests).
   """
