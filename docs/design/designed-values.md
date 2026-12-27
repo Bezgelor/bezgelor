@@ -22832,6 +22832,44 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   Skeech's and the Torine's of Wilderrun (`Progress.ReputationOverrides`). Whom a player can hurt does follow the
   player's reputation (`BezgelorWorld.Faction`). Status: open.
 
+### Housing achievements (2026-12-26)
+
+Fifteen rows of types 109 and 111 to 114, and one of type 140. A type's meaning is read from the rows' texts, `value` and
+`objectId`, as for the other types; no recording of one being earned was found.
+
+- **Type 111, plugs placed (4996 to 4998, texts 544381 to 544387: 1, 4 and 8), counts the different plugs the owner
+  has placed, over time.** Not the plugs that stand: a residence has 7 plots with the house's, and the last row asks for
+  8. Different ones: the type's first row (4802, text 527231) asks for unique ones, so taking a plug away and placing it again adds nothing.
+  A house counts as a plug, since the rows name no kind (`objectId` 0) and a house is a HousingPlugItem row like the
+  others. The Construction Yard (531), which every house plot has until a house is bought and again when it is removed,
+  does not count. The residence keeps the list (column `placed_plugs`). Where: `Zone.HousingHooks.owner_placed/3`,
+  `Progress.Feed`. Status: derived (over time, different ones); guess (the house among them).
+- **4802, "Home Sweet Home" (2 unique plugs), is counted for nobody.** The patch notes of 2014-03-12 (Winter Beta 4)
+  call it no longer valid, since "The Plot Thickens" covers plug placements; its row has flag 2, as the achievement that
+  the notes of 2014-08-27 disabled (4770) has. Where: `AchievementTypes.retired?/1`. Status: reference.
+- **Type 114 (4806, 4971) counts a house by its HousingPlotType** (`objectId` 43 cozy, 44 spacious), when it is paid for
+  and not when it is built. A cozy house does not count for a larger one's row nor the other way round. Status: derived.
+- **Type 112, visitors at the same time (text 527234), follows the most players there were in the residence at
+  once**, the owner and the owner's other characters not counted, taken as each player enters (the owner too, who comes
+  home to guests). It counts while the owner is in the game, wherever: like every event of progress, it is lost for a
+  character who is offline. Status: designed.
+- **Type 113, decor purchased for one's own house (text 544432), counts what the owner pays the housing vendor for.** Not
+  decor from an item, a chest or a command, nor the 14 rows on the vendor's list that have no price; not what a
+  roommate buys, for whom it is another's house. A decor item bought from a vendor in the world is an item, and does not
+  count when it goes into the crate. Decor bought before this was counted is not known, and is not added. Status:
+  designed.
+- **Type 109, a neighbour set (text 537611), counts for both sides of an accepted invite**, since an accepted
+  invite makes each a neighbour of the other (Housing, above). Status: designed.
+- **Type 140 (6826, the premium FABkits) sets the row of a plug when its kit enters the inventory**, from any source, as
+  type 9 does for the other FABkits: its checklist rows are HousingPlugItem ids (535 to 538), and the kit is the item of
+  the plug's HousingContributionInfo. A plug the owner placed counts as well. Status: derived (the ids); guess (that
+  the kit and not the plug is what is collected).
+- **What a homeowner already has counts at login:** the plugs and houses placed, and a neighbour. Retail checked
+  achievements at login, and awarded 4971 there (patch notes of 2015-02-03, which stopped it for players who had not
+  bought that size of house). The migration takes the plugs that stand on a residence as placed, whoever placed them.
+  Where: `Housing.count_home/1`. Status: reference (a check at login); designed (what it reads).
+- **A plug or decor from a GM command, and the portal's decor, count for nothing.** Status: designed.
+
 ## Abilities: action sets, tiers, AMPs, stance
 
 Evidence and checklist: `docs/research/2026-10-11-amps.md`. The numbers the

@@ -212,6 +212,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
           character_id: cid,
           residence_id: r.id,
           relation: relation,
+          visitors: visitor_count(state, r),
           owner_character_id: r.owner_id,
           participant_character_ids: List.wrap(r.owner_id)
         })
@@ -225,6 +226,17 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       _ ->
         state
     end
+  end
+
+  # The players in the residence who are not its owner, on whichever of the owner's characters.
+  defp visitor_count(state, r) do
+    Enum.count(state.player_info, fn
+      {_guid, %{character: %{id: cid} = character}} ->
+        cid != r.owner_id and (r.owner_account_id == nil or Map.get(character, :account_id) != r.owner_account_id)
+
+      _ ->
+        false
+    end)
   end
 
   @doc "A player left: forget its edit mode."
@@ -701,7 +713,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       emit(ctx, :housing_decor_acquired, r, %{
         decor_info_id: decor.decor_info_id,
         count: 1,
-        source: :vendor
+        source: :vendor,
+        paid: price != nil,
+        relation: ctx.relation
       })
 
       if decor.decor_type != Rules.crate(),
@@ -975,7 +989,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         upkeep_expires_at: if(build_ms > 0, do: nil, else: HousingPlugs.new_expiry(plug, DateTime.utc_now()))
       }
 
-      pay = {ctx, charges, :place}
+      pay = {Map.put(ctx, :source, plug_source(request, plug)), charges, :place}
 
       case set_plot(state, r, plot.index, attrs, ctx.character.name, pay) do
         {:ok, state} ->
@@ -1062,6 +1076,21 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     state
   end
 
+  # Who puts a plug there, for `housing.plug_placed`: the owner, or a GM command. The Construction Yard is an empty
+  # house plot, not a plug the owner placed.
+  defp plug_source(%{free: true}, _plug), do: :gm
+  defp plug_source(_request, plug), do: if(plug.id == Rules.construction_yard(), do: :empty, else: :owner)
+
+  defp placed_by({%{source: source, character: %{id: id}}, _charges, :place}), do: %{source: source, character_id: id}
+  defp placed_by(_pay), do: %{source: :empty}
+
+  # The different plugs the owner has placed, with this one: what the achievements about plugs count, so removing and
+  # placing the same one again adds nothing.
+  defp owner_placed(r, attrs, pay) do
+    placed = Map.get(r, :placed_plugs) || []
+    if placed_by(pay).source == :owner, do: Enum.uniq(placed ++ [attrs.plug_item_id]), else: placed
+  end
+
   # The level, faction, achievement or kit the plug asks for (not of the GM commands).
   defp plug_allowed(%{free: true}, _ctx, _plug), do: :ok
   defp plug_allowed(_request, ctx, plug), do: Rules.plug_allowed?(plug, facts(ctx))
@@ -1083,10 +1112,11 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   # state}`; without it the state comes back alone.
   defp set_plot(state, r, index, attrs, by, pay \\ nil) do
     old = r.plots[index]
+    placed = owner_placed(r, attrs, pay)
 
-    case write_plot(r, index, attrs, pay) do
+    case write_plot(r, index, attrs, placed, pay) do
       :ok ->
-        r = Residence.put_plot(r, index, attrs)
+        r = r |> Residence.put_plot(index, attrs) |> Residence.update(%{placed_plugs: placed})
         plot = r.plots[index]
 
         swap =
@@ -1113,12 +1143,16 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         cond do
           plot.plug_item_id > 0 and plot.plug_item_id != old.plug_item_id ->
-            Bezgelor.Events.emit(:housing_plug_placed, %{
-              residence_id: r.id,
-              plug_item_id: plot.plug_item_id,
-              plot: index,
-              facing: plot.plug_facing
-            })
+            Bezgelor.Events.emit(
+              :housing_plug_placed,
+              Map.merge(placed_by(pay), %{
+                residence_id: r.id,
+                plug_item_id: plot.plug_item_id,
+                plot: index,
+                facing: plot.plug_facing,
+                different: length(placed)
+              })
+            )
 
           plot.plug_item_id != old.plug_item_id ->
             Bezgelor.Events.emit(:housing_plug_removed, %{
@@ -1177,15 +1211,15 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp house_replaced(state, _r, _index, _old), do: state
 
-  defp write_plot(r, index, attrs, nil) do
+  defp write_plot(r, index, attrs, _placed, nil) do
     case safe_db(fn -> Db.put_plot(r.id, index, attrs) end) do
       :ok -> :ok
       _ -> {:error, 1}
     end
   end
 
-  defp write_plot(r, index, attrs, {ctx, charges, what}) do
-    write = fn -> Db.put_plot(r.id, index, attrs) end
+  defp write_plot(r, index, attrs, placed, {ctx, charges, what}) do
+    write = fn -> with :ok <- Db.put_plot(r.id, index, attrs), do: write_placed(r, placed) end
 
     case PlugPayment.charge(ctx.character.id, charges, write, what) do
       {:ok, _value, packets} ->
@@ -1213,6 +1247,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         Logger.warning("[Housing] plug write failed: #{inspect(reason, limit: 5)}")
         {:error, 1}
     end
+  end
+
+  defp write_placed(r, placed) do
+    if placed == (Map.get(r, :placed_plugs) || []),
+      do: :ok,
+      else: with({:ok, _} <- Db.update(r.id, %{placed_plugs: placed}), do: :ok)
   end
 
   defp schedule_build(state, index, ms) do

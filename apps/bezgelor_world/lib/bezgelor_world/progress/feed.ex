@@ -29,6 +29,10 @@ defmodule BezgelorWorld.Progress.Feed do
   | `challenge.completed` | `{:challenge, id, tiers, first_gold?}` | actor |
   | `path.mission_completed` (also) | `{:path_mission_done, path_mission_id}` (Galactic Archive) | actor |
   | `guild.joined` | `{:guild_joined, type}` | actor |
+  | `housing.plug_placed` by the owner (not a GM command) | `{:housing_plugs, [plug_item_id], different}` | actor |
+  | `housing.neighbour_added` | `{:housing_neighbour}` | both neighbours |
+  | `housing.entered` | `{:housing_visitors, n}`, the players there who are not the owner | the residence's owner |
+  | `housing.decor_acquired`, bought from the housing vendor by the owner | `{:housing_decor_bought, count}` | actor |
 
   Rewards that *grant* progression (a quest's title or reputation, a spell's
   title) are commands, not observations, and still go straight to the tracker
@@ -43,7 +47,8 @@ defmodule BezgelorWorld.Progress.Feed do
 
   @events ~w(combat_kill quest_completed character_level_up zone_entered path_mission_completed
              path_level_up path_changed currency_changed item_acquired taxi_flight group_joined
-             social_emote public_event_finished challenge_completed guild_joined)a
+             social_emote public_event_finished challenge_completed guild_joined
+             housing_plug_placed housing_neighbour_added housing_entered housing_decor_acquired)a
 
   # Currency gains that count as "earned" for achievements (never spending, mail or admin grants).
   @earned_sources [:loot, :quest, :reward]
@@ -107,6 +112,19 @@ defmodule BezgelorWorld.Progress.Feed do
 
   def translate(:challenge_completed, %{character_id: cid, challenge_id: id, tiers: tiers} = m),
     do: [{cid, {:challenge, id, tiers, Map.get(m, :first_gold, false)}}]
+
+  def translate(:housing_plug_placed, %{source: :owner, character_id: cid, plug_item_id: plug, different: n}),
+    do: [{cid, {:housing_plugs, [plug], n}}]
+
+  def translate(:housing_neighbour_added, %{character_id: cid, neighbour_character_id: other}),
+    do: [{cid, {:housing_neighbour}}, {other, {:housing_neighbour}}]
+
+  def translate(:housing_entered, %{owner_character_id: owner, visitors: n}) when is_integer(owner) and n > 0,
+    do: [{owner, {:housing_visitors, n}}]
+
+  # A purchase for one's own house: decor without a price is not bought, and a roommate's is for another's house.
+  def translate(:housing_decor_acquired, %{source: :vendor, paid: true, relation: :owner, character_id: cid, count: n}),
+    do: [{cid, {:housing_decor_bought, n}}]
 
   def translate(_name, _meta), do: []
 end
