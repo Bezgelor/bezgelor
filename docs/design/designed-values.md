@@ -4415,8 +4415,9 @@ Within each area the most gameplay-relevant entries come first.
   together is derived: the name, the model, the faction (840, to which the trap's ReputationModify row makes the caught
   player a friend) and a captured 49811 that stands 4 m from a captured trap; no table links them. Its poses are the
   model's: StandState 3 has it in the ground, 4 has it rise in one second (animation 1109) and stay up (1120). Ours: it
-  comes where the player was caught, rises 250 ms later (a client that gets both poses at once may show no movement), stays
-  for the whole hold and is gone with it, or within 250 ms when the player is freed, dies, is moved away or leaves. A
+  comes 250 ms after the catch, where the player is then (a running client goes on for a step or two until it knows that
+  it is held), rises 250 ms later (a client that gets both poses at once may show no movement), stays until the hold ends
+  and is gone with it, or within 250 ms when the player is freed, dies, is moved more than 10 m away or leaves. A
   shield takes its share of the trap's damage first: of the third of the health,
   a shield that takes 62.5 % of a hit leaves about an eighth.
   The Exile Mine (24251) has no trigger: one would also

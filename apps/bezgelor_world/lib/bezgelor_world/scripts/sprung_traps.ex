@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Scripts.SprungTraps do
 
   Derived: the pair (its name, its model, and a captured 49811 that stands 4 m from a captured trap; no table links
   them) and its poses, which are the model's: StandState 3 has it in the ground, 4 has it rise in one second (animation
-  1109) and stay up (1120). Designed: that it stands where the player was caught, for the whole hold, and the quarter of a
-  second between the two poses (a client that gets both at once may show no movement). docs/design/designed-values.md,
+  1109) and stay up (1120). Designed: that it stands where the player is a quarter of a second after the catch (a running
+  client goes on for a step or two until it knows that it is held), until the hold ends, and the quarter of a second
+  between the two poses (a client that gets both at once may show no movement). docs/design/designed-values.md,
   "Hazards".
 
   The trap casts its spell by itself (`BezgelorWorld.Zone.Hazards`); this only shows it.
@@ -35,9 +36,10 @@ defmodule BezgelorWorld.Scripts.SprungTraps do
   @open 3
   @shut 4
 
-  # It rises this long after it came, and is looked at again as often: does the trap still hold its player there?
+  # It comes this long after the catch, rises this long after it came, and is looked at again as often: does the trap
+  # still hold its player there? (A client may report its last steps late: farther than those is moved away.)
   @look_ms 250
-  @beside 3.0
+  @beside 10.0
   @seen_from 150.0
 
   # Spell4Effects effectType CCStateSet: the row that holds the player.
@@ -55,25 +57,31 @@ defmodule BezgelorWorld.Scripts.SprungTraps do
       |> Enum.uniq()
       |> Enum.map(&Context.player(ctx, &1))
       |> Enum.reject(&(&1 == nil or closed(ctx, &1.guid) != nil))
-      |> Enum.flat_map(&close(&1, body, %{spell: spell4_id, until: Context.now(ctx) + hold}))
+      |> Enum.map(fn %{guid: guid} ->
+        catch_ = %{spell: spell4_id, body: body, until: Context.now(ctx) + hold, next: :come}
+        {:timer, {:look, guid}, @look_ms, catch_}
+      end)
     else
       _ -> :ok
     end
   end
 
   @impl true
-  def on_timer({:look, player}, %{until: until} = catch_, ctx) do
+  def on_timer({:look, guid}, %{until: until, next: next} = catch_, ctx) do
     left = until - Context.now(ctx)
+    player = Context.player(ctx, guid)
 
-    if left > 0 and held?(ctx, player, catch_.spell) do
-      rise =
-        if catch_[:risen],
-          do: [],
-          else: rise(ctx, player)
+    if left > 0 and held?(ctx, player, catch_.spell) and (next == :come or beside?(ctx, player)) do
+      {actions, next} =
+        case next do
+          :come -> {come(player, catch_.body), :rise}
+          :rise -> {rise(ctx, guid), :stay}
+          :stay -> {[], :stay}
+        end
 
-      rise ++ [{:timer, {:look, player}, min(left, @look_ms), Map.put(catch_, :risen, true)}]
+      actions ++ [{:timer, {:look, guid}, min(left, @look_ms), %{catch_ | next: next}}]
     else
-      [{:despawn, {:spawned, {:closed, player}}}]
+      [{:despawn, {:spawned, {:closed, guid}}}]
     end
   end
 
@@ -98,15 +106,14 @@ defmodule BezgelorWorld.Scripts.SprungTraps do
     [{:keep_stand_state, {:spawned, tag}, @shut} | in_use]
   end
 
-  defp close(player, body, catch_) do
+  defp come(player, body) do
     tag = {:closed, player.guid}
 
     [
       {:spawn, body, player.position, tag: tag, ground: true, stand_state: @open},
       {:set_flags, {:spawned, tag},
        %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
-      {:auto_attack, {:spawned, tag}, false},
-      {:timer, {:look, player.guid}, @look_ms, catch_}
+      {:auto_attack, {:spawned, tag}, false}
     ]
   end
 
@@ -114,14 +121,17 @@ defmodule BezgelorWorld.Scripts.SprungTraps do
   defp closed(ctx, player),
     do: ctx |> Context.spawned({:closed, player}) |> Enum.find_value(&Context.creature(ctx, &1))
 
-  # Is the player still in it: alive, held by the trap's spell, and where it closed around them?
-  defp held?(ctx, guid, spell4_id) do
-    with %{alive?: true, cc_states: states, position: at} <- Context.player(ctx, guid),
-         %{position: around} <- closed(ctx, guid) do
-      @disabled in states and Context.has_aura?(ctx, guid, spell4_id) and
-        Context.distance(at, around) <= @beside
-    else
-      _ -> false
+  # Is the player alive and held by the trap's spell?
+  defp held?(ctx, %{alive?: true, cc_states: states, guid: guid}, spell4_id),
+    do: @disabled in states and Context.has_aura?(ctx, guid, spell4_id)
+
+  defp held?(_ctx, _player, _spell4_id), do: false
+
+  # Still where the part closed around them?
+  defp beside?(ctx, %{guid: guid, position: at}) do
+    case closed(ctx, guid) do
+      %{position: around} -> Context.distance(at, around) <= @beside
+      nil -> false
     end
   end
 

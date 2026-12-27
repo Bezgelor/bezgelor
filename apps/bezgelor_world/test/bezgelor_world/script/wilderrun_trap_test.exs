@@ -426,6 +426,24 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
 
     assert [{:server_entity_create, _}, {:server_entity_stand_state, <<pose, _::binary>>}] = told
     assert (pose &&& 0xF) == @shut
+
+    # (and that it is in use: its row has an activate spell, which would free nobody)
+    assert [<<used, _::binary>>] =
+             for({:server_unit_in_use, <<^plant::little-32, rest::binary>>} <- packets, do: rest)
+
+    assert (used &&& 1) == 1
+    assert script_errors(zone) == []
+  end
+
+  test "the plant stays when its player's client reports the last steps of a run late", ctx do
+    %{zone: zone, walker: walker} = ctx
+    walk_to(zone, walker, 0.5)
+    assert eventually(fn -> held?(zone, walker) end, 4_000), "not held"
+    assert eventually(fn -> plants(zone) != [] end, 1_000), "no plant"
+
+    # (5 m: half a second at a run)
+    walk_to(zone, walker, 5.5)
+    refute eventually(fn -> plants(zone) == [] end, 1_200), "the plant went during the hold"
     assert script_errors(zone) == []
   end
 
@@ -530,9 +548,10 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     elapsed = System.monotonic_time(:millisecond) - start
 
     cond do
-      # (the last 300 ms of the hold are the plant's to go in)
+      # (the last half second of the hold is the plant's to go in: it goes with the hold, and the aura that is looked at
+      # here is cleared a tick of the zone later)
       not held?(zone, guid) ->
-        {Enum.reject(seen, fn {ms, _} -> ms > elapsed - 300 end), true}
+        {Enum.reject(seen, fn {ms, _} -> ms > min(elapsed - 300, 3_000) end), true}
 
       elapsed > 6_000 ->
         {seen, false}
