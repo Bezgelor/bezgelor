@@ -4089,13 +4089,15 @@ Within each area the most gameplay-relevant entries come first.
   humanoid attack it ends with can then give way to another, picked by what the creature holds (`playable_attack/3`).
   Two attacks a drawn model can bring have one damage row of 1.0 in place of the usual pair (0.55 up to difficulty 6,
   0.8 above): the Skeech's 3824 and the Probebot's 65736, which also reaches 15 m and deals technology damage. Of the
-  placed creatures the Coldburrow Xenobreeder (36884) and the Mindbreak Spotter (41503) come to one of them this way
-  and swing for 1.8 times as much as before, like the Skeech Scratchers and Diviners of the same zone (Northern Wilds)
-  and the other Probebots.
+  placed creatures the Coldburrow Xenobreeder (36884) and the Mindbreak Spotter (41503) would come to one of them this
+  way and swing for 1.8 times as much, like the Skeech Scratchers and Diviners of the same zone (Northern Wilds)
+  and the other Probebots. Both are held at the attack they had, the Skug's 33249 and the shared claws 2605
+  (`@kept_attacks`), until a recording shows how they fight.
   `shown_attack/3` leaves an attack that is the drawn model's own as it is. Against it: some creatures' archived lists
   name another attack their drawn model shows (the Exile Shatterbot's 24990 "Drillbot (Heavy)", the Thayd Warbot
   Guard's ranged 24628); a creature's own list does not choose its attack here. Where:
-  `CreatureCombat.shown_attack/3`; checked by `test/combat/creature_family_attack_test.exs`. Status: designed.
+  `CreatureCombat.shown_attack/3`; checked by `test/combat/creature_family_attack_test.exs` and
+  `test/combat/creature_family_fight_test.exs`. Status: designed.
 - **An object model with a listed auto-attack fires it.** Turrets are drawn with
   models in the Prop asset folder, so the family rule makes them objects that never
   fight. A creature whose model gives no attack (not the invisible model) swings the

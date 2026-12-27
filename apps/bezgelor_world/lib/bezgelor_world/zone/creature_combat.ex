@@ -2761,9 +2761,18 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp attacks(_spell4_id), do: []
 
+  # Creature2 id => the attack it keeps whatever its model and its drawn model have. The Coldburrow Xenobreeder (the
+  # Skug's) and the Mindbreak Spotter (the humanoids' claws) would come to the Skeech's 3824 and the Probebot's 65736,
+  # which hit 1.8 times as hard, and the Spotter's from 15 m. Held until a recording shows how they fight.
+  # Designed (docs/design/designed-values.md, Combat: creatures).
+  @kept_attacks %{36_884 => 33_249, 41_503 => 2605}
+
   # The attack of a creature with a model info, drawn with `display_info`: its model's (`model_attack/2`), or one
   # the drawn model shows in its place (`shown_attack/3`); a shared humanoid attack can then give way to the one for
   # what the creature holds (`playable_attack/3`). The one choice the fight (`profile/1`) and `auto_attacks/2` both make.
+  defp model_info_attack(_model_info, creature_id, _display_info) when is_map_key(@kept_attacks, creature_id),
+    do: @kept_attacks[creature_id]
+
   defp model_info_attack(model_info, creature_id, display_info) do
     model_info
     |> model_attack(creature_id)

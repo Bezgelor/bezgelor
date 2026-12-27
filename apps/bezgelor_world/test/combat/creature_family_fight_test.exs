@@ -79,6 +79,18 @@ defmodule BezgelorWorld.Combat.CreatureFamilyFightTest do
     end
   end
 
+  test "the Coldburrow Xenobreeder and the Mindbreak Spotter keep the attack they had, with its hits and its reach" do
+    # The Skug's and the shared claws, not the Skeech's 3824 and the Probebot's 65736 of the models they are drawn with.
+    for {id, display, attacks} <- [{36_884, 24_656, [33_249, 33_250]}, {41_503, 24_688, [2605, 2607]}] do
+      assert Store.get_display_auto_attack(display) not in attacks
+      assert CreatureCombat.auto_attacks(id, display) == attacks, "creature #{id}"
+
+      profile = fighting(id, display, 218).profile
+      assert profile.attacks == attacks, "creature #{id}'s fight"
+      assert profile.range == 5.0
+    end
+  end
+
   test "a creature with no model info takes it from its display, or from the first of its display group" do
     # Ravenous Fraz
     assert {:ok, %{model_info_id: 0}} = Store.get(:creatures, 27_374)
