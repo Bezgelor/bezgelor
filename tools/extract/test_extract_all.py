@@ -89,9 +89,16 @@ class SharedCooldowns(unittest.TestCase):
                     {"ID": 1, "spellCoolDownId02": 229, "spell4TagId04": tag},
                     {"ID": 2, "spellCoolDownId00": 133, "spell4TagId00": 3},
                     {"ID": 3, "spell4TagId00": tag},
+                    {"ID": 4, "spellCoolDown": 10000, "spell4TagId00": tag},
+                    {"ID": 5, "spellCoolDown": 10000, "spell4TagId00": 3},
+                    {"ID": 6, "abilityChargeCount": 2, "abilityRechargeTime": 15000},
+                    {"ID": 7, "spellCoolDown": 0, "abilityChargeCount": 0, "spell4TagId00": tag},
                 ]), [
                     {"ID": 1, "spellCoolDownId02": 229, "sharedCooldownUsesReduction": True},
                     {"ID": 2, "spellCoolDownId00": 133, "sharedCooldownUsesReduction": False},
+                    {"ID": 4, "sharedCooldownUsesReduction": True},
+                    {"ID": 5, "sharedCooldownUsesReduction": False},
+                    {"ID": 6, "sharedCooldownUsesReduction": False},
                 ])
 
 
