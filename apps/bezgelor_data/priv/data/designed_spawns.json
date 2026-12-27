@@ -11188,31 +11188,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 31857,
-   "entity_type": 0,
-   "position": [
-    -2649.159,
-    -858.142,
-    -3147.411
-   ],
-   "rotation": [
-    0.211238,
-    0.0,
-    0.0
-   ],
-   "area_id": 77,
-   "display_info": 25236,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 6794,
-   "role": "receiver",
-   "basis": "quest 6794 receiver location (WorldLocation2 24552): no receiver of the quest within 50 m of it",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 31923,
    "entity_type": 0,
    "position": [
