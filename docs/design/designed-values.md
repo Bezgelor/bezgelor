@@ -36116,29 +36116,34 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   Basis: our choice; a lookup that found no file used to retry on every call, and the files are generated once, by
   hand. Where: `BezgelorData.ZoneMap`. Status: designed.
 
-- **Creature item drops: the Deadwind and Shadeleaf humanoids of Deradune drop the Humanoid Skull.** The
-  Bloodfeast Head Pikes of the Bloodfire Blood Ritual (PublicEvent 96, creatures 9993 and 10041) are offered
-  by the client only while the player carries an Animal Skull (item 6167) or a Humanoid Skull (6200) or holds
-  quest 3320 (Creature2 `prerequisiteIdAnimState` 2281), and nothing dropped either skull, so players without
-  that quest could not use a pike (issue 1052). Archived Jabbithole NPC pages list the Humanoid Skull, a quest
-  item, among the drops of the Deadwind Jackal, Caster, Executioner and Elder Witchdoctor and the Shadeleaf
-  Mystic, Novice and Ullana, at 38% to 50% of recorded drops. `priv/data/designed_item_drops.json` lists them,
-  each with the page in `basis`. A kill rolls the page's share as its chance per kill (the share is not a
-  per-kill rate) and gives one skull while the player holds none. The skull is not used up by a pike: one skull
-  opens the pikes. Where: `zone/player_quests.ex` `quest_drops/2`, `item_drops/2`;
-  `BezgelorData.Store.creature_item_drops/1`. Status: designed (to tune: the chance, whether a pike should use up
-  its skull, and whether a pike should count once per skull).
-- **The animals of Deradune drop the Animal Skull** (6167), which the Blood Ritual's text names beside the Humanoid
-  Skull ("Collect Animal Skull and Humanoid Skull and put them on pikes in Bloodfire Village") and the pikes take as
-  well. The archive has no creature for it, and the nearest creature that drops the other skull stands 260 m from the
-  pikes, the most of them 500 m and more, while the event starts for everyone who comes to the village. The droppers
-  are the fightable units of seven Creature2 families whose members in the world all live in Deradune: 183 Razortails,
-  184 vultures, 185 pumeras, 187 river beasts, 188 coast beasts, 189 mammodins, 190 prey animals
-  (41 creatures, 126 of their units within 400 m of the pikes, 14 within 150 m). The Bloodfire Warpig (family 191)
-  is left out: it belongs to the village, and Dominion players are at peace with it. The two families with archived droppers, 186
-  Deadwind and 196 Shadeleaf, belong to the same run of numbers. Chance 0.43, the median of the humanoids' shares;
-  one skull while the player holds none. Where: `priv/data/designed_item_drops.json`. Status: guess (which animals,
-  and the chance).
+- **Creature item drops: the creatures of Deradune drop the skulls of the Bloodfire Blood Ritual.** The Draken Pikes
+  of the event (PublicEvent 96, creatures 9993 and 10041) are offered by the client only while the player carries an
+  Animal Skull (item 6167) or a Humanoid Skull (6200) or holds quest 3320 (Creature2 `prerequisiteIdAnimState` 2281),
+  and no client table names what drops them. The Jabbithole archive does: eight entries from its archived pages, the
+  others from Datacube (https://datacube.nexus/#/items/6167 and #/items/6200), each creature of Deradune matched by its
+  name; a recording shows Animal Skulls from two Swiftharts (youtube MkdfebpfmLI, 20:01). `priv/data/designed_item_drops.json`
+  lists them with the source in `basis`. A kill rolls the skull's share of the creature's recorded drops as its chance
+  per kill (the share is not a per-kill rate) and gives one, however many the player holds, to either faction (the items
+  have no condition). Where: `zone/player_quests.ex` `quest_drops/2`, `item_drops/1`;
+  `BezgelorData.Store.creature_item_drops/1`. Status: reference (which creatures), designed (the chance).
+
+- **Bloodfire Blood Ritual (PublicEvent 96, Deradune).** Reference, from recordings of March 2014 (the beta; youtube
+  gRe74TbG27I), July 2014 (opigTeTulIU) and October 2015 (MkdfebpfmLI): a pike takes four skulls from anybody, from the
+  bottom up, and is then covered in blood until the next run; a skull is used up and gives a Dominion character 20
+  reputation with The Deradune Watch; the smoke and the red sky show 4 to 5 s after the last skull, the lightning from 10 s
+  on, they clear from 23 s on (sent at 2.5 s, the spire's end at 20 s, the sky's at 22 s: the client fades both), and the
+  event is back after 26 s (26 and 27 s read; its `cooldown_ms`) with Strength of the Bloodfeast (8310) for everybody in the
+  village; the event and the red sky are those of WorldZone 484 and the zones in it; the event pays nothing at its end
+  (the experience bar of a player who placed 30 of the 40 skulls does not move). Derived: the skulls' VisualEffects
+  5555 to 5558 and 5573 to 5576 (captured on the pikes) at the attachments 56 to 53 of the model, and its State1 for
+  the blood; the spire's State1 for the smoke and the lightning; the sky is the client's own, by its
+  ClientEvents 18 and 26 while scheduled event 37 runs (message 0x036F, `ServerScheduledEvent`). Guess: a
+  player who carries both skulls places the animal's first; the trophy of quest 3320 looks like an animal's skull; the
+  sound 8086 starts with the full pike; "Bloodfire Revelry" (346, "You initiated the Bloodfeast") goes to every Dominion
+  character who placed a skull in the run and is on the map at its end; a run is kept for an hour while nobody is in the
+  village (`idle_reset_ms`). Not shown on retail and not sent: the lines 95739, 98966 to 98968 and the StoryPanels 1197,
+  1843 and 1844. Where: `BezgelorWorld.Scripts.BloodfireBloodRitual`, `public_event_definitions.json`. Status:
+  reference, with the guesses named.
 
 ## Headless walking tests
 

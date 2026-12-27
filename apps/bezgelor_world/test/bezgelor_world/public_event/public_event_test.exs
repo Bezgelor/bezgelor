@@ -303,8 +303,18 @@ defmodule BezgelorWorld.PublicEventTest do
   end
 
   describe "activation credit" do
-    test "Bloodfire Blood Ritual (96): activating a Draken Pike (TargetGroup 2328) counts" do
+    test "Bloodfire Blood Ritual (96): activating a Draken Pike (TargetGroup 2328) counts, by the event's script" do
+      # The definition leaves the objective to Scripts.BloodfireBloodRitual (a pike takes four skulls, a use without a
+      # skull none), which credits the player.
       {e, _} = PublicEvent.new(Data.template(96), definition(96), 0)
+      {e, _} = PublicEvent.join(e, @player, 0)
+      {e, _} = PublicEvent.credit(e, @player.guid, {:activate, 9_993, [2_328]}, 10)
+      assert e.objectives[232].count == 0
+      {e, _} = PublicEvent.advance(e, 232, 1, 10, @player.guid)
+      assert e.objectives[232].count == 1
+      assert PublicEvent.contribution(e, 1) == 10
+
+      {e, _} = PublicEvent.new(Data.template(96), Map.delete(definition(96), :script_only), 0)
       {e, _} = PublicEvent.join(e, @player, 0)
       {e, _} = PublicEvent.credit(e, @player.guid, {:activate, 9_993, [2_328]}, 10)
       assert e.objectives[232].count == 1

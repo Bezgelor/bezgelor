@@ -459,6 +459,20 @@ unit the player already used (a taken flag) checks this before acting on the pla
   @doc "The unit a player has selected, as their client last said (`Zone.Instance.set_target/3`), or nil."
   def target(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :target])
 
+  @doc "Does the player carry item `item_id` in the bags?"
+  @spec holds_item?(t(), non_neg_integer(), pos_integer()) :: boolean()
+  def holds_item?(%__MODULE__{z: z}, guid, item_id) do
+    case get_in(z.player_info, [guid, :character]) do
+      %{id: id} when is_integer(id) -> id |> BezgelorWorld.Inventory.load() |> BezgelorWorld.Inventory.item_count(item_id) > 0
+      _ -> false
+    end
+  end
+
+  @doc "Is public event `event_id` running in the zone?"
+  @spec public_event_running?(t(), non_neg_integer()) :: boolean()
+  def public_event_running?(%__MODULE__{z: z}, event_id),
+    do: match?(%{status: :active}, BezgelorWorld.Zone.PublicEvents.summaries(z)[event_id])
+
   @doc "The WorldZone a player's client last reported (the character's before the first report), or nil."
   def world_zone(%__MODULE__{z: z}, guid) do
     info = z.player_info[guid] || %{}

@@ -70,11 +70,14 @@
     {
       "id": 96,
       "name": "Bloodfire Blood Ritual (Deradune, Bloodfire Village)",
-      "provenance": "guess", "basis": "derived (objective 232 ActivateTargetGroup 2328 = Draken Pike 9993/10041, 10 static spawns at WorldLocation2 7250); proximity start and radius are guesses",
-      "start": {"kind": "proximity"},
+      "provenance": "reference", "basis": "derived (objective 232 ActivateTargetGroup 2328 = Draken Pike 9993/10041, 10 static spawns at WorldLocation2 7250); recordings: the tracker shows it all over Bloodfire Village (the beta, youtube gRe74TbG27I 8:45, and 10:04 on the Bloodfire Altar about 250 m from the pikes), it is back 26 to 27 s after its end (MkdfebpfmLI 4:30 to 4:56, opigTeTulIU 1:27 to 1:54), a pike takes four skulls (BezgelorWorld.Scripts.BloodfireBloodRitual); no pay: the experience bar of a player who placed 30 of the 40 stays at 42.6 % through the end (opigTeTulIU 1:24 to 2:02); idle_reset_ms is a guess",
+      "start": {"kind": "zone", "zone_id": 484},
+      "scope": "zone",
       "anchor": [-5596.9, -957.9, -706.0],
-      "radius": 70,
-      "cooldown_ms": 300000
+      "script_only": [232],
+      "no_reward": true,
+      "cooldown_ms": 26000,
+      "idle_reset_ms": 3600000
     },
     {
       "id": 577,

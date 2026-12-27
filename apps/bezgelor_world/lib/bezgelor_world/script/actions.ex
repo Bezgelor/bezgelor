@@ -270,8 +270,9 @@ defmodule BezgelorWorld.Script.Actions do
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:leave_loot, player, who, drops}` - `who` leaves loot where it stands, for the player alone, to be picked up as a
       kill's is: `drops` is a list of `{:item, item_id, count}` and `{:credits, copper}`
-    * `{:take_item, player, item_id, count}` - up to `count` of the item leave the player's bags (an event's own item at
-      its end: `BezgelorWorld.Scripts.AssaultOnKelVoreth`)
+    * `{:take_item, player, item_id, count}` - `count` of the item leave the player's bags, none when they hold fewer or
+      when the player's connection changed the stack meanwhile (an event's own item at its end:
+      `BezgelorWorld.Scripts.AssaultOnKelVoreth`)
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
     * `{:mail, player, opts}` - a system mail to the player's character, with the options of
       `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
@@ -413,6 +414,11 @@ defmodule BezgelorWorld.Script.Actions do
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
+    * `{:award_step, player, achievement_id}` - one more on a scripted achievement that counts (type 12 with a `value`)
+    * `{:keep_visual_effects, who, [visual_effect_id]}` - the VisualEffects that last on a unit from now on, in place of
+      those its creature is created with, also for a player who comes into view later (`[]`: none)
+    * `{:keep_in_use, who, true | false}` - the client offers no key and no mark on the unit for now (ServerUnitInUse),
+      also for a player who comes into view later; the server refuses no use by it (a map script's `refuses_unit?/3` does)
     * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
       spell (a creature's own materialise or dissolve visual); everybody in the zone is sent it, with
       `{:visual_effect, who, visual_effect_id, range}` the players within `range` of the creature
@@ -470,7 +476,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
+  @verbs ~w(give_reputation award_step keep_visual_effects keep_in_use
+            say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
             set_faction set_flags clear_flags set_leash set_floor_plan set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log

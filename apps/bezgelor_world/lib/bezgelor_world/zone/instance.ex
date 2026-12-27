@@ -17082,6 +17082,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # trip home, after the quest step it counts for too.
   # Nor is the Sticky Ball that swings the player up to the Queen's Den (`Scripts.EightLeggedHeelTurn.ball?/1`,
   # 9188 and 9191).
+  # Nor is a pike of the Bloodfire Blood Ritual that took a quest's trophy: it takes more skulls
+  # (`Scripts.BloodfireBloodRitual.pike?/1`, 3320).
   # Nor is a unit a quest's tool is only aimed at (`tool_target?/2`): it is alive and may be fighting the player.
   # Nor is the Eldan Terminal of the Water Temple
   # (`Scripts.SunkenTemple.terminal?/1`, 6794), the way to the circuits after a first try.
@@ -17128,6 +17130,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
         not BezgelorWorld.Scripts.HousingModel.unit?(creature_id) and
+        not BezgelorWorld.Scripts.BloodfireBloodRitual.pike?(creature_id) and
         not BezgelorWorld.Scripts.EightLeggedHeelTurn.ball?(creature_id) and
         not BezgelorWorld.Scripts.SecretRock.rock?(creature_id) and
         not BezgelorWorld.Scripts.SunkenTemple.terminal?(creature_id) and
@@ -17850,6 +17853,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # A script gives a player an item (`{:give_item, player, item_id, count}`), as GiveItemToPlayer does.
   defp script_effect(state, {:give_item, player, item_id, count}),
     do: apply_state_action(state, player, {:give_item, player, item_id, count})
+
+  # A step of a scripted achievement counter, reputation (`{:award_step, ...}`, `{:give_reputation, ...}`).
+  defp script_effect(state, {:progress, player, event}) do
+    publish_progress(state, player, event)
+    state
+  end
 
   defp script_effect(state, {:quest_objective, player, type, data, amount}),
     do: update_quests(state, player, &PlayerQuests.objective(&1, type, data, amount))

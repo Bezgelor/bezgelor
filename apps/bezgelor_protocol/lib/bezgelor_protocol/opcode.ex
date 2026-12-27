@@ -106,6 +106,8 @@ defmodule BezgelorProtocol.Opcode do
     # A unit's two flag words, sent right after its creation (docs/research/2026-10-21-dead-pose.md).
     {:server_unit_flags, 0x0889, "ServerUnitFlags"},
     {:server_item_durability_update, 0x01A7, "ServerItemDurabilityUpdate"},
+    # A scheduled event starts or ends (the Bloodfeast's red sky): `ServerScheduledEvent` says where the client reads it.
+    {:server_scheduled_event, 0x036F, "ServerScheduledEvent"},
     # The inlaid AMPs a character has unlocked (docs/research/2026-10-11-amps.md).
     {:server_unlocked_amps, 0x019C, "ServerUnlockedAmps"},
     # The client's "creature became aware" cue (ServerUnitAware).

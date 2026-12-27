@@ -2079,6 +2079,15 @@
      "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/bloodfire_blood_ritual.ex",
+     "match": "@objective 232",
+     "ids": [
+      232
+     ],
+     "issue": "#3735",
+     "reason": "A pike takes four skulls from anybody, each use only with a skull from the bags, which it uses up, or with the trophy of quest 3320: the definition leaves the objective to the script (script_only), which credits the player."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
      "match": "@plant 2582",
      "ids": [
