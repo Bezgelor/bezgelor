@@ -244,7 +244,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
-    * `{:bring_in, who}` - the units of `who` are sent to the players in view range (for one with `far_view` 500 m) who do not have
+    * `{:bring_in, who}` - the units of `who` are sent to the players in view range (for one with `far_view`, its own range) who do not have
       them yet. A player's view is otherwise looked at as they move, so one who stands still is not sent a unit that comes
       by on its way (the attackships of `BezgelorWorld.Scripts.AntiAirSupport`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
