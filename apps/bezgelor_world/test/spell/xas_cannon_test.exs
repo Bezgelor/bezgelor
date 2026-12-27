@@ -165,37 +165,28 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
 
   # The actions of the timed impacts (the ForcedMove rows land at their delayTime).
   defp launch_actions do
-    for {:impact, _ms, _target, landed, _blocked} <- executed_actions(), action <- landed, do: action
+    for {:impact, _ms, _target, landed, _blocked} <- executed_actions(),
+        action <- landed,
+        do: action
   end
 
-  # The launch (ForcedMove 108600: kind 3 forward, delayTime 7000, 4000 ms, a 70 m arc) comes
-  # while the Disable (90878, 100 ms to 7600 ms) holds the player, and the player's own client
-  # does not make the jump of a held unit (dev log of the client test of 2026-12-10: no
-  # movement of the player from the countdown to the end of the Disable, the launch visual
-  # alone). The zone flies the player itself, when the row is due.
-  test "the launch is a flight the zone gives the held player at the row's delay, along the CANNON's facing" do
-    actions = launch_actions()
-    player = player()
-    cannon = cannon()
-    {yaw, _, _} = cannon.rotation
-    refute yaw == elem(player.rotation, 0)
-
-    # Not where the player faces (client test 2026-12-10, build 4b688530c: fired the player's way):
-    # the activated unit's facing, from the player's place, as far as the row's 200 m (dataBits01);
-    # the zone picks the landing (`Spell.LaunchLanding`).
-    assert [{:carry_unit, guid, launch, %{ms: 4_000, height: 70.0}}] =
-             for({:carry_unit, _, _, _} = a <- actions, do: a)
-
-    assert guid == player.guid
-    assert %{from: from, yaw: ^yaw, distance: 200.0, unit: 37_346} = launch
-    assert from == player.position
+  # The player's own client flies the launch (108600: kind 3 along its facing, delayTime 7000, 200 to 250 m in 4000 ms, a
+  # 70 m arc) and the hop before it (108601), held by the Disable or not: WildStar64 1.7.8 0x1405d6c10 looks at no crowd
+  # control, only at whether it controls the character. The server lists the rows and moves nothing (GitHub #3778:
+  # flown by the zone, the player had no control of the character for the flight and the Retrorocket Pack did nothing).
+  test "the launch is the client's own: the server neither moves the player nor takes the control" do
+    for action <- executed_actions() ++ launch_actions(), is_tuple(action) do
+      refute match?({:carry_unit, _, _, _}, action)
+      refute match?({:forced_move, 0x2000_0001, _}, action)
+    end
   end
 
-  # The move waits for the row's delay (`{:impact, ms, ...}`): at the cast nothing carries the player.
-  test "the flight is timed at the row's 7000 ms, and nothing moves the player at the cast" do
-    executed = executed_actions()
-    assert [{:impact, 7_000, _, _, _}] = Enum.filter(executed, &match?({:impact, 7_000, _, _, _}, &1))
-    refute Enum.any?(executed, &match?({:carry_unit, _, _, _}, &1))
-    refute Enum.any?(executed, &match?({:forced_move, 0x2000_0001, _}, &1))
+  test "the rockets ask one thing of who fires them: not dead (Spell4Conditions 3), so they work in the air" do
+    {:ok, rockets} = BezgelorData.Store.get(:spells, 40_471)
+    assert %{caster_conditions_id: 3, cast_time: time} = rockets
+    assert time in [0, nil]
+
+    assert {:ok, %{conditionMask: 1, conditionValue: 0}} =
+             BezgelorData.Store.get_spell4_conditions(3)
   end
 end

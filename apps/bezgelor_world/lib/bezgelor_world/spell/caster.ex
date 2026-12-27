@@ -86,8 +86,6 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
-    * `{:carry_unit, guid, launch, flight}` - fly a held player along `launch` (`Spell.LaunchLanding`) (the XAS cannon's launch,
-      inside the `{:impact, ...}` of its ForcedMove row, so at the row's delayTime)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
     * `{:swap_positions, caster_guid, target_guid}` - the two units change places (Spatial Shift)
     * `{:delayed_cast, delay_ms, request}` - call `cast/4` with `request` after the
@@ -521,7 +519,6 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
-          | {:carry_unit, non_neg_integer(), map(), map()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
           | {:delayed_cast, non_neg_integer(), map()}

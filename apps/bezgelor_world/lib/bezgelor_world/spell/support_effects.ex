@@ -87,8 +87,6 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # Spells whose kind 4 row the player's client flies: Land Mine Proximity, and the Knockback of the Nursery's Crumbling
   # Floor (`Scripts.CrumblingFloor`).
   @thrown_away [@land_mine, 70_394]
-  # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
-  @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
   # Damage, DistanceDependentDamage, Transference and DistributedDamage. A kind 11 row from a hostile
   # creature is listed only when its spell does none of these (`damaging_spell?/2`).
@@ -743,53 +741,26 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp damage_row?(_effect, _spell_id, _seen), do: false
 
-  # A player held by its own spell (the XAS cannon's Disable) is flown by the zone when the row is due
-  # (`{:carry_unit, guid, launch, flight}`, in the impact the Caster times at the row's delayTime): its client does not make the jump of a held
-  # unit (the old instant move of the server's copy, which the client ignored, is gone). The distance is
-  # dataBits01 (the client's field, 0x1405d6c10), the time dataBits03 and the arc dataBits06.
-  # A hop (under 5 m: the cannon's 1 m row 108601) is left to the client's own jump.
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-       when is_map_key(effect, :delayTime) do
-    mode = Map.get(effect, :dataBits00, 0)
-    delay = Map.get(effect, :delayTime) || 0
-    distance = bits_to_float(Map.get(effect, :dataBits01, 0))
-
-    # (the kinds of `@move_forward`, defined further down)
-    if delay > 0 and mode in [0, 3] and distance >= @hop and t.unit.guid == caster_unit.guid and
-         Map.get(caster_unit, :type) == :player and
-         BezgelorWorld.Spell.AuraEffects.holds_caster_at?(Map.get(spell4, :id), delay) do
+  # A launch of the unit a player used: a ForcedMove row along the facing (kind 0 or 3) with a delay, in the unit's activate
+  # spell. The player's own client flies it when the delay is over, held by a crowd control or not (WildStar64 1.7.8
+  # 0x1405d6c10 looks at none; it only has to control the character), so the row is listed and the server's copy follows
+  # what the client sends. Taking the control for the flight kept every key of the player's from working (the
+  # Retrorocket Pack of the XAS cannon 37346, whose spell 40526 is the only one with such rows; GitHub #3778).
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc) do
+    if launched_by_unit?(effect, t, spell4, caster_unit) do
       {targets, actions, proxies} = acc
       info = %{entry: effect, effect_unique_id: effect_id}
-
-      flight = %{
-        ms: Map.get(effect, :dataBits03, 0),
-        height: bits_to_float(Map.get(effect, :dataBits06, 0))
-      }
-
-      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
-       actions ++
-         [{:carry_unit, t.unit.guid, launch(caster_unit, primary_target(targets, caster_unit), distance), flight}],
-       proxies}
+      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
     else
       instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc),
-    do: instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-
-  # Fired the way the launcher faces (the activated unit: the cannon), not the way the player faces
-  # (client test 2026-12-10); the player's own facing when no unit was used. The zone picks the
-  # landing (`Spell.LaunchLanding`).
-  defp launch(caster_unit, unit, distance) do
-    facing = if unit, do: unit, else: caster_unit
-
-    %{
-      from: caster_unit.position,
-      yaw: yaw(facing),
-      distance: distance,
-      unit: unit && Map.get(unit, :creature_id)
-    }
+  defp launched_by_unit?(effect, t, spell4, caster_unit) do
+    (Map.get(effect, :delayTime) || 0) > 0 and Map.get(effect, :dataBits00, 0) in [0, 3] and
+      bits_to_float(Map.get(effect, :dataBits01, 0)) > 0.0 and t.unit.guid == caster_unit.guid and
+      Map.get(caster_unit, :type) == :player and
+      BezgelorWorld.Spell.AuraEffects.activate_spell?(Map.get(spell4, :id))
   end
 
   # A creature whose script moves it through this spell itself (`scripted_moves` in its script flags): its own
