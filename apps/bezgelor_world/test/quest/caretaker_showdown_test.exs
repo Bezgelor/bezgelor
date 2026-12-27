@@ -57,7 +57,10 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
       )
 
   defp quest(id), do: id |> MemoryStore.dump() |> get_in([:quests, 6972])
-  defp own(zone, player, {creature, at}), do: Enum.find(creatures_of(zone, creature, at, 3.0), &(&1.spawn_def[:only_for] == player))
+
+  defp own(zone, player, {creature, at}),
+    do: Enum.find(creatures_of(zone, creature, at, 3.0), &(&1.spawn_def[:only_for] == player))
+
   defp red(zone, player), do: own(zone, player, CaretakerShowdown.red())
   defp green(zone, player), do: own(zone, player, CaretakerShowdown.green())
 
@@ -68,18 +71,29 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
   end
 
   defp core(zone, at), do: zone |> creatures_of(@core, at, 4.0) |> hd()
-  defp hit(zone, player, at, amount \\ 1), do: damage(zone, core(zone, at).entity.guid, player, amount)
+
+  defp hit(zone, player, at, amount \\ 1),
+    do: damage(zone, core(zone, at).entity.guid, player, amount)
 
   defp fire(zone, name, data \\ nil), do: trigger(zone, @script, :on_timer, [name, data])
   defp actions_of(zone), do: Enum.map(actions(zone), &elem(&1, 1))
   defp said(zone), do: for({:say, _who, text} <- actions_of(zone), do: text)
   defp timers(zone), do: for({:timer, name, ms} <- actions_of(zone), do: {name, ms})
-  defp waves(zone), do: for({:timer, {:arrive, p, left}, _ms, wave} <- actions_of(zone), do: {p, left, Enum.map(wave, &elem(&1, 0))})
+
+  defp waves(zone),
+    do:
+      for(
+        {:timer, {:arrive, p, left}, _ms, wave} <- actions_of(zone),
+        do: {p, left, Enum.map(wave, &elem(&1, 0))}
+      )
 
   defp spoken(zone, who), do: for({:say, ^who, {:text_id, id}} <- actions_of(zone), do: id)
 
   # The script's own timers stand still, so that a test calls each beat itself.
   defp hold(zone, min_ms \\ 1_000), do: hold_timers(zone, script(zone, @script).id, min_ms)
+
+  defp players({world, instance}),
+    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance))).player_info
 
   test "each player has a red Avatar of their own, and no green one", %{zone: zone, guid: guid} do
     other_id = 80_000 + System.unique_integer([:positive])
@@ -93,7 +107,9 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     {creature, at} = CaretakerShowdown.green()
     assert creatures_of(zone, creature, at, 5.0) == []
     {creature, at} = CaretakerShowdown.red()
-    assert length(creatures_of(zone, creature, at, 5.0)) == 2, "somebody stands there for everybody"
+
+    assert length(creatures_of(zone, creature, at, 5.0)) == 2,
+           "somebody stands there for everybody"
   end
 
   @tag objectives: [1, 0, 0, 0, 0, 0]
@@ -118,18 +134,21 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     assert {{:again, guid}, CaretakerShowdown.again_ms()} in timers(zone)
 
     fire(zone, {:again, guid})
-    assert [{^guid, 1, _}, {^guid, 0, [33_788, 33_788]}] = Enum.sort_by(waves(zone), &(-elem(&1, 1)))
+
+    assert [{^guid, 1, _}, {^guid, 0, [33_788, 33_788]}] =
+             Enum.sort_by(waves(zone), &(-elem(&1, 1)))
 
     # (a third call finds none left)
     fire(zone, {:again, guid})
     assert length(waves(zone)) == 2
   end
 
-  test "the first hit on a core opens the scene and calls a wave at once, the next hits call none", %{
-    id: id,
-    zone: zone,
-    guid: guid
-  } do
+  test "the first hit on a core opens the scene and calls a wave at once, the next hits call none",
+       %{
+         id: id,
+         zone: zone,
+         guid: guid
+       } do
     hold(zone)
     hit(zone, guid, @west_core)
     assert eventually(fn -> quest(id).objectives == [1, 1, 1, 0, 0, 0] end, 5_000)
@@ -143,7 +162,10 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     assert length(waves(zone)) == 2
   end
 
-  test "the clones fight the player, speak in turn and are silent once dead", %{zone: zone, guid: guid} do
+  test "the clones fight the player, speak in turn and are silent once dead", %{
+    zone: zone,
+    guid: guid
+  } do
     hold(zone, 2_000)
     hit(zone, guid, @west_core)
     {_red, at} = CaretakerShowdown.red()
@@ -161,11 +183,12 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     assert length(spoken(zone, clone_guid)) == 5
   end
 
-  test "a core counts for who kills it, stands again soon and out of their view, and a second player finishes too", %{
-    id: id,
-    zone: zone,
-    guid: guid
-  } do
+  test "a core counts for who kills it, stands again soon and out of their view, and a second player finishes too",
+       %{
+         id: id,
+         zone: zone,
+         guid: guid
+       } do
     other_id = 80_000 + System.unique_integer([:positive])
     save(other_id, [1, 1, 0, 0, 0, 0])
     on_exit(fn -> MemoryStore.reset(other_id) end)
@@ -175,8 +198,16 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     assert eventually(fn -> quest(id).objectives == [1, 1, 1, 2, 0, 0] end, 5_000)
     assert Enum.at(quest(other_id).objectives, 3) == 0
 
-    alive = fn at -> match?(%{ai: %{state: s}} when s != :dead, core(zone, at)) end
+    # (it is out of the zone between its decay and its respawn)
+    alive = fn at -> Enum.any?(creatures_of(zone, @core, at, 4.0), &(&1.ai.state != :dead)) end
     assert eventually(fn -> alive.(@west_core) and alive.(@east_core) end, 20_000)
+
+    unseen = fn player, at ->
+      Instance.unseen?(players(zone)[player], core(zone, at).entity.guid)
+    end
+
+    assert eventually(fn -> unseen.(guid, @west_core) and unseen.(guid, @east_core) end, 5_000)
+    refute unseen.(other, @west_core) or unseen.(other, @east_core)
 
     for at <- [@west_core, @east_core], do: hit(zone, other, at, 1_000_000)
     assert eventually(fn -> quest(other_id).objectives == [1, 1, 1, 2, 0, 0] end, 5_000)
@@ -184,12 +215,18 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
   end
 
   @tag objectives: [1, 1, 1, 2, 0, 0]
-  test "the end: the green one comes, the red one dies, the steps are done as they go", %{id: id, zone: zone, guid: guid} do
+  test "the end: the green one comes, the red one dies, the steps are done as they go", %{
+    id: id,
+    zone: zone,
+    guid: guid
+  } do
     hold(zone)
     talk(zone, guid, red(zone, guid))
     assert quest(id).objectives == [1, 1, 1, 2, 0, 0], "the step is done before the scene"
     talk(zone, guid, red(zone, guid))
-    assert Enum.count(timers(zone), &match?({{:gone, ^guid}, _}, &1)) == 1, "a second talk starts it again"
+
+    assert Enum.count(timers(zone), &match?({{:gone, ^guid}, _}, &1)) == 1,
+           "a second talk starts it again"
 
     fire(zone, {:green_in, guid})
     assert green(zone, guid)
@@ -200,7 +237,10 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     assert quest(id).objectives == [1, 1, 1, 2, 1, 0]
 
     talk(zone, guid, green(zone, guid))
-    assert "Thank you for your assistance" <> _ = zone |> said() |> Enum.find(&(&1 =~ "assistance"))
+
+    assert "Thank you for your assistance" <> _ =
+             zone |> said() |> Enum.find(&(&1 =~ "assistance"))
+
     fire(zone, {:green_out, guid})
     refute green(zone, guid)
     fire(zone, {:farewell, guid})
@@ -219,7 +259,11 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     talk(zone, guid, red(zone, guid))
     fire(zone, {:prepare, guid})
     refute Enum.any?(said(zone), &(&1 =~ "self.visual"))
-    assert Enum.any?(actions_of(zone), &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 17_005}, &1))
+
+    assert Enum.any?(
+             actions_of(zone),
+             &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 17_005}, &1)
+           )
   end
 
   test "leaving takes the Avatar and the foes away, and nothing fails", %{zone: zone, guid: guid} do
@@ -227,8 +271,72 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     {creature, at} = CaretakerShowdown.red()
     assert eventually(fn -> creatures_of(zone, 33_786, at, 80.0) != [] end, 5_000)
     Instance.leave(zone, guid)
-    assert eventually(fn -> creatures_of(zone, creature, at, 5.0) == [] and creatures_of(zone, 33_786, at, 80.0) == [] end, 5_000)
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, creature, at, 5.0) == [] and
+                 creatures_of(zone, 33_786, at, 80.0) == []
+             end,
+             5_000
+           )
+
     assert script_state(zone, @script) == %{}
     assert script_errors(zone) == []
+  end
+
+  test "a death ends the waves, and the next hit calls them again", %{zone: zone, guid: guid} do
+    hold(zone, 2_000)
+    hit(zone, guid, @west_core)
+    {_red, at} = CaretakerShowdown.red()
+    foes = fn -> creatures_of(zone, 33_786, at, 80.0) ++ creatures_of(zone, 33_785, at, 80.0) end
+    assert eventually(fn -> length(foes.()) == 2 end, 5_000)
+
+    trigger(zone, @script, :on_wake, [%{guid: guid}])
+    assert foes.() == []
+    hit(zone, guid, @west_core)
+    _ = Instance.info(zone)
+    assert length(waves(zone)) == 2
+  end
+
+  @tag objectives: [1, 0, 0, 0, 0, 0]
+  test "the Safety Avatar's calls come with the steps", %{id: id, zone: zone, guid: guid} do
+    trigger(zone, @script, :on_objective_update, [%{guid: guid}, 6972, 0, 1])
+    trigger(zone, @script, :on_objective_update, [%{guid: guid}, 6972, 1, 1])
+    assert for({:talking_head, ^guid, call} <- actions_of(zone), do: call) == [3369, 3347]
+    refute red(zone, guid), "the silo is not reached"
+    assert quest(id).objectives == [1, 0, 0, 0, 0, 0]
+  end
+
+  test "the taxi stop, the explorers and the three in the camp show at their steps" do
+    alias BezgelorWorld.Quest.QuestLog
+    alias BezgelorWorld.Zone.VisibilityGates
+
+    log = fn state, objectives ->
+      %QuestLog{
+        QuestLog.new()
+        | quests: %{
+            6972 => %{id: 6972, state: state, objectives: objectives, flags: 2, reset: nil}
+          }
+      }
+    end
+
+    on_the_way = log.(1, [1, 0, 0, 0, 0, 0])
+    fighting = log.(1, [1, 1, 1, 0, 0, 0])
+    done = log.(2, [1, 1, 1, 2, 1, 1])
+
+    camp = VisibilityGates.gate(32_994)
+
+    for id <- [52_479, 52_483, 52_484] do
+      gate = VisibilityGates.gate(id)
+      refute VisibilityGates.shown?(gate, fighting)
+      assert VisibilityGates.shown?(gate, done)
+    end
+
+    assert VisibilityGates.shown?(camp, fighting)
+    refute VisibilityGates.shown?(camp, done)
+    assert VisibilityGates.shown?(12_873, on_the_way)
+    refute VisibilityGates.shown?(12_873, done)
+    refute VisibilityGates.shown?(12_096, fighting)
+    assert VisibilityGates.shown?(12_096, done)
   end
 end
