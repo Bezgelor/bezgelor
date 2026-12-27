@@ -66,7 +66,11 @@ defmodule BezgelorWorld.Combat.FlashBangTargetsTest do
   end
 
   defp shown_hits(id, player, spell4_id) do
-    collect(2_000, id)
+    2_000 |> collect(id) |> by_unit(player, spell4_id)
+  end
+
+  defp by_unit(packets, player, spell4_id) do
+    packets
     |> SpellPacketDecode.go_hits({player, spell4_id})
     |> Enum.filter(fn {caster, _, _, _} -> caster == player end)
     |> Enum.group_by(&elem(&1, 1), fn {_, _, spell, amount} -> {spell, amount} end)
@@ -98,12 +102,22 @@ defmodule BezgelorWorld.Combat.FlashBangTargetsTest do
     flush_sent()
     cast(ctx.zone, player, {:spell4, @flash_bang}, foe, 1)
 
-    # Read as the blast lands, before the auto-attack it starts: both rows land in one step of the zone.
-    eventually(fn -> lost(ctx, foe) > 0 end)
+    eventually(fn -> armor(ctx, foe) < @armor end)
     lost = lost(ctx, foe)
+    packets = collect(2_000, 1)
 
-    assert %{^foe => [{@blast, amount}]} = shown_hits(1, player, @flash_bang)
-    assert lost == amount
+    assert %{^foe => [{@blast, amount}]} = by_unit(packets, player, @flash_bang)
+
+    # The blast also starts the auto-attack, which may land before the health is read: the health lost is
+    # the sum of the hits shown up to then, the blast among them.
+    shown =
+      for packet <- packets,
+          {_, ^foe, _, hit} <- SpellPacketDecode.go_hits([packet]) ++ SpellPacketDecode.announced_hits([packet]),
+          do: hit
+
+    sums = Enum.scan(shown, &+/2)
+    up_to_blast = Enum.at(sums, Enum.find_index(shown, &(&1 == amount)))
+    assert lost in Enum.filter(sums, &(&1 >= up_to_blast)), "lost #{lost}, shown #{inspect(shown)}"
     assert armor(ctx, foe) == @armor - 1
   end
 
