@@ -151,15 +151,18 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     assert_in_delta lasts.(43_808), 7_500, 300
     assert_in_delta lasts.(36_182), 7_000, 300
 
-    # Burnt are the one in the wedge, for half their health (before the armour; while the place is held, for that share of it),
-    # once the vent is open, and the one on the floor's vent; nobody beside. A player deflects a hit now and then: the next one burns, 0.5 s later in the wedge and 1 s
-    # later on the floor.
+    # Burnt are the one in the wedge, for half their health (before the armour), once the vent is open, and the one on the
+    # floor's vent, for a fifth; nobody beside. While the place is held both burn for its share of that. A player deflects a hit
+    # now and then: the next one burns, 0.5 s later in the wedge and 1 s later on the floor.
     [{burnt, _, _, lost} | _] = for {_, :hit, ^ahead, _} = hit <- seen, do: hit
     assert burnt > open and burnt - open < 2_100
-    half = 250_000_000 * HeldHazards.place_hazard(1627, "normal")
+    held = HeldHazards.place_hazard(1627, "normal")
+    half = 250_000_000 * held
     assert lost > half * 0.8 and lost < half * 1.1, inspect(lost)
-    [{scorched, _, _, _} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
+    [{scorched, _, _, column} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
     assert scorched > floor_open and scorched - floor_open < 3_100
+    fifth = 100_000_000 * held
+    assert column > fifth * 0.8 and column < fifth * 1.1, inspect(column)
     assert for({_, :hit, ^beside, _} = hit <- seen, do: hit) == []
     # (and nobody is knocked over before it burns)
     assert for({_, :knocked_down} = hit <- seen, do: hit) == []

@@ -7,12 +7,14 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
     * In a wall, of Creature2 44172 "Wall Pressure Valve" and its spells: On (43808) draws the red wedge after 1.5 s, sets off Burn
       (43920, half the maximum health, in a cone of 18 m) every 500 ms from 2 s on and ends after 7.5 s with Off (43820), which
-      casts On again 5 s later. Burn hits the players in the cone, whichever faction they are of. While the place is held at the
-      old damage scale it burns for that share of it, on both difficulties (ours: `Script.HeldHazards.place_hazard/2`).
+      casts On again 5 s later. Burn hits the players in the cone, whichever faction they are of.
     * In the floor, of Creature2 32391 "Pressure Valve" and its spells: a warning (36183) draws the red circle of 5 m after 1.5 s,
       its burst (36182) comes after 2 s and shuts off (36181) 7 s later, and the next warning is 25 s after that. What the burst
       does to a player is a signal to a script of the server's, which the client does not have: here it is the burn of the factory's
       Fire Hazards (35914, a fifth of the maximum health) once a second, a guess.
+
+  While the place is held at the old damage scale both kinds burn for that share of it, on both difficulties (ours:
+  `Script.HeldHazards.place_hazard/2`).
 
   A vent is two units: its lid, a door bound to the vent of the client's map (the client tells the prop by a signal of its own,
   which the server does not send), and the valve, which casts. The flames of both spells are drawn at the valve model's attachment
@@ -106,6 +108,7 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
           action <- [
             lid(prop, at, rotation),
             valve(prop, {x, y + @above, z}, 0.0, @invisible),
+            {:set_damage_scale, {:spawned, {:valve, prop}}, held},
             {:timer, {:floor, prop}, first}
           ],
           do: action
