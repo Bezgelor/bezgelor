@@ -5703,8 +5703,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Mentioned or Ignored), the server rings at most one server-started call of the zone the player is in (or
   its parents) that meets its conditions and has not rung this session (`PlayerQuests.quest_changed/3`,
   `zone_calls/2`). An objective tick or a kill credit changes no state and rings nothing. Applies to the 113
-  server-started rows with a WorldZone that no touch rings (51 zones, 109 quests); the 146 rows without one keep the zone entry of
-  their quest (`Communicator.call_zone/1`). A call held back by the 10 s call gap (`:communicator_call_gap_ms`)
+  server-started rows with a WorldZone that no touch rings (51 zones, 109 quests); the 146 rows without one ring where
+  `Communicator.call_zone/1` says. A call held back by the 10 s call gap (`:communicator_call_gap_ms`)
   waits for the next state change or zone entry; there is no timer. Status: guess, to test on vm1 and in a live zone.
 - **Quest-state copies of an NPC: a player sees only the copy their quest state shows** (2026-10-21, report 52,
   bez-95d). Creature2 `prerequisiteIdVisibility` names the quest state a unit is for: Artemis Zin of the Levian
@@ -7492,7 +7492,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   deliverability) checked as for any call; a quest with no zone, a test
   quest (title starting "["), or a quest without flag 0x400 (its giver offers
   it without a call: 66 rows, e.g. "Deadstar Annihilation" 3780's 2220) gets
-  none. At most one server call rings per ClientZoneChange, and none within
+  none. Row 2201 ("Freedom at Snowshadow" 5315, a quest without flag 0x400) has a zone
+  of its own (`@call_zones`): the Junction Snowshadow Cave, designed. At most one server call rings per ClientZoneChange, and none within
   10 s of the last (`:communicator_call_gap_ms`; a call plays 8 to 9.5 s); the
   rest ring at later ones of the stay: the client plays each call as it arrives and the
   Datachron shows only the latest (a row with a delay arrives last), so
@@ -8510,6 +8511,36 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (what the last two points call designed), the rest from the client
   and the recordings.
+- **Quest holdout "Breaking and Entering" (2026-12-27, #3743):** "Access the Data Terminal" of 5078 (Exile, Whitevale)
+  starts step 7425, event 100, as the quest holdouts above. Before, standing in the house did it.
+  - From the client: the kind (Kill), the first wave's delay (1 s), the time between waves (35 s), the limit (150 s), the
+    three waves; what the attackers shout and how often (Creature2ActionText 310; its empty fourth line at a death is left
+    out): reference.
+  - From three recordings ([Kirsti, 2014](https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=593), alone;
+    [Kaos Sverige, 2015](https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192), a group of two;
+    [Menelamdir, 2018](https://www.youtube.com/watch?v=hVUE_kVAb2I&t=956), alone; read at 4 to 6 frames a second): the
+    terminal starts it, with Avra Darkos' call (408302) in the same frame; two Snowshadow Saboteurs of level 23 in each
+    wave, also for the group; the next wave 10 s after the last kill; the holdout's Vigor: reference. The ring is Creature2
+    16585, as above; the attackers' row is 22128: the only Minion of the name whose health is the 7.9k on their plates (7911): derived.
+  - Experience and loot: the kills give experience (181 for a player of level 23 in the first recording, 92 and 46 seen in the
+    second), and no loot line follows any of them in the first and the third, so they drop nothing (the record's `loot`):
+    reference. The player of the third, at level 27, gets no experience for them; the server's own rule for the difference
+    of level is not changed for it.
+  - For who uses the terminal while it is busy with another player (the SetBusy row of its activate spell 43829, 5 s by the
+    rule for a row without a duration) nothing happens; after that their use takes them into the run that is on. Two who
+    use it in the same moment are both in one run. Who joins a run hears Avra Darkos' call then: designed.
+  - They run in through the house's door, from its western side. The point is WorldLocation2 15039 there, west
+    of the Broken Banner (26306) seen through the door: one of three rows before the house that no table names (15368 and
+    15470 are the others, and no wave on the recordings comes from them): derived.
+  - Avra Darkos is not placed for this quest: she offers it and takes it in over the datachron, and in the recordings nobody
+    stands in the house: reference. The unit in the town (19935) gave or received five more: 5079 and 5080
+    have calls of their own, 5108 has its captured giver, and 5070, 5079, 5080 and 5315 are handed in over the datachron.
+    "Freedom at Snowshadow" (5315) has only the server-started call 2201, without a zone: it rings on entering the Junction
+    Snowshadow Cave (1365), where its prisoners are and which the Jabbithole archive lists among the quest's zones
+    (`Quest.Communicator`, `@call_zones`): designed.
+  - Where: `designed_quest_holdouts.json`, `Scripts.QuestHoldouts`; `tools/designed_spawns/generate.py`
+    (`PLACED_ELSEWHERE`). Status: the client and the recordings, derived (which row, the ring, and the point), designed (the
+    busy terminal and joining a run; the zone of 5315's call).
 - **Quest holdout "Electrical Disturbance" (2026-12-26, #3592):** "Use the World Destroyer Control Panel" of 7488 (Exile
   daily, Crimson Badlands) starts step 13690, event 373, as the quest holdouts above. Before, standing at the panel did it.
   - From the client: the kind (Kill), the first wave's delay (3 s), the time between waves (45 s), the limit (300 s), the
@@ -9894,11 +9925,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   quest holdout ("Frozen Dinners", "Stop the Scouts" and "Heresy Cubed", above). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection;
   the 2015-05-05 patch notes call it an open-world holdout of five, then three, waves, and since 2026-12-22 it runs as
   one ("In Too Deep, Dominion" above). Since 2026-12-20 the same holds for an
-  open-world event of another world: Breaking and Entering (5078, Whitevale) names 100, which is Deradune's Bloodfire
-  Arena, the second flare of Here They Come (5655, Whitevale) 163, the Iron Sentry of Levian Bay, Bubble Blockade
-  (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus in Celestion. The numbers are
-  holdouts' (PathSoldierEvent has rows 100, 163, 548 and 593, with 3, 2, 3 and 7 waves), so the step waited for an event
-  its players never meet. The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
+  open-world event of another world: the second flare of Here They Come (5655, Whitevale) names 163, the Iron Sentry of
+  Levian Bay, Bubble Blockade (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus
+  in Celestion. The numbers are holdouts' (PathSoldierEvent has rows 163, 548 and 593, with 2, 3 and 7 waves), so the step
+  waited for an event its players never meet. Breaking and Entering (5078, Whitevale), which names 100, Deradune's
+  Bloodfire Arena, was one of these and is a quest holdout since 2026-12-27 (above). The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
   designed (client check: does a level 9 Dominion character complete Lost In The
   Woods, 6890, at the marker?).

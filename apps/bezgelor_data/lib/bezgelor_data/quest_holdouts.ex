@@ -106,6 +106,7 @@ defmodule BezgelorData.QuestHoldouts do
       how many ms the running one lasts, where that is not until the end (a flare that burns out);
     * `vigor` (true) gives who takes part the "[Holdout Buff] Vigor" (Spell4 33794) from its start to its end: not every
       holdout does, so its record says it;
+    * `loot` (false) is for attackers who drop nothing: a recording shows none after their deaths. Their experience stays;
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
@@ -220,6 +221,7 @@ defmodule BezgelorData.QuestHoldouts do
           ],
           at_health: %{pos_integer() => [{number(), pos_integer()}]},
           vigor?: boolean(),
+          loot?: boolean(),
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
           defend_yaws: [float()] | nil,
@@ -515,6 +517,7 @@ defmodule BezgelorData.QuestHoldouts do
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         at_health: at_health(r["at_health"] || []),
         vigor?: r["vigor"] == true,
+        loot?: r["loot"] != false,
         defend: defenders.creatures,
         defend_at: defenders.at,
         defend_yaws: defenders.yaws,

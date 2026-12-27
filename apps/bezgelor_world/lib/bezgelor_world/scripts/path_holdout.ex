@@ -817,11 +817,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp lines(_plan, _on), do: []
 
-  # The Datachron calls of its start, for who joins the run later: a recording of "A Rose Forgotten" has "Holdout
-  # starting!" and the call as its player walks up to a run somebody else had begun. (One that is still to come reaches
-  # them with the others.)
+  # The Datachron calls of its start (a CommunicatorMessages row, or a text with its speaker's portrait), for who joins the
+  # run later: a recording of "A Rose Forgotten" has "Holdout starting!" and the call as its player walks up to a run
+  # somebody else had begun. (One that is still to come reaches them with the others.)
   defp start_calls(%{plan: %{lines: lines}} = s, guids, ctx) do
-    for %{on: :start, message: message, at_ms: at_ms} = line when is_integer(message) <- lines,
+    for %{on: :start, at_ms: at_ms} = line <- lines,
+        is_integer(line[:message]) or line[:talking_head] == true,
         now(ctx) - s.started_at >= Holdout.scale(at_ms),
         guid <- guids,
         do: line |> Map.put(:to, [guid]) |> QuestHoldouts.say()
@@ -1496,13 +1497,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place) do
     opts = Map.put(floor_there(s, point), :tag, :wave)
-    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
   defp spawn_attacker(s, creature, {x, z}, _place) do
     {_, y, _} = s.position
-    {:spawn, creature, {x, y, z}, %{tag: :wave, ground: true} |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, {x, y, z}, %{tag: :wave, ground: true} |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # (a quest's come in beside its place, or the point drawn for the wave, at its height: the terrain can lie under the
@@ -1511,7 +1512,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     soldier? = not Holdout.quest?(s.plan)
     opts = if soldier?, do: %{aggro: true, ground: true}, else: floor_there(s, place)
     opts = Map.put(opts, :tag, :wave)
-    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # The floor of a building, where a dead flyer comes to rest: the point's height, unless the terrain is there.
@@ -1529,6 +1530,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     do: Map.put(opts, :level, Enum.random(lowest..highest))
 
   defp attacker_level(opts, creature, _plan), do: own_level(opts, creature)
+
+  # Attackers of a quest's record whose deaths leave nothing (`loot`).
+  defp loot(opts, %{loot?: false}), do: Map.put(opts, :loot, false)
+  defp loot(opts, _plan), do: opts
 
   defp gives_up(opts, %{plan: %{yields: yields}}, creature) when is_map_key(yields, creature),
     do: Map.put(opts, :yields_at, yields[creature].below_pct)
