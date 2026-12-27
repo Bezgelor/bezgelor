@@ -75,6 +75,10 @@ where the quest says they are, from the client's own tables:
     its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * the units of an objective that are props of the client's map where Jabbithole's users saw them
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
+  * units of an activation or kill objective the captures have too few of, where the archive saw them
+    (jabbithole_quest_places.json, tools/ground_truth/quest_places.py: the jars of A Farmer's Secret 6198, the units
+    of 38 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
+    needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
@@ -425,13 +429,11 @@ CORRECTED_PLACES = {
                            (533.81, -974.25, 4225.77), (520.94, -974.25, 4208.63)],
                           "by the five nearest piles of two or more belongings to the Dreg house and awnings of the "
                           "client's map (the marker's ring hung 2.4 m over the floor)"),
-    # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
-    # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
-    # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
-    # "Q9003", objective 16514: a Golden Jabbit stood 3.26 m over the floor, 0.5 m beside the edge of a surface at its height.
-    (1061, 52465, 9003, (1595.369, -5296.321)): ((1594.87, -970.35, -5296.32),
-                                                 "the ring's unit stood in the air 0.5 m off the edge of the surface at "
-                                                 "its height; the placement check's nearest standing spot"),
+    # Override's Repurposed Part (9161): place_quest_places stands it 1.2 m beside Dipswitch's (9149), inside a totem on
+    # that side, so it stands 1.2 m to the other.
+    (1061, 53879, 9161, (2442.7, -5277.5)): ((2440.3, -1105.84, -5277.5),
+                                             "beside the unit of 9149 seen in the same square metre, on the side away from the "
+                                             "totem; the placement check's free ground", 'reference'),
     # Backed Into A Corner (8241), objective 15019: a Grimfang Cocoon stood inside a dead branch.
     (51, 42664, 8241, (723.317, 2554.509)): ((724.82, -957.06, 2555.01),
                                              "the ring's unit stood inside a dead branch; the placement check's nearest "
@@ -1301,6 +1303,18 @@ SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
 ON_MARKER = 0.15
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
+# Units on the captured, undrawn units of the same thing: captured creature -> (world, the unit, {zone of the captured unit: quest},
+# why). "Jabbit - Q8993 - Grimvault" (52475): five for each of Clean Room (8993) and Science Without Bounds (9003), as many as
+# "Follow the Golden Jabbit" counts, with the checklist indices 0 to 4; 0 stands at the quest's "Find" marker and 4 at its
+# "Catch" marker, and the archive saw a jabbit within 2.2 m of all four.
+STATIONS = {
+    52475: (1061, 52465, {2872: 8993, 2869: 8993, 2873: 9003},
+            'on the captured unit %d of 52475, the undrawn "Jabbit - Q8993 - Grimvault" of the quest\'s stations (index %d)'),
+}
+SEEN_REACH = 300.0               # a place of jabbithole_quest_places.json counts this near a marker of its quest
+OFF_GROUND = 0.3                 # a unit of it this far over the terrain is sent at its own height
+SEEN_BESIDE = 1.2                # units of two quests seen in one square metre stand this far apart
+SEEN_APART = 2.0                 # and this far from every unit of its name: nearer, it is that unit's own place
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
 HIDE_OFFSET = 2.0                # a kill target that hides in another unit stands this far beside it
 PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped for want of a free spot
@@ -1346,7 +1360,7 @@ TERRAIN_MARKERS = {
            "three Cartel thugs stood 2.2-2.8 m under the ground, unseen (report 2044)",
     # Picking Up the Pieces (6155), objective 9387 (Expedition Supplies 27398): WorldLocation2 21155 (Farside, Ravenous
     # Ravine, radius 160 m) has its centre at -692.8, while the 65 units Jabbithole's users saw inside its area stand at
-    # -604.5 to -585.5 (creature_spawns_jabbithole.json): its three supplies would stand about 92 m under the camp.
+    # -604.5 to -585.5 (creature_spawns_jabbithole.json): a unit placed by it would stand about 92 m under the camp.
     21155: "Picking Up the Pieces (6155): the marker's centre is about 92 m under the Ravenous Ravine camp, where every "
            "unit players saw inside its area stands (Jabbithole sightings)",
 }
@@ -2687,6 +2701,116 @@ def main():
                                  repeat='_direction' in mk[0] or o['ID'] in text_named_talk)
         return len(out) - before
 
+    def own_height(p, world):
+        """Is a unit the player uses at `p` to be sent at its own height? On a bale, a crate, a floor the client would lower it
+        onto the terrain under it."""
+        ground = ground_height(world, p[0], p[2])
+        return ground is not None and p[1] - ground > OFF_GROUND
+
+    def place_stations():
+        for captured, (world, cid, quest_of, why) in sorted(STATIONS.items()):
+            for z in world_zone_spawns():
+                for s in z.get('creature_spawns', []) if z['world_id'] == world else []:
+                    if s['creature_id'] != captured:
+                        continue
+                    if not place(world, cid, tuple(s['position']), s['area_id'], quest_of[s['area_id']], 'activate',
+                                 why % (s['id'], s['quest_checklist_idx']), RESPAWN_MS, repeat=True, twin=True):
+                        sys.exit('STATIONS: no place for %d on %d' % (cid, s['id']))
+                    if own_height(s['position'], world):
+                        out[-1]['keep_height'] = True
+
+    def place_quest_places():
+        """The units of jabbithole_quest_places.json on the places the archive has for them, in the square metre and on
+        the surface that file gives. Of 109 kinds of captured quest objects the archive has eight or more places for,
+        the captures hold a unit on every place (the median; three in four kinds on 81 % or more): a thing that stands
+        still has one unit on each. A creature that walks was seen in many places, so it gets the objective's count and
+        no more, inside the step's markers first, each next one farthest from those that stand. A place belongs to the quest
+        whose marker is nearest (one Turret serves 7756 and 8061), and none beyond SEEN_REACH of every marker counts:
+        the archive's creature may be another quest's too."""
+        doc = json.load(open(DATA + 'jabbithole_quest_places.json'))
+        steps = []
+        for u in doc['units']:
+            # of several steps that name the unit, the one that counts most of them
+            for o in sorted(quest_objectives(quests[u['quest_id']]), key=lambda o: -o.get('count', 1)):
+                role, ids = targets(o)
+                if role in ('activate', 'kill') and u['creature_id'] in ids:
+                    mk = [m for m in target_markers(o, role, [u['creature_id']], {u['world_id']})]
+                    # without a marker: round the target's captured units, as the top-up does
+                    mk = mk or [point_marker(p) for p in live_in_world[u['world_id']].get(u['creature_id'], [])]
+                    if mk:
+                        steps.append((u, o, role, ids, mk))
+                        break
+
+        def away(p, mk):
+            return min(math.hypot(p[0] - m['position0'], p[2] - m['position2']) for m in mk)
+
+        namesakes = collections.defaultdict(list)
+        for i in creatures:
+            namesakes[name(i)].append(i)
+        held_here = set()  # places this rule has put a unit on
+        step_units = {}  # objective -> the walking units placed for it
+        needed = {}  # objective -> the walking units it lacks, shared among its creatures
+        spots = [[tuple(p) for p in s[0]['places']] for s in steps]
+        for n, (u, o, role, ids, mk) in enumerate(steps):
+            world, cid, qid = u['world_id'], u['creature_id'], u['quest_id']
+            # The archive's creature may serve several quests (the Turrets of 7756 and 8061): a place, and a unit, is the
+            # quest's whose marker is nearest.
+            shared = [s[4] for s in steps if s[0]['world_id'] == world and s[0]['datacube_creatures'] == u['datacube_creatures']]
+
+            def ours(p):
+                return away(p, mk) <= min([SEEN_REACH] + [away(p, m) + 0.01 for m in shared])
+
+            # Creatures of one quest seen on the same places (the two XAS Researchers) take turns.
+            mates = [k for k, s in enumerate(steps) if s[0]['quest_id'] == qid and s[0]['world_id'] == world and spots[k] == spots[n]]
+            mine = [p for i, p in enumerate(p for p in spots[n] if ours(p)) if mates[i % len(mates)] == n]
+            # (live units: a captured record of a kind the server never spawns holds no place, the copter of 5489)
+            standing = [q for i in ids for q in live_in_world[world].get(i, []) + placed[(world, i)] if ours(q)]
+            # A place where a unit of this name stands is that unit's: the archive knows a creature by its name only (the
+            # Climate Beacons of Farside are the Exiles' of 7868 and the Dominion's of 7869).
+            held = [q for i in namesakes[name(cid)] for q in live_in_world[world].get(i, []) + placed[(world, i)]]
+            mine = [p for p in mine if all(math.hypot(p[0] - q[0], p[2] - q[2]) > SEEN_APART for q in held)]
+            chosen = []
+            if u['stands_still']:
+                for p in mine:
+                    if all(math.dist(p, q) > SEEN_APART for q in chosen):
+                        chosen.append(p)
+            else:
+                need = needed.setdefault(o['ID'], max(spawn_target(o, max(o.get('count', 1), 1)) - len(standing), 0))
+                share = [k for k, s in enumerate(steps) if s[1]['ID'] == o['ID']]
+                need = need // len(share) + (share.index(n) < need % len(share))
+                # inside the areas the client draws; when those hold too few, the nearest to them
+                mine.sort(key=lambda p: max(0.0, min(math.hypot(p[0] - m['position0'], p[2] - m['position2']) - m['radius'] for m in mk)))
+                inside = sum(any(math.hypot(p[0] - m['position0'], p[2] - m['position2']) <= m['radius'] for m in mk) for p in mine)
+                mine = mine[:max(inside, need)]
+                # far from every unit of the step, whatever its creature (two researchers of 4621 stood 2 m apart)
+                others = step_units.setdefault(o['ID'], [])
+                while mine and len(chosen) < need:
+                    p = (max(mine, key=lambda p: min(math.dist(p, q) for q in others)) if others
+                         else min(mine, key=lambda p: away(p, mk)))
+                    others.append(p)
+                    mine.remove(p)
+                    chosen.append(p)
+            label = ("Jabbithole's database (Datacube creature%s %s): one of %d places where its users saw this unit; the height "
+                     "is the client's surface there" % ('s' if len(u['datacube_creatures']) > 1 else '',
+                                                        ' and '.join(map(str, u['datacube_creatures'])), u['sightings']))
+            for p in chosen:
+                zone = min(mk, key=lambda m: away(p, [m])).get('worldZoneId', 0)
+                ground = ground_height(world, p[0], p[2])
+                # two quests' units seen in one square metre (the parts of 9149 and 9161) stand side by side
+                # (a place another unit holds, a captured one of another name, stays that unit's)
+                beside = [(SEEN_BESIDE, 0), (-SEEN_BESIDE, 0), (0, SEEN_BESIDE), (0, -SEEN_BESIDE)] if tuple(p) in held_here else []
+                for dx, dz in [(0, 0)] + beside:
+                    there = ground_height(world, p[0] + dx, p[2] + dz)
+                    rise = there - ground if (dx or dz) and None not in (there, ground) else 0.0
+                    if abs(rise) <= OFF_GROUND and place(
+                            world, cid, (p[0] + dx, p[1] + rise, p[2] + dz), zone, qid, role,
+                            label + ('; beside the unit of another quest seen there' if dx or dz else ''),
+                            RESPAWN_MS, repeat=True, provenance='reference'):
+                        if role == 'activate' and own_height(p, world):
+                            out[-1]['keep_height'] = True
+                        held_here.add(tuple(p))
+                        break
+
     # First the units whose places the Jabbithole archive has, so that no rule guesses at them.
     for qid, (cid, role, world, area, cited, spots) in sorted(SIGHTED_QUEST_UNITS.items()):
         for i, (x, z) in enumerate(spots):
@@ -2727,6 +2851,8 @@ def main():
                     # Only their number is a guess: they stand on their own ground and attack on sight like the others
                     # (a guessed kill target holds its fire: `stand_in` of designed_spawns.ex).
                     out[-1]['stand_in'] = False
+    place_stations()
+    place_quest_places()
     for qid, cid, role, area, mark in OWN_POINTS:
         m = wl[mark]
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
