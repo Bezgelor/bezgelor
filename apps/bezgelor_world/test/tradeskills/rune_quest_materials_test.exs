@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{GroupRun, Inventory, SupplySatchel}
+  alias BezgelorWorld.Crafting.QuestMaterials
   alias BezgelorWorld.Handler.TradeskillHandler
   alias BezgelorWorld.Quest.{DbStore, MemoryStore}
   alias BezgelorWorld.Tradeskills, as: TS
@@ -67,6 +68,18 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       session: %{},
       station_check: fn _, _, _ -> true end
     }
+
+  defp save(cid, quest, state) do
+    MemoryStore.save_quest(cid, %{id: quest, state: state, flags: 2, objectives: [0], reset: nil})
+  end
+
+  defp fresh_side(faction) do
+    {_account, character} = account_with_character(%{race: 1, faction_id: faction})
+    cid = character.id
+    TS.enter_world(cid, 50)
+    on_exit(fn -> MemoryStore.reset(cid) end)
+    {cid, character}
+  end
 
   defp craft(ctx, schematic_id, n) do
     assert {:ok, packets} =
@@ -249,6 +262,83 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
 
       assert [%P.ServerCraftingFinish{pass: false, schematic_id: @same_cost}] =
                craft(ctx(character), @same_cost, 1)
+    end
+  end
+
+  describe "decide/4 before the step is accepted" do
+    test "warns once for each side when the quest before is handed in and its set would be used up" do
+      for {faction, prequel, quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
+        {cid, _character} = fresh_side(faction)
+        save(cid, prequel, @completed)
+        set(cid)
+        schematic = Tradeskills.schematic(@same_cost)
+
+        assert {:warn, :quest_materials_warning} = QuestMaterials.decide(cid, schematic, 1, false)
+        assert :ok = QuestMaterials.decide(cid, schematic, 1, true)
+
+        # The other side's quest does not warn.
+        {other, _} = fresh_side(if(faction == 167, do: 166, else: 167))
+        save(other, prequel, @completed)
+        set(other)
+        assert :ok = QuestMaterials.decide(other, schematic, 1, false)
+        save(other, quest, @accepted)
+        assert {:error, :quest_materials} = QuestMaterials.decide(other, schematic, 1, false)
+      end
+    end
+
+    test "with two sets nothing is warned about; the rune the step asks for is free" do
+      for _quest <- @quests do
+        {cid, _character} = fresh_side(167)
+        save(cid, 9_096, @completed)
+        give(cid, @sign, 4)
+        give(cid, @fragment, 2)
+
+        assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
+
+        {cid, _character} = fresh_side(167)
+        save(cid, 9_096, @completed)
+        set(cid)
+
+        assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@quest_rune), 1, false)
+      end
+    end
+
+    test "no warning before the quest before is handed in, and none once the step is accepted, achieved, completed or ignored" do
+      for state <- [nil, @accepted, @achieved] do
+        {cid, _character} = fresh_side(167)
+        if state, do: save(cid, 9_096, state)
+        set(cid)
+
+        assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
+      end
+
+      for state <- [@accepted, @achieved, @completed, @ignored] do
+        {cid, _character} = fresh_side(167)
+        save(cid, 9_096, @completed)
+        save(cid, 9_097, state)
+        set(cid)
+
+        expected = if state == @accepted, do: {:error, :quest_materials}, else: :ok
+        assert ^expected = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
+      end
+    end
+
+    test "an abandoned quest counts as not accepted and warns again" do
+      {cid, _character} = fresh_side(167)
+      save(cid, 9_096, @completed)
+      MemoryStore.delete_quest(cid, 9_097)
+      set(cid)
+
+      assert {:warn, :quest_materials_warning} =
+               QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
+    end
+
+    test "too few materials for the craft answers as before, without a warning" do
+      {cid, _character} = fresh_side(167)
+      save(cid, 9_096, @completed)
+      give(cid, @sign, 1)
+
+      assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
     end
   end
 end

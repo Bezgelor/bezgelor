@@ -18,26 +18,46 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
   @quests [9_097, 9_101]
   # QuestObjective type 33, CraftSchematic: its data is the schematic
   @craft_schematic 33
+  @dominion 166
+  @exile 167
+  @accepted 1
+  @achieved 2
+  @completed 3
+  @ignored 7
 
   @doc """
-  `:ok`, or `{:error, :quest_materials}` when `count` crafts of the schematic would use up materials an open step
-  needs. The quest log is read only for a rune that shares a material with a step's rune.
+  `:ok`, `{:error, :quest_materials}` when `count` crafts of the schematic would use up materials an open step
+  needs, or `{:warn, :quest_materials_warning}` once (`told?` false) when the step of the character's side can
+  still come and the craft would leave fewer of its rune's materials than the step needs. The quest log is read
+  only for a rune that shares a material with a step's rune.
   """
-  @spec check(integer(), map(), pos_integer()) :: :ok | {:error, :quest_materials}
-  def check(character_id, schematic, count) do
+  @spec decide(integer(), map(), pos_integer(), boolean()) ::
+          :ok | {:error, :quest_materials} | {:warn, :quest_materials_warning}
+  def decide(character_id, schematic, count, told?) do
     spent = schematic.id |> materials(count) |> Map.new()
 
-    with [_ | _] = steps <- steps(schematic.id, spent),
-         log = QuestLog.new(QuestStore.impl().load(character_id)),
-         [_ | _] = open <-
-           Enum.filter(steps, &QuestLog.objective_active?(log, &1.quest, &1.index)) do
-      held = held(character_id, [spent | Enum.map(open, & &1.needs)])
+    case steps(schematic.id, spent) do
+      [] ->
+        :ok
 
-      if enough?(held, spent) and Enum.any?(open, &short?(&1.needs, held, spent)),
-        do: {:error, :quest_materials},
-        else: :ok
-    else
-      _ -> :ok
+      steps ->
+        log = QuestLog.new(QuestStore.impl().load(character_id))
+        open = Enum.filter(steps, &QuestLog.objective_active?(log, &1.quest, &1.index))
+
+        cond do
+          open != [] ->
+            held = held(character_id, [spent | Enum.map(open, & &1.needs)])
+
+            if enough?(held, spent) and Enum.any?(open, &short?(&1.needs, held, spent)),
+              do: {:error, :quest_materials},
+              else: :ok
+
+          told? ->
+            :ok
+
+          true ->
+            warn(character_id, steps, spent, log)
+        end
     end
   rescue
     error ->
@@ -48,14 +68,50 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
       :ok
   end
 
+  @doc """
+  `:ok`, or `{:error, :quest_materials}` when `count` crafts of the schematic would use up materials an open step
+  needs. The quest log is read only for a rune that shares a material with a step's rune.
+  """
+  @spec check(integer(), map(), pos_integer()) :: :ok | {:error, :quest_materials}
+  def check(character_id, schematic, count), do: decide(character_id, schematic, count, true)
+
   @doc "The chat line of the refusal."
   @spec message() :: String.t()
   def message do
-    [%{schematic: asked} | _] = all_steps()
-    rune = Names.name(:item, Data.schematic(asked).item2IdOutput)
-
-    "These materials are needed for the #{rune} of Basic Rune Crafting. Make that rune before others."
+    "These materials are needed for the #{rune_name()} of Basic Rune Crafting. Make that rune before others."
   end
+
+  @doc "The chat line of the warning before the step is accepted."
+  @spec warning() :: String.t()
+  def warning do
+    "The #{rune_name()} of Basic Rune Crafting needs these materials. Craft again if you want to use them anyway."
+  end
+
+  defp rune_name do
+    [%{schematic: asked} | _] = all_steps()
+    Names.name(:item, Data.schematic(asked).item2IdOutput)
+  end
+
+  defp warn(character_id, steps, spent, log) do
+    with %{faction_id: faction} <- BezgelorDb.Characters.get_character(character_id),
+         {prequel, quest} <- side(faction),
+         %{needs: needs} <- Enum.find(steps, &(&1.quest == quest)),
+         true <- QuestLog.quest_state(log, prequel) == @completed,
+         state = QuestLog.quest_state(log, quest),
+         true <- state not in [@accepted, @achieved, @completed, @ignored] do
+      held = held(character_id, [spent, needs])
+
+      if enough?(held, spent) and short?(needs, held, spent),
+        do: {:warn, :quest_materials_warning},
+        else: :ok
+    else
+      _ -> :ok
+    end
+  end
+
+  defp side(@exile), do: {9_096, 9_097}
+  defp side(@dominion), do: {9_100, 9_101}
+  defp side(_), do: nil
 
   # The steps whose rune shares a material with this craft; the step's own rune is always free
   defp steps(schematic_id, spent) do
