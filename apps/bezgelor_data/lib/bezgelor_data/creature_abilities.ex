@@ -24,8 +24,9 @@ defmodule BezgelorData.CreatureAbilities do
       file's `held_back` names them and is not read here);
     * `designed`: a hand-written override; `"abilities": []` turns abilities off.
 
-  A record can name in `unwarned` those of its `abilities` that a recording of the retail game shows it cast although
-  their first hit comes with the telegraph: the world, which leaves such spells out, casts these.
+  A record can name in `unwarned` those of its `abilities` that a recording of the retail game shows it, or for an
+  archived page's list another creature, cast although something of them lands with the telegraph: the world, which
+  leaves such spells out, casts these.
 
   A record can name in `opens` the one of its `abilities` that recordings show it cast first in a fight: it comes up
   before the others.
@@ -76,7 +77,7 @@ defmodule BezgelorData.CreatureAbilities do
 
   def spell_ids(_creature_id), do: []
 
-  @doc "The listed abilities a creature casts although they hit as their telegraph appears (a record's `unwarned`)."
+  @doc "The listed abilities a creature casts although something of them lands as their telegraph appears (a record's `unwarned`)."
   @spec unwarned(term()) :: [pos_integer()]
   def unwarned(creature_id), do: Map.get(cached(@unwarned_key), creature_id, [])
 

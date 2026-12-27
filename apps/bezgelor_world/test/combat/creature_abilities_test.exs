@@ -137,13 +137,23 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
     assert casts.(4148) == [34262]
     assert 34262 in casts.(32754)
 
-    # The Creeping Eyestalk's beam, the Crimson Spiderbot's Phaser Combo and the Slenderskin Crawler's Careful Coating.
-    for {creature, spell} <- [{38057, 46789}, {18901, 72728}, {30541, 57287}],
+    # The Crimson Spiderbot's Phaser Combo and the Slenderskin Crawler's Careful Coating.
+    for {creature, spell} <- [{18901, 72728}, {30541, 57287}],
         do: assert(casts.(creature) == [spell])
 
-    # The warbots' Radiation Leak and Charged Blast take 80 and 132 % of a player's health: held.
-    for creature <- [24273, 24282],
-        do: assert([58547, 58549] -- casts.(creature) == [58547, 58549])
+    # Held: all of the Thundercall Guardian's Inner Fire lands at once, the Redmoon Corsair's snare lasts until its
+    # next cast, the Firestorm Flamebot is a beginner's creature, and the warbots' Radiation Leak and Charged Blast take
+    # 81 and 132 % of a player's health.
+    for {creature, spell} <- [
+          {14468, 75793},
+          {61894, 53223},
+          {51083, 72728},
+          {24273, 58547},
+          {24273, 58549},
+          {24282, 58547},
+          {24282, 58549}
+        ],
+        do: refute(spell in casts.(creature))
   end
 
   test "no creature casts its own swing, an auto-attack or a pet's list" do
@@ -190,7 +200,7 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
     # The Algoroc boulderback 2409: its archived page lists six abilities.
     assert 2409 in casting
 
-    # (captured spells only where there is a capture, and of those that hit unwarned only what recordings show)
+    # Of the spells that hit unwarned, only those that `unwarned` names count.
     assert length(casting) > 1_800, "#{length(casting)} creatures"
   end
 

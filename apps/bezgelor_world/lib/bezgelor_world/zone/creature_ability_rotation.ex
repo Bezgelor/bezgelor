@@ -34,8 +34,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out (#273). One that a recording shows the
-  creature cast is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
+  today: there is no time to step out (#273). One that a recording shows
+  the creature cast, or that its page lists and a recording shows another creature
+  cast, is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 

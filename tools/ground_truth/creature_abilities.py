@@ -28,10 +28,13 @@ than 40 % whose telegraph leaves less than 1 s to get out (0.2 s are for seeing 
 the longest hold of a boss whose abilities together take a player's control away for more than 3 s (its abilities come
 up every 10 s).
 
-Cast although the first hit comes as the telegraph appears (`unwarned`; the world holds such a spell back otherwise): a
-spell captured of the creature itself, and one of a page's list that was captured of another creature, when a whole
-cast takes at most MOST_BY_PAGE of the health where it hits hardest. Nearly all are a series of four to ten hits of
-which the first, a small one, comes 0.03 to 0.25 s after the telegraph (SpellPhase phaseDelay).
+Cast although something of it lands within 0.25 s of its telegraph (`unwarned`; the world holds such a spell back
+otherwise): a spell captured of the creature itself, and one of a page's list that was captured of another creature
+(then the record's provenance is derived). Most are a series of hits of which only the first, a small one, comes that early.
+Still held (`why_still_held`): a spell with more than half its damage that early, or with none; one whose crowd control
+lasts until it can be cast again; one that takes too much of the health where it hits hardest: from a page more than
+MOST_BY_PAGE with a whole cast, else for a creature up to rank Superior more than MOST_ORDINARY with one hit or a whole cast,
+from rank Prime on more than MOST_PER_HIT or MOST_PER_CAST; and those of STILL_HELD.
 
 Left out of both sources: Spell4 ids missing from the client's table, and creatures that are summoned pets (the
 Creature2 of a SummonPet effect: a player's pet casts its owner's tier of a spell, so captures pool many players).
@@ -72,14 +75,21 @@ MOST_CONTROL_MS = 3000
 MOST_UNHURRIED = 0.40
 LEAST_TIME_MS = 1000
 SEEN_AFTER_MS = 200
-# Designed too: the most a whole cast with no warning may take when only a page says the creature casts it.
+# Designed too, for a spell cast although something of it gives no warning (`why_still_held`). MOST_ORDINARY, PRIME and
+# MIN_COOLDOWN_MS as in creature_ability_kits.py.
 MOST_BY_PAGE = 0.25
+MOST_ORDINARY = (0.25, 0.50)
+PRIME = 6
+MIN_COOLDOWN_MS = 10_000
+MOST_EARLY = 0.5
+EARLY_MS = 250
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
                            'lasts 15 s in place of 29 s'},
             62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'}}
-# Captured spells with no warning that stay held back, by hand: a whole cast takes 132 % and 80 % of the health.
-STILL_HELD = {24273: {58547, 58549}, 24282: {58547, 58549}}
+# Spells with no warning that stay held back, by hand: a new player in starting gear who stands still loses more than 80 % of
+# the health in the first 12 s of a fight with one of these creatures of level 6 (creature_ability_kits.py `too_much_at_first`).
+STILL_HELD = {51083: {72728}, 16632: {53034}}
 
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '
@@ -96,7 +106,8 @@ HOW_TO_READ = ('Keys of `creatures` are Creature2 ids. `abilities`: the Spell4 i
                '`jabbithole_only` names the page spells that are not cast), derived (by rule, from the recorded '
                'creatures of the same body, race, weapon and role that `basis` names), or designed (a hand-written '
                'override: an empty list turns abilities off). `unwarned`: those of `abilities` a recording shows it, or for a '
-               'page\'s list another creature, cast although they hit as their telegraph appears; the world casts them. `opens`: the one of `abilities` '
+               'page\'s list another creature, cast although something of them lands as their telegraph appears; the world '
+               'casts them. `opens`: the one of `abilities` '
                'recordings show it cast first in a fight. `held_back`: the spells the rule gives a boss that it does '
                'not cast, and why; the world does not read it. Rebuilt by tools/ground_truth/creature_abilities.py.')
 CREDIT = ('quanticascience: the captured spells, from retail packet captures (pull request #429). Jabbithole '
@@ -105,9 +116,9 @@ CREDIT = ('quanticascience: the captured spells, from retail packet captures (pu
           'to Jabbithole and to everyone who contributed to it.')
 CAPTURE_BASIS = ('Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least '
                  '2 units); not checked against captures of our own.')
-UNWARNED_BASIS = 'The recording shows it cast %s, although the first hit comes as the telegraph appears.'
-BY_PAGE_BASIS = ('Its archived page lists %s, whose first hit comes as the telegraph appears; the recording that shows it cast '
-                 'is of another creature (%s, #429): that this one casts it too is derived.')
+UNWARNED_BASIS = 'The recording shows it cast %s, although something of it lands as the telegraph appears.'
+BY_PAGE_BASIS = ('Its archived page lists %s, of which something lands as the telegraph appears; the recording that shows it '
+                 'cast is of another creature (%s, #429): that this one casts it too is derived.')
 
 
 def data_dir(arg):
@@ -132,7 +143,7 @@ def load(path):
 
 def client(ddir):
     spells = {s['id']: s for s in creature_damage.read(resolve(ddir, 'spells.json'),
-                                                       creature_damage.SPELL_COLUMNS)['spells']}
+                                                       creature_damage.SPELL_COLUMNS | {'cooldown'})['spells']}
     effects = {}
     for e in creature_damage.read(resolve(ddir, 'Spell4Effects.json'),
                                   creature_damage.EFFECT_COLUMNS)['spell4effects']:
@@ -178,7 +189,7 @@ def world(spells, effects, ddir):
 
 
 def cast_unwarned(creatures, spells, effects, model, rows):
-    """Names in `unwarned` what recordings show cast although it hits as its telegraph appears."""
+    """Names in `unwarned` what recordings show cast although something of it lands as its telegraph appears."""
     captured_of = {}
     for cid, rec in creatures.items():
         if rec['source'] in ('ours', 'both'):
@@ -189,13 +200,13 @@ def cast_unwarned(creatures, spells, effects, model, rows):
         if cid not in rows or rec['source'] == 'designed':
             continue
         ids = sorted(i for i in castable(rec['abilities'], spells, effects)
-                     if i in captured_of and i not in STILL_HELD.get(cid, ()) and model.unwarned(i)
-                     and (own or most(model, cid, i, rows[cid]) <= MOST_BY_PAGE))
+                     if i in captured_of and model.unwarned(i) and not why_still_held(model, cid, i, rows[cid], own))
         if ids and own:
             rec['unwarned'] = ids
             rec['basis'] = '%s %s' % (rec['basis'], UNWARNED_BASIS % ', '.join(map(str, ids)))
         elif ids:
             rec['unwarned'] = ids
+            rec['provenance'] = 'derived'
             rec['basis'] = BY_PAGE_BASIS % (', '.join(map(str, ids)), ', '.join(captured_of[i][0] for i in ids))
 
 
@@ -204,9 +215,30 @@ def levels(row):
     return range(low, max(row.get('maxLevel') or 0, low) + 1)
 
 
-def most(model, cid, sid, row):
-    """The share of the health a whole cast takes where it hits hardest, at the level that takes the most."""
-    return max(model.cast(cid, level, sid)['all'] for level in levels(row))
+def why_still_held(model, cid, sid, row, own):
+    """Why a creature does not cast a spell of which something lands as its telegraph appears, or None. `own`: a recording
+    shows the creature itself cast it."""
+    if sid in STILL_HELD.get(cid, ()):
+        return 'by hand'
+    hits = {}
+    for at, e, since, _ in model.executions(sid, rank=model.rank(cid)):
+        if e['effectType'] in creature_damage.DAMAGES and (e.get('targetFlags') or 0) & creature_damage.HITS_OTHERS:
+            share = max(model.hit(cid, levels(row)[0], e, player) for player in model.players(levels(row)[0])) * model.ticks(e)
+            early = since is not None and since <= EARLY_MS
+            hits[early] = hits.get(early, 0) + share
+    if not sum(hits.values()) or hits.get(True, 0) > MOST_EARLY * sum(hits.values()):
+        return 'no damage, or most of it with no warning'
+    control = max((e.get('durationTime') or 0 for _, e, _, _ in model.executions(sid)
+                   if e['effectType'] == creature_damage.CC_STATE_SET
+                   and (e.get('targetFlags') or 0) & creature_damage.HITS_OTHERS), default=0)
+    if control >= max(MIN_COOLDOWN_MS, model.spells[sid].get('cooldown') or 0):
+        return 'its crowd control lasts until it can be cast again'
+    casts = [model.cast(cid, level, sid) for level in levels(row)]
+    hit, whole = (max(c[k] for c in casts) for k in ('hit', 'all'))
+    most = MOST_ORDINARY if row['creature2DifficultyId'] < PRIME else (MOST_PER_HIT, MOST_PER_CAST)
+    if not own:
+        most = (most[0], MOST_BY_PAGE)
+    return 'it takes too much of the health' if hit > most[0] or whole > most[1] else None
 
 
 def by_rule(creatures, spells, effects, ddir, model, rows):

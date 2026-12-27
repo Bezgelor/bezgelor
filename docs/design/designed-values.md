@@ -4240,13 +4240,16 @@ Within each area the most gameplay-relevant entries come first.
   server, whatever its cast time, so some with a cast bar are held too.
   A spell a recording shows the creature cast is not held: its record in `creature_abilities.json` names it
   (`unwarned`; the first is the Chemically Infused Embryo's Ethereal Emission, 2026-12-25). Since 2026-12-26 that goes
-  for every captured spell: 80 creatures cast one more so. Nearly all are a series of four to ten hits with one telegraph,
-  of which the first, 6 to 23 % of the damage (Slashing Strikes, 54241: 43 % in the first two), comes 0.03 to 0.25 s
-  after it (SpellPhase phaseDelay), so who steps out misses the rest. 126 creatures whose archived page lists a spell that
-  was captured of another creature cast it too (derived), when a whole cast takes at most 25 % of the health of a
-  player in quest gear where it hits hardest (`MOST_BY_PAGE`, ours). Held all the same (`STILL_HELD`, ours): Radiation
-  Leak (58547) and Charged Blast (58549) of two warbot bosses (24273, 24282), 80 and 132 % for a player who stays.
-  The captured beam of the Creeping Eyestalk (46789) hits once a second for 30 s, 3 % each. Where:
+  for every captured spell within the limits below: 72 creatures. Another 124, whose archived page lists a spell that was
+  captured of another creature, cast it too (derived). Nearly all are a series of three to eight hits with one telegraph.
+  What lands 0 to 0.25 s after it is 7 to 23 % of the damage (SpellPhase phaseDelay; Slashing Strikes, 54241: 43 %; four
+  spells: none, only an effect without damage). There is no time to step out of that; the later hits can be left.
+  Held all the same (`why_still_held`, bounds ours): a spell with more than half its damage that early, or with none; one
+  whose crowd control lasts until it can be cast again (the 15 s snare of 53223); and one that takes too much of the health
+  of a player in quest gear where it hits hardest: more than 25 % with one hit or 50 % with a whole cast up to rank
+  Superior, 40 and 80 % from rank Prime on, and 25 % with a whole cast when only a page says the creature casts it. By hand
+  (`STILL_HELD`): the Phaser Combo (72728) of the Firestorm Flamebot 51083 and the Icemaw Frostclaw's (16632) 53034, which
+  take a new player in starting gear past the 80 % a creature may take in its first 12 s. Where:
   `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
 
