@@ -17128,10 +17128,10 @@ guess. Cross-cutting choices are listed here.
   together with the old scale (Stormtalon 650,000 against 225,000; Aethros 220,000 against 137,250; Arcanist Breeze-Binder and
   Overseer Drift-Catcher 260,000 against 128,375 each), and Blade-Wind, until he has been fought. Raised health and the full damage
   never go together. Each place and boss comes off the list on its own, after a played fight.
-  `hazards` (16) and `attacks` (50) stay when their place comes off: attacks that leave a player less than 1 s. The yardstick: from the start
+  `hazards` (17) and `attacks` (50) stay when their place comes off: attacks that leave a player less than 1 s. The yardstick: from the start
   of the warning to the last moment at which a walk at 7 m/s still ends alive, after 0.2 s of reaction, with the shield down and in the
   gear a player has when they come to the fight (quest gear of the level up to 45, item power 50 at level 50, item power 60 for a world
-  boss). A hazard is held on both difficulties, a creature's own attack on normal alone, by the spell that carries the damage; an
+  boss). A hazard is held on both difficulties, at its document's level too ("Hazards held at their document's level"), a creature's own attack on normal alone, by the spell that carries the damage; an
   enrage and the creature's auras raise it as before. The times, shapes and damage are the client's (derived); 0.2 s, 1 s, the
   gear and the old scales are ours. The shield counts for nothing here, so a creature shield or a player's larger shield changes no record.
   Where: `Script.EncounterSpec` (as an encounter is read), `Spell.DamageCalculator` and `Scripts.BossKit.raw_damage/3` (a single attack); tests:
@@ -22852,10 +22852,41 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   2502137 (PRP_Shiphand_Door_000), held shut by a door unit bound to it (Creature2 41224
   "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
   -335.29 -503.54 152.06, yaw -47.69, seen there 2 m higher and half a metre south-west on the wall:
-  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when "search the mine"
-  (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
-  it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
+  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when the ten
+  datachrons (656) are in (phase 8, retail per a community tester) and open the gate; it stays open (ours). On normal
+  "search the mine" (1439) opens in the same moment. On veteran the gathering (4701, WorldLocation2 49538 at z 174) and
+  the raiders' camp (4697, 4700) come between the two, and both lie beyond the gate (z 157): controls that waited
+  for 1439 left a veteran group shut in the barracks. Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
   `phase_on`. Status: designed.
+- **A veteran expedition's creatures are all of its veteran level (50).** The creatures its scripts bring in
+  themselves take the instance document's level for the run (`Scripts.Expedition.creature_level/2`): Outpost M-13's
+  phases, marauders and asteroids, and the Cyclopean Parasite's Spawnlings in Infestation, had the normal
+  level on veteran. A boss's hazard is never of a lower level than its boss (`Script.Encounter`; the held ones below
+  excepted): the expeditions' documents name the normal level alone for theirs. A level 50 player in a normal queue
+  still meets the normal level: Evil from the Ether's (MatchingGameType 78, levels 22 to 50) stays at 23. Basis: the client's veteran rows
+  (Creature2 69074-69084 and the others) are minLevel and maxLevel 50, and so are the Prime queues (82, 88). Status:
+  derived.
+- **Hazards held at their document's level.** Nine hazard spells keep the damage of the normal run's level on veteran,
+  because a player cannot answer them: Missile Swarm 38625 and Exterminate 38727 (Rage Logic), Caustic Leap 42560 and
+  Firestorm 55848 (Space Madness), Skuttling Barrage 41827 (Deep Space Exploration), Storm of Vengeance 51329, Tempest
+  Strike 50007 and Wild Barrage 54827 (The Gauntlet), and Splattering Slime's landings 57129 (Infestation). The
+  yardstick: from the telegraph to the first hit, less 0.2 s of reaction, there must be at least 1 s, and at least
+  the way out (the telegraph's radius and 0.5 m, at 7 m/s); and the telegraph must show before the hit. The times and
+  shapes are the client's (Spell4, SpellPhase, TelegraphDamage: derived); 0.2 s, 1 s and 7 m/s are ours. An entry goes
+  when its spell gets a warning that passes. They are on the one list of "Attacks held at the old damage scale" (`hazards` in
+  `held_attacks.json`), whose other thrown spells keep their document's level in the same way; the slime had the full
+  damage before, so its level alone is held. Where: `BezgelorWorld.Script.HeldHazards`, read by `Script.Encounter` and
+  `Scripts.InfestationCyclopean`. Status: designed.
+- **Outpost M-13: where a dead player wakes, and the way back to the group.** No walk leads from the Steady Traveler to
+  the asteroid; the Exit Panel moves the group there once, and a dead player is not moved. A dead player wakes at the
+  nearest place the group has reached: the ship until the group leaves it (262), then the landing place (-121.55 -520.33
+  -158.35, where the panel sets the group down), a spot beside Foreman Krause (after 1440; half way between him and an M-13
+  Security Guard, 6 m from each) and the place that completes "Search the Mine" (after 1439, WorldLocation2 17282). No
+  place counts between Krause and the mine: on normal the steps outside the mine are done as they open, while the
+  barracks gate is still shut. A living player found on the ship after the group has left (one who was dead or loading
+  then, one who joins late) is taken to the last place reached: 10 s after the group at the earliest, when two looks 2 s apart
+  find them there, at most once in 15 s. No source shows a death or a late arrival in this expedition. Where:
+  `instances/outpost-m-13.json` (`routes.holocrypts`), `BezgelorWorld.HoloCrypt`, `Scripts.OutpostM13`. Status: guess.
 - **Outpost M-13's hive.** The Abandoned Space Mine's Infected Miners (23500), Hive Pods (23514) and Hive
   Infectors (23536) stand where the Jabbithole archive's retail captures saw them (normal rows 4429, 4432,
   4438): 12 miners and 11 infectors (sightings merged within 8 m, infector spots seen once left out), the 17

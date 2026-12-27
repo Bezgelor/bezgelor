@@ -2,7 +2,7 @@
  "description": [
   "What stays at the damage scale it had before the dungeons, adventures, expeditions and world bosses went to the client's own damage (BezgelorWorld.Script.HeldHazards; docs/design/designed-values.md, 'Attacks held at the old damage scale').",
   "places: a whole instance. scale: what every damage scale its document names is multiplied by on normal; veteran: the same for the scales both difficulties share (thrown spells, enrages; a veteran boss's own swings and casts had the full damage already), null: none. except: the creatures that had the full damage before; nothing of theirs is lowered. bosses: one creature on normal, with what its script gives its adds. A place or a boss comes off the list when a played fight shows that a group of its level manages the full damage.",
-  "hazards: a spell thrown from a unit beside or on a player, on normal and veteran, wherever an encounter throws it. attacks: a creature's own, on normal; they count as soon as its place or boss is off the list.",
+  "hazards: a spell thrown from a unit beside or on a player, on normal and veteran, wherever an encounter throws it; it keeps the level its document names too, where any other hazard is never of a lower level than its boss. attacks: a creature's own, on normal; they count as soon as its place or boss is off the list.",
   "scale: the damage scale kept. spells: those that carry the damage row. warning_s: seconds from what a player is shown to the first hit. left_s: the last moment to start walking that still ends alive, less 0.2 s (0: none, null: lives), for light, medium and heavy armor. share_of_health: what a whole cast at the full damage takes on the worst spot, shield down (1.0: all of it). Reckoned, not measured. own_script: the attack is probably too hard because of our script, not the client's rows: what the two do. until: what ends the hold; those with the same words go together. The ones that name #2304 are fields that the server puts on whoever stands in them as they land, for as long as they lie: walking out ends nothing. The ones held for one release are what five players in quest gear of the level do not manage at the full damage."
  ],
  "hazards": [
@@ -488,6 +488,27 @@
    "provenance": "guess",
    "basis": "three circles 10 m apart, 3 to 4 m each, hit once 0.75 s after they show; a player stands in one of them. The way out takes 0.7 to 0.84 s. Reckoned, not run.",
    "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Splattering Slime",
+   "spell4_id": 57129,
+   "scale": 1.0,
+   "thrown_by": [
+    {
+     "creature_id": 26833,
+     "name": "Cyclopean Parasite",
+     "where": "Infestation"
+    },
+    {
+     "creature_id": 69019,
+     "name": "Cyclopean Parasite (veteran)",
+     "where": "Infestation"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "provenance": "guess",
+   "basis": "burns from the moment it lands, 8 m, no warning of its own; it had the full damage before, so only its level is held (Scripts.InfestationCyclopean lands it)"
   }
  ],
  "attacks": [

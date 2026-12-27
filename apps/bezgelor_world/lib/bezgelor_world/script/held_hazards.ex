@@ -50,7 +50,9 @@ defmodule BezgelorWorld.Script.HeldHazards do
     * `bosses`: one creature on normal, in the same way, with what its script gives its adds (`adds/1`). For the bosses of the open
       world, and for those whose raised health does not fit the full damage.
     * `hazards`: a spell a boss throws from an invisible unit beside or on a player, on every difficulty, wherever an encounter
-      throws it: it keeps its scale when its place comes off the list. Its level is its document's, as every hazard's.
+      throws it: it keeps its scale when its place comes off the list, and the level its document names. (Any other hazard is
+      never of a lower level than its boss: a veteran expedition's boss is level 50, and its document names the normal run's
+      level alone. `level/3`.)
     * `attacks`: a creature's own cast, swing or script's hit, by creature and spell, on normal: a veteran boss had the full
       damage before. The scale goes by the spell that carries the damage row, so a record names those (`spells`). It counts
       only while neither its place nor its boss is held as a whole.
@@ -156,6 +158,16 @@ defmodule BezgelorWorld.Script.HeldHazards do
   end
 
   defp thrown(ability, _hazards), do: ability
+
+  @doc "Is this hazard spell held, at its scale and at its document's level?"
+  @spec held?(term()) :: boolean()
+  def held?(spell4_id), do: is_map_key(@held.hazards, spell4_id)
+
+  @doc "The level a hazard spell is cast at: its document's if it is held, else no lower than the boss's (nil: unknown)."
+  @spec level(term(), pos_integer(), pos_integer() | nil) :: pos_integer()
+  def level(spell4_id, document, boss) do
+    if boss == nil or held?(spell4_id), do: document, else: max(document, boss)
+  end
 
   @doc "The damage scale a boss's script gives the adds it calls: the held boss's, else the client's own damage (1.0)."
   @spec adds(pos_integer()) :: float()
