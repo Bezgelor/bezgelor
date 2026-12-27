@@ -6,7 +6,8 @@ enter, ride, launch, go through or activate a teleporter, transporter, portal, t
 A step is covered when something in the server already moves the player there:
 
   * an Eldan teleporter (`eldan_teleporters.json`) whose pad stands within 30 units of one of the
-    objective's places (its map markers and its QuestDirection's markers, but not the direction's entry for
+    objective's places (those a `replace` record of `designed_quest_areas.json` gives it, else its map markers
+    and its QuestDirection's markers, but not the direction's entry for
     "anywhere else", zone 0, which is the way to the area: a lab's outer door, the quest hub);
   * a unit (captured creature or object spawn, or a designed spawn) within 30 units of those places whose
     Creature2 activate spell has a Teleport-type effect (Teleport, RapidTransport, HousingTeleport,
@@ -363,7 +364,12 @@ def main():
             return []
         return [qe[d['questDirectionEntryId%02d' % i]] for i in range(16) if d['questDirectionEntryId%02d' % i] in qe]
 
+    # A step done at a designed place instead of its own markers (designed_quest_areas.json, `replace`).
+    moved_steps = {a['objective_id']: a['world_locations'] for a in load('designed_quest_areas.json') if a.get('replace')}
+
     def places(o):
+        if o['ID'] in moved_steps:
+            return [(wl[i]['worldId'], pos(wl[i])) for i in moved_steps[o['ID']] if i in wl]
         ids = [o['worldLocationsIdIndicator%02d' % i] for i in range(4) if o['worldLocationsIdIndicator%02d' % i]]
         # A direction's entry for "anywhere else" (zone 0) is the way to the area (a lab's outer door, the quest
         # hub), not the step's own teleporter.

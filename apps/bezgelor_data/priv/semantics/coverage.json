@@ -5267,10 +5267,10 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 459,
+        "event": 458,
         "follows_previous": 5,
         "launch": 2,
-        "location": 307,
+        "location": 308,
         "purchase": 1,
         "quest_ability": 51,
         "quest_script": 38,

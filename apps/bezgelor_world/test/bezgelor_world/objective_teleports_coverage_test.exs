@@ -66,11 +66,18 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp position(%{position0: x, position1: y, position2: z}), do: {x / 1, y / 1, z / 1}
 
-  # The step's places: its map markers and its direction's markers, as {world, position}.
+  # The step's places: those that a designed area gives it in place of its own (`replace`), else its map markers and its
+  # direction's markers, as {world, position}.
   defp places(row) do
     ids =
-      for(k <- @marker_keys, id = Map.get(row, k, 0), id != 0, do: id) ++
-        Store.quest_direction_locations(Map.get(row, :questDirectionId, 0))
+      case BezgelorWorld.Quest.DesignedAreas.get(Map.get(row, :ID) || row.id) do
+        %{replace: true, world_locations: moved} ->
+          moved
+
+        _ ->
+          for(k <- @marker_keys, id = Map.get(row, k, 0), id != 0, do: id) ++
+            Store.quest_direction_locations(Map.get(row, :questDirectionId, 0))
+      end
 
     for id <- ids, {:ok, l} <- [Store.get_world_location(id)], do: {l.worldId, position(l)}
   end
