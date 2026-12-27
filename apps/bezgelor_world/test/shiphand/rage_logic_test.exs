@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack, RageLogicRam, RageLogicSpeeders}
-  alias BezgelorWorld.Zone.{Instance, Mounts}
+  alias BezgelorWorld.Zone.{CreatureShield, Instance, Mounts}
 
   @lobby 213
   @event 214
@@ -52,6 +52,14 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   defp living(zone, id), do: zone |> all(id) |> Enum.reject(&(&1.ai.state == :dead))
   defp kill(zone, guid), do: damage(zone, guid, player_guid(), 100_000_000)
   defp health(zone, guid), do: Instance.get_creature(zone, guid).entity.health
+  defp whole(zone, guid), do: zone |> Instance.get_creature(guid) |> whole()
+
+  # What is left of a creature's health and shield: {both together, health, shield}.
+  defp whole(%{entity: %{health: health}} = creature) do
+    {shield, _max} = CreatureShield.values(creature)
+    {health + shield, health, shield}
+  end
+
   defp health(zone, guid, :player), do: zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health)
 
   defp hack(zone, player, %{entity: %{guid: guid, position: at}}, cast) do
@@ -455,14 +463,21 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     aim(zone, player, at)
     assert eventually(fn -> Enum.all?(living(zone, 32_324), &(&1.entity.guid != exterminator.entity.guid)) end, 2_500)
 
+    # The fifth is what the pulse deals; the Overseerbot's own shield, about as large as its health (retail:
+    # docs/research/2026-12-22-creature-shields.md), takes half of it.
     overseer = hd(living(zone, 44_232))
     {x, y, z} = at = overseer.entity.position
     max = overseer.entity.max_health
+    {both, ^max, shield} = whole(overseer)
+    assert shield > 0
     move(zone, player, {x - 3.0, y, z})
     aim(zone, player, at)
     assert eventually(fn -> health(zone, overseer.entity.guid) < max end, 2_500)
-    lost = (max - health(zone, overseer.entity.guid)) / max
+    {both_left, health_left, shield_left} = whole(zone, overseer.entity.guid)
+    lost = (both - both_left) / max
     assert lost > 0.1 and lost < 0.45, "a pulse took #{lost}"
+    # (an odd hit's last point goes to the health)
+    assert_in_delta max - health_left, shield - shield_left, 2
     assert eventually(fn -> elem(Instance.get_creature(zone, overseer.entity.guid).entity.position, 0) > x + 2.0 end, 1_000)
     assert match?(%{creature_id: 32_249}, mount(zone, player))
     assert script_errors(zone) == []
@@ -502,12 +517,14 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   # Retail, Normal: 588 of about 3,400 health a pulse, 0.6 to 1 s apart (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s).
   # Every pulse landed before: six in 1.6 s. The rider stays 3 m from the Overseerbot, however far it is thrown.
+  # The fifth is of its health and is dealt to health and shield alike, half each, so both are counted.
   test "an Overseerbot kept in a speeder's shield loses a fifth of its health at most every 0.7 s" do
     {zone, player} = landed()
     advance(zone, @event, 783, 50)
     assert eventually(fn -> count_of(zone, 44_232) == 3 end, 10_000)
     board(zone, player, 32_249, {-300.0, -709.0, -20.0})
-    %{guid: guid, max_health: max} = hd(living(zone, 44_232)).entity
+    %{entity: %{guid: guid, max_health: max}} = overseer = hd(living(zone, 44_232))
+    {both, ^max, _shield} = whole(overseer)
 
     chase = fn ->
       {x, y, z} = at = Instance.get_creature(zone, guid).entity.position
@@ -518,15 +535,15 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
     assert press(zone, player, 0, 0, chase.(), 41) == :cast
 
-    # [{ms, health}], newest first, one for each loss
+    # [{ms, health and shield}], newest first, one for each loss
     losses =
-      Enum.reduce_while(Stream.cycle([0]), [{0, max}], fn _, [{_, last} | _] = seen ->
-        now = health(zone, guid)
+      Enum.reduce_while(Stream.cycle([0]), [{0, both}], fn _, [{_, last} | _] = seen ->
+        {now, _health, _shield} = whole(zone, guid)
         seen = if now < last, do: [{System.monotonic_time(:millisecond), now} | seen], else: seen
         if length(seen) == 4 or now == 0, do: {:halt, seen}, else: (chase.(); Process.sleep(10); {:cont, seen})
       end)
 
-    assert [{t3, h3}, {t2, h2}, {t1, h1}, {0, ^max}] = losses
+    assert [{t3, h3}, {t2, h2}, {t1, h1}, {0, ^both}] = losses
     for lost <- [h1 - h2, h2 - h3], do: assert(lost / max > 0.1 and lost / max < 0.35, "a pulse took #{lost} of #{max}")
     for gap <- [t2 - t1, t3 - t2], do: assert(gap > 500, "the pulses landed #{gap} ms apart")
     assert script_errors(zone) == []
