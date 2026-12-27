@@ -7,44 +7,45 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
   import BezgelorWorld.ScriptCase,
-    only: [connection: 0, connection: 1, enter: 3, eventually: 2, script_errors: 1, start_zone: 0, start_zone: 1]
+    only: [connection: 1, enter: 3, eventually: 2, script_errors: 1, start_zone: 0, start_zone: 1]
 
   import ExUnit.CaptureIO
 
   alias BezgelorCore.{AI, GroupRenown}
-  alias BezgelorDb.{Authorization, Inventory, Repo, WriteBehind}
+  alias BezgelorData.Store
+  alias BezgelorDb.{Authorization, BotNames, Inventory, Repo, WriteBehind}
   alias BezgelorDb.Authorization.Sync
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Account.Tier
   alias BezgelorWorld.Group.{Core, Manager}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Rewards.RotationEssence
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   # Famished Boreal Snowstalker: Creature2Difficulty 4 (Challenger, weight 60).
   @snowstalker 11_441
   @difficulty 4
   @at {100.0, 10.0, 100.0}
   @quest 9_935
+  # Regenerative Pulse (Spellslinger, Spell4Base): a direct heal on the most injured player it reaches.
+  @pulse 23_959
+  # Stormtalon's Lair, whose normal run scales its players to level 20.
+  @dungeon 382
 
   setup do
     capture_io(fn -> Sync.run() end)
-
-    on_exit(fn ->
-      for id <- Process.get(:renown_characters, []), do: MemoryStore.reset(id)
-    end)
-
     :ok
   end
 
   defp character!(prefix, level, opts \\ []) do
     account = create_account(prefix)
 
-    character =
-      create_character!(account.id, %{level: level, class: 1, world_id: 426, world_zone_id: 647})
+    attrs = %{level: level, class: 1, world_id: 426, world_zone_id: 647}
+    attrs = if name = opts[:name], do: Map.put(attrs, :name, name), else: attrs
+    character = create_character!(account.id, attrs)
+    on_exit(fn -> MemoryStore.reset(character.id) end)
 
     if Keyword.get(opts, :signature, false), do: make_signature(account), else: make_free(account)
-    Process.put(:renown_characters, [character.id | Process.get(:renown_characters, [])])
     %{account: account, id: character.id, name: character.name, level: level}
   end
 
@@ -82,7 +83,9 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
       enter(zone, conn,
         id: p.id,
         position: @at,
-        character: [level: level, account_id: p.account.id, name: p.name]
+        character:
+          [level: level, account_id: p.account.id, name: p.name] ++
+            Keyword.get(opts, :character, [])
       )
 
     Map.merge(p, %{guid: guid, conn: conn, level: level})
@@ -136,18 +139,22 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     level = Keyword.get(opts, :level, 50)
     creature_id = Keyword.get(opts, :creature_id, @snowstalker)
     creature = spawn_creature(world_id, @at, creature_id: creature_id, health: 1_000, level: level)
+    if change = opts[:creature], do: :ok = Instance.update_creature(zone, creature, change)
+    finish(zone, creature, attackers)
+  end
 
-    case attackers do
-      [only] ->
-        {:ok, :killed, _} = Instance.damage_creature(zone, creature, only.guid, 10_000)
-
-      [first, second] ->
-        {:ok, :damaged, _} = Instance.damage_creature(zone, creature, first.guid, 1)
-        {:ok, :killed, _} = Instance.damage_creature(zone, creature, second.guid, 10_000)
-    end
-
+  # Each of `attackers` hits once, the last of them kills.
+  defp finish(zone, creature, attackers) do
+    {hitters, [killer]} = Enum.split(attackers, -1)
+    for p <- hitters, do: {:ok, :damaged, _} = Instance.damage_creature(zone, creature, p.guid, 1)
+    {:ok, :killed, _} = Instance.damage_creature(zone, creature, killer.guid, 10_000)
     creature
   end
+
+  defp creature(zone, guid), do: zone_state(zone).zone_creatures.creatures[guid]
+
+  defp zone_state({world_id, instance_id}),
+    do: :sys.get_state(Instance.via_tuple(world_id, instance_id))
 
   defp renown(cid) do
     WriteBehind.flush(cid, :all)
@@ -246,27 +253,116 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     assert renown(c.id) == expected
   end
 
-  test "a member who only heals the hitter counts as taking part" do
+  test "one hits, the other only drew its attention: nothing for either" do
+    zone = start_zone()
+    a = join(zone, character!("renownAttA", 50))
+    b = join(zone, character!("renownAttB", 50))
+    group!(zone, [a, b])
+
+    kill(zone, [a], creature: fn c -> %{c | ai: AI.enter_combat(c.ai, b.guid)} end)
+    assert renown(a.id) == 0
+    assert renown(b.id) == 0
+  end
+
+  test "one hits, one only heals the hitter, a third stands beside: three paid at three's share" do
     zone = start_zone()
     a = join(zone, character!("renownHealA", 50))
-    b = join(zone, character!("renownHealB", 50))
-    group!(zone, [a, b])
+    b = join(zone, character!("renownHealB", 50), character: [class: 7])
+    c = join(zone, character!("renownHealC", 50))
+    group!(zone, [a, b, c])
 
     {world_id, _} = zone
     creature = spawn_creature(world_id, @at, creature_id: @snowstalker, health: 1_000, level: 50)
+
+    # Loading the spec sets a player's maximum health, so the test's own comes after it.
+    assert eventually(
+             fn -> Enum.all?([a, b, c], &zone_state(zone).player_info[&1.guid][:spec]) end,
+             5_000
+           )
+
+    # The hitter is the most injured of the three and survives the creature; the healer has Support Power.
+    for {p, health} <- [{a, 500_000}, {b, 1_000_000}, {c, 1_000_000}] do
+      :ok =
+        Instance.update_entity(
+          zone,
+          p.guid,
+          &(%{&1 | health: health, max_health: 1_000_000}
+            |> Map.put(:properties, %{35 => 2_000.0, 36 => 2_000.0}))
+        )
+    end
+
     {:ok, :damaged, _} = Instance.damage_creature(zone, creature, a.guid, 1)
+    refute CreatureCombat.took_part?(creature(zone, creature), b.guid)
 
-    # A heal puts its healer on the creature's threat list (Zone.HealThreat.add_share); the same list
-    # entry is made here.
-    :ok =
-      Instance.update_creature(zone, creature, fn c ->
-        %{c | ai: AI.add_threat(c.ai, b.guid, 100)}
-      end)
+    # From behind the hitter, facing them.
+    {x, y, z} = @at
+    Instance.player_moved(zone, b.guid, {x, y, z + 4.0}, {0.0, 0.0, 0.0})
+    {:ok, %{id: pulse}} = Store.get_spell4_for_tier(@pulse, 1)
 
-    {:ok, :killed, _} = Instance.damage_creature(zone, creature, a.guid, 10_000)
-    expected = GroupRenown.amount(@difficulty, 50, 2, false)
-    assert renown(a.id) == expected
-    assert renown(b.id) == expected
+    Instance.cast_spell(zone, b.guid, %{
+      spell4_id: pulse,
+      target_id: a.guid,
+      user_initiated: false
+    })
+
+    assert eventually(
+             fn -> CreatureCombat.took_part?(creature(zone, creature), b.guid) end,
+             5_000
+           )
+
+    refute CreatureCombat.took_part?(creature(zone, creature), c.guid)
+    refute is_map_key(creature(zone, creature)[:hit_at], b.guid)
+
+    finish(zone, creature, [a])
+    expected = GroupRenown.amount(@difficulty, 50, 3, false)
+    for p <- [a, b, c], do: assert(renown(p.id) == expected)
+  end
+
+  test "two groups at one creature: each is paid by its own size, and one who left gets nothing" do
+    zone = start_zone()
+    [a, b] = pair = for n <- ["A", "B"], do: join(zone, character!("renownTwoG" <> n, 50))
+
+    [c, d, e, f] =
+      four = for n <- ["C", "D", "E", "F"], do: join(zone, character!("renownTwoG" <> n, 50))
+
+    first = group!(zone, pair)
+    second = group!(zone, four)
+    assert first != second
+
+    creature =
+      spawn_creature(elem(zone, 0), @at, creature_id: @snowstalker, health: 1_000, level: 50)
+
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, f.guid, 1)
+    Manager.leave_group(f.id, second)
+    Manager.sync()
+    assert length(Manager.members(c.id)) == 3
+
+    finish(zone, creature, [a, c, d, b])
+    for p <- [a, b], do: assert(renown(p.id) == GroupRenown.amount(@difficulty, 50, 2, false))
+    for p <- [c, d, e], do: assert(renown(p.id) == GroupRenown.amount(@difficulty, 50, 3, false))
+    assert renown(f.id) == 0
+  end
+
+  test "a bot neither counts nor is paid" do
+    zone = start_zone()
+    name = "Bot" <> for(_ <- 1..8, into: "", do: <<Enum.random(?a..?z)>>)
+    :ok = BotNames.reserve(name, 1)
+    a = join(zone, character!("renownBotA", 50))
+    bot = join(zone, character!("renownBotB", 50, name: name))
+    group!(zone, [a, bot])
+    kill(zone, [bot, a])
+    assert renown(a.id) == 0
+    assert renown(bot.id) == 0
+  end
+
+  test "a creature that gives no experience gives no renown" do
+    zone = start_zone()
+    a = join(zone, character!("renownNoXpA", 50))
+    b = join(zone, character!("renownNoXpB", 50))
+    group!(zone, [a, b])
+    kill(zone, [a, b], creature: &Map.put(&1, :script_flags, %{no_experience: true}))
+    assert renown(a.id) == 0
+    assert renown(b.id) == 0
   end
 
   test "a raid group in the open world: nothing" do
@@ -301,22 +397,84 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     assert renown(high3.id) == 0
   end
 
-  test "the open world stops at the daily limit; a dungeon pays on" do
+  test "the level before the kill counts: a member who reaches 50 with it is still paid" do
+    {:ok, %{minXpForLevel: cap}} = Store.get_xp_per_level(50)
+    zone = start_zone()
+    a = join(zone, character!("renownLvlUpA", 49), character: [total_xp: cap - 1])
+    b = join(zone, character!("renownLvlUpB", 49))
+    group!(zone, [a, b])
+
+    # A level 46 creature gives a level 49 player experience, a level 50 player none.
+    kill(zone, [a, b], level: 46)
+    assert zone_state(zone).entities[a.guid].level == 50
+    expected = GroupRenown.amount(@difficulty, 46, 2, false)
+    assert expected > 0
+    assert renown(a.id) == expected
+    assert renown(b.id) == expected
+  end
+
+  test "a mentor is judged by the level they mentor at" do
+    zone = start_zone()
+    high = join(zone, character!("renownMentor", 50))
+    low = join(zone, character!("renownMentee", 20))
+    group!(zone, [high, low])
+
+    # Without mentoring the kill is too low for the level 50 player, and one alone is not paid.
+    kill(zone, [high, low], level: 20)
+    assert renown(high.id) == 0
+    assert renown(low.id) == 0
+
+    Instance.set_mentor_level(zone, high.guid, 20)
+    kill(zone, [high, low], level: 20)
+    expected = GroupRenown.amount(@difficulty, 20, 2, false)
+    assert expected == 4
+    assert renown(high.id) == expected
+    assert renown(low.id) == expected
+
+    Instance.set_mentor_level(zone, high.guid, nil)
+    kill(zone, [high, low], level: 20)
+    assert renown(high.id) == expected
+    assert renown(low.id) == expected
+  end
+
+  test "a player whom the run scales down is judged by their own level" do
+    zone =
+      start_zone(
+        world_id: @dungeon,
+        instance: %{kind: :dungeon, owner: nil, difficulty: 0, rally: true, defeated: []}
+      )
+
+    high = join(zone, character!("renownRally", 50))
+    low = join(zone, character!("renownRallyLow", 20))
+    group!(zone, [high, low])
+    assert zone_state(zone).player_info[high.guid].effective_level == 20
+    kill(zone, [high, low], level: 20)
+    assert renown(high.id) == 0
+    assert renown(low.id) == 0
+  end
+
+  test "after the daily limit the open world pays a quarter; a dungeon pays on" do
     zone = start_zone()
     a = join(zone, character!("renownDayA", 50))
     b = join(zone, character!("renownDayB", 50))
     group!(zone, [a, b])
     set_day_count!(a.id, 4_990)
     set_day_count!(b.id, 4_990)
+
+    # 12 each: the kill that crosses the limit pays the 10 up to it, and nothing for a quarter of 2.
     kill(zone, [a, b])
     assert renown(a.id) == 10
     assert renown(b.id) == 10
+    # The first kill past it: a quarter of 12.
     kill(zone, [a, b])
-    assert renown(a.id) == 10
-    assert renown(b.id) == 10
+    assert renown(a.id) == 13
+    assert renown(b.id) == 13
 
     dungeon =
-      start_zone(world_id: 382, instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
+      start_zone(
+        world_id: @dungeon,
+        instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+      )
 
     c = join(dungeon, character!("renownDunC", 50))
     d = join(dungeon, character!("renownDunD", 50))
@@ -405,7 +563,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     assert answered - asked < slow_ms
 
     assert renown(a.id) == 12
-    assert await_written(a.id, 3_000) >= asked
+    assert await_written(a.id, 3_000) > answered
   end
 
   defp await_written(cid, timeout) do
