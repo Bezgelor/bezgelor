@@ -218,10 +218,18 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
 
     assert length(counting) > 200
 
-    for %{id: id, base_spell_id: base} <- counting do
+    # The areas for their caster alone, which take no foe whatever their mechanic: the Esper's Locus of Power and its
+    # collapse (`@caster_areas`, GitHub #2911), and no other.
+    own = Enum.filter(counting, &(AoeTargets.disposition(&1) == :caster))
+    assert own |> Enum.map(& &1.base_spell_id) |> Enum.uniq() |> Enum.sort() == [63_010, 63_239]
+
+    for %{id: id, base_spell_id: base} = spell4 <- counting do
       {:ok, %{spell4TargetMechanicId: mechanic}} = BezgelorData.Store.get_spell4_base(base)
       {:ok, %{flags: flags}} = BezgelorData.Store.get(:spell4_target_mechanics, mechanic)
-      assert Bitwise.band(flags, 0x38) == 0x28, "spell #{id}"
+
+      if spell4 in own,
+        do: assert(Bitwise.band(flags, 0x20) != 0, "spell #{id}"),
+        else: assert(Bitwise.band(flags, 0x38) == 0x28, "spell #{id}")
 
       # Damage, DistanceDependentDamage, Transference.
       refute Enum.any?(BezgelorData.Store.get_spell4_effects(id), fn row ->

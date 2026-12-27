@@ -2612,10 +2612,32 @@ Within each area the most gameplay-relevant entries come first.
   looks every 250 ms, and the Defense goes at the first look after a unit left:
   both are our choice. Only this field (`@fields_at_caster`) and Portable
   Black Hole's, for foes (`@fields_at_target`), work so. A
+  both are our choice. Only this field (`@fields_at_caster`) and the Esper's
+  Locus of Power (`@proxied_fields_at_caster`, below) work so. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
   end. Where: `spell/caster.ex` `stand_field/8`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the
   loss on leaving and the second restore are designed.
+- **The Esper's Locus of Power is a place to stand in, for the Esper alone**
+  (2026-12-25, GitHub #2911). The spell its press casts (Spell4Base 63010) ran
+  at the Esper with no point of its own, and its one place went to the closest
+  unit in the 4 m circle, a foe before the Esper. Its tooltip (text 766988)
+  raises the Esper's own magic damage while they stand in it, and target
+  mechanic 69 counts the caster (0x20) and names neither allies nor foes. Now
+  the field lies where the Esper stood, with its unit (12045), and gives its
+  rows to that Esper only: they go at the first look after leaving and are
+  back, for the time left, on return (`@field_check_ms`, as Defense Grid's). A
+  new one ends the earlier: rows 231500 to 231502 name their own base. At tier 8
+  the unit is the target of row 231478, which casts the collapse (88382) 10 s
+  after the field was laid: it halves the magic damage of the Esper still inside
+  for 10 s and of nobody else. By the rows' times alone the bonus (10.5 s) would
+  overlap the collapse for 0.5 s, but the collapse's ForcedMove row (231479,
+  kind 4, 8 m) moves the Esper backwards out of the circle, as that kind does
+  for any caster, so the bonus normally ends at the field's next look.
+  Where: `spell/caster.ex` `@proxied_fields_at_caster`,
+  `end_earlier_fields/3`, `spell/aoe_targets.ex` `@caster_areas`. Status:
+  derived (the tooltips, rows and mechanics); the interval and the loss on
+  leaving at the next look are designed.
 - **The Engineer's Electro-Drill sends a drill 30 m ahead that hits each foe
   it reaches once** (2026-12-25, GitHub #2911). The ability (87977) proxies
   "Electro-Drill - Aura" (87970, base 63032) at the caster, and that spell ran
