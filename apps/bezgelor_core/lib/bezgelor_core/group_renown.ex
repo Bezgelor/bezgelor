@@ -8,8 +8,8 @@ defmodule BezgelorCore.GroupRenown do
   """
 
   @daily_limit 5_000
-  # The share paid once the day's limit is reached. Our own choice; 0.25 would pay a quarter.
-  @after_limit 0.0
+  # The share paid once the day's limit is reached: a quarter, our own choice.
+  @after_limit 0.25
 
   # Creature2Difficulty ids, per rank: 1..6 and their 7..12 counterparts (15, 22.5, 37.5, 60, 93.75,
   # 135). Raid and world bosses (13..24) are our guess of 135.
@@ -75,13 +75,13 @@ defmodule BezgelorCore.GroupRenown do
 
   @doc """
   Splits an amount around the day's limit: `{paid, new_count}`. The part up to the limit pays in full,
-  the rest pays `@after_limit` (nothing), rounded down.
+  the rest a quarter, rounded down. A kill that pays anything pays at least 1.
   """
   @spec within_day(non_neg_integer(), non_neg_integer()) :: {non_neg_integer(), non_neg_integer()}
   def within_day(paid_today, amount) do
     full = min(max(@daily_limit - paid_today, 0), amount)
     rest = amount - full
-    paid = full + floor(rest * @after_limit + 1.0e-6)
+    paid = max(full + floor(rest * @after_limit + 1.0e-6), min(amount, 1))
     {paid, paid_today + paid}
   end
 

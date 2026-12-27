@@ -33,10 +33,36 @@ defmodule BezgelorCore.GroupRenownTest do
     assert GroupRenown.amount(4, 20, 5) == 21
   end
 
-  test "the daily limit cuts the amount, and above it pays nothing" do
+  test "level 25 and 35 with five players, and between two points" do
+    # 60 * 0.4 = 24, 60 * 0.7 = 42, 60 * 0.55 = 33
+    assert GroupRenown.amount(4, 25, 5) == 24
+    assert GroupRenown.amount(4, 35, 5) == 42
+    assert GroupRenown.amount(4, 30, 5) == 33
+  end
+
+  test "raid and world bosses weigh as much as the top rank" do
+    assert for(d <- 13..24, uniq: true, do: GroupRenown.amount(d, 50, 5)) == [135]
+    assert for(d <- 13..24, uniq: true, do: GroupRenown.amount(d, 50, 2)) == [27]
+  end
+
+  test "an unknown difficulty pays nothing" do
+    assert GroupRenown.amount(nil, 50, 5) == 0
+    assert GroupRenown.amount(0, 50, 5) == 0
+    assert GroupRenown.amount(25, 50, 5) == 0
+  end
+
+  test "up to the day's limit a kill pays in full, after it a quarter" do
     assert GroupRenown.within_day(0, 60) == {60, 60}
-    assert GroupRenown.within_day(4_990, 60) == {10, 5_000}
-    assert GroupRenown.within_day(5_000, 60) == {0, 5_000}
-    assert GroupRenown.within_day(5_100, 60) == {0, 5_100}
+    assert GroupRenown.within_day(4_940, 60) == {60, 5_000}
+    # The kill that crosses the limit: 10 in full, a quarter of the other 50.
+    assert GroupRenown.within_day(4_990, 60) == {22, 5_012}
+    assert GroupRenown.within_day(5_000, 60) == {15, 5_015}
+    assert GroupRenown.within_day(5_100, 60) == {15, 5_115}
+  end
+
+  test "after the limit a paid kill still pays at least 1, an unpaid one nothing" do
+    assert GroupRenown.within_day(5_000, 3) == {1, 5_001}
+    assert GroupRenown.within_day(5_000, 1) == {1, 5_001}
+    assert GroupRenown.within_day(5_000, 0) == {0, 5_000}
   end
 end

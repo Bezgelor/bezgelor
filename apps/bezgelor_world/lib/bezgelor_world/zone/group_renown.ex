@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Zone.GroupRenown do
 
   Runs in the zone process and reads ETS only: no Repo, no GenServer.call. A member took part in
   the kill when they struck the killing blow, hit the creature (`CreatureCombat.took_part?/2`),
-  or healed or shielded somebody the creature fought; drawing its attention is not enough. It
+  or healed or shielded somebody the creature fought; drawing its attention is not enough. A
+  member is judged by their own level, a mentor by the level they mentor at. It
   counts the eligible players of each group and queues a write on each character's background
   writer (`BezgelorDb.WriteBehind`), which works out the payment, writes it and tells the client
   after the commit.
@@ -29,7 +30,8 @@ defmodule BezgelorWorld.Zone.GroupRenown do
   players `GroupHooks.credited/3` gave the kill to (cut to `state.player_info`) and `creature` the
   creature that died. A credited member took part when they are `killer`, hit the creature or
   healed or shielded somebody it fought; the others in the group count toward its size but not
-  toward the two who must have taken part.
+  toward the two who must have taken part. `state` is the zone as it stood before the kill gave
+  anybody experience: a level gained by the kill does not count for it.
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: :ok
   def killed(state, killer, credited, %Entity{creature_id: creature_id, guid: creature_guid} = creature) do
@@ -39,8 +41,7 @@ defmodule BezgelorWorld.Zone.GroupRenown do
     eligible =
       Enum.filter(credited, fn guid ->
         info = state.player_info[guid]
-        entity = state.entities[guid]
-        level = if entity, do: entity.level || 1, else: 1
+        level = level(state.entities[guid], info)
 
         info != nil and info[:boost] != true and not bot?(info) and
           KillExperience.gives?(creature_id, creature_level, level, state.zone_id)
@@ -60,6 +61,15 @@ defmodule BezgelorWorld.Zone.GroupRenown do
     end
 
     :ok
+  end
+
+  # A mentor (`Instance.set_mentor_level/3`) plays at the level they mentor at, and the kill is judged
+  # by it. A run that scales its players (`LevelScaling.rally_level/2`) changes nothing: only
+  # `:effective_level` holds that, and it is not asked.
+  defp level(entity, info) do
+    real = if entity, do: entity.level || 1, else: 1
+    mentored = info && info[:mentor_level]
+    if is_integer(mentored) and mentored > 0, do: min(real, mentored), else: real
   end
 
   # A bot neither counts toward a group nor is paid; a missing or non-binary name is a person's.
@@ -161,6 +171,8 @@ defmodule BezgelorWorld.Zone.GroupRenown do
       took_part: p.took_part
     })
 
+    # A contract that counts earned Renown. A player who left the zone before the write was done has
+    # the Renown, but the step does not move.
     Instance.quest_objective({p.zone_id, p.instance_id}, p.guid, 42, @currency_renown, paid)
     :ok
   end

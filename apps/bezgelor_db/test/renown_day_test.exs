@@ -29,22 +29,24 @@ defmodule BezgelorDb.RenownDayTest do
     assert row.renown_day_count == 100
   end
 
-  test "the limit cuts the payment and then pays nothing" do
+  test "after the limit a payment is a quarter, also for the part that crosses it" do
     {_account, character} = account_with_character()
     left = GroupRenown.daily_limit() - 40
     assert {:ok, ^left, ^left} = Inventory.add_renown(character.id, left, @day)
-    assert {:ok, 10, 5_000} = Inventory.add_renown(character.id, 60, @day)
-    assert {:ok, 0, 5_000} = Inventory.add_renown(character.id, 60, @day)
+    # 40 up to the limit, a quarter of the other 20.
+    assert {:ok, 45, 5_005} = Inventory.add_renown(character.id, 60, @day)
+    assert {:ok, 15, 5_020} = Inventory.add_renown(character.id, 60, @day)
     row = currency_row(character.id)
-    assert row.renown == 5_000
+    assert row.renown == 5_020
     assert row.renown_day == @day
-    assert row.renown_day_count == 5_000
+    assert row.renown_day_count == 5_020
   end
 
   test "the next day starts at 0" do
     {_account, character} = account_with_character()
     assert {:ok, 5_000, 5_000} = Inventory.add_renown(character.id, 5_000, @day)
-    assert {:ok, 60, 5_060} = Inventory.add_renown(character.id, 60, @next_day)
+    assert {:ok, 15, 5_015} = Inventory.add_renown(character.id, 60, @day)
+    assert {:ok, 60, 5_075} = Inventory.add_renown(character.id, 60, @next_day)
     row = currency_row(character.id)
     assert row.renown_day == @next_day
     assert row.renown_day_count == 60
