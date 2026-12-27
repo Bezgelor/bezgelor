@@ -6937,6 +6937,40 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
   listed: it is done with its demonstrations bar (above, "The demonstrations of Training the XAS"). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **Some Testing Required** (2026-12-27, GitHub #2465, report 2947): the scene of Vikmos and Avra Darkos and the four test
+  animals of 5057 (Exile, Snowfade Grounds; it has no Dominion twin). The generator had stood the four on the quest's
+  marker (WorldLocation2 14796), which is in the tree over the camp. Where: `BezgelorWorld.Scripts.SomeTestingRequired`,
+  `PlayerQuests.kept_when_used?/1`. Status: checked in a client beside the recording.
+  - `reference` (https://www.youtube.com/watch?v=docx-U2J2H0&t=3070, 51:10 to 54:06, the live game, 2018, read at a
+    quarter of a second): who is there when, the lines, their speakers and channel, and the times. After the accepting:
+    the smoke at 0.6 s (sent at once: the client takes that long to draw it), Avra walks at 2 s, the lines at 3.65, 6.9, 10.65 and 14.9 s; Vikmos bows with his first and kneels
+    from 10.9 to 14.1 s. The listening is done with the third line, and the animals to be fed take the place of the others.
+    After a feeding the animal of warm weather loses its snare at 3.2 s and dies, the Datachron tells of it at 3.2 s, of the
+    others at 3.8 s; the bait lies before the animal until then; Vikmos and Avra turn to it. The dead lie there until the
+    hand-in. No mark of a next quest is over Vikmos until the animals are fed, and after the hand-in until Avra is gone:
+    he is in use for the client then (ServerUnitInUse). After the hand-in the animals are gone at once, the lines come at 5.1, 11.1 and 17.65 s, and Avra leaves in
+    her smoke at 16.5 s. The four places: WorldLocation2 15189 to 15192, within 1 m of Jabbithole's sightings. From when
+    to when the first Vikmos and the "Flavor" animals are seen: their own `prerequisiteIdVisibility` (6731, 6847, 6853).
+  - `derived`: the emitters on WorldLocation2 15589 and 15590 and the smoke on 15306, three points no table names, where
+    the recording shows them. Which snare each animal wears (Spell4 28535, 28539, 28541, 28542): the effect the captures
+    give its "Flavor" twin. The smoke is VisualEffect 18234, that of the pads out of Avra's Lair (Spell4 43997 to 43999);
+    Vikmos's poses are emotes 27 and 20, Avra's gesture before she leaves is emote 325: each compared with the recording
+    in the client.
+  - `designed`: the "Flavor" animals and their emitters are each player's own, as the client draws the beam of a snare only
+    for who is there when it is cast. The scene is set up for a player within 130 m of Vikmos and taken away beyond; a talk
+    left before its third line starts anew. The second Vikmos (20803) stays the player's own after the quest, since the
+    first one's own gate stays shut. While "The Snowfade Grounds" (5305) is to be handed in, which of the two only the first
+    takes in, the first is in view, and a player who comes back after 5057 finds him alone. The bait lies 0.9 m before a
+    jabbit and 2 m before a pumera, 0.3 s after the feeding. Where Avra stands is read off the recording by eye; she walks
+    there at 2.2 m/s.
+- **The coils of Snowfade Grounds** (2026-12-27, GitHub #2465): lightning between Tesla Wire 1 and 2 (21048, 21049), behind
+  Alchemist Vikmos. `reference`: 3.6 s of every 6 s, always, with or without a quest
+  (https://www.youtube.com/watch?v=docx-U2J2H0&t=2584, measured at 20 frames a second over four strikes), and its model,
+  Energy_SoriumCatalyst_CrystalsBeam (the same eight shapes in the same loop of 0.27 s, seen in the client). `designed`: no
+  spell of client 16042 draws that model, so it is a unit (48231, "Electric Wave Flavor") with display 29351, at 0.43 of its
+  size: as long as the way between the coils, and bowed less than in the recording. It is taken away after 2.6 s, for the
+  client draws it a second longer, and goes only while a player is within 100 m.
+  Where: `BezgelorWorld.Scripts.SnowfadeTeslaWires`.
 - **The Emissary: one of the three special agents, and the way out of Avra's Lair** (2026-12-22, GitHub #2880, reports
   3378, 3396, 3433, 3456): "Speak with the Black Hoods Secret Agent" stands three times in 5263, near the Chronicle
   House (7652), Locus Dawn (7653) and Snowfade Grounds (7654). Speaking with one does the other two
