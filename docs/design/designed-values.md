@@ -14344,9 +14344,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   2693 on 1.2.3). The cannon of "Small But Effective" (7618) fires the player into the pond, where the pipe (37651 "xas
   warp pipe pond - q7618") did nothing: its spell 40734 "q7618 - entering pipe" has an Activate effect and a signal for a
   server script. Its twin 37650 "xas warp pipe camp - q7618" stands by the cannon and the quest's receiver, with
-  WorldLocation2 29687 on it. A player lands on the open ground 5.6 m before the camp pipe (3733.4, -933.6, -3330.0), not
-  inside its model. For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
-  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / designed (the landing spot).
+  WorldLocation2 29687 on it. A player comes out at that marker, in the mouth of the camp pipe and facing the camp, as in two
+  retail recordings (https://www.youtube.com/watch?v=OQuXy0yw_fA&t=489, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=39),
+  and walks out of it (a client test of 2026-12-27; GitHub #3778). For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
+  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / reference (the landing spot).
 - **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
   the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
   nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
@@ -26596,17 +26597,26 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   class abilities, which stay as before. The Medic's own CC resilience does not shorten it. Where: `Spell.AuraEffects`
   (`own_root?/4`). Status: established (the row and the tooltip), designed (that resilience does not shorten it); that
   the client holds the Medic in place is not checked in a client.
-- **A launch of the unit a player used is the player's own client's to fly.** A ForcedMove row of kind 0 or 3 with a
-  `delayTime`, aimed at the caster, in a Creature2's activate spell is listed in the ServerSpellGo and nothing else: the
-  server neither moves the player nor takes the control of the character. The client's code for the effect (WildStar64
-  1.7.8.16042, 0x1405d6c10, and its mover 0x14039fff0) looks at no crowd control. It asks for the control of the
-  character and a free path, goes the way the character faces, and picks the distance between `dataBits01` and
-  `dataBits02`. One spell of the client's table has such rows, the XAS Retrofitted Cannon's 40526 (108601, a 1 m hop at
-  6.5 s, and 108600, 200 to 250 m in 4 s up a 70 m arc at 7 s). It replaces a flight by the zone (GitHub #935), for
-  which the control was taken: no key of the player's worked in it, and it ended on the terrain below the grate of the
-  pond's drain, out of the drain's 2 m reach (GitHub #3778, #3333; reports 4131, 3730). Where: `Spell.SupportEffects`
-  (`launched_by_unit?/4`). Status: established for the retail client (its code, two recordings). In a client test of
-  2026-12-10 on this server the launch did not move the held player; not checked in a client since.
+- **A launch of the unit a player used is the player's own client's to fly, set off by ServerSpellEffectExecute.** A
+  ForcedMove row of kind 0 or 3 with a `delayTime`, aimed at the caster, in a Creature2's activate spell is listed in the
+  ServerSpellGo with its delay as DelayTime, and at that time the caster is sent ServerSpellEffectExecute (0x07F5: cast,
+  unit, effect). The server neither moves the player nor takes the control of the character. The client's code (WildStar64
+  1.7.8.16042) carries an effect out as the Go comes when its DelayTime is 0, and only keeps it when it has one
+  (0x1405d6880) until that message names it (0x1403ee277). Its ForcedMove (0x1405d6c10) looks at no crowd control, asks
+  for the control of the character and a free path, goes the way the character faces, and picks the distance between
+  `dataBits01` and `dataBits02`. One spell of the client's table has such rows, the XAS Retrofitted Cannon's 40526
+  (108601, a 1 m hop at 6.5 s, and 108600, 200 to 250 m in 4 s up a 70 m arc at 7 s). It replaces a flight by the zone
+  (GitHub #935), for which the control was taken: no key of the player's worked in it, and it ended on the terrain below
+  the grate of the pond's drain, where the client offers no use of it (GitHub #3778, #3333; reports 4131, 3730). Where:
+  `Spell.SupportEffects` (`launched_by_unit?/4`), `Spell.Caster` (`delay_time/3`, `execute_effects/2`). Status:
+  established (the client's code, two recordings, client tests of 2026-12-27: with a DelayTime of 0 the character hops as
+  the cast ends, with a delay and no message it stays, with both it flies).
+- **The Retrorocket Pack's backward move (40471, ForcedMove kind 4) moves nothing on the server.** It is fired in that
+  flight, for which the client names no position, so the server's copy would jump from the cannon. Status: established (a
+  client test: it did).
+- **Powder Burns (40706) hurts the player who casts it**, 5 % of the maximum health a second for 10 s, as the cannon's row
+  108602 puts it on who is fired. Damage over time on the caster itself is dropped for every other spell. Status:
+  reference (its rows, and the ticks and the icon in the recording). Where: `Spell.Caster` (`own_burn?/3`).
 
 ## The XAS cannon of Rockridge Hollow
 
@@ -26617,7 +26627,9 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
 
 - **The player is put into the cannon, facing as it does, behind a black picture.** The camera of both recordings is
   behind the cannon when the picture comes back, and the launch goes the way the character faces. The place is
-  WorldLocation2 29478, the cannon's own spot and facing, which no other table names. Black 1 s after the cast, back
+  WorldLocation2 29478, the cannon's own spot and facing, which no other table names. The camera is turned the same way
+  (ServerGameCameraRotation), 0.03 rad down, read from the horizon in the recording. The cannon offers its user no prompt
+  meanwhile (ServerUnitInUse, to them alone), as in the recordings. Black 1 s after the cast, back
   1 s later (four shots, read at an eighth of a second). Status: reference (the times), derived (the place).
 - **The countdown is three panels, 2, 3.5 and 5 s after the cast, 1 s each** (LocalizedText 106576, 106578, 106579, the
   texts of StoryPanel 1330 to 1332, which last 1 s). The hop follows at 6.5 s, so the four are 1.5 s apart. Status:
@@ -26631,7 +26643,7 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   and 100. Being in the pond counted before, whoever swam there. The pond is WorldLocation2 29551, the challenge's place
   (22.4 m); its water stands at -941.5 (the surface in the client's map, 0.65 m under the marker). Who comes down on the dry
   ground first has missed: walking into the water after that adds nothing. Status: reference (the points and the
-  medals), derived (the water's height), designed (the two radii, set between the recorded landings; a landing counts up
+  medals; by the grate's 5.8 m, 50 was given at about 4 m and 10 at about 7 m), derived (the water's height), designed (the two radii, set between the recorded landings; a landing counts up
   to 15 s after the shot, the one timed in the recordings took 7.6 s; two places within 2 m of dry terrain are a miss).
 - **Who logs in within 1.5 m of the cannon's place is put beside it**, at 3711.7 -927.7 -3325.3 on its platform. A
   logout in the cannon leaves the character inside its body. Status: designed.

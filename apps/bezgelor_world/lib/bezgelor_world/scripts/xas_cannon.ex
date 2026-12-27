@@ -18,7 +18,12 @@ defmodule BezgelorWorld.Scripts.XasCannon do
   """
   use BezgelorWorld.Script, map: 51
 
-  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
+  alias BezgelorProtocol.Packets.World.{
+    ServerGameCameraRotation,
+    ServerStoryPanelCustomShow,
+    ServerUnitInUse
+  }
+
   alias BezgelorWorld.Script.Context
 
   @cannon 37_346
@@ -31,6 +36,8 @@ defmodule BezgelorWorld.Scripts.XasCannon do
   # WorldLocation2 29478: the cannon's own place and facing.
   @inside {3706.188, -927.624, -3326.493}
   @inside_yaw 2.565634
+  # The camera looks over the cannon at the pond, whichever way it was turned before (radians, down).
+  @camera_pitch -0.03
   # Beside the cannon, on its platform: for who logs in where the cannon stands.
   @beside {3711.7, -927.7, -3325.3}
   @in_cannon_m 1.5
@@ -83,13 +90,15 @@ defmodule BezgelorWorld.Scripts.XasCannon do
     do: {[], %{reminded: MapSet.new(), splashed: MapSet.new(), black: MapSet.new()}}
 
   @impl true
-  def on_activate(%{guid: player}, %{creature_id: @cannon}, :activate, ctx) do
+  def on_activate(%{guid: player}, %{creature_id: @cannon, guid: cannon}, :activate, ctx) do
     s = Context.state(ctx)
 
     {[
        {:fade, player},
+       # (no prompt on the cannon for who sits in it)
+       {:packet, player, %ServerUnitInUse{unit_id: cannon, in_use: true}},
        {:timer, {:aboard, player}, @black_ms},
-       {:timer, {:fired, player}, @launch_ms}
+       {:timer, {:fired, player}, @launch_ms, cannon}
      ] ++
        for({ms, text} <- @countdown, do: {:timer, {:count, player, text}, ms, text}),
      %{s | black: MapSet.put(s.black, player)}}
@@ -99,7 +108,14 @@ defmodule BezgelorWorld.Scripts.XasCannon do
 
   @impl true
   def on_timer({:aboard, player}, _data, ctx),
-    do: if(held?(ctx, player), do: [{:push, player, @inside, yaw: @inside_yaw}], else: :ok)
+    do:
+      if(held?(ctx, player),
+        do: [
+          {:push, player, @inside, yaw: @inside_yaw},
+          {:packet, player, %ServerGameCameraRotation{yaw: @inside_yaw, pitch: @camera_pitch}}
+        ],
+        else: :ok
+      )
 
   # The first one comes with the picture, which clears also for who died or was freed behind it.
   def on_timer({:count, player, _}, text, ctx) do
@@ -111,9 +127,13 @@ defmodule BezgelorWorld.Scripts.XasCannon do
      %{s | black: MapSet.delete(s.black, player)}}
   end
 
-  def on_timer({:fired, player}, _data, ctx),
-    do:
-      if(held?(ctx, player), do: [look(player, {Context.now(ctx) + @flight_ms, nil})], else: :ok)
+  def on_timer({:fired, player}, cannon, ctx) do
+    free = {:packet, player, %ServerUnitInUse{unit_id: cannon, in_use: false}}
+
+    if held?(ctx, player),
+      do: [free, look(player, {Context.now(ctx) + @flight_ms, nil})],
+      else: [free]
+  end
 
   # `dry`: where the look before found the player on the ground beside the pond. A second such place ends the shot: who
   # walks into the water after a miss has not landed in it. (A look that reads the same place again says nothing: the

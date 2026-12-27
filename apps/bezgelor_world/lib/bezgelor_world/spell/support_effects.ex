@@ -87,6 +87,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # Spells whose kind 4 row the player's client flies: Land Mine Proximity, and the Knockback of the Nursery's Crumbling
   # Floor (`Scripts.CrumblingFloor`).
   @thrown_away [@land_mine, 70_394]
+  # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
+  # client does not say where the player is, so a move of the server's copy would start at the cannon.
+  @retrorockets 40_471
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
   # Damage, DistanceDependentDamage, Transference and DistributedDamage. A kind 11 row from a hostile
   # creature is listed only when its spell does none of these (`damaging_spell?/2`).
@@ -742,18 +745,25 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   defp damage_row?(_effect, _spell_id, _seen), do: false
 
   # A launch of the unit a player used: a ForcedMove row along the facing (kind 0 or 3) with a delay, in the unit's activate
-  # spell. The player's own client flies it when the delay is over, held by a crowd control or not (WildStar64 1.7.8
-  # 0x1405d6c10 looks at none; it only has to control the character), so the row is listed and the server
-  # moves nothing. Taking the control for the flight would keep every key of the player's from working (the
-  # Retrorocket Pack of the XAS cannon 37346, whose spell 40526 is the only one with such rows aimed at the caster;
-  # GitHub #3778).
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc) do
-    if launched_by_unit?(effect, t, spell4, caster_unit) do
-      {targets, actions, proxies} = acc
-      info = %{entry: effect, effect_unique_id: effect_id}
-      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
-    else
-      instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
+  # spell. The player's own client flies it, held by a crowd control or not (WildStar64 1.7.8 0x1405d6c10 looks at none; it
+  # only has to control the character), so the server moves nothing. The client keeps a row that has a delay until it is
+  # told to carry it out: `{:execute_effect, guid, effect_id}`, in the impact the Caster times at the row's delayTime.
+  # Taking the control for the flight would keep every key of the player's from working (the Retrorocket Pack of the XAS
+  # cannon 37346, whose spell 40526 is the only one with such rows aimed at the caster; GitHub #3778).
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, {targets, actions, proxies} = acc) do
+    info = %{entry: effect, effect_unique_id: effect_id}
+    listed = fn info -> List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}) end
+
+    cond do
+      Map.get(spell4 || %{}, :id) == @retrorockets and t.unit.guid == caster_unit.guid ->
+        {listed.(info), actions, proxies}
+
+      launched_by_unit?(effect, t, spell4, caster_unit) ->
+        {listed.(Map.put(info, :launch_delay, effect.delayTime)),
+         actions ++ [{:execute_effect, t.unit.guid, effect_id}], proxies}
+
+      true ->
+        instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 

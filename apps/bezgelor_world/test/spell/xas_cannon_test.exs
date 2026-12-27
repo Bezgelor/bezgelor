@@ -163,21 +163,53 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     executed
   end
 
-  # The actions of the timed impacts (the ForcedMove rows land at their delayTime).
-  defp launch_actions do
-    for {:impact, _ms, _target, landed, _blocked} <- executed_actions(),
-        action <- landed,
-        do: action
+  # The player's own client flies the hop (108601, 6.5 s) and the launch (108600: kind 3 along its facing, 7 s, 200 to 250 m
+  # in 4 s up a 70 m arc), held by the Disable or not: WildStar64 1.7.8 0x1405d6c10 looks at no crowd control. It makes a
+  # move as the Go comes when the entry's DelayTime is 0, and keeps one with a delay until ServerSpellEffectExecute names
+  # it (0x1405d6880, 0x1403ee277; both seen in the client, GitHub #3778).
+  test "the hop and the launch are listed with their delay, and set off at it by ServerSpellEffectExecute" do
+    executed = executed_actions()
+    [go] = for {_to, :server_spell_go, bin} <- executed, do: Decode.go(bin)
+    [own] = Enum.filter(go.targets, &(&1.unit_id == player().guid))
+
+    listed =
+      for %{spell4_effect_id: row} = e <- own.effects, row in [108_600, 108_601], into: %{},
+        do: {e.effect_unique_id, {row, e.delay_time}}
+
+    assert listed |> Map.values() |> Enum.sort() == [{108_600, 7_000}, {108_601, 6_500}]
+
+    set_off =
+      for {:impact, ms, _target, landed, _blocked} <- executed,
+          {:to_caster, :server_spell_effect_execute, <<cast::little-32, unit::little-32, id::little-32>>} <- landed do
+        assert {cast, unit} == {go.server_unique_id, player().guid}
+        {listed[id], ms}
+      end
+
+    assert Enum.sort(set_off) == [{{108_600, 7_000}, 7_000}, {{108_601, 6_500}, 6_500}]
   end
 
-  # The player's own client flies the launch (108600: kind 3 along its facing, delayTime 7000, 200 to 250 m in 4000 ms, a
-  # 70 m arc) and the hop before it (108601), held by the Disable or not: WildStar64 1.7.8 0x1405d6c10 looks at no crowd
-  # control, only at whether it controls the character. The server lists the rows and moves nothing (GitHub #3778:
-  # flown by the zone, the player had no control of the character for the flight and the Retrorocket Pack did nothing).
-  test "the launch is the client's own: the server neither moves the player nor takes the control" do
-    for action <- executed_actions() ++ launch_actions(), is_tuple(action) do
-      refute match?({:carry_unit, _, _, _}, action)
-      refute match?({:forced_move, 0x2000_0001, _}, action)
+  test "the server neither moves the player nor takes the control for the launch or the rockets" do
+    landed = for {:impact, _ms, _target, landed, _blocked} <- executed_actions(), action <- landed, do: action
+
+    for action <- executed_actions() ++ landed ++ on_self(40_471),
+        do: refute(match?({:forced_move, 0x2000_0001, _}, action))
+  end
+
+  test "Powder Burns (40706) is damage over time on the player who was fired, no other player spell of its kind" do
+    assert [%{spell4_id: 40_706, duration: 10_000}] =
+             for({:apply_aura, _, a} <- on_self(40_706), do: Map.take(a, [:spell4_id, :duration]))
+  end
+
+  # An instant spell the player casts on themselves: its actions.
+  defp on_self(spell4_id) do
+    player = player()
+    world = %{units_near: fn _p, _r -> [player] end, unit: fn _ -> player end, random: fn lo, hi -> div(lo + hi, 2) end}
+    request = %{spell4_id: spell4_id, client_cast_id: 8, target_id: player.guid}
+    {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
+
+    case for({:schedule, _, id} <- actions, do: id) do
+      [id | _] -> actions ++ elem(Caster.execute(state, id, player, 1_000, world), 1)
+      [] -> actions
     end
   end
 

@@ -276,6 +276,19 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
   end
 
   @tag :terrain
+  test "Bull's-Eye!: one look low over the bank does not end the shot", ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    activity(ctx.zone, {:challenge, guid, :unlock, @challenge, 0})
+    activity(ctx.zone, {:challenge, guid, :activate, @challenge, 0})
+    use_cannon(ctx, guid)
+    collect_packets_for(7_400)
+    hold_at(ctx.zone, guid, {3600.0, BezgelorData.Terrain.height_at(51, 3600.0, -3190.0), -3190.0})
+    move(ctx.zone, guid, @drain)
+    assert calls(collect_packets_for(1_000)) == [3745]
+    assert {50, 1} = count(ctx.zone, guid)
+  end
+
+  @tag :terrain
   test "Bull's-Eye!: a slow fall into the shallows is a landing", ctx do
     {_id, guid} = player(ctx.zone, 1, @beside)
     activity(ctx.zone, {:challenge, guid, :unlock, @challenge, 0})
@@ -310,7 +323,8 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     assert Scripts.XasCannon.points({x + 15.0, z}) == 5
     assert Scripts.XasCannon.in_pond?(@drain)
     refute Scripts.XasCannon.in_pond?({x, -930.0, z})
-    refute Scripts.XasCannon.in_pond?({x + 30.0, -941.0, z})
+    # (under the water's height, but 28 m from the pond's middle)
+    refute Scripts.XasCannon.in_pond?({x + 30.0, -942.5, z})
   end
 
   test "the client's rows the script's values come from" do
