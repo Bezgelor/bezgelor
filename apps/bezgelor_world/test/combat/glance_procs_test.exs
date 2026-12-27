@@ -273,6 +273,9 @@ defmodule BezgelorWorld.Combat.GlanceProcsTest do
       :ok = Instance.update_creature(zone, creature, &Map.put(&1, :auto_attack, false))
     end
 
+    # The Warrior's stance (Juggernaut, 44926) lands a moment after entering and empties Kinetic
+    # Energy (row 108420), so the energy for Plasma Wall goes in after it.
+    eventually(fn -> find_aura(zone, defender, &(&1.effect_id == 174_527)) end)
     set_bar(zone, defender, [plasma_wall])
     {world_id, instance} = zone
 
