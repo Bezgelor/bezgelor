@@ -238,20 +238,6 @@
    "basis": "Designed spawn of 71103 (quest 10069 marker); it stands 0.38 m from the teleporter prop 7027422 (western), the model it is drawn with, so it is bound to it and moved onto it. The captured pads stand exactly on such props, by their id"
   },
   {
-   "world_id": 990,
-   "creature_id": 48242,
-   "position": [
-    -773.2515,
-    -904.217,
-    -2269.524
-   ],
-   "active_prop_id": 3349258,
-   "prop": 3349258,
-   "prop_model": "Cine_EverstarGrove_AurinArrival_collision.m3",
-   "provenance": "derived",
-   "basis": "capture spawn 1142 stands 0.001 m from the map prop 3349258 (Cine_EverstarGrove_AurinArrival_collision.m3); a map prop's ActivePropId is its id, as for the 2 captured units bound to one"
-  },
-  {
    "world_id": 22,
    "creature_id": 26211,
    "position": [
