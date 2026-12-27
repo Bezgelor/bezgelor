@@ -1521,6 +1521,7 @@ Within each area the most gameplay-relevant entries come first.
   | Empower (Piercing Shots) | 96025 | Piercing Shots AMP tooltip: "4% per stack" |
   | Empower (Deadly Chain) | 135046, 135127 | 493224, 524302 |
   | Empower (Core Damage) | 147246 | 526964 |
+  | Atomic Rush (Atomic Slash) | 231832, 231836, 231841 | 767687, 769796, 769797 |
 
   Empower from Power Hitter (effect 147730, text 550776) uses the same flat
   rule. Cornered is a refresh-only control at cap one. Medic Power Charge
