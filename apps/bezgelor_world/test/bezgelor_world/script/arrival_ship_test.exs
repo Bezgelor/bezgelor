@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     {zone, _guid} = arrive(990, EverstarGroveMapScript, @aurin)
     packets = cinematic()
 
-    # Every world unit hidden (unit 0, not players only) while the cinematic's own ship lands.
+    # The players are hidden by the cinematic (unit 0), and the landed ship by the map script (MapScriptsTest).
     assert {:server_cinematic_actor_visibility, <<0::little-32, 0::little-32, 1>>} in packets
 
     assert [{unit_id, @aurin_ship}] =
