@@ -139,8 +139,14 @@ defmodule BezgelorWorld.Guild.Types do
   @doc "Most influence a guild can hold: GameFormula 744 (2,500,000)."
   def influence_cap, do: formula(744, 2_500_000)
 
-  @doc "Influence the daily bonus can add: GameFormula 1020 `dataint0` (200,000)."
+  @doc "Most influence a guild can earn in a day: GameFormula 1020 `dataint0` (200,000), the client's daily bonus."
   def daily_bonus, do: formula(1020, 200_000)
+
+  @doc """
+  The guild tax in percent: "5% of looted money is sent to the guild bank. This does not include
+  item sales, auctions, public event rewards, or quest rewards." (client text 620531).
+  """
+  def tax_percent, do: 5
 
   @doc "What changing the holomark costs in influence: GameFormula 945 (100)."
   def holomark_cost, do: formula(945, 100)
