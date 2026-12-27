@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
   Basic Rune Crafting (9097 in Thayd, 9101 in Illium) asks for one Lesser Life Rune: Health, made from the one set of
   materials the quest before it hands out. Other runes use the same materials, and one of those made first left the
   step without any (GitHub #1808). While the step is open, a rune craft that would leave less than the step's rune
-  needs is refused (designed; what the original server did is not known).
+  needs is refused (designed; what the original server did is not known). Between the quest before and the step the
+  first such craft of a session is held back once with a warning, and the next one goes through (`decide/4`).
   """
 
   alias BezgelorData.Names
@@ -25,6 +26,9 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
   @achieved 2
   @completed 3
   @ignored 7
+  # The quest that hands out the materials, and the quest with the step, for each side
+  @sides %{@exile => {9_096, 9_097}, @dominion => {9_100, 9_101}}
+  @warning_tail " of Basic Rune Crafting needs these materials. Craft again if you want to use them anyway."
 
   @doc """
   `:ok`, `{:error, :quest_materials}` when `count` crafts of the schematic would use up materials an open step
@@ -69,13 +73,6 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
       :ok
   end
 
-  @doc """
-  `:ok`, or `{:error, :quest_materials}` when `count` crafts of the schematic would use up materials an open step
-  needs. The quest log is read only for a rune that shares a material with a step's rune.
-  """
-  @spec check(integer(), map(), pos_integer()) :: :ok | {:error, :quest_materials}
-  def check(character_id, schematic, count), do: decide(character_id, schematic, count, true)
-
   @doc "The chat line of the refusal."
   @spec message() :: String.t()
   def message do
@@ -84,13 +81,12 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
 
   @doc "The chat line of the warning before the step is accepted."
   @spec warning() :: String.t()
-  def warning do
-    "The #{rune_name()} of Basic Rune Crafting needs these materials. Craft again if you want to use them anyway."
-  end
+  def warning, do: "The #{rune_name()}#{@warning_tail}"
 
-  @doc "Is this packet that warning?"
+  @doc "Is this packet that warning? Reads no table, so it also answers without quest data."
   @spec warning?(struct()) :: boolean()
-  def warning?(%ServerChat{text: text}), do: text == warning()
+  def warning?(%ServerChat{text: text}) when is_binary(text),
+    do: String.ends_with?(text, @warning_tail)
   def warning?(_packet), do: false
 
   defp rune_name do
@@ -98,13 +94,12 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
     Names.name(:item, Data.schematic(asked).item2IdOutput)
   end
 
+  # The log is looked at before the character: most crafts end here without another read
   defp warn(character_id, steps, spent, log) do
-    with %{faction_id: faction} <- BezgelorDb.Characters.get_character(character_id),
-         {prequel, quest} <- side(faction),
-         %{needs: needs} <- Enum.find(steps, &(&1.quest == quest)),
-         true <- QuestLog.quest_state(log, prequel) == @completed,
-         state = QuestLog.quest_state(log, quest),
-         true <- state not in [@accepted, @achieved, @completed, @ignored] do
+    with [_ | _] = coming <- Enum.filter(steps, &can_still_come?(log, &1.quest)),
+         %{faction_id: faction} <- BezgelorDb.Characters.get_character(character_id),
+         {_prequel, quest} <- @sides[faction],
+         %{needs: needs} <- Enum.find(coming, &(&1.quest == quest)) do
       held = held(character_id, [spent, needs])
 
       if enough?(held, spent) and short?(needs, held, spent),
@@ -115,9 +110,13 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
     end
   end
 
-  defp side(@exile), do: {9_096, 9_097}
-  defp side(@dominion), do: {9_100, 9_101}
-  defp side(_), do: nil
+  # The quest before is handed in and the step's quest was not taken yet
+  defp can_still_come?(log, quest) do
+    Enum.any?(@sides, fn {_faction, {prequel, step_quest}} ->
+      step_quest == quest and QuestLog.quest_state(log, prequel) == @completed and
+        QuestLog.quest_state(log, quest) not in [@accepted, @achieved, @completed, @ignored]
+    end)
+  end
 
   # The steps whose rune shares a material with this craft; the step's own rune is always free
   defp steps(schematic_id, spent) do

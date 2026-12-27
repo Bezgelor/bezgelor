@@ -20414,10 +20414,10 @@ schematics (their cost in credits is not charged).
   with a system chat line instead of being refused: the character is told the
   rune needs the materials and can craft again to use them anyway. That later
   craft goes through, and the message is remembered for the connection's
-  session only (a new login can warn once more). The step's own rune is always
-  free; too few materials for the craft still gets the ordinary refusal; and if
-  the quest log cannot be read the craft goes on. What the original server did
-  is not known. Where: `Crafting.QuestMaterials`, `Crafting`, `TradeskillHandler`.
+  session and for one character (a new login, or another character warned in
+  between, can bring it once more). The step's own rune is always free; too few
+  materials for the craft still gets the ordinary refusal; and if the quest log
+  cannot be read the craft goes on. What the original server did is not known. Where: `Crafting.QuestMaterials`, `Crafting`, `TradeskillHandler`.
   Status: designed, our choice.
 
 ### Work orders: tradeskill quests (#115)

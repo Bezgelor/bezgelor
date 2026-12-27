@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest.CountingStore do
   @impl true
   def load(character_id) do
     Process.put(:rune_quest_store_loads, (Process.get(:rune_quest_store_loads) || 0) + 1)
+    if Process.get(:rune_quest_store_fails), do: raise("the quest log cannot be read")
     MemoryStore.load(character_id)
   end
 
@@ -28,7 +29,8 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
   @moduledoc """
   Basic Rune Crafting (9097 in Thayd, 9101 in Illium): while its rune step is open, a runecrafting craft that would
   leave less than the step's Lesser Life Rune: Health needs is refused with a chat line, and nothing is taken. In
-  every other case nothing changes (GitHub #1808).
+  every other case nothing changes (GitHub #1808). Between the quest before and the step the first such craft of a
+  session is held back once with a warning.
   """
   use BezgelorDb.DataCase
 
@@ -42,6 +44,8 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
   alias BezgelorWorld.Tradeskills, as: TS
 
   @quests [9_097, 9_101]
+  # {faction, the quest before, the quest with the step}
+  @sides [{167, 9_096, 9_097}, {166, 9_100, 9_101}]
   # The set the quest before it hands out: 2 x 78093 and 1 x 78096
   @sign 78_093
   @fragment 78_096
@@ -100,6 +104,20 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     MemoryStore.save_quest(cid, %{id: quest, state: state, flags: 2, objectives: [0], reset: nil})
   end
 
+  # Counts the reads of the quest log in this process, and fails them with :rune_quest_store_fails
+  defp counting_store do
+    previous = Application.fetch_env(:bezgelor_world, :quest_store)
+
+    Application.put_env(:bezgelor_world, :quest_store, __MODULE__.CountingStore)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, store} -> Application.put_env(:bezgelor_world, :quest_store, store)
+        :error -> Application.delete_env(:bezgelor_world, :quest_store)
+      end
+    end)
+  end
+
   defp fresh_side(faction) do
     {_account, character} = account_with_character(%{race: 1, faction_id: faction})
     cid = character.id
@@ -109,18 +127,6 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
   end
 
   defp craft(ctx, schematic_id, n) do
-    assert {:ok, packets} =
-             TradeskillHandler.run(ctx, :client_crafting_craft_item_auto_craft, %{
-               spellcast_id: 1,
-               station_unit_id: 1,
-               schematic_id: schematic_id,
-               count: n
-             })
-
-    packets
-  end
-
-  defp run_craft(ctx, schematic_id, n) do
     assert {:ok, packets} =
              TradeskillHandler.run(ctx, :client_crafting_craft_item_auto_craft, %{
                spellcast_id: 1,
@@ -299,64 +305,22 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     end
   end
 
-  test "the warning through the handler: holds back once, sets the session mark, and the next craft goes through" do
-    for {faction, prequel, quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
-      {_account, character} = account_with_character(%{race: 1, faction_id: faction})
-      cid = character.id
-      TS.enter_world(cid, 50)
-      on_exit(fn -> MemoryStore.reset(cid) end)
-      save(cid, prequel, @completed)
-      set(cid)
-
-      ctx = ctx(character, %{})
-      assert {:ok, packets} = TradeskillHandler.run(ctx, :client_crafting_craft_item_auto_craft, %{
-        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
-      })
-
-      assert [%P.ServerCraftingFinish{pass: false, schematic_id: @same_cost}, %ServerChat{text: @warning}] = packets
-      assert count(cid, @sign) == 2
-      assert count(cid, @fragment) == 1
-
-      # second craft with the mark set goes through
-      ctx2 = ctx(character, %{quest_materials_warned: character.id})
-      assert {:ok, packets2} = TradeskillHandler.run(ctx2, :client_crafting_craft_item_auto_craft, %{
-        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
-      })
-      passed?(packets2)
-      assert count(cid, 78_251) == 1
-
-      # accepted after a warning is the refusal as today
-      {cid2, character2} = fresh(nil)
-      save(cid2, prequel, @completed)
-      save(cid2, quest, @accepted)
-      set(cid2)
-      ctx3 = %{
-        character: %{id: character2.id, name: character2.name, level: 50},
-        session: %{quest_materials_warned: character2.id},
-        station_check: fn _, _, _ -> true end
-      }
-      assert {:ok, packets3} = TradeskillHandler.run(ctx3, :client_crafting_craft_item_auto_craft, %{
-        spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
-      })
-      refused?(packets3, @same_cost)
-    end
-  end
-
-  test "before acceptance the warning through the handler holds back the first craft, takes nothing, and the marked session goes through" do
-    for {faction, prequel, _quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
+  test "before acceptance the first craft is held back with a line and takes nothing, and the next goes through" do
+    for {faction, prequel, _quest} <- @sides do
       {cid, character} = fresh_side(faction)
       save(cid, prequel, @completed)
       set(cid)
 
-      packets = run_craft(ctx(character, %{}), @same_cost, 1)
+      packets = craft(ctx(character), @same_cost, 1)
       warned?(packets, @same_cost)
       assert count(cid, @sign) == 2
       assert count(cid, @fragment) == 1
       assert count(cid, 78_251) == 0
 
       # (the mark of another character on the same connection counts for nothing)
-      warned?(run_craft(ctx(character, %{quest_materials_warned: cid + 1}), @same_cost, 1), @same_cost)
-      passed?(run_craft(ctx(character, %{quest_materials_warned: character.id}), @same_cost, 1))
+      other = %{quest_materials_warned: cid + 1}
+      warned?(craft(ctx(character, other), @same_cost, 1), @same_cost)
+      passed?(craft(ctx(character, %{quest_materials_warned: character.id}), @same_cost, 1))
       assert count(cid, 78_251) == 1
     end
   end
@@ -366,12 +330,12 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     save(cid, 9_096, @completed)
     give(cid, @sign, 4)
     give(cid, @fragment, 2)
-    passed?(run_craft(ctx(character, %{}), @same_cost, 1))
+    passed?(craft(ctx(character), @same_cost, 1))
 
     {cid, character} = fresh_side(167)
     save(cid, 9_096, @completed)
     set(cid)
-    passed?(run_craft(ctx(character, %{}), @quest_rune, 1))
+    passed?(craft(ctx(character), @quest_rune, 1))
     assert count(cid, 78_250) == 1
   end
 
@@ -380,7 +344,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       {cid, character} = fresh_side(167)
       if state, do: save(cid, state, @accepted)
       set(cid)
-      passed?(run_craft(ctx(character, %{}), @same_cost, 1))
+      passed?(craft(ctx(character), @same_cost, 1))
     end
 
     for state <- [@completed, @ignored] do
@@ -388,21 +352,61 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       save(cid, 9_096, @completed)
       save(cid, 9_097, state)
       set(cid)
-      passed?(run_craft(ctx(character, %{}), @same_cost, 1))
+      passed?(craft(ctx(character), @same_cost, 1))
     end
   end
 
-  test "an abandoned quest before acceptance warns, and an accepted step after a warning is still refused" do
-    {cid, character} = fresh_side(167)
-    save(cid, 9_096, @completed)
-    set(cid)
-    warned?(run_craft(ctx(character, %{}), @same_cost, 1), @same_cost)
+  test "a step accepted after the warning is refused, and once abandoned the craft is held back again" do
+    for {faction, prequel, quest} <- @sides do
+      {cid, character} = fresh_side(faction)
+      save(cid, prequel, @completed)
+      set(cid)
+      warned?(craft(ctx(character), @same_cost, 1), @same_cost)
 
+      save(cid, quest, @accepted)
+      told = %{quest_materials_warned: cid}
+      refused?(craft(ctx(character, told), @same_cost, 1), @same_cost)
+      assert count(cid, @sign) == 2
+      assert count(cid, @fragment) == 1
+
+      MemoryStore.delete_quest(cid, quest)
+      warned?(craft(ctx(character), @same_cost, 1), @same_cost)
+      passed?(craft(ctx(character, told), @same_cost, 1))
+    end
+  end
+
+  test "before acceptance two crafts at once are held back where one alone would go through" do
     {cid, character} = fresh_side(167)
     save(cid, 9_096, @completed)
-    save(cid, 9_097, @accepted)
+    give(cid, @sign, 4)
+    give(cid, @fragment, 2)
+
+    warned?(craft(ctx(character), @same_cost, 2), @same_cost)
+    assert count(cid, @sign) == 4
+    assert count(cid, @fragment) == 2
+    passed?(craft(ctx(character), @same_cost, 1))
+  end
+
+  test "before acceptance a set split between bags and satchel counts as one" do
+    {cid, character} = fresh_side(167)
+    save(cid, 9_096, @completed)
+    {satchel, _, _} = SupplySatchel.add(SupplySatchel.load(cid), @sign, 2)
+    BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+    give(cid, @fragment, 1)
+
+    warned?(craft(ctx(character), @same_cost, 1), @same_cost)
+    assert SupplySatchel.count(SupplySatchel.load(cid), @sign) == 2
+    assert count(cid, @fragment) == 1
+  end
+
+  test "a quest log that cannot be read holds no craft back" do
+    counting_store()
+    {cid, character} = fresh_side(167)
+    save(cid, 9_096, @completed)
     set(cid)
-    refused?(run_craft(ctx(character, %{quest_materials_warned: character.id}), @same_cost, 1), @same_cost)
+
+    Process.put(:rune_quest_store_fails, true)
+    passed?(craft(ctx(character), @same_cost, 1))
   end
 
   test "before acceptance too few materials for the craft answers the ordinary fail alone" do
@@ -411,20 +415,11 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     give(cid, @sign, 1)
 
     assert [%P.ServerCraftingFinish{pass: false, schematic_id: @same_cost}] =
-             run_craft(ctx(character, %{}), @same_cost, 1)
+             craft(ctx(character), @same_cost, 1)
   end
 
-  test "a craft that shares no material loads no quest log" do
-    previous = Application.fetch_env(:bezgelor_world, :quest_store)
-    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Tradeskills.RuneQuestMaterialsTest.CountingStore)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, store} -> Application.put_env(:bezgelor_world, :quest_store, store)
-        :error -> Application.delete_env(:bezgelor_world, :quest_store)
-      end
-    end)
-
+  test "a craft that shares no material loads no quest log, one that shares some loads it once" do
+    counting_store()
     rc = Tradeskills.id(:runecrafting)
 
     recipe =
@@ -439,8 +434,18 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     set(cid)
     for {item, n} <- Tradeskills.materials(recipe), do: give(cid, item, n)
     Process.put(:rune_quest_store_loads, 0)
-    passed?(run_craft(ctx(character, %{}), recipe.id, 1))
+    passed?(craft(ctx(character), recipe.id, 1))
     assert Process.get(:rune_quest_store_loads) == 0
+
+    warned?(craft(ctx(character), @same_cost, 1), @same_cost)
+    assert Process.get(:rune_quest_store_loads) == 1
+  end
+
+  test "the warning is known by its text alone" do
+    assert QuestMaterials.warning() == @warning
+    assert QuestMaterials.warning?(%ServerChat{text: @warning})
+    refute QuestMaterials.warning?(%ServerChat{text: @message})
+    refute QuestMaterials.warning?(%P.ServerCraftingFinish{pass: false, schematic_id: @same_cost})
   end
 
   test "too few materials for 3527 answers the fail alone, as before" do
@@ -455,7 +460,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
 
   describe "decide/4 before the step is accepted" do
     test "warns once for each side when the quest before is handed in and its set would be used up" do
-      for {faction, prequel, quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
+      for {faction, prequel, quest} <- @sides do
         {cid, _character} = fresh_side(faction)
         save(cid, prequel, @completed)
         set(cid)
@@ -475,16 +480,16 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     end
 
     test "with two sets nothing is warned about; the rune the step asks for is free" do
-      for _quest <- @quests do
-        {cid, _character} = fresh_side(167)
-        save(cid, 9_096, @completed)
+      for {faction, prequel, _quest} <- @sides do
+        {cid, _character} = fresh_side(faction)
+        save(cid, prequel, @completed)
         give(cid, @sign, 4)
         give(cid, @fragment, 2)
 
         assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
 
-        {cid, _character} = fresh_side(167)
-        save(cid, 9_096, @completed)
+        {cid, _character} = fresh_side(faction)
+        save(cid, prequel, @completed)
         set(cid)
 
         assert :ok = QuestMaterials.decide(cid, Tradeskills.schematic(@quest_rune), 1, false)
@@ -509,16 +514,6 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
         expected = if state == @accepted, do: {:error, :quest_materials}, else: :ok
         assert ^expected = QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
       end
-    end
-
-    test "an abandoned quest counts as not accepted and warns again" do
-      {cid, _character} = fresh_side(167)
-      save(cid, 9_096, @completed)
-      MemoryStore.delete_quest(cid, 9_097)
-      set(cid)
-
-      assert {:warn, :quest_materials_warning} =
-               QuestMaterials.decide(cid, Tradeskills.schematic(@same_cost), 1, false)
     end
 
     test "too few materials for the craft answers as before, without a warning" do

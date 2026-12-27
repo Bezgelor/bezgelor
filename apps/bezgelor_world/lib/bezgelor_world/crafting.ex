@@ -542,7 +542,8 @@ defmodule BezgelorWorld.Crafting do
   The reply to a refused work order (reports 2463, 2462): the client's craft waits
   for ServerCraftingFinish, so a fail always goes, as for a refused completion. Nothing
   is taken and the server keeps no craft, so none is cleared. Full bags also get the
-  client's inventory-full error. Materials an open quest step needs also get a chat line.
+  client's inventory-full error. Materials an open quest step needs, or one that can
+  still come (`QuestMaterials.decide/4`), also get a chat line.
   """
   @spec refused_auto_craft(non_neg_integer(), atom()) :: [struct()]
   def refused_auto_craft(schematic_id, reason) do
