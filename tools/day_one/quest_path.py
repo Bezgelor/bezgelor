@@ -89,6 +89,17 @@ def load(name):
     return d if not isinstance(d, dict) or len(d) != 1 else next(iter(d.values()))
 
 
+SCRIPT_SPAWNS = re.compile(r'(BezgelorWorld\.Scripts\.[\w.]+) spawns ')
+
+
+def script_spawned():
+    """(creature id, quest id) -> the map script that spawns the creature for the quest: the `unplaced` units of
+    `designed_spawns.json` whose reason is that script (`SCRIPT_SPAWNED` in tools/designed_spawns/generate.py)."""
+    with open(_path('designed_spawns.json'), encoding='utf-8') as f:
+        said = [(u, SCRIPT_SPAWNS.match(u['reason'])) for u in json.load(f)['unplaced']]
+    return {(u['creature_id'], u['quest_id']): m.group(1) for u, m in said if m}
+
+
 def creature_rows():
     """Every Creature2 row (creatures_part*.json, the same files `type5_objectives.py` reads)."""
     parts = sorted(glob.glob(os.path.join(data_dir(), 'creatures_part*.json'))) or \
@@ -165,6 +176,7 @@ class Game:
         self.locations = {w['ID']: w for w in load('world_locations.json')}
         self.zones = {z['id']: z for z in load('zones.json')}
         self.spawn_worlds = self._spawn_worlds()
+        self.script_spawned = script_spawned()
         self.creature_ids = set()
         self.creature_faction = {}
         self.creature_name = {}

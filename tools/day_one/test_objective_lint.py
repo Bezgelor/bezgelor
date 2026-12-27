@@ -138,7 +138,8 @@ class TextTest(unittest.TestCase):
 class RealDataTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.findings = ol.Lint().run()
+        cls.lint = ol.Lint()
+        cls.findings = cls.lint.run()
 
     def has(self, rule, quest, objective):
         return any(f['rule'] == rule and f['quest'] == quest and f['objective'] == objective for f in self.findings)
@@ -165,6 +166,29 @@ class RealDataTest(unittest.TestCase):
         # The Leg Bone of Shala-Boog Display (53703) of objective 16488 stands only in
         # designed_scenery.json, which the server loads with designed_spawns.json (#964).
         self.assertFalse(self.has('no-spawn', 9129, 16488))
+
+    def test_units_a_map_script_spawns_for_the_quest(self):
+        # The Purifiers of Breaching Security, and the prisoner and the Caretaker of Caretaker Showdown.
+        for quest, objective_id, creatures in ((4828, 6883, {21009, 21571}), (6972, 12840, {33720}), (6972, 12918, {33720}),
+                                               (6972, 13061, {33887})):
+            with self.subTest(objective=objective_id):
+                g = self.lint.g
+                self.assertEqual(ol.credited(g, g.objectives[objective_id]), creatures)
+                self.assertEqual({c for c in creatures if (c, quest) in g.script_spawned}, creatures)
+                self.assertFalse(self.has('no-spawn', quest, objective_id))
+
+    def test_a_script_said_to_spawn_a_unit_names_it(self):
+        # The exception above rests on what `designed_spawns.json` says; the script itself must agree.
+        scripts = {}
+        for path in (Path(qp.ROOT) / 'apps/bezgelor_world/lib/bezgelor_world/scripts').rglob('*.ex'):
+            source = path.read_text(encoding='utf-8')
+            for module in re.findall(r'^defmodule (\S+) do', source, re.M):
+                scripts[module] = source.replace('_', '')
+        self.assertTrue(self.lint.g.script_spawned)
+        for (creature, quest), module in sorted(self.lint.g.script_spawned.items()):
+            with self.subTest(creature=creature, quest=quest):
+                self.assertIn(module, scripts)
+                self.assertRegex(scripts[module], r'\b%d\b' % creature)
 
     def test_every_finding_is_complete_and_sorted(self):
         order = {key: i for i, (key, *_rest) in enumerate(ol.RULES)}

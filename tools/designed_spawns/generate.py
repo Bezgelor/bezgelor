@@ -620,7 +620,7 @@ CORRECTED_PLACES = {
     # Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828). The way-in rule (WAY_IN_MARKER_OBJECTIVES) stands the
     # Avatar Control Panel on WorldLocation2 16147 inside the lab, where Jabbithole's users saw it, facing north: a client
     # test found it 90 degrees off the console it belongs to, and a second test turned it half a turn more. The Purifiers
-    # are not placed: a script brings them once the panel is used (SCRIPTED_UNITS).
+    # are not placed: a script brings them once the panel is used (SCRIPT_SPAWNED).
     (51, 22115, 4828): ((5036.505, -1229.096, -4218.751),
                         "stands on WorldLocation2 16147, where the way-in rule puts it and Jabbithole's users saw the "
                         "Avatar Control Panel (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); "
@@ -700,14 +700,19 @@ CORRECTED_PLACES = {
                           "where Jabbithole's users saw Treasure Hunter Pallavi at Infiltrator's Advance, on the terrain; she "
                           "faces west, as in a recording of the retail quest (#3465)", 1.570796, 'reference'),
 }
-# Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
-# `leave_to_scripts` takes out the ones a rule has placed.
+# Quest units a map script spawns when their moment comes: (creature, quest) -> the reason written to `unplaced`, which begins
+# with the script's module name (tools/day_one/quest_path.py reads it there). `leave_to_scripts` takes out the ones a rule has
+# placed.
 SCRIPT_SPAWNED = {
     (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
     (20478, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20479, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20480, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20481, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    # Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used, one after the other (a retail
+    # recording and a client test).
+    (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',
+    (21571, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
@@ -715,12 +720,9 @@ SCRIPT_SPAWNED = {
     (33887, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)',
 }
 # Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
-# Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
-# one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
-SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one
 # (19899, SIGHTED_HIDDEN_UNITS; BezgelorWorld.Scripts.CovertATron).
-SCRIPTED_UNITS |= {(51, 21599, 5075)}
+SCRIPTED_UNITS = {(51, 21599, 5075)}
 # Units the rule places on a marker although the same creature already stands where the quest sends the player:
 # (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
