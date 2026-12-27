@@ -20741,9 +20741,19 @@ schematics (their cost in credits is not charged).
   (how bonuses combine; the tables are the client's).
 - **While the step "make a Lesser Life Rune: Health" of Basic Rune Crafting
   (9097 in Thayd, 9101 in Illium) is open, another rune craft is refused when
-  it would leave fewer of that rune's materials than the step needs.** What the
-  original server did is not known. Where: `Crafting.QuestMaterials`. Status:
-  designed, our choice.
+  it would leave fewer of that rune's materials than the step needs.** Before
+  the step is accepted, when the quest before it (9096 in Thayd, 9100 in
+  Illium) is handed in and the step of the character's own side is neither
+  accepted, achieved, completed nor ignored, the first rune craft of a session
+  that would leave fewer of the set than the step's rune needs is held back
+  with a system chat line instead of being refused: the character is told the
+  rune needs the materials and can craft again to use them anyway. That later
+  craft goes through, and the message is remembered for the connection's
+  session and for one character (a new login, or another character warned in
+  between, can bring it once more). The step's own rune is always free; too few
+  materials for the craft still gets the ordinary refusal; and if the quest log
+  cannot be read the craft goes on. What the original server did is not known. Where: `Crafting.QuestMaterials`, `Crafting`, `TradeskillHandler`.
+  Status: designed, our choice.
 
 ### Work orders: tradeskill quests (#115)
 
