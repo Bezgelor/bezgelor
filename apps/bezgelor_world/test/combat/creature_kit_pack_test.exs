@@ -140,6 +140,27 @@ defmodule BezgelorWorld.Combat.CreatureKitPackTest do
     end
   end
 
+  test "a creature of level 6 or lower does not begin sooner alone" do
+    {low, _high} = @first_ms
+
+    # The Boreal Snowstalker is of level 3.
+    CreatureAbilities.put_index(
+      Map.put(CreatureAbilities.index(), @snowstalker, {:ours, [@charged_attack]})
+    )
+
+    for _ <- 1..10 do
+      assert [{first, 1} | _] =
+               ability_casts(
+                 [{@snowstalker, 1}],
+                 %{1 => player_at(@at)},
+                 @charged_attack,
+                 30_000
+               )
+
+      assert first >= low
+    end
+  end
+
   # Attacking together, neither knows of the other in its first tick.
   test "two that attack together keep the times of a pack" do
     {low, _high} = @first_ms

@@ -1150,10 +1150,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
-  # The creature with the times its abilities first come up at, sooner when it fights its target `alone?` and no
-  # recording shows what it begins with (`opener/3`: those keep the recorded time). A pack that
+  # The creature with the times its abilities first come up at, sooner when it fights its target `alone?`, is above
+  # @beginner_level and no recording shows what it begins with (`opener/3`: those keep the recorded time). A pack that
   # attacks together looks alone in its first tick (the zone counts by the last one): a creature that is joined before
   # its first cast goes by the times of a pack, from the same start.
+  @beginner_level 6
   defp first_uses(c, abilities, alone?, now) do
     since = Map.get(c, :alone_since)
 
@@ -1165,7 +1166,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   defp first_uses_from(c, abilities, alone?, from) do
-    alone? = alone? and BezgelorData.CreatureAbilities.opens(c.entity.creature_id) == nil
+    alone? =
+      alone? and (c.entity.level || 1) > @beginner_level and
+        BezgelorData.CreatureAbilities.opens(c.entity.creature_id) == nil
+
     ready = opener(c, CreatureAbilityRotation.start(abilities, from, alone?), from)
     c |> Map.put(:ability_ready, ready) |> Map.put(:alone_since, if(alone?, do: from))
   end

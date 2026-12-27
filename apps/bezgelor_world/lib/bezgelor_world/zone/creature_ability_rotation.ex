@@ -284,7 +284,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   @doc """
   When each ability first comes up in a fight that reaches its target at `now`:
   `%{spell4_id => ready_at}`. Sooner (2 to 4 s, not 4 to 8) when no other creature fights that target (`alone?`): in a
-  short fight the later one never comes.
+  short fight the later one never comes. The caller leaves creatures up to level 6 at 4 to 8 s (`CreatureCombat`).
   """
   @spec start([ability()], integer(), boolean()) :: %{pos_integer() => integer()}
   def start(abilities, now, alone? \\ false) do

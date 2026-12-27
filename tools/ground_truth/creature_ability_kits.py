@@ -97,7 +97,7 @@ MOST_UNHURRIED, LEAST_TIME_MS, SEEN_AFTER_MS = 0.40, 1000, 200
 MOST_PLAYER_LEVEL = 50
 # Up to this level a creature's first seconds may take this share from a new player in starting gear.
 BEGINNER_LEVEL, FIRST_MS, MOST_AT_FIRST = 6, 12_000, 0.80
-# Zone.CreatureAbilityRotation: when an ability first comes up, the most a cooldown varies, the gap between two, how long
+# Zone.CreatureAbilityRotation: when an ability first comes up (alone sooner, but not up to BEGINNER_LEVEL), the most a cooldown varies, the gap between two, how long
 # a Prime waits; Zone.CreatureCombat: from one swing to the next.
 FIRST_USE_MS, JITTER_MS, GAP_MS, PRIME_WAIT_MS, SWING_MS = (4_000, 8_000), 3_000, 5_000, 6_000, 2_500
 ROLLS = 200

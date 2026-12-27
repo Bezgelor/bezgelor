@@ -17,7 +17,7 @@ defmodule BezgelorData.CreatureAbilities do
       the captured spells only (`jabbithole_only` names the page spells left out);
     * `jabbithole`: no capture; the ability list of the creature's archived
       Jabbithole page (collected from the retail game by Jabbithole's
-      contributors; provenance `reference`);
+      contributors; provenance `reference`, or `derived` where `unwarned` names a spell);
     * `derived`: a placed group boss no source lists: the kit spells that at least half
       of the recorded creatures of its body, race, weapon and role cast, without those
       that take too much of a player's health (docs/design/designed-values.md; the

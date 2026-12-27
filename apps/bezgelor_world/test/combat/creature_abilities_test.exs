@@ -142,12 +142,17 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
         do: assert(casts.(creature) == [spell])
 
     # Held: all of the Thundercall Guardian's Inner Fire lands at once, the Redmoon Corsair's snare lasts until its
-    # next cast, the Firestorm Flamebot is a beginner's creature, and the warbots' Radiation Leak and Charged Blast take
-    # 81 and 132 % of a player's health.
+    # next cast, the Firestorm Flamebot, the Icemaw Frostclaw and the Needlebrook Brute meet new players, the Creeping
+    # Eyestalk's beam takes 104 % of a player's health, the warbots' Radiation Leak and Charged Blast 81 and 132 %, and the
+    # Shoveljaw Boulderback's Rumble and Shake, which only a page lists, 36 %.
     for {creature, spell} <- [
           {14468, 75793},
           {61894, 53223},
           {51083, 72728},
+          {16632, 53034},
+          {30325, 53034},
+          {38057, 46789},
+          {2409, 53268},
           {24273, 58547},
           {24273, 58549},
           {24282, 58547},

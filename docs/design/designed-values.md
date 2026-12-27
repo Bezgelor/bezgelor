@@ -4190,8 +4190,8 @@ Within each area the most gameplay-relevant entries come first.
   Spell4 id: the spells seen cast in combat in retail packet captures by
   quanticascience (#429: at least 5 casts by at least 2 units; reference on
   their account, not checked against captures of ours), and the ability lists
-  of the archived Jabbithole creature pages (reference; with thanks to
-  Jabbithole's contributors). Captured spells win: a creature with any casts
+  of the archived Jabbithole creature pages (reference, or derived where the record's
+  `unwarned` names a spell; with thanks to Jabbithole's contributors). Captured spells win: a creature with any casts
   only those (source `ours`, or `both` when a page lists it too, its other page
   spells named in `jabbithole_only`); the page list is used only for a creature
   with no capture (`jabbithole`). `designed` is a hand-written override, where
@@ -4209,7 +4209,8 @@ Within each area the most gameplay-relevant entries come first.
     (`CastMethod.stand_ms/1`), as script casts do;
   - each ability first comes up 4 to 8 s (at random) after the creature first
     reaches its target in a fight, 2 to 4 s when no other creature fights that
-    target and no recording shows how it begins (designed: a creature of the player's level often dies before 8 s);
+    target, the creature is above level 6 and no recording shows how it begins (designed: a creature of the player's
+    level often dies before 8 s; up to level 6 a new player in starting gear would lose too much, `@beginner_level`);
     one that recordings show it begin with is up
     first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
     Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
@@ -4243,13 +4244,14 @@ Within each area the most gameplay-relevant entries come first.
   for every captured spell within the limits below: 72 creatures. Another 124, whose archived page lists a spell that was
   captured of another creature, cast it too (derived). Nearly all are a series of three to eight hits with one telegraph.
   What lands 0 to 0.25 s after it is 7 to 23 % of the damage (SpellPhase phaseDelay; Slashing Strikes, 54241: 43 %; four
-  spells: none, only an effect without damage). There is no time to step out of that; the later hits can be left.
+  spells: none, only an effect without damage). There is no time to step out of that; most later hits can be left.
   Held all the same (`why_still_held`, bounds ours): a spell with more than half its damage that early, or with none; one
   whose crowd control lasts until it can be cast again (the 15 s snare of 53223); and one that takes too much of the health
   of a player in quest gear where it hits hardest: more than 25 % with one hit or 50 % with a whole cast up to rank
   Superior, 40 and 80 % from rank Prime on, and 25 % with a whole cast when only a page says the creature casts it. By hand
-  (`STILL_HELD`): the Phaser Combo (72728) of the Firestorm Flamebot 51083 and the Icemaw Frostclaw's (16632) 53034, which
-  take a new player in starting gear past the 80 % a creature may take in its first 12 s. Where:
+  (`STILL_HELD`): the Phaser Combo (72728) of the Firestorm Flamebot 51083, which would take a new player in starting gear
+  past the 80 % a creature may take in its first 12 s, the Shouting Frenzy (53034) of the Icemaw Frostclaw 16632, whose
+  Boom Slap is past it already, and that of the Needlebrook Brute 30325, level 7: 130 % with it, 88 % without. Where:
   `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
 

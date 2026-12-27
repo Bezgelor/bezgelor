@@ -88,8 +88,9 @@ LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a pl
                            'lasts 15 s in place of 29 s'},
             62042: {65456: 'it stays on whoever it catches: 68 % of the health over 11.5 s, wherever they go'}}
 # Spells with no warning that stay held back, by hand: a new player in starting gear who stands still loses more than 80 % of
-# the health in the first 12 s of a fight with one of these creatures of level 6 (creature_ability_kits.py `too_much_at_first`).
-STILL_HELD = {51083: {72728}, 16632: {53034}}
+# the health in the first 12 s of a fight with one of these creatures of level 6 or 7 (creature_ability_kits.py `first_seconds`;
+# 130 % with the Needlebrook Brute 30325, which casts the Icemaw Frostclaw's two spells and has only a page).
+STILL_HELD = {51083: {72728}, 16632: {53034}, 30325: {53034}}
 
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '
