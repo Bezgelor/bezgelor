@@ -118,7 +118,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   # -- helpers ---------------------------------------------------------------------------------------------
 
   # The boss's encounter spec as its document has it, under `held`, with only the abilities in `keep` (each first after 500 ms,
-  # then every 4 s, in every phase: Redmoon's Molten Gold belongs to his later phases, which the test never reaches) and
+  # then every 4 s, one that leaves a field behind only once: the ticks of two fields fall together or apart by chance; in every
+  # phase: Redmoon's Molten Gold belongs to his later phases, which the test never reaches) and
   # the auto attack on or off. A bespoke module's spec runs on the generic runner: the test
   # measures the tuning, not the boss's script.
   defp spec(held, creature_id, keep, auto?) do
@@ -129,7 +130,7 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
       spec.abilities
       |> Enum.filter(&(&1.name in keep))
       |> Enum.with_index()
-      |> Enum.map(fn {a, i} -> %{a | index: i, first_ms: 500 + i * 1_500, every_ms: 4_000, jitter_ms: 0, phases: nil} end)
+      |> Enum.map(fn {a, i} -> %{a | index: i, first_ms: 500 + i * 1_500, every_ms: if(a.hazard, do: 60_000, else: 4_000), jitter_ms: 0, phases: nil} end)
 
     auto = if auto?, do: spec.auto_attack || true, else: false
     %{spec | abilities: abilities, auto_attack: auto, stationary: true}
@@ -148,8 +149,9 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
 
     player = enter(zone, connection(), position: @player_at, health: @hp, luck: false, character: [level: level])
     # Entering sets the health from the character (a level 40 player: 8,000, felled by one retail hit); the
-    # measurement needs a player who outlasts every hit.
-    :ok = Instance.update_entity(zone, player, &%{&1 | health: @hp, max_health: @hp})
+    # measurement needs a player who outlasts every hit. And one who is never hit critically (BaseAvoidCritChance, 105): a boss
+    # crits for 1.3 to 1.5 times the hit now and then, and a crit in one of two runs would pass for another damage scale.
+    :ok = Instance.update_entity(zone, player, &(%{&1 | health: @hp, max_health: @hp} |> Map.put(:properties, %{33 => 0.0, 101 => 0.0, 105 => 1.0})))
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, @boss_at, level}})
 
     boss = eventually(fn -> List.first(creatures_of(zone, creature_id, @boss_at, 5.0)) end, 3_000)
