@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{Crafting, Inventory, SupplySatchel, Tradeskills}
+  alias BezgelorWorld.Handler.TradeskillHandler
   alias BezgelorWorld.SupplySatchel.Moves
+  alias BezgelorWorld.Tradeskills.Modifiers
 
   @mining 13
   @relic_hunter 18
@@ -230,6 +232,27 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert {:ok, packets} = Tradeskills.reset_talents(c, @weaponsmith)
       assert %P.ServerProfessionModifiers{modifiers: []} = Enum.find(packets, &match?(%P.ServerProfessionModifiers{}, &1))
       assert Tradeskills.modifiers(cid) == []
+    end
+
+    test "a talent offered by several tiers is picked in the tier the client names", %{character: c, cid: cid} do
+      # Weaponsmith: 306, 308 and 303 are the talents of the 6, 15 and 24 point tiers. The client
+      # numbers tiers from 0 (CraftingLib.PickTradeskillTalent sends nTalentTier - 1).
+      {:ok, _} = Tradeskills.learn(c, @weaponsmith, 0)
+      Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 24})
+      pick = &TradeskillHandler.run(ctx(c), :client_tradeskill_pick_talent, %{tradeskill_id: @weaponsmith, tier: &1, bonus_id: &2})
+
+      assert {:ok, _} = pick.(1, 306)
+      # the fifth tier: a talent of its own row, one the second tier also offers
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: talents}}, _]} = pick.(4, 308)
+      assert Enum.take(talents, 5) == [0, 306, 0, 0, 308]
+      # the eighth: the talent already picked in the second tier, a second time
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: talents}} = update, modifiers]} = pick.(7, 306)
+      assert Enum.take(talents, 8) == [0, 306, 0, 0, 308, 0, 0, 306]
+      encodes!([update, modifiers])
+
+      # both picks of 306 count (type 9, charge precision)
+      assert cid |> Tradeskills.modifiers() |> Modifiers.sum(9, @weaponsmith) == 2.0
+      assert Enum.count(modifiers.modifiers, &(&1.type == 9)) == 2
     end
 
     test "world entry sends the modifiers after the professions", %{cid: cid} do
