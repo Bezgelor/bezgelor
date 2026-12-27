@@ -233,8 +233,8 @@ defmodule BezgelorProtocol.StarterCharacters do
   end
 
   @doc false
-  # The look a starter of a race, sex and faction gets: its pairs, no more than the character list
-  # can carry, and its bone sliders. Public for the test over every row.
+  # The look a starter of a race, sex and faction gets: its pairs, no more than a stored look may
+  # have, and its bone sliders. Public for the test over every row.
   def appearance(race, sex, faction) do
     index = BezgelorProtocol.Customization.index(race, sex, faction)
     {labels, values} = look(index)
