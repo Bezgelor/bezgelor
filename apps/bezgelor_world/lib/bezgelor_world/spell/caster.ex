@@ -243,12 +243,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The same for a player's spell: the pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider
   # every 0.25 s for 6 s). It has no telegraph, only AoE constraints 263: 90 degrees ahead, 8 m, 10 targets. It hit nobody.
-  @round_player_spells [35_859]
+  @pulse_round_player_spells [35_859]
 
   # A unit such a pulse took is not taken again for this long, by the same rider. The pulses come every 0.25 s, but in a
   # retail recording an Overseerbot in the shield lost a pulse's 588 health only every 0.6 to 1 s, each time after it had
   # been thrown back (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s). The client's data does not say why: designed.
-  @round_player_pause_ms 750
+  @pulse_pause_ms 750
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -5595,7 +5595,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp round_caster(%{spell4: %{id: id}, target_id: target} = cast, %{type: :player, guid: guid, position: {_, _, _} = at})
-       when id in @round_player_spells and target in [0, nil, guid],
+       when id in @pulse_round_player_spells and target in [0, nil, guid],
        do: Map.put(cast, :ground_position, at)
 
   # A player's cast aimed at no unit, whose effects are all threat rows (ThreatModification 46,
@@ -5646,16 +5646,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp round_caster(cast, _unit), do: cast
 
-  # The units a pulse of @round_player_spells leaves out: those it took less than @round_player_pause_ms ago.
-  defp spare_pulsed(%{spell4: %{id: id}} = cast, caster, now) when id in @round_player_spells,
-    do: Map.put(cast, :pulsed, for({guid, at} <- caster.pulsed, now - at < @round_player_pause_ms, do: guid))
+  # The units a pulse of @pulse_round_player_spells leaves out: those it took less than @pulse_pause_ms ago.
+  defp spare_pulsed(%{spell4: %{id: id}} = cast, caster, now) when id in @pulse_round_player_spells,
+    do: Map.put(cast, :pulsed, for({guid, at} <- caster.pulsed, now - at < @pulse_pause_ms, do: guid))
 
   defp spare_pulsed(cast, _caster, _now), do: cast
 
   defp not_pulsed(units, %{pulsed: guids}), do: Enum.reject(units, &(&1.guid in guids))
   defp not_pulsed(units, _cast), do: units
 
-  defp note_pulsed(caster, %{spell4: %{id: id}, pulsed: guids}, targets, now) when id in @round_player_spells do
+  defp note_pulsed(caster, %{spell4: %{id: id}, pulsed: guids}, targets, now) when id in @pulse_round_player_spells do
     taken = for %{unit: %{guid: guid}, flags: @target_telegraph} <- targets, into: %{}, do: {guid, now}
     %{caster | pulsed: caster.pulsed |> Map.take(guids) |> Map.merge(taken)}
   end
