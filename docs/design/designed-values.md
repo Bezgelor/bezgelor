@@ -4966,7 +4966,7 @@ docs/research/2026-10-14-death-and-flavour.md.
   enemies of three adventures have an own value of 0.05 to 0.7 of their rank's, and no recording shows
   what a kill in an adventure paid. Quest objectives, quest item drops and Combat challenges read the
   own value everywhere. A recording of an adventure with the experience of its kills settles it. Where:
-  `KillExperience.for_kill/4`. Status: designed.
+  `KillExperience.for_kill/4` and `for_guild/4` (a level 50's kill for the guild's influence). Status: designed.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
@@ -18293,7 +18293,7 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   server's daily reset, the quests' (10:00 UTC, `Quest.QuestLog.next_reset/2`);
   the allowance left is sent as the client's "bonus influence remaining". Counted in memory and paid every 10 seconds; a clean stop
   pays, a crash loses those seconds. Where: `Zone.PlayerQuests.grant_xp/3`,
-  `Zone.PlayerQuests.guild_experience/3`, `KillExperience.for_guild/3`,
+  `Zone.PlayerQuests.guild_experience/3`, `KillExperience.for_guild/4` (in an adventure by rank, as below 50),
   `Guild.Manager.earned_experience/2` (config `:guild_xp_per_influence`),
   `Guild.Core.add_influence/4`, `Guild.Rules.influence_left/2`. Status: designed,
   to tune.
