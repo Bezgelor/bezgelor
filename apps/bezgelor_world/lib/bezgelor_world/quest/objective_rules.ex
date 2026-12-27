@@ -343,6 +343,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def tool_only?(_objective), do: false
 
+  # 17905 "Tazed a dawngrazer to death" (Get Along Little Dawngrazer 7191, hidden and optional).
+  @by_chance_steps [17_905]
+
+  @doc """
+  Does `objective` record something that may not happen, so that it is not completed with its quest as other optional
+  steps are? The client itself rings Rancher Rishka's call (CommunicatorMessages 6866: the poor beast disliked the
+  tool) when the hidden step of 7191 is done, so a player who killed no grazer would hear of one at the last use.
+  Derived from the message's condition and words; no recording shows the quest done without a kill.
+  """
+  @spec by_chance?(map()) :: boolean()
+  def by_chance?(%{id: id}), do: id in @by_chance_steps
+
   @doc """
   Does `objective`'s unit stay in the player's view once its tool was used on it? The tools that are only aimed at
   a unit (`ZoneAbilities.spends_unit?/1`: a used Blackheart Detonator goes on fighting) and the three quest items

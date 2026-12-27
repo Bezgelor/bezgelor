@@ -217,6 +217,7 @@ defmodule BezgelorWorld.Why.Objective do
     {waiting, blocked?} =
       cond do
         done? -> {["This step is done."], false}
+        ObjectiveRules.by_chance?(o) -> {["It may happen while you do the other steps. The quest does not need it."], false}
         Info.undriven?(o) -> {["It finishes by itself when you finish the other steps."], false}
         not QuestLog.can_update?(quest, info, o, i) -> {[earlier(info, quest, i)], false}
         true -> waiting(o, progress, max, units)

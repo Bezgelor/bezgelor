@@ -1263,7 +1263,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   # When every required objective is done, the optional ones are completed too,
   # and so are hidden objectives nothing can drive (see `Info.undriven?/1`) and the visible
-  # face of a hidden checklist (`Info.checklist_follower?/2`).
+  # face of a hidden checklist (`Info.checklist_follower?/2`). Not one that records what may not have happened
+  # (`ObjectiveRules.by_chance?/1`), which the quest is done without.
   defp complete_optional_objectives(quest, info, events) do
     follows? = fn o ->
       Info.optional?(o) or Info.undriven?(o) or Info.checklist_follower?(o, info.objectives)
@@ -1279,7 +1280,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
       info.objectives
       |> Enum.with_index()
       |> Enum.reduce({quest, events}, fn {o, i}, {quest, events} ->
-        if follows?.(o) and not complete?(o, Enum.at(quest.objectives, i)) do
+        if follows?.(o) and not ObjectiveRules.by_chance?(o) and
+             not complete?(o, Enum.at(quest.objectives, i)) do
           max = Info.max_progress(o)
           quest = %{quest | objectives: List.replace_at(quest.objectives, i, max)}
           {quest, events ++ [objective_packet(quest, o, i)]}
@@ -1334,7 +1336,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp all_complete?(quest, info) do
     info.objectives
     |> Enum.with_index()
-    |> Enum.all?(fn {o, i} -> complete?(o, Enum.at(quest.objectives, i)) end)
+    |> Enum.all?(fn {o, i} ->
+      ObjectiveRules.by_chance?(o) or complete?(o, Enum.at(quest.objectives, i))
+    end)
   end
 
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)

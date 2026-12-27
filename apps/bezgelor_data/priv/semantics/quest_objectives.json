@@ -778,6 +778,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@by_chance_steps",
+     "ids": [
+      17905
+     ],
+     "issue": "#3750",
+     "reason": "The hidden, optional step of Get Along Little Dawngrazer 7191 records that the tazer killed a grazer, which may not happen, so it is not completed with the quest as other optional steps are. Derived from CommunicatorMessages 6866: the client rings it when the step is done, and it speaks of a dead grazer."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@delivery_tallies",
      "ids": [
       12833,

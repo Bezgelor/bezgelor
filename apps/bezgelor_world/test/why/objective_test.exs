@@ -205,6 +205,12 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     assert first_step(result).counts =~ "when you reach the place marked on your map"
   end
 
+  test "a step that may not happen says so, and not that it finishes by itself" do
+    # Get Along Little Dawngrazer 7191: the hidden step 17905.
+    {:ok, result} = Objective.explain(7191, 1, snap(%{log: in_progress(7191)}))
+    assert ["It may happen" <> _] = first_step(result).waiting
+  end
+
   test "the two steps Deathbringer Kala's scene does say so, for both sides" do
     for {quest, defeat} <- [{6175, 2}, {6373, 3}] do
       {:ok, result} = Objective.explain(quest, defeat, snap(%{log: in_progress(quest)}))

@@ -5673,7 +5673,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, guid, {:cast_landed, spell4_id, launcher}),
     do: fire_player_procs(state, guid, :cast_landed, guid, source: %{spell4_id: spell4_id, root_spell4_id: launcher})
 
-  # Once a cast, where `:spell_success` comes with every pulse and phase: a proc that counts casts
+  # Once a cast, where `:spell_success` can come with every pulse and phase: a proc that counts casts
   # ("Each cast of Discharge ...", Menacing Strike's one roll for Rive) counts Discharge's three pulses once.
   defp apply_state_action(state, guid, {:cast_executed, spell4_id}) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}

@@ -29,7 +29,8 @@ defmodule BezgelorWorld.Spell.Caster do
       property modifier, fluff) lands on a unit for `aura.duration` ms
     * `{:spell_success, spell4_id, target_guids}` - the spell executed, hitting
       those units (besides the caster): quest SpellSuccess objectives. A channel sends it
-      with each pulse, a multiphase spell with each phase
+      with each pulse, a multiphase spell with each phase, but for the quest abilities that
+      `cast_success/5` holds back to the last one
     * `{:cast_executed, spell4_id}` - a player's cast executed for the first time: once a cast,
       whatever its pulses and phases (the procs that count casts, `Spell.Procs` triggers 4 and 6)
     * `{:cast_landed, spell4_id, launcher}` - an execution reached a foe, sent only for a player holding a
@@ -2948,7 +2949,7 @@ defmodule BezgelorWorld.Spell.Caster do
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
-           cast_success(unit, spell4, cast, hit, targets) ++
+           cast_success(unit, spell4, Map.put(cast, :last?, last?), hit, targets) ++
            ravel_signal_action(unit, spell4, targets) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
@@ -3508,7 +3509,23 @@ defmodule BezgelorWorld.Spell.Caster do
   # player through a change of world is no new cast.
   defp cast_success(_unit, _spell4, %{carried_rows: %{}}, _hit, _targets), do: []
 
-  defp cast_success(unit, spell4, cast, hit, targets),
+  # A quest ability of castBarType 1 with several phases that `Quest.ZoneAbilities` links to a step counts in its last
+  # phase. The Friendmaker tazer 38856 (at 1 s) and the Reprogrammed Nanites 29724 (at 3 s) have their rows on the
+  # target in that phase. Told in each phase, one use counted as the bar began, and again for the next unit in reach.
+  defp cast_success(%{type: :player} = unit, spell4, %{kind: :multiphase, last?: false} = cast, hit, targets) do
+    if counts_at_its_end?(spell4),
+      do: cast_executed(unit, spell4, cast),
+      else: succeeded(unit, spell4, cast, hit, targets)
+  end
+
+  defp cast_success(unit, spell4, cast, hit, targets), do: succeeded(unit, spell4, cast, hit, targets)
+
+  defp counts_at_its_end?(spell4) do
+    BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4.id) != [] and
+      match?({:ok, %{castBarType: 1}}, Store.get_spell4_base(Map.get(spell4, :base_spell_id)))
+  end
+
+  defp succeeded(unit, spell4, cast, hit, targets),
     do: [{:spell_success, spell4.id, hit}] ++ cast_executed(unit, spell4, cast) ++ cast_landed(unit, spell4, cast, targets)
 
   # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before).
@@ -8581,7 +8598,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # retail footage shows (a community tester). Bone Clamp (40784, Grond's Bone Cages in Kel Voreth): a cage and a
   # Bloodsucker Flea are both of faction 691, and the spell's first row (1000% of the target's maximum health, target
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
-  @friendly_damage_spells [29_487, 40_784]
+  # Insta-Gib (64892, "Get Along Little Dawngrazer" 7191): 300 % of its target's maximum health, with the target mechanic of a
+  # spell for an ally (4), for the grazer the Friendmaker tazer has made a friend (`BezgelorWorld.Scripts.FriendmakerTazer`).
+  @friendly_damage_spells [29_487, 40_784, 64_892]
 
   # (Not for a class pet, which no quest means.)
   defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
@@ -8597,8 +8616,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
+  # (A creature never deflects one, also where the player could fight it: a Roughback Grazer, a kill target.)
   defp killing_row?(victim, caster_unit, spell4),
-    do: friendly_hit?(victim, spell4) and not can_damage?(victim, caster_unit)
+    do: friendly_hit?(victim, spell4) and (Map.get(victim, :type) != :player or not can_damage?(victim, caster_unit))
 
   defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
        when victim != caster,
