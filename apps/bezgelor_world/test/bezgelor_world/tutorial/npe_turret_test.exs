@@ -110,7 +110,9 @@ defmodule BezgelorWorld.Tutorial.NpeTurretTest do
        %{id: id, zone: zone} do
     medic = [faction_id: 166, race: 12, class: 4, level: 2]
     far = {150.0, -855.0, 470.0}
-    guid = enter(zone, connection(), id: id, position: far, character: medic, health: 100_000, luck: false)
+    guid = enter(zone, connection(), id: id, position: far, character: medic, luck: false)
+    # A zone gives a level 2 Medic 400 health whatever the entry says, and one charge takes more.
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 100_000, max_health: 100_000})
     turret = turret_at(zone, @turret_spot)
 
     # Turret Immune from the start (a passive of its encounter).
@@ -121,13 +123,13 @@ defmodule BezgelorWorld.Tutorial.NpeTurretTest do
     collect_packets(0)
     face(zone, guid, @turret_spot, 6.0)
     assert eventually(fn -> creature(zone, turret).ai.state == :combat end, 3_000), "the turret never aggroed"
-    packets = collect_packets(2_500)
+    packets = collect_packets_for(2_500)
     assert {turret, @charging} in spell_starts(packets), "no Charging: #{inspect(spell_starts(packets))}"
 
     # While immune, a hit shows as immune and takes nothing.
     health = creature(zone, turret).entity.health
     cast(zone, guid, @discharge, turret, 1)
-    logs = for {:server_combat_log, data} <- collect_packets(1_500), do: log_type(data)
+    logs = for {:server_combat_log, data} <- collect_packets_for(1_500), do: log_type(data)
     assert 18 in logs, "no CombatLogImmune: #{inspect(logs)}"
     assert creature(zone, turret).entity.health == health
 
@@ -144,7 +146,7 @@ defmodule BezgelorWorld.Tutorial.NpeTurretTest do
     assert 12 in Unit.from_creature(creature(zone, turret)).cc_states
 
     # Disabled: no new charge while the window lasts.
-    packets = collect_packets(2_000)
+    packets = collect_packets_for(2_000)
     refute {turret, @charging} in spell_starts(packets)
 
     # Destroyed in the window: objective 21316 (index 4) counts it.
