@@ -46,6 +46,34 @@ defmodule BezgelorDb.Accounts do
   def max_password_length, do: @max_password_length
 
   @doc """
+  Check a typed password against an account's stored credentials.
+
+  A password that signs in to the game can be at most `max_password_length/0` characters
+  because the client's login box takes no more. An old account may still hold a longer
+  password: its entry is tried whole first. Only if that does not match and the entry is
+  longer than the limit is its first `max_password_length/0` characters tried. Returns the
+  password text that matched, so a caller that remakes the verifier (change_email/3) uses the
+  same one.
+  """
+  @spec matching_password(Account.t(), String.t()) :: {:ok, String.t()} | :error
+  def matching_password(%Account{} = account, entry) when is_binary(entry) do
+    cond do
+      BezgelorCrypto.Password.verify_password(account.email, entry, account.salt, account.verifier) ->
+        {:ok, entry}
+
+      String.length(entry) > @max_password_length ->
+        first = String.slice(entry, 0, @max_password_length)
+
+        if BezgelorCrypto.Password.verify_password(account.email, first, account.salt, account.verifier),
+          do: {:ok, first},
+          else: :error
+
+      true ->
+        :error
+    end
+  end
+
+  @doc """
   Get an account by email address.
 
   Email lookup is case-insensitive.
@@ -1056,9 +1084,9 @@ defmodule BezgelorDb.Accounts do
       when is_binary(new_email) and is_binary(password) do
     with {:ok, current} <- unchanged_since(proven),
          :ok <- eligible_for_reset(current),
-         :ok <- check_current_password(current, password) do
+         {:ok, matched} <- check_current_password(current, password) do
       new_email = String.downcase(new_email)
-      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(new_email, password)
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(new_email, matched)
 
       changes = %{email: new_email, salt: salt, verifier: verifier, email_verified_at: now_utc_second()}
 
@@ -1069,9 +1097,10 @@ defmodule BezgelorDb.Accounts do
   end
 
   defp check_current_password(account, password) do
-    if BezgelorCrypto.Password.verify_password(account.email, password, account.salt, account.verifier),
-      do: :ok,
-      else: {:error, :wrong_password}
+    case matching_password(account, password) do
+      {:ok, matched} -> {:ok, matched}
+      :error -> {:error, :wrong_password}
+    end
   end
 
   # New sign-in credentials: in one transaction, and only while the old ones are still stored
