@@ -24,6 +24,10 @@ defmodule BezgelorWorld.Zone.HealThreat do
     * ThreatTransfer auras on the healer (`Auras.threat_transfers/1`) send
       their share to their casters first, as for damage (`split/3`).
 
+  A heal or shield marks the healer as having taken part in the kill of each
+  creature that lists the healed unit (`CreatureCombat.helped/2`), without
+  making them a combat participant.
+
   `action/5` is pure and called by the spell effects; `apply/4` changes the
   zone's creatures and is a one-line hook from `Zone.Instance`.
   """
@@ -93,13 +97,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
   @spec distribute(Creatures.t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {Creatures.t(), [{non_neg_integer(), non_neg_integer() | nil}], non_neg_integer()}
   def distribute(%Creatures{} = cs, healer, target, threat) when threat > 0 do
-    holders =
-      for {guid, _} <- cs.active || cs.creatures,
-          %{ai: %{state: :combat, threat_table: table}} <- [Map.get(cs.creatures, guid)],
-          Map.has_key?(table, target),
-          do: guid
-
-    case holders do
+    case holders(cs, target) do
       [] ->
         {cs, [], 0}
 
@@ -116,6 +114,19 @@ defmodule BezgelorWorld.Zone.HealThreat do
   end
 
   def distribute(cs, _healer, _target, _threat), do: {cs, [], 0}
+
+  defp holders(cs, target) do
+    for {guid, _} <- cs.active || cs.creatures,
+        %{ai: %{state: :combat, threat_table: table}} <- [Map.get(cs.creatures, guid)],
+        Map.has_key?(table, target),
+        do: guid
+  end
+
+  defp mark_helped(%Creatures{} = cs, healer, target) do
+    Enum.reduce(holders(cs, target), cs, fn guid, cs ->
+      Creatures.update(cs, guid, &BezgelorWorld.Zone.CreatureCombat.helped(&1, healer))
+    end)
+  end
 
   defp add_share(cs, guid, healer, share) do
     present? = Map.has_key?(cs.creatures[guid].ai.threat_table, healer)
@@ -142,6 +153,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
   def apply(state, healer, target, threat) do
     case Map.fetch(state.player_info, healer) do
       {:ok, info} ->
+        state = %{state | zone_creatures: mark_helped(state.zone_creatures, healer, target)}
         {own, given} = split(Auras.threat_transfers(Map.get(info, :auras) || %{}), healer, threat)
         given = Enum.filter(given, fn {to, _} -> Map.has_key?(state.player_info, to) end)
 

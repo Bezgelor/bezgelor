@@ -6821,7 +6821,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     if pays?,
-      do: GroupRenown.killed(state, Enum.uniq(guids), credited, creature)
+      do: GroupRenown.killed(state, killer, credited, creature)
 
     state
   end

@@ -2,10 +2,12 @@ defmodule BezgelorWorld.Zone.GroupRenown do
   @moduledoc """
   Renown paid to a group for a kill (docs/design/designed-values.md, Groups).
 
-  Runs in the zone process and reads ETS only: no Repo, no GenServer.call. It counts the eligible
-  players of each group and queues a write on each character's background writer
-  (`BezgelorDb.WriteBehind`), which works out the payment, writes it and tells the client after
-  the commit.
+  Runs in the zone process and reads ETS only: no Repo, no GenServer.call. A member took part in
+  the kill when they struck the killing blow, hit the creature (`CreatureCombat.took_part?/2`),
+  or healed or shielded somebody the creature fought; drawing its attention is not enough. It
+  counts the eligible players of each group and queues a write on each character's background
+  writer (`BezgelorDb.WriteBehind`), which works out the payment, writes it and tells the client
+  after the commit.
   """
 
   alias BezgelorCore.Entity
@@ -18,17 +20,21 @@ defmodule BezgelorWorld.Zone.GroupRenown do
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.KillExperience
   alias BezgelorWorld.Rewards.RotationEssence
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @currency_renown 2
 
   @doc """
-  Pay group renown for a kill. `guids` are the players on the threat list and the killer, `credited`
-  the players `GroupHooks.credited/3` gave the kill to (cut to `state.player_info`).
+  Pay group renown for a kill. `killer` is the player who struck the killing blow, `credited` the
+  players `GroupHooks.credited/3` gave the kill to (cut to `state.player_info`) and `creature` the
+  creature that died. A credited member took part when they are `killer`, hit the creature or
+  healed or shielded somebody it fought; the others in the group count toward its size but not
+  toward the two who must have taken part.
   """
-  @spec killed(map(), [non_neg_integer()], [non_neg_integer()], Entity.t()) :: :ok
-  def killed(state, guids, credited, %Entity{creature_id: creature_id} = creature) do
+  @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: :ok
+  def killed(state, killer, credited, %Entity{creature_id: creature_id, guid: creature_guid} = creature) do
     creature_level = creature.level || 1
+    dead = state.zone_creatures.creatures[creature_guid]
 
     eligible =
       Enum.filter(credited, fn guid ->
@@ -41,7 +47,11 @@ defmodule BezgelorWorld.Zone.GroupRenown do
       end)
 
     for {group_id, players} <- group_players(state, eligible) do
-      took_part = Enum.count(players, &(&1.guid in guids))
+      took_part =
+        Enum.count(players, fn player ->
+          player.guid == killer or CreatureCombat.took_part?(dead, player.guid)
+        end)
+
       size = length(players)
 
       if took_part >= 2 and not (Manager.raid?(group_id) and Rules.kind(state.zone_id) != :raid) do
