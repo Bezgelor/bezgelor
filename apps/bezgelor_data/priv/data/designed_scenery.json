@@ -14054,7 +14054,7 @@
    "faction1": 171,
    "faction2": 171,
    "level": 10,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 60000,
    "quest_id": 6972,
    "role": "scenery",
    "basis": "The technician of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34382, with TaxiNode 79, whose own gate (12096) shows him from the achieved quest on. No capture has him. Jabbithole's users saw him here (https://datacube.nexus/#/creatures/2943, whole metres), and so do two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1942); the facing is ours.",
@@ -14082,7 +14082,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6972,
    "role": "scenery",
-   "basis": "The parked taxi of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34343, whose own gate (12883) shows it from the achieved quest on. No capture has it. It stands behind the kiosk in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=389, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
+   "basis": "The parked taxi of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34343, shown from the achieved quest on (BezgelorWorld.Zone.VisibilityGates, prerequisite 12096; its own gate, 12883, joins 12096 with a condition of type 85, so the server does not apply it). No capture has it. It stands behind the kiosk in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=389, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
    "provenance": "derived"
   },
   {
@@ -14236,7 +14236,7 @@
    "level": 10,
    "respawn_time_ms": 0,
    "quest_id": 6972,
-   "role": "scenery",
+   "role": "receiver",
    "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52483 ('Tomas Borgoli - Q6972 Achieved'). No capture has it. Jabbithole's users saw Tomas here (https://datacube.nexus/#/creatures/2934, whole metres); that this is his later copy, and that he looks at the Avatar, is our reading; shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
    "provenance": "derived"
   },

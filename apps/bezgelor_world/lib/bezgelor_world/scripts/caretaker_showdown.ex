@@ -16,19 +16,21 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
       later he speaks again.
     * **Two waves** come out of the two Construct Spawners, the clones of Tomas and Ashella first, then two N22 Blasters.
       The next one comes at the player's first hit on a core, with his second line, and `again_ms/0` after that: so a
-      player who talks meets them after 6 s and 17 s, and one who shoots at once and after 6 s. They are ordinary foes,
-      with loot and experience as recorded. The clones speak while they fight, each their own lines in turn.
-    * **The Power Cores** (33721) are units of the world, shared by all who are there. Each is counted by its kill, as any
-      quest foe is; it stands again after a few seconds (`creature_respawns.json`), out of the view of who has done it
-      (its own visibility gate), so a second player never waits for it.
+      player who talks and leaves the cores alone has them called after 6 s and 17 s, and one who shoots first, at once and
+      after 6 s. Once step 3 is done no further wave is called, and a second line still due is not said. They are ordinary
+      foes, with loot and experience as recorded. The clones speak while they fight, each their own lines in turn.
+    * **The Power Cores** (33721) are units of the world, shared by all who are there. Each is counted by its kill,
+      once in a player's quest (its checklist bit, `QuestLog.objective_update_unless_used/5`); it stands again after a few
+      seconds (`creature_respawns.json`), out of the view of who has destroyed it (its own visibility gate), so a second
+      player can destroy it too.
     * **The end** (step 4): he defies the player, the Safety Avatar appears beside him, reproaches him and burns him out,
       and the step is done as his projector is gone. After the farewell the Safety Avatar goes too, and step 5 is done.
 
   The Datachron calls 3369, 3347 and 3348 are the server's to start (CommunicatorMessages flag 1); 3346, about the cores,
   is rung by the client itself 4 s after step 2.
 
-  A player who leaves the zone or dies loses the waves, and the first hit or talk opens the scene again. A scene of the end
-  that was cut off starts again with the talk.
+  A player who leaves the world, or wakes after a death, loses the waves; while the step of the cores is open, a hit or
+  talk can open the scene again. A scene of the end that was cut off starts again with the talk.
   """
   use BezgelorWorld.Script, map: 51, objectives: [12_840, 12_918, 13_061]
 
@@ -94,7 +96,6 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
   # From the recordings (the chat log at a quarter of a second).
   @prepare_ms 6_000
   @again_ms 11_000
-  @arrive_ms 1_100
   @meet_ms 2_250
   @green_in_ms 4_000
   @disappointed_ms 7_000
@@ -103,6 +104,9 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
   @gone_ms 21_500
   @green_out_ms 7_000
   @farewell_ms 7_750
+
+  # Ours: from the call of a wave, with the spawners' flash, to its foes standing there.
+  @arrive_ms 1_100
 
   # The deletion: the Safety Avatar reaches out for 2 s and holds for 3 s, the other is thrown back meanwhile (the gestures
   # of the Caretaker's "PurifierActivation", Spell4 29068, which ends with its caster's death and so is not cast here).
@@ -142,12 +146,13 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
 
   def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
 
-  # Alive again after a death: the foes of the wave went back to their pads, and the next hit or talk calls new ones.
+  # Alive again after a death: the foes of the wave that still live go; while the step of the cores is open, a hit or talk
+  # can call new ones. A scene of the end goes on.
   @impl true
   def on_wake(%{guid: player}, ctx) do
-    if step(ctx, player) == :cores and is_map_key(state(ctx), player),
+    if step(ctx, player) == :cores,
       do: {end_waves(ctx, player), Map.delete(state(ctx), player)},
-      else: :ok
+      else: end_waves(ctx, player)
   end
 
   # The Avatar whose step it is, if he does not stand there.
@@ -332,17 +337,27 @@ defmodule BezgelorWorld.Scripts.CaretakerShowdown do
 
   def on_timer({:arrive, player, _left}, wave, _ctx), do: arrive(player, wave)
 
-  # (a clone that fights no more, dead or run home, is silent)
+  # A clone speaks while it fights, keeps its line while it does not, and is silent once dead. (The body of an earlier
+  # clone can still lie under the tag.)
   def on_timer({:line, player, unit}, n, ctx) do
     {_first, pause, texts} = @clone_lines[unit]
     n_in_wave = if unit == @tomas, do: 0, else: 1
 
-    with [guid] <- Context.spawned(ctx, {:foe, player, unit, n_in_wave}),
-         %{alive?: true, in_combat?: true} <- Context.creature(ctx, guid) do
-      text = Enum.at(texts, rem(n, length(texts)))
-      [{:say, guid, {:text_id, text}}, {:timer, {:line, player, unit}, pause, n + 1}]
-    else
-      _ -> :ok
+    living =
+      for guid <- Context.spawned(ctx, {:foe, player, unit, n_in_wave}),
+          %{alive?: true} = clone <- [Context.creature(ctx, guid)],
+          do: clone
+
+    case living do
+      [%{guid: guid, in_combat?: true} | _] ->
+        text = Enum.at(texts, rem(n, length(texts)))
+        [{:say, guid, {:text_id, text}}, {:timer, {:line, player, unit}, pause, n + 1}]
+
+      [_ | _] ->
+        [{:timer, {:line, player, unit}, pause, n}]
+
+      [] ->
+        :ok
     end
   end
 
