@@ -187,8 +187,6 @@ def main(root, candidate):
     old = install(previous, source, "0.2.0")
     fresh(old)
     boot(old, False, "0.2.0")
-    if os.environ.get("BASELINE_ONLY"):
-        return
     print(TARGET, "candidate SHA-256", hashlib.sha256(candidate.read_bytes()).hexdigest())
     # A second world with an incompatible database fails AFTER the first migration.
     incompatible = previous / "disposable/db"

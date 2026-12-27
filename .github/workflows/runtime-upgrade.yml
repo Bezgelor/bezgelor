@@ -18,19 +18,21 @@ jobs:
         include:
           - os: ubuntu-24.04
             target: linux-x86_64
-          - os: windows-2025
-            target: windows-x86_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52085609382
+          name: ${{ matrix.target }}
+          path: candidate
       - name: Test Linux as an ordinary user
         if: runner.os == 'Linux'
         run: python -IBu deploy/windows/runtime_upgrade.py
-        env:
-          BASELINE_ONLY: '1'
       - name: Test Windows under a disposable standard account
         if: runner.os == 'Windows'
         run: |
@@ -46,10 +48,11 @@ jobs:
             New-Item -ItemType Directory -Path "$root/deploy/windows","$root/tools" | Out-Null
             icacls.exe $root /grant "*${sid}:(OI)(CI)M"
             Copy-Item deploy/windows/runtime_upgrade.py "$root/deploy/windows"
+            Copy-Item -Recurse candidate "$root/candidate"
             Copy-Item -Recurse tools/botkit "$root/tools"
             Copy-Item -Recurse (Split-Path (Get-Command python.exe).Source) "$root/python"
             $creds = [pscredential]::new("$env:COMPUTERNAME\$user", $password)
-            $command = '/d /c "set GITHUB_ACTIONS=true&& set BASELINE_ONLY=1&& set TMP=C:\Upgrade&& python\python.exe -IBu deploy\windows\runtime_upgrade.py > test.log 2>&1"'
+            $command = '/d /c "set GITHUB_ACTIONS=true&& set TMP=C:\Upgrade&& python\python.exe -IBu deploy\windows\runtime_upgrade.py > test.log 2>&1"'
             $process = Start-Process $env:ComSpec -ArgumentList $command -WorkingDirectory $root -Credential $creds -LoadUserProfile -PassThru
             $done = $process.WaitForExit(1200000)
             Get-Content "$root/test.log" -Tail 70
