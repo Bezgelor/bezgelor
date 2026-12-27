@@ -950,7 +950,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
       String.length(new_password) < @min_password_length ->
         {:noreply, assign(socket, password_error: "New password must be at least #{@min_password_length} characters.", password_success: nil)}
 
-      String.length(new_password) > @max_password_length ->
+      Accounts.client_password(new_password) != new_password ->
         {:noreply, assign(socket, password_error: "New password must be at most #{@max_password_length} characters (the game client takes no more).", password_success: nil)}
 
       new_password != confirmation ->

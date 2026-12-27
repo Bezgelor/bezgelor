@@ -365,10 +365,11 @@ defmodule BezgelorPortalWeb.RegisterLive do
       min: @min_password_length,
       message: "must be at least #{@min_password_length} characters"
     )
-    |> Ecto.Changeset.validate_length(:password,
-      max: @max_password_length,
-      message: "must be at most #{@max_password_length} characters (the game client takes no more)"
-    )
+    |> Ecto.Changeset.validate_change(:password, fn :password, password ->
+      if BezgelorDb.Accounts.client_password(password) == password,
+        do: [],
+        else: [password: "must be at most #{@max_password_length} characters (the game client takes no more)"]
+    end)
     |> validate_password_confirmation()
     |> validate_terms_accepted()
   end

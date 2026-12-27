@@ -81,16 +81,10 @@ defmodule BezgelorPortal.Auth do
   defp find_account(email, password) do
     case Accounts.get_by_email(email) do
       nil ->
-        # The same password work as for an account, so the time of the answer does not tell
-        # which addresses have accounts. An entry longer than 16 characters costs an account two
-        # rounds (the full entry, then its first 16), so it costs the decoy two as well.
+        # The same check as for an account, so the time of the answer does not tell which
+        # addresses have accounts.
         {salt, verifier} = @decoy_credentials
-        Password.verify_password(email, "", salt, verifier)
-
-        if String.length(password) > Accounts.max_password_length() do
-          Password.verify_password(email, "", salt, verifier)
-        end
-
+        Accounts.matching_password(%Account{email: email, salt: salt, verifier: verifier}, password)
         {:error, :invalid_credentials}
 
       account ->

@@ -119,10 +119,13 @@ defmodule BezgelorPortalWeb.PasswordCharactersTest do
     end
   end
 
-  test "set on the reset page from a longer one: the page keeps 16 characters, and what then signs in" do
+  test "a password of 16 characters: a longer entry that begins with it signs in to both" do
     long = "Aa1bcdefghijklmnopqrst&uvw"
+    first = String.slice(long, 0, 16)
     account = account("oldpassword1")
-    {:ok, account} = Accounts.reset_password(Repo.get!(Account, account.id), String.slice(long, 0, 16))
-    IO.puts("RESULT long password: game=#{game?(account, long)} website_full=#{website?(account, long)} website_first16=#{website?(account, String.slice(long, 0, 16))}")
+    {:ok, account} = Accounts.reset_password(Repo.get!(Account, account.id), first)
+    assert game?(account, long)
+    assert website?(account, long)
+    assert website?(account, first)
   end
 end

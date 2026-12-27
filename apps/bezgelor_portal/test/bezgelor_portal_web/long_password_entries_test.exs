@@ -1,7 +1,8 @@
 defmodule BezgelorPortalWeb.LongPasswordEntriesTest do
   @moduledoc """
   The game client takes 16 characters of a password at most. The sign-up, reset and settings fields used to cut a
-  longer pasted password to 16 without a word, so a player could keep a longer one than the account had. The pages
+  longer pasted password to 16 without a word: the reset page saved the cut one, and on the other two the cut
+  field did not match the one that repeats it. The pages
   that set a password now keep the whole entry and refuse it with the message; the pages that check one try the
   whole entry first and then its first 16 characters, as one attempt.
   """
@@ -76,7 +77,7 @@ defmodule BezgelorPortalWeb.LongPasswordEntriesTest do
   # The game's own check, called as the client does: at most 16 characters.
   defp game_signs_in?(account, typed) do
     account = reload(account)
-    Password.verify_password(account.email, String.slice(typed, 0, 16), account.salt, account.verifier)
+    Password.verify_password(account.email, Accounts.client_password(typed), account.salt, account.verifier)
   end
 
   describe "pages that set a password keep the whole entry" do
@@ -128,6 +129,48 @@ defmodule BezgelorPortalWeb.LongPasswordEntriesTest do
       refute html =~ ~r/name="password_change\[new_password\]"[^>]*maxlength=/
 
       html = password_form(view, @sixteen, @sixteen <> "a", @sixteen <> "a")
+      assert html =~ "New password " <> @too_long
+      assert reload(account).verifier == account.verifier
+    end
+  end
+
+  describe "ten emoji, which are 20 characters to the client's box" do
+    @emoji String.duplicate("\u{1F600}", 10)
+
+    test "the register form refuses them" do
+      {:ok, view, _html} = live(visitor(), ~p"/register")
+      address = email("emoji")
+
+      html =
+        render_submit(view, "register", %{
+          "registration" => %{
+            "email" => address,
+            "password" => @emoji,
+            "password_confirmation" => @emoji,
+            "terms_accepted" => "true"
+          }
+        })
+
+      assert html =~ @too_long
+      assert Accounts.get_by_email(address) == nil
+    end
+
+    test "the reset page refuses them" do
+      account = account_with(@sixteen)
+
+      conn =
+        post(visitor(), "/reset-password", %{
+          "token" => Notifier.password_reset_token(account),
+          "reset" => %{"password" => @emoji, "password_confirmation" => @emoji}
+        })
+
+      assert html_response(conn, 200) =~ "The password " <> @too_long <> "."
+      assert reload(account).verifier == account.verifier
+    end
+
+    test "the settings page refuses them" do
+      account = account_with(@sixteen)
+      html = password_form(settings_page(account), @sixteen, @emoji)
       assert html =~ "New password " <> @too_long
       assert reload(account).verifier == account.verifier
     end

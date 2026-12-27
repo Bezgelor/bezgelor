@@ -175,16 +175,38 @@ defmodule BezgelorDb.AccountsTest do
       assert Accounts.matching_password(account, old <> "more") == :error
     end
 
-    test "exactly 16 characters is tried once" do
+    test "an entry of exactly 16 characters matches or is refused" do
       account = account_with_password("Aa1bcdefghijklmn")
       assert Accounts.matching_password(account, "Aa1bcdefghijklmn") == {:ok, "Aa1bcdefghijklmn"}
       assert Accounts.matching_password(account, "Aa1bcdefghijklmX") == :error
     end
 
-    test "15 characters is tried once" do
+    test "an entry of 15 characters matches or is refused" do
       account = account_with_password("Aa1bcdefghijklm")
       assert Accounts.matching_password(account, "Aa1bcdefghijklm") == {:ok, "Aa1bcdefghijklm"}
-      assert Accounts.matching_password(account, "Aa1bcdefghijklmX") == :error
+      assert Accounts.matching_password(account, "Aa1bcdefghijklX") == :error
+    end
+
+    test "the part the client's box holds is counted in UTF-16 units" do
+      kept = "Aa1bcde" <> String.duplicate("\u{1F600}", 4)
+      # 15 units, and the next emoji would need two more
+      account = account_with_password(kept)
+      entry = kept <> "\u{1F600}f"
+      assert Accounts.matching_password(account, entry) == {:ok, kept}
+    end
+  end
+
+  describe "client_password/1" do
+    test "keeps up to 16 UTF-16 units and cuts no character in half" do
+      assert Accounts.client_password("") == ""
+      assert Accounts.client_password("Aa1bcdefghijklmn") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password("Aa1bcdefghijklmno") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password(String.duplicate("\u{E4}", 17)) == String.duplicate("\u{E4}", 16)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 8)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 9)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password("a" <> String.duplicate("\u{1F600}", 8)) == "a" <> String.duplicate("\u{1F600}", 7)
+      # An umlaut written as a letter and a mark is two units
+      assert Accounts.client_password(String.duplicate("a\u{308}", 9)) == String.duplicate("a\u{308}", 8)
     end
   end
 
