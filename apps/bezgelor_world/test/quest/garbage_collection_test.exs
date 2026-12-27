@@ -320,11 +320,13 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
     start_zone(world_id: world, scripts: [{:map, world, RiggedCankertails, nil}])
   end
 
+  # (without luck: a blast that is deflected hurts nobody)
   defp join(zone, id, faction, connection \\ connection()),
     do:
       enter(zone, connection,
         id: id,
         health: 1_000_000,
+        luck: false,
         character: [level: 50, faction_id: faction]
       )
 
