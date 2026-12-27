@@ -323,7 +323,19 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       rotation: taxi.rotation,
       passengers: passengers,
       create_flags: flags,
-      stand_state: stand_state
+      stand_state: stand_state,
+      level: level(taxi)
     })
   end
+
+  # A quest vehicle shows its creature's level on its nameplate (the Caravan Kurg of "On to Sylvan Glade": 9 on its
+  # recording); a taxi keeps the placeholder.
+  defp level(%{kind: :quest_vehicle, creature_id: creature_id}) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{minLevel: level}} when is_integer(level) and level > 0 -> level
+      _ -> nil
+    end
+  end
+
+  defp level(_taxi), do: nil
 end

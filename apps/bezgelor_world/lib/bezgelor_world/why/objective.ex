@@ -350,6 +350,12 @@ defmodule BezgelorWorld.Why.Objective do
        "A yes and a no both count.", false}
   end
 
+  # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
+  defp counts_text(%{id: 12_987}, _ids) do
+    {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>
+       "Sylvan Glade starts.", false}
+  end
+
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
   defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
     do:

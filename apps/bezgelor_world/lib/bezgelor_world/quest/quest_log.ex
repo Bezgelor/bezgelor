@@ -51,7 +51,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Scripts.NotOnMyWatch
+  alias BezgelorWorld.Scripts.{NotOnMyWatch, OnToSylvanGlade}
 
   alias BezgelorWorld.Quest.{
     Communicator,
@@ -158,6 +158,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
           |> reopen_rescue(id, quest.state)
+          |> reopen_kurg(id, quest.state)
           |> fill_alternatives(info.objectives)
 
         normalised = %{
@@ -272,6 +273,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp reopen_rescue(progress, _id, _state), do: progress
+
+  # On to Sylvan Glade (7006): the dealer's talk is done and the glade not reached, so the ride is owed (saves from before
+  # the talk asked, or a ride cut short). The client offers the talk only while its step is open
+  # (`BezgelorWorld.Scripts.OnToSylvanGlade`).
+  defp reopen_kurg(progress, id, @accepted), do: OnToSylvanGlade.owed_ride(id, progress)
+  defp reopen_kurg(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil

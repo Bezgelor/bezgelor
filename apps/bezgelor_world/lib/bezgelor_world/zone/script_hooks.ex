@@ -2826,6 +2826,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # A player rides the vehicle a unit stands for, along its route: `{:ride_from, player, unit}` (`VehicleRoutes.boarded_from/2`;
+  # the Kurg Caravan Dealer's yes, "On to Sylvan Glade" 7006).
+  defp apply_action(state, key, {:ride_from, who, unit}, effect) do
+    case one(state, key, unit) do
+      nil -> state
+      unit_id -> Enum.reduce(units(state, key, who), state, &effect.(&2, {:ride_from, &1, unit_id}))
+    end
+  end
+
   # Players get out of the world vehicle they sit in, where it stands (Dump Diving's garbage piles
   # throw their diver out): `{:leave_vehicle, who}`. A player in none is left as it is.
   defp apply_action(state, key, {:leave_vehicle, who}, effect) do

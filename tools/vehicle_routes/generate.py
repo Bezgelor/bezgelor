@@ -16,7 +16,11 @@ and that a quest objective names (the objective's `data`, or `$(creature=ID)` in
 quest is that objective's quest. A Taxi no objective names whose Creature2 questAnimStateId names a
 quest belongs to that quest's objective at questAnimObjectiveIndex: the Caravan Kurg of "On to
 Sylvan Glade" (7006), 34531, questAnimStateId 7006, index 0, the step its "Embark on the Kurg"
-spell (Spell4 56766, QuestAdvanceObjective 7006 index 0) advances too.
+spell (Spell4 56766, QuestAdvanceObjective 7006 index 0) advances too. Such a Taxi with no spawn, whose step is a
+TalkTo, is what the talked-to unit gives: it takes that unit's spawn, the record names the unit (`boarded_from`) and
+the question it asks (`asked_by`), the Spell4 with a ClientSideInteraction window (castMethod 5) that advances the
+step; both of one level. 34531 (9) is the only one: the Kurg Caravan Dealer 35625 (9) asks 56766. Two copies of it in
+Wilderrun, 50196 and 50197 (38, "Settler Taxi Imp"), kept its questAnimStateId.
 
 A Taxi with a passenger seat that has no spawn and no activate spell is a vehicle the quest's script
 seats its rider in: it is boarded from its twin, a unit with a spawn and an activate spell that has the
@@ -85,7 +89,9 @@ route on the ground (`ground`: its travelled nodes stand a median of at most GRO
 where the terrain file knows the ground: a city's streets, bridges and tunnels are not in it), `runAir`
 for one in the air. A spline route keeps its nodes' heights: the ground ones were laid on the ground.
 With no terrain file for the world, or no model, no `speed`: the server flies it at the taxi speed
-(BezgelorWorld.Taxi.flight_speed/0). See docs/design/designed-values.md ("Quest vehicles fly a route")
+(BezgelorWorld.Taxi.flight_speed/0). MEASURED holds what a recording of the ride shows instead: the speed, that the
+vehicle is made at the start of the route and leaves at once (`from_start`), and that it is gone as it arrives, its
+rider dropping from `seat_height` metres. See docs/design/designed-values.md ("Quest vehicles fly a route")
 and docs/research/2026-10-21-quest-vehicle-routes.md.
 
 The lines (`lines`, derived): what a city tour's vehicle says at the numbered nodes (Spline2Node
@@ -150,6 +156,16 @@ LINES = {
     22115: {1: [653248], 2: [655374], 3: [655375, 655381],
             4: [655380], 5: [655382, 655748], 6: [655743]},
 }
+# Taxi -> what a recording of its ride shows, over what the tables give, and the sentence that says so.
+MEASURED = {
+    34531: ({'speed': 15.0, 'from_start': True, 'seat_height': 4.0},
+            ' A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at '
+            'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '
+            'dropping to the ground; `seat_height` is read from the fall and is a guess.'),
+}
+TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
+CSI = 5                      # Spell4Base castMethod: a window the client answers
+ADVANCE = 42                 # Spell4Effects effectType QuestAdvanceObjective: quest dataBits00, objective index dataBits01
 ACTIVATE_TARGET_GROUP = 23   # QuestObjectiveType: activate a unit of TargetGroup `data`
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 CREATURE_LINK = re.compile(r'\$\(creature=(\d+)\)')
@@ -231,6 +247,9 @@ class Tables:
         self.target_groups = {
             g['ID']: {v for k, v in g.items() if k.startswith('data') and v} if g.get('type') == 1 else set()
             for g in load(d, 'TargetGroup.json')}
+        self.effects = load(d, 'Spell4Effects.json')
+        self.base_spells = {s['id']: s.get('base_spell_id') for s in load(d, 'spells.json')}
+        self.cast_methods = {b['ID']: b.get('castMethod') for b in load(d, 'Spell4Base.json')}
         self.next_quests = {}
         for q in self.quests.values():
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
@@ -240,6 +259,13 @@ class Tables:
     def location(self, wid):
         w = self.locations.get(wid)
         return (w['worldId'], pos(w)) if w else None
+
+    def question(self, qid, index):
+        """The Spell4 with a window for the client's answer that advances objective `index` of quest `qid`, or None."""
+        advancing = {e['spellId'] for e in self.effects if e.get('effectType') == ADVANCE
+                     and e.get('dataBits00') == qid and e.get('dataBits01', 0) == index}
+        found = [s for s in sorted(advancing) if self.cast_methods.get(self.base_spells.get(s)) == CSI]
+        return found[0] if len(found) == 1 else None
 
     def quest_objectives(self, qid):
         q = self.quests.get(qid) or {}
@@ -274,6 +300,10 @@ class Tables:
         """Creature `cid`'s internal description without the word that says a script spawns it, or spaces."""
         text = (self.creatures[cid].get('description') or '').lower()
         return ''.join(SCRIPT_SPAWNED.sub('', text).split())
+
+    def levels(self, cid):
+        c = self.creatures.get(cid) or {}
+        return (c.get('minLevel'), c.get('maxLevel'))
 
     def is_ridden_taxi(self, cid):
         c = self.creatures.get(cid)
@@ -569,6 +599,17 @@ def build(d, terrain_dir, report=False):
                 if unit == twin and (cid, world) not in seen and t.objective_naming(twin, grouped=True):
                     seen[(cid, world)] = at
                     boarded_from[(cid, world)] = twin
+    asked_by = {}
+    for cid in sorted(t.creatures):
+        if cid in spawned or not t.is_ridden_taxi(cid) or any(c == cid for c, _w in seen):
+            continue
+        for qid, oid in t.objective_naming(cid)[:1]:
+            step = t.objectives[oid]
+            question = t.question(qid, t.quest_objectives(qid).index(oid)) if step['type'] == TALK_TO else None
+            for world, unit, at in t.spawns:
+                if question and unit == step.get('data') and t.levels(unit) == t.levels(cid) and (cid, world) not in seen:
+                    seen[(cid, world)] = at
+                    asked_by[(cid, world)] = (unit, question)
     routes = []
     for (cid, world), at in sorted(seen.items()):
         twin = boarded_from.get((cid, world))
@@ -587,6 +628,11 @@ def build(d, terrain_dir, report=False):
                   'at': [r(v) for v in at]}
         if twin:
             record['boarded_from'] = twin
+        asker, question = asked_by.get((cid, world), (None, None))
+        if asker:
+            record['boarded_from'] = asker
+            record['asked_by'] = question
+        measured, seen_so = MEASURED.get(cid, ({}, ''))
         height = terrain_for(world, terrain_dir, worlds)
         if found:
             c = found[0]
@@ -601,16 +647,21 @@ def build(d, terrain_dir, report=False):
             if c['seconds']:
                 speed = {**speed, 'speed': OWN_TIMES}
                 speed_basis = ' Played by its nodes\' own times, %.1f s.' % c['seconds']
+            speed = {**speed, **measured}
+            if 'speed' in measured:
+                speed_basis = ''
             record.update({
                 'spline_ids': [c['spline_id']],
                 'destination': [r(v) for v in dest],
                 'destination_yaw': r(heading(c['points'][-2], c['points'][-1]), 4),
                 **speed,
-                'provenance': 'guess' if off else 'derived',
+                'provenance': 'guess' if off or 'seat_height' in measured else 'derived',
                 'basis': ('%sSpline2 %d, which nothing else uses, starts %.1f m from the vehicle and ends %.1f m from %s '
                           '(WorldLocation2 %d%s), %.0f m of travel; the rider %s (rule `spline`).%s%s'
                           % ('Boarded by using %d, its twin (same name, model and display), whose spawn it takes. '
-                             % twin if twin else '',
+                             % twin if twin else
+                             'Boarded by a yes to the question (Spell4 %d) of %d, whose spawn it takes. ' % (question, asker)
+                             if asker else '',
                              c['spline_id'], c['start'], c['end'], c['goal'], c['goal_wl'],
                              ', which counts within %.0f m' % c['reach'] if c['end'] > END_RANGE else '',
                              length(c['points']),
@@ -619,7 +670,7 @@ def build(d, terrain_dir, report=False):
                                  ', %.1f m down on the ground the units beside it stand on' % drop
                                  if drop > 0.05 else ''),
                              speed_basis + (LET_OFF_BASIS if off else ''),
-                             ' Also matching: %s.' % others if others else '')),
+                             seen_so + (' Also matching: %s.' % others if others else ''))),
             })
             if c['spline_id'] in LINES:
                 record['lines'] = [{'event': event, 'text_ids': ids}

@@ -570,7 +570,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.
-      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
+      # (One that a yes to a question starts stands nowhere to board, the Caravan Kurg 34531: its step is a place too.)
+      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil and
+          not match?({:ok, %{asked_by: _}}, BezgelorData.Store.get_vehicle_route(vehicle)) ->
         {:ride, vehicle}
 
       # An ActivateEntity with no TargetGroup that is no place and that the server credits on a designed unit
