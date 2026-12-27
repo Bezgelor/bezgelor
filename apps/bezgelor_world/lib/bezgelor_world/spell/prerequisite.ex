@@ -220,6 +220,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       player does not have, or no unit, reads as clear. Read only with the unit's index on the
       unit (`:checklist_idx`, which `Zone.VisibilityGates` passes); without it the condition is
       unhandled as before, so the type is not in `@handled_types`.
+    * 83 Vehicle and 84 Mount ("Vehicle conditions not met", "Mount conditions not met"), only in the one form with
+      NotEqual -1 and no object: the player is in no vehicle, and rides no mount (15591, the persistence of the Maintenance
+      Probe 35271 among others). Derived from the table; the forms that name a vehicle, and Equal, are unhandled as
+      before, so the types are not in `@handled_types`. Reads `:riding`.
     * 102 SpellEffect102 ("Spell effect requirements not met") - the unit has the spell
       effect `objectId` active (Equal) or has not (NotEqual); any other comparison is false.
       The client's function (case 0x66, FUN_1404a4fe0) walks the unit's list at +0x15d0 and
@@ -420,6 +424,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_episode 53
   @type_path_mission_count_in_episode 61
   @type_path_mission_state 155
+  @type_vehicle 83
+  @type_mount 84
   @type_gender 10
   @type_item_equipped 13
   @type_distance_to_location 16
@@ -1726,6 +1732,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       %{progress: progress} -> yes_no(comparison, progress.completed == true)
     end)
   end
+
+  # "Not in any vehicle" (83) and "on no mount" (84): NotEqual to -1, no object. Read with the player's `:riding`.
+  defp condition_met?({type, @not_equal, 0, any}, %{riding: riding})
+       when type in [@type_vehicle, @type_mount] and any in [-1, 0xFFFFFFFF],
+       do: not Map.fetch!(riding, if(type == @type_vehicle, do: :vehicle, else: :mount))
 
   # PathMission155: mission `objectId`'s state against `value`, any comparison
   # (0x1404a0360: the mission's vfunc +0xd0, GetMissionState 0x14056b410;

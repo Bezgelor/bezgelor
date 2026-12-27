@@ -10621,6 +10621,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
     # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
     |> Map.put(:creature_near?, creature_near_fun(state))
+    # Does it sit in a vehicle or ride a mount (prerequisites 83, 84)?
+    |> Map.put(:riding, %{vehicle: info[:vehicle] != nil, mount: info[:mount] != nil})
     # The vehicle it sits unseen in (a remote-controlled probe, a tank) and the spells the client is to play on that
     # vehicle (Spell.Caster.as_shown/3).
     |> Map.put(
