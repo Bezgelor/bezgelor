@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
 
   alias BezgelorData.Names
   alias BezgelorData.Tradeskills, as: Data
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Crafting.Materials
   alias BezgelorWorld.{Inventory, SupplySatchel}
   alias BezgelorWorld.Quest.{Info, QuestLog}
@@ -86,6 +87,11 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
   def warning do
     "The #{rune_name()} of Basic Rune Crafting needs these materials. Craft again if you want to use them anyway."
   end
+
+  @doc "Is this packet that warning?"
+  @spec warning?(struct()) :: boolean()
+  def warning?(%ServerChat{text: text}), do: text == warning()
+  def warning?(_packet), do: false
 
   defp rune_name do
     [%{schematic: asked} | _] = all_steps()

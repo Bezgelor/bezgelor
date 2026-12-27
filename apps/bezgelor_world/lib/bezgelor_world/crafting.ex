@@ -85,7 +85,7 @@ defmodule BezgelorWorld.Crafting do
 
   defp quest_materials(%{character: %{id: cid}, session: session}, schematic, count) do
     if schematic.tradeSkillId == Data.id(:runecrafting) do
-      told? = Map.get(session, :quest_materials_warned, false)
+      told? = session[:quest_materials_warned] == cid
 
       case QuestMaterials.decide(cid, schematic, count, told?) do
         :ok -> :ok

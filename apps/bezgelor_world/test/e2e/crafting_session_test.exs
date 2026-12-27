@@ -260,5 +260,4 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
       TestClient.close(client2)
     end
   end
-
 end

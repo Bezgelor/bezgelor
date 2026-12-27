@@ -318,7 +318,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       assert count(cid, @fragment) == 1
 
       # second craft with the mark set goes through
-      ctx2 = ctx(character, %{quest_materials_warned: true})
+      ctx2 = ctx(character, %{quest_materials_warned: character.id})
       assert {:ok, packets2} = TradeskillHandler.run(ctx2, :client_crafting_craft_item_auto_craft, %{
         spellcast_id: 1, station_unit_id: 1, schematic_id: @same_cost, count: 1
       })
@@ -332,7 +332,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       set(cid2)
       ctx3 = %{
         character: %{id: character2.id, name: character2.name, level: 50},
-        session: %{quest_materials_warned: true},
+        session: %{quest_materials_warned: character2.id},
         station_check: fn _, _, _ -> true end
       }
       assert {:ok, packets3} = TradeskillHandler.run(ctx3, :client_crafting_craft_item_auto_craft, %{
@@ -354,7 +354,9 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
       assert count(cid, @fragment) == 1
       assert count(cid, 78_251) == 0
 
-      passed?(run_craft(ctx(character, %{quest_materials_warned: true}), @same_cost, 1))
+      # (the mark of another character on the same connection counts for nothing)
+      warned?(run_craft(ctx(character, %{quest_materials_warned: cid + 1}), @same_cost, 1), @same_cost)
+      passed?(run_craft(ctx(character, %{quest_materials_warned: character.id}), @same_cost, 1))
       assert count(cid, 78_251) == 1
     end
   end
@@ -400,7 +402,7 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do
     save(cid, 9_096, @completed)
     save(cid, 9_097, @accepted)
     set(cid)
-    refused?(run_craft(ctx(character, %{quest_materials_warned: true}), @same_cost, 1), @same_cost)
+    refused?(run_craft(ctx(character, %{quest_materials_warned: character.id}), @same_cost, 1), @same_cost)
   end
 
   test "before acceptance too few materials for the craft answers the ordinary fail alone" do
