@@ -6607,13 +6607,14 @@ defmodule BezgelorWorld.Zone.Instance do
     standing = KillClusters.standing(state, creature.guid, creature_id)
     # An instance boss's add gives no experience, or only the first few of a run do.
     {add_pays?, state} = Loot.add_experience(state, creature)
+    bit = checklist_bit(state, creature.guid)
 
     Enum.reduce(quest_credited, state, fn guid, state ->
       key = unit_key(state, creature.guid, creature_id)
       # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
       # wants the next one.
       bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
-      state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing))
+      state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing, bit))
       state = Loot.virtual_killed(state, guid, creature, bags)
       # A creature whose body a step works on leaves it (Zone.QuestCorpses).
       state = BezgelorWorld.Zone.QuestCorpses.killed(state, guid, creature)

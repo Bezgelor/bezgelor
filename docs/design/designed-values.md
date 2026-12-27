@@ -4551,8 +4551,9 @@ Within each area the most gameplay-relevant entries come first.
   range, when its spawn carries the importer's placeholder. Basis: delays reported by a contributor from retail
   packet captures; the captures and the script are not published, so we have not checked them. One delay per
   creature, applied every time (retail used ranges). Those of Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from
-  a recording (Quests, "Kill clusters"). Where: `zone/respawn.ex` `for_creature/4`. Status: reference (on the
-  contributor's account; the two agents' from the recording).
+  a recording (Quests, "Kill clusters"). The Power Core 33721 (10 s) is ours (Quests, "Caretaker
+  Showdown"). Where: `zone/respawn.ex` `for_creature/4`. Status: reference (on the
+  contributor's account; the two agents' from the recording), designed (the Power Core's).
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
   Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. Two bits'
@@ -5888,6 +5889,43 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   5905, which needs both. B stands on A's spot, facing as A does (`generate.py` CORRECTED_PLACES), shown once
   5992 and 5993 are completed (`{:all_completed, [5992, 5993]}`), and A until then. Jabbithole's users saw The
   Caretaker at one place only. Status: designed (the gates are our reading of the two rows).
+- **"Caretaker Showdown" (6972), the end of The Eldan Legacy on Annihilator Silo N22** (2026-12-27, GitHub #2502). Two
+  recordings of the retail quest from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4, who talks to the red Avatar
+  first; https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1735, who shoots a Power Core first) agree on what follows, to a
+  quarter or half of a second:
+  - the talk or the first hit on a core does the optional step 12840 and opens the scene: line 302624 at once, 302625
+    after **6 s**;
+  - two waves out of the Construct Spawners: the clones 33786 and 33785, then two N22 Blasters. In one recording they come
+    6 s and 17 s after the talk, in the other at the hit and 6 s after it. One rule gives both, and it is our reading: the
+    next wave comes **at the player's first hit on a core, with the second line, and 11 s after that**. Ours as well: the
+    foes stand on the spawners **1.75 s** after the wave is called (the burst of VisualEffect 16204 covers them), they follow their player up to **150 m** instead of the
+    general 40, and the Blasters are 33788 (33787 has the same name);
+  - Tomas' clone speaks 3.4 s after its wave is called and every **8 s**, Ashella's after 5.4 s and every **9 s**, in the
+    order of their texts. The recordings hold three of his and four of hers; that 485513 and 485540 come last, and that the
+    round then starts again, is ours;
+  - line 302626 with the first core, 302627 with the second, and call 3348 2.25 s later. Ours: once the player's step
+    12919 is done, no further wave is called, and a 302625 still due is not said;
+  - the second talk: 317727 at once, the green Avatar after **4 s**, 305834 after 7 s, 305835 and the lightning after 13 s,
+    317700 and the red one's death after 18 s, step 12918 after **21.5 s**. The talk with the green one: 305853 at once, he
+    is gone after 7 s, step 13061 after 7.75 s;
+  - the look of the deletion: VisualEffect 24166 on the green one, 35074 on the red one, and 677 with 30904 1.5 s later;
+    782 as the green one goes. No client row names this scene, so they are chosen by their look beside the recordings. The
+    green smoke that hides the red one from 2 s on in the recordings is missing: 33720 has no action set, Spell4 29068, of
+    the same timing, has only red parts, and none of 16 rows tried looks like it;
+  - the foes give loot, experience and reputation.
+  Neither recording shows two players. The client calls both Avatars "Personal", so each player has their own, seen and
+  heard by them alone; the cores are captured units of the world and stay shared. A core counts for who kills it, once in a
+  player's quest (its checklist bit), and comes back after **10 s** (`creature_respawns.json`), so a second player waits that long at most; its
+  own gate (13491) keeps it from the view of who has destroyed it. The wake after a death and leaving
+  the world end the waves; while the step of the cores is open, a hit or talk can call them again. Where: `scripts/caretaker_showdown.ex`. Status: reference (lines, times, waves), designed (the wave
+  rule, the 10 s, the shared cores, the end of the last lines, the 1.75 s, the 150 m, the choice of 33788, the effects).
+  Around it, in `designed_scenery.json`: the four Sylvan Explorers who show the way up (34335 to 34338) and the taxi stop on the
+  roof after the quest (kiosk 34383, technician 34382 with TaxiNode 79, the parked taxi 34343, explorers 34350 and
+  34351), placed from the recordings, each under its own gate but the parked taxi, which is put under 12096 (its own, 12883,
+  joins that with a condition of type 85, so the server does not apply it); and in Camp Viridian after the quest the Safety Avatar 52479 with
+  Tomas 52483 and Ashella 52484 (`Zone.VisibilityGates`, prerequisite 12096), where Jabbithole's users saw them. Tomas
+  32878 stays at his place too, as he still gives 6974. Status: derived (places), designed (facings, looks, the gate of
+  the three and of the parked taxi).
 
   **Our choice: the Levian Bay gate opens for a player once the Exile Warbot is down** (2026-12-03, production
   reports 304, 532, 739: "After warbot is destroyed, gate does not open"). The gate in front of the Exile transport

@@ -506,13 +506,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   pickup (`kill_drops/3`, `virtual_looted/4`).
   """
   # `unit_key` (the zone's key of the unit killed, or nil): an objective its activation already
-  # advanced for the player does not count its death too (`QuestLog.objective_update_unless_used/4`).
+  # advanced for the player does not count its death too (`QuestLog.objective_update_unless_used/5`).
   # `standing`: the units of its kill cluster that still live (`Zone.KillClusters.standing/3`), which leave a
-  # cluster step open.
-  @spec creature_killed(map(), non_neg_integer(), term(), [non_neg_integer()]) :: {map(), outbound()}
-  def creature_killed(info, creature_id, unit_key \\ nil, standing \\ []) do
+  # cluster step open. `checklist_bit`: its QuestChecklistIdx, which a checklist step counts once.
+  @spec creature_killed(map(), non_neg_integer(), term(), [non_neg_integer()], non_neg_integer() | nil) ::
+          {map(), outbound()}
+  def creature_killed(info, creature_id, unit_key \\ nil, standing \\ [], checklist_bit \\ nil) do
     before = log(info)
-    {info, out} = kill_event(info, creature_id, unit_key, standing)
+    {info, out} = kill_event(info, creature_id, unit_key, standing, checklist_bit)
     {info, imbued} = complete_imbuements(info)
     {info, drops} = give_drops(info, creature_id, nil, before)
     {info, out ++ imbued ++ drops}
@@ -1054,7 +1055,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  defp kill_event(info, creature_id, unit_key, standing) do
+  defp kill_event(info, creature_id, unit_key, standing, checklist_bit) do
     groups = MapSet.new(Relations.target_groups(creature_id))
 
     # (A step whose item the kill leaves as loot moves at the pickup: `kill_drops/3`, `virtual_looted/4`.)
@@ -1071,7 +1072,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         do: use_progress(creature_id),
         else: {:kill, creature_id}
 
-    result = QuestLog.objective_update_unless_used(log(info), match?, progress, unit_key)
+    result = QuestLog.objective_update_unless_used(log(info), match?, progress, unit_key, checklist_bit)
     {info, out} = run(info, :kill, creature_id, result)
 
     # A step the kill itself opened and that the same kill does too ("Destroy Trilius Pates" after a "Check on" he did not live to give,
