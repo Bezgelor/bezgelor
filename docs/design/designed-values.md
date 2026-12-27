@@ -10489,7 +10489,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the egg. The egg is listed as a kill target (`Faction.kill_target?/1`, from `designed_kill_units/0`); its faction is
   already neutral to both player factions (Faction2Relationship 372 to 165, level 5), so the listing only keeps the
   at-peace rule from sparing it. Each captured egg (89, world 51) has a health override of 13523 and respawns after
-  300 s, so forty of them at level 25 is a long fight: a value to tune if retail's squash was a single blow. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
+  300 s, so forty of them at level 25 was a long fight; since 2026-12-23 a step breaks one ("The eggs a player stomps"
+  below). Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
   (no switch: the step is otherwise impossible, and the text asks for the squash). Status: designed, not checked in a client. Open for the
   owner: whether the egg should also be credited by a use, if the client has one.
 - **WANTED: Bashing the Beastlord (8110): only Beastlord Renkel's death counts** (2026-12-22, GitHub #1926). Objective
@@ -10501,6 +10502,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   him. The pets stay units the player fights (`Faction.kill_target?/1`). Where: `quest/objective_rules.ex`
   (`@sole_kill_units`, `fought_without_credit?/3`), `faction.ex`. Status: the quest staying open after
   the pets' deaths is reference; Renkel alone being enough is a guess.
+- **The eggs a player stomps: Derelict Silo Eggs (6157, 6461) and Squirg Eggs (5536, 5723)** (2026-12-23). "Squash
+  $m(creature=27378) in Derelict Silo E23" (objectives 9382 and 9969, fifty) names an egg with no activate spell and no
+  prompt, which the client lets nobody click (Creature2 27378, uiFlags 0xA0). A kill counts (its TargetGroup 8125), but
+  nothing broke an egg. The quests say how it is done: the giver tells the player to stomp on them, the reminder to let
+  the boots do it, the hand-in to clean them. The texts of Walking on Eggshells say the same of the Squirg Egg 24352,
+  which has the same model. So a living player who comes within 2 m of a living egg of either kind kills it, and the
+  kill counts as before. Where: `Scripts.StompedEggs` (`stomp_range/0`). Status: that a walk breaks them is derived
+  (the quests' texts); the range is designed, that of the Xenobite Eggs (challenge 107). So is that an egg broken by a
+  step gives the credit alone, no loot and no kill experience: a step is not a fight. An egg killed in a fight still
+  gives both. Not checked in a client.
+  Walking on Eggshells still counts its marker as well.
 - **Hunter and Gatherer (5067): a successful Frozen Plant pull counts as one Tundra Tuber.** Objective 7250
   asks for tubers from Frozen Plants, but its TargetGroup 7549 holds only Tundra Tuber 20192. Frozen Plant
   20191 is tied to the same quest and objective index in Creature2 and its Pull Plant spell (28672) runs a
