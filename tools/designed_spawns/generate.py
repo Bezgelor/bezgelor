@@ -2686,10 +2686,11 @@ def main():
             # Creatures of one quest seen on the same places (the two XAS Researchers) take turns.
             mates = [k for k, s in enumerate(steps) if s[0]['quest_id'] == qid and s[0]['world_id'] == world and spots[k] == spots[n]]
             mine = [p for i, p in enumerate(p for p in spots[n] if ours(p)) if mates[i % len(mates)] == n]
-            standing = [q for i in ids for q in in_world[world].get(i, []) if ours(q)]
+            # (live units: a captured record of a kind the server never spawns holds no place, the copter of 5489)
+            standing = [q for i in ids for q in live_in_world[world].get(i, []) + placed[(world, i)] if ours(q)]
             # A place where a unit of this name stands is that unit's: the archive knows a creature by its name only (the
             # Climate Beacons of Farside are the Exiles' of 7868 and the Dominion's of 7869).
-            held = [q for i in namesakes[name(cid)] for q in in_world[world].get(i, [])]
+            held = [q for i in namesakes[name(cid)] for q in live_in_world[world].get(i, []) + placed[(world, i)]]
             mine = [p for p in mine if all(math.hypot(p[0] - q[0], p[2] - q[2]) > SEEN_APART for q in held)]
             chosen = []
             if u['stands_still']:

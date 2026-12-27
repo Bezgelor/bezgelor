@@ -32950,9 +32950,9 @@
    "creature_id": 37464,
    "entity_type": 0,
    "position": [
-    1483.498,
-    -983.385,
-    -2.164
+    1486.5,
+    -996.38,
+    -215.5
    ],
    "rotation": [
     0.0,
@@ -32967,8 +32967,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5489,
    "role": "activate",
-   "basis": "top-up to count 30 for objective 13904 (marker WorldLocation2 40906)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 8020): one of 4 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
