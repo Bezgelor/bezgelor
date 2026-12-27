@@ -223,6 +223,8 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
         |> Enum.map(fn char -> {char.id, get_gear_visuals(char.id, char.class)} end)
         |> Map.new()
 
+      costume_by_character = Map.new(characters, &{&1.id, Appearance.worn_costume(&1.id)})
+
       characters = Enum.map(characters, &with_costume_gear_mask/1)
 
       # The creation rows the client may offer (its IsCharacterCreationStartAllowed
@@ -231,7 +233,7 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
       character_list =
         characters
-        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character})
+        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character, costumes: costume_by_character})
         |> Map.put(:enabled_character_creation_ids, enabled_ids)
 
       log_sent(account_id, account_tier, total_slots, length(characters), account_entitlements, enabled_ids)
