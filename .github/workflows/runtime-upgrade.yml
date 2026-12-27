@@ -1,0 +1,32 @@
+name: Runtime upgrade
+on:
+  push:
+    branches: [packaging/dred-1.2.11]
+    paths:
+      - '.github/workflows/runtime-upgrade.yml'
+      - 'deploy/windows/runtime_upgrade.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x86_64
+          - os: windows-2025
+            target: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise the existing public version
+        run: python -IBu deploy/windows/runtime_upgrade.py
+        env:
+          BASELINE_ONLY: '1'
