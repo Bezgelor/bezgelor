@@ -24,7 +24,7 @@ and the [deployment notes](../../deploy/README.md), which have more detail.
 ## 1. Get the code
 
 ```bash
-git clone https://github.com/jrimmer/bezgelor.git
+git clone https://github.com/Bezgelor/bezgelor.git
 cd bezgelor
 mise install
 ```
@@ -252,6 +252,6 @@ progress back with an admin command.
 
 ## When something goes wrong
 
-Type `/c bug` in the game, or open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did and
+Type `/c bug` in the game, or open an [issue](https://github.com/Bezgelor/bezgelor/issues) with what you did and
 what happened. The server's log (`logs/dev.log` in development, `journalctl -u bezgelor@<instance>` for our deployment
 scripts) usually says why a client was turned away.

@@ -337,7 +337,7 @@ def check_level(entry):
 
 
 def issue_cell(entry):
-    return '[#%d](https://github.com/jrimmer/bezgelor/issues/%d) (client test); %s' % (
+    return '[#%d](https://github.com/Bezgelor/bezgelor/issues/%d) (client test); %s' % (
         entry['client_test'], entry['client_test'],
         ', '.join('#%d %s' % (n, t) for n, t in entry['issues']))
 
@@ -513,7 +513,7 @@ def render_section():
         if e['group'] == 'World bosses':
             instance_section(e, sims, w)
     w('Doomthorn the Ancient is retired in the final game: the client keeps his corpse and no fight, so there is nothing to '
-      'build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/jrimmer/bezgelor/issues/288), '
+      'build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/Bezgelor/bezgelor/issues/288), '
       '`docs/world-bosses/doomthorn-the-ancient.md`).')
     w('')
     w('## Everything else')

@@ -343,7 +343,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
     test "community offers Discord and GitHub, not forums or other networks", %{conn: conn} do
       html = conn |> get("/community") |> html_response(200)
       assert html =~ "https://discord.gg/test-invite"
-      assert html =~ "https://github.com/jrimmer/bezgelor"
+      assert html =~ "https://github.com/Bezgelor/bezgelor"
       assert html =~ ~s(id="chat")
       assert html =~ "help us get it right"
     end

@@ -38,7 +38,7 @@ from scope import Ours  # noqa: E402
 
 OUT = os.path.join(g.DATA, 'public_event_open_world.json')
 DOC = os.path.join(ROOT, 'docs', 'research', '2026-10-14-open-world-events.md')
-ISSUES = 'https://github.com/jrimmer/bezgelor/issues/'
+ISSUES = 'https://github.com/Bezgelor/bezgelor/issues/'
 
 # A map a player walks is a World row of type 0. Farside, Star-Comm Basin, Crimson Badlands and Arcterra have no
 # captured creature spawns yet (#309): an event there spawns everything it needs.

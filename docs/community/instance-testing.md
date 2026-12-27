@@ -60,7 +60,7 @@ The simulator (`BezgelorWorld.EncounterSim`, `apps/bezgelor_world/lib/bezgelor_w
 
 **What it measures.** Time to kill, deaths, wipes (and the reset), the phases reached, which mechanics hit whom and how often, damage dealt and taken per bot, and the Moments of Opportunity created. Each run is written to a dated JSON file (schema `bezgelor.encounter_sim.v1`) and a Markdown report with the command that reproduced it, in [test-reports](test-reports/).
 
-**Known limits** (tracked in [#171](https://github.com/jrimmer/bezgelor/issues/171)):
+**Known limits** (tracked in [#171](https://github.com/Bezgelor/bezgelor/issues/171)):
 
 * The bots have **unlimited resources**. Their damage is paced only by global cooldown, ability cooldowns and cast times, so it is higher than a real player's. Fights end faster than they should.
 * The **healer logic is simple.** The Medic bot spends most of its global cooldowns attacking, because its heals are telegraphs around itself and the bot does not yet choose where to stand to cover the group.
@@ -86,7 +86,7 @@ Each encounter in an instance's data file has a `tuning` block, per difficulty:
 * **Health.** Bezgelor targets the final live game. The server's creature formula (BaseHealth' + 14 x Stamina' from the creature's level row, multipliers and Creature2OverrideProperties; [semantic registry](semantic-registry.md)) reproduces the final-era retail captures and most archived pages, so a boss without a tuned health uses it. Older guides and archived pages that differ (Dulfy 2014, Jabbithole Drop 5) are an earlier era: the final build's rows are higher, and we keep the final build's value. Where we set a number ourselves (a simulator tuning) it is labelled designed. Stormtalon's Lair normal is tuned above the formula, which gives the archived figures exactly (117,590 for Blade-Wind, 137,250 for Aethros, 225,000 for Stormtalon), because the bots have unlimited resources (#171).
 * **Damage scale.** A multiplier on everything the boss deals. Normal-difficulty dungeon bosses use **0.08**.
 
-**Why 0.08.** Found by the simulator ([#169](https://github.com/jrimmer/bezgelor/issues/169)): five level 20 bots in level 18 to 20 green gear (about 11,500 health each) wiped against every Stormtalon's Lair boss within 20 to 90 seconds at the damage the client's creature formula gives, whatever they did. A scale of 0.08 is the value at which the simulated group clears the bosses with few deaths. It is a designed value, labelled as such, not a retail one.
+**Why 0.08.** Found by the simulator ([#169](https://github.com/Bezgelor/bezgelor/issues/169)): five level 20 bots in level 18 to 20 green gear (about 11,500 health each) wiped against every Stormtalon's Lair boss within 20 to 90 seconds at the damage the client's creature formula gives, whatever they did. A scale of 0.08 is the value at which the simulated group clears the bosses with few deaths. It is a designed value, labelled as such, not a retail one.
 
 **Was the formula wrong?** We checked, and found no formula bug. With the damage calculator on the real spell rows, the inputs match the client's shape and NexusForever's; one of Aethros's veteran Torrent rows comes out at 20,500 to 28,200 after a level 50 player's armor, against the guide's "about 20k"; and the ratio of a hit to a player's health is the same at level 20 and level 50. What the bots lack that players have is what probably caused the wipes: shields, upgraded abilities and AMPs, defensive cooldowns, call-outs for interrupts and positions, and a healer that heals. So **the damage scale is a tuning knob for what the bots cannot do, not a fix for a formula**, and the per-encounter values stay in `tuning`. We expect them to move toward 1.0 as the simulator learns to play better; #169 stays open for that. One real bug turned up on the way and is fixed: scripted spawns without a captured level took a random level from 1 to 50, so Kraggar spawned at level 11.
 
@@ -145,7 +145,7 @@ Fidelity level 3. Simulated with report [stormtalons-lair-sim-2026-10-13.md](tes
 | Arcanist Breeze-Binder (optional, random) | 2 | 260,000 | 0.08 | 1:25 (1:24 to 1:27), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
 | Overseer Drift-Catcher (optional, random) | 2 | 260,000 | 0.08 | 1:09 (1:08 to 1:10), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
 
-Issues: [#179](https://github.com/jrimmer/bezgelor/issues/179) (client test); #169 damage scale, #170 telegraph sizes, #171 simulator limits, #168 leftovers.
+Issues: [#179](https://github.com/Bezgelor/bezgelor/issues/179) (client test); #169 damage scale, #170 telegraph sizes, #171 simulator limits, #168 leftovers.
 
 What the retail reference rests on: The dungeon doc (`docs/dungeons/stormtalons-lair.md`, "Timings") says: no guide gives ability cooldowns, and normal-mode videos show kills of about 1.5 to 4 minutes per boss and a 25 to 35 minute run. Those are read from the videos' lengths and descriptions, not from timed footage. The per-boss figures in the table are the simulator test's own estimates inside that span; none is cited individually.
 
@@ -160,7 +160,7 @@ Fidelity level 2. **Not simulated yet.**
 | Slavemaster Drokk | 2 | 213,178 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
 | Forgemaster Trogun | 2 | 248,048 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
 
-Issues: [#177](https://github.com/jrimmer/bezgelor/issues/177) (client test); #176 Level 3, #172 veteran, #173 veteran, #174 Gurka, #175 challenge 846.
+Issues: [#177](https://github.com/Bezgelor/bezgelor/issues/177) (client test); #176 Level 3, #172 veteran, #173 veteran, #174 Gurka, #175 challenge 846.
 
 ### Skullcano (dungeon, level 35)
 
@@ -174,7 +174,7 @@ Fidelity level 2. **Not simulated yet.**
 | Quartermaster Gruh'ar (optional) | 2 | 244,019 (formula) | 0.08 | not simulated yet |  | none recorded | #202, #207, #203, #204, #205, #206 |
 | Mordechai Redmoon | 2 | 354,679 (formula) | 0.08 | not simulated yet |  | none recorded | #202, #207, #203, #204, #205, #206 |
 
-Issues: [#202](https://github.com/jrimmer/bezgelor/issues/202) (client test); #207 Level 3, #203 jump-aware tremor, #204 Mordechai, #205 veteran, #206 environment.
+Issues: [#202](https://github.com/Bezgelor/bezgelor/issues/202) (client test); #207 Level 3, #203 jump-aware tremor, #204 Mordechai, #205 veteran, #206 environment.
 
 ### Sanctuary of the Swordmaiden (dungeon, level 40)
 
@@ -195,7 +195,7 @@ Fidelity level 2. **Not simulated yet.**
 | Flame-Crazed Demon (miniboss) | 2 | 248,873 (formula) | 0.08 | not simulated yet |  | none recorded | #201, #199, #195, #198, #194 |
 | Elder Moldwood Ravager (miniboss) | 2 | 407,113 (formula) | 0.08 | not simulated yet |  | none recorded | #201, #199, #195, #198, #194 |
 
-Issues: [#201](https://github.com/jrimmer/bezgelor/issues/201) (client test); #199 Level 3, #195 Shallaos, #198 unmodelled spells, #194 Rayna challenge.
+Issues: [#201](https://github.com/Bezgelor/bezgelor/issues/201) (client test); #199 Level 3, #195 Shallaos, #198 unmodelled spells, #194 Rayna challenge.
 
 ### Protogames Academy (dungeon, level 10)
 
@@ -211,7 +211,7 @@ Fidelity level 2. **Not simulated yet.**
 | Super-Invulnotron | 2 | 110,000 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
 | Wrathbone | 2 | 130,690 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
 
-Issues: [#223](https://github.com/jrimmer/bezgelor/issues/223) (client test); #227 Level 3, #224 veteran, #225 interactions, #226 unguided fights.
+Issues: [#223](https://github.com/Bezgelor/bezgelor/issues/223) (client test); #227 Level 3, #224 veteran, #225 interactions, #226 unguided fights.
 
 ### Ultimate Protogames (dungeon, level 50)
 
@@ -231,7 +231,7 @@ Fidelity level 2. **Not simulated yet.**
 | Ruffles (Protostar Petting Zoo) | 2 | 3,420,014 | 0.08 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | Grimvoid marauders (H.M.S. Phineas) | 2 | 62,700 | 0.08 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 
-Issues: [#246](https://github.com/jrimmer/bezgelor/issues/246) (client test); #250 Level 3, #247 player-action rooms, #248 stealth, #249 unbuilt challenges.
+Issues: [#246](https://github.com/Bezgelor/bezgelor/issues/246) (client test); #250 Level 3, #247 player-action rooms, #248 stealth, #249 unbuilt challenges.
 
 ## Adventures
 
@@ -267,7 +267,7 @@ Fidelity level 2. **Not simulated yet.**
 | "Double Tap" Vincenzok (miniboss) | 2 | 205,600 | 0.08 | not simulated yet |  | none recorded | #262, #267, #263, #264, #265, #266 |
 | "Hot Stuff" Grazati (miniboss) | 2 | 245,600 | 0.08 | not simulated yet |  | none recorded | #262, #267, #263, #264, #265, #266 |
 
-Issues: [#262](https://github.com/jrimmer/bezgelor/issues/262) (client test); #267 Level 3, #263 bikes and carrying, #264 CSI and escorts, #265 boss mechanics, #266 notoriety.
+Issues: [#262](https://github.com/Bezgelor/bezgelor/issues/262) (client test); #267 Level 3, #263 bikes and carrying, #264 CSI and escorts, #265 boss mechanics, #266 notoriety.
 
 ### The Hycrest Insurrection (adventure, level 15, Exile)
 
@@ -284,7 +284,7 @@ Fidelity level 2. **Not simulated yet.**
 | Field Intelligence Agent | 2 | 28,076 (formula) | 0.08 | not simulated yet |  | none recorded | #268, #269, #270, #271, #272 |
 | Suppressionbot Mk. II | 2 | 63,569 (formula) | 0.08 | not simulated yet |  | none recorded | #268, #269, #270, #271, #272 |
 
-Issues: [#268](https://github.com/jrimmer/bezgelor/issues/268) (client test); #269 Level 3, #270 achievements, #271 stand-in mechanics, #272 open questions.
+Issues: [#268](https://github.com/Bezgelor/bezgelor/issues/268) (client test); #269 Level 3, #270 achievements, #271 stand-in mechanics, #272 open questions.
 
 ### The Malgrave Trail (adventure, level 45)
 
@@ -300,7 +300,7 @@ Fidelity level 2. **Not simulated yet.**
 | Skywing Stormmother (Skywing Outpost) | 2 | 352,010 | 0.08 | not simulated yet |  | none recorded | #281, #285, #282, #283, #284 |
 | Sunfeather Eviscerator (Sunfeather Nesting Grounds) (miniboss) | 2 | 531,161 | 0.08 | not simulated yet |  | none recorded | #281, #285, #282, #283, #284 |
 
-Issues: [#281](https://github.com/jrimmer/bezgelor/issues/281) (client test); #285 Level 3, #282 Path actions and carrying, #283 boss mechanics, #284 mine, resource bar, achievements.
+Issues: [#281](https://github.com/Bezgelor/bezgelor/issues/281) (client test); #285 Level 3, #282 Path actions and carrying, #283 boss mechanics, #284 mine, resource bar, achievements.
 
 ### The Siege of Tempest Refuge (adventure, level 30)
 
@@ -335,7 +335,7 @@ Fidelity level 2. **Not simulated yet.**
 | Elementalist Frostleaf (Frost) (miniboss) | 2 | 159,840 | 0.08 | not simulated yet |  | none recorded | #295, #298, #296, #297 |
 | Reaper Ludov (Reaper) (miniboss) | 2 | 159,840 | 0.08 | not simulated yet |  | none recorded | #295, #298, #296, #297 |
 
-Issues: [#295](https://github.com/jrimmer/bezgelor/issues/295) (client test); #298 Level 3, #296 boss mechanics, #297 lanes, troop numbers, vignette, achievements.
+Issues: [#295](https://github.com/Bezgelor/bezgelor/issues/295) (client test); #298 Level 3, #296 boss mechanics, #297 lanes, troop numbers, vignette, achievements.
 
 ### War of the Wilds (adventure, level 25)
 
@@ -350,7 +350,7 @@ Fidelity level 2. **Not simulated yet.**
 | Giant Moodie Totem | 2 | 285,761 | 1.0 (default) | not simulated yet |  | none recorded | #319, #318, #313, #314, #315, #316, #317 |
 | Giant Skeech Totem | 2 | 285,761 | 1.0 (default) | not simulated yet |  | none recorded | #319, #318, #313, #314, #315, #316, #317 |
 
-Issues: [#319](https://github.com/jrimmer/bezgelor/issues/319) (client test); #318 Level 3, #313 map: control points, lanes, #314 armies, promotions, level, #315 champion kits, #316 boss mechanics, #317 rookie challenge, achievements, rewards.
+Issues: [#319](https://github.com/Bezgelor/bezgelor/issues/319) (client test); #318 Level 3, #313 map: control points, lanes, #314 armies, promotions, level, #315 champion kits, #316 boss mechanics, #317 rookie challenge, achievements, rewards.
 
 ### The Bay of Betrayal (adventure, level 50)
 
@@ -362,7 +362,7 @@ Fidelity level 2. **Not simulated yet.**
 | Varmintron (Trial of Cunning) | 2 | 423,000 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #339, #334, #335, #336, #337, #338 |
 | Gopherzoid (Trial of Cunning) | 2 | 423,000 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #339, #334, #335, #336, #337, #338 |
 
-Issues: [#339](https://github.com/jrimmer/bezgelor/issues/339) (client test); #334 Level 3, #335 boss mechanics, #336 Technopathy, #337 places, hazards, flavour, #338 rookie challenge, achievements, rewards.
+Issues: [#339](https://github.com/Bezgelor/bezgelor/issues/339) (client test); #334 Level 3, #335 boss mechanics, #336 Technopathy, #337 places, hazards, flavour, #338 rookie challenge, achievements, rewards.
 
 ## Expeditions
 
@@ -376,7 +376,7 @@ Fidelity level 1-2. **Not simulated yet.**
 | Insane Crew Chief (miniboss) | 1-2 | 11,279 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 | Katja Zarkhov | 1-2 | 28,300 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 
-Issues: [#167](https://github.com/jrimmer/bezgelor/issues/167) (client test); #146 kits are guesses.
+Issues: [#167](https://github.com/Bezgelor/bezgelor/issues/167) (client test); #146 kits are guesses.
 
 ### Outpost M-13 (expedition, level 12 and up)
 
@@ -387,7 +387,7 @@ Fidelity level 1-2. **Not simulated yet.**
 | "Ransacker" Rorgh | 1-2 | 4,813 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 | Hive Queen | 1-2 | 10,489 | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 
-Issues: [#167](https://github.com/jrimmer/bezgelor/issues/167) (client test); #146 kits are guesses.
+Issues: [#167](https://github.com/Bezgelor/bezgelor/issues/167) (client test); #146 kits are guesses.
 
 ### They Came from Fragment Zero! (expedition, level 6)
 
@@ -401,7 +401,7 @@ Fidelity level 2. **Not simulated yet.**
 | Project "Matron" | 2 | 3,012 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
 | Life-Overseer | 2 | 2,375 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #355 Level 3, #357 beams, Boon, veteran objectives, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #355 Level 3, #357 beams, Boon, veteran objectives, #361 veteran, doors.
 
 ### Infestation (expedition, level 19)
 
@@ -412,7 +412,7 @@ Fidelity level 2. **Not simulated yet.**
 | Cyclopean Parasite | 2 | 32,993 | 1.0 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
 | Lashing Fiend (miniboss) | 2 | 9,106 | 1.0 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #355 Level 3, #358 vignette, decompression, the fiend, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #355 Level 3, #358 vignette, decompression, the fiend, #361 veteran, doors.
 
 ### Rage Logic (expedition, level 27)
 
@@ -422,7 +422,7 @@ Fidelity level 1. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Axiom | 1 | 34,881 | 0.08 | not simulated yet |  | none recorded | #362, #356, #359, #355, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #356 Level 2, #359 speeders, hoverbikes, #355 Level 3, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #356 Level 2, #359 speeders, hoverbikes, #355 Level 3, #361 veteran, doors.
 
 ### Space Madness (expedition, level 31)
 
@@ -435,7 +435,7 @@ Fidelity level 1+. **Not simulated yet.**
 | Decrepit Atrocity | 1+ | 54,574 | 0.08 | not simulated yet |  | none recorded | #362, #356, #360, #355, #361 |
 | Exact Change 3.0 | 1+ | 41,738 | 0.08 | not simulated yet |  | none recorded | #362, #356, #360, #355, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #356 Level 2, #360 stages, sanity, #355 Level 3, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #356 Level 2, #360 stages, sanity, #355 Level 3, #361 veteran, doors.
 
 ### Deep Space Exploration (expedition, level 33)
 
@@ -448,7 +448,7 @@ Fidelity level 1. **Not simulated yet.**
 | Irontide the Venom Snake (miniboss) | 1 | 47,096 | 0.08 | not simulated yet |  | none recorded | #362, #356, #359, #355, #361 |
 | Biolancer Goliath (miniboss) | 1 | 17,623 | 0.08 | not simulated yet |  | none recorded | #362, #356, #359, #355, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #356 Level 2, #359 ship transitions, #355 Level 3, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #356 Level 2, #359 ship transitions, #355 Level 3, #361 veteran, doors.
 
 ### The Gauntlet (expedition, level 41)
 
@@ -461,7 +461,7 @@ Fidelity level 1. **Not simulated yet.**
 | Dice (miniboss) | 1 | 55,284 | 0.08 | not simulated yet |  | none recorded | #362, #356, #360, #355, #361 |
 | "Bonebreaker" Zoragg (miniboss) | 1 | 33,907 | 0.08 | not simulated yet |  | none recorded | #362, #356, #360, #355, #361 |
 
-Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #356 Level 2, #360 arenas, dance-off, #355 Level 3, #361 veteran, doors.
+Issues: [#362](https://github.com/Bezgelor/bezgelor/issues/362) (client test); #356 Level 2, #360 arenas, dance-off, #355 Level 3, #361 veteran, doors.
 
 ## Raids
 
@@ -494,7 +494,7 @@ Fidelity level 2. Simulated with report [datascape-sim-2026-10-14.md](test-repor
 | Hyper-Accelerated Skeledroid (miniboss) | 1 | 9,598,500 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 | Augmented Herald of Avatus (miniboss) | 1 | 4,104,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 
-Issues: [#261](https://github.com/jrimmer/bezgelor/issues/261) (client test); #256 pairs, #257 minibosses and trash, #258 geometry and menu, #259 unbuilt mechanics, #260 Level 3.
+Issues: [#261](https://github.com/Bezgelor/bezgelor/issues/261) (client test); #256 pairs, #257 minibosses and trash, #258 geometry and menu, #259 unbuilt mechanics, #260 Level 3.
 
 ### Genetic Archives (raid, level 50, 20 players)
 
@@ -519,7 +519,7 @@ Fidelity level 2. Simulated with report [genetic-archives-sim-2026-10-14.md](tes
 | Malfunctioning Dynamo (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
 | Malfunctioning Gear (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
 
-Issues: [#241](https://github.com/jrimmer/bezgelor/issues/241) (client test); #208 platforms and tiles, #209 phase realm, throw, #210 minibosses and trash, #211 Kuralak, Convergence, timings, #212 simulator.
+Issues: [#241](https://github.com/Bezgelor/bezgelor/issues/241) (client test); #208 platforms and tiles, #209 phase realm, throw, #210 minibosses and trash, #211 Kuralak, Convergence, timings, #212 simulator.
 
 ### Redmoon Terror (raid, level 50, 20 players)
 
@@ -550,7 +550,7 @@ Fidelity level 2. Simulated with report [redmoon-terror-sim-2026-10-14.md](test-
 | Untombed Horror (miniboss) | 1 | 24,750,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
 | Tiny (miniboss) | 1 | 33,750,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
 
-Issues: [#333](https://github.com/jrimmer/bezgelor/issues/333) (client test); #328 minibosses and trash, #329 unbuilt mechanics, #330 places and geometry, #331 Level 3, #332 loot.
+Issues: [#333](https://github.com/Bezgelor/bezgelor/issues/333) (client test); #328 minibosses and trash, #329 unbuilt mechanics, #330 places and geometry, #331 Level 3, #332 loot.
 
 ### Initialization Core Y-83 (raid, level 50, 20 players)
 
@@ -560,7 +560,7 @@ Fidelity level 3. Simulated with report [initialization-core-y83-sim-2026-10-14.
 |---|---:|---:|---:|---|---|---|---|
 | Prime Evolutionary Operants | 3 | 2,400,000 | 0.1 | 8:13 (8:13 to 8:13), 1 of 1 killed | 0 / 0 | Radiation Bath first at 27 s, then every ~26 s, 40 s after a Transmission; switches at 60 and 20 % (RaidCore); Nanostrain Infusion at 15 stacks corrupts a Purifier; the developers called the raid a boss in a box, under 30 minutes in all; no published kill time; label: guess | #352, #347, #348, #349, #350 |
 
-Issues: [#352](https://github.com/jrimmer/bezgelor/issues/352) (client test); #347 unbuilt mechanics, #348 places and geometry, #349 loot and quests, #350 Level 3 follow-ups.
+Issues: [#352](https://github.com/Bezgelor/bezgelor/issues/352) (client test); #347 unbuilt mechanics, #348 places and geometry, #349 loot and quests, #350 Level 3 follow-ups.
 
 ## World bosses
 
@@ -572,7 +572,7 @@ Fidelity level 3. Simulated with report [kraggar-sim-2026-10-15.md](test-reports
 |---|---:|---:|---:|---|---|---|---|
 | Kraggar, 20 players, 4 more joining mid-fight | 3 | 16,781,287 | 0.35 | 10:20 (10:20 to 10:20), 1 of 1 killed | 0 / 9 | none published; balanced for 20 (official 2015 post); 5-15 min is the guess; label: guess | #184, #180, #181, #182, #171 |
 
-Deaths are totals over the runs; nobody is resurrected during a pull. Issues: [#184](https://github.com/jrimmer/bezgelor/issues/184) (client test); #180 Seismic Wave, Landslides, #181 Data Cache, respawn, #182 ground telegraphs, #171 simulator limits.
+Deaths are totals over the runs; nobody is resurrected during a pull. Issues: [#184](https://github.com/Bezgelor/bezgelor/issues/184) (client test); #180 Seismic Wave, Landslides, #181 Data Cache, respawn, #182 ground telegraphs, #171 simulator limits.
 
 What the retail reference rests on: No retail kill time is published. The 5 to 15 minute range is a guess for a world boss that an official 2015 post says was balanced for 20 players (1 to 2 tanks, 2 to 3 healers, the rest damage).
 
@@ -584,7 +584,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Metal Maw | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #279, #273, #274, #278, #181 |
 
-Issues: [#279](https://github.com/jrimmer/bezgelor/issues/279) (client test); #273 instant casts, #274 jump-aware Shockwave, #278 simulator, #181 Data Cache, respawn.
+Issues: [#279](https://github.com/Bezgelor/bezgelor/issues/279) (client test); #273 instant casts, #274 jump-aware Shockwave, #278 simulator, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published for him and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20.
 
@@ -596,7 +596,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Metal Maw Prime | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #279, #273, #277, #278, #181 |
 
-Issues: [#279](https://github.com/jrimmer/bezgelor/issues/279) (client test); #273 instant casts, #277 aura, dome, drones, #278 simulator, #181 Data Cache, respawn.
+Issues: [#279](https://github.com/Bezgelor/bezgelor/issues/279) (client test); #273 instant casts, #277 aura, dome, drones, #278 simulator, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published for him and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20.
 
@@ -608,7 +608,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Scorchwing | 2 | 15,633,211 (formula) | 0.35 | not simulated yet |  | none recorded | #279, #273, #274, #275, #278, #181 |
 
-Issues: [#279](https://github.com/jrimmer/bezgelor/issues/279) (client test); #273 instant casts, #274 Wind Buffet push, #275 egg, Scorchlings, yetis, #278 simulator, #181 Data Cache, respawn.
+Issues: [#279](https://github.com/Bezgelor/bezgelor/issues/279) (client test); #273 instant casts, #274 Wind Buffet push, #275 egg, Scorchlings, yetis, #278 simulator, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published for her and she has not been simulated: the damage scale (0.4) is Kraggar's (tier 5 instead of 6), tuned for a group of about 20.
 
@@ -620,7 +620,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Dreamspore | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #279, #273, #276, #278, #181 |
 
-Issues: [#279](https://github.com/jrimmer/bezgelor/issues/279) (client test); #273 instant casts, #276 spore heal, hallucination, #278 simulator, #181 Data Cache, respawn.
+Issues: [#279](https://github.com/Bezgelor/bezgelor/issues/279) (client test); #273 instant casts, #276 spore heal, hallucination, #278 simulator, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published for her and she has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20.
 
@@ -632,7 +632,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Gargantua | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #288, #273, #274, #278, #289, #181 |
 
-Issues: [#288](https://github.com/jrimmer/bezgelor/issues/288) (client test); #273 instant casts, #274 jump, pulls, #278 simulator, #289 bubble, Lethargic, Euthanize, #181 Data Cache, respawn.
+Issues: [#288](https://github.com/Bezgelor/bezgelor/issues/288) (client test); #273 instant casts, #274 jump, pulls, #278 simulator, #289 bubble, Lethargic, Euthanize, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -644,7 +644,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Grendelus the Guardian | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #288, #273, #278, #290, #181 |
 
-Issues: [#288](https://github.com/jrimmer/bezgelor/issues/288) (client test); #273 instant casts, #278 simulator, #290 bomb, tower, #181 Data Cache, respawn.
+Issues: [#288](https://github.com/Bezgelor/bezgelor/issues/288) (client test); #273 instant casts, #278 simulator, #290 bomb, tower, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -656,7 +656,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | King Honeygrave | 2 | 14,264,586 (formula) | 0.35 | not simulated yet |  | none recorded | #288, #273, #278, #291, #181 |
 
-Issues: [#288](https://github.com/jrimmer/bezgelor/issues/288) (client test); #273 instant casts, #278 simulator, #291 heal phase numbers, #181 Data Cache, respawn.
+Issues: [#288](https://github.com/Bezgelor/bezgelor/issues/288) (client test); #273 instant casts, #278 simulator, #291 heal phase numbers, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -668,7 +668,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Mechathorn | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #288, #273, #274, #278, #292, #181 |
 
-Issues: [#288](https://github.com/jrimmer/bezgelor/issues/288) (client test); #273 instant casts, #274 pull, float, #278 simulator, #292 plates, Accelerite Dust, #181 Data Cache, respawn.
+Issues: [#288](https://github.com/Bezgelor/bezgelor/issues/288) (client test); #273 instant casts, #274 pull, float, #278 simulator, #292 plates, Accelerite Dust, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -680,7 +680,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | King Plush | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #304, #273, #274, #278, #299, #303, #181 |
 
-Issues: [#304](https://github.com/jrimmer/bezgelor/issues/304) (client test); #273 instant casts, #274 jump, #278 simulator, #299 jump, Dust Devil, #303 delayed Proxy effects, #181 Data Cache, respawn.
+Issues: [#304](https://github.com/Bezgelor/bezgelor/issues/304) (client test); #273 instant casts, #274 jump, #278 simulator, #299 jump, Dust Devil, #303 delayed Proxy effects, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -692,7 +692,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Zoetic | 2 | 16,781,287 (formula) | 0.35 | not simulated yet |  | none recorded | #304, #273, #278, #300, #181 |
 
-Issues: [#304](https://github.com/jrimmer/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #300 Storm Shield, tornado, armor, #181 Data Cache, respawn.
+Issues: [#304](https://github.com/Bezgelor/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #300 Storm Shield, tornado, armor, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -704,7 +704,7 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Tower-Engineer Renhakul | 2 | 13,215,140 (formula) | 0.35 | not simulated yet |  | none recorded | #304, #273, #278, #301, #181 |
 
-Issues: [#304](https://github.com/jrimmer/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #301 machines, armor, the cycle, #181 Data Cache, respawn.
+Issues: [#304](https://github.com/Bezgelor/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #301 machines, armor, the cycle, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
@@ -716,11 +716,11 @@ Fidelity level 2. **Not simulated yet.**
 |---|---:|---:|---:|---|---|---|---|
 | Sulak the Xenophage | 2 | 9,659,956 (formula) | 0.35 | not simulated yet |  | none recorded | #304, #273, #278, #302, #181 |
 
-Issues: [#304](https://github.com/jrimmer/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #302 Binding, Pheromones, the cave, #181 Data Cache, respawn.
+Issues: [#304](https://github.com/Bezgelor/bezgelor/issues/304) (client test); #273 instant casts, #278 simulator, #302 Binding, Pheromones, the cave, #181 Data Cache, respawn.
 
 What the retail reference rests on: No retail kill time is published and he has not been simulated: the damage scale (0.4) is Kraggar's, the same creature class tuned for a group of about 20 (#278).
 
-Doomthorn the Ancient is retired in the final game: the client keeps his corpse and no fight, so there is nothing to build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/jrimmer/bezgelor/issues/288), `docs/world-bosses/doomthorn-the-ancient.md`).
+Doomthorn the Ancient is retired in the final game: the client keeps his corpse and no fight, so there is nothing to build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/Bezgelor/bezgelor/issues/288), `docs/world-bosses/doomthorn-the-ancient.md`).
 
 ## Everything else
 
@@ -741,6 +741,6 @@ Every world boss with an encounter in the data has a script (Level 2 or 3).
 * **Report feel and timing.** For a fight you have done, tell us how long it took, how many deaths, what the group looked like, and what killed people. Say which version or era (launch, Reloaded, veteran, normal).
 * **Contribute footage-based timings.** A video link with timestamps for the pull and the kill of a boss, or a cooldown you timed yourself, is the best way to turn a guess into a reference. It beats a guess in a report; please say if you can be cited. We label it reference with your citation in the basis.
 * **Fix a fight.** Everything under "Issues" in the results is open. Many are small. Each fight's design doc (`docs/dungeons/`, `docs/world-bosses/`, `docs/raids/`) lists what is built and what is not.
-* **Improve the simulator.** The healer logic and the resource model ([#171](https://github.com/jrimmer/bezgelor/issues/171)) are the two changes that would make the simulated numbers most trustworthy.
+* **Improve the simulator.** The healer logic and the resource model ([#171](https://github.com/Bezgelor/bezgelor/issues/171)) are the two changes that would make the simulated numbers most trustworthy.
 
 <!-- Reruns and new work: any change to a sim report, a `tuning` block, or an instance's level must regenerate this page with `python3 -I tools/community/instance_results.py` (check with `--check`). -->

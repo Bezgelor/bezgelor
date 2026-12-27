@@ -163,7 +163,7 @@ is judged with that event's decoration.
 * Units that a script places, rather than a spawn table, are not checked: a quest giver set by a quest script, and
   the housing challenge units, whose positions are relative to a plot. `settler_structures.json` holds creature
   ids and no positions, so it adds nothing to the check. This gap is tracked in
-  [issue 2999](https://github.com/jrimmer/bezgelor/issues/2999).
+  [issue 2999](https://github.com/Bezgelor/bezgelor/issues/2999).
 
 ## Tests
 
