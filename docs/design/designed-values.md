@@ -16371,6 +16371,21 @@ claims (plan `docs/plans/2026-10-22-three-instances-and-bots.md`, 4.5 a, b, h).
 - **`:reject`: 200 messages over a limit within 10 s disconnect** (`flood_drops`,
   `flood_window_ms`; disconnect reason `packet_flood`). Basis: designed. Status:
   designed.
+- **ClientRequestCommodityInfo has its own allowance in `:reject` and is counted in no
+  family there: soft 400/s and 2,000 at once, hard 800/s and 4,000 at once.** Basis: the
+  client sends one request per listed item whenever the exchange window draws a tab,
+  category, search or refresh, and draws the whole list again after every order that went
+  through (MarketplaceCommodity.lua, `OnPostCommodityOrderResult`). A buy list holds at most 50 items
+  (MarketplaceLib.kAuctionSearchMaxResults = GameFormula 1095 dataint0), but a sell list
+  holds one request per commodity stack in the bags plus one per filled supply-satchel
+  kind: up to about 120 bag slots and 285 non-retired materials, roughly 400 requests at
+  once, and as many again for each sale. The soft rate carries a full sell list with a sale
+  a second; what is over the soft bucket is dropped, with one log line per connection. The
+  hard bucket counts every request; what is over it is dropped with telemetry family
+  `:commodity_info` and `flood_drops` within `flood_window_ms` disconnect, as for the families. In `:off` and
+  `:log` the message stays in its family. Where: `BezgelorProtocol.RateLimit`
+  (`commodity_info/3`), constants `@commodity_info_soft_rate`, `@commodity_info_soft_burst`,
+  `@commodity_info_hard_rate`, `@commodity_info_hard_burst`. Status: designed, to tune.
 - **A message may be at most 8 wrappers deep (ClientEncrypted, ClientPacked,
   ClientPackedWorld); a deeper one is dropped unread, in every mode.** Basis: designed. The
   deepest nesting known from a client is two, ClientPackedWorld inside ClientEncrypted; that
@@ -20768,9 +20783,21 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   "count" fields are units, not orders. Basis: the tooltip is titled "Top 1 /
   10 / 50" and the Buy Now window labels the third price "Average buy price".
   Where: `Db.Matching.average_best/3`. Status: designed.
+- **A commodity item's price book answer is remembered for five seconds.**
+  Basis: the exchange asks for every listed item at once at each tab, category,
+  search and refresh, and the same item is requested again when the player
+  browses back or opens another search. Five seconds covers those immediate
+  repeats without showing another player's trade for long; any change of the
+  item's orders (an order placed, with its fills, or refused, a cancel, a staff
+  cancel, a sweep expiry) forgets it before the reply is sent, and a reader that
+  began before a change cannot store its old answer. An order whose time ends
+  between two sweeps can show for up to those five seconds. Only commodity items
+  are kept.
+  Where: `BezgelorWorld.Marketplace.PriceMemory` (`@ttl_ms 5_000`), used by
+  `BezgelorWorld.Marketplace.commodity_info/2`. Status: designed, to tune.
 - **`ServerCommodityInfoResults.Orders` lists the best 10 price levels per
   side** (one entry per price, summed quantity, order id 0), never individual
-  orders (privacy). The shipped addon does not read it. Where: `Db.price_levels`.
+  orders (privacy). The shipped addon does not read it. Where: `Db.commodity_book`.
   Status: guess.
 - **The AH listing fee is the "cost to post" the client shows, taken at
   listing and never refunded**, also when the item sells. The client's
