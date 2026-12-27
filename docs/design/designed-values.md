@@ -15077,7 +15077,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (16364, 16478). Not chosen: the zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117), which is tagged zone
   2889 (only the client's own zone report would credit the step there) and stands 29 m from the Absolute Terror (D5).
   **The way out**: the portal (all three spawns inside) lands a player on 9063 on its last step's marker 41667 and a
-  player on 9122 on 42126, beside the faction's dynamo, and arriving credits the step (16623, 16579; EnterArea 7021);
+  player on 9122 on 42125, the client's marker 3.2 m from the Exile step's own marker 42126, which stands in a nook
+  between a couch and a wall panel with no way out on foot (the step counts there, within 15 m); arriving credits the
+  step (16623, 16579; EnterArea 7021);
   anyone else (a player who dropped the quest inside) lands on 41667, the place both quests' last steps point to from
   Blighthaven (their QuestDirection entry for zone 2227), so nobody is kept inside. Provenance derived (the units,
   spells, markers and directions are the client's and the capture's; no table names either trip). Where:
@@ -15146,7 +15148,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   PathExplorerDoorEntrance are written now, both ways: 52 and 53 (the Reinforced Chua Tunnels 57037 and 57048 of
   Galeras, and the ladders out), 17 and 18 (the Abandoned Cache of Whitevale: door 21165, ladder 22186, hatches 21912
   and 21201), 22 (the hatch 23183 of Deadrock Prison into Cragshank Passage) and 55 (the barn cellar 26599 of Cubig Farms into
-  Protostar Deep Storage). Walking into a door is the use of its unit: it completes an Explorer's door mission as a press
+  Protostar Deep Storage). The inside unit 58899 of the Deadrock Prison hatch lands on WorldLocation2 16773, open
+  ground 5.6 m from the row's surface marker 32391 (which lies on the shut door prop) and 9.1 m from the walked-into
+  surface entrance 23183, so the landing does not sit on that unit. Walking into a door is the use of its unit: it completes an Explorer's door mission as a press
   does (`PortalPads.moved/5`), these and the thirteen of the next entry. A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
   23182, whose row has no surface marker) and the rows whose units have no capture. Status: derived (which doors,
   where they lead) / designed (walking in). Where: `tools/objective_teleports/generate.py`,

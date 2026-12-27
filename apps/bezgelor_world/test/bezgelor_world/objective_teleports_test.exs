@@ -167,11 +167,21 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert anyone.quest == nil
     assert ObjectiveTeleports.exit_unit(52961, nil).quest == nil
 
-    for {entry, marker} <- [{dominion, 41667}, {exile, 42126}, {anyone, 41667}] do
+    for {entry, marker} <- [{dominion, 41667}, {exile, 42125}, {anyone, 41667}] do
       {:ok, l} = BezgelorData.Store.get_world_location(marker)
       assert entry.to.world_id == 1061
       assert dist(entry.to.position, {l.position0, l.position1, l.position2}) < 0.01
     end
+
+    # The Exile landing (WorldLocation2 42125) stands on open floor 3.2 m from the step's own marker
+    # (42126, in a nook between a couch and a wall panel), so the step's EnterArea counts there.
+    {:ok, nook} = BezgelorData.Store.get_world_location(42126)
+    {:ok, open} = BezgelorData.Store.get_world_location(42125)
+
+    assert dist(
+             {open.position0, open.position1, open.position2},
+             {nook.position0, nook.position1, nook.position2}
+           ) < 15.0
 
     # The two return spots are the two dynamos' sides of the Blighthaven, 280 m apart.
     assert dist(dominion.to.position, exile.to.position) > 200.0
