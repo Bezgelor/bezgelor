@@ -4940,8 +4940,8 @@
       "errors": [],
       "handled": 341,
       "routes": {
-        "event": 338,
-        "quest_script": 1,
+        "event": 335,
+        "quest_script": 4,
         "spell_effect": 1,
         "undriven": 1
       },

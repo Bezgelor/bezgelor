@@ -13957,6 +13957,367 @@
    "keep_height": true
   },
   {
+   "world_id": 51,
+   "creature_id": 34335,
+   "entity_type": 0,
+   "position": [
+    3209.3,
+    -921.49,
+    -1745.1
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 26849,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34335, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands beside the lower green platform in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=2, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1802); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34336,
+   "entity_type": 0,
+   "position": [
+    3183.2,
+    -905.75,
+    -1720.8
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 25811,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34336, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands on the ledge where the tree root begins in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=21, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1808); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34337,
+   "entity_type": 0,
+   "position": [
+    3225.0,
+    -887.6,
+    -1709.0
+   ],
+   "rotation": [
+    1.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 382,
+   "display_info": 27031,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34337, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands on top of the tree root in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=31, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1811); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34338,
+   "entity_type": 0,
+   "position": [
+    3235.0,
+    -890.5,
+    -1672.0
+   ],
+   "rotation": [
+    -0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25813,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "A Sylvan Explorer who shows the way up to Annihilator Silo N22 in 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34338, whose own gate (12873) shows it during the quest's first three steps. No capture has it. It stands at the silo's edge, by the upper green platform in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=33, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1819); the place is measured on them, the facing and which of the client's looks it has are ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34383,
+   "entity_type": 10,
+   "position": [
+    3106.7,
+    -880.58,
+    -1506.6
+   ],
+   "rotation": [
+    0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 26084,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The kiosk of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34383, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands beside the technician in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1942); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34382,
+   "entity_type": 0,
+   "position": [
+    3104.5,
+    -880.58,
+    -1508.5
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27042,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 60000,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The technician of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34382, with TaxiNode 79, whose own gate (12096) shows him from the achieved quest on. No capture has him. Jabbithole's users saw him here (https://datacube.nexus/#/creatures/2943, whole metres), and so do two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1942); the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34343,
+   "entity_type": 10,
+   "position": [
+    3097.7,
+    -881.0,
+    -1494.0
+   ],
+   "rotation": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27805,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "The parked taxi of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34343, shown from the achieved quest on (BezgelorWorld.Zone.VisibilityGates, prerequisite 12096; its own gate, 12883, joins 12096 with a condition of type 85, so the server does not apply it). No capture has it. It stands behind the kiosk in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=389, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34350,
+   "entity_type": 0,
+   "position": [
+    3099.5,
+    -881.0,
+    -1497.5
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 26838,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34350, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands beside the parked taxi in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=390, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1943); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34350,
+   "entity_type": 0,
+   "position": [
+    3150.0,
+    -880.78,
+    -1568.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 27031,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34350, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof between the Power Core and the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=380, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1930); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34351,
+   "entity_type": 0,
+   "position": [
+    3122.5,
+    -881.05,
+    -1549.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25811,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34351, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof halfway to the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=386, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1935); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34351,
+   "entity_type": 0,
+   "position": [
+    3092.0,
+    -881.0,
+    -1522.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1779,
+   "display_info": 25813,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "An explorer of the taxi stop on Annihilator Silo N22 after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 34351, whose own gate (12096) shows it from the achieved quest on. No capture has it. It stands on the roof near the stop in two recordings from 2014 (https://www.youtube.com/watch?v=GR-B8PhloO4&t=388, https://www.youtube.com/watch?v=dFeWpZwsSbQ&t=1938); the place is measured on them, the facing is ours.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52479,
+   "entity_type": 0,
+   "position": [
+    2627.947,
+    -951.907,
+    -1723.73
+   ],
+   "rotation": [
+    1.926121,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52479 ('Q6972 Complete - Green Caretaker'). No capture has it. It stands on the display module, where the Augmentation Avatar 32994 is before (WorldLocation2 25322); Jabbithole's users saw both on this spot (https://datacube.nexus/#/creatures/2951); shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52483,
+   "entity_type": 0,
+   "position": [
+    2633.5,
+    -952.24,
+    -1720.5
+   ],
+   "rotation": [
+    1.052,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 29265,
+   "outfit_info": 9086,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "receiver",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52483 ('Tomas Borgoli - Q6972 Achieved'). No capture has it. Jabbithole's users saw Tomas here (https://datacube.nexus/#/creatures/2934, whole metres); that this is his later copy, and that he looks at the Avatar, is our reading; shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52484,
+   "entity_type": 0,
+   "position": [
+    2634.5,
+    -952.24,
+    -1723.5
+   ],
+   "rotation": [
+    1.54,
+    0.0,
+    0.0
+   ],
+   "area_id": 1710,
+   "display_info": 29868,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6972,
+   "role": "scenery",
+   "basis": "Camp Viridian after 'Caretaker Showdown' (6972; GitHub #2502): Creature2 52484 ('Q6972 Achieved - Ashella Sunfell'). No capture has it. Jabbithole's users saw Ashella here (https://datacube.nexus/#/creatures/2910, whole metres); that this is her later copy, and that she looks at the Avatar, is our reading; shown once the quest is achieved (BezgelorWorld.Zone.VisibilityGates).",
+   "provenance": "derived"
+  },
+  {
    "world_id": 1061,
    "creature_id": 42366,
    "entity_type": 10,
