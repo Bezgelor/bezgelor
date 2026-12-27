@@ -128,6 +128,26 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert [{:added, _}] = events
     end
 
+    # "Recommended Doses" (8062, 7757): the fire shot takes health as it lands, then every 500 ms (recording).
+    test "the fire of Vera and of the Inquisitor hurts as it lands, another burn one tick later" do
+      for {spell, first} <- [{69_369, 0}, {69_510, 0}, {@phantasmal_armor, 500}] do
+        burn = Map.put(aura(spell, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+        {auras, _} = Auras.add(%{}, burn, 0)
+        assert %{1 => %{next_tick_at: ^first}} = auras
+      end
+
+      burn = Map.put(aura(69_369, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+      {auras, _} = Auras.add(%{}, burn, 0)
+
+      {_, ticks} =
+        Enum.reduce(0..8_000//250, {auras, 0}, fn now, {auras, ticks} ->
+          {auras, due} = Auras.advance_ticks(auras, now)
+          {auras, ticks + length(due)}
+        end)
+
+      assert ticks == 15
+    end
+
     test "Fatal Wounds from the same Stalker still refreshes (cap 1)" do
       {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
       {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000), 1_500)

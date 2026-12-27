@@ -183,13 +183,21 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
           16_341 -> "at Altar Focus."
+          # (the last of the four journals, not the device's areas the step marks)
+          id when id in [18_396, 18_400] -> "at #{creature_name(63_334)}."
           id when id in [13_973, 14_619] -> "at Luring Flare."
+          id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
           id when id in [15_320, 16_210] -> "at Platform Control Panel."
           _ -> "at the place marked on your map."
         end
 
       assert counts =~ place, holdout.name
     end
+  end
+
+  test "the step the player sees while hidden ones are the holdouts says so too" do
+    {:ok, result} = Objective.explain(7443, 0, snap(%{log: in_progress(7443)}))
+    assert first_step(result).counts =~ "when you defeat the waves of attackers at Rations Flare. Using Rations Flare starts them."
   end
 
   test "a stop of a quest's companion that its place does says so" do

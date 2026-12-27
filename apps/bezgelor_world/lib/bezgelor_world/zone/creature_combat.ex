@@ -1574,6 +1574,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       else: speed
   end
 
+  @doc "The pace a creature runs at now, less the strongest Snare on it (m/s)."
+  @spec running_pace(map(), integer()) :: float()
+  def running_pace(c, now), do: run_speed(c, profile(c), now)
+
   # Its own pace: a script's (`{:set_run_speed, ...}`, an encounter's `run_speed`), else its model's.
   defp base_run_speed(c, profile), do: Map.get(c, :run_speed) || profile.run_speed
 
@@ -2012,6 +2016,24 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> script_stop(now)
   end
 
+  @doc """
+  Its foes are none any more (`Zone.CreatureFactions`): out of the fight where it stands. It keeps its leash
+  point, to which `go_home/2` sends it when its side changes back.
+  """
+  @spec stand_down(map(), integer()) :: map()
+  def stand_down(c, now) do
+    c
+    |> end_fight()
+    |> clear_hostility()
+    |> Map.update!(:ai, &AI.exit_combat/1)
+    |> script_stop(now)
+  end
+
+  @doc "An idle creature that stood down (`stand_down/2`) goes back as one that evades does, healing to full."
+  @spec go_home(map(), integer()) :: map()
+  def go_home(%{ai: %{state: :idle}, leash_position: {_, _, _}} = c, now), do: start_evade(c, c.entity.position, now)
+  def go_home(c, _now), do: c
+
   # Out of combat, for its viewers and for itself; where it goes is the caller's.
   defp end_fight(c) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
@@ -2433,7 +2455,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
          true <- Map.has_key?(ready, id) do
       Map.put(ready, id, now + @opener_ms)
     else
-      _ -> ready
+      # (Any other creature: the ability recordings show it begin with, if its record names one.)
+      _ -> CreatureAbilityRotation.opening(ready, BezgelorData.CreatureAbilities.opens(c.entity.creature_id), now)
     end
   end
 

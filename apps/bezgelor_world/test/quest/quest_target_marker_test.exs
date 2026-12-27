@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestObjectiveUpdate
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
 
   @natures_uprising 6296
   @accepted 1
@@ -108,11 +108,14 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
   end
 
   # Every earlier objective done (a sequential one waits for them), this one at zero: set it
-  # to its maximum as any progress path does, then read the update and a fresh init.
+  # to its maximum as any progress path does, then read the update and a fresh init. The steps that
+  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one.
   defp check(info, o, i) do
+    alternatives = ObjectiveRules.alternatives(o.id)
+
     progress =
       for {other, j} <- Enum.with_index(info.objectives),
-          do: if(j < i, do: Info.max_progress(other), else: 0)
+          do: if(j < i and other.id not in alternatives, do: Info.max_progress(other), else: 0)
 
     log = QuestLog.new([%{id: info.id, state: @accepted, flags: 0, objectives: progress}])
 

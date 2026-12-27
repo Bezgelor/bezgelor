@@ -332,6 +332,8 @@ LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (h
              "client's collision mesh; turned to the camp's stage, a guess")
 CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
+BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
+             "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -343,6 +345,9 @@ CORRECTED_PLACES = {
                         "on the step's marker (WorldLocation2 21653), where a recording has the fire after the hand-in: the "
                         "camera of two of its frames, solved from the map's props in view, puts it there and not on one of "
                         "the three huts round it"),
+    # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
+    (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
+    (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),
     # "Pell Interrogation" (5500; GitHub #3443): its giver is the lit cage at the XAS Forward Camp, and Armin's later copy
     # takes it in. Each stands where the capture has the earlier copy, which it replaces (`Zone.VisibilityGates`).
     (51, 16838, 5500): ((5623.734, -1013.283, -2456.895),
@@ -352,6 +357,11 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "A Rose Forgotten" (9614, 9615; GitHub #3574): Doctor Rose sits on the ground of her cave, as in a recording
+    # (wH6_A-pAxMw, 1:39:29 and 1:40:19): the pose of the client's /sit, told from ten others by photographs from the same two sides.
+    (1061, 63359, 9614): ((5924.346, -834.96, -5135.893),
+                         "where Jabbithole's users saw Doctor Rose, on her marker (WorldLocation2 46790), sitting on the ground as in a "
+                         "recording of the retail quest (#3574)", 2.129402, 'reference', {'stand_state': 1}),
     # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
     # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
     # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
@@ -359,6 +369,11 @@ CORRECTED_PLACES = {
     (1061, 65070, 9618): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505, 'reference', {'area': 4158}),
     (1061, 65072, 9618): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707, 'reference', {'area': 4158}),
     (1061, 65074, 9618): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868, 'reference', {'area': 4158}),
+    # "Too Late for Mutt" (8844) and objective 5 of the survey "The Starblight Spreads" (3119, episode 302): the marker stands
+    # aboard the Widowmaker, but its row names The Defile, 2228 (episode 462), so the survey ended without this scan.
+    (1061, 47597, 8844): ((1748.098, -1426.022, -4510.812),
+                          "on its marker in the Widowmaker's Sick Bay, as the step's text says, so in that zone (2515), "
+                          "not in The Defile, which the marker's row names (2228)", {'area': 2515}),
     (1061, 63620, 9618): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441, 'reference'),
     (1061, 64909, 9618): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077, 'reference'),
     # (Ambar was seen at (4141, -4406), on a door of the client's map: she stands 1 m beside it.)
@@ -397,6 +412,10 @@ CORRECTED_PLACES = {
     (51, 42664, 8241, (723.317, 2554.509)): ((724.82, -957.06, 2555.01),
                                              "the ring's unit stood inside a dead branch; the placement check's nearest "
                                              "standing spot"),
+    # "Descent Into Madness" (9017): Elyona the Mad. Her marker, WorldLocation2 41267, has no facing.
+    (1061, 52295, 9017): ((2539.015, -1194.991, -8822.056),
+                          "on her marker, which has no facing: she faces the way in, 248 m off at WorldLocation2 41266, as "
+                          "the actors of her opening scene at the same place do", math.pi),
     # "Q9014", objective 16300: the fifth Holographic Recording Panel. The other four are captured, each on its marker and
     # bound to the map's own panel there (ACTIVE_PROPS); the map has one on this marker too. Jabbithole's users saw it there.
     (1061, 52589, 9014, (2525.668, -6843.823)): ((2525.668, -1248.725, -6843.823),
@@ -411,6 +430,11 @@ CORRECTED_PLACES = {
     (51, 21844, 4806): ((5293.542, -820.443, -3503.491),
                         "faces as WorldLocation2 16053 says, down the ramp to who comes up to him, as a recording "
                         "of \"Striking Morale\" shows (#1741)", -2.748515),
+    # "Deadly Gas" (4801), after "Leave No Man Behind" (4799): Kendra Fellrock, free, stands on her marker beside Corporal
+    # Fellrock (17766) and faces as he was captured facing, to who comes up to them (#3035).
+    (51, 17800, 4801): ((4706.394, -870.989, -3001.623),
+                        "faces as Corporal Fellrock beside her does, to who comes up to them, as a recording of the "
+                        "retail quests shows (#3035)", -2.550223),
     # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
     # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
     # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
@@ -644,6 +668,7 @@ CORRECTED_PLACES = {
 # Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
 # `leave_to_scripts` takes out the ones a rule has placed.
 SCRIPT_SPAWNED = {
+    (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
@@ -657,6 +682,11 @@ SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
 # (a client test).
 PLACED_ELSEWHERE = {(51, 18409, 4899)}
+# The target of the Soldier mission "Kill the Protector" (1029; a path mission's units have quest 0): Eldan Protector Mark II
+# walks the upper floor of Exo-Lab 14 (designed_scenery.json), as its briefing says ("Enter the exo-lab", text 201996) and where
+# Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
+# door on the surface; the one the rule stood there killed Rusty and Bolt, 13 m away, with its area spells (#3602).
+PLACED_ELSEWHERE |= {(51, 23850, 0)}
 # Perfect Blemishes (9002) and its Exile twin Components for Life (8994): what comes out of a used Terrain Tremor. The
 # "Grimwort - Base" 52631 is an invisible unit, the ground it grows from (BezgelorWorld.Scripts.TerrainTremors).
 SCRIPTED_UNITS |= {(1061, creature, quest) for creature in (52631, 52647, 53452) for quest in (8994, 9002)}
@@ -674,10 +704,19 @@ PLACED_ELSEWHERE |= {(1061, 59879, 8094)}
 # Drusera (52445) offers "The Never-Ending Corruption" (9013) and takes it in by her calls (CommunicatorMessages 5134; "Report
 # to Drusera via your Datachron"). Its first marker is the floor that breaks, where a recording shows nobody (GitHub #3265).
 PLACED_ELSEWHERE |= {(1061, 52445, 9013)}
+# Drusera of the call that offers "Straining to be Heard" (8873; CommunicatorMessages 4998 delivers it), "Quest Giver (Comm
+# Only)" in the client's own words: nobody stands at the Mysterious Portal in Illium in a recording of "Opening Doors"
+# (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=173s, and &t=1224s after it).
+PLACED_ELSEWHERE |= {(22, 48664, 8873)}
 # The same for one of several units a quest's rules placed: (world, creature, quest, (x, z)). "An Ooze Ate My Lover!"
 # (8044): Vessa Farwander 40081 was captured at (1720.9, -649.6), where Jabbithole's users saw her too (Datacube
 # creatures/12894); its alternate receiver location 32167 is 78 m from there, and nobody saw her on it.
-PLACED_ELSEWHERE_AT = {(1061, 40081, 8044, (1660.714, -698.906))}
+# Chancellor Juro Takigurian (61415) takes "Opening Doors" (8870) in the Enigma Chamber, where he stands; the guess beside
+# that Drusera put a second one at the portal, where the same recording shows none.
+PLACED_ELSEWHERE_AT = {
+    (1061, 40081, 8044, (1660.714, -698.906)),
+    (22, 61415, 8873, (-3675.949, -1045.352)),
+}
 
 # Elyona the Mad (9017): dead at 2:08 and back at 3:21 of a recording that shows her alive at 0:31
 # (https://www.youtube.com/watch?v=4hUPQHcs774), so 73 to 170 s after her death. Two minutes is a guess in between.
@@ -866,12 +905,18 @@ MAX_SPAWNS_PER_OBJECTIVE = 12
 CHECKLIST_TYPES = (14,)
 PATH_CHECKLIST_TYPES = (14, 17)
 MAX_CHECKLIST_UNITS = 32
+# A unit that counts for several of its objective: objective -> how many (`BezgelorWorld.Quest.ObjectiveRules.pieces/1`).
+# "Leave No Man Behind" (4799): each Fence Control Panel opens a pen of four captives and three do the step of ten, as a
+# recording of the retail quest shows; the capture has all six panels.
+COUNTED_PER_UNIT = {6692: 4}
 
 
 def spawn_target(o, count):
     """How many units an objective of `count` gets: `count`, at most MAX_SPAWNS_PER_OBJECTIVE (a longer count is
     covered by the respawn), or all of `count` for a checklist objective of at most MAX_CHECKLIST_UNITS, which a respawn
-    cannot cover."""
+    cannot cover. A unit that counts for several (COUNTED_PER_UNIT) is needed that much less often."""
+    if o['ID'] in COUNTED_PER_UNIT:
+        return math.ceil(count / COUNTED_PER_UNIT[o['ID']])
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
@@ -1096,6 +1141,7 @@ SIGHTED_ROOM_UNITS = {
     ]),
 }
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
+# Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
 COUNTED_ROOMS = {
     (9015, 2860): 'as many for each sighting as in the Nursery Checkpoint, where the captures are fullest',
     (9015, 2859): 'five beside the captured eight, for the sightings that lie apart from those',
@@ -1104,6 +1150,13 @@ COUNTED_ROOMS = {
 OWN_POINTS = [
     (9016, 51956, 'kill', 2863, 46060),   # Paradox, in the middle of the Chamber of Primal Logic
     (9016, 51955, 'kill', 2864, 46059),   # Grove, Chamber of Primal Life
+    # "A Rose Forgotten" (Exile 9614, Dominion 9615; GitHub #3574): the pages Doctor Rose left on her way from the cryo pod.
+    # Jabbithole's users saw a journal at each of the four places. The first is the first step's marker, named here because the
+    # rule for a step's unit places none at a marker once the unit stands elsewhere.
+    (9614, 63334, 'activate', 2228, 46689),   # at the cryo pod
+    (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
+    (9614, 63334, 'activate', 3018, 46707),
+    (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -1481,7 +1534,8 @@ def main():
     # spawned here when any exists).
     # (per world: a creature the capture put on another continent is still missing here)
     # A captured Platform unit (11) with a pad record stands too (`Zone.Creatures`, `placed_platform?`): the Airshrooms.
-    pads = {p['creature_id'] for p in json.load(open(DATA + 'speed_pads.json'))['speed_pads']}
+    # So does Kendra Fellrock's cage (`@standing_platforms`), the unit a step of "Leave No Man Behind" (4799) uses.
+    pads = {p['creature_id'] for p in json.load(open(DATA + 'speed_pads.json'))['speed_pads']} | {17917}
 
     def stands(kind, s):
         return (kind == 'creature_spawns' or s.get('entity_type') in (8, 12, 19, 14, 5)
@@ -2579,6 +2633,10 @@ def main():
                 if not place(world, cid, pos, area, qid, role, label, RESPAWN_MS, repeat=True,
                              provenance='guess' if counted else 'reference'):
                     sys.exit('SIGHTED_ROOM_UNITS: creature %d at %s stands on another unit' % (cid, (pos,)))
+                if counted and role == 'kill':
+                    # Only their number is a guess: they stand on their own ground and attack on sight like the others
+                    # (a guessed kill target holds its fire: `stand_in` of designed_spawns.ex).
+                    out[-1]['stand_in'] = False
     for qid, cid, role, area, mark in OWN_POINTS:
         m = wl[mark]
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
@@ -3877,7 +3935,8 @@ def main():
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
         A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
-        WorldZone it moves the unit to as {'area': id}, and the entity type to create it as {'type': n}.
+        WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
+        rests in as {'stand_state': n} (1 sits).
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
         if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
@@ -3885,6 +3944,7 @@ def main():
             how = [x for x in extra if isinstance(x, str)]
             area = next((x['area'] for x in extra if isinstance(x, dict) and 'area' in x), None)
             kind = next((x['type'] for x in extra if isinstance(x, dict) and 'type' in x), None)
+            stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
@@ -3904,6 +3964,8 @@ def main():
                     e['area_id'] = area
                 if kind is not None:
                     e['entity_type'] = kind
+                if stand is not None:
+                    e['stand_state'] = stand
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
                 if (world, cid, qid) in ACTIVE_PROPS:

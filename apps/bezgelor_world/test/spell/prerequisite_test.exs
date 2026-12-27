@@ -361,6 +361,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(1364, %{world_id: world, position: {x, y, z}})
     end
 
+    test "type 141 is being in the area of a WorldLocation2 of the unit's world (client 0x14049e540)" do
+      # 31473: in 46720 (radius 60). The one NotEqual condition, 7963, names a location the client has no row of: false.
+      at = fn location, dx, dy ->
+        {:ok, l} = BezgelorData.Store.get_world_location(location)
+        %{world_id: l.worldId, position: {l.position0 + dx * l.radius, l.position1 + dy * l.radius, l.position2}}
+      end
+
+      assert Prerequisite.met?(31_473, at.(46_720, 0.95, 0.0))
+      refute Prerequisite.met?(31_473, at.(46_720, 1.05, 0.0))
+      # (the height counts too)
+      refute Prerequisite.met?(31_473, at.(46_720, 0.8, 0.8))
+      refute Prerequisite.met?(31_473, %{at.(46_720, 0.0, 0.0) | world_id: 51})
+      refute Prerequisite.met?(7963, at.(46_720, 1.05, 0.0))
+    end
+
     test "type 107 is the other unit's bit in a path mission's objective flags (client 0x14049fff0)" do
       # 5785: mission 654, Equal.
       mission = fn flags -> %{654 => %{row: %{pathMissionTypeEnum: 17}, progress: %{completed: false, state_flags: 0, objective_flags: flags}}} end

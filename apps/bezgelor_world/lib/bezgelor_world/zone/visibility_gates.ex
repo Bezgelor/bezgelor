@@ -162,6 +162,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     * 34791, the Benevolent Servant RIX beside Sheriff Steambolt: 28860, once 7212 is achieved. Before the quest his
       projector stands there empty (GitHub #3586).
 
+  The laborers who take over the rations of "Supply Drop" (Crimson Badlands: 56728 and 56729 for 7442, 56730 and 56732
+  for 7443) have client gates that read the faction beside the quest's own condition (26411 and 26412), which keeps them
+  from being applied. Only one faction can have each quest, so the quest's condition alone is their gate here: 26366 for
+  7442 and 26367 for 7443, the wave defence won or the quest done, as for the pile of rations beside them (26368).
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -317,6 +322,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     63_555 => 33_048,
     64_847 => 33_048,
     64_887 => 33_048,
+    # The laborers of Supply Drop: with the pile of rations, once a drop zone is held.
+    56_728 => 26_366,
+    56_729 => 26_366,
+    56_730 => 26_367,
+    56_732 => 26_367,
     # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
     34_967 => {:not, 13_631},
     # The XAS Forward Camp once Taken Away is achieved (6956): the filled cage, its captive and the later Armin.
@@ -362,6 +372,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
     33_564 => @primal_anomaly_gate,
     51_857 => @primal_anomaly_gate,
+    # Marcel Vinos of Fort Dominus, who takes "Blood for Brew" (7176) in: there once the giver (34746, gate 16476) goes, as
+    # the quest is achieved. The gate of his own row (16469) also asks that none of the three quests before it is
+    # completed, which 7176 needs, so nobody would ever see him.
+    41_904 => {:not, 16_476},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
     47_371 => {:objective_active, 8833, 4},

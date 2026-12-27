@@ -429,7 +429,7 @@ defmodule BezgelorWorld.Why.Objective do
       zone = ObjectiveRules.destination_zone(o) ->
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
         {holdout_counts(o.id) <> holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
@@ -565,7 +565,7 @@ defmodule BezgelorWorld.Why.Objective do
   """
   @spec where(non_neg_integer(), non_neg_integer() | nil, map()) :: {:ok, map()} | :none
   def where(quest_id, index, snap) do
-    me = %{world_id: snap.world_id, position: snap.position}
+    me = %{world_id: snap.world_id, instance_id: snap[:instance_id], position: snap.position}
     quest = Map.get(snap.log.quests, quest_id)
 
     step =
@@ -725,7 +725,7 @@ defmodule BezgelorWorld.Why.Objective do
   # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at; "The
   # Lifeblood Pool" is fought at the root, inside its marker, not at Polovic who starts it)
   defp holdout_place(objective_id) do
-    case BezgelorData.QuestHoldouts.get(objective_id) do
+    case BezgelorData.QuestHoldouts.about(objective_id) do
       %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
       _ -> "the place marked on your map"
     end
@@ -735,7 +735,7 @@ defmodule BezgelorWorld.Why.Objective do
   defp holdout_counts(objective_id) do
     place = holdout_place(objective_id)
 
-    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.get(objective_id)) do
+    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.about(objective_id)) do
       "It counts when the time is up in the fight against the waves of attackers at #{place}."
     else
       "It counts when you defeat the waves of attackers at #{place}."
@@ -748,7 +748,7 @@ defmodule BezgelorWorld.Why.Objective do
   # own step is the use), or the holdout is the quest's first step, only it starts them.
   defp holdout_start(objective_id) do
     with %{start: {how, creature_id}, quest_id: quest_id} = holdout when how in [:use, :talk] <-
-           BezgelorData.QuestHoldouts.get(objective_id),
+           BezgelorData.QuestHoldouts.about(objective_id),
          {:ok, %{objectives: [first | _]}} <- Info.get(quest_id) do
       alone? = first.id == objective_id or BezgelorWorld.Scripts.QuestHoldouts.unit_step(holdout) == nil
 

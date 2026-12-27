@@ -391,6 +391,22 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     assert_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
   end
 
+  test "the grenade's shortcut on the quest tracker names the shack it is pressed at, for the client flies it there", %{
+    character: character,
+    state: state,
+    zone: zone,
+    guid: guid
+  } do
+    spawn_creature(zone, @giver, offset(@pos, 1))
+    Instance.quest_accept(zone, guid, @quest)
+    wait_until(fn -> item_count(character.id, @item) == 1 end)
+    shack = spawn_creature(zone, 17_398, offset(@pos, 2))
+
+    cast_shortcut(state, 31, shack)
+    assert_receive {:sent, :server_spell_confirm_cast, payload}, 5_000
+    assert %{client_cast_id: 31, primary_target_id: ^shack} = SpellPacketDecode.confirm(payload)
+  end
+
   test "a quest whose supplied item the bags cannot hold is refused, and nothing is accepted", %{
     character: character,
     zone: zone,

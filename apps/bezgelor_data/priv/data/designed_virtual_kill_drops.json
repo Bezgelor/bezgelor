@@ -5,6 +5,7 @@
   "No client table gives these amounts: they are chosen after the quest tracker of retail recordings, percentage times count; `basis` has the readings, or names the step a row copies.",
   "amount: least and most per kill, every whole number between them as likely; creatures: the same for one Creature2.",
   "used: the same for the use of one Creature2, an object that holds the item; kills then keep the general draw unless amount or creatures say otherwise.",
+  "collected: the same for the use of one Creature2 that counts by itself, with nothing left on the ground.",
   "docs/design/designed-values.md, Quests."
  ],
  "objectives": {
@@ -150,6 +151,26 @@
    "basis": "Mistymurk Snoglug 3, 2 and 2 of 12 and Mistymurk Slimer 3, one at a time; three Murkshore Snoglugs 1 together, so at least two of them left nothing.",
    "source": [
     "https://www.youtube.com/watch?v=dLfSKeKixrU&t=1205"
+   ]
+  },
+  "10482": {
+   "quest": 6667,
+   "name": "Moodoo Voodoo",
+   "amount": [
+    1,
+    2
+   ],
+   "collected": {
+    "30959": [
+     1,
+     3
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 20 in both recordings; our client's step asks for 16. Nine piles of Mudcrawler Bones: 2, 3, 3, 1, 2, 2 and 3, 1, 2. Kills: the first Garr 2, four more 1 each; three pairs of Darkloam Bonecallers 4, 4 and 3. That every number of a range is as likely is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=RY8AU5eXZic&t=30",
+    "https://www.youtube.com/watch?v=fZus69NxEDw&t=18"
    ]
   },
   "12995": {

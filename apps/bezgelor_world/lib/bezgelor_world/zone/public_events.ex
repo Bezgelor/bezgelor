@@ -1227,7 +1227,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         tier,
         level,
         BezgelorWorld.Loot.Roller.looter(character),
-        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
+        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class}),
+        BezgelorWorld.Loot.Place.of_reward(state.zone_id, get_in(state, [:zone_data, :instance]))
       )
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).

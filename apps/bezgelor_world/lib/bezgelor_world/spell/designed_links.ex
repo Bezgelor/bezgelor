@@ -134,6 +134,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       (`while_channeling/1`): the row's 5 s outlast the 2 s channel of Tier 8 and any interrupted one.
       Its own caster persistence is not asked (`while_channeling?/1`).
 
+    * Whirlwind's Swiftness (Spell4Base 19778, Warrior, every tier; issue 2911): its tooltips (texts
+      251682, 452850 to 452860) promise the one of 79695 for as long as it channels. 79695,
+      "Warrior - Whirlwind - Swiftness", has one row, 25% movement speed for 3 s, and no row casts
+      it. Nor does one cast "Remove Swiftness" (79696), which force-removes it. It goes on and off as
+      Meditate's does: the row's 3 s outlast the 2.5 s channel.
+
     * Regenerative Pulse (Spell4Base 23959, surged 31034, Spellslinger, issue 2911) from Tier 4 and
       at Tier 8. Text 506197: "Cooldown is only triggered if `$(spell=39646)` is cast a second time
       within `$(eff=204584.durationMS)`s"; 204584 is the 5 s Fluff row of "CD Debuff" (78082), whose
@@ -545,6 +551,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     21_677 => [{5, 77_226}],
     # Meditate: 55281 (damage taken halved while it channels, `while_channeling/1`).
     19_028 => [{5, 55_281}],
+    # The Warrior's Whirlwind, every tier: 79695 (+25% movement speed while it channels, `while_channeling/1`).
+    19_778 => [{1, 79_695}],
     # The Medic's Crisis Wave (GitHub #2588): 41385 (a Multi-Heal of the wave casts 83461, +1 Actuator).
     25_579 => [{5, 41_385}],
     # The Medic's Collider: 79737 (a hit casts 79729, a stack of Residual Energy; two build an Actuator).
@@ -556,7 +564,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268, 42_872]
+  @while_channeling [55_281, 79_268, 42_872, 79_695]
 
   # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
   # Defense.
@@ -586,8 +594,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   Multiphase ability, Arcane Missiles: as its first phase runs): the passives of the
   Spellslinger's Arcane Missiles, Rapid Fire and True Shot at Tier 4 and Tier 8, each a spell
   with a Proc row for the ability's own damage, that of the Medic's Collider at Tier 4 (79737,
-  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), and the damage reduction of the
-  Esper's Meditate at Tier 4. No client row casts them. `root` is the spell of
+  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), the damage reduction of the
+  Esper's Meditate at Tier 4 and the Swiftness of the Warrior's Whirlwind at every tier. No client row casts them. `root` is the spell of
   the ability's first press, which carries the tier: a later tap (Rapid Fire, True Shot) is a
   spell of its own whose tier index is not the ability's.
 

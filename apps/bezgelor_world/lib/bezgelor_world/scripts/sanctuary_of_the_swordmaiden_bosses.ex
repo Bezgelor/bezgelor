@@ -365,7 +365,8 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.MoldwoodGrowth do
       %{alive?: true, position: position, creature_id: id, level: level} ->
         gaze = if id == 70_950, do: 40_404, else: 40_402
         Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Moldwood Overlord Skash", mechanic: "egg", outcome: "hatched"})
-        [{:spawn, gaze, position, tag: :gazes, aggro: true, faction: 978, level: level}, {:despawn, :self}]
+        # (its egg brings it, not Skash, and he lays eggs as long as the fight lasts: no experience)
+        [{:spawn, gaze, position, tag: :gazes, aggro: true, faction: 978, level: level, experience: false}, {:despawn, :self}]
 
       _ ->
         :ok

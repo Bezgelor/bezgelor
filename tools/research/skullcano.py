@@ -246,7 +246,7 @@ def thunderfoot_script():
     mushroom_more = [{'spawn': 33071, 'count': 1, 'radius': 18.0, 'tag': 'mushrooms', 'faction': 856, 'level': LEVEL}]
     spores = [{'spawn': nv(33079, 59974), 'count': 2, 'radius': 14.0, 'tag': 'spores', 'faction': 242, 'level': LEVEL}]
     moodies = [{'spawn': 33172, 'at': MOODIE_POINTS, 'tag': 'moodies', 'faction': 868, 'level': LEVEL}]
-    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL}]
+    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL, 'experience': 2}]
     despawn = [{'despawn': t} for t in ('mushrooms', 'spores', 'moodies', 'doomcallers')]
     return {
         'module': 'Skullcano.Thunderfoot',

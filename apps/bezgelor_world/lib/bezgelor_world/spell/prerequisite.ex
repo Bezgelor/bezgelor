@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       its proxies cast Relentless Strikes if 221 holds for it, else Menacing Strike,
       else a plain strike. Every Warrior knows Relentless Strikes from level 1, so
       a "known" check (that's type 214) would make the other two unreachable.
+    * 141 - the unit is in the world of WorldLocation2 `objectId` and nearer to it than its radius (Equal), or in that
+      world and not (NotEqual) (client 0x14049e540).
     * 73 Vital - the unit's Vital `objectId` compared with `value` (Rampage:
       Kinetic Energy > 250). NexusForever has the check but disabled until it
       has vitals; this enables it (`BezgelorWorld.Spell.Vital`).
@@ -421,6 +423,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_gender 10
   @type_item_equipped 13
   @type_distance_to_location 16
+  @type_in_location 141
   @type_item_quantity 51
   @type_path_checklist_unit 107
   @type_challenge_on_cooldown 125
@@ -647,6 +650,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_gender,
                    @type_item_equipped,
                    @type_distance_to_location,
+                   @type_in_location,
                    @type_item_quantity,
                    @type_path_checklist_unit,
                    @type_challenge_on_cooldown,
@@ -1781,6 +1785,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       else
         false
       end
+    else
+      nil -> :unhandled
+      _ -> false
+    end
+  end
+
+  # In the area of WorldLocation2 `objectId` (141): the unit is in its world and nearer to it than its radius, in all three
+  # dimensions (Equal), or not (NotEqual), as the client's check reads it (0x14049e540: `value` and the row's
+  # maxVerticalDistance are not read; another world fails both). The Holographic Tracking Device of "A Rose Forgotten"
+  # (73101, 73110-73112) works in the areas of its step's markers alone (31473-31476).
+  defp condition_met?({@type_in_location, comparison, location_id, _value}, unit) do
+    with {x, y, z} <- Map.get(unit, :position),
+         {:ok, %{worldId: world} = loc} <- Store.get_world_location(location_id) do
+      dx = x - loc.position0
+      dy = y - loc.position1
+      dz = z - loc.position2
+      world == Map.get(unit, :world_id) and yes_no(comparison, :math.sqrt(dx * dx + dy * dy + dz * dz) < loc.radius)
     else
       nil -> :unhandled
       _ -> false

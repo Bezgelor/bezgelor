@@ -1,5 +1,8 @@
 # Gear Visuals System
 
+> **Archived on 26 December 2026.** This description is of 14 December 2025. It is kept as it was, so its statements, numbers, and paths may no longer be true.
+> See instead: the [architecture walkthrough](community/architecture/README.md).
+
 This document describes how character gear is displayed in the character selection screen and how starting gear is assigned to new characters.
 
 ## Overview

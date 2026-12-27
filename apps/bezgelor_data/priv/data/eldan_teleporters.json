@@ -3915,6 +3915,56 @@
    "to_marker": 19143
   },
   {
+   "band": 90.0,
+   "basis": "Under the bridge and the platform of the Genesis Chamber is a pit with water in it (the client's map: the platform's underside at -771.5, the pit from about -790 down), with no way out of it: players drowned there and woke at the lab's entrance, the whole lab away (reports 3246 and 3249). No recording shows a fall. A player who falls below the platform is carried to the chamber's own pad.",
+   "from": {
+    "position": [
+     0.0,
+     -880.0,
+     130.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "from_marker": null,
+   "id": "exo-lab-prime-genesis-chamber:pit",
+   "name": "Exo-Lab Prime: out of the pit under the Genesis Chamber",
+   "one_way": "The bottom of a fall: nothing leads down into it.",
+   "provenance": "guess",
+   "quests": [
+    8869,
+    8870
+   ],
+   "radius": 300.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -0.354,
+     -749.763,
+     -3.995
+    ],
+    "position": [
+     -0.102,
+     -753.001,
+     -3.447
+    ],
+    "rotation": [
+     -2.9947,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "to_marker": 38984
+  },
+  {
    "basis": "The lab-side teleporter Creature2 48309 has no activate spell. The Genesis Chamber entry objective 1755 points to WorldLocation2 38959 (QuestDirection 629), beside pod prop 4304 of the lab layout. The far side is the Genesis Chamber exit marker 38984, beside pod prop 15 of the chamber layout. Walk in using the ordinary Eldan pad rule.",
    "from": {
     "position": [
@@ -4244,13 +4294,13 @@
    "to_marker": 20223
   },
   {
-   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it; no spawn of world 2173 is captured. Its position is our choice: WorldLocation2 51206 (world 2173, WorldZone 2598, the instance zone the portals arrive in, 5.9 m from the spot where report 2130 stood). The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51). The retail exit is not verified.",
+   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it. The client's map draws one Eldan teleporter pod at the entrance, under WorldLocation2 38712 (the exit location of WorldZone 2593, on the pod's top), and a recording shows the player arrive standing on it (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s). The way out on the same pod is taken from the pads in this file that work both ways; no recording shows a player leave by it. The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51).",
    "exit": "instance",
    "from": {
     "position": [
-     -0.103,
-     -149.63,
-     -294.338
+     0.0,
+     -147.97,
+     -304.185
     ],
     "rotation": [
      0.0,
@@ -4260,7 +4310,7 @@
     "world_id": 2173,
     "zone_id": 2598
    },
-   "from_marker": 51206,
+   "from_marker": 38712,
    "id": "exo-lab-prime:exit",
    "name": "Exo-Lab Prime: out of the Drusera instance (saved return)",
    "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",

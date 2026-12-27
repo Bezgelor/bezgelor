@@ -20,7 +20,10 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityCreate,
     ServerEntityDestroy,
     ServerEntityStandState,
-    ServerEntityVisualUpdate
+    ServerEntityVisualUpdate,
+    ServerSpellFinish,
+    ServerSpellGo,
+    ServerSpellStart
   }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
@@ -189,8 +192,71 @@ defmodule BezgelorProtocol.CreatureView do
 
     [
       create_packet
-      | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
+      | mimic_packets(creature_state) ++
+          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ standing_aura_packets(creature_state)
     ]
+  end
+
+  @doc """
+  The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a
+  ServerSpellStart and a ServerSpellGo with no ServerSpellFinish after them, so the client keeps the telegraph and the
+  visual on the unit. A ServerSpellFinish comes first: a start with the id of a cast the client still
+  holds re-uses the old spell object (`BezgelorWorld.Spell.Caster`, `next_cast_id`).
+  """
+  @spec standing_aura_packets(map()) :: [{atom(), binary()}]
+  def standing_aura_packets(%{ai: %{state: :dead}}), do: []
+
+  def standing_aura_packets(%{entity: entity}) do
+    case BezgelorData.StandingAuras.get(Map.get(entity, :creature_id)) do
+      nil -> []
+      spell4_id -> open_cast_packets(entity, spell4_id)
+    end
+  end
+
+  # SpellEffectType Fluff: a row that only holds the spell's visuals on its target.
+  @effect_fluff 0x11
+  # TargetInfo flags: the caster's own entry, as `BezgelorWorld.Spell.Caster` sends it for a spell that strikes others.
+  @caster 0x1
+
+  defp open_cast_packets(%{guid: guid, position: position} = entity, spell4_id) do
+    cast_id = BezgelorData.StandingAuras.cast_id(guid)
+    yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
+    initial = [%{unit_id: guid, position: position, yaw: yaw}]
+
+    telegraphs =
+      for row <- BezgelorData.Store.get_spell4_telegraphs(spell4_id),
+          do: %{telegraph_id: row.id, attached_unit_id: guid, position: position, yaw: yaw}
+
+    held =
+      for row <- BezgelorData.Store.get_spell4_effects(spell4_id),
+          Map.get(row, :effectType) == @effect_fluff,
+          do: %{spell4_effect_id: row.id, effect_unique_id: :erlang.phash2({guid, row.id}, 0x7FFFFFFF) + 1}
+
+    [
+      server_spell_finish: %ServerSpellFinish{server_unique_id: cast_id},
+      server_spell_start: %ServerSpellStart{
+        server_unique_id: cast_id,
+        spell4_id: spell4_id,
+        caster_id: guid,
+        primary_target_id: guid,
+        field_position: position,
+        yaw: yaw,
+        initial_positions: initial,
+        telegraph_positions: telegraphs,
+        user_initiated_spell_cast: false
+      },
+      server_spell_go: %ServerSpellGo{
+        server_unique_id: cast_id,
+        primary_destination: position,
+        target_infos: [%{unit_id: guid, target_flags: @caster, effects: held}],
+        initial_positions: initial,
+        telegraph_positions: telegraphs
+      }
+    ]
+    |> Enum.map(fn {opcode, %module{} = packet} ->
+      {:ok, writer} = module.write(packet, PacketWriter.new())
+      {opcode, PacketWriter.to_binary(writer)}
+    end)
   end
 
   # A unit's lasting effects as it is now. Not for a corpse: death clears a unit's effects for those who watched. Nor in a
