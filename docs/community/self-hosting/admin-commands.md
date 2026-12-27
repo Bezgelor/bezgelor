@@ -128,7 +128,7 @@ housing, guilds, social, mail, accounts, server, portal) and to one of six **ris
 | `read` | Looking only: accounts, reports, logs, positions, and the commands that only show something (`/c quest list`, `/c death`) |
 | `assist` | Helping a player without changing the game: teleporting, reviving, entering an instance, whispering, kicking |
 | `character` | Changing one character: level, experience, quests, titles, reputation, paths, lore, mutes |
-| `economy` | Creating value: currencies, items from nothing, mounts, and costumes, the store, reward tracks |
+| `economy` | Creating value: currencies, items from nothing, mounts and costumes, the store, reward tracks |
 | `world` | Changing everyone's world: public events, zone scripts, closing instances, loot pinatas, the death rules, guilds |
 | `admin` | Accounts, bans, server settings, the event stream's debug recording |
 
@@ -145,10 +145,10 @@ version reaches the right roles by itself.
 | **Bot User** | Running bots of their own (`bots.run`), nothing else | Makes a key on the website and connects a bot program with it ([Bots](../../design/bot-link.md)). Not staff |
 | **Bot Companions** | `bots.run` and `bots.companions` | For the account of the server's own bot program: its bots may also fill a player's group. Not staff |
 | **Moderator** | `read` in every domain, and everything in the social domain | Looks at everything; mutes, kicks, bans, reads chat logs, sends announcements, handles bug reports, and player ideas. No commands but the ones that only show something |
-| **Game Master** | `read`, `assist`, and `character` everywhere | Teleports, revives, raises levels, runs quests,, grants titles and reputation. Has no command that grants currency or bag items or changes the world |
+| **Game Master** | `read`, `assist`, and `character` everywhere | Teleports, revives, raises levels, runs quests, grants titles and reputation. Has no command that grants currency or bag items or changes the world |
 | **Senior GM** | The Game Master's tiers, `economy` and `world`, and erasing a player's chat log (`chat.delete_logs`) | Also grants currency, items, and mounts, runs the store, starts events, manages guilds, uses the script and loot test aids. Every command but `/c script reload` and `/c events debug` |
 | **Admin** | Every tier | Every command, and everything on the website, including bans, accounts, and server settings, except managing roles and what is kept for Super Admin |
-| **Super Admin** | Everything | Including giving roles, creating, and editing them, a few dangerous switches (system mail to everyone, maintenance mode), settling a test plan case alone (`testing.decide`) and Grafana administration (`server.manage_monitoring`) |
+| **Super Admin** | Everything | Including giving, creating, and editing roles, a few dangerous switches (system mail to everyone, maintenance mode), settling a test plan case alone (`testing.decide`) and Grafana administration (`server.manage_monitoring`) |
 
 The built-in roles cannot be deleted and their rules cannot be changed on the website: the server sets them at
 every start.
