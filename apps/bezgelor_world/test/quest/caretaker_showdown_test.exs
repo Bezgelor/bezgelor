@@ -79,7 +79,9 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
   defp actions_of(zone), do: Enum.map(actions(zone), &elem(&1, 1))
   defp said(zone), do: for({:say, _who, text} <- actions_of(zone), do: text)
   defp timers(zone), do: for({:timer, name, ms} <- actions_of(zone), do: {name, ms})
-  defp line_timers(zone), do: for({:timer, {:line, _p, unit}, ms, n} <- actions_of(zone), do: {unit, ms, n})
+
+  defp line_timers(zone),
+    do: for({:timer, {:line, _p, unit}, ms, n} <- actions_of(zone), do: {unit, ms, n})
 
   # A text of the client's without the tag of its gesture.
   defp words(text_id) do
@@ -200,6 +202,29 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     end
   end
 
+  test "a living clone that does not fight keeps its line for later", %{zone: zone, guid: guid} do
+    hold(zone, 2_000)
+    hit(zone, guid, @west_core)
+    clone = fighting(zone, 33_786).entity.guid
+
+    # (beyond its leash: it gives up and goes home)
+    Instance.player_moved(zone, guid, {3224.0, -880.5, -2100.0}, nil)
+
+    assert eventually(
+             fn ->
+               match?(
+                 %{ai: %{state: s}} when s not in [:combat, :dead],
+                 Instance.get_creature(zone, clone)
+               )
+             end,
+             10_000
+           )
+
+    fire(zone, {:line, guid, 33_786}, 2)
+    assert spoken(zone, clone) == []
+    assert List.last(line_timers(zone)) == {33_786, 8_000, 2}
+  end
+
   # The living unit of `creature` on the roof, once it fights.
   defp fighting(zone, creature) do
     {_red, at} = CaretakerShowdown.red()
@@ -208,11 +233,12 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     find.()
   end
 
-  test "a core counts once for who kills it, is back soon for a second player alone, and both finish", %{
-    id: id,
-    zone: zone,
-    guid: guid
-  } do
+  test "a core counts once for who kills it, is back soon for a second player alone, and both finish",
+       %{
+         id: id,
+         zone: zone,
+         guid: guid
+       } do
     hold(zone)
     other_id = 80_000 + System.unique_integer([:positive])
     save(other_id, [1, 1, 0, 0, 0, 0])
@@ -282,7 +308,11 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     fire(zone, {:green_in, guid})
     assert green(zone, guid)
     for beat <- [:disappointed, :delete, :thrown_back], do: fire(zone, {beat, guid})
-    assert Enum.any?(actions_of(zone), &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 11_282}, &1))
+
+    assert Enum.any?(
+             actions_of(zone),
+             &match?({:visual_effect, {:spawned, {33_720, ^guid}}, 11_282}, &1)
+           )
 
     # A death in the middle leaves the scene as it is.
     trigger(zone, @script, :on_wake, [%{guid: guid}])
@@ -350,8 +380,12 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     hold(zone, 2_000)
     hit(zone, guid, @west_core)
     {_red, at} = CaretakerShowdown.red()
+
     foes = fn ->
-      for id <- [33_786, 33_785], c <- creatures_of(zone, id, at, 80.0), c.ai.state != :dead, do: c
+      for id <- [33_786, 33_785],
+          c <- creatures_of(zone, id, at, 80.0),
+          c.ai.state != :dead,
+          do: c
     end
 
     assert eventually(fn -> length(foes.()) == 2 end, 5_000)
@@ -394,7 +428,11 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
     clone = fighting(zone, 33_786).entity.guid
     Instance.quest_abandon(zone, guid, 6972)
 
-    assert eventually(fn -> red(zone, guid) == nil and Instance.get_creature(zone, clone) == nil end, 5_000)
+    assert eventually(
+             fn -> red(zone, guid) == nil and Instance.get_creature(zone, clone) == nil end,
+             5_000
+           )
+
     assert script_state(zone, @script) == %{}
   end
 
@@ -432,7 +470,10 @@ defmodule BezgelorWorld.Quest.CaretakerShowdownTest do
 
     # The explorers who show the way up; the taxi stop; the three of the camp, and whose place they take.
     for id <- 34_335..34_338, do: assert(shown.(id) == [true, false, false], "#{id}")
-    for id <- [34_343, 34_350, 34_351, 34_382, 34_383], do: assert(shown.(id) == [false, false, true], "#{id}")
+
+    for id <- [34_343, 34_350, 34_351, 34_382, 34_383],
+        do: assert(shown.(id) == [false, false, true], "#{id}")
+
     for id <- [52_479, 52_483, 52_484], do: assert(shown.(id) == [false, false, true], "#{id}")
     assert shown.(32_994) == [true, true, false]
   end
