@@ -872,6 +872,7 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   """
   def usable?(creature_id) do
     activatable?(creature_id) or starts_holdout?(creature_id) or
+      BezgelorWorld.Quest.ObjectiveRules.press_collectable?(creature_id) or
       case creature(creature_id) do
         nil -> false
         c -> Map.get(c, :localizedTextIdActivateSpellText, 0) != 0
