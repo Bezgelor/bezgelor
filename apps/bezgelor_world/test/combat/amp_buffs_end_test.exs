@@ -97,14 +97,19 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
 
   # -- the player -----------------------------------------------------------------------------------
 
-  # A level 50 player who has `amps` in action set 0 and nothing in set 1.
-  defp enter(ctx, class, amps) do
+  # A level 50 player who has `amps` in action set 0 and `opts[:second]` (none) in set 1. Waits for the spells of
+  # `opts[:wait]`: all the AMPs', unless some push others off.
+  defp enter(ctx, class, amps, opts \\ []) do
+    second = Keyword.get(opts, :second, [])
     id = 7_000_000 + System.unique_integer([:positive])
 
     state = %{
       ActionSets.new_state()
-      | sets: %{0 => %{ActionSets.empty_set() | amps: amps}},
-        unlocked_amps: amps,
+      | sets: %{
+          0 => %{ActionSets.empty_set() | amps: amps},
+          1 => %{ActionSets.empty_set() | amps: second}
+        },
+        unlocked_amps: Enum.uniq(amps ++ second),
         bonus_power: 500
     }
 
@@ -112,8 +117,15 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
     on_exit(fn -> Persistence.reset(id) end)
     Wallet.set_memory(id, 1_000_000_000)
 
-    guid = enter_player(ctx.zone, id, class: class, level: 50, position: @pos, health: 100_000)
-    p = %{zone: ctx.zone, id: id, guid: guid}
+    p = arrive(ctx.zone, id, class, Keyword.get(opts, :wait, amps))
+    assert Enum.sort(taken(p)) == Enum.sort(amps)
+    put_control(p)
+    p
+  end
+
+  defp arrive(zone, id, class, amps) do
+    guid = enter_player(zone, id, class: class, level: 50, position: @pos, health: 100_000)
+    p = %{zone: zone, id: id, guid: guid}
 
     eventually(
       fn -> Enum.all?(amps, &has?(p, augment(&1))) end,
@@ -121,8 +133,6 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
       "the AMPs' own spells never went on: #{inspect(amps)}"
     )
 
-    assert Enum.sort(taken(p)) == Enum.sort(amps)
-    put_control(p)
     p
   end
 
@@ -365,6 +375,16 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
     assert AmpBuffs.ended([59_440], [59_440], []) == %{buffs: [], casts: []}
   end
 
+  # 3399's Proxy row 5628 has dataBits01 3398 and no tickTime: it never ticks, so it casts dataBits00 (31) alone.
+  test "dataBits01 of a Proxy that does not tick is no spell it casts" do
+    row = Enum.find(Store.get_spell4_effects(3_399), &(&1.id == 5_628))
+    assert %{effectType: 0x1A, dataBits00: 31, dataBits01: 3_398} = row
+    assert (row[:tickTime] || 0) == 0
+    reached = AmpBuffs.reached([3_399])
+    assert 31 in reached
+    refute 3_398 in reached
+  end
+
   # -- every AMP ------------------------------------------------------------------------------------
 
   # Each buff is laid on the player as the zone keeps it, whatever its condition: the player's own, and one
@@ -600,6 +620,139 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
 
     assert buff in told(p).removed
     assert has?(p, 47_439)
+  end
+
+  # -- the ranks of a series ------------------------------------------------------------------------
+
+  # Series whose augment spells share a stack group that holds one at a time, the highest rank: with several ranks
+  # taken only the top one's is on the player. {ranks, AMPs that open their ring, a property they change or nil}.
+  @ranks_901 [901, 902, 903]
+  @ring_901 [844, 845, 846]
+  @series [
+    {@ranks_901, @ring_901, 36},
+    # Empowered Attacks: a hit restores shield.
+    {[816, 817, 818], [211, 212], nil},
+    # A cooldown modifier; the ring's AMPs are the series 240 to 242.
+    {[852, 853, 854], [240, 241, 242], nil}
+  ]
+
+  # What the player's own lasting spells are, and the property.
+  defp shown(p, property) do
+    spells = for a <- auras(p), a.caster_guid == p.guid, uniq: true, do: a.spell4_id
+    {Enum.sort(spells), property && Float.round(property(p, property) * 1.0, 3)}
+  end
+
+  # `p` ends up as a player who only ever had `amps`.
+  defp assert_as_if_only(ctx, p, amps, property) do
+    same = enter(ctx, 5, amps, wait: [])
+    set_shield(p, 0.8)
+    set_shield(same, 0.8)
+    Process.sleep(700)
+    wanted = shown(same, property)
+    Instance.leave(same.zone, same.guid)
+    if property == 36 and amps -- @ring_901 != [], do: assert(elem(wanted, 1) > 900.0)
+
+    assert shown(p, property) == wanted,
+           "with #{inspect(amps)} left the player has #{inspect(shown(p, property))}, one who only ever took those #{inspect(wanted)}"
+  end
+
+  for {ranks, ring, property} <- @series do
+    test "series #{inspect(ranks)}: the top rank out by a respec, the next one is back, one after the other",
+         ctx do
+      {ranks, ring, property} = {unquote(ranks), unquote(ring), unquote(property)}
+      p = enter(ctx, 5, ring ++ ranks, wait: [List.last(ranks)])
+      set_shield(p, 0.8)
+
+      for {top, left} <- [
+            {Enum.at(ranks, 2), Enum.take(ranks, 2)},
+            {Enum.at(ranks, 1), Enum.take(ranks, 1)}
+          ] do
+        flush_sent()
+        respec(p, 2, top)
+
+        assert Enum.sort(taken(p)) == Enum.sort(ring ++ left),
+               "the server did not take AMP #{top} out"
+
+        assert_as_if_only(ctx, p, ring ++ left, property)
+      end
+    end
+  end
+
+  test "ranks 902 and 903 out by one commit: 901 is back", ctx do
+    p = enter(ctx, 5, @ring_901 ++ @ranks_901, wait: [903])
+    commit(p, @ring_901 ++ [901])
+    assert Enum.sort(taken(p)) == Enum.sort(@ring_901 ++ [901])
+    assert_as_if_only(ctx, p, @ring_901 ++ [901], 36)
+  end
+
+  test "a switch to an action set with the lower ranks and back", ctx do
+    lower = @ring_901 ++ [901, 902]
+    all = @ring_901 ++ @ranks_901
+    p = enter(ctx, 5, all, second: lower, wait: [903])
+    set_spec(p, 1)
+    assert Enum.sort(taken(p)) == Enum.sort(lower)
+    assert_as_if_only(ctx, p, lower, 36)
+    set_spec(p, 0)
+    assert_as_if_only(ctx, p, all, 36)
+    assert has?(p, augment(903))
+  end
+
+  test "a login and another zone with several ranks taken, in any order: the top rank's alone is on",
+       ctx do
+    for ranks <- [@ranks_901, Enum.reverse(@ranks_901), [902, 903, 901]] do
+      p = enter(ctx, 5, @ring_901 ++ ranks, wait: [903])
+      set_shield(p, 0.8)
+      Process.sleep(600)
+
+      assert Enum.filter([59_440, 59_441, 59_442], &has?(p, &1)) == [59_442],
+             "ranks taken as #{inspect(ranks)}"
+
+      assert_in_delta property(p, 36), 927.0, 0.5
+
+      # Another zone after the top rank went: what is taken there is what is on.
+      respec(p, 2, 903)
+      Instance.leave(p.zone, p.guid)
+      {zone, _world} = start_zone()
+      there = arrive(zone, p.id, 5, [902])
+      put_control(there)
+      assert_as_if_only(ctx, there, @ring_901 ++ [901, 902], 36)
+    end
+  end
+
+  test "nothing is cast again when the AMP that leaves held no other rank off", ctx do
+    set_out = fn amps, wait, out, kept ->
+      p = enter(ctx, 5, amps, wait: wait)
+      casts = Map.new(kept, &{&1, cast_ids(p, augment(&1))})
+      assert Enum.all?(casts, fn {_, ids} -> length(ids) == 1 end)
+      before = MapSet.new(auras(p), & &1.spell4_id)
+      flush_sent()
+      respec(p, 2, out)
+      refute out in taken(p)
+
+      assert Map.new(kept, &{&1, cast_ids(p, augment(&1))}) == casts,
+             "AMP #{out} left and an AMP that stays was cast again"
+
+      starts = for {:server_spell_start, _} = packet <- collect(100, p.id), do: packet
+      assert starts == [], "AMP #{out} left and the client was sent a new cast"
+      {before, p}
+    end
+
+    # Boost beside the series; a lower rank while the top one stays; the top rank's neighbours.
+    set_out.(@ring_901 ++ @ranks_901 ++ [@boost], [903, @boost], @boost, [903, 846])
+    {before, p} = set_out.([211, 212, 816, 817, 818], [818], 817, [818])
+    refute augment(816) in before
+    refute has?(p, augment(816)), "a lower rank came back while the top one is still on"
+  end
+
+  test "of the loadout's spells of a removed spell's stack group the highest priority comes back" do
+    alias BezgelorWorld.Spell.Auras
+    # 59440, 59441, 59442: group 1364, one at a time, priorities 100, 200, 300.
+    for wanted <- [[59_440, 59_441], [59_441, 59_440]],
+        do: assert(Auras.stack_winners([@control | wanted], [59_442]) == [59_441])
+
+    assert Auras.stack_winners([59_440, 59_441], [59_443]) == []
+    # The control's group, 2, is no stack group.
+    assert Auras.stack_winners([@control, 59_440], [56_846]) == []
   end
 
   # -- what stays -----------------------------------------------------------------------------------

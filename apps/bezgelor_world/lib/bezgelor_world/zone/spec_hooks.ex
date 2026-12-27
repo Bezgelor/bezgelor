@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   player, not user initiated) through a `{:spec_auras, ...}` message to the
   zone, which runs them with its own aura and caster code. The same message takes off
   the passives a press put on that the new loadout does not give (`DesignedLinks.tier_passives/2`),
-  and the lasting buffs the AMPs that left had cast (`amp_buffs_ended/3`).
+  and the lasting buffs the AMPs that left had cast (`amp_buffs_ended/3`). A spell that stays in the set
+  but was held off by one that left (a lower rank of the same series, `Spell.Auras.stack_winners/2`) is cast too.
   """
 
   alias BezgelorCore.Entity
@@ -48,7 +49,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   alias BezgelorWorld.Ability.{Loadout, Persistence, Result, Wallet}
   alias BezgelorWorld.ItemUse
-  alias BezgelorWorld.Spell.{AmpBuffs, DesignedLinks}
+  alias BezgelorWorld.Spell.{AmpBuffs, Auras, DesignedLinks}
   alias BezgelorWorld.Zone.{Pets, PlayerPaths, PlayerResources}
 
   require Logger
@@ -1022,7 +1023,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     before = aura_spells(info.character, old, old_level)
     after_ = aura_spells(info.character, new, level)
     remove = (before -- after_) ++ (press_passives(old) -- press_passives(new))
-    cast = after_ -- before
+    # A series' ranks (the AMPs 901 to 903) can share a stack group that holds one at a time: only the top one's
+    # spell is on, and as it leaves the next one's goes on. A group whose winner stays the same casts nothing.
+    next = Auras.stack_winners(after_, remove) -- Auras.stack_winners(before, remove)
+    cast = Enum.uniq((after_ -- before) ++ next)
     if remove != [] or cast != [], do: send(self(), {:spec_auras, guid, remove, cast})
     state
   end

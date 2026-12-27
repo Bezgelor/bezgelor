@@ -1155,7 +1155,9 @@ Within each area the most gameplay-relevant entries come first.
   come off the player, and a cast of one that is under way is stopped, unless the loadout or another aura of the player
   casts the spell too. What stays: a spell with its own time (the 120 s cooldown markers 62569 and 61168 among them) and
   what the AMP put on another unit. Known limit: the AMP 541's 61312 (targetFlags 4, until removed, no persistence
-  condition) never ends on another unit. Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
+  condition) never ends on another unit. Of a series whose augment spells share a stack group with a cap of 1 (901 to
+  903, group 1364, priorities 100 to 300) only the highest rank's is on; when it leaves, the highest rank still taken
+  goes on (`Spell.Auras.stack_winners/2`). Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
   gives; no source shows how retail took it off. Where: `BezgelorWorld.Spell.AmpBuffs`,
   `Zone.SpecHooks.amp_buffs_ended/3`, `Zone.Instance`. Status: designed. Test: `test/combat/amp_buffs_end_test.exs`.
 
