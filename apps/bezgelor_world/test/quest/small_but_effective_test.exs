@@ -104,6 +104,14 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     end
   end
 
+  # The marks of the cannon's use a player's client is sent.
+  defp in_use(packets, cannon) do
+    for {:server_unit_in_use, data} <- packets,
+        {:ok, ^cannon, reader} = PacketReader.read_uint32(PacketReader.new(data)),
+        {:ok, bit, _} = PacketReader.read_bits(reader, 1),
+        do: bit == 1
+  end
+
   defp panels(packets),
     do: Enum.count(packets, &match?({:server_story_panel_custom_show, _}, &1))
 
@@ -168,6 +176,22 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     assert steps(id) == [0]
     Instance.cast_spell(ctx.zone, guid, %{spell4_id: @rockets, client_cast_id: 9})
     assert eventually(fn -> steps(id) == [1] end, 2_000)
+  end
+
+  test "the cannon offers no use to who sits in it, until the launch", ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    collect_packets(200)
+    use_cannon(ctx, guid)
+    assert in_use(collect_packets_for(6_000), ctx.cannon) == [true]
+    assert in_use(collect_packets_for(2_000), ctx.cannon) == [false]
+  end
+
+  test "who dies in the cannon is offered its use again", ctx do
+    {_id, guid} = player(ctx.zone, 1, @beside)
+    use_cannon(ctx, guid)
+    collect_packets_for(1_500)
+    Instance.death_admin(ctx.zone, guid, :kill)
+    assert List.last(in_use(collect_packets_for(7_000), ctx.cannon)) == false
   end
 
   test "two players in the cannon at once each get their own flight", ctx do
@@ -282,7 +306,13 @@ defmodule BezgelorWorld.Quest.SmallButEffectiveTest do
     activity(ctx.zone, {:challenge, guid, :activate, @challenge, 0})
     use_cannon(ctx, guid)
     collect_packets_for(7_400)
-    hold_at(ctx.zone, guid, {3600.0, BezgelorData.Terrain.height_at(51, 3600.0, -3190.0), -3190.0})
+
+    hold_at(
+      ctx.zone,
+      guid,
+      {3600.0, BezgelorData.Terrain.height_at(51, 3600.0, -3190.0), -3190.0}
+    )
+
     move(ctx.zone, guid, @drain)
     assert calls(collect_packets_for(1_000)) == [3745]
     assert {50, 1} = count(ctx.zone, guid)

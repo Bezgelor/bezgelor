@@ -26615,7 +26615,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   flight, for which the client names no position, so the server's copy would jump from the cannon. Status: established (a
   client test: it did).
 - **Powder Burns (40706) hurts the player who casts it**, 5 % of the maximum health a second for 10 s, as the cannon's row
-  108602 puts it on who is fired. Damage over time on the caster itself is dropped for every other spell. Status:
+  108602 puts it on who is fired. A Damage row with a tickTime
+  that any other spell aims at the player who casts it still does no damage. Status:
   reference (its rows, and the ticks and the icon in the recording). Where: `Spell.Caster` (`own_burn?/3`).
 
 ## The XAS cannon of Rockridge Hollow

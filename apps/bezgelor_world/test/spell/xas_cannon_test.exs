@@ -173,14 +173,17 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     [own] = Enum.filter(go.targets, &(&1.unit_id == player().guid))
 
     listed =
-      for %{spell4_effect_id: row} = e <- own.effects, row in [108_600, 108_601], into: %{},
-        do: {e.effect_unique_id, {row, e.delay_time}}
+      for %{spell4_effect_id: row} = e <- own.effects,
+          row in [108_600, 108_601],
+          into: %{},
+          do: {e.effect_unique_id, {row, e.delay_time}}
 
     assert listed |> Map.values() |> Enum.sort() == [{108_600, 7_000}, {108_601, 6_500}]
 
     set_off =
       for {:impact, ms, _target, landed, _blocked} <- executed,
-          {:to_caster, :server_spell_effect_execute, <<cast::little-32, unit::little-32, id::little-32>>} <- landed do
+          {:to_caster, :server_spell_effect_execute,
+           <<cast::little-32, unit::little-32, id::little-32>>} <- landed do
         assert {cast, unit} == {go.server_unique_id, player().guid}
         {listed[id], ms}
       end
@@ -189,21 +192,45 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
   end
 
   test "the server neither moves the player nor takes the control for the launch or the rockets" do
-    landed = for {:impact, _ms, _target, landed, _blocked} <- executed_actions(), action <- landed, do: action
+    landed =
+      for {:impact, _ms, _target, landed, _blocked} <- executed_actions(),
+          action <- landed,
+          do: action
 
     for action <- executed_actions() ++ landed ++ on_self(40_471),
         do: refute(match?({:forced_move, 0x2000_0001, _}, action))
+
+    # (the client makes the rockets' move from its row in the Go: at once)
+    assert [%{delay_time: 0}] =
+             for(e <- listed_on_self(40_471), e.spell4_effect_id == 89_826, do: e)
   end
 
-  test "Powder Burns (40706) is damage over time on the player who was fired, no other player spell of its kind" do
+  test "Powder Burns (40706) is damage over time on the player who was fired, another spell's burn on its caster is not" do
     assert [%{spell4_id: 40_706, duration: 10_000}] =
              for({:apply_aura, _, a} <- on_self(40_706), do: Map.take(a, [:spell4_id, :duration]))
+
+    # 44293 "Q5396 - CSI Fail" has a row of the same kind; it is cast (a Go), and burns nobody.
+    actions = on_self(44_293)
+    assert Enum.any?(actions, &match?({_to, :server_spell_go, _}, &1))
+    refute Enum.any?(actions, &match?({:apply_aura, _, %{type: 8}}, &1))
+  end
+
+  # What the Go of such a cast lists for the player.
+  defp listed_on_self(spell4_id) do
+    [go | _] = for {_to, :server_spell_go, bin} <- on_self(spell4_id), do: Decode.go(bin)
+    Enum.flat_map(go.targets, & &1.effects)
   end
 
   # An instant spell the player casts on themselves: its actions.
   defp on_self(spell4_id) do
     player = player()
-    world = %{units_near: fn _p, _r -> [player] end, unit: fn _ -> player end, random: fn lo, hi -> div(lo + hi, 2) end}
+
+    world = %{
+      units_near: fn _p, _r -> [player] end,
+      unit: fn _ -> player end,
+      random: fn lo, hi -> div(lo + hi, 2) end
+    }
+
     request = %{spell4_id: spell4_id, client_cast_id: 8, target_id: player.guid}
     {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
 
