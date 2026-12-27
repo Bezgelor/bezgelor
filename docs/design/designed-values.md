@@ -728,11 +728,14 @@ Within each area the most gameplay-relevant entries come first.
   ServerSpellThresholdClear without ProcessCooldown, which changes nothing else with
   no window open (0x1403bf4e0). A tap shorter than the round trip to the server
   still sends no release there, and the server cannot tell it from a held key: the
-  charge goes on until the next press or its window's end. Status: designed.
+  charge goes on until the next press or its window's end, and that press, once it
+  has fired the charge, may start another as its own key comes up. A refused press
+  (on cooldown, say) is answered with the same Clear, since the client would drop the
+  key's next press without one. Status: designed.
 - **A cancelled charge starts no cooldown** (#2868): the client's stop, an interrupt,
-  a dash or death sends ThresholdClear without ProcessCooldown. After it, or after a
-  charge that fired by itself, the key's release (0x8 on, 0x2 off) looks like a new
-  press, so a ClientCastSpell of that ability within 2 s is taken as that release and
+  a dash or death sends ThresholdClear without ProcessCooldown. After it, after a
+  charge that fired by itself, or after a refused press, the key's release (0x8 on,
+  0x2 off) looks like a new press, so a ClientCastSpell of that ability within 2 s is taken as that release and
   casts nothing; its object is dropped with CastResult 0, which shows no message
   (0x1405a5010, 0x1403a12a0). The 2 s are ours. Where: `spell/caster.ex` `cast/5`,
   `release/5`, `queue/5`, `cancel_charges/5`, `@stray_release_ms`,

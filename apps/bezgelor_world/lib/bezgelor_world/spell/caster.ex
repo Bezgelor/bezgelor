@@ -651,12 +651,22 @@ defmodule BezgelorWorld.Spell.Caster do
       hold? and key_down_queued?(caster, base) ->
         release(caster, base, unit, now, client_cast_id)
 
-      # The key of a charge that was cancelled, or fired by itself, comes up.
+      # The key of a charge that was cancelled, or fired by itself, or whose press was refused, comes
+      # up. (Answered like a press, which it is when that key's release never came: see `queue/5`.)
       hold? and Map.get(caster.stray_releases, base, now) > now ->
-        {forget_stray_release(caster, base), drop_client_cast(client_cast_id, 0)}
+        {forget_stray_release(caster, base),
+         drop_client_cast(client_cast_id, 0) ++ answer_charge_press(request, unit)}
+
+      hold? ->
+        request = Map.put(request, :key_down, true)
+        {caster, actions} = cast(forget_stray_release(caster, base), request, unit, now, world)
+
+        # A refused press is answered too, and its release is still to come.
+        if charging?(caster, base) or key_down_queued?(caster, base),
+          do: {caster, actions},
+          else: {put_stray_release(caster, base, now), actions ++ answer_charge_press(request, unit)}
 
       true ->
-        request = if hold?, do: Map.put(request, :key_down, true), else: request
         cast(forget_stray_release(caster, base), request, unit, now, world)
     end
   end

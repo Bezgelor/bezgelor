@@ -251,8 +251,11 @@ defmodule BezgelorWorld.Spell.ChargeKeysTest do
       {c, actions} = packet(c, :hold, 6, 1_900)
       assert c.thresholds == %{}
       assert stages(c) == []
-      assert ops(actions) == [:server_spell_cast_result]
+      check(actions)
+      assert ops(actions) == [:server_spell_cast_result, :server_spell_threshold_clear]
       assert results(actions) == [{6, 0}]
+      # (Had it been a press, its key would send nothing more without a threshold packet.)
+      assert clears(actions) == [{@root, false}]
 
       {c, _} = packet(c, :hold, 7, 2_300)
       assert %{kind: :charge} = c.thresholds[@root]
@@ -277,6 +280,40 @@ defmodule BezgelorWorld.Spell.ChargeKeysTest do
       {c, _} = Caster.interrupt(c, 0x101, unit(), 1_200)
       assert {^c, []} = Caster.release(c, @charged_shot, unit(), 1_300)
     end
+  end
+
+  test "hold: a refused press is answered, so the key works again, and its release starts no charge" do
+    {c, _} = packet(Caster.new(), :hold, 5, 0)
+    {c, _} = packet(c, :hold, 6, 400)
+    c = %{c | pending: %{}}
+    ready = c.cooldowns[@root]
+    late = ready - 100
+
+    {c, actions} = packet(c, :hold, 7, late)
+    check(actions)
+    assert [{7, result}] = results(actions)
+    assert result > 0
+    assert clears(actions) == [{@root, false}]
+    assert c.thresholds == %{}
+
+    # Its key comes up when the cooldown is over: that is no press.
+    {c, actions} = packet(c, :hold, 8, ready + 100)
+    assert results(actions) == [{8, 0}]
+    assert c.thresholds == %{}
+
+    {c, _} = packet(c, :hold, 9, ready + 300)
+    assert %{kind: :charge} = c.thresholds[@root]
+  end
+
+  test "toggle: a refused press gets its result alone" do
+    {c, _} = packet(Caster.new(), :toggle, 5, 0)
+    {c, _} = packet(c, :toggle, 6, 400)
+    c = %{c | pending: %{}}
+    {c, actions} = packet(c, :toggle, 7, 5_000)
+    assert [{7, _}] = results(actions)
+    assert clears(actions) == []
+    {c, _} = packet(c, :toggle, 8, c.cooldowns[@root] + 10)
+    assert %{kind: :charge} = c.thresholds[@root]
   end
 
   test "hold: the key of a charge that fired by itself comes up and starts no other" do
