@@ -136,6 +136,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # of Creature2 ids (type 1), of Faction2 ids (type 3) or of other groups (type 11).
   #   * Plushie Cannon 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088):
   #     group 2329, the Ascendancy factions; its ally mechanic would leave them out.
+  #   * The Covert-A-Tron Detection Device 28343 (base 14825): group 2266, the hidden units of "Bug Sweep" (5074) and "Spy
+  #     Hunter" (5075); without it the cast hit the people round the player.
   #   * The SuperMall's thrown and cast objective abilities: the Ferris Wheel's catcher 77191 (group 12344, the
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
@@ -155,6 +157,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
   # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
+    28_343 => 2266,
     31_757 => 2329,
     46_792 => 6786,
     77_191 => 12_344,

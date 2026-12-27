@@ -286,6 +286,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @horn_step 10_304
   defp event_matches?(%{id: @horn_step}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
 
+  # Bug Sweep's listening devices (5074; GitHub #3742) are destroyed with the Covert-A-Tron alone. A player's area spell killed
+  # one, which counted, and took it from everybody (`BezgelorWorld.Scripts.CovertATron`).
+  @device_steps [7272, 7491, 7492]
+  defp event_matches?(%{id: id}, {kind, _}, _groups) when id in @device_steps and kind in [:kill, :interact], do: false
+
   # A kill step whose group holds units that come one after the other, where only the last ends it
   # (`@last_kill_only`).
   defp event_matches?(%{id: id}, {:kill, creature_id}, _groups)

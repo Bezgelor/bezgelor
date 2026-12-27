@@ -936,6 +936,70 @@
      "reason": "A Rose Forgotten (9614, 9615): the Holographic Tracking Device of the four steps \"Track down Doctor Rose\" is Spell4 73101, 73110, 73111 and 73112, described \"Q9614/Q9615 Objective 1\" to \"4\" and granted by no table. A recording has its button on the step's line. The link from spell to step is read from the descriptions, which no rule reads."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@revealing",
+     "ids": [
+      7306,
+      28343
+     ],
+     "issue": "#3741",
+     "reason": "Spy Hunter (5075): the kill step has the Covert-A-Tron Detection Device (Spell4 28343, tagged Q5074/Q5075, granted by no table) on its line in three recordings. The device brings the hidden saboteur out; the kill does the step, so no rule links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@quest_line_devices",
+     "ids": [
+      5074,
+      7272,
+      7491,
+      7492,
+      28343
+     ],
+     "issue": "#3742",
+     "reason": "Bug Sweep (5074): the same device is on the quest's own line in two recordings, in one of them until the hand-in. No table says on which line a quest ability goes."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@anywhere",
+     "ids": [
+      28343
+     ],
+     "issue": "#3742",
+     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@scripted_proxies",
+     "ids": [
+      28343,
+      43713,
+      43720
+     ],
+     "issue": "#3742",
+     "reason": "The Covert-A-Tron's Proxy rows cast a 10 s flag and a signal for a server script. Its script here knows itself what was near, and the flag would show the device's icon for 10 s where the recordings have it for half a second."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/kill_credit.ex",
+     "match": "@recorded",
+     "ids": [
+      7306,
+      21599
+     ],
+     "issue": "#3741",
+     "reason": "Spy Hunter (5075): a Snowshadow Saboteur killed alone gives half of the step in a recording of 2018; the general scale by the creature's rank gives another share."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@device_steps",
+     "ids": [
+      7272,
+      7491,
+      7492
+     ],
+     "issue": "#3742",
+     "reason": "Bug Sweep (5074): the ICI Surveillance Units are destroyed with the quest's device alone. The step's type counts a kill and an interaction as well, and a player's area spell killed them for everybody."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/step_places.ex",
      "match": "@quests",
      "issue": "#3574",

@@ -311,6 +311,12 @@ defmodule BezgelorWorld.Why.Objective do
        "Use Bingberry Toss on the quest tracker.", false}
   end
 
+  # Spy Hunter's saboteurs come out when the device finds a hidden one (`BezgelorWorld.Scripts.CovertATron`).
+  defp counts_text(%{id: 7306}, _ids) do
+    {"Go near a hidden, see-through Snowshadow Saboteur in Thermock Hold and use the Covert-A-Tron on the quest tracker. " <>
+       "It counts when you defeat the Snowshadow Saboteur who comes out.", false}
+  end
+
   # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
   defp counts_text(%{id: 12_876}, _ids) do
     {"Target an Escaped Ravenok and use Throw Splorg Bait on the quest tracker: it then follows you. " <>

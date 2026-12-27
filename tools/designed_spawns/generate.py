@@ -57,6 +57,8 @@ where the quest says they are, from the client's own tables:
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
   * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
     units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
+  * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
+    the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
     (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, data panels of 3162), provenance reference;
   * the scan targets of the Scientist missions the capture has too few of, some of them shown to Scientists only, where
@@ -357,6 +359,12 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "Spy Hunter" (5075; GitHub #3741): Agent Zero waits on the hill, on the marker of the step that sends the player to him (8846, "The
+    # Black Hoods" 5070), where a recording has him (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=681s). The rule for givers stood
+    # him on the first marker of what he asks for, 73 m off and 36 m lower.
+    (51, 19923, 5075): ((4517.246, -880.545, -891.873),
+                        "where Jabbithole's users saw Agent Zero in Thermock Hold (https://datacube.nexus/#/creatures/84), on "
+                        "WorldLocation2 15284, the marker of the step that sends the player to him", 'reference'),
     # "A Rose Forgotten" (9614, 9615; GitHub #3574): Doctor Rose sits on the ground of her cave, as in a recording
     # (wH6_A-pAxMw, 1:39:29 and 1:40:19): the pose of the client's /sit, told from ten others by photographs from the same two sides.
     (1061, 63359, 9614): ((5924.346, -834.96, -5135.893),
@@ -677,6 +685,9 @@ SCRIPT_SPAWNED = {
 # Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
 # one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
 SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
+# "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one
+# (19899, SIGHTED_HIDDEN_UNITS; BezgelorWorld.Scripts.CovertATron).
+SCRIPTED_UNITS |= {(51, 21599, 5075)}
 # Units the rule places on a marker although the same creature already stands where the quest sends the player:
 # (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
@@ -972,6 +983,40 @@ SIGHTED_QUEST_UNITS = {
         (1801, -5334),
     ]),
 }
+# Hidden units of a quest that only its device finds, where the Jabbithole archive's users saw them: [(quest, creature, role, world,
+# area id, how the archive is cited, ms until a used one is there again, how far it walks about in metres, places)]. A place is
+# (x, z) in whole metres, the fraction cut off, on the terrain, or (x, height, z) where the client's map has a floor or a
+# deck over it (its collision geometry, tools/placement_check). A fraction is ours: another unit stands in the middle of that metre.
+# "Bug Sweep" (5074; GitHub #3742): the archive has one entry for the three creatures. Its 51 places lie in three groups, one round
+# each step's marker. A used one stays used for half an hour (ours): the server forgets a use once the unit's own period is
+# over, and at a minute one bug could be destroyed again and again.
+# "Spy Hunter" (5075; GitHub #3741): the hidden saboteurs. The archive has one entry for every Snowshadow Saboteur of Whitevale; these
+# are its places in Thermock Hold without those of the attackers of "Breaking and Entering" (5078, the informant's house) and of
+# "Hot on the Icy Trail" (5079). How far one walks is a guess: a recording has one go a few metres and stop.
+BUG_SEEN = 'https://datacube.nexus/#/creatures/181'
+SIGHTED_HIDDEN_UNITS = [
+    (5074, 19965, 'activate', 51, 1613, BUG_SEEN, 1_800_000, None, [
+        (4611, -705), (4619, -729), (4626, -676), (4639, -706), (4641, -746), (4647, -680), (4653, -933.4, -700),
+        (4655, -770), (4656, -649), (4666, -668), (4670, -725), (4677, -753), (4680, -664), (4682, -684),
+        (4690, -738), (4702, -719), (4702, -693),
+    ]),
+    (5074, 21524, 'activate', 51, 1129, BUG_SEEN, 1_800_000, None, [
+        (4550, -827), (4550, -800), (4557.5, -801.9), (4562, -836), (4575, -791), (4583, -912.4, -847),
+        (4584, -912.9, -838), (4592, -913.1, -857), (4594, -817), (4598, -913.2, -872), (4604, -793),
+        (4608, -913.1, -852), (4611, -913.2, -824), (4616, -912.7, -859), (4616, -912.7, -839), (4627, -912.7, -847),
+        (4628, -811), (4648, -857),
+    ]),
+    (5074, 21525, 'activate', 51, 240, BUG_SEEN, 1_800_000, None, [
+        (4453, -880.2, -897), (4466, -909), (4466, -880.9, -865), (4468, -880.0, -918), (4481, -904),
+        (4487, -877.7, -913), (4491, -889), (4494, -919), (4494, -880.3, -861), (4510, -877.5, -898),
+        (4511, -876.7, -933), (4512, -887), (4514, -875), (4522, -892), (4524, -877.6, -899), (4525, -876.9, -926),
+    ]),
+    (5075, 19899, 'hidden', 51, 240, 'https://datacube.nexus/#/creatures/1009', 60_000, 4.0, [
+        (4358, -911), (4383, -863), (4398, -922.6, -848), (4414, -922.4, -841), (4418, -922.4, -814), (4422, -817), (4435, -867),
+        (4444, -828), (4476, -820), (4476, -802), (4477, -894), (4478, -815), (4499, -928), (4501, -814),
+        (4521, -808), (4548, -780), (4555, -795), (4640, -824),
+    ]),
+]
 # Units of a quest inside buildings, where the terrain is no floor: quest -> (world, [(creature, role, area id, how the archive is
 # cited, places)]), each with the height of the client's floor there (its collision geometry, tools/placement_check).
 SIGHTED_ROOM_UNITS = {
@@ -2621,6 +2666,19 @@ def main():
                          "Jabbithole's database (%s): one of %d places where its users saw this unit; the height is the "
                          "terrain's" % (cited, len(spots)), RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('SIGHTED_QUEST_UNITS: creature %d at %s stands on another unit' % (cid, (x, z)))
+    for qid, cid, role, world, area, cited, respawn, walks, spots in SIGHTED_HIDDEN_UNITS:
+        for spot in spots:
+            x, z = (v if isinstance(v, float) else v + math.copysign(0.5, v) for v in (spot[0], spot[-1]))
+            height = spot[1] if len(spot) == 3 else ground_height(world, x, z)
+            if height is None:
+                sys.exit('SIGHTED_HIDDEN_UNITS: no terrain of world %d for creature %d' % (world, cid))
+            if not place(world, cid, (x, height, z), area, qid, role,
+                         "Jabbithole's database (%s): one of %d places where its users saw this unit; the height is the %s"
+                         % (cited, len(spots), "floor's of the client's map" if len(spot) == 3 else "terrain's"),
+                         respawn, repeat=True, provenance='reference'):
+                sys.exit('SIGHTED_HIDDEN_UNITS: creature %d at %s stands on another unit' % (cid, spot))
+            if walks:
+                out[-1]['wander'] = walks
     for qid, (world, units) in sorted(SIGHTED_ROOM_UNITS.items()):
         for cid, role, area, cited, spots in units:
             for pos in spots:
