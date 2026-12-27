@@ -2,16 +2,16 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
   @moduledoc """
   The Bounty Boards of Farside's first tract (world 1421). "WANTED: Big Graw" (7734 Exile, 7735 Dominion) and
   "WANTED: Gritmaw" (7948, 8014) are offered by four boards, 37918 to 37921, one in each side's camp of the two jobs.
-  Six units of Farside share the name "Bounty Board", and the archive of retail sightings goes by names, so the places
-  of all six went to 28961, a board of the second tract: it stood in the four camps with jobs for the moon, and the four
-  themselves stood beside Big Graw, on the marker of his kill step.
+  Six units of Farside that offer jobs share the name "Bounty Board", and the archive of retail sightings goes by
+  names, so the places of all six went to 28961, a board of the second tract: it stood in the four camps with jobs for
+  the moon, and the four themselves stood beside Big Graw, on the marker of his kill step.
 
   Each board stands on the job board of the client's own map, bound to it (`BezgelorWorld.PropBindings`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{MemoryStore, Relations}
   alias BezgelorWorld.Zone.Creatures
 
   @farside 1421
@@ -112,6 +112,8 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
 
         refute MapSet.member?(Instance.hidden_units(zone, guid), unit)
 
+        # ("WANTED: Gritmaw" is a task, which is accepted with no giver near: that the board offers it is asked here.)
+        for job <- unquote(jobs), do: assert(unquote(board) in Relations.givers(job))
         for job <- unquote(jobs), do: Instance.quest_accept(zone, guid, job)
 
         assert eventually(fn -> Enum.all?(unquote(jobs), &(state(id, &1) == 1)) end, 5_000),
