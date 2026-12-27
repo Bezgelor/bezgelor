@@ -11652,8 +11652,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   stands in Warbringer's Break, Sovereign's Landing and the Dominion's post of the Ravenous Ravine now (`WRONG_ROWS`), and no
   longer beside Deathclaw. Sovereign's Landing is the place of the client's Settler mission 3003, which names 6445 and 6447
   (its twin 3002 names the Exiles' jobs and Touchdown Site Bravo); in the other two the units round the board and who takes
-  the jobs in say whose camp it is. The hub camps of the first tract, (2960, -1064) and (2976, -2050), still have the
-  Exiles' board of the moon. Status: reference (the places), derived (which board).
+  the jobs in say whose camp it is. Status: reference (the places), derived (which board).
+- **The two hub camps of Farside's first tract have that tract's Bounty Boards** (2026-12-26). Both had the Exiles' board of
+  the moon, 28961. The client's Settler mission 2324 names the place at (2960, -1064) beside Cascade Cliffs and Camp Flameward
+  for the Exiles' "WANTED: Big Graw" and "WANTED: Gritmaw", and 2325 the one at (2976, -2050) beside Bogwatch Post and Forward
+  Base Firestorm for the Dominion's. No source says which of a side's two boards stood there; both offer the same two jobs, so
+  the hubs have a second 37918 and a second 37919. Status: reference (the places and their jobs), our choice (which of the two).
 - **374 places of 45 objects the Jabbithole import had merged are back** (2026-12-24). The import takes one place for
   all sightings within 25 m (35 m for collectables), so objects of Farside, the Northern Wastes, Star-Comm Basin and
   the Crimson Badlands that a quest, path mission or challenge counts lost those nearer than that to another: Venombite

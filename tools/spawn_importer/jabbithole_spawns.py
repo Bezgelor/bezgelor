@@ -788,8 +788,13 @@ WRONG_ROWS = [
     (1421, 28961, 37920, (-1171.0, -1169.0), "the same: in the Exiles' camp where \"WANTED: Gritmaw\" (7948) is handed in"),
     (1421, 28961, 37921, (-1966.0, -1964.0), "the same: in the Dominion's camp where \"WANTED: Gritmaw\" (8014) is handed in"),
     (1421, 28961, 29129, (-5391.0, -5389.0), "the Dominion's board of the second tract, in Warbringer's Break, their camp"),
-    (1421, 28961, 29129, (-5225.0, -5223.0), "the same, in Sovereign's Landing: the place of the client's Settler mission 3003"),
+    (1421, 28961, 29129, (-5225.0, -5223.0), "the same, in Sovereign's Landing: the client's Settler mission 3003 names this place "
+     "for its jobs 6445 and 6447, so tools/designed_spawns no longer stands it beside Deathclaw, whom 6445 has killed"),
     (1421, 28961, 29129, (-7188.0, -7186.0), "the same, at the Dominion's post of the Ravenous Ravine"),
+    (1421, 28961, 37918, (-1065.0, -1063.0), "the Exiles' hub of the first tract: the client's Settler mission 2324 names this "
+     "place, Cascade Cliffs and Camp Flameward for 7734 and 7948, which 37918 and 37920 offer alike"),
+    (1421, 28961, 37919, (-2051.0, -2049.0), "the Dominion's hub of the first tract: mission 2325 does so for 7735 and 8014, "
+     "which 37919 and 37921 offer alike"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,

@@ -11,6 +11,9 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
   The second tract, the moon, has a board for each side: 28961 the Exiles' (6170, 6444, 6446) and 29129 the Dominion's
   (6502, 6445, 6447). The Dominion's stood beside Deathclaw, on the marker of his kill step, and the Exiles' in the three
   Dominion camps.
+
+  The first tract's two hub camps had 28961 too. The client's Settler missions 2324 and 2325 name them for the jobs of the
+  first tract, so 37918 and 37919 stand there a second time.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -49,8 +52,12 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
     {29_129, @dominion,
      [{3571.0, -739.5, -5390.0}, {4071.0, -722.5, -5224.0}, {4740.0, -598.5, -7187.0}]}
   ]
-  # (its two hub camps are the first tract's)
-  @moon_north -5000.0
+
+  # The first tract's hubs: {the board that stands there a second time, its side's players, its jobs, the place}
+  @hubs [
+    {37_918, @exile, [7734, 7948], {2960.0, -715.5, -1064.0}},
+    {37_919, @dominion, [7735, 8014], {2976.0, -715.5, -2050.0}}
+  ]
 
   # Its jobs: {job, side, the job it follows, objective type, its data, who takes it in, that one's place}
   @moon_jobs [
@@ -69,10 +76,11 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
     end
 
     for {board, _side, camps} <- @moon_camps do
-      test "on the moon board #{board} stands in its side's camps and nowhere else", %{defs: defs} do
+      test "the moon's board #{board} stands in its side's camps there and nowhere else", %{
+        defs: defs
+      } do
         spots =
-          for %{creature_id: unquote(board), position: [x, _y, z] = at} <- defs,
-              z < @moon_north do
+          for %{creature_id: unquote(board), position: [x, _y, z] = at} <- defs do
             assert Enum.any?(unquote(Macro.escape(camps)), &(distance(at, &1) < 2.0)), "#{x} #{z}"
           end
 
@@ -80,11 +88,25 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
       end
     end
 
+    for {board, _side, _jobs, hub} <- @hubs do
+      test "hub #{inspect(hub)} has one board, #{board}", %{defs: defs} do
+        hub = unquote(Macro.escape(hub))
+
+        assert [unquote(board)] ==
+                 for(
+                   d <- defs,
+                   bounty_board?(d.creature_id),
+                   distance(d.position, hub) < 100.0,
+                   do: d.creature_id
+                 )
+      end
+    end
+
     for {board, _side, jobs, receiver} <- @camps do
       test "board #{board} stands once, on the map's job board in the camp of its first job", %{
         defs: defs
       } do
-        assert [spawn] = Enum.filter(defs, &(&1.creature_id == unquote(board)))
+        assert [spawn] = Enum.filter(defs, &(&1.creature_id == unquote(board) and not hub?(&1)))
         assert (spawn[:active_prop_id] || 0) > 0
 
         {:ok, quest} = Store.get_quest(hd(unquote(jobs)))
@@ -112,6 +134,7 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
 
       assert Enum.sort(@boards) ==
                boards
+               |> Enum.reject(&hub?/1)
                |> Enum.map(& &1.creature_id)
                |> Enum.filter(&(&1 in @boards))
                |> Enum.sort()
@@ -149,6 +172,47 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
 
         assert eventually(fn -> Enum.all?(unquote(jobs), &(state(id, &1) == 1)) end, 5_000),
                inspect(MemoryStore.dump(id))
+      end
+    end
+
+    for {board, side, jobs, hub} <- @hubs,
+        {^board, ^side, _jobs, receiver} <- @camps,
+        big_graw = hd(jobs) do
+      test "a player of side #{side} takes both jobs at the hub's board #{board}, and once: the camp's gives none again",
+           %{id: id, zone: zone} do
+        hub = unquote(Macro.escape(hub))
+        [camp] = for(at <- places(unquote(board)), distance(at, hub) > 100.0, do: at)
+        guid = arrive(zone, id, unquote(side), hub)
+        assert [%{entity: %{guid: unit}}] = creatures_of(zone, unquote(board), hub, 2.0)
+        refute MapSet.member?(Instance.hidden_units(zone, guid), unit)
+
+        for job <- unquote(jobs), do: Instance.quest_accept(zone, guid, job)
+
+        assert eventually(fn -> Enum.all?(unquote(jobs), &(state(id, &1) == 1)) end, 5_000),
+               inspect(MemoryStore.dump(id))
+
+        # The kill, then the camp's own copy: it does not start the job again.
+        Instance.quest_objective(zone, guid, 2, 38_118)
+
+        assert eventually(fn -> state(id, unquote(big_graw)) == 2 end, 5_000),
+               inspect(MemoryStore.dump(id))
+
+        Instance.player_moved(zone, guid, camp, nil)
+        for job <- unquote(jobs), do: Instance.quest_accept(zone, guid, job)
+        _ = Instance.info(zone)
+        assert state(id, unquote(big_graw)) == 2
+        assert Enum.sort(Map.keys(MemoryStore.dump(id).quests)) == Enum.sort(unquote(jobs))
+
+        # Handed in at the camp, by the unit who takes it in; the board does not offer it again.
+        Instance.player_moved(zone, guid, place(unquote(receiver)), nil)
+        Instance.quest_complete(zone, guid, unquote(big_graw), 0, false)
+
+        assert eventually(fn -> state(id, unquote(big_graw)) == 3 end, 5_000),
+               inspect(MemoryStore.dump(id))
+
+        Instance.quest_accept(zone, guid, unquote(big_graw))
+        _ = Instance.info(zone)
+        assert state(id, unquote(big_graw)) == 3
       end
     end
 
@@ -290,6 +354,15 @@ defmodule BezgelorWorld.Quest.FarsideBountyBoardsTest do
     |> Map.fetch!(:position)
     |> List.to_tuple()
   end
+
+  # Every place where the world stands `creature_id`.
+  defp places(creature_id) do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(@farside)
+    for d <- defs, d.creature_id == creature_id, do: List.to_tuple(d.position)
+  end
+
+  defp hub?(spawn),
+    do: Enum.any?(@hubs, fn {_board, _side, _jobs, at} -> distance(spawn.position, at) < 5.0 end)
 
   defp bounty_board?(creature_id), do: creature_id in @boards or creature_id in @tract_two_boards
 
