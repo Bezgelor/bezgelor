@@ -266,7 +266,8 @@ Within each area the most gameplay-relevant entries come first.
   first, since a repeat ends no channel (below), so two channels pulsed at
   once. A held key now runs the channel out and then presses again, as it
   does for a spell that is a channel itself. Mount and recall
-  slots are not repeated. Basis: the client sends ClientCastSpellContinuous
+  slots are not repeated, nor are toggles and ChargeRelease spells (Charged
+  Shot): a charge's key charges it. Basis: the client sends ClientCastSpellContinuous
   once when the key goes down and once when it comes up, and nothing in
   between: its press function (0x1403bd3d0) returns early for a key already
   in its held list, and a server log of 2026-12-02 agrees (250 packets in
@@ -743,7 +744,36 @@ Within each area the most gameplay-relevant entries come first.
   takes the key off the list; the pairs seen were taps). The release carries no
   client time (ClientCastSpellContinuous: bag index, target, button bit), so
   the server's clock decides the stage. NF ignores releases. Where:
-  `spell/caster.ex` `release/4`. Status: derived (client functions above).
+  `spell/caster.ex` `release/5`. Status: derived (client functions above).
+- **ChargeRelease keys:** what a packet for a charging ability means depends on the
+  client's two casting options. With "Hold down a key to continuously cast an
+  ability" on (flag 0x2) the press and the release are ClientCastSpellContinuous
+  with the bit set and clear. With it off both are a ClientCastSpell with
+  ButtonPressed set, and nothing in the packet tells them apart: with "press and
+  hold a key rather than double-tapping" on (flag 0x8) one goes out as the key goes
+  down (0x1403bdb90) and one as it comes up (0x1403be120); with it off, one per tap,
+  as the key comes up (0x1403bd6d0). So the second one of a charging ability is its
+  release, and the stage's cast confirms the client's object for it. Status:
+  derived from the client's code, awaiting a client check.
+- **A charge's release while its press waits for the global cooldown** is kept with
+  the press: the charge opens and fires its first stage as the cooldown ends. With
+  the 0x8 press the client holds the release back until a threshold packet answers
+  its press (the set at +0x15a0), so the queued press is answered with a
+  ServerSpellThresholdClear without ProcessCooldown, which changes nothing else with
+  no window open (0x1403bf4e0). A tap shorter than the round trip to the server
+  still sends no release there, and the server cannot tell it from a held key: the
+  charge goes on until the next press or its window's end, and that press, once it
+  has fired the charge, may start another as its own key comes up. A refused press
+  (on cooldown, say) is answered with the same Clear, since the client would drop the
+  key's next press without one. Status: designed.
+- **A cancelled charge starts no cooldown** (#2868): the client's stop, an interrupt,
+  a dash or death sends ThresholdClear without ProcessCooldown. After it, after a
+  charge that fired by itself, or after a refused press, the key's release (0x8 on,
+  0x2 off) looks like a new press, so a ClientCastSpell of that ability within 2 s is taken as that release and
+  casts nothing; its object is dropped with CastResult 0, which shows no message
+  (0x1405a5010, 0x1403a12a0). The 2 s are ours. Where: `spell/caster.ex` `cast/5`,
+  `release/5`, `queue/5`, `cancel_charges/5`, `@stray_release_ms`,
+  `handler/cast_spell_handler.ex` `charge_key/1`. Status: designed.
 - **Default attack** follows the client: the Class table's
   `spell4IdAttackPrimary00` with a weapon in slot 16, else
   `spell4IdAttackUnarmed00`. NF reads the packet and does nothing. Where:
