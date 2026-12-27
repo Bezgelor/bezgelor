@@ -46,6 +46,7 @@ defmodule BezgelorWorld.Script.HeldHazards do
       creature's `tuning`, a thrown spell's, an enrage's) and by its `veteran` on veteran, where only the scales that both
       difficulties shared were low: a thrown spell's and an enrage's, never the boss's own. `except` names the creatures whose
       document said 1.0 before. A place comes off the list when a played fight shows that a group manages it.
+      With it go the wall vents of Rage Logic (`place_hazard/2`).
     * `bosses`: one creature on normal, in the same way, with what its script gives its adds (`adds/1`). For the bosses of the open
       world, and for those whose raised health does not fit the full damage.
     * `hazards`: a spell a boss throws from an invisible unit beside or on a player, on every difficulty, wherever an encounter
@@ -164,6 +165,14 @@ defmodule BezgelorWorld.Script.HeldHazards do
   @spec place(pos_integer(), String.t()) :: float()
   def place(world_id, "normal"), do: get_in(@held.places, [world_id, :normal]) || 1.0
   def place(_world_id, _difficulty), do: 1.0
+
+  @doc """
+  The damage scale of a hazard a script of a world deals on both difficulties alike (`"normal"`, `"veteran"`): held on both, as
+  the thrown spells of the world's document.
+  """
+  @spec place_hazard(pos_integer(), String.t()) :: float()
+  def place_hazard(world_id, "veteran"), do: get_in(@held.places, [world_id, :veteran]) || 1.0
+  def place_hazard(world_id, "normal"), do: place(world_id, "normal")
 
   @doc "The single attacks a creature holds, by the Spell4 id of the damage row, or nil; `difficulty` 1 is veteran."
   @spec attacks(term(), integer() | nil) :: %{pos_integer() => float()} | nil

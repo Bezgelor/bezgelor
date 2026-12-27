@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
     * In a wall, of Creature2 44172 "Wall Pressure Valve" and its spells: On (43808) draws the red wedge after 1.5 s, sets off Burn
       (43920, half the maximum health, in a cone of 18 m) every 500 ms from 2 s on and ends after 7.5 s with Off (43820), which
-      casts On again 5 s later. Burn hits the players in the cone, whichever faction they are of.
+      casts On again 5 s later. Burn hits the players in the cone, whichever faction they are of. While the place is held at the
+      old damage scale it burns for that share of it, on both difficulties (ours: `Script.HeldHazards.place_hazard/2`).
     * In the floor, of Creature2 32391 "Pressure Valve" and its spells: a warning (36183) draws the red circle of 5 m after 1.5 s,
       its burst (36182) comes after 2 s and shuts off (36181) 7 s later, and the next warning is 25 s after that. What the burst
       does to a player is a signal to a script of the server's, which the client does not have: here it is the burn of the factory's
@@ -25,7 +26,8 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
   """
   use BezgelorWorld.Script, map: 1627
 
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.{Context, HeldHazards}
+  alias BezgelorWorld.Scripts.Shiphand
 
   # For the floor's vents too: their own creature is one a player can use, and nothing is there to be used.
   @valve 44_172
@@ -85,13 +87,16 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
   ]
 
   @impl true
-  def on_load(_ctx) do
+  def on_load(ctx) do
+    held = HeldHazards.place_hazard(1627, to_string(Shiphand.difficulty(ctx)))
+
     wall =
       for {prop, at, rotation, _floor, out, first} <- @wall,
           action <- [
             lid(prop, at, rotation),
             valve(prop, nozzle_place(at, radians(out)), radians(out), @nozzle),
             {:set_interrupt_armor, {:spawned, {:valve, prop}}, @unmoved},
+            {:set_damage_scale, {:spawned, {:valve, prop}}, held},
             {:timer, {:wall, prop}, first}
           ],
           do: action
