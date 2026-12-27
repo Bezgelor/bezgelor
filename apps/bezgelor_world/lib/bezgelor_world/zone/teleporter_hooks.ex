@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   A move costs a lookup of the world's pads (none in most worlds) and, in a world with pads,
   a distance check per pad. The per-player state (`:teleporters` in `player_info`) is the set
   of pads the player may not fire yet (see `Teleporters.step/3`); it goes with the player's
-  entry, so a player arriving by teleport starts disarmed in the pad it arrives on. A player
+  entry, so a player arriving by teleport starts disarmed in the pad it arrives on (the Water
+  Temple's portal excepted, `at_the_door/3`). A player
   on its way (`:teleporter_carry`) gets the arrival effect when it lands.
 
   Logs `[Teleporter]` (info when a player is carried); telemetry
@@ -51,7 +52,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :teleporters)
       {fired, disarmed} = Teleporters.step(pads, position, prior)
-      disarmed = at_the_door(state, pads, prior, disarmed)
+      disarmed = at_the_door(state, prior, disarmed)
 
       info =
         info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
@@ -156,21 +157,17 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   end
 
   # The portal behind the Water Temple's door on the lake bed.
-  defp available?(state, _guid, %{id: @water_temple_in, position: position}),
-    do: WaterTempleDoor.open?(state, position)
+  defp available?(state, _guid, %{id: @water_temple_in}), do: WaterTempleDoor.open?(state)
 
   defp available?(_state, _guid, _pad), do: true
 
-  # A player who waited at the shut door, or logged in at it (`prior` nil), goes through as it opens, without backing off
-  # first: no way sets a player down in that portal.
-  defp at_the_door(state, pads, prior, disarmed) do
-    with true <- MapSet.member?(disarmed, @water_temple_in),
-         %{position: portal} <- Enum.find(pads, &(&1.id == @water_temple_in)),
-         true <- prior == nil or not WaterTempleDoor.open?(state, portal) do
-      MapSet.delete(disarmed, @water_temple_in)
-    else
-      _ -> disarmed
-    end
+  # A player who waited at the shut door, or logged in at it (`prior` nil), goes through with a move once it is open, without
+  # backing off first: the way out lands outside that portal.
+  defp at_the_door(state, prior, disarmed) do
+    if MapSet.member?(disarmed, @water_temple_in) and
+         (prior == nil or not WaterTempleDoor.open?(state)),
+       do: MapSet.delete(disarmed, @water_temple_in),
+       else: disarmed
   end
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
@@ -200,7 +197,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
   @doc """
   Player `guid` was carried within the zone (an in-world teleport): it arrives as at a
-  world entry, so the next move disarms the pads it stands in instead of firing them.
+  world entry, so the next move disarms the pads it stands in instead of firing them (a pit,
+  `band`, fires; the Water Temple's portal stays armed, `at_the_door/3`).
   """
   @spec arrived(map(), non_neg_integer()) :: map()
   def arrived(state, guid) do

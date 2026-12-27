@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Scripts.SunkenTemple do
   of the relic somewhere in Lake Larallen" (11479) names no data, and the target group of its reward pane is the Rusty
   Frame (31371) round the temple's door, which nobody uses. In two recordings of the live game
   (youtube.com/watch?v=sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05) the step is done as the player comes in, together
-  with the zone's name. Here it is the client's report of the temple's zone, which a login in the temple sends too: a
+  with the zone's name. Here it is the entry into the temple's zone, which a login in the temple makes too: a
   player who went in before this step counted gets it there.
 
   **Temple Consolation Prize** (challenge 532, "Debug the Temple Consoles") has its consoles (34191) in the same room.

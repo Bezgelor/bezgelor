@@ -105,7 +105,10 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
 
   defp boon_state(id), do: id |> MemoryStore.dump() |> get_in([:quests, @boon])
 
-  # Moves the player and lets the creature tick and the door's own look see it.
+  # Until the door stands open, or shut.
+  defp await_door(zone, open?), do: assert(eventually(fn -> open?(zone) == open? end, 5_000))
+
+  # Moves the player and waits longer than the creature tick and the door's own look take: for a door that does not move.
   defp swim(zone, guid, position) do
     Instance.player_moved(zone, guid, position, nil)
     Process.sleep(WaterTempleDoor.look_ms() + 700)
@@ -124,10 +127,12 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       refute open?(zone)
 
       swim(zone, guid, @at_the_door)
+      await_door(zone, true)
+      Process.sleep(WaterTempleDoor.look_ms() + 200)
       assert open?(zone)
 
       swim(zone, guid, @in_the_lake)
-      refute open?(zone)
+      await_door(zone, false)
       assert script_errors(zone) == []
     end
 
@@ -135,6 +140,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       zone = lake()
       {id, guid} = swimmer(zone, @in_the_lake, [{@boon, 1, [0]}])
       swim(zone, guid, @at_the_door)
+      await_door(zone, true)
       Instance.player_moved(zone, guid, @in_the_portal, nil)
       assert_receive {:teleport_to, location}, 3_000
       assert {:ok, inside} = Teleport.world_location(24_295)
@@ -147,13 +153,23 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert script_errors(zone) == []
     end
 
-    test "a player who logs in at the shut door goes through as it opens" do
+    test "a player who logs in at the shut door goes through with a move once it is open" do
       zone = lake()
       {_id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
       Instance.player_moved(zone, guid, @at_the_door, nil)
       # (a player who stands still has made no move)
       Instance.player_moved(zone, guid, {-2649.5, -858.1, -3148.9}, nil)
       assert eventually(fn -> open?(zone) end, 3_000)
+      Instance.player_moved(zone, guid, @in_the_portal, nil)
+      assert_receive {:teleport_to, _}, 3_000
+    end
+
+    test "so does one whose first move comes when the door is open already: with the second" do
+      zone = lake()
+      {_id, guid} = swimmer(zone, @at_the_door, [{@boon, 1, [0]}])
+      await_door(zone, true)
+      Instance.player_moved(zone, guid, {-2649.5, -858.1, -3148.9}, nil)
+      refute_receive {:teleport_to, _}, 800
       Instance.player_moved(zone, guid, @in_the_portal, nil)
       assert_receive {:teleport_to, _}, 3_000
     end
@@ -184,7 +200,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       # Another player's quest opens it, and who waits there goes through as well.
       {_other, friend} = swimmer(zone, @in_the_lake, [{@boon, 1, [0]}])
       swim(zone, friend, @at_the_door)
-      assert open?(zone)
+      await_door(zone, true)
       Instance.player_moved(zone, guid, @at_the_door, nil)
       assert_receive {:teleport_to, _}, 3_000
       assert script_errors(zone) == []
@@ -200,6 +216,8 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
           player
         end
 
+      await_door(zone, true)
+
       for {_id, guid} <- players do
         Instance.player_moved(zone, guid, @in_the_portal, nil)
         assert_receive {:teleport_to, location}, 3_000
@@ -212,12 +230,13 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
     end
 
     test "who has something to do in the temple" do
-      # {6785, 6794}: on the way, to be handed in inside, and 6794 still to be had from Artemis Zin.
-      for states <- [{1, nil}, {2, nil}, {3, nil}, {3, 1}, {3, 2}, {nil, 1}, {nil, 2}, {3, 5}],
+      # {6785, 6794}: on the way, to be handed in inside, 6794 still to be had from Artemis Zin, and with 6794 done the
+      # challenge of the temple (532).
+      for states <- [{1, nil}, {2, nil}, {3, nil}, {3, 1}, {3, 2}, {nil, 1}, {nil, 2}, {3, 5}, {nil, 3}, {3, 3}],
           {boon, temple} = states,
           do: assert(WaterTempleDoor.business?(boon, temple), inspect(states))
 
-      for states <- [{nil, nil}, {nil, 3}, {3, 3}, {5, nil}, {nil, 5}],
+      for states <- [{nil, nil}, {5, nil}, {nil, 5}, {4, nil}],
           {boon, temple} = states,
           do: refute(WaterTempleDoor.business?(boon, temple), inspect(states))
     end
@@ -239,8 +258,9 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
 
     # The door opens for The Sunken Temple too; its portal carries the player to the temple's exit marker.
     swim(zone, guid, {-2650.6, -858.1, -3153.5})
-    assert open?(zone)
-    refute_received {:teleport_to, _}
+    await_door(zone, true)
+    Instance.player_moved(zone, guid, {-2650.4, -858.1, -3152.6}, nil)
+    refute_receive {:teleport_to, _}, 800
 
     Instance.player_moved(zone, guid, @in_the_portal, nil)
     assert_receive {:teleport_to, location}, 3_000

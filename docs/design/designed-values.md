@@ -13544,7 +13544,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **Trigger radius 4.0 units** (3D distance, so a pad does not fire for a player 190 units above it in the
   hillside). A pad is a few metres across; the retail volume is unknown. Where: `Teleporters` `@default_radius`;
   config `:bezgelor_world, :teleporter_radius`. Status: designed, to tune.
-- **Re-arm 2.0 units beyond the radius**, and a player first seen inside a pad (arrival, login) does not fire it:
+- **Re-arm 2.0 units beyond the radius**, and a player first seen inside a pad (arrival, login) does not fire it (a pit, `band`, does; the
+  Water Temple's portal stays armed for the next move, `Zone.TeleporterHooks.at_the_door/3`):
   a door's two ends are each the other's destination, so a player who arrives on the pad must not be sent
   back. Walking off by radius + margin arms it. Where: `Teleporters` `@default_rearm_margin`; config
   `:teleporter_rearm_margin`. Status: designed.
@@ -13718,20 +13719,21 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   player through either, and nothing in the client's data opens the door (no activate spell, no prerequisite).
   Reference, from recordings of the live game (youtube sS__6KsjlCk 0:08 to 3:57, jI__2rhHVUw 2:20:20 to 2:32:10,
   gfuqSdXShMw 2:18 to 2:36): the door is shut; it opens by itself in half a second for a player with 6785 who swims up
-  to it; for a player at arm's length with neither quest to be seen, and after both quests, it stays shut; the step of
-  6785 (11479, whose reward pane names the Rusty Frame 31371 that nobody uses) is done on arriving in the temple; the
-  drain carries the player off the bright disc in its middle (2 m) and out in front of the shut door, looking away
-  from it. Measured from the frames against the client's: the door opens within 10 m of the middle of its opening, and
-  the way out lands on WorldLocation2 24566, the marker of 11479, 15 m in front of it. Designed: "something to do" is
-  6785 or 6794 in the quest log until 6794 is completed (a player who has done 6785 comes back for 6794, which only
-  Artemis Zin in the temple gives, three levels later); the door is one for everybody, open while a player it opens
-  for is near, so who swims in beside them is carried as well (no recording has a second player there); it looks at
-  who is near every 0.5 s; a player who logs in in the temple with the step open gets it then. The way in is the
-  portal, a trigger 4 units round the prop's centre, shut with the door; it lands 5 m off the drain pad, on the exit
-  marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
+  to it; for a player at arm's length with neither quest to be seen it stays shut; the step of 6785 (11479, whose
+  reward pane names the Rusty Frame 31371 that nobody uses) is done on arriving in the temple; the drain carries the
+  player off the bright disc in its middle (2 m) and out in front of the shut door, looking away from it. Measured
+  from the frames against the client's: the door opens within 10 m of the middle of its opening, and the way out lands
+  on WorldLocation2 24566, the marker of 11479, 15 m in front of it. Designed: "something to do" is 6785 or 6794 under
+  way, to be handed in or done (a player who has done 6785 comes back for 6794, which only Artemis Zin in the temple
+  gives, three levels later, and one who has done 6794 for challenge 532); the door is one for everybody, open while a
+  player it opens for is near, so who swims in beside them is carried as well (no recording has a second player
+  there); it looks at who is near every 0.5 s; a player who logs in in the temple with the step open gets it then. The
+  way in is the portal, a trigger 4 units round the prop's centre, shut with the door; it lands 5 m off the drain pad,
+  on the exit marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
   `scripts/water_temple_door.ex`, `scripts/sunken_temple.ex`, `zone/teleporter_hooks.ex`, `eldan_teleporters.json`
   (rule designed, kept by `tools/teleporters/generate.py`), `test/bezgelor_world/zone/sunken_temple_test.exs`. Status:
-  reference (when the door opens, the step, where the ways land) / designed (who else gets in, the way in's trigger).
+  reference (that the door opens for 6785, the step, that the ways land by the drain and in front of the door) /
+  derived (the markers they land on) / designed (for whom else it opens, who else gets in, the way in's trigger).
 - **The Water Temple's terminal takes the player to the circuits and back** (2026-12-22, GitHub #2697 and #2699, "The
   Sunken Temple" 6794). The Circuit Controllers (31416, 31558) of "Route the circuitry to power the Generator" (11491)
   stand in a room of their own (WorldZone 2562, WorldLocation2 26770) shut off from the main room, and the texts say
@@ -14790,7 +14792,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Temple" (6794, Ellevar), at WorldLocation2 24445, where "Enter the Transporter in the Water Temple" (11518) points,
   and at 24444, where "Return to the main room of the Water Temple" (18471) points: 114 units apart at one height,
   with the quest's force shields (31958) between the rooms and the Augmented Bohemoth to kill 30 units from the far
-  pad. Both steps are EnterArea 3826, credited on the pad. The pads are captured as objects (Platform units the zone
+  pad. Both steps are EnterArea 3826; 11518 is credited on the pad, the place of 18471 is still its marker 24552 by the
+  lake door. The pads are captured as objects (Platform units the zone
   does not spawn), so nothing is drawn there by the server; the pad is its trigger at the unit's place, as for the
   Exo-Lab doors. **The trigger is the pad's own size** (2026-12-03, round 11 case B6: "Pad goes nowhere"). The pad's display
   (Creature2DisplayInfo 26221, `PRP_Floor_Pod_Teleport_002.m3`) has hitRadius 15.0 and the unit modelScale 0.35: 5.25

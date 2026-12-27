@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Teleporters do
 
   A player who arrives inside the trigger of the pad it left by (the pairs end at each
   other's pad) must not be sent back at once: a teleporter fires on entering its sphere
-  from outside, never for a player who is already inside it (arrival, login; a pit, `band`, is the exception). It is armed
+  from outside, never for a player who is already inside it (arrival, login; the exceptions are a pit,
+  `band`, and the Water Temple's portal, `Zone.TeleporterHooks`). It is armed
   again when the player has left the sphere by `rearm_margin/0` more. That per-player
   state is `t:state/0`; `step/3` is a pure function of the data, the position and the state.
 

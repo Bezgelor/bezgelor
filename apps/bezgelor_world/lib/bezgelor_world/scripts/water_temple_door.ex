@@ -10,11 +10,12 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
     * a player with 6785 swims up to the shut door, and it opens by itself in half a second, with no prompt and no
       cast (youtube.com/watch?v=jI__2rhHVUw at 2:23:00, and sS__6KsjlCk at 0:52.9);
     * a player at arm's length from it, with neither quest to be seen, has it shut for eight seconds (gfuqSdXShMw at
-      2:20), and so has one who has done both quests and comes out in front of it (jI__2rhHVUw at 2:32:06).
+      2:20). One who has done both quests and comes out on the way out's marker has it shut as well (jI__2rhHVUw at
+      2:32:06), but stands farther from it than `reach/0`.
 
   So the door opens for who has something to do inside (`business?/2`), when they come within `reach/0`, and shuts once
   none of them is there. The portal behind it (`water-temple:in`, `Zone.TeleporterHooks`) carries nobody through the
-  shut door (`open?/2`). `Zone.Creatures` spawns the door shut (`@scripted_doors`).
+  shut door (`open?/1`). `Zone.Creatures` spawns the door shut (`@scripted_doors`).
 
   Designed (docs/design/designed-values.md, "The Water Temple's way in"): the reach, and that the door is one for all:
   who swims in beside a player it opened for is carried too. No recording has a second player there. Logs
@@ -29,18 +30,16 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
 
   require Logger
 
+  alias BezgelorCore.AI
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Zone.Creatures
 
   @boon_of_hydris 6785
   @sunken_temple 6794
-  @accepted 1
-  @achieved 2
-  @completed 3
+  # QuestStates Accepted, Achieved and Completed.
+  @under_way_or_done [1, 2, 3]
   # How often the door looks again while somebody is near: a quest taken or handed in there counts too.
   @look_ms 500
-  # From the portal in the frame to the door's unit, and some.
-  @frame 10.0
 
   @doc "How near the middle of the opening a player opens the door (m)."
   def reach, do: @reach
@@ -51,28 +50,29 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   @doc """
   Has a player with these QuestStates of 6785 and 6794 (nil: not in the log) something to do in the temple? Either
   quest under way or to be handed in there; and, 6785 done, 6794, which only Artemis Zin in the temple gives and which
-  asks for a higher level. With 6794 done there is nothing left.
+  asks for a higher level. With 6794 done, challenge 532 is still there (designed: no recording has such a player
+  within reach).
   """
   @spec business?(non_neg_integer() | nil, non_neg_integer() | nil) :: boolean()
-  def business?(_boon, @completed), do: false
-  def business?(_boon, temple) when temple in [@accepted, @achieved], do: true
-  def business?(boon, _temple), do: boon in [@accepted, @achieved, @completed]
+  def business?(boon, temple), do: boon in @under_way_or_done or temple in @under_way_or_done
 
-  @doc "Does the door within a few metres of `position` stand open in the zone of `state` (`Zone.Instance`)?"
-  @spec open?(map(), {number(), number(), number()}) :: boolean()
-  def open?(%{zone_creatures: creatures}, position) do
+  @doc "Does the door stand open in the zone of `state` (`Zone.Instance`)?"
+  @spec open?(map()) :: boolean()
+  def open?(%{zone_creatures: %{creatures: all} = creatures}) do
     creatures
-    |> Creatures.in_range(position, @frame, false, System.monotonic_time(:millisecond))
-    |> Enum.any?(&(&1.entity.creature_id == @door and Map.get(&1, :door_open) == true))
+    |> Creatures.units_by_creature()
+    |> Map.get(@door, %{})
+    |> Enum.any?(fn {guid, _} ->
+      match?(%{door_open: true}, all[guid]) and not AI.dead?(all[guid].ai) and
+        not Map.get(all[guid], :despawned, false)
+    end)
   end
 
   @impl true
-  def on_load(_ctx), do: {[], %{open?: false, looking?: false}}
+  def on_load(_ctx), do: {[], %{open?: false}}
 
   @impl true
-  def on_enter_range(_player, ctx) do
-    if Context.state(ctx).looking?, do: :ok, else: look(ctx)
-  end
+  def on_enter_range(_player, ctx), do: look(ctx)
 
   @impl true
   def on_timer(:look, _data, ctx), do: look(ctx)
@@ -81,12 +81,9 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   defp look(ctx) do
     near = Enum.filter(Context.players(ctx), &Context.in_range?(ctx, &1.guid))
     open? = Enum.any?(near, &something_to_do?(ctx, &1.guid))
-    looking? = near != []
-
-    actions =
-      if(looking?, do: [{:timer, :look, @look_ms}], else: []) ++ turn(Context.state(ctx).open?, open?)
-
-    {actions, %{open?: open?, looking?: looking?}}
+    # (One timer of the name: an arrival starts it anew.)
+    again = if near == [], do: [], else: [{:timer, :look, @look_ms}]
+    {again ++ turn(Context.state(ctx).open?, open?), %{open?: open?}}
   end
 
   defp turn(same, same), do: []
