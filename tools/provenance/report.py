@@ -484,7 +484,7 @@ def table(header, rows, align=None):
 # What is different on purpose: the short table at the top of the page. Written by hand, so check a row when the module
 # named beside it changes, and raise DIFFERENT_AS_OF when the whole table was checked again.
 # "Not known" in the second column means that no source we have tells how the original did it.
-DIFFERENT_AS_OF = 'release 1.2.11 (26 December 2026)'
+DIFFERENT_AS_OF = 'release 1.2.11 (27 December 2026)'
 DIFFERENT = [
     # BezgelorProtocol.Handler.CharacterListHandler (max_level), BezgelorProtocol.CreationStart (the token)
     ('Starts at character creation',
