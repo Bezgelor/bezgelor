@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Zone.TableTimedRoutesTest do
   alias BezgelorCore.{AI, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.{CreatureMovement, PacketReader}
-  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Zone.{Creatures, SceneProps}
 
   @worlds [22, 51, 1061]
@@ -114,6 +114,24 @@ defmodule BezgelorWorld.Zone.TableTimedRoutesTest do
     assert id == route.spline_id
     assert elapsed / route.cycle_ms > 0.9
     assert_in_delta t, elapsed / route.cycle_ms, 0.03
+  end
+
+  test "a unit that comes into the world is shown at once as far as it is seen, and no farther" do
+    zone = {world_id, instance_id} = start_zone()
+    {x, y, z} = here = {1000.0, 10.0, 1000.0}
+    enter(zone, connection(), id: 89_000 + System.unique_integer([:positive]), position: here)
+
+    # A ship on a far round, one of "Anti-Air Support" (500 m), and any other unit.
+    for {far_view, distance, shown?} <- [{300.0, 290.0, true}, {300.0, 350.0, false}, {true, 350.0, true}, {nil, 250.0, false}] do
+      {:ok, guid} = CreatureManager.spawn_creature(1, {x + distance, y, z}, world_id)
+      Instance.update_creature(zone, guid, &put_in(&1, [:spawn_def, :far_view], far_view))
+      assert CreatureViewers.viewers(guid) == []
+
+      send(GenServer.whereis(Instance.via_tuple(world_id, instance_id)), {:introduce_creature, guid})
+      assert %{} = Instance.get_creature(zone, guid)
+
+      assert CreatureViewers.viewers(guid) != [] == shown?, "far_view #{inspect(far_view)} at #{distance} m"
+    end
   end
 
   test "a ship that has been under way for days is sent a time within its round" do
