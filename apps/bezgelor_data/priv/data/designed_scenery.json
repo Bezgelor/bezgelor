@@ -13321,6 +13321,256 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    617.0,
+    -909.38,
+    110.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 8059,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's, and 1.5 m of the place: the middle of the square metre is inside a rock of the client's map, and this is the nearest free spot. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    849.5,
+    -936.34,
+    139.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 8059,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3109.5,
+    -953.12,
+    400.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3114.5,
+    -952.78,
+    496.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2082,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3141.5,
+    -952.97,
+    369.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3160.5,
+    -950.16,
+    488.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3197.5,
+    -957.91,
+    561.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2082,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3202.5,
+    -951.56,
+    354.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3274.5,
+    -952.69,
+    342.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39197,
+   "entity_type": 0,
+   "position": [
+    3302.5,
+    -954.53,
+    506.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 28963,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 45,
+   "respawn_time_ms": 300000,
+   "quest_id": 7669,
+   "role": "activate",
+   "basis": "Dead Corrupted Cankertail of 'Garbage Collection' (GitHub #3661). Reference: the place, where Jabbithole's users saw one (https://datacube.nexus/#/creatures/12811: 40 places, whole metres with the fraction cut off; the other 30 are the captured ones). Derived: the height, the terrain's. Guess: that it lies there together with the others, and which way it faces. A recording or a capture of the whole field would settle it.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 34754,
    "entity_type": 0,
    "position": [

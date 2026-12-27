@@ -1802,6 +1802,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp kill(creature_state, world_id, now) do
     guid = creature_state.entity.guid
     died_at = CreatureCombat.current_position(creature_state, now)
+    # The way it faced as it died, which its body keeps: for who comes into view later, and for a unit that takes its
+    # place (`Scripts.RiggedCankertails`).
+    rotation = CreatureCombat.death_rotation(creature_state, died_at)
     end_auras_on_death(creature_state)
 
     position =
@@ -1841,7 +1844,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     creature_state =
       creature_state
       |> CreatureCombat.clear_hostility()
-      |> then(&%{&1 | entity: %{&1.entity | position: position}})
+      |> then(&%{&1 | entity: %{&1.entity | position: position, rotation: rotation}})
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
       |> Map.drop([:threat_seen, :threat_sent])
 

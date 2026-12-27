@@ -2003,10 +2003,11 @@
           "match": "@thrown_away",
           "ids": [
             39279,
-            70394
+            70394,
+            41355
           ],
           "issue": "#3265",
-          "reason": "The kind 4 rows of Land Mine Proximity (39279) and the Crumbling Floor's Knockback (70394) are flown by the player's client; a recording shows the first, the second is read from its name and row. No column read so far tells them from the other kind 4 rows"
+          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) are flown by the player's client; a recording shows the first, the other two are read from their names and rows. No column read so far tells them from the other kind 4 rows"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
