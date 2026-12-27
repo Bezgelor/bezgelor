@@ -122,10 +122,11 @@ defmodule BezgelorWorld.Zone.TableTimedRoutesTest do
     enter(zone, connection(), id: 89_000 + System.unique_integer([:positive]), position: here)
 
     # A ship on a far round, one of "Anti-Air Support" (500 m), and any other unit.
-    for {far_view, distance, shown?} <- [{300.0, 290.0, true}, {300.0, 350.0, false}, {true, 350.0, true}, {nil, 250.0, false}] do
+    for {far_view, distance, shown?} <- [{300.0, 290.0, true}, {300.0, 350.0, false}, {true, 350.0, true}, {false, 250.0, false}] do
       {:ok, guid} = CreatureManager.spawn_creature(1, {x + distance, y, z}, world_id)
-      Instance.update_creature(zone, guid, &put_in(&1, [:spawn_def, :far_view], far_view))
+      # (Before it is one seen from afar: the zone looks at those by itself, once a second.)
       assert CreatureViewers.viewers(guid) == []
+      Instance.update_creature(zone, guid, &put_in(&1, [:spawn_def, :far_view], far_view))
 
       send(GenServer.whereis(Instance.via_tuple(world_id, instance_id)), {:introduce_creature, guid})
       assert %{} = Instance.get_creature(zone, guid)

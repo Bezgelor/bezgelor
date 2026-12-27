@@ -23385,7 +23385,7 @@ its own label and basis.
   they are ordinary creatures (the tester: they fight by the usual rules, when attacked or a player comes in reach; the script settles them with `{:settle, who, :idle}`, as a plain `{:settle, who}` attacks the nearest player at any distance). The two
   Protector packs at the tester's /loc on the way to him (kv-drokk-p1, kv-drokk-p2) stand there.
 - **Units seen from afar (`far_view`, opt-in spawn option; designed):** a unit spawned with it is in a player's
-  view up to 500 m (the view range is 200 m). Kel Voreth's door units bound to map props (Drokk's and Trogun's
+  view up to 500 m, or up to the range in metres it names (the view range is 200 m). Kel Voreth's door units bound to map props (Drokk's and Trogun's
   walls, the doors) use it: beyond the view range the client knew no unit for the prop and drew it as the map has it, a
   wall standing (a community tester saw Drokk's walls from 210 m and more, in game). The two Crimson Attackships of
   Galeras (20431) use it too, and are under way on their round from the zone's load on (`Zone.Creatures`,
