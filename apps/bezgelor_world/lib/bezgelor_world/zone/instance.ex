@@ -7797,7 +7797,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 [damage_allowed?: false]
 
               true ->
-                [caster_present: present?, now: now] ++ live_damage_auras(state, aura.caster_guid)
+                [caster_present: present?, now: now, caster_unit: caster_unit] ++
+                  live_damage_auras(state, aura.caster_guid)
             end
 
           # An evading creature rejects damage even if the tick rolled a result.

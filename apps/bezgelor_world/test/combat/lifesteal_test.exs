@@ -135,31 +135,6 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert heals(tick(attacker(:creature, 5_000.0), victim())) == []
   end
 
-  # The heal number of a Transference: the CombatLogHeal a Heal sends, from the player to itself.
-  defp heal_log(amount, spell4_id) do
-    {:ok, w} =
-      ServerCombatLog.write(
-        %ServerCombatLog{
-          entry:
-            {:heal,
-             %{
-               amount: amount,
-               overheal: 0,
-               effect_type: 0x0A,
-               cast_data: %{
-                 caster_id: @player,
-                 target_id: @player,
-                 spell4_id: spell4_id,
-                 combat_result: 2
-               }
-             }}
-        },
-        PacketWriter.new()
-      )
-
-    PacketWriter.to_binary(w)
-  end
-
   # Lifesteal's entry: the client's CombatLogLifeSteal (type 9), the player and the health it stole.
   defp life_steal_log(amount) do
     {:ok, w} =
@@ -218,7 +193,10 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     actions = transference_tick(victim())
     assert dealt(actions) > 0
     assert heals(actions) == [dealt(actions)]
-    assert heal_log(dealt(actions), 70744) in logs(actions)
+    # One entry, the client's Transference (type 15), with the damage and the heal: a Damage and a Heal entry
+    # (types 3 and 12) showed no number.
+    assert [entry] = logs(actions)
+    assert {dealt(actions), 0, 0, [{@player, dealt(actions)}]} == transference_amounts(entry)
   end
 
   test "Transference ticks spend shield and absorb, and heal only for damage to health" do
@@ -244,29 +222,37 @@ defmodule BezgelorWorld.Combat.LifestealTest do
       assert {:consume_absorb, @creature, absorbed} in actions
       assert dealt(actions) == health_damage
 
-      [damage | healing] = logs(actions)
-      assert periodic_damage_amounts(damage) == {health_damage, pool, absorbed}
+      healed = if health_damage == 0, do: [], else: [health_damage]
+      assert heals(actions) == healed
+      assert [entry] = logs(actions)
 
-      if health_damage == 0 do
-        assert heals(actions) == []
-        assert healing == []
-      else
-        assert heals(actions) == [health_damage]
-        assert healing == [heal_log(health_damage, 70744)]
-      end
+      assert transference_amounts(entry) ==
+               {health_damage, pool, absorbed, Enum.map(healed, &{@player, &1})}
     end
   end
 
-  defp periodic_damage_amounts(bin) do
-    {:ok, 3, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
+  # CombatLogTransference (type 15): the damage to health, to the shield and to the absorb, and each heal.
+  defp transference_amounts(bin) do
+    {:ok, 15, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
     {:ok, health, r} = PacketReader.read_uint32(r)
+    {:ok, _damage_type, r} = PacketReader.read_bits(r, 3)
     {:ok, _raw, r} = PacketReader.read_uint32(r)
     {:ok, shield, r} = PacketReader.read_uint32(r)
     {:ok, absorb, r} = PacketReader.read_uint32(r)
     {:ok, _overkill, r} = PacketReader.read_uint32(r)
-    {:ok, _glance, r} = PacketReader.read_uint32(r)
-    {:ok, _flags, r} = PacketReader.read_bits(r, 2)
-    {:ok, 1, _r} = PacketReader.read_bits(r, 1)
-    {health, shield, absorb}
+    {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
+    {:ok, count, r} = PacketReader.read_uint32(r)
+
+    {heals, _r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, unit, r} = PacketReader.read_uint32(r)
+        {:ok, amount, r} = PacketReader.read_uint32(r)
+        {:ok, _vital, r} = PacketReader.read_bits(r, 5)
+        {:ok, _overheal, r} = PacketReader.read_uint32(r)
+        {:ok, _absorption, r} = PacketReader.read_uint32(r)
+        {{unit, amount}, r}
+      end)
+
+    {health, shield, absorb, heals}
   end
 end

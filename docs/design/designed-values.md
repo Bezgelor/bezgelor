@@ -3202,8 +3202,11 @@ Within each area the most gameplay-relevant entries come first.
   empties Suit Power comes from those three client rows; no recording confirms it. Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
   `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
-  float, 1.0 in the kits), per hit and per DoT tick; only player casters.
-  Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
+  float, 1.0 in the kits), per hit and per DoT tick; only player casters. Each hit and each tick is sent as one
+  Transference combat log entry (type 15), which the client's FloaterTransference makes the number from. It builds no
+  damage object for the type (0x140718120), so a tick cannot be announced, and a plain damage entry shows no number.
+  WildStar Logs has a damage and an equal heal in the same millisecond for each retail tick (70749, 78918).
+  Where: `spell/caster.ex` `transfer_heal/3`, `transference_log/6`. Status: designed.
 - **When a Transference lands:** a player's instant row later than its spell's earliest row lands at its own
   delayTime, damage, log entry and heal together (Psychic Frenzy from its fourth tier 200 ms, Nano Virus at its
   eighth 300 ms); the client gives the type no other timing. A creature's row lands with the execution. No
