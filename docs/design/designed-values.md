@@ -3528,9 +3528,8 @@ Within each area the most gameplay-relevant entries come first.
   Fluff" (88590) removes the marker. No client row casts 88570 or 88590. Ours: the launch (Spell4Base 63021) casts the
   marker and the detonation (63022) the removal, on the Medic, as each executes; no cast uses the marker up (dataBits01
   999 is read as no limit). The marker lasts 4 s and its two rows 5 s, so without a detonation the critical heals go on
-  for the fifth second. Not done yet: under the marker a second press casts the detector (Spell4Base 63411), which
-  finds no probe, so it neither detonates one nor launches another, and the detonation after 4 s does not come either.
-  Nor is the marker's row 231994 (ModifySpell on the ranks of Fusion Probe itself, group 784) read.
+  for the fifth second. Not read: the marker's row 231994
+  (ModifySpell on the ranks of Fusion Probe itself, group 784).
   Where: `spell/designed_links.ex` `@links`, `spell/forced_action.ex` `group_crits/2`,
   `spell/prerequisite.ex`. Status: client (the spells, groups, chance, durations and conditions), designed (the links
   and their moment), not checked in a client.
