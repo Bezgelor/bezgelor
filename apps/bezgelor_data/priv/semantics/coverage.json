@@ -4846,8 +4846,8 @@
       "errors": [],
       "handled": 508,
       "routes": {
-        "location": 498,
-        "quest_script": 4,
+        "location": 497,
+        "quest_script": 5,
         "ride": 1,
         "spell_effect": 2,
         "zone_area": 3
@@ -5267,18 +5267,18 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 458,
+        "event": 453,
         "follows_previous": 5,
         "launch": 2,
-        "location": 308,
+        "location": 305,
         "purchase": 1,
-        "quest_ability": 51,
-        "quest_script": 38,
+        "quest_ability": 54,
+        "quest_script": 44,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
         "spell_effect": 100,
-        "undriven": 73
+        "undriven": 72
       },
       "rows": 1556,
       "unhandled_count": 483,
