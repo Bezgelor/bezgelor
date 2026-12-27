@@ -409,7 +409,9 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
 
     test "a scripted unit with a wider reach notices a player the prefilter leaves out" do
       states =
-        for distance <- [20.0, 45.0, 55.0, 75.0] do
+        # On both sides: the creature stands on the edge of its grid cell (40 m), so on one of them the
+        # player's box reaches it up to 60 m away, whatever its script says.
+        for distance <- [20.0, -20.0, 45.0, -45.0, 55.0, -55.0, 75.0, -75.0] do
           # (of the creature's own level: a player above it is noticed from nearer, `CreatureCombat.level_factor/2`)
           {cs, players, guid} = one_pair(distance, %{level: 1})
 
@@ -430,7 +432,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
           walk.creatures[guid].ai.state
         end
 
-      assert states == [:combat, :combat, :combat, :idle]
+      assert states == List.duplicate(:combat, 6) ++ [:idle, :idle]
     end
 
     test "a player just outside the activity range is treated as the walk treats it" do
