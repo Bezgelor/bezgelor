@@ -8,9 +8,9 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
   """
   use BezgelorPortalWeb, :live_view
 
+  alias BezgelorDb.Accounts
   alias BezgelorPortal.{RateLimiter, TOTP}
   alias BezgelorPortalWeb.ClientIp
-  alias BezgelorCrypto.Password
 
   require Logger
 
@@ -122,7 +122,7 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
 
   defp disable(account, password, code, socket) do
     # Verify password first
-    if Password.verify_password(account.email, password, account.salt, account.verifier) do
+    if Accounts.matching_password(account, password) != :error do
       RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
 
       # Verify TOTP code

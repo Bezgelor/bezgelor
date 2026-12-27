@@ -46,6 +46,49 @@ defmodule BezgelorDb.Accounts do
   def max_password_length, do: @max_password_length
 
   @doc """
+  The part of a typed password that the game client's login box holds: its first
+  `max_password_length/0` characters. Counted in UTF-16 units, as a browser's `maxlength` counts
+  and as the client keeps its text, so an emoji counts as two; no character is cut in half. Reads
+  no further than that part, however long the entry is.
+  """
+  @spec client_password(String.t()) :: String.t()
+  def client_password(entry) when is_binary(entry),
+    do: binary_part(entry, 0, client_bytes(entry, @max_password_length, 0))
+
+  defp client_bytes(<<c::utf8, rest::binary>>, units, bytes) do
+    size = if c > 0xFFFF, do: 2, else: 1
+
+    if size <= units,
+      do: client_bytes(rest, units - size, bytes + byte_size(<<c::utf8>>)),
+      else: bytes
+  end
+
+  defp client_bytes(_rest, _units, bytes), do: bytes
+
+  @doc """
+  Check a typed password against an account's stored credentials.
+
+  A password that signs in to the game is at most as long as the client's login box takes
+  (`client_password/1`). An old account may still hold a longer one: the entry is tried whole
+  first, and only if that does not match and the entry is longer than the box, the part that fits
+  the box. Returns the password text that matched, so a caller that remakes the verifier
+  (change_email/3) uses the same one.
+  """
+  @spec matching_password(Account.t(), String.t()) :: {:ok, String.t()} | :error
+  def matching_password(%Account{} = account, entry) when is_binary(entry) do
+    first = client_password(entry)
+
+    cond do
+      verifies?(account, entry) -> {:ok, entry}
+      first != entry and verifies?(account, first) -> {:ok, first}
+      true -> :error
+    end
+  end
+
+  defp verifies?(account, password),
+    do: BezgelorCrypto.Password.verify_password(account.email, password, account.salt, account.verifier)
+
+  @doc """
   Get an account by email address.
 
   Email lookup is case-insensitive.
@@ -1009,13 +1052,11 @@ defmodule BezgelorDb.Accounts do
   # sets the password. The game client's login box takes no more than the maximum, so a longer
   # password could never sign in. The error is a changeset error on :password, which the pages show.
   defp check_password_length(password, action) when is_binary(password) do
-    length = String.length(password)
-
     cond do
-      length < @min_password_length ->
+      String.length(password) < @min_password_length ->
         {:error, password_length_error("must be at least #{@min_password_length} characters", action)}
 
-      length > @max_password_length ->
+      client_password(password) != password ->
         {:error,
          password_length_error("must be at most #{@max_password_length} characters (the game client takes no more)", action)}
 
@@ -1056,9 +1097,9 @@ defmodule BezgelorDb.Accounts do
       when is_binary(new_email) and is_binary(password) do
     with {:ok, current} <- unchanged_since(proven),
          :ok <- eligible_for_reset(current),
-         :ok <- check_current_password(current, password) do
+         {:ok, matched} <- check_current_password(current, password) do
       new_email = String.downcase(new_email)
-      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(new_email, password)
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(new_email, matched)
 
       changes = %{email: new_email, salt: salt, verifier: verifier, email_verified_at: now_utc_second()}
 
@@ -1069,9 +1110,10 @@ defmodule BezgelorDb.Accounts do
   end
 
   defp check_current_password(account, password) do
-    if BezgelorCrypto.Password.verify_password(account.email, password, account.salt, account.verifier),
-      do: :ok,
-      else: {:error, :wrong_password}
+    case matching_password(account, password) do
+      {:ok, matched} -> {:ok, matched}
+      :error -> {:error, :wrong_password}
+    end
   end
 
   # New sign-in credentials: in one transaction, and only while the old ones are still stored
