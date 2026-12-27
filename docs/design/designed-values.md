@@ -5656,6 +5656,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Scratcher (Challenger) gave 40% and a Skeech Diviner (Minion) 12% (an older patch: 17% and 5%), 1.0 : 0.3. That
   quest's scale (100% = 2.5) does not fit 0.27 per count. Open. A creature with no XpMultiplier (difficulty 0, critter archetypes) counts as `1/count`, as before.
   The hidden tally of "Eaten!" (7943) counts every kill the same too ("The one eaten is in the beast that fills the hidden tally").
+  A Snowshadow Saboteur is half of "Spy Hunter" (7306), as recorded (`@recorded`; "The Covert-A-Tron").
   Objectives with flag 0x200 are not dynamic and count every kill the same (Crash Site Chaos 4947, count 8: 12.5% a
   kill, observed). Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Status: reference (weights and ratio), designed (the scale
   0.27 per count, fitted to one quest, holding for two more; rounding up).
@@ -7858,6 +7859,40 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   that the spell has the effect). Those of 42715 and 36403 use the unit the spell is cast at
   (targetFlags 2), as those of 36312 and 41170 do: pressed with none of the step's units targeted, these
   four are cast at the nearest in reach (`at_step_unit/3`): designed.
+- **The Covert-A-Tron: "Bug Sweep" and "Spy Hunter" (2026-12-27, #3742, #3741).** Spell4 28343 is the quest ability of 5074 (steps
+  7272, 7491, 7492) and 5075 (7306), Exile, Whitevale. Before, a device counted without it, and again after a
+  minute, and the saboteurs stood in the town for everybody. Sources: the client's tables, and three recordings
+  ([Kirsti, 2014](https://www.youtube.com/watch?v=NuFSMnbOvRQ), [Kaos Sverige, 2015](https://www.youtube.com/watch?v=pMD7xT6GlF4&t=1530),
+  a group of two, [Menelamdir, 2018](https://www.youtube.com/watch?v=hVUE_kVAb2I&t=519)).
+  - `Reach 10 m, message circle 20 m` — Spell4AoeTargetConstraints 116; TelegraphDamage 462 — `Scripts.CovertATron` — derived
+    (one cast at a device about 13 m off counted nothing and gave no message)
+  - `One device for each cast, the nearest, which counts and goes as the cast ends` — every cast counts one in the second and third recordings, also
+    where the archive has several within 10 m (beside Agent Zero) — reference; that it is the nearest: derived
+  - `One device in 6 is a Skittering Destructobot (19896)` — 3 of 18 in the second and third recordings; the share comes
+    from these few cases alone. It attacks as any foe does (one stood idle before a player of level 27 in the third until he shot at it) and gives experience and loot (a loot roll in the second) — guess
+  - `Text 406772, 1 s after a cast with nothing near, and not within 10 s of one that had something near` — the client's
+    43720 and 43713; the text is in two recordings, with nothing near in one of them (2018) — reference
+  - `A hidden saboteur (19899) becomes 21599 as the cast ends, says one of 185087, 188332, 188333, 188334 and attacks` — reference;
+    each line as likely as the others: guess
+  - `A kill is half of the step` — 0 to 50% in the third recording (2018); 11 to 12% in the first (2014, an older balance) —
+    `Quest.KillCredit`, `@recorded` — reference
+  - `A saboteur or a Destructobot nobody fights goes after 90 s` — the last signal of the saboteurs' disguise 28938 is due after
+    90 s; no recording shows it — guess
+  - `The device's icon stands over the player's health for 0.5 s` — the wait of its Proxy row 100261; all three recordings have it
+    about that long. The flag 43713 itself (10 s, the same icon) and the signal 43720 are not cast: the script does their work —
+    `Spell.Caster`, `@shows_its_wait`; `Quest.ZoneAbilities.scripted_proxies/1` — reference (the time), derived (the way)
+  - `A hidden saboteur is created with the client's IsStealthed flag (0x10)` — the client then draws him see-through, as in the
+    recordings — `ServerEntityCreate`, `@stealthed` — derived
+  - `The button is on the quest's line for 5074 until the hand-in, on the step's line for 5075` — 5074: the second and third recordings; 5075: all three. It stands over the steps,
+    as recorded, because it is sent before the accept —
+    `Quest.Abilities` — reference
+  - `A destroyed device is gone for its player alone, for 30 min; the others still have it` — so that two players can both finish;
+    no recording shows what the second one sees — designed. The general rule stays: a used unit counts again after its
+    own respawn period, which for these is 30 min. A kill does not count a device, and no player's spell hurts one: designed.
+  - Places: 51 devices and 18 hidden saboteurs where the Jabbithole archive's users saw them, reference; how many stand at a
+    time is not known. A saboteur walks within 4 m of his place, and 60 s after a reveal a hidden one is there again: guess. Agent Zero stands on WorldLocation2 15284 (reference).
+    `tools/designed_spawns/generate.py`, `SIGHTED_HIDDEN_UNITS`.
+  - The explosion (VisualEffect 3888) and the dust (495) are picked by eye in the client against the recordings: guess.
 - **Quest abilities cast at an ActivateEntity objective's units (2026-12-13, #1236).**
   `tools/quest_zone_abilities.py`'s seventh rule (derived): a tooltip-bearing Spell4 granted by no
   table, tagged with a quest anywhere in its description, with only RavelSignal effects and no cast

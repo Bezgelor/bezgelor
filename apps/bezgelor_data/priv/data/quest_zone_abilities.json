@@ -11,6 +11,33 @@
    "radius_basis": "Spell4 28356 targetMaxRange"
   },
   {
+   "quest_id": 5074,
+   "objective_id": 7272,
+   "spell4_id": 28343,
+   "provenance": "derived",
+   "basis": "Spell4 28343 is tagged Q5074, has a player tooltip, is granted by no table and has no cast group; it works in WorldZone 240, which holds the marker of ActivateEntity objective 7272, on its AoE group (TargetGroup 2266), which holds that objective's creatures (TargetGroup 7601), none with an activate spell",
+   "radius": 10.0,
+   "radius_basis": "Spell4AoeTargetConstraints 116 maxRange"
+  },
+  {
+   "quest_id": 5074,
+   "objective_id": 7491,
+   "spell4_id": 28343,
+   "provenance": "derived",
+   "basis": "Spell4 28343 is tagged Q5074, has a player tooltip, is granted by no table and has no cast group; it works in WorldZone 240, which holds the marker of ActivateEntity objective 7491, on its AoE group (TargetGroup 2266), which holds that objective's creatures (TargetGroup 7602), none with an activate spell",
+   "radius": 10.0,
+   "radius_basis": "Spell4AoeTargetConstraints 116 maxRange"
+  },
+  {
+   "quest_id": 5074,
+   "objective_id": 7492,
+   "spell4_id": 28343,
+   "provenance": "derived",
+   "basis": "Spell4 28343 is tagged Q5074, has a player tooltip, is granted by no table and has no cast group; it works in WorldZone 240, which holds the marker of ActivateEntity objective 7492, on its AoE group (TargetGroup 2266), which holds that objective's creatures (TargetGroup 7603), none with an activate spell",
+   "radius": 10.0,
+   "radius_basis": "Spell4AoeTargetConstraints 116 maxRange"
+  },
+  {
    "quest_id": 5207,
    "objective_id": 7562,
    "spell4_id": 28755,

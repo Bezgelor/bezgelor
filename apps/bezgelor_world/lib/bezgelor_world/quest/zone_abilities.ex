@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   refused before the cast bar runs, and a cast that goes off uses that unit, or hands it to the
   spell's script (`BezgelorWorld.Scripts.CallOfTheGuardian`: the guardian smashes it, and the use
   counts when the smash lands). Designed, docs/design/designed-values.md, "Quest abilities".
+  A spell of `anywhere?/1` is the exception: its press is not refused for reach, and its script alone picks the units.
 
   A spell whose cast group is the objective's own TargetGroup is linked too: "Round up some
   Rowsdowers" (Rowsdower at Stake 7000, QuestObjective 12751) with Spell4 36312 "Rowsdower
@@ -204,6 +205,25 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()
   def counted_by_unit?(quest_id, index), do: {quest_id, index} in @counted_by_unit
+
+  # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
+  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37).
+  @anywhere [28_343]
+
+  @doc """
+  May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone
+  (`on_cast` hears the units it hit), and the zone uses no unit for it.
+  """
+  @spec anywhere?(non_neg_integer()) :: boolean()
+  def anywhere?(spell4_id), do: spell4_id in @anywhere
+
+  # The Covert-A-Tron's flag and signal: its script knows itself what was near. The flag (43713, 10 s) showed the device's icon on the
+  # player for all that time; the recordings have it for half a second.
+  @scripted_proxies %{28_343 => [43_713, 43_720]}
+
+  @doc "The spells Spell4 `spell4_id` would cast by its Proxy rows, whose work its script does instead."
+  @spec scripted_proxies(non_neg_integer()) :: [non_neg_integer()]
+  def scripted_proxies(spell4_id), do: Map.get(@scripted_proxies, spell4_id, [])
 
   @doc "`%{objective_id => spell4_id}` for every linked objective."
   @spec all() :: %{non_neg_integer() => non_neg_integer()}
