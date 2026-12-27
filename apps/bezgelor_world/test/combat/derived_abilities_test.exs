@@ -750,7 +750,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     defp step_up(ctx, creature_id, spell) do
       level = Enum.max(levels(creature_id))
       gear = Kit.gear(3, level, :quest)
-      dressed = [class: 3, level: level, equipped: gear]
+      dressed = [class: 3, level: level, equipped: gear, luck: false]
       near = enter_player(ctx.zone, 1, [position: @pos] ++ dressed)
       far = enter_player(ctx.zone, 2, [position: ahead(@pos, 0.0, -80.0)] ++ dressed)
       full = player(ctx.zone, near).health
@@ -864,7 +864,13 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
       gear = Kit.gear(3, level, :quest)
 
       near =
-        enter_player(ctx.zone, 1, position: @pos, class: 3, level: level, equipped: gear)
+        enter_player(ctx.zone, 1,
+          position: @pos,
+          class: 3,
+          level: level,
+          equipped: gear,
+          luck: false
+        )
 
       full = player(ctx.zone, near).health
 
