@@ -13,7 +13,7 @@ Of the **31,672** pieces of generated data on this page, **6,099** (19.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 15,054 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,519 | 33.2% |
 
-Besides the data, 3,419 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 855 of them are guesses or still to be tuned.
+Besides the data, 3,420 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 855 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -128,7 +128,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 2,306 | 7 | 37 | 1.6% | 63 / 498 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 322 | 511 | 333 | 28.6% | 82 / 437 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
-| [Open world and spawns](#open-world-and-spawns) | 979 | 3,391 | 1,467 | 25.1% | 64 / 339 |
+| [Open world and spawns](#open-world-and-spawns) | 979 | 3,391 | 1,467 | 25.1% | 64 / 340 |
 | [Instances and bosses](#instances-and-bosses) | 1,899 | 10,543 | 6,953 | 35.8% | 52 / 282 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
 | [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 30 / 235 |
@@ -136,7 +136,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 85 | 453 | 18 | 3.2% | 71 / 140 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 111 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 429 / 1,165 |
-| **All** | 6,099 | 15,054 | 10,519 | 33.2% | 855 / 3,419 |
+| **All** | 6,099 | 15,054 | 10,519 | 33.2% | 855 / 3,420 |
 
 ## Combat and classes
 
@@ -1628,11 +1628,11 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-339 entries in the [designed-values register](../design/designed-values.md): 64 guess or to tune, 181 designed with a stated basis, 8 deviations from NexusForever, 86 taken from the client.
+340 entries in the [designed-values register](../design/designed-values.md): 64 guess or to tune, 181 designed with a stated basis, 8 deviations from NexusForever, 87 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Designed spawns (#102) | 107 | 17 | 58 | 0 | 32 |
+| Designed spawns (#102) | 108 | 17 | 58 | 0 | 33 |
 | Mounts | 21 | 2 | 10 | 3 | 6 |
 | Public events | 103 | 24 | 55 | 4 | 20 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
