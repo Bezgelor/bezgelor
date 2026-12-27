@@ -51,7 +51,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Scripts.NotOnMyWatch
+  alias BezgelorWorld.Scripts.{NotOnMyWatch, OnToSylvanGlade}
 
   alias BezgelorWorld.Quest.{
     Communicator,
@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Progress.Reputation
-  alias BezgelorWorld.Quest.{UncountedSteps, UnservedDailies}
+  alias BezgelorWorld.Quest.{TaskHandIn, UncountedSteps, UnservedDailies}
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -158,6 +158,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
           |> reopen_rescue(id, quest.state)
+          |> reopen_kurg(id, quest.state)
           |> fill_alternatives(info.objectives)
 
         normalised = %{
@@ -272,6 +273,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp reopen_rescue(progress, _id, _state), do: progress
+
+  # On to Sylvan Glade (7006): the dealer's talk is done and the glade not reached, so the ride is owed (saves from before
+  # the talk asked, or a ride cut short). The client offers the talk only while its step is open
+  # (`BezgelorWorld.Scripts.OnToSylvanGlade`).
+  defp reopen_kurg(progress, id, @accepted), do: OnToSylvanGlade.owed_ride(id, progress)
+  defp reopen_kurg(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil
@@ -431,6 +438,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
            :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
            :ok <- check_steps_counted(info),
+           :ok <- check_hand_in(quest, info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_offered_today(log, info, ctx),
            :ok <- check_starter(info, ctx),
@@ -487,6 +495,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # A quest with a required step that nothing counts would have no end (Quest.UncountedSteps).
   defp check_steps_counted(info),
     do: if(UncountedSteps.offered?(info), do: :ok, else: {:error, :step_not_counted})
+
+  # A task that nobody would take back (Quest.TaskHandIn). One the player failed is in the log already, and may be
+  # started again.
+  defp check_hand_in(%{state: @botched}, _info), do: :ok
+
+  defp check_hand_in(_quest, info),
+    do: if(TaskHandIn.offered?(info), do: :ok, else: {:error, :no_hand_in})
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
@@ -1294,7 +1309,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   # When every required objective is done, the optional ones are completed too,
   # and so are hidden objectives nothing can drive (see `Info.undriven?/1`) and the visible
-  # face of a hidden checklist (`Info.checklist_follower?/2`).
+  # face of a hidden checklist (`Info.checklist_follower?/2`). Not one that records what may not have happened
+  # (`ObjectiveRules.by_chance?/1`), which the quest is done without.
   defp complete_optional_objectives(quest, info, events) do
     follows? = fn o ->
       Info.optional?(o) or Info.undriven?(o) or Info.checklist_follower?(o, info.objectives)
@@ -1310,7 +1326,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
       info.objectives
       |> Enum.with_index()
       |> Enum.reduce({quest, events}, fn {o, i}, {quest, events} ->
-        if follows?.(o) and not complete?(o, Enum.at(quest.objectives, i)) do
+        if follows?.(o) and not ObjectiveRules.by_chance?(o) and
+             not complete?(o, Enum.at(quest.objectives, i)) do
           max = Info.max_progress(o)
           quest = %{quest | objectives: List.replace_at(quest.objectives, i, max)}
           {quest, events ++ [objective_packet(quest, o, i)]}
@@ -1363,7 +1380,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp all_complete?(quest, info) do
     info.objectives
     |> Enum.with_index()
-    |> Enum.all?(fn {o, i} -> complete?(o, Enum.at(quest.objectives, i)) end)
+    |> Enum.all?(fn {o, i} ->
+      ObjectiveRules.by_chance?(o) or complete?(o, Enum.at(quest.objectives, i))
+    end)
   end
 
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)

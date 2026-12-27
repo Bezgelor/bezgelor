@@ -474,6 +474,11 @@
    "provenance": "reference",
    "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
   },
+  "jabbithole_quest_places.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw the units of quests no capture has enough of (its public copy, Datacube, https://datacube.nexus): whole metres of x and z. The heights are derived: the client's surface in that square metre, where it is settled which; written by tools/ground_truth/quest_places.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",

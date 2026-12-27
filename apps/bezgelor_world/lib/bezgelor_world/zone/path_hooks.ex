@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       joins it.
     * Scientist: the scanbot (a passive pet) and target scans
       (`BezgelorWorld.Path.Scientist`), datacubes, experimentation.
-    * Explorer: nodes reached (client report and movement), cartography
-      subzones, scavenger hunts, power maps, doors (`BezgelorWorld.Path.Explorer`).
+    * Explorer: nodes reached (client report and movement), cartography (the
+      zone map revealed), scavenger hunts, power maps, doors (`BezgelorWorld.Path.Explorer`).
     * Settler: resource nodes, depots and improvements with their buffs,
       projects, civil service and public safety (`BezgelorWorld.Path.Settler`).
 
@@ -74,8 +74,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # Players
 
   @doc """
-  A player entered the zone (after its episodes were sent): settler spawns, build status, and the open
-  clues of the scavenger hunts an Explorer has started.
+  A player entered the zone or a WorldZone in it, or took up a path there, once the episode of that place is
+  the current one: settler spawns, build status, and for an Explorer the open clues of the scavenger hunts it
+  has started and the cartography whose map has nothing to reveal.
   """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
@@ -84,8 +85,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
-      %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
+      %{path: %{active: 3}} = info -> state |> resume_hunts(guid, info) |> explore(guid, info, effect)
       _ -> state
+    end
+  end
+
+  # An open cartography mission whose map has nothing to reveal (`Explorer.explored_by_entering?/2`). Read
+  # after the episode is set, so the subzone by which the player first enters the episode's zone counts.
+  defp explore(state, guid, info, effect) do
+    for {row, _} <- PlayerPaths.open_missions(info, [Explorer.explore_zone_type()]),
+        Explorer.explored_by_entering?(row, Map.get(info.path, :zone_id) || 0),
+        reduce: state do
+      state -> effect.(state, {:path_mission, guid, row.id, :complete})
     end
   end
 
@@ -163,22 +174,24 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  @doc "ClientZoneChange: cartography (ExploreZone) subzones."
-  def zone_entered(state, guid, world_zone_id, effect) do
+  @doc "ClientZoneChange: the player's explorer nodes are looked up again (the episode may change)."
+  def zone_entered(state, guid), do: forget_nodes(state, guid)
+
+  @doc """
+  The player's zone map `map_zone_id` is fully revealed (`BezgelorWorld.Progress`, when it
+  becomes so and at each zone entry after): the open cartography (ExploreZone) missions of
+  that map complete. The client's tracker shows such a mission as the revealed share of the
+  MapZone its objectId names (`Explorer.map_zone/1`), so it is done when the map is.
+  """
+  def map_completed(state, guid, map_zone_id, effect) do
     case state.player_info[guid] do
       %{} = info ->
-        state = forget_nodes(state, guid)
-
-        Enum.reduce(
-          PlayerPaths.open_missions(info, [Explorer.explore_zone_type()]),
-          state,
-          fn {row, progress}, state ->
-            case Explorer.explore_step(row, progress, world_zone_id) do
-              nil -> state
-              step -> effect.(state, {:path_mission, guid, row.id, step})
-            end
-          end
-        )
+        info
+        |> PlayerPaths.open_missions([Explorer.explore_zone_type()])
+        |> Enum.filter(fn {row, _} -> Explorer.map_zone(row) == map_zone_id end)
+        |> Enum.reduce(state, fn {row, _}, state ->
+          effect.(state, {:path_mission, guid, row.id, :complete})
+        end)
 
       _ ->
         state

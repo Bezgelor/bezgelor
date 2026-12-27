@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Why.Quest do
     ObjectiveRules,
     QuestLog,
     Relations,
+    TaskHandIn,
     UncountedSteps,
     UnservedDailies
   }
@@ -43,6 +44,7 @@ defmodule BezgelorWorld.Why.Quest do
   @accepted 1
   @achieved 2
   @completed 3
+  @botched 4
   @exile 167
   @dominion 166
 
@@ -70,6 +72,7 @@ defmodule BezgelorWorld.Why.Quest do
               not_served(info) ++
               work_order(info) ++
               uncounted_step(info) ++
+              hand_in_missing(quest, info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
@@ -169,6 +172,17 @@ defmodule BezgelorWorld.Why.Quest do
     if UncountedSteps.offered?(info),
       do: [],
       else: [reason(nil, "it is not offered yet: one of its steps cannot be done on this server")]
+  end
+
+  # One the player failed can be started again (`QuestLog.accept/3`).
+  defp hand_in_missing(%{state: @botched}, _info), do: []
+
+  defp hand_in_missing(_quest, info) do
+    if TaskHandIn.offered?(info),
+      do: [],
+      else: [
+        reason(nil, "it is not offered yet: there is nobody on this server to hand it in to")
+      ]
   end
 
   defp identity(info, character) do
@@ -277,11 +291,20 @@ defmodule BezgelorWorld.Why.Quest do
   @doc """
   Why the quest in the log cannot be handed in now. `{:ok, result}`: `result`
   `:handed_in` (already done), `{:ready, receivers}` (nothing is wrong; `receivers` names where),
-  `{:objectives, [text]}` (what is still to do), or `{:far, receivers}` (done, but the receiver is
-  not nearby); `:error` when the player has no such quest.
+  `{:objectives, [text]}` (what is still to do), `{:far, receivers}` (done, but the receiver is
+  not nearby), `:communicator` (done, and handed in from the communicator, not to a person) or `:nobody` (done, and
+  nobody on this server takes it: a quest from before `Quest.TaskHandIn` or `Quest.UnservedDailies` refused it);
+  `:error` when the player has no such quest.
   """
   @spec hand_in(non_neg_integer(), map()) ::
-          {:ok, :handed_in | {:ready, [String.t()]} | {:objectives, [String.t()]} | {:far, [String.t()]}} | :error
+          {:ok,
+           :handed_in
+           | :nobody
+           | :communicator
+           | {:ready, [String.t()]}
+           | {:objectives, [String.t()]}
+           | {:far, [String.t()]}}
+          | :error
   def hand_in(quest_id, snap) do
     with %{state: state} = quest <- Map.get(snap.log.quests, quest_id),
          {:ok, info} <- Info.get(quest_id) do
@@ -294,8 +317,17 @@ defmodule BezgelorWorld.Why.Quest do
 
         @achieved ->
           cond do
-            Info.auto_complete?(info) or near != [] -> {:ok, {:ready, names(if near == [], do: receivers, else: near)}}
-            true -> {:ok, {:far, names(receivers)}}
+            Info.auto_complete?(info) or near != [] ->
+              {:ok, {:ready, names(if near == [], do: receivers, else: near)}}
+
+            nobody_takes?(info) ->
+              {:ok, :nobody}
+
+            receivers == [] and by_communicator?(info) ->
+              {:ok, :communicator}
+
+            true ->
+              {:ok, {:far, names(receivers)}}
           end
 
         _ ->
@@ -305,6 +337,14 @@ defmodule BezgelorWorld.Why.Quest do
       _ -> :error
     end
   end
+
+  # The two rules that refuse a quest because nobody would take it back.
+  defp nobody_takes?(info) do
+    not TaskHandIn.offered?(info) or
+      match?({:no_receiver, _}, Map.get(UnservedDailies.all(), info.id))
+  end
+
+  defp by_communicator?(info), do: Info.communicator_received?(info) or Info.call_turn_in?(info)
 
   @doc """
   The objectives still to do: `["Kill 3 Yetis (1 of 3)"]`. A hidden one, whose text is a note of the developers, is named

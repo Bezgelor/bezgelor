@@ -46,6 +46,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :step_not_counted, _quest_id, _snap),
     do: "This quest is not offered yet: one of its steps cannot be done on this server."
 
+  def text(:accept, :no_hand_in, _quest_id, _snap),
+    do: "This quest is not offered yet: there is nobody on this server to hand it in to."
+
   def text(:accept, :contracts_not_available, _quest_id, _snap),
     do: "Contracts are not available on this server yet."
 
@@ -113,13 +116,23 @@ defmodule BezgelorWorld.Why.QuestRefusal do
     end
   end
 
-  def text(:complete, :no_communicator, _quest_id, _snap),
-    do: "This quest cannot be handed in by communicator. Hand it in to its receiver."
+  def text(:complete, :no_communicator, quest_id, snap) do
+    case WhyQuest.hand_in(quest_id, snap) do
+      {:ok, :nobody} -> nobody_text()
+      _ -> "This quest cannot be handed in by communicator. Hand it in to its receiver."
+    end
+  end
 
   def text(:complete, :no_quest_receiver, quest_id, snap) do
     case WhyQuest.hand_in(quest_id, snap) do
       {:ok, {:far, [_ | _] = names}} ->
         "The receiver of this quest is not nearby. Go to #{Enum.join(names, " or ")} to hand it in."
+
+      {:ok, :nobody} ->
+        nobody_text()
+
+      {:ok, :communicator} ->
+        "This quest is handed in from your communicator."
 
       _ ->
         "The receiver of this quest is not nearby. Go to them to hand it in."
@@ -140,6 +153,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :daily_not_served,
              :step_not_counted,
              :quest_not_served,
+             :no_hand_in,
              :invalid_item,
              :no_quest_giver,
              :no_call,
@@ -186,6 +200,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
         "You do not meet the requirements for this quest."
     end
   end
+
+  defp nobody_text,
+    do: "There is nobody on this server to hand this quest in to. You can abandon it."
 
   defp when_text(%DateTime{} = reset), do: Calendar.strftime(reset, "%b %-d, %H:%M")
 end

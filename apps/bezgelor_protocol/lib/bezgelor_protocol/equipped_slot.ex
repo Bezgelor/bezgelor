@@ -49,13 +49,24 @@ defmodule BezgelorProtocol.EquippedSlot do
   """
   @spec visuals([map()]) :: [{non_neg_integer(), non_neg_integer()}]
   def visuals(equipped_items) do
+    for {item_slot, display_id, _colour_set_id, _dye_data} <- coloured_visuals(equipped_items),
+        do: {item_slot, display_id}
+  end
+
+  @doc """
+  The same visuals as `{item_slot_id, display_id, colour_set_id, dye_data}`, undyed: the colour
+  set is the item's own (Item2 `itemColorSetId`), its model's default colours. The client takes
+  them from the message alone (`BezgelorProtocol.Appearance`).
+  """
+  @spec coloured_visuals([map()]) :: [BezgelorProtocol.Appearance.visual()]
+  def coloured_visuals(equipped_items) do
     for %{slot: index, item_id: item_id} <- equipped_items,
         visual?(index),
         item_slot = Store.get_item_slot(item_id),
         is_integer(item_slot) and item_slot > 0,
         display_id = Store.get_item_display_id(item_id),
         display_id > 0,
-        do: {item_slot, display_id}
+        do: {item_slot, display_id, Store.get_item_color_set_id(item_id), 0}
   end
 
   @doc "EquippedItem index of the primary weapon."

@@ -293,27 +293,152 @@
   },
   {
    "world_id": 51,
-   "creature_id": 34531,
+   "creature_id": 57177,
    "entity_type": 0,
    "position": [
-    2175.351,
-    -921.6198,
-    -1993.167
+    2233.5,
+    -927.375,
+    -1989.5
    ],
    "rotation": [
-    3.068979,
+    0.1229,
     0.0,
     0.0
    ],
    "area_id": 303,
-   "display_info": 21763,
-   "faction1": 219,
-   "faction2": 219,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
    "level": 9,
    "respawn_time_ms": 0,
    "quest_id": 7006,
-   "role": "vehicle",
-   "basis": "The Caravan Kurg of \"On to Sylvan Glade\" (7006) that a player rides: Creature2 34531 \"Q7006 - Caravan Kurg\", a Taxi (CreationTypeEnum 9) with UnitVehicle 420 (one passenger seat) and questAnimStateId 7006, which no capture has. It stands where the capture has the Kurg of the same name, model and display (34038, display 21763, with no UnitVehicle: the client offers nothing on it, production report 1009), at its position and facing; that unit is retired (designed_spawn_moves.json). Client Spline2 10473, which nothing else uses, starts 13 m from it and ends 3 m from the marker of \"Travel to Sylvan Glade\" (16393): its route (vehicle_routes.json). Which Kurg retail showed before the dealer's talk is not in the data: derived",
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here one sighting. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2292.5,
+    -921.0,
+    -2011.5
+   ],
+   "rotation": [
+    0.4394,
+    0.0,
+    0.0
+   ],
+   "area_id": 303,
+   "display_info": 28122,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here five sightings between x 2275 and 2301. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2392.5,
+    -929.0,
+    -2030.5
+   ],
+   "rotation": [
+    2.8462,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28125,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here six sightings between x 2388 and 2397; the recording has one here at 1:05, in front and to the left, saying the line of its gossip set (text of entry 8133) with both arms up. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Its look is the recording's (of the kinds' eight in the client, side by side); that it faces the road is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57177,
+   "entity_type": 0,
+   "position": [
+    2571.5,
+    -941.344,
+    -2102.5
+   ],
+   "rotation": [
+    2.8371,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28124,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57177 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here nine sightings between x 2563 and 2576. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Which of the two stands here, which of the kind's four looks it has and that it faces the road are ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 57178,
+   "entity_type": 0,
+   "position": [
+    2627.5,
+    -946.656,
+    -2112.5
+   ],
+   "rotation": [
+    1.5042,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 28128,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "scenery",
+   "basis": "A villager of Hijunga by the road of 'On to Sylvan Glade' (7006; GitHub #3740): Creature2 57178 'Q7006 Flavor - Hijunga Villager', whom only a player who has done 7002 and 7003 sees and who cheers for the hero (Creature2 animation priority, gossip set 1597). No capture has it. Jabbithole's users saw the two kinds in five places along the Kurg's way (Datacube creatures 18693 and 16807, whole metres): here four sightings between x 2626 and 2633; the recording has one here at 1:22, to the right, jumping with both arms up. The recording of the ride (https://www.youtube.com/watch?v=2usHgeVfuPU) never has more than one in view. Its look is the recording's (of the kinds' eight in the client, side by side); that it faces the road is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24340,
+   "entity_type": 0,
+   "position": [
+    4226.262,
+    -943.064,
+    330.166
+   ],
+   "rotation": [
+    -0.156,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 25244,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 29,
+   "respawn_time_ms": 10000,
+   "quest_id": 5535,
+   "role": "activate",
+   "basis": "The Corpse Rider hoverbike of \"Road Kill\" (5535) of its step \"Borrow a Hoverbike\", at the place and facing of marker WorldLocation2 37755. Jabbithole's users saw it there (Datacube creatures/519). One bike for each faction, and back 10 s after a player took it: recordings of the retail quest (FZv9IY_ZUGE 23:33 to 23:43, uueIsInCGe8 29:44) show it gone as the player leaves on it and there again 10 s later at the latest; the exact time is not known.",
    "provenance": "derived"
   },
   {
@@ -326,7 +451,7 @@
     363.644
    ],
    "rotation": [
-    0.0,
+    -0.335,
     0.0,
     0.0
    ],
@@ -335,11 +460,261 @@
    "faction1": 170,
    "faction2": 170,
    "level": 29,
-   "respawn_time_ms": 60000,
+   "respawn_time_ms": 10000,
    "quest_id": 5722,
    "role": "activate",
-   "basis": "The Dominion Corpse Rider hoverbike (Creature2 46129 'Q5722 - Corpse Rider - Dominion', a Vehicle with UnitVehicle 346) on the marker of 'Road Kill' (5722) 'Borrow a Hoverbike from the Broken Bike Vendor at Inception's Hold' (QuestObjective 15785, TargetGroup 6403 = 24340, 46129; marker WorldLocation2 37761), the generator's activation placement (objective marker, activate of 1). tools/designed_spawns/generate.py placed the group's two bikes only at the Exile twin quest's marker (5535's 15786, WorldLocation2 37755, 826 m away) and, the group having live units, none here (reports 475, 741, 989, 1858). Display, faction and level as the generator gave 46129 there.",
+   "basis": "The Corpse Rider hoverbike of \"Road Kill\" (5722) of its step \"Borrow a Hoverbike\", at the place and facing of marker WorldLocation2 37761. Jabbithole's users saw it there (Datacube creatures/4599). One bike for each faction, and back 10 s after a player took it: recordings of the retail quest (FZv9IY_ZUGE 23:33 to 23:43, uueIsInCGe8 29:44) show it gone as the player leaves on it and there again 10 s later at the latest; the exact time is not known.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4300.5,
+    -944.031,
+    135.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4168.5,
+    -949.406,
+    304.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4256.5,
+    -921.375,
+    242.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4315.5,
+    -921.344,
+    294.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4215.5,
+    -921.375,
+    203.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4255.5,
+    -943.125,
+    381.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    4309.5,
+    -943.125,
+    248.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1252,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5535,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3311.5,
+    -958.5,
+    288.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3372.5,
+    -963.031,
+    337.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46219,
+   "entity_type": 0,
+   "position": [
+    3261.5,
+    -956.125,
+    178.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 30000,
+   "quest_id": 5722,
+   "role": "scenery",
+   "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
+   "provenance": "guess"
   },
   {
    "world_id": 426,

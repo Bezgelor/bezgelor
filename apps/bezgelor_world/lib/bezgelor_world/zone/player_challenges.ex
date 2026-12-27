@@ -208,6 +208,31 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   # -- zone events --------------------------------------------------------------------------------
 
+  @doc """
+  The player ran a creature over with a vehicle (`Zone.RunOver`): `spell4_id` is the target of the challenge that counts it
+  (Road Rage 263: 30768 "Mount Speeder"). The first one starts the challenge, and has it at 2 of 20 at once: two
+  recordings show it, with the quest beside it at 1 of 25.
+  """
+  def ran_over(state, guid, spell4_id, effect) do
+    if Map.has_key?(players(state), guid) do
+      update(state, guid, effect, fn p, now ->
+        ctx = ctx(state, guid, p)
+        before = Map.keys(p.challenges.active)
+        {s, out} = Challenge.event(p.challenges, {:run_over, spell4_id}, now, ctx, ctx.elsewhere)
+
+        {s, out} =
+          Enum.reduce(Map.keys(s.active) -- before, {s, out}, fn id, {s, out} ->
+            {s, more} = Challenge.progress(s, id, 1, now)
+            {s, out ++ more}
+          end)
+
+        {%{p | challenges: s}, out}
+      end)
+    else
+      state
+    end
+  end
+
   @doc "A creature died: every credited player's challenges (kills; Combat auto-starts)."
   def killed(state, credited, %Entity{creature_id: cid} = creature, effect)
       when is_integer(cid) do

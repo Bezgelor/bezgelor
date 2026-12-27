@@ -214,10 +214,13 @@ defmodule BezgelorWorld.Zone.Loot do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{script_flags: %{^flag => true}} -> true
       %{spawn_def: %{^flag => true}} -> true
-      %{} = c -> CreatureCombat.training_dummy?(c)
+      %{} = c -> CreatureCombat.training_dummy?(c) or run_over?(c)
       nil -> false
     end
   end
+
+  # (nor does one a hoverbike of Road Kill ran over)
+  defp run_over?(creature), do: BezgelorWorld.Zone.RunOver.run_over?(creature, System.monotonic_time(:millisecond))
 
   @doc "A creature died and drops nothing: its tag goes."
   @spec forget(map(), non_neg_integer()) :: map()

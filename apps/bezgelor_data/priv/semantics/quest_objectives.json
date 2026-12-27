@@ -778,6 +778,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@by_chance_steps",
+     "ids": [
+      17905
+     ],
+     "issue": "#3750",
+     "reason": "The hidden, optional step of Get Along Little Dawngrazer 7191 records that the tazer killed a grazer, which may not happen, so it is not completed with the quest as other optional steps are. Derived from CommunicatorMessages 6866: the client rings it when the step is done, and it speaks of a dead grazer."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@delivery_tallies",
      "ids": [
       12833,
@@ -2774,6 +2783,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/uncounted_steps.ex",
     "match": "@placed_worlds",
     "reason": "World ids (Arcterra 3335), not objective ids: the worlds that hold only what we placed, where a quest whose units do not stand is not handed out"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/task_hand_in.ex",
+    "match": "@absent",
+    "reason": "tasks whose accept is refused because their receiver stands nowhere; no objective rule"
    },
    {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
