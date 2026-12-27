@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Zone.Pets do
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
-      A bot also goes when its summon leaves the active action set or ability book.
+      A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
     * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
       is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
@@ -804,7 +804,12 @@ defmodule BezgelorWorld.Zone.Pets do
   def dismiss_spell(state, owner, spell4_id),
     do: dismiss_where(state, owner, fn _guid, pet -> pet.spell4_id == spell4_id end)
 
-  @doc "Dismiss Engineer bots whose summon bases left the owner's active build."
+  @doc """
+  Dismiss Engineer bots whose summon bases left the owner's active build, or changed rank in it. The client's
+  button casts a bot's ability only while a pet of its present rank's summon is out (`Spell.Caster` `pet_switch/3`);
+  otherwise it is the summon, which the client refuses by itself while two bots are out (prerequisite 23199, the sum of
+  the limiter's stacks on the player, WildStar64.exe 0x1404a4f60).
+  """
   @spec dismiss_bots(map(), non_neg_integer(), [non_neg_integer()]) :: map()
   def dismiss_bots(state, _owner, []), do: state
 
