@@ -129,4 +129,11 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.for_kill(nil, 3, 3) == 0
     assert KillExperience.for_kill(999_999_999, 3, 3) == 0
   end
+
+  test "gives?/4 at the level cap uses level 49's span" do
+    assert KillExperience.gives?(@snowstalker, 50, 50, nil)
+    refute KillExperience.gives?(@snowstalker, 46, 50, nil)
+    assert KillExperience.gives?(@snowstalker, 47, 50, nil)
+    refute KillExperience.gives?(999_999_999, 50, 50, nil)
+  end
 end
