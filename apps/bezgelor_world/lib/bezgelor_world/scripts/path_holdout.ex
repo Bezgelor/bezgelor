@@ -87,6 +87,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @area_check_ms 2_000
   # How fast who comes from a follower's place walks to where it is defended (designed).
   @defender_speed 7.0
+  # How fast attackers run to the doorway of `through`.
+  @enter_speed 9.0
 
   # What an attacker that gives up does, ms after the hit (the recording of "Trial of Strength", read at 4 frames a
   # second), and when it counts as beaten: the last one's victory came 10.1 s after its hit, the next wave 19.0 to
@@ -146,6 +148,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       helpers: MapSet.new(),
       wave: 0,
       killed: MapSet.new(),
+      # (the attackers on their way to the doorway they come in by, `through`)
+      entering: MapSet.new(),
       # (the attackers who had their turn to shout as they came)
       cried: [],
       defend_dead: MapSet.new(),
@@ -884,8 +888,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp come(s, spawns, ctx) do
     spawns ++
       leash(s.plan) ++
-      engage(s, ctx) ++ set_out(s) ++ Thieves.set_out(s.plan) ++ arrive(s.plan, ctx) ++ shout(s.plan) ++ cast_at_attackers(s, ctx)
+      enter(s, ctx) ++ set_out(s) ++ Thieves.set_out(s.plan) ++ arrive(s.plan, ctx) ++ shout(s.plan) ++ cast_at_attackers(s, ctx)
   end
+
+  # Straight at the players, or through the doorway of the record first (only a quest's names one).
+  defp enter(%{plan: %{through: {_, _, _}}}, ctx), do: [{:timer, :enter, 0, Context.spawned(ctx, :wave)}]
+  defp enter(s, ctx), do: engage(s, ctx)
 
   defp arrive(%{arrival: arrival}, ctx) when map_size(arrival) > 0,
     do: [{:timer, :arrival, 0, Context.spawned(ctx, :wave)}]
@@ -916,6 +924,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     cond do
       Holdout.thieves?(s.plan) -> for guid <- Thieves.fighters(s, ctx), do: {:engage, guid, players}
+
+      Holdout.quest?(s.plan) and not hunted?(s.plan) and MapSet.size(s.entering) > 0 ->
+        for guid <- Context.spawned(ctx, :wave), guid not in s.entering, do: {:engage, guid, players}
+
       Holdout.quest?(s.plan) and not hunted?(s.plan) -> [{:engage, {:spawned, :wave}, players}]
       true -> []
     end
@@ -1058,6 +1070,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer({:attackers, _wave, _ms}, spawns, ctx) do
     s = state(ctx)
     {come(s, spawns, ctx), %{s | coming: s.coming - 1}}
+  end
+
+  # The attackers who have come in since `before` was read run to the doorway side by side, and at the
+  # players from there. One who is hit on the way fights at once; none notices a player before the doorway (12 m, walls
+  # not counted: they would turn at somebody in the middle of the house through its wall).
+  def on_timer(:enter, before, ctx) do
+    %{plan: %{through: door}} = s = state(ctx)
+    new = Context.spawned(ctx, :wave) -- before
+
+    way =
+      for {guid, i} <- Enum.with_index(new), %{position: at} <- [Context.creature(ctx, guid)] do
+        to = Holdout.in_doorway(door, at, i, length(new))
+        ms = round(Context.distance(at, to) / @enter_speed * 1000)
+        [{:set_flags, guid, %{passive: true}}, {:move_to, guid, to, @enter_speed}, {:timer, {:entered, guid}, ms}]
+      end
+
+    {List.flatten(way), %{s | entering: MapSet.union(s.entering, MapSet.new(new))}}
+  end
+
+  def on_timer({:entered, guid}, _data, ctx) do
+    s = state(ctx)
+
+    {[{:clear_flags, guid, [:passive]}, {:engage, guid, MapSet.to_list(s.participants)}],
+     %{s | entering: MapSet.delete(s.entering, guid)}}
   end
 
   # The attackers who have come in since `before` was read are cast at, each once.

@@ -8524,14 +8524,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     16585, as above; the attackers' row is 22128: the only Minion of the name whose health is the 7.9k on their plates (7911): derived.
   - Experience and loot: the kills give experience (181 for a player of level 23 in the first recording, 92 and 46 seen in the
     second), and no loot line follows any of them in the first and the third, so they drop nothing (the record's `loot`):
-    reference. The player of the third, at level 27, gets no experience for them; the server's own rule for the difference
-    of level is not changed for it.
+    reference. The player of the third, at level 27, gets no experience for them: a creature four
+    levels below gives none (the client's grey con, "No XP").
   - For who uses the terminal while it is busy with another player (the SetBusy row of its activate spell 43829, 5 s by the
     rule for a row without a duration) nothing happens; after that their use takes them into the run that is on. Two who
     use it in the same moment are both in one run. Who joins a run hears Avra Darkos' call then: designed.
-  - They run in through the house's door, from its western side. The point is WorldLocation2 15039 there, west
-    of the Broken Banner (26306) seen through the door: one of three rows before the house that no table names (15368 and
-    15470 are the others, and no wave on the recordings comes from them): derived.
+  - They run in through the house's door, from its western side. The point is WorldLocation2 15368, the middle one of three
+    rows before the house that no table names (15039 and 15470 are the others): with it the client shows them where and
+    when the recordings do: derived. They run through the doorway (the record's `through`, read from the way a player
+    walks in) before they go for the players, as straight at a player inside they would pass through the wall; one who is
+    hit on the way fights at once, and none notices a player before the doorway: designed, as is the pace to it (9 m/s) and
+    that they pass it 1 m apart.
   - Avra Darkos is not placed for this quest: she offers it and takes it in over the datachron, and in the recordings nobody
     stands in the house: reference. The unit in the town (19935) gave or received five more: 5079 and 5080
     have calls of their own, 5108 has its captured giver, and 5070, 5079, 5080 and 5315 are handed in over the datachron.
@@ -8540,7 +8543,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (`Quest.Communicator`, `@call_zones`): designed.
   - Where: `designed_quest_holdouts.json`, `Scripts.QuestHoldouts`; `tools/designed_spawns/generate.py`
     (`PLACED_ELSEWHERE`). Status: the client and the recordings, derived (which row, the ring, and the point), designed (the
-    busy terminal and joining a run; the zone of 5315's call).
+    way in, the busy terminal and joining a run; the zone of 5315's call).
 - **Quest holdout "Electrical Disturbance" (2026-12-26, #3592):** "Use the World Destroyer Control Panel" of 7488 (Exile
   daily, Crimson Badlands) starts step 13690, event 373, as the quest holdouts above. Before, standing at the panel did it.
   - From the client: the kind (Kill), the first wave's delay (3 s), the time between waves (45 s), the limit (300 s), the

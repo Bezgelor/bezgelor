@@ -117,7 +117,8 @@ defmodule BezgelorWorld.Quest.BreakingAndEnteringTest do
              levels: {23, 23},
              ring: @ring,
              vigor?: true,
-             loot?: false
+             loot?: false,
+             through: {4519.0, -913.0, -789.5}
            } = h = QuestHoldouts.get(@defence)
 
     assert for(w <- h.waves, do: w.spawns) == List.duplicate([{@saboteur, 2}], 3)
@@ -161,6 +162,86 @@ defmodule BezgelorWorld.Quest.BreakingAndEnteringTest do
     # The terminal stays for the next player.
     assert [_] = creatures_of(zone, @terminal, @terminal_at, 0.5)
     assert script_errors(zone) == []
+  end
+
+  test "they run through the door side by side, and at the player from there", %{
+    id: id,
+    zone: zone
+  } do
+    on_quest(id, [0, 0])
+    guid = enter_house(zone, id)
+    use_terminal(zone, guid)
+    assert wave(zone, 2)
+    came = Enum.sort(for c <- attackers(zone), do: c.entity.guid)
+
+    ways = fn ->
+      for {_, {:move_to, unit, {x, _, z}, _}} when is_integer(unit) <- actions(zone),
+          unit in came,
+          do: {unit, x, z}
+    end
+
+    assert eventually(fn -> length(ways.()) == 2 end, 5_000)
+    assert Enum.sort(for {unit, _, _} <- ways.(), do: unit) == came
+    [west, east] = Enum.sort(for {_, x, _} <- ways.(), do: x)
+    # (the opening is some 2.5 m wide, about x 4519)
+    assert west > 4518.0 and east < 4520.0 and east - west > 0.8
+    for {_, _, z} <- ways.(), do: assert_in_delta(z, -789.5, 0.6)
+
+    for unit <- came,
+        do:
+          assert(
+            eventually(
+              fn -> Enum.any?(actions(zone), &match?({_, {:engage, ^unit, [^guid]}}, &1)) end,
+              5_000
+            )
+          )
+
+    assert eventually(fn -> Enum.all?(attackers(zone), &(&1.ai.state == :combat)) end, 5_000)
+  end
+
+  test "nobody in the middle of the house draws them through the wall: they fight from the doorway on",
+       %{id: id, zone: zone} do
+    on_quest(id, [0, 0])
+    guid = enter_house(zone, id)
+    use_terminal(zone, guid)
+
+    # (12 m is how far one notices a player of its level: from here that is some metres before the door)
+    Instance.player_moved(zone, guid, @house, nil)
+    assert wave(zone, 2)
+    # Each is in a fight only once it was sent on from the doorway.
+    sent_on? = fn unit ->
+      Enum.any?(actions(zone), &match?({_, {:clear_flags, ^unit, [:passive]}}, &1))
+    end
+
+    fighting = fn -> for %{ai: %{state: :combat}} = c <- attackers(zone), do: c.entity.guid end
+
+    assert eventually(
+             fn ->
+               now = fighting.()
+               assert Enum.all?(now, sent_on?)
+               length(now) == 2
+             end,
+             5_000
+           )
+  end
+
+  test "one who is hit on the way to the door fights at once", %{id: id, zone: zone} do
+    on_quest(id, [0, 0])
+    guid = enter_house(zone, id)
+    use_terminal(zone, guid)
+
+    # (a timer of 1 s or more is held: the way to the door is some 1.05 s, so nobody is sent on at its end)
+    run = eventually(fn -> script(zone, "PathHoldout") end, 5_000)
+    assert wave(zone, 2)
+    hold_timers(zone, run.id, 500)
+    [one | _] = attackers(zone)
+    damage(zone, one.entity.guid, guid, 10)
+    hit = fn -> Enum.find(attackers(zone), &(&1.entity.guid == one.entity.guid)) end
+
+    assert eventually(
+             fn -> hit.().ai.state == :combat and hit.().ai.target_guid == guid end,
+             3_000
+           )
   end
 
   # The marker used to do the step for a player who had used the terminal and stood in the house.
