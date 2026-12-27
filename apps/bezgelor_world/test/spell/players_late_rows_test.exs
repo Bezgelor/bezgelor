@@ -94,11 +94,13 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
   defp impacts(actions, guid),
     do: for({:impact, ms, ^guid, landed, _} <- actions, do: {ms, landed})
 
-  # The EffectInfo of the row in the ServerSpellGo (two alike where the spell's own target also stands in its area).
-  defp info(actions, row) do
+  # The EffectInfo of the row for the unit `guid` in the ServerSpellGo. (Arachnapocalypse's lands twice on its own
+  # target, which also stands in its area: two alike.)
+  defp info(actions, row, guid) do
     [found | others] =
       for {_, :server_spell_go, bin} <- actions,
           target <- Decode.go(bin).targets,
+          target.unit_id == guid,
           effect <- target.effects,
           effect.spell4_effect_id == row,
           do: effect
@@ -120,7 +122,7 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
 
   # The row lands `late` ms after the Go plus the client's own part, and the Go tells the client `late`, once.
   defp assert_late(actions, spell4_id, row, late, caster, target) do
-    assert info(actions, row).delay_time == late
+    assert info(actions, row, target.guid).delay_time == late
     at = late + clients_part(spell4_id, row, caster, target)
     assert [landed] = for({^at, landed} <- impacts(actions, target.guid), do: landed)
     assert landed != []
@@ -168,7 +170,7 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
 
   test "rows a few milliseconds apart land together (Calm's shield heal, 10 ms)" do
     {_, actions} = go(proxied(@calm, medic()), medic(), [])
-    assert info(actions, 124_038).delay_time == 0
+    assert info(actions, 124_038, @caster).delay_time == 0
   end
 
   test "a creature's hit lands with its spell's first row, as before (Elemental Strike, 900 ms)" do
@@ -186,7 +188,7 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
     for {request, row} <- [{at_the_point, 125_567}, {proxied(@arachnapocalypse, target), 88_500}] do
       actions = every_step(request, warrior(), [target])
 
-      assert info(actions, row).delay_time == 0
+      assert %{delay_time: 0, damage: %{}} = info(actions, row, @creature)
       assert Enum.all?(impacts(actions, @creature), fn {ms, _} -> ms < 1_000 end)
     end
   end
