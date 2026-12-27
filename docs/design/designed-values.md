@@ -1138,6 +1138,15 @@ Within each area the most gameplay-relevant entries come first.
   For it, a creature's direct heal sets off the procs of a heal (triggers 20 and 21), as its ticks already did.
   Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`. Status: designed (the reading), client (the effect and its window).
 
+- **An AMP's lasting buffs end with it** (2026-12-27). An AMP's augment spell often casts its buff through a Proc or
+  Proxy row, and the buff's rows last until removed (Boost: 59443 casts 61051). Ours: when an AMP leaves (a respec, a
+  commit without it, another action set), the until-removed spells its augment reaches through such rows, at any depth,
+  come off the player, and a cast of one that is under way is stopped, unless the loadout or another aura of the player
+  casts the spell too. What stays: a spell with its own time (the 120 s cooldown markers 62569 and 61168 among them) and
+  what the AMP put on another unit. Basis: the tooltips ("While above ? shields gain an Empower") describe a buff the AMP
+  gives; no source shows how retail took it off. Where: `BezgelorWorld.Spell.AmpBuffs`,
+  `Zone.SpecHooks.amp_buffs_ended/3`, `Zone.Instance`. Status: designed. Test: `test/combat/amp_buffs_end_test.exs`.
+
 - **Affinity acts on a heal taken by either player** (2026-12-23, GitHub #2911). The tooltip (text 316675): "When one
   affected ally receives a direct heal, restore ... health to the other ally, and reduce their active cooldowns ...
   Remove a stack from yourself and the ally with each heal". No source names the triggers of its Proc rows. Ours:
