@@ -208,7 +208,9 @@ defmodule BezgelorData.DataDirTest do
     assert [{"creature_auto_attacks.json", consequence}, {"creature_display_attacks.json", consequence}] =
              DataDir.outdated_extracted()
 
-    log = capture_log(fn -> assert DataDir.report_outdated_extracted() == :ok end)
+    # (the server's log formatter is bezgelor_core's, which this app has not got when its tests run alone: a captured line needs
+    # a format of its own)
+    log = capture_log([format: "$message\n"], fn -> assert DataDir.report_outdated_extracted() == :ok end)
     assert log =~ "creature_auto_attacks.json"
     assert log =~ "attack table older than this build, creatures keep their usual attack"
 
@@ -218,7 +220,7 @@ defmodule BezgelorData.DataDirTest do
 
     write.("creature_display_attacks", 21_480, 6916)
     assert DataDir.outdated_extracted() == []
-    assert capture_log(fn -> DataDir.report_outdated_extracted() end) == ""
+    assert capture_log([format: "$message\n"], fn -> DataDir.report_outdated_extracted() end) == ""
 
     # Absent or unreadable: not this check's
     File.rm!(Path.join(@tmp, "creature_auto_attacks.json"))
