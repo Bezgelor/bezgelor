@@ -8254,6 +8254,41 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   crowd control otherwise needs a hostile target. Of the nine timed ones only the Webbed Wood's two (45479 and 46021)
   do. Status: to confirm. Where:
   `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+- **The Friendmaker tazer (#3750): "Get Along Little Dawngrazer" (7191, step 13189, Malgrave, both factions).** What the step's
+  tool, Spell4 38856, does to the grazer it is used on. Sources: the client's tables, and two recordings with fourteen uses ([smiley](https://www.youtube.com/watch?v=ZGm9nq6pU8Q&t=32), [Kirsti, 2015](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=767)).
+  Where: `Scripts.FriendmakerTazer`, `tools/designed_spawns/generate.py` (`SIGHTED_QUEST_UNITS`, `SIGHTED_RINGS`),
+  test/quest/friendmaker_tazer_test.exs.
+  - `One use in 5 kills the grazer` — 3 of 14 uses in the two recordings (the first and the fifth; the sixth). It can happen more than
+    once in a quest — derived from these few uses. A grazer running home from a fight is only sent to the camp — designed
+  - `The grazer the use kills is made a friend first` — Insta-Gib (64892) has the target mechanic of a spell for an ally (4) and a
+    Damage row of 300 % of the target's maximum health — `Spell.Caster`, `@friendly_damage_spells` — derived from the client's tables
+  - `A Damage row with dataBits06 10000 is always a critical hit` — the client bursts a body only for a critical killing blow above
+    5 % of the maximum health (its own check at 0x1405d7f3a, GameFormula 487), all three kills burst, and 25 of the 26 rows with the value
+    take 110 % or more of their target's maximum health (24 spells: "Gib Death", "Generic Target Gib", "Road Kill"; the last row, 68371 of "Gib Explosion" 34523, is ordinary damage) — `Spell.DamageCalculator` — derived. Any other share of a target's health still does not crit
+  - `The hidden step 17905 is not completed with the quest when no grazer died` — other optional steps are; done, it makes the
+    client ring Rishka's call about a dead grazer (CommunicatorMessages 6866) — `Quest.ObjectiveRules.by_chance?/1` — derived from the message; no recording shows the quest without a kill
+  - `The kill gives experience and no loot` — the experience is on the second recording; no loot line follows any of the three — reference
+  - `A tazed grazer turns to faction 219 as the cast lands, sets off 0.3 s later and is gone 4 s after the use` — read at 5 frames a
+    second from the target's frame (3.9 s, twice) — reference. Faction 219 is the herd's at the camp — derived
+  - `It gallops at 13 m/s at most, straight for Rishka, and no nearer to her than 6 m; a shorter way takes as long` — one run of some 45 m in the second recording — guess
+  - `It goes for everybody and comes back after the respawn time of its rank` — no recording shows a second player — designed
+  - `Another player's use of a grazer already on its way can count for them too, and starts nothing anew` — so that two players side by
+    side both finish — designed
+  - `A herd of nine (35470) lies at the camp once the steps are done` — the places are Jabbithole's sightings, which fit the first
+    recording (4:12); each looks to the middle of the ring but one, read by eye — reference
+- **Reprogrammed Nanites (#3726): "Nanite Negation" (5395, step 7961, Whitevale, Dominion).** What the step's tool, Spell4
+  29724, does to the convert it is used on. Sources: the client's tables and one recording
+  ([BezScemy](https://www.youtube.com/watch?v=cnv2cPwj3ow&t=231)). Where: `Scripts.ReprogrammedNanites`,
+  test/quest/reprogrammed_nanites_test.exs.
+  - `An idle convert attacks its user as the cast ends, with its whole health, and its death gives what any other's does` — reference
+  - `The other converts within 22 m join it 0.3 s later` — in both uses seen up close (3:57, 5:04) the whole group turns within 0.25 to 0.5 s,
+    before the player hits one — reference. The 22 m are designed: the 51 captured converts stand in 17 groups of three, the longest 16.2 m from end to end, and no convert is closer than 27.2 m to one of another group. Whether an ordinary hit draws the group as well is in no recording
+  - `A quest ability of castBarType 1 with several phases that Quest.ZoneAbilities links to a step counts in its last phase` —
+    before, each phase told the zone of a success, so a use counted as the bar began, and again for the next unit in reach. The
+    rows of 29724 and 38856 on the target carry the flag of the last phase, and the recording shows the count at the end of the
+    bar. It holds for 39908 (6583) and 46283 (6916) as well — `Spell.Caster` — derived
+  - `A convert killed without the nanites does not count` — one clear case in the recording (5:17): a level 23 convert dies beside the
+    level 24 one the nanites were used on, the kill step of 5397 goes from 74 to 77 %, this step stays at 33 %; it is the rule "Steps with a tool are done with the tool alone", seen — reference
 - **Not On My Watch's injured (8057, QuestObjectives 14576 to 14578; GitHub #2528).** The steps are its script's
   (`Scripts.NotOnMyWatch`); standing at the station does not do them. Reference, a recording of retail (2015-05-27,
   youtube.com/watch?v=JKVI6a_HhBw, 14:50 to 17:58): a trooper talked to is up within 0.5 s, says a line in a bubble and
@@ -8306,8 +8341,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     area counts every unit it hits, also one it kills. It takes only units of the area group its Spell4Base names:
     40913 (7925) group 4763, 41754 (7722, 7723) group 12175, 65242 (9376) group 8865 and 42792 (8214) group 5540,
     the last in a circle round the player, since its mechanic starts the area at the caster.
-  - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; no recording
-    shows what a kill did. It holds for each step of the three types with a quest ability, for those linked before
+  - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; one recording shows
+    it, for "Nanite Negation" (5395: "Reprogrammed Nanites" below). It holds for each step of the three types with a quest ability, for those linked before
     as well, and for three whose tool is an item the quest supplies (3769, 4748, 4766: `@item_tool_steps`).
     A quest ability comes from the quest log, so it cannot be lost or destroyed, needs no bag space or action bar
     slot, and is there after a login and for a quest taken earlier. The three items are supplied again when they

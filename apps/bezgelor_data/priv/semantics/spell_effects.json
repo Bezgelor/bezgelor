@@ -3088,8 +3088,8 @@
          "ids": [40935], "issue": "#2936",
          "reason": "Fatal Wounds' proxy 40935 deals its first tick as it lands (WildStar Logs; its row's delayTime is 0)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
-         "ids": [29487, 40784], "issue": "#1240",
-         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
+         "ids": [29487, 40784, 64892], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@own_burns",
          "ids": [40706], "issue": "#3778",
          "reason": "Powder Burns (40706), which the XAS Retrofitted Cannon's row 108602 puts on the player it fires, takes 5 % of that player's maximum health a second for 10 s; a retail recording shows its icon and its ticks. 41 spells have a Damage row with a tickTime aimed at their own caster, and no recording read so far shows another of them on a player, so the others still do no damage. A rule for all of them would replace the list."},
@@ -3335,9 +3335,22 @@
         },
         "dataBits06": {
           "name": "dataBits06",
-          "meaning": "Not established.",
-          "status": "unknown",
-          "hypotheses": [],
+          "meaning": "10000: the hit is always critical. The other ten values (1 to 28273, 31 rows) are not established.",
+          "status": "hypothesis",
+          "hypotheses": [
+            {
+              "statement": "The chance of a critical hit that the row itself brings, of 10000: a row with 10000 always crits.",
+              "confidence": "medium",
+              "evidence": [
+                "25 of the 26 rows with 10000 take 110 % or more of the target's maximum health, and their 24 spells are named for bursting it (Gib Death, Generic Target Gib, Road Kill)",
+                "The client bursts a body only for a killing blow that is critical and above 5 % of the maximum health (its check at 0x1405d7f3a, GameFormula 487)",
+                "Retail recordings of quest 7191 show all three grazers killed by 64892 burst, under 114855 to 144771 damage: 1.9 to 2.5 times 300 % of the grazer's health"
+              ],
+              "counter_evidence": [
+                "The other ten values (1 to 28273) do not read as such a chance, and nothing says what they are."
+              ]
+            }
+          ],
           "evidence": [
             {
               "kind": "data-correlation",
@@ -3345,10 +3358,14 @@
               "note": "57 of 29445 rows non-zero, 11 distinct values, 0 look like floats; top values: 10000 x26, 3 x16, 5 x3, 10 x3, 11 x2"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.DamageCalculator.calculate/4"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/damage_calculator_test.exs"
+          ],
           "special_cases": [],
-          "next_experiment": ""
+          "next_experiment": "Find a retail recording of a spell with one of the other values (71666, 48032) and count its critical hits."
         },
         "dataBits07": {
           "name": "dataBits07",

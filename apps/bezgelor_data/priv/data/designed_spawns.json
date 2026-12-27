@@ -52513,6 +52513,240 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2195.5,
+    -909.125,
+    4181.5
+   ],
+   "rotation": [
+    -1.068706,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2195.5,
+    -908.844,
+    4184.5
+   ],
+   "rotation": [
+    -0.74768,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2196.5,
+    -909.125,
+    4177.5
+   ],
+   "rotation": [
+    -1.759018,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2199.5,
+    -909.125,
+    4174.5
+   ],
+   "rotation": [
+    -2.736701,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2200.5,
+    -909.125,
+    4185.5
+   ],
+   "rotation": [
+    -0.093477,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2202.5,
+    -909.031,
+    4179.5
+   ],
+   "rotation": [
+    2.54,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks as in the recording, read by eye",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2203.5,
+    -909.125,
+    4171.5
+   ],
+   "rotation": [
+    2.815011,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2208.5,
+    -909.125,
+    4171.5
+   ],
+   "rotation": [
+    2.324955,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35470,
+   "entity_type": 0,
+   "position": [
+    2208.5,
+    -909.125,
+    4179.5
+   ],
+   "rotation": [
+    1.420425,
+    0.0,
+    0.0
+   ],
+   "area_id": 415,
+   "display_info": 22965,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 41,
+   "respawn_time_ms": 60000,
+   "quest_id": 7191,
+   "role": "display",
+   "basis": "Jabbithole's database (Datacube creature 18210): one of 9 places where its users saw this unit; the height is the terrain's; it lies as in a recording (ZGm9nq6pU8Q, 4:12) and looks to the middle of the places",
+   "provenance": "reference",
+   "stand_state": 2
+  },
+  {
+   "world_id": 1061,
    "creature_id": 34740,
    "entity_type": 0,
    "position": [

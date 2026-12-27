@@ -1000,10 +1000,24 @@ SIGHTED_MISSION_UNITS = {
         ((-597.648, -643.388, -3406.065), 0.1739, 23429047874549),
     ]),
 }
+# Units of SIGHTED_QUEST_UNITS that rest in a ring, when a recording shows it: quest -> (StandState, {index of a place: its
+# yaw}, the recording).
+# Each looks to the middle of the places but those with a yaw of their own.
+SIGHTED_RINGS = {
+    # The herd lies down (the recording named at its places); the one near the middle looks to the south-west, read by eye to some 20 degrees.
+    7191: (2, {5: 2.54}, 'ZGm9nq6pU8Q, 4:12'),
+}
 # Units of a quest where the Jabbithole archive's users saw them, when no capture has any: quest -> (creature, role,
 # world, area id, how the archive is cited, places as (x, z) in whole metres, the fraction cut off).
 # Each stands in the middle of its square metre, on the terrain.
 SIGHTED_QUEST_UNITS = {
+    # Get Along Little Dawngrazer (7191; GitHub #3750): the herd at Rancher Rishka's Camp, which a player sees once the
+    # grazers are sent home (Creature2 prerequisiteIdVisibility 13500: 7191 achieved or completed). A recording has the nine
+    # on these places (https://www.youtube.com/watch?v=ZGm9nq6pU8Q&t=252).
+    7191: (35470, 'display', 1061, 415, 'Datacube creature 18210', [
+        (2195, 4181), (2195, 4184), (2196, 4177), (2199, 4174), (2200, 4185), (2202, 4179), (2203, 4171), (2208, 4171),
+        (2208, 4179),
+    ]),
     # Components for Life (8994) and Perfect Blemishes (9002): the holes in the Harrowing Heights a Terrain Tremor is
     # deployed in. One creature serves both factions; 19 of the 53 places lie within 15 m of the
     # Exiles' marker circles, 16 of the Dominion's and the others farther away.
@@ -4396,6 +4410,14 @@ def main():
     for e in out:
         if e['quest_id'] in SWITCHED_QUESTS:
             e['switch'] = SWITCHED_QUESTS[e['quest_id']]
+    for qid, (stand, yaws, seen) in SIGHTED_RINGS.items():
+        ring = [e for e in out if e['quest_id'] == qid and e['creature_id'] == SIGHTED_QUEST_UNITS[qid][0]]
+        mx, mz = (sum(e['position'][k] for e in ring) / len(ring) for k in (0, 2))
+        for i, e in enumerate(ring):
+            yaw = yaws.get(i, math.atan2(e['position'][0] - mx, e['position'][2] - mz))
+            how = 'looks as in the recording, read by eye' if i in yaws else 'looks to the middle of the places'
+            e.update(rotation=[round(yaw, 6), 0.0, 0.0], faced=True, stand_state=stand,
+                     basis='%s; it lies as in a recording (%s) and %s' % (e['basis'], seen, how))
     face_as_markers(out, wl, creatures)
     out.sort(key=lambda e: (e['world_id'], e['quest_id'], e['creature_id'], e['position']))
     unplaced.sort(key=lambda e: (e['creature_id'], e['role'], e['quest_id']))
