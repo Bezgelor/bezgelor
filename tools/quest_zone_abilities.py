@@ -98,6 +98,19 @@ ability of that objective. The units are those other members (`targets`, the cre
 for); the reach is the spell's targetMaxRange (25 m for 43117); the cast uses its unit up. The 50557
 spawns stay as the designed spawns place them.
 
+Beside these, a device a player uses where they stand: no unit is its target, it works on those round the
+player. "Destroy ICI Surveillance Units near the Last Man Standing", "... the Chronicle House" and "... Tragg's
+Gambling Den" (Bug Sweep 5074, QuestObjectives 7272, 7491 and 7492: ActivateEntity with no `data`) name units with
+nothing to press. Spell4 28343 "Q5074/Q5075 - Covert-A-Tron Detection Device - ..." (tooltip "Detecting covert
+agents!", 1 s, granted by no table) works round its caster (Spell4TargetMechanics targetType 2) and has no cast group; its Spell4Base `targetGroupIdAoeGroup` is TargetGroup 2266, the
+three creatures of the three objectives and the hidden saboteur of Spy Hunter (5075), and its
+`worldZoneIdZoneRequired` is Thermock Hold. The rule: a tooltip-bearing, ungranted Spell4 with a quest's tag
+anywhere in its description, that mechanic, no cast group and only RavelSignals, Fluffs and Proxies for effects, whose required
+zone holds a map marker of an ActivateEntity objective of that quest with no `data`, and whose AoE group holds
+every creature of the objective's TargetGroup, none with an activate spell, is the ability of that objective. The
+reach is the maxRange of the spell's Spell4AoeTargetConstraints. It finds these three links and no other. (The kill
+step of 5075 is no ability's step: the device only brings the saboteur out; `BezgelorWorld.Quest.Abilities`.)
+
 An eighth rule takes the spell an ActivateEntity objective names. "Shout at Tempest Refuge Citizens to
 warn them" (Evacuate Tempest Refuge 5207, QuestObjective 7562: ActivateEntity, count 5, TargetGroup 7619 =
 the citizens 21039, 21041 and 21053, none with an activate spell) has `data` 28755, no creature: Spell4
@@ -237,6 +250,9 @@ ACTIVATE = 0x07
 DESPAWN_UNIT = 0x61
 QUEST_ADVANCE_OBJECTIVE = 0x2A
 FLUFF = 0x11
+PROXY = 0x1A
+# Spell4TargetMechanics targetType of a spell for the units round its caster.
+ROUND_THE_CASTER = 2
 KILL_CREATURE = 2
 # Effects that give a spell to the player or cast it from another: AddSpell, the Proxy family.
 GRANTING_EFFECTS = {0x39, 0x13, 0x19, 0x1A, 0x5E, 0x60}
@@ -548,6 +564,49 @@ def despawn_abilities(spells, bases, effects_of, granted, quests, objectives, gr
                 'targets': targets,
             })
     return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
+def round_the_player_abilities(spells, bases, effects_of, granted, quests, objectives, groups, with_activate, constraints,
+                               mechanics, locations, parents):
+    """Ability entries for a device used where the player stands, on the units round them (the rule after the
+    seventh)."""
+    found = []
+    for spell in spells:
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        area_group = group_creatures(groups, base.get('targetGroupIdAoeGroup'))
+        zone = base.get('worldZoneIdZoneRequired')
+        kinds = {e['effectType'] for e in effects_of.get(spell['ID'], [])}
+        mechanic = mechanics.get(base.get('spell4TargetMechanicId') or 0) or {}
+        if (not area_group or not zone or mechanic.get('targetType') != ROUND_THE_CASTER
+                or base.get('targetGroupIdCastGroup') or spell['ID'] in granted
+                or not spell.get('localizedTextIdActionBarTooltip')
+                or RAVEL_SIGNAL not in kinds or kinds - {RAVEL_SIGNAL, FLUFF, PROXY}):
+            continue
+        reach = (constraints.get(spell.get('spell4AoeTargetConstraintsId') or 0) or {}).get('maxRange') or 0
+        for quest_id in sorted({int(t) for t in QUEST_TAG_ANY.findall(spell.get('description') or '')} & set(quests)):
+            for key in OBJECTIVE_KEYS:
+                objective = objectives.get(quests[quest_id][key] or 0)
+                if not objective or objective['type'] != ACTIVATE_ENTITY or objective['data'] or not reach:
+                    continue
+                units = group_creatures(groups, objective.get('targetGroupIdRewardPane'))
+                markers = [objective['worldLocationsIdIndicator%02d' % i] for i in range(4)]
+                in_zone = any(within(locations[m]['worldZoneId'], zone, parents) for m in markers if m in locations)
+                if units and units <= area_group and not units & with_activate and in_zone:
+                    found.append({
+                        'quest_id': quest_id,
+                        'objective_id': objective['ID'],
+                        'spell4_id': spell['ID'],
+                        'provenance': 'derived',
+                        'basis': ('Spell4 %d is tagged Q%d, has a player tooltip, is granted by no table and has no cast '
+                                  'group; it works in WorldZone %d, which holds the marker of ActivateEntity objective '
+                                  '%d, on its AoE group (TargetGroup %d), which holds that objective\'s creatures '
+                                  '(TargetGroup %d), none with an activate spell'
+                                  % (spell['ID'], quest_id, zone, objective['ID'], base['targetGroupIdAoeGroup'],
+                                     objective['targetGroupIdRewardPane'])),
+                        'radius': float(reach),
+                        'radius_basis': 'Spell4AoeTargetConstraints %d maxRange' % spell['spell4AoeTargetConstraintsId'],
+                    })
+    return found
 
 
 def named_spell_abilities(spells, effects_of, granted, quests, objectives, groups, with_activate):
@@ -1037,6 +1096,12 @@ def build(db):
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in activate_effect_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
                                                           objectives, groups, with_activate)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in round_the_player_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
+                                                           objectives, groups, with_activate,
+                                                           by_id(load(db, 'Spell4AoeTargetConstraints')),
+                                                           by_id(load(db, 'Spell4TargetMechanics')), locations, parents)
                      if a['objective_id'] not in linked)
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in despawn_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,

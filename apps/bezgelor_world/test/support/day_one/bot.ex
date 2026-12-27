@@ -2729,7 +2729,8 @@ defmodule BezgelorWorld.DayOne.Bot do
     # 6667, 6975, 6904).
     tracked = BezgelorWorld.Quest.Abilities.tracked_spell(spell4_id)
     base = spell_base(tracked)
-    key = {tracked, objective.id}
+    # (Bug Sweep's device is on the quest's own line)
+    key = Enum.find([{tracked, quest.id}], {tracked, objective.id}, &MapSet.member?(s.quest_spells, &1))
 
     # The quest log is read from the store, the tracker from packets: a step the server credited
     # after the last pump (a ClientSideInteraction cast is credited once the bot's answer, sent

@@ -9508,6 +9508,30 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  # The Covert-A-Tron (28343, "Bug Sweep" 5074 and "Spy Hunter" 5075) waits half a second for its row on the player, a Proxy, and
+  # recordings have the spell's icon over the player's health for that long (hVUE_kVAb2I 14:28.7 to 14:29.3). The client shows it
+  # for a row the Go lists with the time left.
+  @shows_its_wait [28_343]
+  defp visual_target(targets, _cast, %{id: id}, world) when id in @shows_its_wait do
+    waits =
+      for row <- Store.get_spell4_effects(id),
+          Bitwise.band(Map.get(row, :targetFlags) || 0, 0x01) != 0,
+          delay = Map.get(row, :delayTime) || 0,
+          delay > 0,
+          do: {row, delay}
+
+    Enum.map(targets, fn t ->
+      if Bitwise.band(t.flags, 0x01) != 0 do
+        listed =
+          for {row, delay} <- waits, do: %{entry: row, effect_unique_id: next_effect_id(world), time_remaining: delay}
+
+        %{t | effects: t.effects ++ listed}
+      else
+        t
+      end
+    end)
+  end
+
   defp visual_target(targets, _cast, _spell4, _world), do: targets
 
   # A unit that a player's spell takes away (a DespawnUnit row on it) is hit, also when the spell does nothing else to it: the
