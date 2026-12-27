@@ -3185,6 +3185,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &case {key, opts[:loot]} do
             {{:creature, owner, _module}, loot} when loot != true -> Map.put(&1, :add_of, owner)
+            {_map, false} -> Map.put(&1, :no_loot, true)
             _ -> &1
           end
         )

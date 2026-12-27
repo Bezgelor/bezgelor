@@ -1634,6 +1634,15 @@
      ],
      "issue": "#3318",
      "reason": "The Poison Barrel that gives Little Barrels of Death (5265) counts for its step as the quest is accepted, as a recording of the live game shows (2014-10-03). The cage that gives Release the Hounds (4948, type 12) does not count on its recording. No rule that tells such quests apart is known."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/communicator.ex",
+     "match": "@call_zones",
+     "ids": [
+      2201
+     ],
+     "issue": "#3743",
+     "reason": "Designed: the WorldZone in which a server-started call without one rings. Avra Darkos' call for \"Freedom at Snowshadow\" (5315) rings in the Junction Snowshadow Cave, where the quest's prisoners are. The client's row names no zone and what retail's script waited for is not known; a quest's own zone is the rule for the quests whose giver waits for a call (Communicator.call_zone/1)."
     }
    ],
    "next_experiment": "Client test: watch the tracker of 'Burn Skeech' while activating (count or checklist?).",

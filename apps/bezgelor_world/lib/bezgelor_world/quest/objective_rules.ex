@@ -3218,10 +3218,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");
-  #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
-  #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
-  #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
-  #     these events', and the quests waited for good;
+  #   * an open-world event of a world that is none of the quest's: the second flare of Here They Come (5655, level 25,
+  #     Whitevale) names 163, the Iron Sentry of Levian Bay. The number is a holdout's (PathSoldierEvent 163 exists), not
+  #     that event's, and the quest waited for good. Breaking and Entering (5078, Whitevale) names 100, Deradune's
+  #     Bloodfire Arena, in the same way, and is a holdout the server runs now;
   #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
   #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
   #     level 50 zone's event. A quest at or above it waits for the event.

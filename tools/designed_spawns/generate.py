@@ -738,6 +738,11 @@ PLACED_ELSEWHERE = {(51, 18409, 4899), (22, 31857, 6794)}
 # Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
 # door on the surface; the one the rule stood there killed Rusty and Bolt, 13 m away, with its area spells (#3602).
 PLACED_ELSEWHERE |= {(51, 23850, 0)}
+# Avra Darkos offers "Breaking and Entering" (5078) and takes it in over the datachron (CommunicatorMessages 2009 and 2010 deliver
+# it, Quest2 flag 0x8). The giver 19935 stood in Thermock Hold and the receiver 20767 in the informant's house: three recordings
+# show nobody there (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=900s, https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=551s,
+# https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192s), and Jabbithole's users never saw her in the town (GitHub #3743).
+PLACED_ELSEWHERE |= {(51, 19935, 5078), (51, 20767, 5078)}
 # Perfect Blemishes (9002) and its Exile twin Components for Life (8994): what comes out of a used Terrain Tremor. The
 # "Grimwort - Base" 52631 is an invisible unit, the ground it grows from (BezgelorWorld.Scripts.TerrainTremors).
 SCRIPTED_UNITS |= {(1061, creature, quest) for creature in (52631, 52647, 53452) for quest in (8994, 9002)}
@@ -4194,6 +4199,14 @@ def main():
             for key in PLACED_ELSEWHERE_AT)
 
     out = [e for e in out if not placed_elsewhere(e)]
+    # A unit guessed round a giver who is not placed after all says so.
+    standing = {(e['world_id'], e['creature_id']) for e in out}
+    for e in out:
+        named = re.search(r'around the quest giver (\d+): guess$', e['basis'])
+        unit = named and (e['world_id'], int(named.group(1)))
+        if unit and unit not in standing and any(unit == key[:2] for key in PLACED_ELSEWHERE):
+            e['basis'] = e['basis'].replace('around the quest giver', 'around the place the rules give the quest giver').replace(
+                ': guess', ', who is not placed: guess')
     correct_places()
 
     def leave_to_scripts():
