@@ -26056,106 +26056,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 20478,
-   "entity_type": 0,
-   "position": [
-    5222.875,
-    -960.611,
-    -94.692
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1091,
-   "display_info": 22509,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5057,
-   "role": "activate",
-   "basis": "objective 7227 marker WorldLocation2 14796 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 20479,
-   "entity_type": 0,
-   "position": [
-    5220.137,
-    -960.611,
-    -97.681
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1091,
-   "display_info": 23679,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 24,
-   "respawn_time_ms": 60000,
-   "quest_id": 5057,
-   "role": "activate",
-   "basis": "objective 7229 marker WorldLocation2 14796 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 20480,
-   "entity_type": 0,
-   "position": [
-    5219.875,
-    -960.611,
-    -94.692
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1091,
-   "display_info": 21502,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5057,
-   "role": "activate",
-   "basis": "objective 7226 marker WorldLocation2 14796 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 20481,
-   "entity_type": 0,
-   "position": [
-    5217.663,
-    -960.611,
-    -92.666
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1091,
-   "display_info": 23682,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 24,
-   "respawn_time_ms": 60000,
-   "quest_id": 5057,
-   "role": "activate",
-   "basis": "objective 7228 marker WorldLocation2 14796 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 20499,
    "entity_type": 0,
    "position": [
@@ -72035,6 +71935,30 @@
    "role": "receiver",
    "quest_id": 5070,
    "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 20478,
+   "role": "activate",
+   "quest_id": 5057,
+   "reason": "BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)"
+  },
+  {
+   "creature_id": 20479,
+   "role": "activate",
+   "quest_id": 5057,
+   "reason": "BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)"
+  },
+  {
+   "creature_id": 20480,
+   "role": "activate",
+   "quest_id": 5057,
+   "reason": "BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)"
+  },
+  {
+   "creature_id": 20481,
+   "role": "activate",
+   "quest_id": 5057,
+   "reason": "BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)"
   },
   {
    "creature_id": 20531,
