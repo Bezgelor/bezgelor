@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Quest.ShowAndTellTest do
   @moduledoc """
-  "Show and Tell" (4766, Galeras; issue #925, GitHub #1585) as a recording of the quest on the retail servers
-  shows it (`BezgelorWorld.Scripts.ShowAndTell`): Radu's bar and lines, the threats with their phantoms and
+  "Show and Tell" (4766, Galeras; issue #925, GitHub #1585, #3966) as two recordings of the quest on the retail
+  servers show it (`BezgelorWorld.Scripts.ShowAndTell`): the airman's way out of the cage and back, Radu's bar and lines, the threats with their phantoms and
   answers, the captive buzzbing that follows the player on its leash, the return by the airman and the lines
   after it. The steps the script owns (6583, 7525, 7551) are done by nothing else.
   """
@@ -14,7 +14,10 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   @radu 22_274
   @airman 17_621
   @captive 18_400
-  # Mesmer Radu's personal unit and the Captured Crimson Airman (designed spawns, world 51).
+  @caged_airman 20_984
+  @in_cage {4543.8, -859.1, -2253.1}
+  @interrogation {4553.4, -857.8, -2254.7}
+  # Mesmer Radu's personal unit (a designed spawn, world 51) and a place by the Captured Crimson Airman.
   @at_radu {4556.1, -856.6, -2269.6}
   @at_airman {4553.4, -857.8, -2257.0}
   # 12 m in front of the airman on the road, as the player came back in the recording; 7 m from him.
@@ -71,9 +74,53 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert bar_fields(await_packet(:server_show_action_bar, 10_000)) == {7, 138}
   end
 
+  # Recordings: the cage shut and nobody outside it before the talk; 0.6 s after it the other airman stands in the
+  # open cage, and from 2.1 s to 4.5 s he walks out to the place of the interrogation.
+  test "the airman sits in the cage until Radu is talked to, then walks out of it", %{
+    id: id,
+    zone: zone
+  } do
+    guid = at(zone, id, [0, 0, 0, 0, 0], @at_radu)
+    [caged] = creatures_of(zone, @caged_airman, @in_cage, 5.0)
+    Process.sleep(1_200)
+    assert airmen(zone) == []
+    refute Instance.unseen?(info(zone, guid), caged.entity.guid)
+
+    [radu] = creatures_of(zone, @radu, @at_radu, 20.0)
+    Instance.entity_interact(zone, guid, radu.entity.guid)
+
+    assert eventually(fn -> airmen(zone) != [] end, 3_000)
+    assert [airman] = airmen(zone)
+    assert distance(airman.entity.position, @in_cage) < 0.5
+    assert airman.spawn_def.only_for == guid
+    assert Instance.unseen?(info(zone, guid), caged.entity.guid)
+
+    Process.sleep(1_000)
+    assert [airman] = airmen(zone)
+    assert distance(airman.entity.position, @in_cage) < 0.5, "he set out before 2.1 s"
+    assert eventually(fn -> by?(zone, @interrogation) end, 4_500)
+  end
+
+  # Another player on the quest has an airman of their own, and one who has not talked to Radu has none.
+  test "each player has their own airman, who goes with them", %{id: id, zone: zone} do
+    first = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    assert eventually(fn -> by?(zone, @interrogation) end, 3_000)
+
+    other = id + 500_000
+    MemoryStore.reset(other)
+    on_exit(fn -> MemoryStore.reset(other) end)
+    second = at(zone, other, [1, 1, 0, 0, 0], @at_airman)
+
+    assert eventually(fn -> owners(zone) == Enum.sort([first, second]) end, 3_000)
+
+    Instance.remove_entity(zone, second)
+    assert eventually(fn -> owners(zone) == [first] end, 3_000)
+    assert script_errors(zone) == []
+  end
+
   test "clicking the airman does not learn his fear", %{id: id, zone: zone} do
     guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
-    [airman] = creatures_of(zone, @airman, @at_airman, 20.0)
+    airman = airman(zone)
     Instance.entity_interact(zone, guid, airman.entity.guid)
     Instance.activate_unit(zone, guid, airman.entity.guid)
     Process.sleep(1_500)
@@ -87,18 +134,30 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman, conn)
 
     # (the client that sees the airman is sent his emotes; a game client is made his viewer by its view sync)
-    [airman] = creatures_of(zone, @airman, @at_airman, 20.0)
+    airman = airman(zone)
     BezgelorWorld.CreatureViewers.add(airman.entity.guid, conn)
 
+    assert bar_fields(packet(:server_show_action_bar, 3_000)) == {7, 138}
+
     Instance.cast_spell(zone, guid, %{spell4_id: 26_719, target_id: guid, client_cast_id: 2})
-    assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 5 end, 2_000)
+
+    # One after the other, half a second apart; the bar is gone meanwhile, and a second threat does nothing.
+    assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 1 end, 1_500)
+    assert bar_fields(packet(:server_show_action_bar, 1_000)) == {7, 0}
+    Instance.cast_spell(zone, guid, %{spell4_id: 26_721, target_id: guid, client_cast_id: 9})
+    assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 5 end, 3_000)
+    assert creatures_of(zone, 17_647, @at_airman, 15.0) == []
     assert line(4_000) == 158_162
     assert line(5_000) == 158_186
     assert eventually(fn -> creatures_of(zone, 17_646, @at_airman, 15.0) == [] end, 2_000)
     assert objectives(id) == [1, 0, 0, 0, 0]
+    # The glow about his head was put on with the threat and is taken off after 5 s.
+    assert packet(:server_spell_visual_effect_remove_list, 100)
+    # The bar is back with Radu's verdict (7.5 s after the threat).
+    assert bar_fields(packet(:server_show_action_bar, 3_000)) == {7, 138}
 
     Instance.cast_spell(zone, guid, %{spell4_id: 26_720, target_id: guid, client_cast_id: 3})
-    assert eventually(fn -> length(creatures_of(zone, 17_648, @at_airman, 15.0)) == 5 end, 2_000)
+    assert eventually(fn -> length(creatures_of(zone, 17_648, @at_airman, 15.0)) == 5 end, 3_000)
     assert line(4_000) == 158_176
     # He cries (Emotes 31) as he says it, without a line in the chat: ServerEmote's silent bit.
     assert eventually(fn -> emotes() == [{29, true}, {31, true}] end, 500), inspect(emotes())
@@ -150,7 +209,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   } do
     conn = connection()
     guid = at(zone, id, [1, 1, 1, 0, 0], @road, conn)
-    [airman] = creatures_of(zone, @airman, @at_airman, 20.0)
+    airman = airman(zone)
     BezgelorWorld.CreatureViewers.add(airman.entity.guid, conn)
     Instance.zone_entered(zone, guid, 1)
     assert eventually(fn -> creatures_of(zone, @captive, @road, 15.0) != [] end, 3_000)
@@ -165,9 +224,16 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert line(6_000) == 158_432
     assert eventually(fn -> creatures_of(zone, @captive, @near_airman, 30.0) == [] end, 1_000)
     assert line(5_000) == 177_403
+
+    # He walks back into the cage with Radu's last line, and is gone from it as the last step is done.
     Process.sleep(1_500)
     assert objectives(id) == [1, 1, 1, 1, 0]
+    assert [airman] = airmen(zone)
+    assert distance(airman.entity.position, @interrogation) > 3.0
     assert eventually(fn -> objectives(id) == [1, 1, 1, 1, 1] end, 2_000), inspect(objectives(id))
+    assert eventually(fn -> airmen(zone) == [] end, 1_000)
+    [caged] = creatures_of(zone, @caged_airman, @in_cage, 5.0)
+    assert eventually(fn -> not Instance.unseen?(info(zone, guid), caged.entity.guid) end, 1_000)
     assert emotes() == [{31, true}]
   end
 
@@ -198,13 +264,15 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert objectives(id) == [1, 1, 1, 1, 0]
   end
 
-  test "abandoning the quest takes the captive away", %{id: id, zone: zone} do
+  test "abandoning the quest takes the captive and the airman away", %{id: id, zone: zone} do
     guid = at(zone, id, [1, 1, 1, 0, 0], @road)
     Instance.zone_entered(zone, guid, 1)
     assert eventually(fn -> creatures_of(zone, @captive, @road, 15.0) != [] end, 3_000)
 
+    airman(zone)
     Instance.quest_abandon(zone, guid, @quest)
     assert eventually(fn -> creatures_of(zone, @captive, @road, 30.0) == [] end, 3_000)
+    assert eventually(fn -> airmen(zone) == [] end, 1_000)
   end
 
   defp at(zone, id, progress, position, conn \\ nil) do
@@ -213,6 +281,19 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     guid = enter(zone, conn || connection(), id: id, position: position, character: [level: 15])
     Instance.player_moved(zone, guid, position, nil)
     guid
+  end
+
+  defp airmen(zone), do: creatures_of(zone, @airman, @interrogation, 30.0)
+  defp owners(zone), do: zone |> airmen() |> Enum.map(& &1.spawn_def.only_for) |> Enum.sort()
+
+  defp by?(zone, place),
+    do: match?([_ | _], creatures_of(zone, @airman, place, 0.5))
+
+  # The player's airman, who is there a moment after they come into the world.
+  defp airman(zone) do
+    assert eventually(fn -> airmen(zone) != [] end, 3_000)
+    [airman] = airmen(zone)
+    airman
   end
 
   # The lines of the quest's script (LocalizedText ids), as the NPC Say chat carries them.
@@ -288,6 +369,12 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
+
+  # The next packet of the opcode; those of other opcodes stay (`await_packet/2` drops them, the emotes too).
+  defp packet(opcode, timeout) do
+    assert_receive {:sent, ^opcode, data, :ok}, timeout
+    data
+  end
 
   # ServerShowActionBar's {ShortcutSet slot, ActionBarShortcutSet}.
   defp bar_fields(bin) do

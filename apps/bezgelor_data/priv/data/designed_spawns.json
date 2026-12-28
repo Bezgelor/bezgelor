@@ -26205,31 +26205,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 17621,
-   "entity_type": 0,
-   "position": [
-    4553.412,
-    -857.779,
-    -2254.736
-   ],
-   "rotation": [
-    -1.187423,
-    0.0,
-    0.0
-   ],
-   "area_id": 1089,
-   "display_info": 26025,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4766,
-   "role": "activate",
-   "basis": "objective 6583 marker WorldLocation2 12972 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 22274,
    "entity_type": 0,
    "position": [
@@ -79055,6 +79030,12 @@
    "role": "kill",
    "quest_id": 4601,
    "reason": "objective 6324 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 17621,
+   "role": "activate",
+   "quest_id": 4766,
+   "reason": "BezgelorWorld.Scripts.ShowAndTell spawns him in the cage for the player who has talked to Mesmer Radu (GitHub #3966)"
   },
   {
    "creature_id": 18463,
