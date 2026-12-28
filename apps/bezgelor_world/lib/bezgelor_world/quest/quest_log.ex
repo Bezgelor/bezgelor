@@ -186,6 +186,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
               normalised
           end
 
+        normalised = mend_counted_with(normalised, info)
+
         normalised =
           if quest.state in @active_states,
             do: mend_order(normalised, info, Map.get(quest, :drawn)),
@@ -195,6 +197,33 @@ defmodule BezgelorWorld.Quest.QuestLog do
       end
 
     %__MODULE__{quests: Map.new(quests, fn {id, quest} -> {id, mend_agent(quest, quests)} end)}
+  end
+
+  # A save from before a hidden step counted the units of a visible one (`ObjectiveRules.counted_with/1`): it takes that
+  # step's count and bits. Without them the steps after it waited for good (Strange Skeech 7720).
+  defp mend_counted_with(%{state: @accepted} = quest, info) do
+    info.objectives
+    |> Enum.with_index()
+    |> Enum.reduce(quest, fn {o, index}, quest ->
+      step = ObjectiveRules.counted_with(o.id)
+      from = step && Enum.find_index(info.objectives, &(&1.id == step))
+
+      if from && Enum.at(quest.objectives, from) > Enum.at(quest.objectives, index),
+        do: copy_step(quest, from, index),
+        else: quest
+    end)
+  end
+
+  defp mend_counted_with(quest, _info), do: quest
+
+  defp copy_step(quest, from, to) do
+    count = Enum.at(quest.objectives, from)
+    quest = %{quest | objectives: List.replace_at(quest.objectives, to, count)}
+
+    case Map.get(quest, :checklist) do
+      %{^from => bits} = checklist -> %{quest | checklist: Map.put(checklist, to, bits)}
+      _ -> quest
+    end
   end
 
   # A save from before the accept did the steps of the other openers (`other_openers/3`).

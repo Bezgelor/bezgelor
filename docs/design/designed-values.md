@@ -11894,6 +11894,25 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     An explosion the player was not there for is made up for when they next enter a zone of world 22; it names no
     forge, so none looks destroyed for it until the quest is Achieved. The bomb leaves the players' view
     1.1 s after its blast begins (the client draws the blast on it).
+- **The hidden step of Strange Skeech counts the Skeech Remains** (2026-12-28, #2930; `ObjectiveRules`,
+  `strange_skeech_test.exs`). "Strange Skeech" (7720) and "The Prime Skeech" (7721), Farside: hidden steps 14170 and 14169
+  (count 5, no data, no group), between the return to the camp and the sequential "Reassemble the Skeech Remains".
+  - *Why the quest stopped (reference).* A sequential step waits for every required step before it that is not optional, a
+    hidden one too. The client reads it so (WildStar64.exe 0x140553790), and the Operating Table 38423 can be used only while
+    its step is open (prerequisite 14907). The server finished the hidden step with the last of the others
+    (`Info.undriven?/1`), and the others waited for it.
+  - *Its units (derived).* The Skeech Remains 38413 are in view while their bit of the hidden step is clear (prerequisite
+    14897), no other creature of the client reads these bits, and the count is that of the visible step (14074, 14075). So one
+    use counts for both, and the used remains leave that player's view until the quest is over.
+  - *The order (reference).* A recording of 7720 (https://www.youtube.com/watch?v=4euUaA8luac&t=1560, to 36:30) goes on from
+    the fifth remains (30:33) to "Return to the Cascade Cliffs", in the camp (35:39) to "Reassemble the Skeech Remains", from
+    the table (35:55) to "Speak with Lucent", then to the hand-in.
+  - *Not done.* There the remains count 1.3 s after the 3 s cast, as a turquoise shield stands over them for 2 s, and the
+    table counts 5 s after its cast, as Lucent appears beside it. Here both count with the use, no shield is drawn, and
+    Lucent stands at the table from the start (seen in the client, 2026-12-28). A hidden step's count is not on the screen,
+    so that it goes with the visible one is ours.
+  - *Saved quests (ours).* A quest saved before takes the visible step's count and bits for the hidden one when it is
+    loaded, so a player who stands at the table goes on.
 - **An activation checklist with no marker stands where its QuestDirection
   leads** (2026-10-21, bez-wla): an activation objective that needs more units
   than exist (a used unit counts once until it respawns) and has no map marker

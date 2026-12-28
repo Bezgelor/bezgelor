@@ -1258,6 +1258,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (prerequisite 15935); the bomb on a forge counts it (`BezgelorWorld.Scripts.FirebombTheForges`), nothing else uses one.
   @designed_credit_units Map.put(@designed_credit_units, 14_311, [{[:activate], 38_061}])
 
+  # The hidden step of Strange Skeech (7720, 14170) and of The Prime Skeech (7721, 14169), Farside; GitHub #2930: type 10
+  # with count 5 and neither `data` nor TargetGroup, before the sequential steps at the camp, which wait for it. Its units
+  # are the Skeech Remains 38413, in view while their bit of it is clear (`prerequisiteIdVisibility` 14897; no other
+  # creature reads these bits), the five the visible step before it asks for (14074, 14075): one use counts for both.
+  # Derived from the client's tables.
+  @remains_of_step %{14_170 => 14_074, 14_169 => 14_075}
+  @designed_credit_units Map.merge(
+                           @designed_credit_units,
+                           Map.new(@remains_of_step, fn {hidden, _step} ->
+                             {hidden, [{[:activate], 38_413}]}
+                           end)
+                         )
+
+  @doc """
+  The visible step whose units the hidden step `objective_id` counts with it, one for one, or nil. A quest saved before the
+  hidden step had units has counted them for the visible one alone (`QuestLog.new/1`).
+  """
+  @spec counted_with(non_neg_integer()) :: non_neg_integer() | nil
+  def counted_with(objective_id), do: Map.get(@remains_of_step, objective_id)
+
   # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
   # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
   # on this server. The way in is the Unstable Ground 36236 on the step's marker (activate spell 64956 "Opening
