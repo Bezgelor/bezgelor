@@ -5323,17 +5323,21 @@ Within each area the most gameplay-relevant entries come first.
   round or a walk, and only for players within 80 m. The added load was measured in crowded places and is small. Who was
   captured with a weapon or a tool in the hand (stat Sheathed 0 and an item in the right hand; 37 units of such kinds) gestures
   too, but only every 45 s: every one of these emotes has SheathWeapons set, so the client puts it away, at one stroke, which
-  looked restless in a client when it came often. Left out: who guards, is a soldier or fights, by its name or its row
-  (`on_duty`: they stand on duty, the weapon at hand; whose part is unclear stands too), who is dead, hurt, held, asleep, mad,
-  drunk or busy by its name or row, on parade, part of a staged fight or a quest's scene, a boss or a group's, named by a
-  script, read by hand as out of place (on trial, at a grave, in a cage, beside the wounded, at a meal), used by players, held
-  in a pose, given something to hold or veiled by its row or by an effect (`creature_visual_effects.json`, what the client
-  plays by itself, Creature2.creature2ActionSetId, and what is attached, spell4VisualGroupIdAttached), or whose name was
-  recorded at work, sitting, cowering or shouting. Quest givers and vendors gesture too: of the 46 and 20 recorded kinds of
-  them 28 and 9 do. Basis: the recorded emotes, and the Emotes, ModelSequence, VisualEffect and Creature2Action tables for what
-  each one is; who gets them, the range and the bounds are ours. Where: `tools/ambient_gestures/generate.py`,
-  `BezgelorData.AmbientEmotes`, `Zone.Creatures` `stands?/2` and `watchers/3`. Status: designed; seen in a client on two
-  people.
+  looked restless in a client when it came often. The server draws it again as the gesture ends (stat Sheathed 0, to those who
+  were shown the gesture): that is our choice, no recording says what followed; the client takes it because it compares the
+  stat with what it shows, not with the last value sent (WildStar64.exe 0x1404739b0, 0x140470650). Only for one who stands (not
+  on a round, in a fight or a cast, nor when moved), not for a unit whose spawn has it put away (`Zone.Creatures`
+  `weapon_out?/1`), and not after a recorded emote: those of who holds something come every 11 s or so, and it stays away then,
+  as before. Left out: who guards, is a soldier or fights, by its name or its row (`on_duty`: they stand on duty, the weapon at
+  hand; whose part is unclear stands too), who is dead, hurt, held, asleep, mad, drunk or busy by its name or row, on parade,
+  part of a staged fight or a quest's scene, a boss or a group's, named by a script, read by hand as out of place (on trial, at
+  a grave, in a cage, beside the wounded, at a meal), used by players, held in a pose, given something to hold or veiled by its
+  row or by an effect (`creature_visual_effects.json`, what the client plays by itself, Creature2.creature2ActionSetId, and
+  what is attached, spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Quest
+  givers and vendors gesture too: of the 46 and 20 recorded kinds of them 28 and 9 do. Basis: the recorded emotes, and the
+  Emotes, ModelSequence, VisualEffect and Creature2Action tables for what each one is; who gets them, the range and the bounds
+  are ours. Where: `tools/ambient_gestures/generate.py`, `BezgelorData.AmbientEmotes`, `Zone.Creatures` `stands?/2` and
+  `watchers/3`. Status: designed; seen in a client on two people.
 - **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created in its rest pose (StandState 7
   with Emotes 80: Default_Cast_Burrow_Loop, the body in the ground with only the back, or the Whimthorn's neck and
   flower, showing; Default_Sleep is not the pose, because Boulderback.m3 has a second Default_Sleep clip lying on top

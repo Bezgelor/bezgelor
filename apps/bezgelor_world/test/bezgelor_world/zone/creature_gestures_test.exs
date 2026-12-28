@@ -7,10 +7,13 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
 
   alias BezgelorCore.AI
   alias BezgelorData.{AmbientEmotes, Store}
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.Creatures
 
   @trader 40_585
+  # Miner Harlow, a pickaxe in the hand.
+  @miner 16_687
   # Fights on its own (as in `CreatureTickModesTest`).
   @snowstalker 11_441
   @home {1000.0, 0.0, 1000.0}
@@ -37,7 +40,7 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   # A client that sees creature `guid` from `metres` away, and the packets it gets are this process's (`tag`).
   defp viewer(guid, metres, tag) do
     test = self()
-    pid = spawn_link(fn -> relay(test, tag) end)
+    pid = spawn_link(fn -> relay(test, tag, guid) end)
     CreatureViewers.add(guid, pid)
     {x, y, z} = @home
 
@@ -53,16 +56,26 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
      }}
   end
 
-  defp relay(test, tag) do
+  defp relay(test, tag, guid) do
     receive do
-      {:"$gen_cast", {:send_packet, opcode, _data}} -> send(test, {tag, opcode})
+      {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {tag, sent(opcode, data, guid)})
       {:sync, from} -> send(from, {:synced, self()})
     end
 
-    relay(test, tag)
+    relay(test, tag, guid)
   end
 
-  # What each client got in `seconds`: `[{tag, opcode}]` in order.
+  # An opcode; of the stat Sheathed (15) of creature `guid` its value too.
+  defp sent(:server_entity_stat_update_integer = opcode, data, guid) do
+    {:ok, unit, reader} = data |> PacketReader.new() |> PacketReader.read_uint32()
+    {:ok, stat, reader} = PacketReader.read_bits(reader, 5)
+    {:ok, value, _reader} = PacketReader.read_uint32(reader)
+    if {unit, stat} == {guid, 15}, do: {:sheathed, value}, else: opcode
+  end
+
+  defp sent(opcode, _data, _guid), do: opcode
+
+  # What each client got in `seconds`: `[{tag, sent}]` in order.
   defp watch(cs, viewers, seconds, now \\ 1_000_000) do
     players = viewers |> Enum.with_index(1) |> Map.new(fn {{_pid, p}, i} -> {9_000 + i, p} end)
 
@@ -82,6 +95,9 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
 
   defp mail do
     receive do
+      {tag, {:sheathed, value}} ->
+        [{tag, {:sheathed, value}} | mail()]
+
       {tag, opcode} when opcode in [:server_emote, :server_entity_stand_state] ->
         [{tag, opcode} | mail()]
     after
@@ -258,10 +274,108 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
     {calm, got} = watch(cs, [{pid, player}], 1, now)
     assert {calm.creatures[guid].ai.state, got} == {:idle, [near: :server_entity_stand_state]}
 
-    # Now it notices the player in that tick: one stand state, the fight's, and none after it.
+    # Now it notices the player in that tick: one stand state and one drawn weapon, the fight's, and none after them.
     {cs, got} = watch(cs, [{pid, %{player | stealthed?: false, level: 1}}], 1, now)
     assert cs.creatures[guid].ai.state == :combat
+    assert got == [near: :server_entity_stand_state, near: {:sheathed, 0}]
+  end
+
+  # The client puts what is in the hand away for a gesture and leaves it there.
+  test "someone with a tool in the hand has it back after each gesture", %{cs: cs, guid: guid} do
+    cs = person(cs, guid, @miner)
+    {_, got} = watch(cs, [viewer(guid, 20.0, :near), viewer(guid, 85.0, :far)], 120)
+    assert Enum.filter(got, &match?({:far, _}, &1)) == []
+
+    turns = got |> Enum.chunk_every(3, 3, :discard) |> Enum.uniq()
+
+    assert turns == [
+             [near: :server_emote, near: :server_entity_stand_state, near: {:sheathed, 0}]
+           ]
+  end
+
+  test "what the spawn has put away stays away after a gesture", %{cs: cs, guid: guid} do
+    {pid, _} = near = viewer(guid, 20.0, :near)
+    drawn = [near: {:sheathed, 0}]
+
+    for {stat, drawn} <- [
+          {%{stat_id: 15, value: 0}, drawn},
+          {%{stat_id: 15, value: 0.0}, drawn},
+          {%{stat_id: 15, value: 1}, []},
+          {%{stat_id: 10, value: 5.0}, drawn},
+          # An odd row is no reason to stop.
+          {%{stat_id: 15}, drawn},
+          {%{}, drawn}
+        ] do
+      held = %{
+        spawn_def: %{stat_overrides: [stat]},
+        emote_ends_at: 1_001_000,
+        emote_for: %{pid => true}
+      }
+
+      cs = cs |> person(guid, @miner) |> Creatures.update(guid, &Map.merge(&1, held))
+      {_, got} = watch(cs, [near], 1)
+      assert got == [{:near, :server_entity_stand_state} | drawn], inspect(stat)
+    end
+  end
+
+  test "one on a round doesn't draw", %{cs: cs, guid: guid} do
+    {x, y, z} = @home
+    round = for dx <- [0.0, 40.0], do: %{position: {x + dx, y, z}, pause_ms: 0}
+    {pid, _} = near = viewer(guid, 20.0, :near)
+
+    cs =
+      cs
+      |> person(guid, @miner)
+      |> Creatures.update(guid, fn c ->
+        ai = AI.new(@home, patrol_waypoints: round, patrol_speed: 2.0)
+        Map.merge(c, %{ai: ai, emote_ends_at: 1_001_000, emote_for: %{pid => true}})
+      end)
+
+    {_, got} = watch(cs, [near], 1)
     assert got == [near: :server_entity_stand_state]
+  end
+
+  # They come every ten seconds or so.
+  test "after a recorded emote it stays away", %{cs: cs, guid: guid} do
+    {id, _} =
+      Enum.find(Enum.sort(AmbientEmotes.all()), fn {id, e} ->
+        not Map.has_key?(e, :within) and e.gap_ms < 15_000 and
+          match?(
+            {:ok, %{itemIdDisplayItemRight: i}} when is_integer(i) and i > 0,
+            Store.get_creature_full(id)
+          )
+      end)
+
+    {_, got} = watch(person(cs, guid, id), [viewer(guid, 150.0, :far)], 120)
+    assert {:far, :server_emote} in got
+    refute {:far, {:sheathed, 0}} in got
+  end
+
+  test "someone who casts or is moved as the gesture ends doesn't draw", %{cs: cs, guid: guid} do
+    {pid, _} = near = viewer(guid, 20.0, :near)
+    shown = %{emote_ends_at: 1_001_000, emote_for: %{pid => true}}
+
+    going = %{
+      from: @home,
+      to: {1005.0, 0.0, 1000.0},
+      started_at: 1_000_000,
+      arrives_at: 2_000_000
+    }
+
+    for busy <- [
+          %{casting_until: 2_000_000},
+          %{tag: %{}},
+          %{held_stand: {7, 42}},
+          %{move: going}
+        ] do
+      cs =
+        cs
+        |> person(guid, @miner)
+        |> Creatures.update(guid, &Map.merge(&1, Map.merge(busy, shown)))
+
+      {_, got} = watch(cs, [near], 1)
+      assert got == [near: :server_entity_stand_state], inspect(busy)
+    end
   end
 
   test "a recorded emote goes to everyone who has the creature, as before", %{cs: cs, guid: guid} do

@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorData.Store
   alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger, as: StatUpdate
   alias BezgelorWorld.{CreatureViewers, WorldManager}
 
   alias BezgelorWorld.Spell.{
@@ -3111,7 +3112,14 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
 
       %{emote_ends_at: ends_at} = c when ends_at <= now ->
-        idle_stand_state(guid, Map.get(c, :emote_for, :all))
+        watchers = Map.get(c, :emote_for, :all)
+        idle_stand_state(guid, watchers)
+
+        # Only after a gesture of our choice: many who hold something were recorded emoting every ten seconds or so, and
+        # a weapon that goes and comes back so often looks wrong.
+        if watchers != :all and stands?(c, now) and weapon_out?(c),
+          do: draw_weapon(guid, watchers)
+
         put(cs, Map.drop(c, [:emote_ends_at, :emote_for]))
 
       _ ->
@@ -3247,6 +3255,34 @@ defmodule BezgelorWorld.Zone.Creatures do
         do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_stand_state, data)
 
     :ok
+  end
+
+  # Its weapon or tool goes back in the hand. For an emote with SheathWeapons (Emotes) the client puts it away by itself
+  # (WildStar64.exe 0x1404739b0) and leaves it there; stat Sheathed 0 draws it again, for the client compares the stat with what it
+  # shows (0x140470650), not with the last value it was sent.
+  defp draw_weapon(guid, watchers) do
+    data =
+      encode_packet(%StatUpdate{unit_id: guid, stat: StatUpdate.stat_sheathed(), value: 0})
+
+    for pid <- watching(guid, watchers),
+        do: BezgelorProtocol.Connection.send_packet(pid, StatUpdate.opcode(), data)
+
+    :ok
+  end
+
+  # Whether a player is sent the creature with something in its hand: it holds an item (Creature2.itemIdDisplayItemRight), and its spawn
+  # doesn't say Sheathed.
+  defp weapon_out?(%{entity: %{creature_id: creature_id}} = c) do
+    sheathed = StatUpdate.stat_sheathed()
+
+    held? =
+      match?(
+        {:ok, %{itemIdDisplayItemRight: item}} when is_integer(item) and item > 0,
+        Store.get_creature_full(creature_id)
+      )
+
+    stats = (Map.get(c, :spawn_def) || %{})[:stat_overrides] || []
+    held? and not Enum.any?(stats, &match?(%{stat_id: ^sheathed, value: v} when v != 0, &1))
   end
 
   defp move_tick(cs, creature_state, now) do
