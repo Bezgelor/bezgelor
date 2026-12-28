@@ -69,6 +69,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # `active` is the set of fighters (combat or evade) and `autonomous` the creatures that can act with no player
   # near (`autonomous?/1`); the tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
+  # `awake_cells` files the autonomous ones by the cell they are awake or asleep by (`CreatureActivity`), cell =>
+  # %{guid => whether it acts between two idle ticks too (`acts_between?/1`)}, and `awake_cell` is each one's
+  # {cell, that}. The tick takes the cells round the players and leaves the others alone.
   #
   # `wanderers` is the idle creatures that walk about, by the cell of their home, with the time each may walk next
   # (`CreatureWander.file/3`), kept by put/2 and drop/2.
@@ -88,6 +91,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             grid_mobile: %{},
             active: nil,
             autonomous: nil,
+            awake_cells: nil,
+            awake_cell: nil,
             by_creature: nil,
             far_view: MapSet.new(),
             # player guid => the last ability of a kit cast at it (`CreatureCombat.t:pack/0`)
@@ -97,6 +102,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
   @grid_cell 40.0
+  # Edge of the cells `awake_cells` files by: `CreatureActivity`'s for this activity range. A tick with another range
+  # looks at every autonomous creature.
+  @awake_range 200.0
+  @awake_cell @awake_range / 2
   # The aggro reach of a creature that is not fighting yet: `CreatureCombat` notices a player at 15 m at most, and
   # the prefilter adds the player's hit radius and 2 m (`aggro_candidates/4`).
   @aggro_reach 15.0 + 2.0
@@ -150,7 +159,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc "No creatures yet, for `world_id`."
   @spec new(non_neg_integer() | nil) :: t()
   def new(world_id),
-    do: %__MODULE__{world_id: world_id, grid: %{}, active: %{}, autonomous: %{}, by_creature: %{}}
+    do: %__MODULE__{
+      world_id: world_id,
+      grid: %{},
+      active: %{},
+      autonomous: %{},
+      awake_cells: %{},
+      awake_cell: %{},
+      by_creature: %{}
+    }
 
   # -- spawning -------------------------------------------------------------------
 
@@ -2807,6 +2824,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       near_margin: Keyword.get(opts, :near_margin, @aggro_margin),
       every: Keyword.get(opts, :every),
       near: %{},
+      by_cell: nil,
       players?: players?,
       players: players,
       range: range,
@@ -2817,18 +2835,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A zone whose struct has no grid or predates the indexes (hot-loaded state, a struct built by hand) gets them
   # rebuilt from its creatures on its first tick, so a tick never reads a missing field.
   defp ensure_indexes(%__MODULE__{} = cs) do
-    cs =
-      if Map.has_key?(cs, :active) and Map.has_key?(cs, :autonomous),
-        do: cs,
-        else: Map.merge(cs, %{active: nil, autonomous: nil})
+    cs = Map.merge(%{active: nil, autonomous: nil, awake_cells: nil, awake_cell: nil}, cs)
 
-    if is_map(cs.grid) and is_map(cs.active) and is_map(cs.autonomous),
-      do: cs,
-      else: reindex(%{cs | grid: %{}})
+    if is_map(cs.grid) and is_map(cs.active) and is_map(cs.autonomous) and is_map(cs.awake_cells) and
+         is_map(cs.awake_cell),
+       do: cs,
+       else: reindex(%{cs | grid: %{}})
   end
 
   # The `{guid, state}` pairs `tick_one/5` could act on: the fighters, the autonomous creatures (patrol, wander,
-  # scripted, sparring, hazards, ambient emotes) and the creatures within aggro reach of a player (`ctx.near`).
+  # scripted, sparring, hazards, ambient emotes) in the cells round the players (`with_awake/3`) and the creatures
+  # within aggro reach of a player (`ctx.near`).
   # With no player only the fighters among them do anything. (`every:`, tests only: the whole map.)
   defp candidates(cs, %{every: every}) when every != nil,
     do: Enum.sort_by(cs.creatures, &elem(&1, 0))
@@ -2836,7 +2853,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp candidates(cs, ctx) do
     ctx.near
     |> Map.merge(cs.active)
-    |> Map.merge(cs.autonomous)
+    |> with_awake(cs, ctx)
     |> Map.keys()
     |> Enum.sort()
     |> Enum.flat_map(fn guid ->
@@ -2847,35 +2864,80 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
+  # The autonomous creatures that are awake; in an idle tick all of them, between two only those that act then too.
+  defp with_awake(found, _cs, %{players?: false}), do: found
+
+  defp with_awake(found, cs, %{range: range}) when range != @awake_range,
+    do: Map.merge(found, cs.autonomous)
+
+  defp with_awake(found, cs, %{idle?: idle?, cells: cells}) do
+    Enum.reduce(cells, found, fn cell, found ->
+      case cs.awake_cells do
+        %{^cell => members} when idle? ->
+          Map.merge(found, members)
+
+        %{^cell => members} ->
+          for {guid, true} <- members, reduce: found, do: (found -> Map.put(found, guid, true))
+
+        _ ->
+          found
+      end
+    end)
+  end
+
   # The creatures filed within the aggro reach of a player: `ctx.near`. Only these can find anyone to attack, so
-  # only these look at the players (`idle_ai_tick/5`). Without players there are none.
+  # only these look at the players (`idle_ai_tick/4`), and each at the players filed for its own cells
+  # (`ctx.by_cell`, `seen_players/4`). Without players there are none, and between two idle ticks nobody looks.
   defp with_near(cs, %{players?: true, every: every} = ctx) when every != nil,
     do: %{ctx | near: Map.new(cs.creatures, fn {guid, _} -> {guid, true} end)}
 
-  defp with_near(cs, %{players?: true} = ctx) do
-    near = Enum.reduce(ctx.players, %{}, fn {_guid, p}, acc -> near_players(cs, p, acc, ctx.near_margin) end)
-    %{ctx | near: near}
+  defp with_near(cs, %{players?: true, idle?: true} = ctx) do
+    by_cell = Enum.reduce(ctx.players, %{}, &reach_cells(&1, &2, ctx.near_margin))
+
+    near =
+      Enum.reduce(by_cell, cs.grid_mobile, fn {cell, _players}, near ->
+        case cs.grid do
+          %{^cell => members} -> Map.merge(near, members)
+          _ -> near
+        end
+      end)
+
+    %{ctx | near: near, by_cell: by_cell}
   end
 
   defp with_near(_cs, ctx), do: ctx
 
-  # The creatures filed in a grid cell within the aggro reach of a player. `CreatureCombat` notices a player at
+  # A player, filed in every grid cell within the aggro reach of it. `CreatureCombat` notices a player at
   # most 15 m from the creature, plus the player's hit radius and 2 m (`aggro_candidates/4`); the grid's cells
   # are wider than that, and `@aggro_margin` adds more on top. A scripted unit with an `aggro_range` is
   # `autonomous?/1`, so it never depends on this box.
-  defp near_players(cs, %{position: {x, _y, z}} = p, acc, margin) do
+  defp reach_cells({guid, %{position: {x, _y, z}} = p}, by_cell, margin) do
     r = @aggro_reach + Map.get(p, :hit_radius, 1.0) + margin
     {cx0, cx1} = {grid_cell(x - r), grid_cell(x + r)}
     {cz0, cz1} = {grid_cell(z - r), grid_cell(z + r)}
 
-    for cx <- cx0..cx1//1, cz <- cz0..cz1//1, reduce: Map.merge(acc, cs.grid_mobile) do
-      acc ->
-        case Map.get(cs.grid, {cx, cz}) do
-          nil -> acc
-          members -> Map.merge(acc, members)
-        end
+    for cx <- cx0..cx1//1, cz <- cz0..cz1//1, reduce: by_cell do
+      by_cell -> Map.update(by_cell, {cx, cz}, %{guid => p}, &Map.put(&1, guid, p))
     end
   end
+
+  # The players a creature looks at in this idle tick: those within reach of the cells it is filed in. All of them for
+  # a unit whose script gives it a range of its own (`script_flags`), one filed as :mobile, and the reference tick.
+  defp seen_players(%{by_cell: by_cell} = ctx, cs, guid, c)
+       when is_map(by_cell) and not is_map_key(c, :script_flags) do
+    case cs.grid_cells do
+      %{^guid => [cell]} ->
+        Map.get(by_cell, cell, %{})
+
+      %{^guid => [_ | _] = cells} ->
+        Enum.reduce(cells, %{}, &Map.merge(&2, Map.get(by_cell, &1, %{})))
+
+      _ ->
+        ctx.players
+    end
+  end
+
+  defp seen_players(ctx, _cs, _guid, _c), do: ctx.players
 
   # One creature's turn in a tick, `{cs, casts}` in and out.
   defp tick_one({cs, casts}, guid, creature_state, ctx, now) do
@@ -2921,14 +2983,14 @@ defmodule BezgelorWorld.Zone.Creatures do
       # beam is past in less than the idle tick's second.
       Hazards.hazard?(creature_state) ->
         if CreatureActivity.awake?(cells, creature_state.entity.position, range),
-          do: hazard_tick(cs, guid, players, now, idle?, casts, scan?(ctx, guid, creature_state)),
+          do: hazard_tick(cs, guid, players, now, casts, ctx),
           else: {cs, casts}
 
       # Creatures far from every player sleep (Zone.CreatureActivity, #93).
       idle? ->
         if CreatureActivity.awake?(cells, creature_state.entity.position, range) and
              not quiet_idle?(creature_state, scan?(ctx, guid, creature_state), now),
-           do: {idle_tick(cs, creature_state, players, now, scan?(ctx, guid, creature_state)), casts},
+           do: {idle_tick(cs, creature_state, now, ctx), casts},
            else: {cs, casts}
 
       # Between idle ticks, creatures already patrolling or wandering still
@@ -2947,12 +3009,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp active?(_), do: false
 
   # An idle hazard: its patrol as any other creature's, then its cast.
-  defp hazard_tick(cs, guid, players, now, idle?, casts, scan?) do
+  defp hazard_tick(cs, guid, players, now, casts, ctx) do
     creature_state = Map.fetch!(cs.creatures, guid)
 
     cs =
       cond do
-        idle? -> idle_tick(cs, creature_state, players, now, scan?)
+        ctx.idle? -> idle_tick(cs, creature_state, now, ctx)
         creature_state.ai.state in [:patrol, :wandering] -> move_tick(cs, creature_state, now)
         true -> cs
       end
@@ -3013,15 +3075,15 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # An idle creature (standing, patrolling or wandering): aggro on a hostile
   # player in range, else carry on.
-  defp idle_tick(cs, creature_state, players, now, scan?) do
+  defp idle_tick(cs, creature_state, now, ctx) do
     cs
-    |> idle_ai_tick(creature_state, players, now, scan?)
+    |> idle_ai_tick(creature_state, now, ctx)
     |> ambient_emote(creature_state.entity.guid, now)
     |> rest(creature_state.entity.guid, now)
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
-  # not sparring, has no emote due and none to end (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
+  # not sparring, has no emote due and none to end (`idle_ai_tick/4` and `ambient_emote/3` would both do nothing).
   defp quiet_idle?(%{ai: %{state: :dead}}, _scan?, _now), do: true
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
@@ -3038,13 +3100,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   # unit's `aggro_range` may be wider, so it always does.
   defp scan?(%{near: near}, guid, c), do: Map.has_key?(near, guid) or Map.has_key?(c, :script_flags)
 
-  defp idle_ai_tick(cs, %{ai: ai} = creature_state, players, now, scan?) do
+  defp idle_ai_tick(
+         cs,
+         %{ai: ai, entity: %{guid: guid}} = creature_state,
+         now,
+         %{players: players} = ctx
+       ) do
     # What the scan learns of the creature is kept with it (CreatureCombat.aggro_scan_target/3).
     {target, cs, creature_state} =
-      if scan? and ai.state in [:idle, :patrol, :wandering] do
+      if ai.state in [:idle, :patrol, :wandering] and scan?(ctx, guid, creature_state) do
         position = CreatureCombat.current_position(creature_state, now)
 
-        case CreatureCombat.aggro_scan_target(creature_state, players, position) do
+        case CreatureCombat.aggro_scan_target(
+               creature_state,
+               seen_players(ctx, cs, guid, creature_state),
+               position
+             ) do
           {target, ^creature_state} -> {target, cs, creature_state}
           {target, kept} -> {target, put(cs, kept), kept}
         end
@@ -3123,7 +3194,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
-    with %{} = c <- Map.get(cs.creatures, guid),
+    with %{rest: _} = c <- Map.get(cs.creatures, guid),
          {action, c} <- CreatureRest.step(c, now, may_emote?(c, now)) do
       c =
         case action do
@@ -4121,7 +4192,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp drop_entries(cs, guid) do
     case {Map.get(cs, :active), Map.get(cs, :autonomous)} do
       {active, autonomous} when is_map(active) and is_map(autonomous) ->
-        %{cs | active: Map.delete(active, guid), autonomous: Map.delete(autonomous, guid)}
+        file_awake(
+          %{cs | active: Map.delete(active, guid), autonomous: Map.delete(autonomous, guid)},
+          guid,
+          nil
+        )
 
       _ ->
         cs
@@ -4135,11 +4210,69 @@ defmodule BezgelorWorld.Zone.Creatures do
     case {Map.get(cs, :active), Map.get(cs, :autonomous)} do
       {active, autonomous} when is_map(active) and is_map(autonomous) ->
         active = set_entry(active, guid, active?(Map.get(creature_state, :ai)))
-        autonomous = set_entry(autonomous, guid, autonomous?(creature_state))
-        %{cs | active: active, autonomous: autonomous}
+        autonomous? = autonomous?(creature_state)
+        autonomous = set_entry(autonomous, guid, autonomous?)
+
+        file_awake(
+          %{cs | active: active, autonomous: autonomous},
+          guid,
+          if(autonomous?, do: awake_entry(creature_state))
+        )
 
       _ ->
         cs
+    end
+  end
+
+  # An autonomous creature filed by the cell of its stored position, the one `CreatureActivity.awake?/3` asks about.
+  # A put that leaves the cell and `acts_between?/1` as they were (nearly all do) changes nothing.
+  defp awake_entry(%{entity: %{position: {x, _y, z}}} = c) when is_number(x) and is_number(z),
+    do: {{floor(x / @awake_cell), floor(z / @awake_cell)}, acts_between?(c)}
+
+  defp awake_entry(_c), do: nil
+
+  # Between two idle ticks only one under way (its next leg) and a hazard (its cast) do anything (`tick_one/5`).
+  defp acts_between?(%{ai: %{state: state}} = c),
+    do: state in [:patrol, :wandering] or Hazards.hazard?(c)
+
+  defp acts_between?(_c), do: true
+
+  defp file_awake(%{awake_cells: cells, awake_cell: filed} = cs, guid, entry)
+       when is_map(cells) and is_map(filed) do
+    case filed do
+      %{^guid => ^entry} ->
+        cs
+
+      %{^guid => {cell, _}} ->
+        put_awake(
+          %{
+            cs
+            | awake_cells: unfile_awake(cells, cell, guid),
+              awake_cell: Map.delete(filed, guid)
+          },
+          guid,
+          entry
+        )
+
+      _ ->
+        put_awake(cs, guid, entry)
+    end
+  end
+
+  defp file_awake(cs, _guid, _entry), do: cs
+
+  defp put_awake(cs, _guid, nil), do: cs
+
+  defp put_awake(cs, guid, {cell, between?} = entry) do
+    cells = Map.update(cs.awake_cells, cell, %{guid => between?}, &Map.put(&1, guid, between?))
+    %{cs | awake_cells: cells, awake_cell: Map.put(cs.awake_cell, guid, entry)}
+  end
+
+  defp unfile_awake(cells, cell, guid) do
+    case Map.get(cells, cell) do
+      nil -> cells
+      members when map_size(members) == 1 -> Map.delete(cells, cell)
+      members -> Map.put(cells, cell, Map.delete(members, guid))
     end
   end
 
@@ -4175,6 +4308,8 @@ defmodule BezgelorWorld.Zone.Creatures do
         grid_mobile: %{},
         active: %{},
         autonomous: %{},
+        awake_cells: %{},
+        awake_cell: %{},
         by_creature: units_by_creature(%{creatures: cs.creatures}),
         far_view: MapSet.new(),
         wanderers: %{}
@@ -4198,7 +4333,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     rebuilt.grid == cs.grid and rebuilt.grid_cells == cs.grid_cells and
       rebuilt.grid_mobile == cs.grid_mobile and rebuilt.active == cs.active and
-      rebuilt.autonomous == cs.autonomous and rebuilt.by_creature == cs.by_creature and
+      rebuilt.autonomous == cs.autonomous and rebuilt.awake_cells == cs.awake_cells and
+      rebuilt.awake_cell == cs.awake_cell and rebuilt.by_creature == cs.by_creature and
       rebuilt.wanderers == cs.wanderers
   end
 

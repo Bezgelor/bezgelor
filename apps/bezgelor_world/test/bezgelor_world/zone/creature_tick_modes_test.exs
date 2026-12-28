@@ -197,6 +197,21 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     end)
   end
 
+  # Eight players, each at a camp of its own.
+  defp eight_camps(camps),
+    do: for(id <- 0..7, into: %{}, do: {id, player(Enum.at(camps, id * 30))})
+
+  # Forty players: twenty within some 40 m of one camp, the others at camps of their own.
+  defp a_crowd_and_others(camps) do
+    {x, y, z} = hd(camps)
+
+    for id <- 0..39, into: %{} do
+      if id < 20,
+        do: {id, player({x + rem(id, 5) * 8.0, y, z + div(id, 5) * 10.0})},
+        else: {id, player(Enum.at(camps, id * 7))}
+    end
+  end
+
   # The walk's set and the culled set, side by side. `mutate` (tests only) changes the culled set before a tick, and
   # its indexes are made anew after it, so only the comparison can notice; `near_margin` changes its prefilter.
   # Raises (ExUnit.AssertionError) at the first tick they differ; `only:` says which creatures may (a deliberate
@@ -211,7 +226,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     assert Creatures.index_consistent?(cs0)
     assert map_size(cs0.creatures) == 1500
 
-    players = for id <- 0..7, into: %{}, do: {id, player(Enum.at(camps, id * 30))}
+    players = Keyword.get(opts, :players, &eight_camps/1).(camps)
     base = System.monotonic_time(:millisecond)
 
     init = %{walk: cs0, cull: cs0}
@@ -341,6 +356,12 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   @tag timeout: 600_000
   test "the culled tick equals the full walk over a simulated period" do
     simulate(String.to_integer(System.get_env("TICK_SIM_SECONDS", "300")))
+  end
+
+  # Each creature looks only at the players near it: with a crowd round some of them and one or none round the others.
+  @tag timeout: 600_000
+  test "the culled tick equals the full walk with a crowd at one camp and players alone at others" do
+    simulate(120, players: &a_crowd_and_others/1)
   end
 
   @tag :slow
@@ -541,14 +562,19 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       cs = Creatures.new(@world)
       {{:ok, guid}, cs} = Creatures.spawn(cs, 1, {3000.0, 0.0, 3000.0})
 
-      # The keys themselves are missing, as in a struct built before they existed.
-      old = cs |> Map.delete(:active) |> Map.delete(:autonomous)
-      refute Map.has_key?(old, :active)
+      # The keys themselves are missing, as in a struct built before they existed: all of them, or the newest.
+      for keys <- [[:active, :autonomous, :awake_cells, :awake_cell], [:awake_cells, :awake_cell]] do
+        old = Map.drop(cs, keys)
+        refute Map.has_key?(old, :awake_cells)
+        # A creature changed before the first tick (a hit) does not mind.
+        old = Creatures.update(old, guid, & &1)
 
-      {after_tick, _} = Creatures.tick(old, %{}, 0, idle: true)
-      assert after_tick.active == %{}
-      assert Creatures.index_consistent?(after_tick)
-      assert Map.has_key?(after_tick.creatures, guid)
+        {after_tick, _} = Creatures.tick(old, %{}, 0, idle: true)
+        assert after_tick.active == %{}
+        assert is_map(after_tick.awake_cells)
+        assert Creatures.index_consistent?(after_tick)
+        assert Map.has_key?(after_tick.creatures, guid)
+      end
     end
 
     test "a set made by hand, with no grid, is indexed on its first tick, and its creatures act" do
@@ -598,6 +624,33 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         only: fn c, _, _ -> patroller?(c) end
       )
     end
+
+    test "those under way left out between two idle ticks" do
+      assert_noticed(
+        mutate: fn cs ->
+          %{
+            cs
+            | awake_cells:
+                Map.new(cs.awake_cells, fn {cell, l} ->
+                  {cell, Map.new(l, &{elem(&1, 0), false})}
+                end)
+          }
+        end,
+        only: fn c, _, _ ->
+          c.ai.patrol_enabled or c.ai.wander_enabled or Map.has_key?(c, :wander) or
+            Hazards.hazard?(c)
+        end
+      )
+    end
+
+    test "the autonomous creatures filed under another cell than the one they are in" do
+      assert_noticed(
+        mutate: fn cs ->
+          %{cs | awake_cells: Map.new(cs.awake_cells, fn {{x, z}, l} -> {{x + 7, z}, l} end)}
+        end,
+        only: fn c, _, _ -> Creatures.autonomous?(c) or c.ai.state in [:combat, :evade] end
+      )
+    end
   end
 
   defp assert_noticed(broken),
@@ -606,9 +659,16 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         simulate(120, broken)
       end)
 
-  # The set with the creatures `out?` names missing from the autonomous index.
-  defp without(cs, out?),
-    do: %{cs | autonomous: Map.reject(cs.autonomous, fn {g, _} -> out?.(cs.creatures[g]) end)}
+  # The set with the creatures `out?` names missing from the autonomous index and from its cells.
+  defp without(cs, out?) do
+    left = fn members -> Map.reject(members, fn {g, _} -> out?.(cs.creatures[g]) end) end
+
+    %{
+      cs
+      | autonomous: left.(cs.autonomous),
+        awake_cells: Map.new(cs.awake_cells, fn {cell, l} -> {cell, left.(l)} end)
+    }
+  end
 
   defp emoter?(c), do: BezgelorData.AmbientEmotes.get(c.entity.creature_id) != nil
   defp patroller?(c), do: c.ai.patrol_enabled == true
