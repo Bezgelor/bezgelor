@@ -119,6 +119,65 @@ class RideEnd(unittest.TestCase):
         self.assertEqual([(g[1], g[4]) for g in gen.targets(t, 51, 10587, 1)], [(11, gen.MARKER_RADIUS), (12, 75.0)])
 
 
+class EndZone(unittest.TestCase):
+    """A spline that ends far from every place the quest goes, in the receiver's own WorldZone (18515, quest 4930)."""
+
+    class Tables:
+        taxi_splines = entity_splines = ()
+        locations = {1: {'worldZoneId': 979}, 2: {'worldZoneId': 975}}
+
+        def __init__(self, ends):
+            self.splines = {sid: {'worldId': 51} for sid in ends}
+            self.nodes = {sid: [{'ordinal': i, 'position0': x, 'position1': 0.0, 'position2': 0.0}
+                                for i, x in enumerate((start, start, end, end))]
+                          for sid, (start, end) in ends.items()}
+
+    RECEIVER = ('the receiver of 4930', 1, (1000.0, 0.0, 0.0), 0, 0.0)
+    MARKER = ('a marker of objective 8156', 2, (5000.0, 0.0, 0.0), 3, 15.0)
+
+    @staticmethod
+    def zone(x, _z):
+        return 979 if 850.0 < x < 2000.0 else 975 if x < 6000.0 else None
+
+    def found(self, ends, zone=None, goals=(RECEIVER, MARKER)):
+        return [(c['spline_id'], c['zone_id'])
+                for c in gen.candidates(self.Tables(ends), 51, (0.0, 0.0, 0.0), goals, zone=zone)]
+
+    def test_the_nearest_start_of_those_that_end_in_the_receivers_zone(self):
+        # 3 ends in the zone of a marker, 4 off the map: neither is where the receiver is.
+        ends = {1: (16.0, 1090.0), 2: (1.4, 896.0), 3: (0.5, 600.0), 4: (0.2, 7000.0)}
+        self.assertEqual(self.found(ends, self.zone), [(2, 979), (1, 979)])
+        self.assertEqual(self.found(ends), [])
+
+    def test_one_that_ends_by_the_receiver_comes_before_them(self):
+        self.assertEqual(self.found({1: (1.4, 896.0), 2: (20.0, 970.0)}, self.zone), [(2, None)])
+
+    def test_the_zone_of_the_quests_receiver_only(self):
+        self.assertEqual(self.found({1: (1.4, 896.0)}, self.zone, [('a later receiver', 1, (1000.0, 0.0, 0.0), 2, 0.0)]),
+                         [])
+
+
+@unittest.skipUnless(os.path.exists(os.path.join(gen.data_dir(None), 'Spline2.json')) and os.path.exists(TERRAIN),
+                     'needs the client tables and the terrain')
+class StingerToSkywatch(unittest.TestCase):
+    def test_the_stinger_of_getting_out_alive_ends_in_skywatch(self):
+        d = gen.data_dir(None)
+        t = gen.Tables(d)
+        worlds = {w['ID']: w for w in gen.load(d, 'World.json')}
+        at = next(p for w, c, p in t.spawns if (w, c) == (51, 18515))
+        found = gen.candidates(t, 51, at, gen.targets(t, 51, 4930, 8156), zone=gen.zone_for(51, TERRAIN, worlds))
+        # (10717 and 10715, beside it: the two Stingers that fly along on the recordings)
+        self.assertEqual([(c['spline_id'], c['zone_id']) for c in found], [(4758, 979), (10717, 979), (10715, 979)])
+
+    def test_its_committed_record_is_the_recordings_ride(self):
+        route = next(r for r in gen.read_json(gen.OUT)['vehicle_routes'] if r['creature_id'] == 18515)
+        self.assertEqual((route['spline_ids'], route['speed'], route['from_start'], route['counts_at_end']),
+                         ([4758], 15.0, True, True))
+        # The rider drops from the spline's end to the ground of the motor pool.
+        self.assertAlmostEqual(route['seat_height'], 3.6, places=1)
+        self.assertEqual(route['provenance'], 'derived')
+
+
 @unittest.skipUnless(os.path.exists(os.path.join(gen.data_dir(None), 'Spline2.json')), 'needs the client tables')
 class RealData(unittest.TestCase):
     @classmethod
