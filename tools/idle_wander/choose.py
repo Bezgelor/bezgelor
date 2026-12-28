@@ -1,8 +1,9 @@
 """Which captured units wander while idle, and how far (issue 1291): by kind, from kinds.json.
 
 A unit wanders when its kind moved about on retail (home share under MOVED) and nothing gives it a place to keep. Of a
-kind part of which stood (MOVED to STOOD) the part that moved wanders, spread over each camp (`picked`). Ordinary animals on the ANIMALS list walk by our choice when no page shows their kind. The reasons to stand are in
-`Rules.stands`; `python3 -I tools/idle_wander/choose.py` prints how many units each holds back.
+kind part of which stood (MOVED to STOOD) the part that moved wanders, spread over each camp (`picked`). Ordinary animals on the ANIMALS list walk by our choice when no page shows their kind. Of the rest, whose kind stood or that
+no page shows, about half of each camp walks by our choice too (`Rules.may`, `ours`): guards and soldiers pace at their post.
+The reasons to stand are in `Rules.stands`; `python3 -I tools/idle_wander/choose.py` prints how many units each holds back.
 """
 
 import collections
@@ -19,6 +20,8 @@ import around  # noqa: E402
 import captured  # noqa: E402
 
 KINDS = os.path.join(captured.HERE, 'kinds.json')
+STANDS = os.path.join(captured.HERE, 'stands.json')     # who was picked and has no way to go (generate.py)
+PROPS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'zone', 'scene_props.ex')
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
 
@@ -43,19 +46,38 @@ ANIMALS = {
 }
 OURS = 'our choice: animal'
 OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds.json
+# Our choice, not retail's: the archive shows guards, soldiers and miners at their posts 90 to 100 % of the time. Half of each
+# camp walks. Who guards or fights for a side paces: a short circle, every other stop at the post.
+OTHERS, POST = 'our choice: part', 'our choice: post'
+HALF = 0.5
+FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
+           POST: {'home': 0.5, 'units': 0, 'radius': 5.5}}
+PAIR = 14.0           # the two sides of a gate: of two posts nearer to each other than this one stays
+SIGHT, CROWD = 200.0, 80    # our choice adds no walker where so many are within sight of one place
+ROW, ALIKE = 8.0, 0.175     # a parade: evenly spaced, no wider than this, facing alike (radians)
+SOLO = 5              # Creature2Difficulty ids over this are bosses and groups' creatures
 
 GIVEN = ['questId%s%02d' % (k, i) for k in ('Given', 'Receive') for i in range(25)]
 PRESSED = ['spell4IdActivate%02d' % i for i in range(4)] + ['localizedTextIdActivateSpellText', 'gossipSetId']
 POSES = ['modelSequenceIdAnimationPriority%02d' % i for i in range(5)]     # an animation of its own in place of plain standing
 USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId', 'datacubeVolumeId', 'tradeSkillIdStation',
-                  'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId']
+                  'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId',
+                  'genericStringGroupsIdInteractContext']
+ASKED_THE_WAY = 0x800000    # Creature2.activationFlags of the city guards alone; any other of these flags is a use (a bank, an auction)
+DEAD, THING = 0x100, 0xaf   # Creature2.uiFlags: the client draws it dead, or as an object
+ASLEEP = 6523       # VisualEffect: the green Zs over a sleeper
 COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
            'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
-           'factionId'] + GIVEN + USED + POSES
+           'factionId', 'creature2DifficultyId', 'uiFlags', 'activationFlags', 'questAnimStateId'] + GIVEN + USED + POSES
 # Emotes that hold a creature where it is: it kneels at work or at someone's side, lies hurt, stunned or lifeless,
 # cowers, weeps, dances, channels a cast, or strikes at something.
 BOUND = {42, 79, 51, 84, 102, 98, 99, 100, 246, 59, 217, 46, 259, 261, 40, 92, 52, 198, 91, 166, 420, 422, 423,
          47, 48, 68, 149, 224, 236, 249, 287, 41, 44, 197, 206, 222}
+# For our choice alone: asleep, or drinking; and the people who work at something in front of them.
+RESTING, WORKING = {36, 82, 242, 254, 114, 381}, {35, 66, 104, 210, 235, 248}
+# Races besides PEOPLE that work with their hands or tools: murgh, moodies, pell, skeech, falkrin, raiders and robots.
+HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299, *range(204, 213), 275, 276, 277}
+ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER = 0x200     # Creature2.flags
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
@@ -65,8 +87,8 @@ POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|s
 HELD = re.compile(r'\b(corpse|dead|deceased|slain|dying|captives?|captured|prisoners?|imprisoned|kidnapped|hostage|caged|'
                   r'chained|shackled|tied|leashed|tethered|trapped|tamed?|companion|pets?|mounts?|broken|disabled|'
                   r'deactivated|inactive|dormant|offline|frozen|petrified|sleeping|asleep|unconscious|stunned|resting|wounded|'
-                  r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cowering|crying|begging|dancing|statue|'
-                  r'corralled|stolen|trained|vignette|combat flavor|invisible|trigger|dummy)\b', re.I)
+                  r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cower(?:ing)?|crying|begging|dancing|statue|'
+                  r'corralled|stolen|trained|vignettes?|combat flavor|invisible|trigger|dummy)\b', re.I)
 # Units that stand although part of their kind moved. Those who fight for one of the two sides (the Creature2 faction of its
 # people) keep their posts like the guards; CIVIL names the other people of the sides.
 PEOPLE = {*range(69, 82), 272, 273}
@@ -81,6 +103,25 @@ RANKS = re.compile(r'\b(recruit|legionnaire|rifleman|sniper|sharpshot|sharpshoot
 PLACED = re.compile(r'\b(birther|hatcher|queen|empress|energy field|memory core|torrent|projection|sacrifice|employee|salesman|'
                     r'machinist|coordinator|caravan rider|scorchwing \w+|compliant deadrock inmate)$|'
                     r'\b(burrow\w*|hoverboard|stranded|distressed|gossip)\b', re.I)
+# For our choice. TRADES stay at their stand whatever else walks; GUARDS and RANKS pace.
+TRADES = re.compile(r'\b(merchant|vendor|trader|patron|turret|employee|salesman|machinist|coordinator|dispenser|gambler|drunk|'
+                    r'drunkard|valet|loader|dockhand|laborer|farmhand|pilot|forger|chainforger|bladesmith|sniper|gossip\w*|quiggles)\b', re.I)
+GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|lookout|watchman|gunner|marine|officer|'
+                    r'captain|commander|sergeant|security\w*|watcher|keeper)\b', re.I)
+# Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
+WATCH = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b', re.I)
+FOLK = re.compile(r'\b(citizen|villager|settler|refugee|travell?er|porter|researcher|scientist|analyst|engineer|technician|'
+                  r'biotech|microchemist|chemist|medic|digger|miner|farmer|rancher|constructor|off-duty .*)\b', re.I)
+# Things and effects by the body the client draws (Creature2DisplayInfo.assetPath: the invisible man, props, dust devils,
+# vegetables; the extracted tables leave the path out), and creatures that are held, fed on or at rest by their name.
+THINGS = re.compile(r'\b(invis|invisible)\b|\b(ice blizzard|lightning strike|strain spike|strain mine|strain heart|fungal spore|'
+                    r'musty spore|snap trap|falling rock|rolling earth|crystallized water|small dust storm twister|galeras sprout|'
+                    r'eldan security beam( projector)?|corruption puddle|(primal|aberrant) (blaze|torrent|geode|vortex)|aberrant byte|'
+                    r'cartel slaver shack|exile mortar|wheel barrow|protostar coring drill|external memory core|bound life|'
+                    r'primal sacrifice|sacrificial warpig|earthbound life-essence|hibernating \w+|decommissioned .*|wiped .*|'
+                    r'cartel slave|distressed .*|stranded .*|firing squad member|\w*slaves?(?! master)|unacclimated .*|warm-weather .*|clone of stormtalon|grancor\'s cage|daggerbeak\'s phalanx|doomtide converts|.* projection|.* hologram)\b', re.I)
+# Of a staged fight, a rare's or a boss's company, and a boss of a group, by the row's description.
+STAGED = re.compile(r'\b(attacking|fighting|endless combat|battlefield|flavor combat|facade|bam|boss|rare)\b', re.I)
 TALK, TALK_GROUP, INTERACT = 3, 18, {12, 28}     # QuestObjective types: talk to it; free it, hold it, tame it
 
 
@@ -98,7 +139,11 @@ def ints(o, key, out):
 
 
 class Rules:
+    camps = ()          # (camp, those of it that were picked and seated, its kind of our choice or None)
+    chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
+    parades = None
     plays = {}
+    lifeless = asleep = talking = audience = frozenset()
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -124,8 +169,22 @@ class Rules:
         self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
         self.plays = {int(i): e['emotes'] for i, e in
                       captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
+        self.lifeless = self._lifeless()
+        self.asleep = {int(i) for i, effects in
+                       captured.load('creature_visual_effects.json')['creature_visual_effects'].items() if ASLEEP in effects}
+        self.talking = {id(units[i]) for i in around.talking(units)}
+        self.audience = around.audience(units, objects)
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
+
+    @staticmethod
+    def _lifeless():
+        """The creatures the server knows as drawn dead or as things: the designed passive list (`Zone.SceneProps`)."""
+        with open(PROPS) as f:
+            text = f.read()
+        text = text[text.index('@passive MapSet.new('):]
+        text = re.sub(r'#.*', '', text[:text.index('\n           )')])
+        return {int(n.replace('_', '')) for n in re.findall(r'\d[\d_]*', text)}
 
     def _asked(self):
         """The creatures a quest step has the player talk to or interact with. Those to press have an activate spell or
@@ -152,7 +211,9 @@ class Rules:
 
     def kind(self, unit):
         """(what it is called in kinds.json, its figures) or None: the name when it was seen often enough, else the race;
-        a name on the ANIMALS list without figures walks by our choice, else None."""
+        a name on the ANIMALS list without figures walks by our choice, else None. One of `ours` has the kind of our choice."""
+        if id(unit) in self.chose:
+            return self.chose[id(unit)], FIGURES[self.chose[id(unit)]]
         k = self.kinds['names'].get(unit['name'].lower())
         if k:
             return unit['name'].lower(), k
@@ -160,7 +221,7 @@ class Rules:
         if k:
             return 'race %d' % unit['race'], k
         if unit['name'] in ANIMALS.get(unit['race'], ()):
-            return OURS, {'home': OURS_HOME, 'units': 0}
+            return OURS, FIGURES[OURS]
         return None
 
     def home(self, unit):
@@ -205,23 +266,29 @@ class Rules:
         return bool(HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row.get('description') or ''))))
 
     def keeps(self, unit):
-        """Of a kind part of which moved, is it an effect, dug in, in the ranks, a town's or busy at its spot?"""
+        """Of a kind part of which moved, is it an effect, dug in, in the ranks, a town's, busy at its spot, asleep, in a talk or
+        in a staged battle?"""
         row, name = self.table.get(unit['creature']) or {}, unit['name']
         if unit['race'] in EFFECTS or PLACED.search(name) or re.search(r'\bburrow', row.get('description') or '', re.I) or \
-                self.occupied(unit):
+                THINGS.search(name) or id(unit) in self.talking or \
+                re.search(r'(\b|_)battlefield(\b|_)', row.get('description') or '', re.I) or self.still(unit):
             return True
         side = row.get('factionId') in SIDES and not CIVIL.search(name)
         return unit['race'] in PEOPLE and bool(side or RANKS.search(name))
 
-    def occupied(self, unit):
+    def occupied(self, unit, bound=BOUND):
         """Does it stand with an animation of its own, or is more than half of what it was seen to do bound to its spot?"""
         row, plays = self.table.get(unit['creature']) or {}, self.plays.get(unit['creature'], ())
-        return any(row.get(c) for c in POSES) or 2 * sum(n for e, n in plays if e in BOUND) > sum(n for _, n in plays)
+        return any(row.get(c) for c in POSES) or 2 * sum(n for e, n in plays if e in bound) > sum(n for _, n in plays)
+
+    def still(self, unit):
+        """Is it busy at its spot, asleep, drinking, or, with hands or tools, at work?"""
+        return self.occupied(unit, BOUND | RESTING | (WORKING if unit['race'] in PEOPLE | HANDS else set()))
 
     def evidence(self, unit):
         """'name' when the figures are of its own kind, 'race' when only of its race, 'ours' when we chose it."""
         what = self.kind(unit)[0]
-        if what == OURS:
+        if what in FIGURES:
             return 'ours'
         return 'race' if what.startswith('race ') else 'name'
 
@@ -245,6 +312,8 @@ class Rules:
 
     def radius(self, unit):
         name, k = self.kind(unit)
+        if 'radius' in k:
+            return k['radius']
         spread = k.get('spread') or self.kinds['races'].get(str(unit['race']), {}).get('spread') or SPREAD
         return round(min(max(RADIUS * spread / SPREAD, RADII[0]), RADII[1]), 1)
 
@@ -270,6 +339,20 @@ class Rules:
             return 'as many of its race stood as moved'
         if k[0] == OURS and self.stood(unit):
             return 'its name stood, whatever its race did'
+        if (k[0].startswith('race ') or k[0] == OURS) and self.named.get(unit['name']) == 1:
+            return 'one of a kind (no figures of its own)'
+        busy = self.busy(unit)
+        if busy:
+            return busy
+        if POSTED.search(unit['name']):
+            return 'a guard, soldier, miner or the like'
+        if self.share(unit) < 1 and self.keeps(unit):
+            return 'keeps its place although part of its kind moved'
+        return None
+
+    def busy(self, unit):
+        """Why a unit stands whatever its kind did: people come to it, it is part of a scene, or it can't walk."""
+        row, i = self.table[unit['creature']], unit['creature']
         if id(unit) in self.squaring:
             return 'a staged fight'
         if id(unit) in self.ringed:
@@ -280,37 +363,62 @@ class Rules:
             return 'at a corpse, a captive or something players use'
         if unit['route']:
             return 'a captured route'
-        if k[0].startswith('race ') and self.named[unit['name']] == 1:
-            return 'one of a kind (no figures of its own)'
-        if k[0] == OURS and self.named[unit['name']] == 1:
-            return 'one of a kind (no figures of its own)'
         if self.gives(unit):
             return 'gives or takes a quest'
         if self.sells(unit):
             return 'a vendor'
-        if any(row[c] for c in USED) or row['CreationTypeEnum']:
+        if (row['uiFlags'] or 0) & DEAD or (row['uiFlags'] or 0) & THING == THING or i in self.lifeless:
+            return 'drawn dead or as a thing'
+        if i in self.asleep:
+            return 'asleep'
+        if any(row[c] for c in USED) or row['CreationTypeEnum'] or (row['activationFlags'] or 0) & ~ASKED_THE_WAY:
             return 'used or talked to'
         if i in self.asked:
             return 'a quest step talks to it or interacts with it'
-        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState']:
+        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
             return 'a quest scene'
+        if unit['race'] in PEOPLE and id(unit) in self.talking:
+            return 'one of two people in a talk'
         if i in self.scripted:
             return 'named by a script'
         if i in self.staged or i in self.moved:
             return 'a rest cycle, an escort or a moved unit'
         if row['creature2ArcheTypeId'] == OBJECT or row['aimYawConstraint']:
             return 'an object or a turret'
-        if POSTED.search(unit['name']):
-            return 'a guard, soldier, miner or the like'
         if self.held(unit):
             return 'held, kept or hurt'
         if row['flags'] & SWIMMER:
             return 'a swimmer'
         if not self.speed(unit):
             return 'no walking speed'
-        if self.share(unit) < 1 and self.keeps(unit):
-            return 'keeps its place although part of its kind moved'
         return None
+
+    def may(self, unit):
+        """The kind of our choice a unit that stands may walk as, or None: the evidence and the posts set aside, every other
+        reason to stand holds."""
+        row, name = self.table.get(unit['creature']), unit['name']
+        if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
+            return None
+        words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
+        if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED:
+            return None
+        if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
+            return None
+        if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
+                re.search(r'\bburrow', words, re.I):
+            return None
+        if self.still(unit) or self.busy(unit) or self.parade(unit):
+            return None
+        side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)
+        if FOLK.search(name):
+            return OTHERS
+        return POST if side or GUARDS.search(name) or RANKS.search(name) else OTHERS
+
+    def parade(self, unit):
+        """Does it stand in a row or an even grid: three or more of a name, evenly spaced and facing alike?"""
+        if self.parades is None:
+            self.parades = parades(self.units)
+        return id(unit) in self.parades
 
 
 def camps(units):
@@ -337,6 +445,137 @@ def picked(units, share):
     return [u for i, u in enumerate(units) if math.floor(start + (i + 1) * share) > math.floor(start + i * share)]
 
 
+def alike(a, b):
+    return abs((a['yaw'] - b['yaw'] + math.pi) % (2 * math.pi) - math.pi) <= ALIKE
+
+
+def parades(units):
+    """The ids of the units that stand in rows: one between two others of its name, at even distances and facing alike, those
+    two, and who stands beside one of a row in the same way."""
+    names, out = collections.defaultdict(list), set()
+    for u in units:
+        names[(u['world'], u['name'])].append(u)
+    for some in names.values():
+        near = {id(u): [v for v in some if v is not u and alike(u, v) and math.dist(u['position'], v['position']) <= ROW]
+                for u in some} if len(some) > 2 else {}
+        row = set()
+        for u in some if near else ():
+            for i, a in enumerate(near[id(u)]):
+                for b in near[id(u)][i + 1:]:
+                    middle = [(p + q) / 2 for p, q in zip(a['position'], b['position'])]
+                    wide = math.dist(a['position'], b['position'])
+                    if wide > 1 and math.dist(middle, u['position']) <= 0.1 * wide:
+                        row |= {id(a), id(u), id(b)}
+        for u in some if row else ():
+            if any(id(v) in row for v in near[id(u)]):
+                out.add(id(u))
+        out |= row
+    return out
+
+
+def ours(rules, units, walkers):
+    """The units that walk by our choice besides `walkers`: half of each camp, one of a pair at a post, and none where CROWD
+    walkers are in sight of one place already. The kind of each is in `rules.chose` from then on."""
+    kinds = {id(u): rules.may(u) for u in units}
+    groups = collections.defaultdict(list)
+    for u in units:
+        if kinds[id(u)]:
+            groups[(u['world'], u['name'])].append(u)
+    half = [(camp, picked(camp, HALF)) for _, g in sorted(groups.items()) for camp in camps(g)]
+    some = [u for _, walk in half for u in walk]
+    order = sorted(some, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode()))
+    seen, posts, out = Crowd(walkers + some, walkers), collections.defaultdict(list), []
+    for u in order:
+        x, z = (int(u['position'][i] // PAIR) for i in (0, 2))
+        post = kinds[id(u)] == POST
+        if post and any(math.dist(u['position'], v['position']) < PAIR for i in (-1, 0, 1) for j in (-1, 0, 1)
+                        for v in posts[(u['world'], x + i, z + j)]):
+            continue
+        if not seen.room(u):
+            continue
+        seen.add(u)
+        out.append(u)
+        if post:
+            posts[(u['world'], x, z)].append(u)
+    rules.chose = {id(u): kinds[id(u)] for u in out}
+    rules.camps = [*rules.camps, *((camp, walk, kinds) for camp, walk in half)]
+    return out
+
+
+def neighbors(rules, walkers, stuck):
+    """The units asked in place of those that were picked and don't walk: for each one the nearest of its camp that nobody
+    asked yet, until one has a way to go or nobody is left. `stuck`: the keys of those that are known to have none. A pair of
+    posts and a place with CROWD walkers in sight are kept as in `ours`; here also by the kinds part of which moved."""
+    seated = {id(u) for u in walkers if around.key(u) not in stuck}
+    asked, out, posts = {id(u) for u in walkers}, [], collections.defaultdict(list)
+    seen = Crowd(walkers + [u for camp, _, _ in rules.camps for u in camp], [u for u in walkers if id(u) in seated])
+    cell = lambda u: tuple(int(u['position'][i] // PAIR) for i in (0, 2))      # noqa: E731
+    for u in walkers:
+        if id(u) in seated and rules.chose.get(id(u)) == POST:
+            posts[(u['world'], *cell(u))].append(u)
+
+    def free(u, post):
+        x, z = cell(u)
+        return seen.room(u) and not (post and any(
+            math.dist(u['position'], v['position']) < PAIR
+            for i in (-1, 0, 1) for j in (-1, 0, 1) for v in posts[(u['world'], x + i, z + j)]))
+
+    for camp, walk, kinds in rules.camps:
+        for one in walk:
+            if id(one) in seated:
+                continue
+            for u in sorted(camp, key=lambda u: math.dist(u['position'], one['position'])):
+                post = kinds and kinds[id(u)] == POST
+                if id(u) in asked or not free(u, post):
+                    continue
+                asked.add(id(u))
+                out.append(u)
+                if kinds:
+                    rules.chose[id(u)] = kinds[id(u)]
+                if around.key(u) in stuck:
+                    continue
+                seen.add(u)
+                if post:
+                    posts[(u['world'], *cell(u))].append(u)
+                break
+    return out
+
+
+class Crowd:
+    """How many walkers are in sight of each of the places in `spots`."""
+
+    def __init__(self, spots, walkers):
+        self.cells, self.count = collections.defaultdict(list), collections.Counter()
+        for u in spots:
+            self.cells[self._cell(u)].append(u)
+        for u in walkers:
+            self.add(u)
+
+    def _cell(self, u):
+        return u['world'], int(u['position'][0] // SIGHT), int(u['position'][2] // SIGHT)
+
+    def _near(self, u):
+        w, x, z = self._cell(u)
+        a, _, b = u['position']
+        return [v for i in (-1, 0, 1) for j in (-1, 0, 1) for v in self.cells.get((w, x + i, z + j), ())
+                if math.hypot(v['position'][0] - a, v['position'][2] - b) <= SIGHT]
+
+    def room(self, u):
+        return all(self.count[id(v)] < CROWD for v in self._near(u))
+
+    def add(self, u):
+        for v in self._near(u):
+            self.count[id(v)] += 1
+
+
+def stuck():
+    """The keys of the units that were picked before and have no way to go."""
+    if not os.path.exists(STANDS):
+        return set()
+    with open(STANDS) as f:
+        return {(int(w), *row[:4]) for w, rows in json.load(f)['worlds'].items() for row in rows}
+
+
 def chosen():
     """(rules, [unit that wanders], Counter of the reasons to stand)."""
     table = captured.creatures(COLUMNS)
@@ -355,9 +594,17 @@ def chosen():
         else:
             parts[(unit['world'], unit['name'], rules.share(unit))].append(unit)
     for (_world, _name, share), some in sorted(parts.items()):
-        walk = [u for camp in camps(some) for u in picked(camp, share)]
+        half = [(camp, picked(camp, share)) for camp in camps(some)]
+        walk = [u for _, few in half for u in few]
+        rules.camps = [*rules.camps, *((camp, few, None) for camp, few in half)]
         why['of the part of its kind that stood'] += len(some) - len(walk)
         out += walk
+    more = ours(rules, [u for u in units if u['world'] in OPEN_WORLDS], out)
+    why['stands by its kind or at a post, and walks by our choice'] = len(more)
+    out += more
+    asked = neighbors(rules, out, stuck())
+    why['asked in place of one without a way to go'] = len(asked)
+    out += asked
     why['wanders'] = len(out)
     return rules, out, why
 

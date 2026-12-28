@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @moduledoc """
   The creatures that wander while idle and their walks (`idle_wander.json`, `tools/idle_wander`, #1291): nobody a
-  player talks to, no guard, soldier or miner, nobody held or in a staged fight, nothing scripted or in an instance,
+  player talks to, a guard, soldier or miner only by our choice, nobody held or in a staged fight, nothing scripted or in an instance,
   and only walks that stay in the creature's circle, lead home and keep clear of who stands there; those of creatures
   that start fights keep away from the people players come to.
   """
@@ -23,10 +23,12 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   # Units nearer to each other than this share a place; a unit so much higher is on another floor.
   @apart 0.6
   @storey 3.0
+  # Who guards, by name: it paces at its post, whatever its rank.
+  @watch ~r/\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b/i
   # Creature2DisplayInfo of units nobody sees.
   @invisible 21_780
   # Who is held, kept or hurt, by its name or its row's description.
-  @held ~r/\b(corpse|captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignette)\b/i
+  @held ~r/\b(corpse|captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignettes?|cower)\b/i
 
   defp units,
     do: for({world, units} <- IdleWander.all(), {key, entry} <- units, do: {world, key, entry})
@@ -38,17 +40,24 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     for world <- Map.keys(IdleWander.all()), do: refute(Rules.instanced?(world), "world #{world}")
   end
 
-  test "the animals that walk by our choice are plain ones" do
+  # What walks by our choice: how often it is home, and whether it paces at a post.
+  @ours %{
+    "our choice: animal" => {0.12, false},
+    "our choice: part" => {0.12, false},
+    "our choice: post" => {0.5, true}
+  }
+
+  test "who walks by our choice is a plain creature or a guard" do
     ours = for {_world, {id, _, _, _}, entry} <- units(), entry.evidence == :ours, do: {id, entry}
-    assert ours != []
+    assert ours |> Enum.map(fn {_id, entry} -> entry.kind end) |> Enum.uniq() |> length() == 3
 
     for {id, entry} <- ours do
-      assert entry.kind == "our choice: animal", "#{id}: #{entry.kind}"
-      assert entry.home == 0.12, "#{id}: #{entry.home}"
+      assert {entry.home, entry.post} == @ours[entry.kind], "#{id}: #{entry.kind}"
 
       assert {:ok, row} = Store.get_creature_full(id)
       difficulty = row[:creature2DifficultyId]
-      assert difficulty in 1..5, "#{id}: difficulty #{inspect(difficulty)}"
+      watch? = (Names.text(row[:localizedTextIdName]) || "") =~ @watch
+      assert difficulty in 0..5 or watch?, "#{id}: difficulty #{inspect(difficulty)}"
       # The client marks a group's boss with "[BAM]" in its row.
       refute row.description =~ "[BAM]", "#{id}: #{row.description}"
     end
@@ -73,11 +82,40 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     end
   end
 
-  test "none is a guard, a soldier or a miner by name" do
-    for id <- ids(), {:ok, %{localizedTextIdName: text}} <- [Store.get_creature_full(id)] do
-      refute (Names.text(text) || "") =~ ~r/\b(Guard|Soldier|Trooper|Sentry|Miner|Lookout)\b/,
-             "#{id}"
+  test "a guard, a soldier or a miner walks by our choice only, and a guard paces round a post" do
+    for {_world, {id, _, _, _}, entry} <- units(),
+        {:ok, %{localizedTextIdName: text}} <- [Store.get_creature_full(id)],
+        name = Names.text(text) || "" do
+      if name =~ ~r/\b(Guard|Soldier|Trooper|Sentry|Miner|Lookout)\b/,
+        do: assert(entry.evidence == :ours, "#{id} #{name}")
+
+      if entry.post, do: assert(entry.radius == 5.5, "#{id} #{name}")
+      # (one off duty strolls)
+      if entry.evidence == :ours and name =~ @watch and not (name =~ ~r/^Off-Duty /),
+        do: assert(entry.post, "#{id} #{name}")
     end
+  end
+
+  test "no two guards at one place leave it both" do
+    posts =
+      for {world, {_id, x, _y, z}, %{post: true}} <- units(),
+          do: {{world, floor(x / 8), floor(z / 8)}, {x, z}}
+
+    at = Enum.group_by(posts, &elem(&1, 0), &elem(&1, 1))
+
+    for {{world, i, j}, {x, z}} <- posts, di <- -1..1, dj <- -1..1 do
+      for {ax, az} <- Map.get(at, {world, i + di, j + dj}, []), {ax, az} != {x, z} do
+        # (8 m apart in space; two on one stair may be nearer to each other on the map)
+        assert (ax - x) ** 2 + (az - z) ** 2 > 16.0, "world #{world}: #{x}, #{z} and #{ax}, #{az}"
+      end
+    end
+  end
+
+  test "nobody walks who plays an animation of its own there, by our choice" do
+    for {_world, {id, _, _, _}, %{evidence: :ours}} <- units(),
+        {:ok, row} <- [Store.get_creature_full(id)],
+        i <- 0..4,
+        do: assert((row[:"modelSequenceIdAnimationPriority0#{i}"] || 0) == 0, "#{id}")
   end
 
   test "none is held, kept or hurt" do
@@ -404,6 +442,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
         refute c.ai.wander_enabled
         refute c.spawn_def[:designed]
         assert c.ai.wander_speed > 0
+        if c.wander.post, do: assert(c.ai.wander_speed <= CreatureWander.post_speed())
       end
     end
   end

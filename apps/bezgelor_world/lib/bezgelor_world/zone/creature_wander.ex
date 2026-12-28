@@ -19,6 +19,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   It walks only while it is idle and nobody has a use for it: not in a fight or evading, under crowd control,
   scripted, busy, casting, sparring, dead, playing an emote or tapped. One that was moved off its walks (a
   push) stands until it is back on them. A player who targets, uses or casts on it stops it for 10 s (`hold/2`).
+
+  One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it walks no faster than 2 m a
+  second, and back at its post it turns to where it was captured looking (`at_post?/1`).
   """
 
   alias BezgelorCore.{AI, Movement}
@@ -40,6 +43,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @home_least 0.1
   # It stands at a place, or on a leg, when it is this near to it.
   @near 0.5
+  # The most one at a post walks, in m a second (the model's walk speed of the peoples is 3).
+  @post_speed 2.0
   # The edge of a cell of the index, and how far from its home a creature can be (choose.py's widest circle).
   @cell 100.0
   @widest 12.0
@@ -69,6 +74,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @doc "How long a creature a player turned to stands."
   def hold_ms, do: @hold_ms
 
+  @doc "The fastest one at a post walks, in metres a second."
+  def post_speed, do: @post_speed
+
   @doc "The distance two creatures that start in one tick keep."
   def apart, do: @apart
 
@@ -83,13 +91,23 @@ defmodule BezgelorWorld.Zone.CreatureWander do
          false <- spawn_def[:vendor] == true or spawn_def[:designed] == true,
          false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
          %{} = walks <- IdleWander.get(c.world_id, entity.creature_id, c.spawn_position) do
-      Map.merge(c, %{wander: walks, wander_at: nil})
+      Map.merge(c, %{wander: walks, wander_at: nil, ai: pace(ai, walks)})
     else
       _ -> c
     end
   end
 
   def spawned(c), do: c
+
+  defp pace(ai, %{post: true}), do: %{ai | wander_speed: min(ai.wander_speed, @post_speed)}
+  defp pace(ai, _walks), do: ai
+
+  @doc "Does this creature, whose walk is over, stand at its post, where it turns to its captured facing?"
+  @spec at_post?(map()) :: boolean()
+  def at_post?(%{wander: %{post: true}, spawn_position: home, entity: %{position: position}}),
+    do: AI.distance(home, position) <= @near
+
+  def at_post?(_c), do: false
 
   @doc "The index with creature `new` filed as it is now, and as it was (`old`, or nil) no longer."
   @spec file(index(), map() | nil, map() | nil) :: index()

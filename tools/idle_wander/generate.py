@@ -25,7 +25,8 @@ now stand, or through a designed unit that is new. When the units left in a camp
 says so and `--add` looks at the new ones. `--check` needs no geometry: every unit choose.py picks now is in one of
 the two files, with the kind and circle it has now, and no other; else it exits 1. `--add` looks only at units choose.py
 picks now that are in neither file and keeps every row that is there: the new walkers keep off the old rows' places, and
-the old walks are settled against the new stands. It needs `--index` like the full run and is refused with `--world`,
+the old walks are settled against the new stands. In place of a picked unit without a way to go the nearest of its camp is
+asked (choose.py, `neighbors`), so it looks in rounds until nobody is left to ask: run it after a full run too. It needs `--index` like the full run and is refused with `--world`,
 `--part`, `--merge` or `--prune`.
 """
 
@@ -45,7 +46,7 @@ import captured  # noqa: E402
 import choose  # noqa: E402
 
 OUT = os.path.join(captured.DATA, 'idle_wander.json')
-STANDS = os.path.join(HERE, 'stands.json')
+STANDS = choose.STANDS
 TILE = 128.0
 MARGIN = 16.0
 NEAR = 4.0           # how far beyond its circle a unit's ground must be known
@@ -61,7 +62,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence: we chose it. `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A kind with `post` paces at a post. `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved.')
 
@@ -343,16 +344,17 @@ def write(path, worlds, kinds):
     figures = {**{k: v for k, v in kinds['names'].items()}, **{'race ' + k: v for k, v in kinds['races'].items()}}
 
     def figures_of(k):
-        if k == choose.OURS:
-            return {'home': choose.OURS_HOME, 'units': 0}
         home, units = max(figures[k]['home'], 0.0), figures[k]['units']
         # Of a kind part of which stood only the others walk: those are home as seldom as the kinds that moved.
         return {'home': home, 'units': units} if home < choose.MOVED else \
             {'home': choose.OURS_HOME, 'stood': home, 'units': units}
 
     def kind_entry(k):
-        if k == choose.OURS:
-            return {**figures_of(k), 'evidence': 'none, our choice: animal', 'provenance': 'designed'}
+        if k in choose.FIGURES:
+            ours = {x: v for x, v in choose.FIGURES[k].items() if x != 'radius'}
+            why = 'none' if k == choose.OURS else 'none, or its kind stood at home'
+            return {**ours, **({'post': True} if k == choose.POST else {}), 'evidence': '%s, %s' % (why, k),
+                    'provenance': 'designed'}
         return figures_of(k)
 
     lines = ['{"_comment": %s,' % json.dumps(COMMENT), ' "provenance": "derived",',
@@ -420,20 +422,20 @@ def main():
     if args.add:
         if not args.index:
             ap.error('--index or WILDSTAR_CLIENT_INDEX')
-        rules, units, _ = choose.chosen()
-        with open(OUT) as f:
-            rows = json.load(f)['worlds']
-        with open(STANDS) as f:
-            stands = json.load(f)['worlds']
-        new = fresh(units, rows, stands)
-        if not new:
-            print('nothing new to add', file=sys.stderr)
-            return 0
-        worlds = sorted(set(map(int, rows)) | {u['world'] for u in new})
-        worlds_out, stands_out = look_at(args, worlds, new, rows, stands, rules)
-        write(OUT, worlds_out, kinds)
-        write_stands(STANDS, stands_out)
-        return 0
+        while True:
+            rules, units, _ = choose.chosen()
+            with open(OUT) as f:
+                rows = json.load(f)['worlds']
+            with open(STANDS) as f:
+                stands = json.load(f)['worlds']
+            new = fresh(units, rows, stands)
+            print('%d new to look at' % len(new), file=sys.stderr, flush=True)
+            if not new:
+                return 0
+            worlds = sorted(set(map(int, rows)) | {u['world'] for u in new})
+            worlds_out, stands_out = look_at(args, worlds, new, rows, stands, rules)
+            write(OUT, worlds_out, kinds)
+            write_stands(STANDS, stands_out)
     if args.prune:
         worlds, stands = prune()
     elif args.merge:
