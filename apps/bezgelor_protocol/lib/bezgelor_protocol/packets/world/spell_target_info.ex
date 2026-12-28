@@ -31,9 +31,10 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
 
   alias BezgelorProtocol.PacketWriter
 
-  @doc "Write a count(8)-prefixed TargetInfo list."
-  def write_target_infos(writer, targets) do
-    Enum.reduce(targets, PacketWriter.write_bits(writer, length(targets), 8), &write_target/2)
+  @doc "Write a count-prefixed TargetInfo list (`count_bits`, 8 unless a caller such as SpellInit asks for 32)."
+  @spec write_target_infos(PacketWriter.t(), [map()], pos_integer()) :: PacketWriter.t()
+  def write_target_infos(writer, targets, count_bits \\ 8) do
+    Enum.reduce(targets, PacketWriter.write_bits(writer, length(targets), count_bits), &write_target/2)
   end
 
   defp write_target(t, writer) do

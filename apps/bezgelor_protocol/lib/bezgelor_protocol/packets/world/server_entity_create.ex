@@ -73,7 +73,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   import Bitwise, only: [&&&: 2]
 
   alias BezgelorData.{Floors, Terrain}
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketWriter, StandingSpells}
+  alias BezgelorProtocol.Packets.World.SpellInit
   alias BezgelorDb.WornCache
 
   # EntityType values (from NexusForever)
@@ -307,6 +308,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             # Visible items: list of {slot, display_id, colour_set_id, dye_data} tuples
             # These define the visual appearance (body parts, armor, etc.)
             visible_items: [],
+            # Spells already running on the unit (SpellInit entries; BezgelorProtocol.StandingSpells)
+            spell_inits: [],
             faction1: 166,
             faction2: 166,
             display_info: 0,
@@ -354,6 +357,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           properties: [property()],
           time: non_neg_integer(),
           visible_items: [item_visual()],
+          spell_inits: [map()],
           faction1: non_neg_integer(),
           faction2: non_neg_integer(),
           display_info: non_neg_integer(),
@@ -394,8 +398,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # VisibleItems count (7 bits) + items array
       |> PacketWriter.write_bits(length(packet.visible_items), 7)
       |> write_visible_items(packet.visible_items)
-      # SpellInitData - empty
-      |> PacketWriter.write_bits(0, 9)
+      # SpellInitData count (9 bits) + entries
+      |> PacketWriter.write_bits(length(packet.spell_inits), 9)
+      |> write_spell_inits(packet.spell_inits)
       # CurrentSpellUniqueId
       |> PacketWriter.write_bits(0, 32)
       # Faction1 (14 bits)
@@ -426,6 +431,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     {:ok, writer}
   end
+
+  defp write_spell_inits(writer, inits),
+    do: Enum.reduce(inits, writer, &SpellInit.write/2)
 
   # NexusForever ServerEntityCreate.UnknownStructureC8. The client reads type 1 as 32 bits then 18
   # bits (0x140080e80) and stores the second at unit+0x140 (0x140456960), where a type 9 TargetGroup
@@ -1407,7 +1415,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
       mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
-      scale: spawn_def[:scale] || 1.0
+      scale: spawn_def[:scale] || 1.0,
+      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse.
+      spell_inits:
+        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead,
+          do: [],
+          else: StandingSpells.spell_inits(creature_id, entity.guid)
+        )
     }
   end
 

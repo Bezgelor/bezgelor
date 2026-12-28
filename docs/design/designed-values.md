@@ -9047,11 +9047,17 @@ first; everything after them is ours and gives way to any recording of the event
   targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach. A thawed animal
   then leaves the player's view, as for the other zone abilities; a shocked Prowler stays (`spends_unit: false`,
   written by the rule for units the player can fight; ours), since it may be fighting the player and is wanted for
-  the quest's second step (8932) as well. Not modelled: the melter's target prerequisite
-  7900 (the target wears Deep Freeze 28262, "This creature is frozen in suspended animation"), which
-  no spawn of these creatures carries; the server does not check it
-  (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
-  before it sends the cast is not known. Status: derived link, client check pending.
+  the quest's second step (8932) as well. The target's prerequisite 7900 (the target wears Deep Freeze
+  28262 "Deep Freeze - Suspended Animation") is answered by the create packet: every spawn of the eight
+  frozen animals carries the standing aura (`BezgelorProtocol.StandingSpells`), never removed in the zone;
+  the client asks the spell before it sends the tool. The server still does not check prerequisite 7900
+  (`Spell.Caster`, `@unavailable_target_prerequisites`). The run after the thaw, its speed (8 m/s), its
+  length (16 m; tried at other angles when less than 4 m are free, no step of more than 1.5 m up or down, none
+  for an animal more than 1 m off the terrain) and the 2 s are ours; the ice ends for the player who thawed it only,
+  as the thawed animal leaves only that player's view. The other four animals are those of Finding Frozen Fuzzies
+  5367 (objective 7854): its Chua Thawing Laser 29633 has the same shape but also gives the caster a look (effect
+  112), so it is linked by hand (`BY_HAND`). The two animals quest 5056 asks for with a click (objectives 7222 and
+  7223: 19950 and 19968) thaw, run, and go after 2 s in the same way. Status: derived link, client check pending.
 
 - **What the chat says at a hand-in** (2026-12-23). Recordings of the retail servers have "Quest Completed", the experience,
   then the money (for example "You receive 74 Silver, 84 Copper"): seven hand-ins of one player
