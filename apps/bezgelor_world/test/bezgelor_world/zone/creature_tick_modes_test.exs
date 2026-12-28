@@ -469,6 +469,59 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     end
   end
 
+  # One on its way is filed under every cell of its leg, and has to see the players of all of them.
+  test "a patroller notices a player at the far end of a leg over three cells, in the walk and in the culled tick alike" do
+    for {from, to} <- [{3010.0, 3090.0}, {3090.0, 3010.0}] do
+      {cs, _players, guid} = one_pair(0.0)
+
+      cs =
+        Creatures.update(cs, guid, fn c ->
+          waypoints = for x <- [from, to], do: %{position: {x, 0.0, 3000.0}, pause_ms: 0}
+
+          Map.merge(c, %{
+            entity: %{c.entity | position: {from, 0.0, 3000.0}, creature_id: @snowstalker},
+            spawn_def: %{faction1: 171, faction2: 171, entity_type: 0},
+            ai: AI.new({from, 0.0, 3000.0}, patrol_waypoints: waypoints, patrol_speed: 4.0)
+          })
+        end)
+
+      players = %{1 => player({to, 0.0, 3000.0}, %{level: 1})}
+      base = System.monotonic_time(:millisecond)
+
+      {walk, _cull, cells} =
+        Enum.reduce(1..100, {cs, cs, 0}, fn n, {walk, cull, cells} ->
+          opts = [idle: rem(n, 4) == 0, seed: true]
+          {walk, walk_casts} = EveryCreatureTick.tick(walk, players, base + n * @step_ms, opts)
+          {cull, cull_casts} = Creatures.tick(cull, players, base + n * @step_ms, opts)
+          assert cull.creatures == walk.creatures, "from #{from}: the patroller differs at tick #{n}"
+          assert cull_casts == walk_casts, "from #{from}: the casts differ at tick #{n}"
+          {walk, cull, max(cells, length(cull.grid_cells[guid]))}
+        end)
+
+      assert cells >= 3
+      assert walk.creatures[guid].ai.state == :combat, "from #{from}: it never noticed the player"
+    end
+  end
+
+  # A hazard is looked at every tick (Zone.Hazards): a player crosses one in less than the idle tick's second.
+  test "a hazard casts at a player on it between two idle ticks, in the walk and in the culled tick alike" do
+    casting =
+      for {id, _} <- Hazards.all() do
+        {cs, players, guid} = one_pair(0.2)
+        cs = Creatures.update(cs, guid, &put_in(&1, [Access.key(:entity), Access.key(:creature_id)], id))
+        t = System.monotonic_time(:millisecond)
+        {walk, walk_casts} = EveryCreatureTick.tick(cs, players, t, idle: false, seed: true)
+        {cull, cull_casts} = Creatures.tick(cs, players, t, idle: false, seed: true)
+        assert cull_casts == walk_casts, "the casts of hazard #{id} differ"
+        assert cull.creatures == walk.creatures, "hazard #{id} differs"
+        if walk_casts != [], do: id
+      end
+
+    # Those that cast at a Dominion player (166) who steps on them: one that holds its spell on waits for a viewer, a mine for its foe.
+    expected = for {id, h} <- Hazards.all(), not is_map_key(h, :hold_ms), Map.get(h, :foe, 166) == 166, do: id
+    assert casting |> Enum.reject(&is_nil/1) |> Enum.sort() == Enum.sort(expected)
+  end
+
   describe "the threat lists (Void Slip, a threat transfer)" do
     # A fighter with players 1 and 2 on its list, one with player 2 only, one on its way home that still
     # lists player 1, and one that stands.
