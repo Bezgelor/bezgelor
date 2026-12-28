@@ -90,7 +90,9 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
         do: assert(entry.evidence == :ours, "#{id} #{name}")
 
       if entry.post, do: assert(entry.radius == 5.5, "#{id} #{name}")
-      if entry.evidence == :ours and name =~ @watch, do: assert(entry.post, "#{id} #{name}")
+      # (one off duty strolls)
+      if entry.evidence == :ours and name =~ @watch and not (name =~ ~r/^Off-Duty /),
+        do: assert(entry.post, "#{id} #{name}")
     end
   end
 
