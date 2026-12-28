@@ -4,6 +4,7 @@
     wider: any two units of different factions within PAIR metres that face each other.
   * `ringed`: units that surround an enemy who can face only one of them: RING of one name or more within BESIDE metres of a
     creature of another faction, each facing it within RING_FACING.
+  * `talking`: two units within TALK metres that face each other, whatever their factions: one does not walk off from a talk.
   * `beside`: units captured within BESIDE metres of someone who gives or takes a quest: part of that scene.
   * `attending`: units captured within SCENE metres of a corpse, a captive or something players use, and facing it: they eat
     it, watch it or guard it.
@@ -23,6 +24,7 @@ import captured
 
 PAIR, FACING = 6.5, math.radians(40)       # (the server: 6 m and 35 degrees)
 BESIDE, RING, RING_FACING = 5.0, 3, math.radians(30)
+TALK = 3.5              # with RING_FACING
 SCENE = 3.0             # with RING_FACING
 # Our value (docs/design/designed-values.md): a creature notices a player at 12 m, and people stand a step round a vendor.
 SERVICE = 15.0
@@ -81,6 +83,12 @@ def staged(units):
     """The ids (index in `units`) of the creatures that square off with another."""
     return {i for i, j in neighbours(units, PAIR) if units[i]['faction'] != units[j]['faction'] and
             turn(units[i], units[j]) <= FACING and turn(units[j], units[i]) <= FACING}
+
+
+def talking(units):
+    """The ids of the creatures of every two that stand near and face each other."""
+    return {i for i, j in neighbours(units, TALK) if INVISIBLE not in (units[i]['display'], units[j]['display']) and
+            turn(units[i], units[j]) <= RING_FACING and turn(units[j], units[i]) <= RING_FACING}
 
 
 def ringed(units):

@@ -21,6 +21,7 @@ import captured  # noqa: E402
 
 KINDS = os.path.join(captured.HERE, 'kinds.json')
 STANDS = os.path.join(captured.HERE, 'stands.json')     # who was picked and has no way to go (generate.py)
+PROPS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'zone', 'scene_props.ex')
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
 
@@ -60,16 +61,23 @@ GIVEN = ['questId%s%02d' % (k, i) for k in ('Given', 'Receive') for i in range(2
 PRESSED = ['spell4IdActivate%02d' % i for i in range(4)] + ['localizedTextIdActivateSpellText', 'gossipSetId']
 POSES = ['modelSequenceIdAnimationPriority%02d' % i for i in range(5)]     # an animation of its own in place of plain standing
 USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId', 'datacubeVolumeId', 'tradeSkillIdStation',
-                  'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId']
+                  'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId',
+                  'genericStringGroupsIdInteractContext']
+ASKED_THE_WAY = 0x800000    # Creature2.activationFlags of the city guards alone; any other of these flags is a use (a bank, an auction)
+DEAD, THING = 0x100, 0xaf   # Creature2.uiFlags: the client draws it dead, or as an object
+ASLEEP = 6523       # VisualEffect: the green Zs over a sleeper
 COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
            'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
-           'factionId', 'creature2DifficultyId'] + GIVEN + USED + POSES
+           'factionId', 'creature2DifficultyId', 'uiFlags', 'activationFlags', 'questAnimStateId'] + GIVEN + USED + POSES
 # Emotes that hold a creature where it is: it kneels at work or at someone's side, lies hurt, stunned or lifeless,
 # cowers, weeps, dances, channels a cast, or strikes at something.
 BOUND = {42, 79, 51, 84, 102, 98, 99, 100, 246, 59, 217, 46, 259, 261, 40, 92, 52, 198, 91, 166, 420, 422, 423,
          47, 48, 68, 149, 224, 236, 249, 287, 41, 44, 197, 206, 222}
 # For our choice alone: asleep, or drinking; and the people who work at something in front of them.
 RESTING, WORKING = {36, 82, 242, 254, 114, 381}, {35, 66, 104, 210, 235, 248}
+# Races besides PEOPLE that work with their hands or tools: murgh, moodies, pell, skeech, falkrin, raiders and robots.
+HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299, *range(204, 213), 275, 276, 277}
+ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER = 0x200     # Creature2.flags
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
@@ -111,7 +119,9 @@ THINGS = re.compile(r'\b(invis|invisible)\b|\b(ice blizzard|lightning strike|str
                     r'eldan security beam( projector)?|corruption puddle|(primal|aberrant) (blaze|torrent|geode|vortex)|aberrant byte|'
                     r'cartel slaver shack|exile mortar|wheel barrow|protostar coring drill|external memory core|bound life|'
                     r'primal sacrifice|sacrificial warpig|earthbound life-essence|hibernating \w+|decommissioned .*|wiped .*|'
-                    r'cartel slave|distressed .*|stranded .*|firing squad member|clone of stormtalon|grancor\'s cage|daggerbeak\'s phalanx|doomtide converts|.* projection|.* hologram)\b', re.I)
+                    r'cartel slave|distressed .*|stranded .*|firing squad member|\w*slaves?(?! master)|unacclimated .*|warm-weather .*|clone of stormtalon|grancor\'s cage|daggerbeak\'s phalanx|doomtide converts|.* projection|.* hologram)\b', re.I)
+# Of a staged fight, a rare's or a boss's company, and a boss of a group, by the row's description.
+STAGED = re.compile(r'\b(attacking|endless combat|battlefield|flavor combat|bam|boss|rare)\b', re.I)
 TALK, TALK_GROUP, INTERACT = 3, 18, {12, 28}     # QuestObjective types: talk to it; free it, hold it, tame it
 
 
@@ -133,6 +143,7 @@ class Rules:
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
+    lifeless = asleep = talking = frozenset()
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -158,8 +169,21 @@ class Rules:
         self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
         self.plays = {int(i): e['emotes'] for i, e in
                       captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
+        self.lifeless = self._lifeless()
+        self.asleep = {int(i) for i, effects in
+                       captured.load('creature_visual_effects.json')['creature_visual_effects'].items() if ASLEEP in effects}
+        self.talking = {id(units[i]) for i in around.talking(units)}
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
+
+    @staticmethod
+    def _lifeless():
+        """The creatures the server knows as drawn dead or as things: the designed passive list (`Zone.SceneProps`)."""
+        with open(PROPS) as f:
+            text = f.read()
+        text = text[text.index('@passive MapSet.new('):]
+        text = re.sub(r'#.*', '', text[:text.index('\n           )')])
+        return {int(n.replace('_', '')) for n in re.findall(r'\d[\d_]*', text)}
 
     def _asked(self):
         """The creatures a quest step has the player talk to or interact with. Those to press have an activate spell or
@@ -336,7 +360,11 @@ class Rules:
             return 'gives or takes a quest'
         if self.sells(unit):
             return 'a vendor'
-        if any(row[c] for c in USED) or row['CreationTypeEnum']:
+        if (row['uiFlags'] or 0) & DEAD or (row['uiFlags'] or 0) & THING == THING or i in self.lifeless:
+            return 'drawn dead or as a thing'
+        if i in self.asleep:
+            return 'asleep'
+        if any(row[c] for c in USED) or row['CreationTypeEnum'] or (row['activationFlags'] or 0) & ~ASKED_THE_WAY:
             return 'used or talked to'
         if i in self.asked:
             return 'a quest step talks to it or interacts with it'
@@ -362,12 +390,15 @@ class Rules:
         row, name = self.table.get(unit['creature']), unit['name']
         if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
             return None
-        if '[BAM]' in (row.get('description') or '') or (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
+        words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
+        if STAGED.search(words) or row['questAnimStateId'] or id(unit) in self.talking or unit['race'] in ROOTED:
+            return None
+        if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
             return None
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
-                re.search(r'\bburrow', row.get('description') or '', re.I):
+                re.search(r'\bburrow', words, re.I):
             return None
-        still = BOUND | RESTING | (WORKING if unit['race'] in PEOPLE else set())
+        still = BOUND | RESTING | (WORKING if unit['race'] in PEOPLE | HANDS else set())
         if self.occupied(unit, still) or self.busy(unit) or self.parade(unit):
             return None
         side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)

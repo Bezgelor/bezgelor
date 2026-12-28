@@ -81,6 +81,12 @@ class Scenes(unittest.TestCase):
         self.assertEqual(around.ringed([{**self.ENEMY, 'faction': 1}, *self.RING]), set())
         self.assertEqual(around.ringed([self.ENEMY, *self.RING[:2], {**self.RING[2], 'yaw': 0.0}]), set())
 
+    def test_two_who_talk(self):
+        one, other = unit(1, 0, 0, 1, math.pi), unit(2, 0, 3, 1, 0.0)
+        self.assertEqual(around.talking([one, other]), {0, 1})
+        for far in ({**other, 'position': [0, 0, 4]}, {**other, 'yaw': math.pi}, {**other, 'display': around.INVISIBLE}):
+            self.assertEqual(around.talking([one, far]), set())
+
     def test_beside_someone_who_gives_a_quest(self):
         units = [unit(1, 0, 0), unit(2, 4.9, 0), unit(3, 0, 5.1)]
         self.assertEqual(around.beside(units, lambda u: u['creature'] == 1), {1})
@@ -264,7 +270,7 @@ class OurChoice(unittest.TestCase):
         return self.rules(units, **row).may(units[0])
 
     def test_who_may_walk_and_who_paces(self):
-        for name in ('Settled Boar', 'Unseen Boar', 'Jagged Rock Miner', 'Thayd Citizen', 'Megatech Scientist'):
+        for name in ('Settled Boar', 'Unseen Boar', 'Voreth Slave Master', 'Jagged Rock Miner', 'Thayd Citizen', 'Megatech Scientist'):
             self.assertEqual(self.may(name), choose.OTHERS, name)
         for name in ('Exile Soldier', 'Illium Guardsman', 'Crimson Legionnaire', 'Poxbrew Sentry'):
             self.assertEqual(self.may(name), choose.POST, name)
@@ -276,15 +282,31 @@ class OurChoice(unittest.TestCase):
     def test_who_stands_all_the_same(self):
         for name in ('Ice Blizzard', 'Invis Unit - Observe Node', 'Snap Trap', 'Rolling Earth', 'Merchant Boar', 'Ulgar Forger',
                      'Battalion Sniper', 'Darkspur Loader', 'Big Birther', 'Hibernating Silversnout', 'Captured Boar',
-                     'Primal Torrent', 'Clone of Stormtalon', "Daggerbeak's Phalanx", 'Dominion Defender Projection'):
+                     'Primal Torrent', 'Clone of Stormtalon', "Daggerbeak's Phalanx", 'Dominion Defender Projection',
+                     'Ulgar Soulslave', 'Unacclimated Girrok'):
             self.assertIsNone(self.may(name), name)
-        self.assertIsNone(self.may('Unseen Boar', race=270))
+        for race in (270, 61):
+            self.assertIsNone(self.may('Unseen Boar', race=race))
         for row in ({'questIdGiven00': 5}, {'gossipSetId': 5}, {'prerequisiteIdVisibility': 5}, {'description': 'Boar [BAM]'},
                     {'creature2DifficultyId': 8}, {'modelSequenceIdAnimationPriority01': 5555}, {'creature2ModelInfoId': 8},
-                    {'description': 'Boar Burrow'}):
+                    {'description': 'Boar Burrow'}, {'description': 'Boar- Gorganoth - Boss'}, {'description': '[Rare] Boar'},
+                    {'description': 'Boar_Attacking Miners'}, {'uiFlags': 0x100}, {'uiFlags': 0xAF}, {'questAnimStateId': 5},
+                    {'activationFlags': 0x80}, {'genericStringGroupsIdInteractContext': 5}):
             self.assertIsNone(self.may('Unseen Boar', **row), row)
-        # Asleep more often than not; and at work, but only one of the peoples: a beast that paws the ground walks.
-        for emote, race, kind in ((82, 31, None), (43, 31, choose.OTHERS), (35, 31, choose.OTHERS), (35, 76, None)):
+        # A city guard, whom players only ask the way, paces; a raised flag beside that one is a use.
+        self.assertEqual(self.may('Illium Guardsman', activationFlags=0x800000), choose.POST)
+        self.assertIsNone(self.may('Illium Guardsman', activationFlags=0x800080))
+        for what in ('lifeless', 'asleep'):
+            units = self.some('Unseen Boar')
+            rules = self.rules(units)
+            setattr(rules, what, {1})
+            self.assertIsNone(rules.may(units[0]), what)
+        units = self.some('Unseen Boar')
+        rules = self.rules(units)
+        rules.talking = {id(units[0])}
+        self.assertEqual([rules.may(u) for u in units], [None, choose.OTHERS])
+        # Asleep more often than not; and at work, but only one with hands or tools: a beast that paws the ground walks.
+        for emote, race, kind in ((82, 31, None), (43, 31, choose.OTHERS), (35, 31, choose.OTHERS), (35, 76, None), (35, 62, None)):
             units = self.some('Unseen Boar', race=race)
             rules = self.rules(units)
             rules.plays = {1: [[emote, 6], [50, 4]]}
