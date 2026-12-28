@@ -6925,7 +6925,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (WorldLocation2 12972), 9.8 m in 2.3 s (4.2 m/s, measured at 10 frames a second), and goes back in 0.2 s before
     Radu's last line. The last step shuts the cage, and 20984 is in it again. Each player has their own 17621, spawned by
     the script, because the conditions are each player's own (derived: neither recording shows two players on the
-    quest). He cannot be hurt (designed). The "Prisoner Tether" (20384) stands nowhere: neither recording nor any
+    quest). He cannot be hurt and starts no fight (designed). The "Prisoner Tether" (20384) stands nowhere: neither recording nor any
     capture has it.
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
     him, the first 0.35 s after the cast and the others half a second apart, each for 5 s, drifting away from him at
@@ -6945,8 +6945,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (7525) is done; he confesses 3 s later (158431, crying again), Radu answers at 8 s (158432; the captive goes) and
     12 s (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
   A player who comes back into the zone between the talk and the last step finds the airman at the place of the
-  interrogation; holding the return, they get a captive at their side again; holding the last step
-  with its lines not under way (after a restart), hears them again. Lines go as NPC Say chat (the recording's chat
+  interrogation, 0.9 s after they enter (designed: the client has been sent the creatures around it by then); holding the return, they get a captive at their side again; holding the last step
+  with its lines not under way, hears them again. Lines go as NPC Say chat (the recording's chat
   shows them as [NPC Say]). Checked in the game client by an automated run against the recording: the lines, the
   bar, the phantoms, the laugh and the cry, the captive on its leash and the times (7.0 s from the buzzbing to the
   step, 14.5 s from the return to the last one, on a server without load). Where: `Scripts.ShowAndTell`,

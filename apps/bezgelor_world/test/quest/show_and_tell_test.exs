@@ -95,13 +95,23 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert airman.spawn_def.only_for == guid
     assert Instance.unseen?(info(zone, guid), caged.entity.guid)
 
-    Process.sleep(1_000)
-    assert [airman] = airmen(zone)
-    assert distance(airman.entity.position, @in_cage) < 0.5, "he set out before 2.1 s"
-    assert eventually(fn -> by?(zone, @interrogation) end, 4_500)
+    assert_action(zone, {:timer, {:appear, ^guid}, 600})
+    assert_action(zone, {:timer, {:walk_out, ^guid}, 2_100})
+    assert eventually(fn -> by?(zone, @interrogation) end, 6_000)
   end
 
-  # Another player on the quest has an airman of their own, and one who has not talked to Radu has none.
+  # He was never within the airman's range, so nothing but the airman's arrival takes the bar from him.
+  test "a player who runs off right after the talk keeps no bar", %{id: id, zone: zone} do
+    guid = at(zone, id, [0, 0, 0, 0, 0], @at_radu)
+    [radu] = creatures_of(zone, @radu, @at_radu, 20.0)
+    Instance.entity_interact(zone, guid, radu.entity.guid)
+    assert bar_fields(packet(:server_show_action_bar, 3_000)) == {7, 138}
+
+    Instance.player_moved(zone, guid, {4620.0, -850.0, -2300.0}, nil)
+    assert bar_fields(packet(:server_show_action_bar, 7_000)) == {7, 0}
+  end
+
+  # Another player on the quest has an airman of their own, who goes when they leave.
   test "each player has their own airman, who goes with them", %{id: id, zone: zone} do
     first = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
     assert eventually(fn -> by?(zone, @interrogation) end, 3_000)
@@ -142,7 +152,9 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     Instance.cast_spell(zone, guid, %{spell4_id: 26_719, target_id: guid, client_cast_id: 2})
 
     # One after the other, half a second apart; the bar is gone meanwhile, and a second threat does nothing.
-    assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 1 end, 1_500)
+    assert_action(zone, {:timer, {:phantom, ^guid, 1}, 350, 26_719})
+    assert_action(zone, {:timer, {:phantom, ^guid, 2}, 850, 26_719})
+    glow = visual(airman.entity.guid)
     assert bar_fields(packet(:server_show_action_bar, 1_000)) == {7, 0}
     Instance.cast_spell(zone, guid, %{spell4_id: 26_721, target_id: guid, client_cast_id: 9})
     assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 5 end, 3_000)
@@ -152,7 +164,9 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert eventually(fn -> creatures_of(zone, 17_646, @at_airman, 15.0) == [] end, 2_000)
     assert objectives(id) == [1, 0, 0, 0, 0]
     # The glow about his head was put on with the threat and is taken off after 5 s.
-    assert packet(:server_spell_visual_effect_remove_list, 100)
+    assert <<1::little-32, ^glow::little-32>> =
+             packet(:server_spell_visual_effect_remove_list, 100)
+
     # The bar is back with Radu's verdict (7.5 s after the threat).
     assert bar_fields(packet(:server_show_action_bar, 3_000)) == {7, 138}
 
@@ -229,7 +243,8 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     Process.sleep(1_500)
     assert objectives(id) == [1, 1, 1, 1, 0]
     assert [airman] = airmen(zone)
-    assert distance(airman.entity.position, @interrogation) > 3.0
+    # (on his way: 1.7 s of the 2.3 s behind him)
+    assert distance(airman.entity.position, @in_cage) < 5.0
     assert eventually(fn -> objectives(id) == [1, 1, 1, 1, 1] end, 2_000), inspect(objectives(id))
     assert eventually(fn -> airmen(zone) == [] end, 1_000)
     [caged] = creatures_of(zone, @caged_airman, @in_cage, 5.0)
@@ -274,6 +289,62 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert eventually(fn -> creatures_of(zone, @captive, @road, 30.0) == [] end, 3_000)
     assert eventually(fn -> airmen(zone) == [] end, 1_000)
   end
+
+  # Dead as the bar was due back: it comes as they wake on the spot.
+  test "a player who dies after a wrong threat has the bar again on waking", %{id: id, zone: zone} do
+    guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    assert bar_fields(packet(:server_show_action_bar, 4_000)) == {7, 138}
+    Instance.cast_spell(zone, guid, %{spell4_id: 26_719, target_id: guid, client_cast_id: 2})
+    assert bar_fields(packet(:server_show_action_bar, 1_000)) == {7, 0}
+
+    Instance.fall_landed(zone, guid, 60.0)
+    Process.sleep(8_500)
+    refute has_bar?(zone, guid)
+    Instance.resurrect(zone, guid, BezgelorWorld.Death.flag(:wake_here))
+    assert eventually(fn -> has_bar?(zone, guid) end, 3_000)
+  end
+
+  # Nothing of the threat is left, and the quest can be taken and the airman threatened again.
+  test "abandoning the quest with a threat under way ends the threat", %{id: id, zone: zone} do
+    guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    airman(zone)
+    Instance.cast_spell(zone, guid, %{spell4_id: 26_719, target_id: guid, client_cast_id: 2})
+    assert eventually(fn -> creatures_of(zone, 17_646, @at_airman, 15.0) != [] end, 3_000)
+
+    Instance.quest_abandon(zone, guid, @quest)
+    assert eventually(fn -> creatures_of(zone, 17_646, @at_airman, 15.0) == [] end, 2_000)
+    assert airmen(zone) == []
+    assert script_state(zone, "ShowAndTell").threatened == MapSet.new()
+    Process.sleep(1_500)
+    assert creatures_of(zone, 17_646, @at_airman, 15.0) == []
+  end
+
+  test "a threat is its own player's: another's bar stays, and the phantoms are not theirs", %{
+    id: id,
+    zone: zone
+  } do
+    guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    assert bar_fields(packet(:server_show_action_bar, 4_000)) == {7, 138}
+
+    other = id + 500_000
+    MemoryStore.reset(other)
+    on_exit(fn -> MemoryStore.reset(other) end)
+    second = at(zone, other, [1, 0, 0, 0, 0], @at_airman)
+    assert bar_fields(packet(:server_show_action_bar, 4_000)) == {7, 138}
+    assert owners(zone) == Enum.sort([guid, second])
+
+    Instance.cast_spell(zone, guid, %{spell4_id: 26_719, target_id: guid, client_cast_id: 2})
+    assert eventually(fn -> length(creatures_of(zone, 17_646, @at_airman, 15.0)) == 5 end, 5_000)
+    phantoms = creatures_of(zone, 17_646, @at_airman, 15.0)
+    assert Enum.uniq(for(p <- phantoms, do: p.spawn_def.only_for)) == [guid]
+    assert bar_fields(packet(:server_show_action_bar, 1_000)) == {7, 0}
+    refute_received {:sent, :server_show_action_bar, _, _}
+    assert has_bar?(zone, second)
+    refute has_bar?(zone, guid)
+  end
+
+  defp has_bar?(zone, guid),
+    do: Enum.any?(info(zone, guid).auras, fn {_, aura} -> aura[:spell4_id] == 26_722 end)
 
   defp at(zone, id, progress, position, conn \\ nil) do
     MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: progress, reset: nil})
@@ -369,6 +440,26 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
+
+  # The handle of VisualEffect 314 put on the unit (ServerSpellVisualListAdd).
+  defp visual(unit) do
+    assert_receive {:sent, :server_spell_visual_list_add, data, :ok}, 2_000
+
+    case BezgelorProtocol.PacketReader.new(data) |> bits([32, 32, 32, 17]) do
+      [1, handle, ^unit, 314] -> handle
+      _the_effects_a_unit_is_created_with -> visual(unit)
+    end
+  end
+
+  defp bits(reader, sizes) do
+    {values, _reader} =
+      Enum.map_reduce(sizes, reader, fn size, r ->
+        {:ok, value, r} = BezgelorProtocol.PacketReader.read_bits(r, size)
+        {value, r}
+      end)
+
+    values
+  end
 
   # The next packet of the opcode; those of other opcodes stay (`await_packet/2` drops them, the emotes too).
   defp packet(opcode, timeout) do

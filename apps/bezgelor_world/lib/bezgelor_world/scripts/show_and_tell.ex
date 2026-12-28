@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
 
     * **The cage**: until the talk the airman sits in it (20984, a captured spawn). The client opens the cage
       (20985) and raises the guards' guns (20400) by one condition of its own, prerequisite 6896: step 0 done and
-      the quest not achieved; 20984's visibility gate (13335) is its opposite, so the zone takes him from view
+      the quest neither achieved nor completed; 20984's visibility gate (13335) is its opposite, so the zone takes him from view
       then. This script brings the airman of the interrogation (17621) in his place, one for each player and for
       them alone: he stands in the cage 0.6 s after the talk, walks out between the guards at 2.1 s, and goes
       back in with Radu's last line. As the last step is done he is gone, the cage shuts, and 20984 is in it.
@@ -180,15 +180,13 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   @impl true
   def on_objective_update(%{guid: player}, @quest, @talk_index, progress, ctx)
       when progress >= 1 do
-    {bar, state} = give_bar(ctx, player)
-
-    {bar ++
-       [
-         {:say, {:creature_id, @radu}, {:text_id, @greet}},
-         {:timer, {:ask, player}, @ask_ms},
-         {:timer, {:appear, player}, @appear_ms},
-         {:timer, {:walk_out, player}, @walk_out_ms}
-       ], state}
+    give_bar(ctx, player) ++
+      [
+        {:say, {:creature_id, @radu}, {:text_id, @greet}},
+        {:timer, {:ask, player}, @ask_ms},
+        {:timer, {:appear, player}, @appear_ms},
+        {:timer, {:walk_out, player}, @walk_out_ms}
+      ]
   end
 
   def on_objective_update(_player, _quest, _index, _progress, _ctx), do: :ok
@@ -201,12 +199,12 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
 
     with true <- open_step?(ctx, player, @fear_index),
          false <- MapSet.member?(state.threatened, player),
-         %{position: at} <- airman_near(ctx, player, @airman_reach) do
+         %{} <- airman_near(ctx, player, @airman_reach) do
       phantoms =
         for i <- 1..@phantoms,
             do:
               {:timer, {:phantom, player, i}, @first_phantom_ms + (i - 1) * @next_phantom_ms,
-               {spell, at}}
+               spell}
 
       {[
          {:remove_aura, player, @project_fears},
@@ -214,11 +212,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
          {:timer, {:verdict, player}, @verdict_ms, spell},
          {:timer, {:bar_back, player}, @bar_back_ms}
        ] ++ glow(ctx, player) ++ phantoms,
-       %{
-         state
-         | threatened: MapSet.put(state.threatened, player),
-           bars: MapSet.delete(state.bars, player)
-       }}
+       %{state | threatened: MapSet.put(state.threatened, player)}}
     else
       _ -> :ok
     end
@@ -232,7 +226,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   end
 
   def on_signal(:far, %{player: player, airman: airman}, ctx),
-    do: if(own_airman?(ctx, player, airman), do: take_bar(ctx, player), else: :ok)
+    do: if(own_airman?(ctx, player, airman), do: [take_bar(player)], else: :ok)
 
   def on_signal(:captured, %{player: player, targets: targets}, ctx) do
     caught =
@@ -279,6 +273,8 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
       do: :ok,
       else: [
         {:face, {:spawned, {:airman, player}}, ahead(@interrogation, @interrogation_yaw)}
+        # (who ran off at the talk was never near him, so they leave no range of his that would take the bar)
+        | if(airman_near(ctx, player, @airman_reach), do: [], else: [take_bar(player)])
       ]
   end
 
@@ -296,9 +292,9 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
         else: :ok
       )
 
-  def on_timer({:phantom, player, i}, {spell, at}, _ctx) do
+  def on_timer({:phantom, player, i}, spell, _ctx) do
     tag = {:phantom, player, i}
-    {from, to, yaw} = drift(i, at)
+    {from, to, yaw} = drift(i, @interrogation)
 
     [
       {:spawn, Map.fetch!(@phantom_of, spell), from, only_for: player, tag: tag, yaw: yaw},
@@ -318,7 +314,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
     state = %{state | threatened: MapSet.delete(state.threatened, player)}
 
     if open_step?(ctx, player, @fear_index) and airman_near(ctx, player, @airman_reach) != nil,
-      do: give_bar(state, player),
+      do: {give_bar(ctx, player, state), state},
       else: {[], state}
   end
 
@@ -397,8 +393,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   # -- coming back, leaving ------------------------------------------------------------------------
 
   # Entering a zone (a login, and every subzone on the way): on step 3 the captive at the player's side
-  # again if it is gone; on step 4 the lines after the return, if they are not under way (a restart lost
-  # them).
+  # again if it is gone; on step 4 the lines after the return, if they are not under way.
   @impl true
   def on_enter_zone(%{guid: player, position: at}, _world_zone_id, ctx) do
     cond do
@@ -421,7 +416,18 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   def on_add_to_map(_entity, _ctx), do: :ok
 
   @impl true
-  def on_remove_from_map(%{type: :player, guid: player}, ctx), do: clear(ctx, player)
+  def on_remove_from_map(%{type: :player, guid: player}, ctx) do
+    if Context.quest_state(ctx, player, @quest) == 1 or
+         Context.spawned(ctx, {:airman, player}) != [] do
+      {actions, state} = clear(ctx, player)
+
+      # (nothing is shown to one who goes: they are sent the buzzbing with the creatures around them when they are back)
+      {Enum.reject(actions, &match?({:show_to, _player, _unit}, &1)), state}
+    else
+      :ok
+    end
+  end
+
   def on_remove_from_map(_entity, _ctx), do: :ok
 
   # The last step done (the zone shows 20984 in the shut cage), or the quest abandoned: the airman, the bar, the
@@ -483,20 +489,16 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   # A point 5 m ahead of who stands at `at` and looks along `yaw`.
   defp ahead({x, y, z}, yaw), do: {x - 5.0 * :math.sin(yaw), y, z - 5.0 * :math.cos(yaw)}
 
-  # The bar, once: `ctx` or the state it leaves.
-  defp give_bar(%Context{} = ctx, player), do: give_bar(script_state(ctx), player)
+  # The bar, for who has it not and whose threat is not under way.
+  defp give_bar(ctx, player, state \\ nil) do
+    state = state || script_state(ctx)
 
-  defp give_bar(state, player) do
-    if MapSet.member?(state.bars, player) or MapSet.member?(state.threatened, player),
-      do: {[], state},
-      else:
-        {[{:apply_aura, player, @project_fears}], %{state | bars: MapSet.put(state.bars, player)}}
+    if Context.has_aura?(ctx, player, @project_fears) or MapSet.member?(state.threatened, player),
+      do: [],
+      else: [{:apply_aura, player, @project_fears}]
   end
 
-  defp take_bar(ctx, player) do
-    state = script_state(ctx)
-    {[{:remove_aura, player, @project_fears}], %{state | bars: MapSet.delete(state.bars, player)}}
-  end
+  defp take_bar(player), do: {:remove_aura, player, @project_fears}
 
   # The `i`th phantom comes up beside the airman and drifts away from him.
   defp drift(i, {x, y, z}) do
@@ -551,9 +553,9 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   defp script_state(ctx),
     do: Map.merge(new_state(), Context.state(ctx) || %{})
 
-  # `bars`: who has the illusions' bar; `threatened`: whose threat is under way.
+  # `threatened`: whose threat is under way.
   defp new_state,
-    do: %{caught: %{}, epilogue: MapSet.new(), bars: MapSet.new(), threatened: MapSet.new()}
+    do: %{caught: %{}, epilogue: MapSet.new(), threatened: MapSet.new()}
 
   # Everything of the player's goes.
   defp clear(ctx, player) do
@@ -593,7 +595,6 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
      %{
        state
        | epilogue: MapSet.delete(state.epilogue, player),
-         bars: MapSet.delete(state.bars, player),
          threatened: MapSet.delete(state.threatened, player)
      }}
   end
@@ -625,7 +626,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
     @impl true
     def on_enter_range(%{guid: player}, ctx), do: tell(:near, player, ctx)
 
-    # (whatever the quest's state: a player who abandoned the quest by the airman loses the bar too)
+    # (whatever the quest's state)
     @impl true
     def on_exit_range(%{guid: player}, ctx), do: tell(:far, player, ctx)
 
