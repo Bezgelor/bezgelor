@@ -4376,7 +4376,7 @@ Within each area the most gameplay-relevant entries come first.
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
 - **Idle creatures walk about, by kind and by our choice (#1291):** 15,875 captured creatures of the seven open worlds take short walks round
-  the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
+  the spot they were captured at (the places that came later are counted by themselves, below; `idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
     names of 6 units or more and 74 races of 15 or more. A creature walks when its name's share, or without one its race's, is
@@ -4493,6 +4493,9 @@ Within each area the most gameplay-relevant entries come first.
     and limits, 15 of them close by. `creatures_in` tells the numbers apart by what stands before them, and counts everything within a range
     (`54_840..54_845`); those it can't tell were read by hand (`MISREAD`), each for the
     scripts it was read in. A new script that holds one of them makes the creature stand again until somebody has read it. Basis: ours.
+  - *The starting station.* World 3460, where a new character may start, is an instance, and was left out at first. **36 of its creatures walk**: 27 Virtual Battle Beasts, 9 Pell Bots.
+    They are asked by the same rules after all others (`elsewhere`), so that nobody else's walk depends on them. Everybody else there is a
+    character with a name, a script's or a target; Soldier Krull stands by hand (`LATE_STANDS`). Basis: ours. Not tried in a client.
   - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
     creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
     swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its

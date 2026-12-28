@@ -52,9 +52,14 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   defp ids, do: units() |> Enum.map(fn {_world, {id, _, _, _}, _entry} -> id end) |> Enum.uniq()
 
-  test "thousands of creatures walk, in the open world only" do
+  # The station a new character may start at: an instance too.
+  @station 3460
+
+  test "thousands of creatures walk, in the open world and the starting station only" do
     assert length(units()) > 6_000
-    for world <- Map.keys(IdleWander.all()), do: refute(Rules.instanced?(world), "world #{world}")
+
+    for world <- Map.keys(IdleWander.all()),
+        do: assert(world == @station or not Rules.instanced?(world), "world #{world}")
   end
 
   # What walks by our choice: how often it is home, and whether it paces at a post.
@@ -515,7 +520,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   end
 
   test "each entry is a captured creature of the zone, and a walker there" do
-    for world <- @small do
+    for world <- [@station | @small] do
       {_count, cs} = Creatures.load_spawns(Creatures.new(world))
       walkers = Enum.filter(Creatures.list(cs), &Map.has_key?(&1, :wander))
       # (Some captured twice on one spot are spawned once.)

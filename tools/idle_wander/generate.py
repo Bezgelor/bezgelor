@@ -756,7 +756,7 @@ def main():
             ap.error('--index or WILDSTAR_CLIENT_INDEX')
         if args.world and not args.part:
             ap.error('--world needs --part')
-        worlds, stands = look_at(args, args.world or choose.OPEN_WORLDS)
+        worlds, stands = look_at(args, args.world or (*choose.OPEN_WORLDS, choose.STATION))
     write(args.part or OUT, worlds, kinds, captured.looks(captured.creatures(choose.COLUMNS)))
     write_stands(args.part + '.stands' if args.part else STANDS, stands)
     return 0

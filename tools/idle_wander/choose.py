@@ -27,6 +27,8 @@ NO_WAY, NOWHERE = 'no way to go', 'no way to go, close by neither'      # the re
 PROPS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'zone', 'scene_props.ex')
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
+# Places that came later, each asked by itself after all others (`elsewhere`), so that nobody else's walk changes.
+STATION = 3460      # the station a new character may start at: an instance, whose few creatures were captured
 
 MOVED = 0.35        # a kind of which less than this share was seen at home moved
 STOOD = 0.80        # one of which so much was seen at home stood; between the two the share that moved walks
@@ -195,6 +197,8 @@ ALONE = re.compile(r'\b(quest\w*|[qma]\d{3,4}|t7428|pe\d+|\w+ cbc|target|giver|\
                    r'artifact weapons|adventure hub|trial of devotion|maggs s maimers|stub|instructor|d\d m?f?\w*|meleedps|rangeddps)\b', re.I)
 # Birds over Greenfield Estate that the animals on the ground there leave no room for: they fly all the same, by our choice.
 BIRDS = frozenset({24108, 24109})           # Ripbeak Slayer, Ripbeak Skyhunter
+# Those of the places that came later who stand: read by hand, in doubt they stand.
+LATE_STANDS = frozenset({75049})      # at the starting station: a soldier everybody meets
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
@@ -317,8 +321,9 @@ class Rules:
     meant = frozenset()         # the numbers in scripts that may be creatures, those within a range too (`creatures_in`)
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
+    joined, single = (), frozenset()
     plays = {}
-    lifeless = asleep = talking = audience = told = slim = frozenset()
+    lifeless = asleep = talking = audience = told = slim = watching = frozenset()
     looks, by_look = {}, False      # what the looks say of those whose row names no model (captured.looks), and whether it counts yet (`lookers`)
 
     def __init__(self, table, units, objects=()):
@@ -358,6 +363,21 @@ class Rules:
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
         self.watching = around.attending(units, [u for u in objects if self.scene(u, lines=False)])
+
+    def join(self, units, objects):
+        """More units to ask about; `objects`: everything there, those units and the objects too. What the kinds did (`mixed`) still comes
+        from the captured ones alone."""
+        there = [u for u in objects if not u['type']]
+        self.single = {(u['world_id'], u['creature_id']) for u in captured.load('single_units.json')['units']}
+        self.squaring |= {id(there[i]) for i in around.staged(there)}
+        self.ringed |= {id(there[i]) for i in around.ringed(there)}
+        self.company |= {id(there[i]) for i in around.beside(there, self.gives)}
+        self.talking |= {id(there[i]) for i in around.talking(there)}
+        self.audience |= around.audience(units, objects)
+        self.attending |= around.attending(units, [u for u in objects if self.scene(u)])
+        self.watching |= around.attending(units, [u for u in objects if self.scene(u, lines=False)])
+        self.parades = (parades(self.units) if self.parades is None else self.parades) | parades(there)
+        self.joined = [*self.joined, there]         # (the sets above hold their ids)
 
     @staticmethod
     def _lifeless():
@@ -579,6 +599,8 @@ class Rules:
         it to face somebody who only has a line to say."""
         row, i = self.table[unit['creature']], unit['creature']
         use = not person or i not in USABLE
+        if self.aside(unit) or self.late(unit) and (unit['world'], i) in self.single:
+            return 'read by hand, or one of a kind that was seen in several places'
         if id(unit) in self.squaring:
             return 'a staged fight'
         if id(unit) in self.ringed:
@@ -625,6 +647,16 @@ class Rules:
         """Whether a unit stands whatever the passes say: it rests in a pose, or was read by hand to have a part in a scene."""
         x, _, z = unit['position']
         return unit['creature'] in AT_REST or unit['creature'] in STILL or (unit['world'], round(x, 1), round(z, 1)) in STAYS
+
+    @staticmethod
+    def aside(unit):
+        """The same for those of the places that came later."""
+        return Rules.late(unit) and unit['creature'] in LATE_STANDS
+
+    @staticmethod
+    def late(unit):
+        """Is it of a place that came later: at the starting station?"""
+        return bool(unit.get('late'))
 
     def may(self, unit, person=False):
         """The kind of our choice a unit that stands may walk as, or None: the evidence and the posts set aside, every other
@@ -885,6 +917,14 @@ def lookers(rules, units, walkers, stuck):
     taken = {id(u) for u in walkers}
     left = [u for u in units if id(u) not in taken and not rules.speed(u) and rules.looked(u['creature'])]
     before, rules.camps, rules.by_look = rules.camps, (), True
+    out = added(rules, left, there, stuck)
+    rules.camps, rules.by_look = [*before, *rules.camps], False
+    return out
+
+
+def added(rules, left, there, stuck):
+    """The units of `left` that walk besides those who walk `there`, by the evidence and by our choice, none where CROWD walkers are in
+    sight of one place. (`rules.camps` must be empty.)"""
     parts, some = collections.defaultdict(list), []
     for u in left:
         if rules.stands(u) is None:
@@ -900,9 +940,28 @@ def lookers(rules, units, walkers, stuck):
             seen.add(u)
             out.append(u)
     out += ours(rules, left, there + out)
-    asked = neighbors(rules, there + out, stuck)
-    rules.camps, rules.by_look = [*before, *rules.camps], False
-    return out + asked
+    return out + neighbors(rules, there + out, stuck)
+
+
+def elsewhere(rules, units, objects, walkers, stuck):
+    """The units of a place that came later that walk besides `walkers`: by the same rules, limits and shares as all others, `fuller` the last
+    of them, and nowhere more than a CROWD in sight before that, whatever the evidence says. `objects`: everything there."""
+    rules.join(units, objects)
+    before, rules.camps = rules.camps, ()
+    none, there, worlds = stuck | close_by()[1], {id(u) for u in walkers}, {u['world'] for u in units}
+    out = added(rules, [u for u in units if rules.speed(u)], [u for u in walkers if around.key(u) not in none], none)
+    out += critters(rules, units, walkers + out, none)
+    rules.camps = [*before, *rules.camps]
+    out += lookers(rules, units, walkers + out, none)
+    out += people(rules, units, walkers + out, none)
+    out = [u for u in out if not rules.by_hand(u)]
+    still = [u for u in objects if not u['type'] and (rules.by_hand(u) or rules.aside(u))]
+    held = {id(u) for u in still}
+    near = [u for u in units if id(u) not in held] + [u for u in walkers if u['world'] in worlds]
+    nearer(rules, out, walkers + out, stuck)
+    more = asked(rules, near, walkers + out, stuck, rules.most, Full, still)
+    nearer(rules, more, walkers + out + more, stuck)
+    return out + more
 
 
 def people(rules, units, walkers, stuck):
@@ -1080,6 +1139,12 @@ def stuck():
         return {(int(w), *row[:4]) for w, rows in json.load(f)['worlds'].items() for row in rows}
 
 
+def later(table):
+    """(what they are, the units to ask about, everything there) of the places that came later, in their order."""
+    station = [{**u, 'late': True} for u in captured.units(table, {STATION})]
+    yield 'of the starting station', [u for u in station if not u['type']], station
+
+
 def chosen():
     """(rules, [unit that wanders], Counter of the reasons to stand)."""
     table = captured.creatures(COLUMNS)
@@ -1128,6 +1193,10 @@ def chosen():
     more = misread(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
     why['whom a script seemed to name'] = len(more)
     walk += more
+    for what, there, everything in later(table):
+        more = elsewhere(rules, there, everything, walk, stuck())
+        why[what] = len(more)
+        walk += more
     why['wanders'] = len(walk)
     return rules, walk, why
 
