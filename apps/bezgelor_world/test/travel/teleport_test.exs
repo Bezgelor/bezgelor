@@ -228,6 +228,15 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     refute Teleport.in_world?(session, Map.put(location, :world_change, true))
   end
 
+  test "a rider whose trip keeps the mount is moved in place in the open world only" do
+    session = %{world_id: @world_a, entity_guid: 5, instance_id: 1, mount_guid: 6}
+    location = %{world_id: @world_a, position: {0.0, 0.0, 0.0}, instance_id: 1, instance: nil, keep_mount: true}
+    assert Teleport.in_world?(session, location)
+    refute Teleport.in_world?(session, %{location | world_id: @world_b})
+    refute Teleport.in_world?(%{session | instance_id: 7}, %{location | instance_id: 7})
+    refute Teleport.in_world?(session, Map.put(location, :world_change, true))
+  end
+
   test "teleport within the same world with world_change: leaves the instance, re-adds the player in NexusForever order",
        %{character: character, state: state} do
     state = log_in(state, character)

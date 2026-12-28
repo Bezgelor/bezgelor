@@ -13841,8 +13841,9 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   `:relocate_hold_ms`), `Handler.EntityCommandHandler`, `Handler.MovementControlAckHandler`.
   Status: derived (the acknowledgement) / designed (the 5 s ceiling).
 - **A mounted player, instanced worlds and other worlds keep the full world change**
-  (ServerChangeWorld, the map entry, ClientEnteredWorld). Why: the mount is its own unit
-  that the in-place move would leave behind; instance entry, exit and resets are built on the
+  (ServerChangeWorld, the map entry, ClientEnteredWorld), but for a rider on their own mount over a teleporter pad,
+  whose mount is moved in place instead of the player ("Teleporters", 2026-12-28). Why: the mount is its own unit
+  that the in-place move of the player would leave behind; instance entry, exit and resets are built on the
   world entry; another world needs the map load. Where:
   `BezgelorProtocol.Teleport.in_world?/2`. Status: designed.
 - **ServerPlayerCreate is sent once, at login; a world change's map entry leaves it out**
@@ -14038,6 +14039,25 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   screen of an in-world teleport stays. Where: `Teleporters.depart_spell/0`, `arrive_spell/0`, `carry_delay_ms/0`
   (config `:teleporter_depart_spell`, `:teleporter_arrive_spell`, `:teleporter_carry_delay_ms`),
   `Zone.TeleporterHooks`. Status: derived (spells, delay) / designed (their use by the pads).
+- **A rider on their own mount rides on where the pad leads** (2026-12-28). Two recordings of the live game show it on
+  Farside's pads: [out of Bio-Dome 3, to Silvos Overlook and into the Alpha
+  Complex](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3795s), and [out of Derelict Silo
+  E23](https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1575s). No recording of a rider on a pad of another world was
+  found; the spell most of our pads cast, 29073 "Exo-Lab - Teleport Out", stops the mount's speed as it stops the
+  player's. Until then a rider took the full world change and landed on foot. The zone marks the trip (`keep_mount`),
+  and the in-world teleport moves the unit the client controls, the mount, with the player on it. **The player's own**
+  are the mounts a player collects or rents, hoverboards among them: their summon spells are of Spell4Base class 36
+  and spell type 30 or 7. A ride whose spell is of another type (the Cargo Racers), a script's and a vehicle with a
+  bar keep the full world change (our choice), as do a pad inside or out of an instance or into another world and any
+  other teleport that finds the player mounted. The server takes no rider off the mount for the zone a pad leads to
+  (our choice). The client leaves the mount by itself (ClientVehicleDisembark) where it allows none: seen on
+  2026-12-28 right after the landing in Sim Core N-12 (its check 0x1403c9500 asks for WorldZone flag 0x10) and in
+  Exo-Lab 83, where a mount summoned inside is left at once as well (flags 0xc; what makes the client refuse there was
+  not found). The pad of the Strange Glade (40754) and the Exit Teleporter of the Recombination Chamber (33884) are
+  doors of `Zone.PortalPads`, not pads of `eldan_teleporters.json`: a rider still takes the full world change there.
+  Where: `Mounts.own?/1`, `Zone.TeleporterHooks`, `Teleport.in_world?/2` and `relocate/2`,
+  `test/travel/mount_over_pad_test.exs`, `test/bezgelor_world/zone/mount_over_pads_test.exs`. Status: reference
+  (Farside) / derived (the pads elsewhere, which mounts).
 - **No combat check.** Retail may have refused a teleporter in combat; nothing says so. Status: designed gap.
 - **The pairs: three rules, each record says its own provenance** (`docs/design/provenance.md`).
   (1) `quest_direction`, derived: the client's QuestDirection lists a door (WorldLocation2) after the

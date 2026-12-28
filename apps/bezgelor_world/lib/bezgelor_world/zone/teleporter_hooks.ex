@@ -284,7 +284,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         message =
           if Teleporters.instance_exit?(pad),
             do: {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :exit_pad)},
-            else: {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)}
+            else: {:teleport_to, pad_trip(pad, info)}
 
         Process.send_after(connection, message, Teleporters.carry_delay_ms())
 
@@ -293,5 +293,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
       _ ->
         state
     end
+  end
+
+  # A rider on its own mount rides on where the pad leads (`Teleport.in_world?/2`).
+  defp pad_trip(pad, info) do
+    location = Map.put(Teleporters.destination(pad), :source, :teleporter)
+
+    if BezgelorWorld.Zone.Mounts.own?(info[:mount]),
+      do: Map.put(location, :keep_mount, true),
+      else: location
   end
 end

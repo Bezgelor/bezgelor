@@ -80,6 +80,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   @pet_type_ground 1
   @pet_type_board 2
 
+  # Spell4Base.spellClass and spell4SpellTypesIdSpellType of the spells that summon a player's mount. Three other
+  # rides' spells have the class too, with types of their own (72 and 93: the Cargo Racers 88620 and 88621, 84405).
+  @mount_class 36
+  @mount_types [30, 7]
+
   # SummonMount also casts the riding skill and mount sprint (NexusForever
   # "FIXME: also cast"): UnitPropertyModifier effects on MountSpeedMultiplier.
   @riding_spells [52539, 80530]
@@ -218,6 +223,27 @@ defmodule BezgelorWorld.Zone.Mounts do
   end
 
   def trail?(_mount), do: false
+
+  @doc """
+  Is `mount` the player's own, one of those a player collects or rents, hoverboards among them? The client's
+  spells that summon them share a class and two types (`Spell4Base`: spellClass 36, spell type 30 or 7). A ride whose
+  spell is of another type (the Cargo Racers 88620 and 88621), one a script gives (no spell) and a vehicle with a
+  bar or that fights or flies are not.
+  """
+  @spec own?(map() | nil) :: boolean()
+  def own?(%{spell4_id: spell4_id} = mount) when is_integer(spell4_id) and spell4_id > 0 do
+    with false <- vehicle?(mount),
+         nil <- vehicle_bar(mount),
+         {:ok, %{base_spell_id: base_id}} <- Store.get(:spells, spell4_id),
+         {:ok, %{spellClass: @mount_class, spell4SpellTypesIdSpellType: type}} <-
+           Store.get_spell4_base(base_id) do
+      type in @mount_types
+    else
+      _ -> false
+    end
+  end
+
+  def own?(_mount), do: false
 
   @doc "Is `spell4_id` a spell whose UnitPropertyModifier changes the MountSpeedMultiplier (191)?"
   def mount_speed_spell?(spell4_id) do
