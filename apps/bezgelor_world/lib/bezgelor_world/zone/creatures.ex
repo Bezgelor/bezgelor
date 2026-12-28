@@ -1751,6 +1751,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
+          |> Map.drop([:hit_at, :helped])
           |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()

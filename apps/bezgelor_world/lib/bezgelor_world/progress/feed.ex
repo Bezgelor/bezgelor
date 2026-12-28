@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Progress.Feed do
   | `path.mission_completed` | `{:path_mission_completed, path, mission_type}` | actor |
   | `path.level_up` | `{:path_level, path, level}` | actor |
   | `path.changed` | `{:path_changed, path}` | actor |
-  | `currency.changed`, gains from loot, quests and script rewards (public events, challenges) | `{:currency, currency_type, amount}` | actor |
+  | `currency.changed`, gains from loot, quests, group kills and script rewards (public events, challenges) | `{:currency, currency_type, amount}` | actor |
   | `item.acquired` from loot | `{:loot, item_id, count, quality}` | actor |
   | `item.acquired`, any source | `{:item_acquired, item_id}` | actor |
   | `taxi.flight` | `{:taxi_node, origin}`, `{:taxi_node, destination}` | actor |
@@ -51,7 +51,7 @@ defmodule BezgelorWorld.Progress.Feed do
              housing_plug_placed housing_neighbour_added housing_entered housing_decor_acquired)a
 
   # Currency gains that count as "earned" for achievements (never spending, mail or admin grants).
-  @earned_sources [:loot, :quest, :reward]
+  @earned_sources [:loot, :quest, :reward, :group_kill]
 
   @doc "Attach the handler (world application start). Idempotent."
   @spec attach() :: :ok

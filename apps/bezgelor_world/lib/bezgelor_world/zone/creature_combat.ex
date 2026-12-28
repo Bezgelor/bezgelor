@@ -826,6 +826,25 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def hit(c, nil, _now), do: c
   def hit(c, guid, now), do: Map.update(c, :hit_at, %{guid => now}, &Map.put(&1, guid, now))
 
+  @doc """
+  Note that `guid` healed or shielded somebody else whom creature `c` fights (`:helped`, a `MapSet` of guids):
+  it took part in the kill, though it is not a combat participant (`HealThreat`).
+  """
+  @spec helped(map(), non_neg_integer() | nil) :: map()
+  def helped(c, nil), do: c
+
+  def helped(c, guid),
+    do: Map.update(c, :helped, MapSet.new([guid]), &MapSet.put(&1, guid))
+
+  @doc "Did `guid` take part in fighting creature `c`: it hit `c`, or healed or shielded somebody `c` fights?"
+  @spec took_part?(map() | nil, non_neg_integer() | nil) :: boolean()
+  def took_part?(nil, _guid), do: false
+
+  def took_part?(c, guid),
+    do:
+      is_map_key(Map.get(c, :hit_at, %{}), guid) or
+        MapSet.member?(Map.get(c, :helped, MapSet.new()), guid)
+
   # Progress toward the target: once the creature stands `@progress_step` or more from where it
   # last made progress (`:progress_mark`, set on entering combat), and got there moving toward its
   # target, that counts as an exchange with the target; the mark moves to where it is. A creature
@@ -2139,6 +2158,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.delete(:cc_facing)
     |> Map.delete(:threat_seen)
     |> Map.delete(:hit_at)
+    |> Map.delete(:helped)
     |> Map.delete(:progress_mark)
   end
 

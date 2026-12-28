@@ -16175,6 +16175,41 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   fell), and the split mends it without changing the experience and loot of
   every instance kill. Where: `group/zone_hooks.ex` `quest_credited/3`,
   `zone/instance.ex` `credit_kill/3`. Status: designed.
+- **Renown for a kill in a group** (2026-12-27, GitHub #2971). Every member of a group to whom a kill gives experience
+  (see "Group kill credit"; at level 50, where it would below the cap) is paid Renown (CurrencyType 2), when at
+  least two of them took part: they or their pet hit the creature, or they healed or shielded somebody else it
+  fought. Drawing its attention is not enough, nor is healing oneself. The amount is the weight of the creature's rank times the
+  share for the creature's level times the share for the number of members who are paid:
+
+  | Creature2Difficulty | 1, 7 | 2, 8 | 3, 9 | 4, 10 | 5, 11 | 6, 12 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Weight (level 50, five players) | 15 | 22.5 | 37.5 | 60 | 93.75 | 135 |
+
+  Level share, linearly between: level 1 = 0.05, 10 = 0.2, 20 = 0.35, 25 = 0.4, 35 = 0.7, 50 = 1.0 (below
+  1 as 1, above 50 as 50). Group size share: two players 0.2, three 0.3, four 0.4, five or more 1.0 (one
+  player 0). One who hits and a member who only stands beside are both paid nothing (patch note of 13 Jun
+  2014). Players outside a group are not paid and do not count. A raid group in the open world pays nothing; only
+  raid zones pay a raid group (patch note of Feb 2015). A Signature account (the `account.signature`
+  permission) is paid a quarter more (28 Sep 2015). The amount is rounded down once at the end, and at
+  least 1 when the weight and size share are above 0.
+
+  A member is judged by the level they had before the kill, and a mentor by the level they mentor at. A run
+  that scales its players down does not change the level they are judged by. A boosted player, a member for whom
+  the kill gives no experience and a bot are not paid and do not count. Enemies that others call during a
+  fight pay no renown (`@called_in_fights`); their experience is unchanged. Our own rule.
+
+  A character earns 5,000 Renown a day in full from these kills in the open world; past that a kill pays a
+  quarter, rounded down, at least 1. The kill that crosses the limit pays in full up to it and a quarter of the
+  rest. The limit holds in every world but dungeons, adventures, expeditions and raids. The day is the kill's and changes
+  at 10:00 UTC, as the daily quests do; the count is kept with the character, so a new login does not reset
+  it. The daily limit and the quarter are our own rule and not retail's. A contract that counts earned Renown
+  moves when the payment is written, and only if the player is still in the zone then.
+
+  Basis: retail recordings of 2015 to 2018 are the source of the amounts for two to five players;
+  the weights for raid and world bosses (Creature2Difficulty 13 to 24) are our guess (135, as the top
+  rank). Where: `bezgelor_core/lib/bezgelor_core/group_renown.ex`, `zone/group_renown.ex`,
+  `Inventory.add_renown/3`. Status: derived from recordings (the amounts); the daily limit, the mentor's level and
+  leaving out bots are designed.
 - **A one-member group disbands** when its only invite is declined or
   expires (NF keeps it). Where: `group/core.ex`. Status: NF deviation.
 - **Groups live in memory:** they survive logout (member flagged

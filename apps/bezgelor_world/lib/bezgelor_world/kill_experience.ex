@@ -71,6 +71,16 @@ defmodule BezgelorWorld.KillExperience do
     worth(creature_id, creature_level - player_level, creature_level, span, nil)
   end
 
+  @doc """
+  Does a kill of this creature give experience to a player of `player_level` in `world_id`? At the level cap
+  the span of level 49's stands in, as `for_guild/3` does.
+  """
+  @spec gives?(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: boolean()
+  def gives?(creature_id, creature_level, player_level, world_id) do
+    span = level_span(min(player_level, @max_level - 1))
+    worth(creature_id, creature_level - player_level, creature_level, span, world_id) > 0
+  end
+
   @doc "Is `level` the level cap, where nothing gives experience any more?"
   @spec capped?(pos_integer()) :: boolean()
   def capped?(level), do: level >= @max_level
