@@ -517,9 +517,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   # A VitalModifier with a tickTime (the Medic's Energize: +1 Actuator every
-  # 2 s for 8 s): each tick changes the holder's vital. Listed in ServerSpellGo, as any row that
-  # lasts: the client makes the buff from its entry, and the retail client showed the buffs of spells that have
-  # only such rows (docs/design/designed-values.md, "Buffs of rows that only tick"). An instant VitalModifier is not.
+  # 2 s for 8 s): each tick changes the holder's vital. Listed in ServerSpellGo where it is
+  # what makes the spell's buff (`ticking/8`).
   defp run(@effect_vital_modifier, effect, effect_id, t, index, spell4, caster, acc),
     do: ticking(effect, effect_id, t, index, spell4, caster, acc, periodic(:vital, effect, spell4, caster))
 
@@ -561,7 +560,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         # A pulse on its caster (`Caster.pulse_targets/4`): each tick takes the units round it.
         |> then(&if(Map.get(effect, :pulse), do: Map.put(&1, :pulse, true), else: &1))
 
-      # Listed in ServerSpellGo, as the periodic vital rows (a Proxy that is cast once is not, NexusForever SendSpellGo).
+      # Listed as the periodic vital rows are (a Proxy that is cast once is not, NexusForever SendSpellGo).
       ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies}, periodic)
     else
       {targets, actions, proxies}
@@ -1076,24 +1075,38 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
   end
 
-  # A periodic vital or Proxy row: its aura, and its ServerSpellGo entry, from which the client makes the buff. Not
-  # listed beside an instant ModifySpellCooldown row (Fixation from its fifth tier, Recharge): an instant entry gets the
-  # buff's time (`Caster` `time_remaining/2`), and whether the client then changes the cooldowns that start in that time
-  # too is not known (a Tier 8 Fixation would clear its group's for 12 s).
+  # Spell4Base spellClass of a buff or debuff the client shows (`Auras.spell_class/1`). Class 40 is the rest: counters,
+  # auras' insides, a class's start spell.
+  @shown_classes [14, 36, 37, 38, 39]
+
+  # A periodic vital or Proxy row: its aura, and its ServerSpellGo entry, from which the client makes the buff, if the
+  # spell is one the retail client showed a buff for (`shown_by_ticks?/1`).
   defp ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies} = acc, periodic) do
-    if instant_cooldown_change?(spell4) do
+    if shown_by_ticks?(spell4) do
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{periodic: periodic})
+    else
       aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
       {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
-    else
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{periodic: periodic})
     end
   end
 
-  defp instant_cooldown_change?(%{id: id}),
-    do:
-      id
-      |> BezgelorData.Store.get_spell4_effects()
-      |> Enum.any?(&(Map.get(&1, :effectType) == @effect_modify_spell_cooldown and not lasting?(&1)))
+  # A spell of a shown class, all of whose lasting rows tick this way (another lasting row makes the buff itself, and
+  # this one's time could only stretch it) and have a time in the table (`bounded/2` gives some of the others one). Not
+  # one that lasts until removed: the logs show a buff for some of those spells and none for others, and nothing in the
+  # tables tells them apart. Not one beside an instant
+  # ModifySpellCooldown row (Fixation from its fifth tier): that entry would get the buff's time (`Caster`
+  # `time_remaining/2`), and whether the client then changes the cooldowns that start in that time too is not known.
+  # (docs/design/designed-values.md, "Buffs of rows that only tick")
+  defp shown_by_ticks?(%{id: id}) do
+    rows = BezgelorData.Store.get_spell4_effects(id)
+
+    Auras.spell_class(id) in @shown_classes and
+      Enum.all?(rows, &(not lasting?(&1) or (ticks?(&1) and (Map.get(&1, :durationTime) || 0) > 0))) and
+      not Enum.any?(rows, &(Map.get(&1, :effectType) == @effect_modify_spell_cooldown and not lasting?(&1)))
+  end
+
+  defp ticks?(row),
+    do: Map.get(row, :effectType) in [@effect_vital_modifier, @effect_proxy] and (Map.get(row, :tickTime) || 0) > 0
 
   @doc """
   The aura for `effect` landing from `caster` (the cast id is filled in by

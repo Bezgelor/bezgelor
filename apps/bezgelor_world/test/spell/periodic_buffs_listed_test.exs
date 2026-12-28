@@ -5,8 +5,9 @@ defmodule BezgelorWorld.Spell.PeriodicBuffsListedTest do
   left out, Shred's and Whiplash's Invigorate, Fatal Wounds, Follow Up, Regeneration and Nano Virus's regeneration
   worked and had no icon.
 
-  Evidence: 979 retail fights on WildStar Logs hold 29 spells whose lasting rows are all of these two kinds. For 27 of
-  them the retail clients logged a buff or debuff (applybuff, applydebuff); the other two have few casts.
+  Evidence: 979 retail fights on WildStar Logs. The spells of this kind that the retail clients logged a buff or debuff
+  for are all of a buff or debuff class (Spell4Base spellClass 14, 36 to 39); class 40 never was, though its ticks were
+  logged. Of those that last until removed some were shown and some not, so none is listed.
   """
   use BezgelorDb.DataCase
 
@@ -30,34 +31,19 @@ defmodule BezgelorWorld.Spell.PeriodicBuffsListedTest do
     {"Fatal Wounds", 40_935, 91_495, :foe, 8_000}
   ]
 
-  # Shown by the retail clients (the fights above); the rows of the ones with a flag 0x2 last until removed.
-  @retail_shown [
-                  39_343,
-                  40_598,
-                  40_935,
-                  42_433,
-                  57_139,
-                  57_404,
-                  60_242,
-                  60_756,
-                  60_868,
-                  60_900,
-                  61_028,
-                  70_831
-                ] ++
-                  [
-                    71_300,
-                    78_061,
-                    78_062,
-                    79_002,
-                    79_967,
-                    79_973,
-                    82_265,
-                    82_399,
-                    82_511,
-                    82_564,
-                    88_270
-                  ]
+  # Shown by the retail clients (the fights above), with a time. (Fixation, 55239 to 55243, is not listed: below.)
+  @retail_shown [40_935, 60_242, 60_756, 60_868, 60_900, 61_028, 70_831, 71_300] ++
+                  [78_061, 78_062, 79_002, 79_973, 82_265, 82_399, 82_511, 88_270]
+
+  # {what, spell}: not listed.
+  @hidden [
+    {"Power Link Tier 9, class 40, until removed", 57_722},
+    {"Attrition's counter, class 40, until removed", 60_755},
+    {"Accelerant, class 40, 9 s", 83_582},
+    {"Energy Pulse, a buff class, until removed", 79_284},
+    {"the Warrior's To the Pain, whose other row makes the buff", 41_137},
+    {"Fixation Tier 9, beside an instant cooldown change", 55_243}
+  ]
 
   for {name, spell, row, holder, ms} <- @buffs do
     test "#{name}: the Go lists its row for #{ms} ms, and the client is told when it ends" do
@@ -124,33 +110,21 @@ defmodule BezgelorWorld.Spell.PeriodicBuffsListedTest do
     end
   end
 
-  # An instant entry is given the buff's time, and what the client does with a cooldown change that lasts is not known.
-  test "Fixation's upper tiers, with an instant cooldown change, are not listed" do
-    {:ok, spell} = Store.get(:spells, 55_243)
+  for {what, spell} <- @hidden do
+    test "not listed: #{what}" do
+      {:ok, spell} = Store.get(:spells, unquote(spell))
+      unit = %{guid: 1, type: :player, level: 50, health: 500, max_health: 1_000, properties: %{}, alive?: true}
+      rows = Enum.filter(Store.get_spell4_effects(spell.id), &(&1.effectType in [1, 26] and AuraEffects.periodic?(&1)))
+      assert rows != []
 
-    unit = %{
-      guid: 1,
-      type: :player,
-      level: 50,
-      health: 500,
-      max_health: 1_000,
-      properties: %{},
-      alive?: true
-    }
-
-    effect =
-      Enum.find(
-        Store.get_spell4_effects(55_243),
-        &(&1.effectType == 1 and AuraEffects.periodic?(&1))
-      )
-
-    target = %{unit: unit, effects: []}
-
-    {[listed], actions, _} =
-      AuraEffects.apply(effect, 7, target, 0, spell, unit, {[target], [], []})
-
-    assert [{:apply_aura, 1, _}] = actions
-    assert listed.effects == []
+      for effect <- rows do
+        effect = Map.drop(effect, [:prerequisiteIdTargetApply, :prerequisiteIdCasterPersistence])
+        target = %{unit: unit, effects: []}
+        {[listed], actions, _} = AuraEffects.apply(effect, 7, target, 0, spell, unit, {[target], [], []})
+        assert [{:apply_aura, 1, _}] = actions
+        assert listed.effects == [], "the Go would list row #{effect.id}"
+      end
+    end
   end
 
   defp started(spell) do

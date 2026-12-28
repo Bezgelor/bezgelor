@@ -1659,14 +1659,19 @@ Within each area the most gameplay-relevant entries come first.
   `zone/spell_finish.ex`. Status: derived (when), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **Buffs of rows that only tick.** A VitalModifier or Proxy row with a tickTime and a duration is listed in the
-  ServerSpellGo with its time, as every other lasting row: the client makes the buff from that entry (0x140718120).
-  Without it Invigorate (Tier 8 Shred and Whiplash), Fatal Wounds, Follow Up, Regeneration and Nano Virus's regeneration
-  had no icon. Basis: in 979 retail fights on WildStar Logs, 27 of the 29 spells whose lasting rows are all of these two
-  kinds were logged as a buff or debuff (70831, 79002 for 5.0 s, 60868 and 60900 for 6.0 s, 40935 up to 8 s); the
-  other two (55242, 61167) have few casts. NexusForever leaves every Proxy out. A Proxy that is cast once and an instant
-  VitalModifier stay out. So does a ticking row beside an instant ModifySpellCooldown row (Fixation from its fifth tier,
-  Recharge): the instant entry would be sent with the buff's time, and what the client does with such a cooldown change
-  is not known. Where: `spell/aura_effects.ex` `ticking/8`. Status: reference (listed), designed (the exception).
+  ServerSpellGo with its time when the spell's Spell4Base spellClass is 14 or 36 to 39 (the buff and debuff classes) and
+  it has no lasting row of another kind: the client makes the buff from that entry (0x140718120). Without it Invigorate
+  (Tier 8 Shred and Whiplash), Fatal Wounds, Follow Up, Regeneration, Nano Field and Nano Virus's regeneration had no
+  icon. Basis: WildStar Logs, 979 fights. Of the spells whose lasting rows all tick this way, 20 with a time were logged as
+  a buff or debuff (70831, 79002, 60868, 60900 and 40935 among them), every one of these classes. None of class 40 was,
+  though the spells ticked by some of them were logged (Power Link Tier 9 57722, Attrition's counter 60755, the
+  Accelerants 83582 and 83584). One the rule lists was logged without a buff (61167, 26 ticks). Spells that never appear
+  prove nothing alone, so this is a rule fitted to what the logs hold: 327 spells. Left out: rows that last until removed
+  (7 such spells were logged with a buff, 57404 and 57139 among them, and Energy Pulse 79284, Atomic Charge's ticks 82529
+  and two creatures' without one though their ticks were; no column of the tables tells them apart), and rows beside an
+  instant ModifySpellCooldown row (Fixation from its fifth tier, which the logs do show: that entry would be sent with
+  the buff's time, and what the client does with such a cooldown change is not known). Where:
+  `spell/aura_effects.ex` `ticking/8`, `shown_by_ticks?/1`. Status: derived.
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets
