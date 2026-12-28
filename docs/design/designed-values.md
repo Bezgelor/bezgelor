@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind (#1291):** 6,416 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind (#1291):** @@N_WALK@@ captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4388,13 +4388,17 @@ Within each area the most gameplay-relevant entries come first.
     fights below pair them and a little wider (6.5 m, 40 degrees), whether or not staged fights are on; one of three or more
     of a name within 5 m of a creature of another faction that all face it (30 degrees); one captured within 5 m of
     someone who gives or takes a quest; and one within 3 m of a corpse, a captive or something players use, talk to or need
-    for a quest step, and facing it (30 degrees). Kinds without enough evidence stand. A race's share counts only when more
+    for a quest step, and facing it (30 degrees). Kinds without enough evidence stand. Ordinary animals on a named list
+    (`ANIMALS` in `tools/idle_wander/choose.py`) are the exception: no page shows them, they walk because we chose so
+    (@@N_OURS@@ of them), with home share 0.12 (the median of the names that moved), evidence `ours` in the file; all
+    other reasons to stand hold for them; plants, elementals, machines, camps' people and one-of-a-kind creatures
+    without records still stand. A race's share counts only when more
     of its units moved than stood, each by its own name's figures: races 153, 183 and 150 stand for that. Nearest to the limit
     among those that walk are race 115 (0.34; 22 units moved, 15 stood), race 149 (0.33; 90 and 67) and race 35, the skugs
     and creepers (0.33; 17 and 14). A creature known only by its race stands when its own few sightings (1 to 5 units) were
-    at home. **For 3,922 of the 6,416 no page shows where a creature of that name was seen: they walk because others of their
-    race did.** Another 609 have a few sightings of their own and go by their race too; each entry says which it is. Basis:
-    derived (the shares), ours (the limit and the exclusions).
+    at home. **For @@N_RACE@@ of the @@N_WALK@@ no page shows where a creature of that name was seen: they walk because others of their
+    race did.** Another @@N_FEW@@ have a few sightings of their own and go by their race too; each entry says which it is. Basis:
+    derived (the shares), ours (the limit and the exclusions), designed (the animal list).
   - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
     pages' positions are where players met it, fights included, so only the kinds' proportion is used), and straight legs between
     them that the creature's body clears: no step over 0.5 m, no slope over 40 degrees, no wall or prop, no water deeper than
@@ -4404,7 +4408,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is on or in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    2,316 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    @@N_STAND@@ units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (363 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
