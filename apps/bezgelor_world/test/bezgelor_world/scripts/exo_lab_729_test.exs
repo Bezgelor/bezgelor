@@ -154,6 +154,7 @@ defmodule BezgelorWorld.Scripts.ExoLab729Test do
       Instance.path_mission(zone, guid, {:request_scanbot, 1})
       _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
       Instance.set_target(zone, guid, console)
+      hold_scan(zone, guid)
 
       assert_receive {:progress, {:scripted_bit, @tower_key, 0}}, 60_000
       {:ok, hint} = BezgelorData.get_text(460_149)

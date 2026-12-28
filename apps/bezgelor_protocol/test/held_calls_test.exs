@@ -6,7 +6,8 @@ defmodule BezgelorProtocol.HeldCallsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorProtocol.{HeldCalls, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerQuestStateChange
+  alias BezgelorProtocol.Handler.ZoneChangeHandler
+  alias BezgelorProtocol.Packets.World.{ServerQuestObjectiveUpdate, ServerQuestStateChange}
 
   @moduletag :no_client_data
 
@@ -107,5 +108,144 @@ defmodule BezgelorProtocol.HeldCallsTest do
     assert hold(session, quest_state(1234, 1), 1_003) == :send
     assert hold(session, quest_state(8944, 3), 1_003) == :send
     assert {[^started, ^achieved], _} = HeldCalls.zone_reported(session, 595)
+  end
+
+  defp quest_objective(quest_id) do
+    {:ok, writer} =
+      ServerQuestObjectiveUpdate.write(
+        %ServerQuestObjectiveUpdate{quest_id: quest_id, completed: 1},
+        PacketWriter.new()
+      )
+
+    {:server_quest_objective_update, PacketWriter.to_binary(writer)}
+  end
+
+  # What the client gets, in order, when the connection is asked to send `packets` within one hold and the
+  # client then reports its zone (as `Connection` does it).
+  defp received(packets) do
+    {sent, session} =
+      Enum.reduce(packets, {[], HeldCalls.start(%{zone_id: 271}, 1_000)}, fn {opcode, payload} =
+                                                                               packet,
+                                                                             {sent, session} ->
+        case hold(session, packet, 1_001) do
+          {:hold, session, _first?} ->
+            {sent, session}
+
+          :send ->
+            {earlier, session} = HeldCalls.earlier(session, opcode, payload)
+            {sent ++ earlier ++ [packet], session}
+        end
+      end)
+
+    {released, _session} = HeldCalls.zone_reported(session, 271)
+    sent ++ released
+  end
+
+  # GitHub #2408: a quest taken while its Mentioned state is held reached the client as Accepted, then
+  # Mentioned, and the client had no such active quest when the last boss counted for it.
+  test "a quest's held states go before anything newer about it, and the calls stay held" do
+    mentioned = quest_state(9733, 5)
+    other = quest_state(9798, 5)
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    assert {:hold, session, true} = hold(session, @call, 1_001)
+    assert {:hold, session, false} = hold(session, mentioned, 1_002)
+    assert {:hold, session, false} = hold(session, other, 1_003)
+
+    {:server_quest_state_change, accepted} = quest_state(9733, 1)
+    assert HeldCalls.hold(session, :server_quest_state_change, accepted, 1_004) == :send
+    assert {[^mentioned], rest} = HeldCalls.earlier(session, :server_quest_state_change, accepted)
+    assert {[], ^rest} = HeldCalls.earlier(rest, :server_quest_state_change, accepted)
+    assert {[@call, ^other], _} = HeldCalls.zone_reported(rest, 271)
+
+    {:server_quest_objective_update, objective} = quest_objective(9733)
+
+    assert {[^mentioned], ^rest} =
+             HeldCalls.earlier(session, :server_quest_objective_update, objective)
+
+    {opcode, payload} = @other
+    assert {[], ^session} = HeldCalls.earlier(session, opcode, payload)
+  end
+
+  test "whatever the quest does next, its held Mentioned state goes first" do
+    mentioned = quest_state(9733, 5)
+    {:hold, session, true} = hold(HeldCalls.start(%{zone_id: 271}, 1_000), mentioned, 1_001)
+
+    # Accepted, Achieved, Completed, Botched, Abandoned, Ignored.
+    for state <- [1, 2, 3, 4, 6, 7] do
+      {opcode, payload} = quest_state(9733, state)
+      assert HeldCalls.hold(session, opcode, payload, 1_002) == :send
+      assert {[^mentioned], %{held_calls: []}} = HeldCalls.earlier(session, opcode, payload)
+    end
+  end
+
+  test "two calls' quests taken within one hold: each one's held state goes with it, the other's waits" do
+    first = quest_state(9733, 5)
+    second = quest_state(9798, 5)
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    {:hold, session, true} = hold(session, first, 1_001)
+    {:hold, session, false} = hold(session, second, 1_002)
+
+    {opcode, payload} = quest_state(9798, 1)
+    assert {[^second], session} = HeldCalls.earlier(session, opcode, payload)
+    {opcode, payload} = quest_state(9733, 1)
+    assert {[^first], session} = HeldCalls.earlier(session, opcode, payload)
+    assert {[], _} = HeldCalls.zone_reported(session, 271)
+  end
+
+  test "a quest's messages within one hold reach the client in the order they were sent" do
+    [accepted, achieved, completed, mentioned, ignored] =
+      for s <- [1, 2, 3, 5, 7], do: quest_state(9733, s)
+
+    for packets <- [
+          [mentioned, accepted, achieved, completed],
+          [mentioned, quest_objective(9733)],
+          [mentioned, ignored],
+          # Abandoned: a call's quest goes back to Mentioned (`QuestLog.abandon/2`), held again.
+          [mentioned, accepted, mentioned],
+          [mentioned, accepted, mentioned, accepted]
+        ] do
+      assert received(packets) == packets
+    end
+  end
+
+  test "two quests and two calls in one hold: each quest in its own order, the calls last" do
+    [m1, a1] = for s <- [5, 1], do: quest_state(9733, s)
+    [m2, a2] = for s <- [5, 1], do: quest_state(9798, s)
+    call2 = {:server_communicator_message, <<0x25, 0x8A>>}
+
+    assert received([@call, m1, call2, m2, a2, a1, quest_objective(9733)]) ==
+             [m2, a2, m1, a1, quest_objective(9733), @call, call2]
+  end
+
+  # As casts to the connection they went behind what already waited there, such as the quest's Accepted.
+  test "the client's zone report is answered with the held calls, not with messages to the connection" do
+    mentioned = quest_state(9733, 5)
+    session = HeldCalls.start(%{zone_id: 271})
+    {opcode, payload} = mentioned
+    {:hold, session, true} = HeldCalls.hold(session, opcode, payload)
+    {opcode, payload} = @call
+    {:hold, session, false} = HeldCalls.hold(session, opcode, payload)
+
+    report =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(271, 15)
+      |> PacketWriter.write_bits(271, 15)
+      |> PacketWriter.to_binary()
+
+    assert {:reply_multi, [^mentioned, @call], state} =
+             ZoneChangeHandler.handle(report, %{session_data: session})
+
+    refute HeldCalls.holding?(state.session_data)
+    refute_received {:"$gen_cast", _}
+    assert {:ok, _} = ZoneChangeHandler.handle(report, state)
+  end
+
+  test "the timer is armed once, also when all that was held has gone" do
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    assert {:hold, session, true} = hold(session, quest_state(9733, 5), 1_001)
+    {:server_quest_state_change, accepted} = quest_state(9733, 1)
+    assert {[_], session} = HeldCalls.earlier(session, :server_quest_state_change, accepted)
+    assert {:hold, session, false} = hold(session, @call, 1_002)
+    assert {[@call], _} = HeldCalls.timer(session, 1_000 + HeldCalls.hold_ms())
   end
 end

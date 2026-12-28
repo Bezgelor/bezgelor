@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Quest.EventAndReputationTest do
   @moduledoc """
   Reputation objectives (#94: "The Algoroc Accord", 8953) and CompleteEvent
-  objectives (#95: "Gallow's Departed", 4023), with real client data.
+  objectives (#95), with real client data.
   """
   use ExUnit.Case, async: true
 
@@ -71,19 +71,20 @@ defmodule BezgelorWorld.Quest.EventAndReputationTest do
 
   describe "CompleteEvent objectives (#95)" do
     test "an event the server doesn't run is stood in for by its map marker" do
-      # Event 92 is not in PublicEvent.tbl; the objective's marker is WorldLocation2 13150 (Algoroc).
-      {:ok, q} = Info.get(4023)
+      # "The Hybrid Synthesis": event 589 is not in PublicEvent.tbl; the marker is WorldLocation2 31048 (world 22).
+      # ("Gallow's Departed" 4023, the quest of #95, is a holdout the server runs: `BezgelorData.QuestHoldouts`.)
+      {:ok, q} = Info.get(7763)
       [o] = q.objectives
-      assert o.type == 25 and o.data == 92
+      assert o.type == 25 and o.data == 589
       assert ObjectiveRules.event_stand_in?(o)
       assert ObjectiveRules.location_objective?(o)
 
-      info = info([quest(4023, [0])])
-      {info, _} = PlayerQuests.moved(info, 51, {0.0, 0.0, 0.0})
-      assert progress(info, 4023) == [0]
+      info = info([quest(7763, [0])])
+      {info, _} = PlayerQuests.moved(info, 22, {0.0, 0.0, 0.0})
+      assert progress(info, 7763) == [0]
 
-      {info, out} = PlayerQuests.moved(info, 51, {4051.5, -1054.2, -3928.0})
-      assert progress(info, 4023) == [1]
+      {info, out} = PlayerQuests.moved(info, 22, {1639.9, -995.6, -3920.0})
+      assert progress(info, 7763) == [1]
       assert Enum.any?(out, &match?({:player, :server_quest_state_change, _}, &1))
     end
 
@@ -103,10 +104,20 @@ defmodule BezgelorWorld.Quest.EventAndReputationTest do
       refute ObjectiveRules.paired_event?(Map.delete(o, :quest_worlds))
     end
 
+    test "a holdout without a marker is not done with the step before" do
+      {:ok, q} = Info.get(5696)
+      assert [_, %{id: 8494, type: 25, data: 172, locations: []} = holdout, _] = q.objectives
+      refute ObjectiveRules.paired_event?(holdout)
+      refute ObjectiveRules.event_stand_in?(holdout)
+      # (without its record it would be, as before)
+      assert ObjectiveRules.paired_event?(%{holdout | id: 0})
+    end
+
     test "an event with a definition credits through the event, not the marker" do
       {:ok, q} = Info.get(8914)
       o = Enum.find(q.objectives, &(&1.data == 553))
-      refute ObjectiveRules.event_stand_in?(o)
+      # (the step is a holdout now, `BezgelorData.QuestHoldouts`: asked about without its record)
+      refute ObjectiveRules.event_stand_in?(%{o | id: 0})
       refute ObjectiveRules.location_objective?(o)
     end
 

@@ -23,6 +23,10 @@ health thresholds, the rooms' waves and every score are not in any table or any 
 
 Needs the research cache (tools/research/q.py; RESEARCH_CACHE=...) only for the Creature2
 factions of new spawns; without it the factions already in the file stay.
+
+The starts, bosses' places and doors of 2026-12 were measured on the client's geometry
+(tools/placement_check/room_walk.py) and changed in the JSON by hand; they are carried here too, but
+this script has not been run over the file since. Compare its output with the file before it replaces it.
 """
 import json
 import math
@@ -51,6 +55,7 @@ D4 = 'https://web.archive.org/web/20150316193131/https://forums.wildstar-online.
 JH = 'https://web.archive.org/web/'           # + the snapshot URL the fact store records (python3 -I tools/ground_truth/query.py creature <id>)
 JHE = 'https://web.archive.org/web/20150317171612/http://www.jabbithole.com/public-events/ultimate-protogames-594'
 JHA = 'https://web.archive.org/web/20150416193618/http://www.jabbithole.com/achievements/protogames-expert-5978'
+FILM = 'https://www.youtube.com/watch?v=eZsj02Rm_NA'  # the film of a retail run
 P0210 = WF + 'Patch_02/10/2015'
 P0303 = WF + 'Patch_03/03/2015'
 P0317 = WF + 'Patch_03/17/2015'
@@ -761,9 +766,11 @@ PHASE = {'bev_o_rage': 1, 'slimy_feast': 2, 'hut_hut': 3, 'elemental_master': 4,
 LOBBY_PHASE = 0
 
 BOSS_AT = {
-    'bev_o_rage': (A(45901), 'Objective 2680 anchor WL45901 (derived)'),
+    'bev_o_rage': (A(45901), 'Objective 2680 anchor WL45901 (derived), facing the lane as WL45901 does (derived)'),
     'slimy_feast': (A(45907), 'Objective 2671 anchor WL45907 r60 (derived)'),
-    'hut_hut': (A(46229), 'Challenge anchor WL46229 of the Hut-Hut objectives (derived)'),
+    'hut_hut': ([-12503.82, -788.21, -6876.03],
+                'WorldLocation2 45855 in the middle of the field, facing the end zone where the group arrives (derived point). That he stands there: the film of a '
+                'retail run shows him in the center circle (reference: ' + FILM + ', 35:38), the point is matched to it by eye (guess)'),
     'elemental_master': (A(41714), 'Objective 2674 anchor WL41714 r12 (derived)'),
     'gatekeeper': (A(49824), 'Objective 2847 anchor WL49824 r5 "Hack the Gate Console" (derived): the gate guardian stands at the gate (guess)'),
     'warden': (A(49683), 'Objective 2855 "Undetectable" anchor WL49683 (derived): the Warden stands by the cage'),
@@ -775,6 +782,8 @@ BOSS_AT = {
 BOSS_AT['incinerator'] = ([-29046.68, -940.84, 1532.78], BOSS_AT['incinerator'][1])
 BOSS_AT['warden'] = ([-20711.74, -945.68, -6945.45], BOSS_AT['warden'][1])
 BOSS_AT['gatekeeper'] = ([-20819.11, -940.86, -7005.36], BOSS_AT['gatekeeper'][1])
+BOSS_YAW = {'bev_o_rage': 180.0, 'hut_hut': -97.7}
+PRISON_START = [-20812.42, -946.02, -7027.07]   # WorldLocation2 48490
 
 
 def plus(p, dx, dz):
@@ -782,11 +791,11 @@ def plus(p, dx, dz):
 
 
 ROOM_BASIS = {
-    'bev_o_rage': 'Event room "Refreshment\'s Last Stand" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). Start and boss position: the anchor (derived) and 37 m toward the Vend-a-tron anchor WL41747 (guess).',
+    'bev_o_rage': 'Event room "Refreshment\'s Last Stand" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). The boss stands at the anchor. Start: WorldLocation2 41747 (derived), the far end of the lane, 0.5 m over its floor: the location of objective 4669 and the target of the room\'s teleport effect (Spell4 72389). The film of a retail run shows the group arrive there and come back there after a wipe (reference: ' + FILM + ', 22:45 and 24:39).',
     'slimy_feast': 'Event room "Slimy Feast" (WorldZone 4352, objective 2671, anchor WL45907 r60, derived); a boss room (guess). The group starts 35 m from the boss (guess).',
-    'hut_hut': 'Event room "Hut-Hut-Hike!" (WorldZone 4376, objective 2675, anchor WL46229, derived); the final boss room (reference, a gold medal run; guess for the slot). The group starts 30 m from the boss (guess).',
+    'hut_hut': 'Event room "Hut-Hut-Hike!" (WorldZone 4376, objective 2675, anchor WL46229, derived); the final boss room (reference, a gold medal run; guess for the slot). Start: the anchor itself (derived point), the end zone, where the film of a retail run shows the group arrive (reference: ' + FILM + ', 35:38).',
     'elemental_hospital': 'Event room "Master the Elements" (WorldZone 4343, objective 2674 count 6, anchor WL41714 r12, derived). Five waves of the four elements (Creature2 62451-62473, derived), then the Elemental Master: six steps (guess for the waves\' sizes and order; the count 6 is the table\'s).',
-    'prototentiary': 'Event room "Sneak through the Prototentiary" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess).',
+    'prototentiary': 'Event room "Sneak through the Prototentiary" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess). Start: WorldLocation2 48490 (derived point), in the court before the first gate; that the group arrives there is a guess (the other rooms have such a point beside their arrival).',
     'lost_and_found': 'Event room "Clear the Lost and Found" (WorldZone 4351, objective 2673 count 80, anchor WL41745, derived). Four waves of crates (80 in all, derived count), the big crate (62549) releases Mondo\'s Monstrosity (guess: the table says only that he exists).',
     'squirgnasium': 'Event room "Survive the Blitzsquirg!" (WorldZone 4337, objective 2670 count 6, anchor WL41755, derived). Six timed waves 35 s apart (guess), Bubbles with the fourth.',
     'destruct_o_derby': 'Event room "Destruct-O-Derby" (WorldZone 4336, objective 2676, a 180 s limit, anchor WL41754, derived). The three tanks (62542, 62543, 62546) must be destroyed within 180 s (derived); the Incinerator (62902) shoots at the group meanwhile.',
@@ -819,7 +828,7 @@ def rooms():
     marauders = [61822, 62266, 62267, 62270]
     # -- the three boss rooms
     R['bev_o_rage'] = dict(
-        name="Refreshment's Last Stand (Bev-O-Rage)", kind='boss', objective=2680, extra_main=[4669], zone=4331, start=lerp(BOSS_AT['bev_o_rage'][0], BEV_BUTTON, 0.2),
+        name="Refreshment's Last Stand (Bev-O-Rage)", kind='boss', objective=2680, extra_main=[4669], zone=4331, start=BEV_BUTTON,
         bosses=[{'enc': 'bev_o_rage', 'phase': 1}], waves=[], done={'boss': 'required'},
         rules=[
             rule(3205, 'challenge', 'hits', 'Coordination: as a group, get hit by less than five Sparks', 'derived (objective, its count) / guess (which spells)',
@@ -841,7 +850,7 @@ def rooms():
             ev(3152, 'optional', 'One of Each: force Slimy Feast to have all 3 food buffs at once', 'one_of_each', 'Three different crystal buffs at the same time (the module counts)', n=1),
         ])
     R['hut_hut'] = dict(
-        name='Hut-Hut (Intern Disposal Facility)', kind='boss', objective=2675, extra_main=[], zone=4376, start=plus(BOSS_AT['hut_hut'][0], 30.0, 0.0),
+        name='Hut-Hut (Intern Disposal Facility)', kind='boss', objective=2675, extra_main=[], zone=4376, start=A(46229),
         bosses=[{'enc': 'hut_hut', 'phase': 3}], waves=[], done={'boss': 'required'}, final=True,
         rules=[
             ev(2878, 'challenge', 'Butterfingers: force a fumble on Hut-Hut within 30 s', 'fumble_30', 'A fumble (the absorb shield broken) within 30 s of the pull', n=1),
@@ -874,11 +883,12 @@ def rooms():
             unbuilt(2892, 'optional', 'Toxophobia: complete the event without breathing in any toxic air', 'the room hazard Toxic Air (72234) has no cloud positions'),
         ])
     R['prototentiary'] = dict(
-        name='Sneak through the Prototentiary', kind='event', objective=2678, extra_main=[2847, 2864], zone=4333, start=plus(BOSS_AT['gatekeeper'][0], -22.0, 0.0),
+        name='Sneak through the Prototentiary', kind='event', objective=2678, extra_main=[2847, 2864], zone=4333, start=PRISON_START,
         bosses=[{'enc': 'gatekeeper', 'phase': 5}, {'enc': 'warden', 'phase': 6}], waves=[], done={'boss': 'required'},
         rules=[
             within(2853, 'challenge', 'Drive-by: defeat the next section\'s gate guardian within the time limit', 120000, 'room', 'boss:gatekeeper', 'from the first step'),
-            within(2855, 'optional', 'Undetectable: defeat the Warden within the time limit', 90000, 'spawn:warden', 'boss:warden', 'from the Warden appearing'),
+            within(2855, 'optional', 'Undetectable: defeat the Warden within the time limit', 90000, 'engage:warden', 'boss:warden',
+                   'from the pull, as with the other bosses of the dungeon: no retail source that says when the clock starts was found (guess)'),
             rule(2857, 'optional', 'no_death', 'No Deaths: complete the current event without anyone in your group dying', 'derived (objective) / guess (scope)', 'client objective 2857'),
             within(2863, 'optional', 'Fast Hands: sneak through the Prototentiary within the time limit', 210000, 'room', 'room', 'from the first step'),
             unbuilt(2852, 'challenge', 'Shadowstepping: complete the next section without being detected by any drones', 'the stealth is not built: Detector Drones (68273), Spotlights (62329) and traps (62325) have no routes'),
@@ -1020,6 +1030,34 @@ ENTRANCES = [
 ]
 
 
+# Doors of the client's map that the group has to get through: the client keeps such a prop shut as long as no unit is
+# bound to it (ActivePropId). (prop, place, yaw)
+BEV_WALL = (6134539, [-12737.68, -825.45, 1352.04], -180.0)
+PRISON_GATES = [
+    (6054494, [-20826.54, -944.86, -7014.0], 105.6), (6054527, [-20859.98, -945.43, -6984.42], 139.9),
+    (6054531, [-20888.42, -945.26, -6949.65], 175.7), (6054538, [-20883.12, -945.32, -6879.51], -122.3),
+    (6054576, [-20858.95, -945.11, -6854.47], -143.6), (6054579, [-20782.44, -945.57, -6844.6], -74.9),
+    (6876346, [-20746.29, -945.43, -6867.76], -44.9), (6054585, [-20718.09, -944.94, -6904.65], 170.8),
+]
+
+
+def doors():
+    def door(sid, creature, name, at, basis):
+        prop, pos, yaw = at
+        return spawn_entry(sid, {N: creature}, name, pos, yaw, basis, role='object', phase=LOBBY_PHASE, entity_type=4, active_prop_id=prop, open=True)
+
+    shut = 'which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 %d, a door by its creation type, named for this %s in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. '
+    out = [door('up-bev-lane-wall', 65751, "Bev-O-Rage's Lane Wall", BEV_WALL,
+                'The invisible wall across the lane between the start and the boss: map prop %d (position and rotation: derived), ' % BEV_WALL[0] + shut % (65751, 'wall')
+                + 'Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: ' + FILM + ', 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known')]
+    for n, at in enumerate(PRISON_GATES, 1):
+        out.append(door('up-prison-gate-%d' % n, 62328, 'Prototentiary Gate %d' % n, at,
+                        'Gate %d of 8 on the way from the start to the Warden: map prop %d, a laser fence (position and rotation: derived), ' % (n, at[0]) + shut % (62328, 'room')
+                        + 'Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: ' + FILM
+                        + ', 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener'))
+    return out
+
+
 def spawn_entry(sid, creature, name, pos, yaw, basis, source='guess', **extra):
     s = {'id': sid, 'creature_id': creature, 'name': name, 'position': pos, 'yaw': yaw, 'source': source, 'basis': basis}
     s.update(extra)
@@ -1128,10 +1166,11 @@ def main():
                      'mondos_monstrosity': 62575, 'bubbles': 62010, 'incinerator': 62902, 'ruffles': 65794}
     for enc, cid in boss_creature.items():
         pos, why = BOSS_AT[enc]
-        sp = spawn_entry('up-' + enc.replace('_', '-'), {N: cid}, [e['name'] for e in encounters if e['id'] == enc][0], pos, 0.0,
+        sp = spawn_entry('up-' + enc.replace('_', '-'), {N: cid}, [e['name'] for e in encounters if e['id'] == enc][0], pos, BOSS_YAW.get(enc, 0.0),
                          '%s. Phase %d: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)' % (why, PHASE[enc]),
                          role='boss', encounter=enc, phase=PHASE[enc])
         spawns.append(sp)
+    spawns += doors()
     for s in spawns:
         ids = s['creature_id']
         first = ids.get(N)

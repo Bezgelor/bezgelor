@@ -249,7 +249,7 @@ defmodule BezgelorWorld.Scripts.MetalMaw do
   # -- helpers -------------------------------------------------------------------------
 
   defp facing(%{position: position, target: target}, ctx) do
-    case is_integer(target) && Context.player(ctx, target) do
+    case is_integer(target) && Context.unit(ctx, target) do
       %{position: to} -> BossKit.yaw_toward(position, to)
       _ -> 0.0
     end

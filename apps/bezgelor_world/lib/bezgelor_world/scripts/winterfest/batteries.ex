@@ -136,7 +136,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.Batteries do
   # The run ended: nobody keeps the station's boost, and the next station starts clean.
   @impl true
   def on_public_event_finish(@event, _result, ctx) do
-    {[{:cancel_timer, @sweep}] ++ unboost(ctx), @initial}
+    # Only a run in which the station was open has a boost to take off (a closed station sends nothing).
+    if current(ctx).open?,
+      do: {[{:cancel_timer, @sweep}] ++ unboost(ctx), @initial},
+      else: {[], @initial}
   end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok

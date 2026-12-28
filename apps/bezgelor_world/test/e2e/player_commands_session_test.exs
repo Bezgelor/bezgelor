@@ -47,6 +47,7 @@ defmodule BezgelorWorld.E2E.PlayerCommandsSessionTest do
     on_exit(fn ->
       Application.put_env(:bezgelor_world, :stuck, previous_stuck || [])
       Application.put_env(:bezgelor_world, :memories, previous_memories || [])
+      BezgelorWorld.TestHelpers.stop_all_instances()
     end)
 
     email = "e2e#{System.unique_integer([:positive])}@test.com"
@@ -273,7 +274,6 @@ defmodule BezgelorWorld.E2E.PlayerCommandsSessionTest do
     # (Only to get into the dungeon with a GM command; the four commands themselves need no GM rights.)
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :gm_commands_for_all) end)
-    guid = EntityId.player(ctx.character.id)
     client = ctx |> log_in() |> enter_world(ctx.character)
 
     # Into Stormtalon's Lair (world 382).
@@ -290,6 +290,7 @@ defmodule BezgelorWorld.E2E.PlayerCommandsSessionTest do
     {sx, sy, sz} = start.position
 
     # Somewhere else in the dungeon, then ask.
+    guid = EntityId.player(ctx.character.id)
     Instance.player_moved(instance.key, guid, {sx + 60.0, sy, sz}, nil)
     {client, lines} = say(client, "!stuck")
     assert Enum.any?(lines, &(&1 =~ "Hold still for 2 seconds"))

@@ -85,6 +85,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
   alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.SupplySatchel
 
   @type outbound :: [
           {:player | :all, atom(), binary()}
@@ -326,6 +327,15 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     Enum.any?(checked, fn {k, at} -> k == key and (period == :infinity or now - at < period) end)
   end
+
+  @doc """
+  Has the unit (`Creatures.unit_ref/2`) counted for the player's mission `mission_id` in its present life?
+  True for the use that finishes the mission too. A use that counts nothing (before the beacon, on another
+  path, after the mission is done) leaves no record and does not change the answer.
+  """
+  @spec unit_counted?(map(), non_neg_integer(), term()) :: boolean()
+  def unit_counted?(info, mission_id, unit_ref),
+    do: checked?(get_in(info, [:path, :checked_units, mission_id]) || [], unit_ref)
 
   @doc """
   Is `creature_id` the target of an open activation mission (Demolition, Rescue,
@@ -1132,18 +1142,23 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     end
   end
 
-  @doc "Give items (`[{item_id, count}]`, settler resources) to the player: `{info, outbound}`."
+  @doc """
+  Give items (`[{item_id, count}]`, settler resources) to the player:
+  `{info, outbound}`. A material goes to the supply satchel first, as a
+  harvested or looted material does (`Zone.Loot` `to_satchel/4`); the rest,
+  or an item that is no material, to the bags.
+  """
   @spec give_items(map(), [{non_neg_integer(), pos_integer()}]) :: {map(), outbound()}
   def give_items(info, items) do
-    out = for {item, count} <- items, packet <- give_item(info, item, count), do: player(packet)
+    out = for {item, count} <- items, packet <- give_satchel_item(info, item, count), do: player(packet)
     {info, out}
   end
 
   @doc """
   Take items (`[{item_id, count}]`, a settler build's costs) from the player's supply satchel and
   bags together (`BezgelorWorld.Crafting.Payment`), all or nothing: `{:ok, info, packets}` or
-  `{:error, :not_enough_resources}`. Looted Settler resources go to the satchel and gathered ones to
-  the bags, and the client counts both before it offers the build (GitHub #993).
+  `{:error, :not_enough_resources}`. Looted and gathered Settler resources go to the satchel
+  while it has room, and the client counts both before it offers the build (GitHub #993).
   """
   @spec take_items(map(), [{non_neg_integer(), pos_integer()}]) :: {:ok, map(), [struct()]} | {:error, atom()}
   def take_items(info, []), do: {:ok, info, []}
@@ -1185,6 +1200,31 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         Logger.warning("[Path] Taking items failed: #{inspect(reason)}")
         {:error, :inventory}
     end
+  end
+
+  # Put what fits of a material in the supply satchel, the rest (or a non-material item) to the bags.
+  defp give_satchel_item(info, item_id, count) do
+    case character_id(info) do
+      nil ->
+        []
+
+      id ->
+        satchel = if SupplySatchel.material_id(item_id), do: SupplySatchel.load(id), else: %{}
+
+        case SupplySatchel.add(satchel, item_id, count) do
+          {_, 0, _} ->
+            give_item(info, item_id, count)
+
+          {satchel2, added, rest} ->
+            packets = SupplySatchel.save(id, satchel, satchel2, write_behind: true)
+            EconomyEvents.items(id, [{item_id, added}], :path_reward)
+            if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
+        end
+    end
+  rescue
+    error ->
+      Logger.warning("[Path] Satchel for reward item #{item_id} failed: #{Exception.message(error)}")
+      give_item(info, item_id, count)
   end
 
   defp give_item(info, item_id, count) do

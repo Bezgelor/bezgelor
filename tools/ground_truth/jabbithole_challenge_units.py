@@ -107,7 +107,8 @@ def build(dump, data_dir):
     designed = json.load(open(DATA / "designed_spawns.json"))
     worlds = set(designed["worlds"])
     spawned = collections.defaultdict(set)
-    # the spawns the server makes, as tools/designed_spawns/generate.py counts them
+    # the captured spawns counted here: the creatures and the object kinds 8, 12, 19, 14 and 5. The server also places
+    # some doors and Platform units; tools/designed_spawns/generate.py counts the Platform units with a pad record.
     for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
         for kind in ("creature_spawns", "object_spawns", "resource_spawns"):
             for s in zone.get(kind, []):

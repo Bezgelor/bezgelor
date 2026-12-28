@@ -62,6 +62,7 @@ defmodule BezgelorWorld.Scripts.EldanStatueTest do
       Instance.path_mission(zone, guid, {:request_scanbot, 1})
       _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
       Instance.set_target(zone, guid, statue)
+      hold_scan(zone, guid)
 
       assert eventually(fn -> length(casts(zone)) >= 1 end, 60_000)
       assert eventually(fn -> 40_380 in spells(zone, guid) end, 15_000)

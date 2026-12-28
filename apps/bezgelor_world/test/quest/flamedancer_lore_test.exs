@@ -44,6 +44,18 @@ defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
     end
   end
 
+  # A kill, and the scroll it left (virtual item 387) picked up.
+  defp kill(info) do
+    [visible | tallies] = quest(info).objectives
+    {info, killed} = PlayerQuests.creature_killed(info, @acolyte)
+    # The hidden tallies count the kill, the visible step waits for the pickup.
+    assert [^visible | counted] = quest(info).objectives
+    if visible < 12, do: assert(Enum.zip_with(counted, tallies, &(&1 > &2)) |> Enum.all?())
+
+    {info, looted} = PlayerQuests.virtual_looted(info, 387, 1, :kill)
+    {info, killed ++ looted}
+  end
+
   test "the visible step is 13678 and the four Comm Only tallies finish by themselves" do
     {:ok, info} = Info.get(@quest)
     assert Enum.map(info.objectives, & &1.id) == [@visible | @comm_only]
@@ -56,7 +68,7 @@ defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
   test "the twelfth Flamedancer achieves the quest" do
     info = quest_info([11, 0, 0, 0, 0])
 
-    {info, out} = PlayerQuests.creature_killed(info, @acolyte)
+    {info, out} = kill(info)
 
     assert quest(info).objectives == [12, 3, 6, 8, 10]
     assert quest(info).state == QuestLog.state(:achieved)
@@ -64,12 +76,12 @@ defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
   end
 
   # The units Jabbithole recorded for the tallies' virtual item are the Flamedancers (`virtual_collect_reference.json`, PR
-  # #878, which PR #2010 reads as a source), so each kill adds one to every tally as it does to the visible step; what the
-  # tallies do not do is finish before it.
-  test "the tallies count the kills but finish only with the visible step" do
+  # #878, which PR #2010 reads as a source), so each kill adds one to every tally that is not full, while the visible
+  # step moves when the loot of the kill is picked up. What a tally still lacks is filled in when that step is done.
+  test "the tallies count the kills, and the quest waits for the visible step" do
     info = quest_info([5, 0, 0, 0, 0])
 
-    {info, _out} = PlayerQuests.creature_killed(info, @acolyte)
+    {info, _out} = kill(info)
 
     assert quest(info).objectives == [6, 1, 1, 1, 1]
     assert quest(info).state == QuestLog.state(:accepted)
@@ -78,7 +90,7 @@ defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
   test "a log saved by an older build at 12 of 12 with the tallies at 0 finishes on the next kill" do
     info = quest_info([12, 0, 0, 0, 0])
 
-    {info, out} = PlayerQuests.creature_killed(info, @acolyte)
+    {info, out} = kill(info)
 
     assert quest(info).objectives == [12, 3, 6, 8, 10]
     assert {@quest, QuestLog.state(:achieved)} in states(out)

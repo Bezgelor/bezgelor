@@ -22,6 +22,11 @@ defmodule BezgelorWorld.Spell.Charges do
   and restarts the timer with the result. Impale's "Punish - Fluff" (70775) takes
   1.5 s off Punish's recharge this way. Each change replaces the pool's timer
   reference so a superseded timer cannot refill a later spend.
+
+  CooldownReductionModifier (UnitProperty2 136) scales each recharge as it starts: the client
+  multiplies its bar's time by the same property (WildStar64.exe 0x1405a6e32, and 0x1405a7160 for
+  each further charge). The pool keeps the factor its recharge started with, because a map change
+  restores the pools before the player's AMPs are back on it.
   """
 
   alias BezgelorProtocol.PacketWriter
@@ -46,8 +51,8 @@ defmodule BezgelorWorld.Spell.Charges do
   def available?(charges, spell4), do: max(spell4) == 0 or count(charges, spell4) > 0
 
   @doc "Use a charge: the new state and the actions (the charge packet, and the recharge timer if it wasn't running)."
-  @spec use(map(), map(), integer()) :: {map(), list()}
-  def use(charges, spell4, now) do
+  @spec use(map(), map(), integer(), float()) :: {map(), list()}
+  def use(charges, spell4, now, factor \\ 1.0) do
     if max(spell4) == 0 do
       {charges, []}
     else
@@ -56,7 +61,7 @@ defmodule BezgelorWorld.Spell.Charges do
       {charges, timer} =
         case Map.get(charges, base) do
           nil ->
-            set_pool(charges, spell4, 1, now + recharge_time(spell4), now)
+            set_pool(charges, spell4, 1, now + recharge_time(spell4, factor), now, factor)
 
           entry ->
             entry = %{entry | spent: entry.spent + 1, spell4_id: spell4.id}
@@ -68,15 +73,15 @@ defmodule BezgelorWorld.Spell.Charges do
   end
 
   @doc "A recharge timer fired: regain charges and start the next interval if needed."
-  @spec recharge(map(), map(), integer(), boolean()) :: {map(), list()}
-  def recharge(charges, spell4, now, publish?) do
+  @spec recharge(map(), map(), integer(), boolean(), float()) :: {map(), list()}
+  def recharge(charges, spell4, now, publish?, factor \\ 1.0) do
     base = spell4.base_spell_id
 
     case Map.get(charges, base) do
       %{spent: spent, due_at: due_at} when due_at <= now ->
         spent = Kernel.max(spent - recharge_count(spell4), 0)
-        due_at = now + recharge_time(spell4)
-        {charges, timer} = set_pool(charges, spell4, spent, due_at, now)
+        due_at = now + recharge_time(spell4, factor)
+        {charges, timer} = set_pool(charges, spell4, spent, due_at, now, factor)
         actions = if publish?, do: [packet(spell4, count(charges, spell4)) | timer], else: timer
         {charges, actions}
 
@@ -110,22 +115,30 @@ defmodule BezgelorWorld.Spell.Charges do
   @spec resume(map(), map(), integer()) :: {map(), list()}
   def resume(charges, spell4, now) do
     base = spell4.base_spell_id
-    %{spent: spent, due_at: due_at} = Map.fetch!(charges, base)
-    interval = recharge_time(spell4)
+    %{spent: spent, due_at: due_at, factor: factor} = Map.fetch!(charges, base)
+    interval = recharge_time(spell4, factor)
     ticks = if due_at <= now, do: div(now - due_at, interval) + 1, else: 0
     spent = Kernel.max(spent - ticks * recharge_count(spell4), 0)
 
-    set_pool(charges, spell4, spent, due_at + ticks * interval, now)
+    set_pool(charges, spell4, spent, due_at + ticks * interval, now, factor)
   end
 
-  defp set_pool(charges, spell4, spent, due_at, now) do
+  defp set_pool(charges, spell4, spent, due_at, now, factor) do
     base = spell4.base_spell_id
 
     if spent == 0 do
       {Map.delete(charges, base), []}
     else
       recharge_ref = make_ref()
-      entry = %{spent: spent, due_at: due_at, spell4_id: spell4.id, recharge_ref: recharge_ref}
+
+      entry = %{
+        spent: spent,
+        due_at: due_at,
+        spell4_id: spell4.id,
+        recharge_ref: recharge_ref,
+        factor: factor
+      }
+
       {Map.put(charges, base, entry), [{:schedule_recharge, due_at - now, base, recharge_ref}]}
     end
   end
@@ -158,8 +171,10 @@ defmodule BezgelorWorld.Spell.Charges do
     end
   end
 
-  defp recharge_time(spell4),
-    do: Kernel.max(Map.get(spell4, :ability_recharge_time, 0) || 0, 1000)
+  defp recharge_time(spell4, factor) do
+    time = Map.get(spell4, :ability_recharge_time, 0) || 0
+    Kernel.max(round(time * factor), 1000)
+  end
 
   @doc "ServerSpellAbilityCharges for a spell and count, as a caster action."
   @spec packet(map(), non_neg_integer()) :: tuple()

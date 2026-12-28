@@ -3,7 +3,7 @@ defmodule BezgelorPortal.RateLimiter do
   Rate limiting for portal actions using Hammer.
 
   Provides rate limiting for security-sensitive operations:
-  - Registration: 5 attempts per hour per IP, and 120 new accounts per hour site-wide
+  - Registration: 20 valid sign-ups per hour per IP, then 120 per hour site-wide
   - Login: 10 attempts per 15 minutes per IP
   - Password attempts at one account (sign-in, and the signed-in pages that ask for the
     password): 5 per 15 minutes per client; after 20 from all clients, 1 per client
@@ -22,7 +22,7 @@ defmodule BezgelorPortal.RateLimiter do
       end
   """
 
-  @registration_limit 5
+  @registration_limit 20
   @registration_window_ms 60_000 * 60  # 1 hour
 
   @login_limit 10
@@ -44,20 +44,21 @@ defmodule BezgelorPortal.RateLimiter do
   @email_change_window_ms 60_000 * 15
 
   @doc """
-  Check if a registration attempt is allowed for the given IP.
+  Check if a valid sign-up form is allowed for the given IP.
 
-  Allows #{@registration_limit} registration attempts per hour per IP address.
+  Allows #{@registration_limit} valid submissions per hour per IPv4 address or IPv6 /64.
   """
   @spec check_registration(String.t()) :: :ok | {:error, :rate_limited}
   def check_registration(ip) when is_binary(ip) do
-    check_rate("registration:#{ip}", @registration_limit, @registration_window_ms)
+    {limit, window_ms} = configured(:signup, {@registration_limit, @registration_window_ms})
+    check_rate("registration:#{ip}", limit, window_ms)
   end
 
   @doc """
   Check the site-wide cap on sign-ups: 120 per hour from all addresses together
   (`config :bezgelor_portal, :rate_limits, signup_global: {limit, window_ms}`, env
-  `SIGNUP_LIMIT_PER_HOUR`). Checked only for a valid form, just before the account is made, so
-  attempts that create nothing do not use it up.
+  `SIGNUP_LIMIT_PER_HOUR`). Only valid forms within the address limit count. A submission
+  with an email already in use counts in the same way as one with a new email.
   """
   @spec check_registration_global() :: :ok | {:error, :rate_limited}
   def check_registration_global do

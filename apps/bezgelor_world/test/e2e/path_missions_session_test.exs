@@ -10,7 +10,7 @@ defmodule BezgelorWorld.E2E.PathMissionsSessionTest do
 
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.{Inventory, TestClient}
+  alias BezgelorWorld.{Inventory, SupplySatchel, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
@@ -192,6 +192,10 @@ defmodule BezgelorWorld.E2E.PathMissionsSessionTest do
     client =
       TestClient.send_packet(client, :client_entity_select, <<crystal.entity.guid::little-32>>)
 
+    # The Scan key (0x015F): targeting alone scans nothing.
+    client =
+      TestClient.send_packet(client, :client_path_scientist_dismiss_scanbot_path_action, <<>>)
+
     {client, {false, 20}} = mission_update(client, 160)
     TestClient.close(client)
   end
@@ -213,8 +217,14 @@ defmodule BezgelorWorld.E2E.PathMissionsSessionTest do
         <<1::little-32, node.entity.guid::little-32>>
       )
 
-    {client, _} = TestClient.expect(client, :server_item_add, 60_000)
-    assert Inventory.item_count(Inventory.load(character.id), 14_400) == 1
+    # Salvaged Parts are a material (row 192 of the client's TradeskillMaterial table), so they go to the supply
+    # satchel: one, now and then two (`Settler.resource_count/1`; a retail recording shows a node give two).
+    {client, update} = TestClient.expect(client, :server_supply_satchel_update, 60_000)
+    {:ok, 192, r} = update |> PacketReader.new() |> PacketReader.read_bits(14)
+    {:ok, gathered, _} = PacketReader.read_bits(r, 16)
+    assert gathered in [1, 2]
+    assert SupplySatchel.count(SupplySatchel.load(character.id), 14_400) == gathered
+    assert Inventory.item_count(Inventory.load(character.id), 14_400) == 0
 
     # Enough parts, then the Settler's Reach depot (static spawn) opens its build window.
     {:ok, model} = Inventory.create(Inventory.load(character.id), 14_400, 9, :path_reward)

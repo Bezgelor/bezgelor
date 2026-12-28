@@ -142,6 +142,115 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
     end
   end
 
+  # {event, the adventure, its daily quests (Exile, Dominion) and their steps}
+  @adventures [
+    {158, "War of the Wilds", [{9865, 18_839}, {9866, 18_840}]},
+    {173, "Siege of Tempest Refuge", [{9867, 18_843}, {9868, 18_844}]},
+    {174, "Siege of Tempest Refuge", [{9867, 18_843}, {9868, 18_844}]},
+    {146, "Crimelords of Whitevale", [{9869, 18_845}, {9870, 18_846}]},
+    {53, "Malgrave Trail", [{9871, 18_847}, {9872, 18_848}]},
+    {673, "Bay of Betrayal", [{10_011, 19_089}, {10_012, 19_090}]}
+  ]
+
+  describe "the steps that ask for one adventure by name on veteran difficulty" do
+    test "the table is these ten steps, each by its own adventure's event" do
+      table =
+        Map.new(ContentSteps.veteran_adventure_steps(), fn {event, ids} ->
+          {event, Enum.sort(ids)}
+        end)
+
+      assert table ==
+               Map.new(@adventures, fn {event, _, quests} ->
+                 {event, Enum.map(quests, &elem(&1, 1))}
+               end)
+
+      for {_event, name, quests} <- @adventures, {quest, step} <- quests do
+        {:ok, info} = Info.get(quest)
+        assert [%{id: ^step}] = info.objectives
+        {:ok, row} = Store.get_quest_objective(step)
+        {:ok, text} = BezgelorData.get_text(row.localizedTextIdFull)
+        assert text =~ name and text =~ "on Veteran difficulty"
+      end
+    end
+
+    test "a veteran run does its own two and no other adventure's; a normal run does none" do
+      all = for {_, _, quests} <- @adventures, {_, step} <- quests, uniq: true, do: step
+
+      for {event, _, quests} <- @adventures do
+        done = ContentSteps.completed_by(event, @veteran_adventure, 0, 0)
+        assert Enum.sort(Enum.filter(done, &(&1 in all))) == Enum.map(quests, &elem(&1, 1))
+        assert ContentSteps.completed_by(event, %{@veteran_adventure | difficulty: 0}, 0, 3) == []
+        assert ContentSteps.completed_by(event, nil, 0, 3) == []
+      end
+    end
+
+    test "the Sim Core quests stay places, and the imbuement steps that name an adventure are not counted" do
+      steps = ContentSteps.veteran_adventure_steps() |> Map.values() |> List.flatten()
+
+      for quest <- [9745, 9746, 9748, 9749, 9957, 9150, 9151] do
+        {:ok, info} = Info.get(quest)
+        assert [objective] = info.objectives
+        assert objective.locations != [], "#{quest}"
+        refute objective.id in steps
+      end
+
+      # "Complete the War of the Wilds adventure on Veteran difficulty" (9332), "... with a Gold or Silver medal" (9330).
+      for id <- [17_814, 17_816, 17_818, 17_820, 17_810, 17_812], do: refute(id in steps)
+    end
+  end
+
+  describe "the end of a named expedition or adventure in a zone" do
+    setup do
+      MemoryStore.reset(@character)
+      on_exit(fn -> MemoryStore.reset(@character) end)
+      :ok
+    end
+
+    for {quest, step, event, name, instance} <- [
+          {10_114, 19_332, 781, "Evil from the Ether", @expedition},
+          {6837, 12_547, 214, "Rage Logic", @expedition},
+          {10_012, 19_090, 673, "Veteran Bay of Betrayal", @veteran_adventure},
+          {9868, 18_844, 173, "Veteran Siege of Tempest Refuge", @veteran_adventure}
+        ] do
+      @instance instance
+      test "#{name} (#{quest}): the success does the step once" do
+        index = hold(unquote(quest), unquote(step))
+        finish_event(unquote(event), @instance)
+
+        assert Enum.filter(progress_sent(), &(elem(&1, 0) == unquote(quest))) == [
+                 {unquote(quest), index, 1}
+               ]
+      end
+
+      test "#{name} (#{quest}): a failure, a reset and a member who left do not" do
+        hold(unquote(quest), unquote(step))
+        finish_event(unquote(event), @instance, :failure)
+        refute Enum.any?(progress_sent(), &(elem(&1, 0) == unquote(quest)))
+
+        zone = start_event(unquote(event), @instance)
+        assert :ok = activity(zone, {:stop, unquote(event), :reset})
+        refute Enum.any?(progress_sent(), &(elem(&1, 0) == unquote(quest)))
+
+        zone = start_event(unquote(event), @instance)
+        assert {:ok, _} = Instance.leave(zone, EntityId.player(@character))
+        assert :ok = activity(zone, {:stop, unquote(event), :success})
+        refute Enum.any?(progress_sent(), &(elem(&1, 0) == unquote(quest)))
+      end
+    end
+
+    test "Rage Logic's vehicle choice (213) alone does not do 6837" do
+      hold(6837, 12_547)
+      finish_event(213, @expedition)
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 6837))
+    end
+
+    test "a normal run of the Siege does not do its veteran daily" do
+      hold(9868, 18_844)
+      finish_event(173, %{@veteran_adventure | difficulty: 0})
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 9868))
+    end
+  end
+
   describe "report 2734: the expedition's event in a zone" do
     setup do
       MemoryStore.reset(@character)

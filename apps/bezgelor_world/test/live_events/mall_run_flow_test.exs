@@ -22,6 +22,33 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
   @mall 3094
   @event 679
+  # The creatures of each station by its gather. A station the run does not finish is closed, and its
+  # creatures do not stand. A literal, so the test does not depend on the code it checks (the
+  # closed-stations test checks it against the definition).
+  @station_creatures %{
+    4609 => [68_341, 68_415, 68_491],
+    4526 => [
+      68_266,
+      68_286,
+      72_461,
+      72_464,
+      72_468,
+      68_270,
+      68_507,
+      68_508,
+      68_509,
+      68_510,
+      68_511,
+      68_513
+    ],
+    4562 => [68_226, 70_760, 68_546],
+    4574 => [68_238],
+    4616 => [68_831, 68_863, 68_823, 68_922],
+    4575 => [68_408, 68_311, 68_335, 68_338, 68_947],
+    4573 => [68_946],
+    4618 => [68_308],
+    4615 => [68_214, 68_245, 68_150]
+  }
 
   # The greeter step of the run, and the marker at which it gathers.
   @greeter 4388
@@ -90,11 +117,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   test "every unit main's mall places, and every unit the run counts, stands in the zone" do
     zone = zone()
     ids = MapSet.new(lively_creatures(zone))
-    placed = Instances.spawns(Instances.for_world(@mall), :normal)
+    definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
+
+    # Placed in the document, never standing while their station is closed.
+    closed =
+      for {gather, creatures} <- @station_creatures,
+          gather not in definition.run.finished,
+          creature <- creatures,
+          do: creature
+
+    placed =
+      for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+          spawn.creature_id not in closed,
+          do: spawn
 
     for spawn <- placed, do: assert(spawn.creature_id in ids, "creature #{spawn.creature_id}")
-
-    definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
 
     relied =
       Enum.uniq(
@@ -109,6 +146,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
           %{creature_id: creature} <- specs,
           into: MapSet.new(),
           do: creature
+
+    # (a closed station's creatures are not relied on: the station is not drawn)
+    relied = relied -- closed
+
+    # The Nest Slanks are let out of a destroyed nest (`Scripts.Winterfest.FerrisSlanks`), not standing from
+    # the start; the nests that let them out are placed (the loop above).
+    spawned = MapSet.put(spawned, BezgelorWorld.Scripts.Winterfest.FerrisSlanks.released())
 
     assert relied != []
     for id <- relied, do: assert(id in ids or id in spawned, "creature #{id}")
@@ -235,7 +279,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert first
 
     # Out, and in again: the run the zone starts is a fresh draw (`Run.draw_again/3`).
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert eventually(fn -> running(zone) == nil end, 5_000)
 
@@ -280,7 +324,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert unit == exit_unit.entity.guid
 
     # Out: the zone sees the player leave, and the run ends with them.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -307,7 +351,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
 
     # Away before the greeting, and gone.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -343,7 +387,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert %{status: :active} = objective(zone, @greeter)
 
     # Leaving from there ends it, and the next arrival starts over.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -355,6 +399,118 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000) ||
              flunk("the run after the death did not start: #{inspect(running(zone))}")
 
+    assert script_errors(zone) == []
+  end
+
+  # The Holo-Crypt wake is a world change into the same instance (`Zone.DeathHooks`): the zone sees the shopper
+  # leave (`Instance.transfer_out/3`, the same instance) and come in again.
+  test "a shopper alone in the mall who wakes at the Holo-Crypt still has the run" do
+    zone = zone()
+    id = 910_000 + System.unique_integer([:positive])
+    player = enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
+    # The client loads for a moment: nobody is in the mall.
+    Process.sleep(1_000)
+    assert running(zone), "the run ended while its only shopper was loading"
+
+    woken = change_unit_id(id)
+
+    assert ^woken =
+             enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+
+    _ = Instance.info(zone)
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+    assert script_errors(zone) == []
+  end
+
+  # The wake gives the shopper their other unit id (`BezgelorCore.EntityId.next_player/1`): the zone knows
+  # them again, and once they leave for good the run ends as for anybody.
+  test "a shopper who woke at the Holo-Crypt and then leaves ends the run" do
+    id = 910_000 + System.unique_integer([:positive])
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
+    woken = change_unit_id(id)
+
+    assert ^woken =
+             enter(zone, connection(), id: id, position: wl(47_085), character: [level: 20])
+
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, woken)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000),
+           "the run waits for a shopper who has left"
+
+    assert script_errors(zone) == []
+  end
+
+  # A crash or a lost connection is no leaving: the instance, and the run in it, waits for a relog
+  # (`Instances.Rules.empty_unload_ms/0`, as every instance does).
+  test "a shopper alone in the mall who loses the connection finds the run again" do
+    zone = zone()
+    conn = connection()
+    player = enter(zone, conn, position: wl(47_085), character: [level: 20])
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
+
+    Process.unlink(conn)
+    Process.exit(conn, :kill)
+    assert eventually(fn -> running(zone) == nil or running(zone).members == 0 end, 5_000)
+    assert running(zone), "the run ended when its only shopper lost the connection"
+
+    assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    _ = Instance.info(zone)
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+
+    # Back inside, a real leaving ends the run as before.
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000),
+           "the run outlived its shopper: #{inspect(running(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who leaves does not end the run of one who is loading" do
+    zone = zone()
+    a = enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+    b = enter(zone, connection(), id: 7_102, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, a, true)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, b)
+    _ = Instance.info(zone)
+    assert running(zone), "the leaver took the run of the shopper who was loading"
+
+    woken = change_unit_id(7_101)
+
+    assert ^woken =
+             enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+
+    _ = Instance.info(zone)
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
     assert script_errors(zone) == []
   end
 end

@@ -28,8 +28,10 @@ mail can't stop combat, and the supervisor restarts whatever fails.
 
 ## Entering a zone
 
-When the client has loaded the map it sends `ClientEnteredWorld`. `BezgelorProtocol.Handler.WorldEntryHandler`
-(`apps/bezgelor_protocol/lib/bezgelor_protocol/handler/world_entry_handler.ex`) handles it, in the player's
+When the client has loaded the map it sends `ClientEnteredWorld`. `BezgelorProtocol.Handler.EnteredWorldHandler`
+starts the zone if it isn't running, and the player stays on the loading screen until the zone has loaded. Then
+`BezgelorProtocol.Handler.WorldEntryHandler`
+(`apps/bezgelor_protocol/lib/bezgelor_protocol/handler/world_entry_handler.ex`) enters the player, in the player's
 connection process:
 
 1. It builds the player's [entity](../glossary.md#entity) from the character record (`BezgelorCore.Entity.from_character/2`),
@@ -85,6 +87,11 @@ connections know about which creature, so updates go only to those.
 connection dies, for example because the client crashed, the zone gets a message and removes the player, even
 though the connection never said goodbye.
 
+**Watching the zone.** The connection in turn monitors the zone its player is in
+(`BezgelorProtocol.Connection.watch_zone/2`). If the zone fails, the connection ends and the client is
+disconnected: the zone started in its place has nobody in it. The player logs in again at the place last stored.
+A zone that is stopped on purpose, such as a reset instance, disconnects nobody.
+
 ## Starting and stopping zones
 
 Open-world zones with spawn data, and the two arkship tutorials, start when the server boots
@@ -94,8 +101,8 @@ minutes empty (`BezgelorWorld.Instances.Rules.empty_unload_ms/0`); `BezgelorWorl
 which group owns which instance, lockouts and resets.
 
 Each world's `Zone.WorldSupervisor` is the [failure domain](../why-elixir.md#supervision-and-let-it-crash) for that
-world: a zone instance that crashes is restarted, and one that keeps crashing takes down only its own world's
-supervisor, never another world.
+world: a zone instance that crashes is restarted with nobody in it (its players are disconnected and log in
+again), and one that keeps crashing takes down only its own world's supervisor, never another world.
 
 ## Entities and GUIDs
 
@@ -106,7 +113,7 @@ what kind of thing it is:
 
 | Kind | GUID |
 |---|---|
-| Player | `0x2000_0000` + character id |
+| Player | `0x2000_0000` or `0x3000_0000` + character id |
 | Creature | `0x4000_0000` + a counter |
 | Object | `0x6000_0000` + a counter |
 | Vehicle | `0x7000_0000` + a counter |

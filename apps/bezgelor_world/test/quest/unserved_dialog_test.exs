@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Quest.UnservedDialogTest do
   @moduledoc """
   A giver's dialog never lists one of the unserved rotating dailies (`Quest.UnservedDailies`): the accept
   refuses each of them (`:daily_not_served`), so a dialog that offered one would send the player to a refusal.
-  The prerequisites of each quest are marked done, so that only the unserved check can keep it out of the list.
+  The prerequisites of each quest are marked done, and a live event it belongs to is on, so that only the unserved
+  check can refuse it.
   """
   use ExUnit.Case, async: true
 
@@ -34,6 +35,7 @@ defmodule BezgelorWorld.Quest.UnservedDialogTest do
                  race: 1,
                  class: 1,
                  meets_prerequisite: fn _ -> true end,
+                 live_event_on: fn _ -> true end,
                  item: nil
                })
     end

@@ -41,7 +41,17 @@ defmodule BezgelorData.CreatureVisualEffects do
     56_294 => [24_154],
     56_295 => [24_194],
     56_296 => [24_195],
-    56_297 => [24_196]
+    56_297 => [24_196],
+    # The renown vendors on the housing arrival platform, by their action sets
+    # 1973 (blue base and light) and 1750 (red shader and base).
+    68_423 => [12_397, 21_423],
+    68_424 => [19_670, 20_205],
+    # The Grimvoid and Deadstar Drunkards of "So, Ye Wanna Be a Pirate" (10592, 10587) lie asleep with green Zs over
+    # the head on both recordings of the quest (youtube d3ipZtLiIOY 4:24, 0PnJ8oTtf8Y 1:41 and 1:49). No capture has them;
+    # the captured sleepers (9598, 9599, 38507, 61496) wear this effect, the Zs of the "OOC-Sleep ZZZs" action set. The
+    # swirl of their own action set (885, effect 10791) is the client's to play.
+    75_487 => [6_523],
+    75_496 => [6_523]
   }
 
   @doc "The VisualEffect ids of a Creature2 id (`[]` when it has none)."

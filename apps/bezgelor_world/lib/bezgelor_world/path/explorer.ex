@@ -20,10 +20,11 @@ defmodule BezgelorWorld.Path.Explorer do
     * a node counts when the player is within the place's radius plus #{10}
       units (horizontal; #{25} vertical), checked on the client's report and
       also as the player moves (in case the report never comes);
-    * Cartography (ExploreZone 16): the client computes its percent from its
-      own map; the server completes it on the client's report or when the
-      player has entered #{75}% of the episode zone's subzones (one bit per
-      subzone kept in the flags, which the client doesn't read for this type);
+    * Cartography (ExploreZone 16): the mission is the zone map its objectId
+      names (`map_zone/1`; the client's tracker shows the revealed share of that
+      MapZone); the server completes it when the player has revealed the whole
+      map, or on the client's report; a map with nothing to reveal (Halon Ring)
+      by entering a subzone of the episode's zone (`explored_by_entering?/2`);
     * a scavenger hunt starts when its start creature is activated and stays
       started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a
@@ -49,7 +50,6 @@ defmodule BezgelorWorld.Path.Explorer do
 
   @slack 10.0
   @vertical 25.0
-  @subzone_share 0.75
   @dig_radius 20.0
 
   def node_types, do: [@area, @vista, @scout]
@@ -100,46 +100,27 @@ defmodule BezgelorWorld.Path.Explorer do
 
   # -- Cartography -------------------------------------------------------------------
 
-  @doc "The subzones of an ExploreZone mission's episode zone, sorted (at most 32)."
-  @spec subzones(map()) :: [non_neg_integer()]
-  def subzones(%{pathEpisodeId: episode_id}) do
-    with %{worldZoneId: zone} <- PathData.episode(episode_id) do
-      zone
-      |> Store.get_subzone_ids()
-      |> Enum.sort()
-      |> Enum.take(32)
-    else
-      _ -> []
-    end
-  end
-
-  @doc "How many subzones complete an ExploreZone mission (the share of its episode zone's subzones)."
-  @spec subzones_needed(map()) :: non_neg_integer()
-  def subzones_needed(row), do: row |> subzones() |> length() |> Kernel.*(@subzone_share) |> Float.ceil() |> trunc()
+  @doc """
+  The zone map (MapZone) an ExploreZone mission is: its objectId. The client's
+  tracker shows the mission as the revealed share of that map (`GetNumCompleted`,
+  `0x14056d0d0`: the map's revealed hexes over its hexes), so the mission is
+  done when the map is (`BezgelorWorld.Zone.PathHooks.map_completed/4`).
+  """
+  @spec map_zone(map()) :: non_neg_integer()
+  def map_zone(%{objectId: map_zone_id}), do: map_zone_id
 
   @doc """
-  The step entering subzone `zone_id` makes on an ExploreZone mission: a bit
-  for the subzone, `:complete` once #{round(@subzone_share * 100)}% are visited.
+  Does entering world zone `zone_id` complete an ExploreZone mission? Only where the
+  mission's map has no hex groups (Halon Ring, MapZone 48), so that nothing can be
+  revealed: entering a subzone of the episode's zone completes it (designed).
   """
-  @spec explore_step(map(), map(), non_neg_integer()) ::
-          {:flags, non_neg_integer()} | :complete | nil
-  def explore_step(row, progress, zone_id) do
-    subzones = subzones(row)
-
-    case Enum.find_index(subzones, &(&1 == zone_id)) do
-      nil ->
-        nil
-
-      index ->
-        flags = bor(progress.objective_flags, bsl(1, index))
-        visited = flags |> Integer.digits(2) |> Enum.sum()
-
-        cond do
-          visited >= Float.ceil(length(subzones) * @subzone_share) -> :complete
-          flags != progress.objective_flags -> {:flags, flags}
-          true -> nil
-        end
-    end
+  @spec explored_by_entering?(map(), non_neg_integer()) :: boolean()
+  def explored_by_entering?(row, zone_id) do
+    BezgelorData.Lore.hex_groups(map_zone(row)) == %{} and
+      case PathData.episode(row.pathEpisodeId) do
+        %{worldZoneId: zone} -> zone_id in Store.get_subzone_ids(zone)
+        _ -> false
+      end
   end
 
   # -- Scavenger hunts ------------------------------------------------------------------

@@ -29,8 +29,29 @@ defmodule BezgelorWorld.Zone.PassThrough do
   player further up; the stasis-field soldiers float 3 to 6 m above the ground. Both
   numbers are designed (docs/design/designed-values.md, Quests).
 
+  A target that an objective's means reaches (`BezgelorWorld.Quest.ObjectiveRules.means_target?/1`:
+  the Ripe Bingberries of "Bringing in the Harvest", 2581) is a sphere of the same radius about its
+  spawn point instead. The berries hang one above another in a tree, and on a recording of the live
+  game (2016-06-04, https://www.youtube.com/watch?v=SmNwsCNnzAQ, 25:47 to 25:50) a player hanging
+  above one gets nothing until the fall takes them into it.
+
   A step longer than 20 m in one update is a relocation (a teleport, a projector),
   not a run: only where it ends counts.
+
+  ## Units taken by touch
+
+  A few units are not scenery the player passes through but things the player picks up by
+  touching them: the Algoroc Loftite Crystal (13120) and the Golden Plushie of the SuperMall's
+  Bargain Basement (68341). Such a unit is taken for everybody: the first player whose movement
+  crosses it takes it, and it is despawned (`taken_by_touch?/1`). A unit that is `:gated` is taken
+  only while an objective credits it (`BezgelorWorld.Zone.ActivityHooks.crediting/4`): a shopper
+  who runs through the store before the count is open (or after it is done) takes nothing, and the
+  unit stays. Its trigger is a sphere about the spawn point (`touch_trigger/1`), not a column: the
+  Golden Plushies float at every height between the knee and the ceiling, so a column of 8 m would
+  take every plushie above or below the player at once. The sphere's radius is the ring a plushie
+  floats in (about 1.0 m in the recordings) plus the player's own hit radius (1.0 m, the radius the
+  zone gives a player), 2.0 m (designed, docs/design/designed-values.md). A unit taken by touch
+  that is `gated?/1` has no key: a press of it (ClientActivateUnit) is ignored (`touch_only?/1`).
   """
 
   alias BezgelorWorld.Spell.Unit
@@ -42,7 +63,83 @@ defmodule BezgelorWorld.Zone.PassThrough do
   # A longer step is a relocation, not movement.
   @max_step 20.0
 
-  @doc "The radius of the column of pass-through creature `creature_id` (see the moduledoc)."
+  # Units taken by touch, and whether an objective has to credit them for the touch to take them.
+  @taken_by_touch %{13_120 => :always, 68_341 => :gated}
+  # Creatures whose trigger is a sphere of the unit's hit radius plus the player's own.
+  @touch_sphere [68_341]
+  # The ring a Golden Plushie floats in, measured in the recordings (about 1.0 m, +-0.4 m), and the
+  # player's own hit radius (1.0 m: the radius the zone gives a player): the touch sphere's radius.
+  @touch_ring 1.0
+  @player_radius 1.0
+
+  @doc "Is creature `creature_id` a unit taken by touch, for everybody (see the moduledoc)?"
+  @spec taken_by_touch?(non_neg_integer()) :: boolean()
+  def taken_by_touch?(creature_id), do: Map.has_key?(@taken_by_touch, creature_id)
+
+  @doc "Is a touch of `creature_id` counted only while an objective credits the unit?"
+  @spec gated?(non_neg_integer()) :: boolean()
+  def gated?(creature_id), do: Map.get(@taken_by_touch, creature_id) == :gated
+
+  @doc "Is `creature_id` taken by touch and by nothing else (a press of it counts for nothing)?"
+  @spec touch_only?(non_neg_integer()) :: boolean()
+  def touch_only?(creature_id), do: gated?(creature_id)
+
+  @doc "The zone's pass-through units without the entry of unit `unit_id`: a plushie taken is not looked at again."
+  @spec drop(map(), non_neg_integer()) :: map()
+  def drop(state, unit_id) do
+    Map.put(
+      state,
+      :inert_units,
+      Enum.reject(Map.get(state, :inert_units) || [], fn {_, {id, _, _}} -> id == unit_id end)
+    )
+  end
+
+  @doc """
+  The trigger of a unit taken by touch that has a sphere of its own (`{:sphere, radius}`), else
+  `nil` (the Loftite Crystal's sphere is `BezgelorWorld.Zone.SpeedPads.radius/1`'s).
+  """
+  @spec touch_trigger(non_neg_integer()) :: {:sphere, float()} | nil
+  def touch_trigger(creature_id) when creature_id in @touch_sphere,
+    do: {:sphere, @touch_ring + @player_radius}
+
+  def touch_trigger(_creature_id), do: nil
+
+  @doc """
+  The zone's pass-through units with the unit `unit_id` of `creature_id` standing at `position`
+  added, when it is one with a touch trigger (`touch_trigger/1`): a unit a script spawns after the
+  zone has loaded (a restocked Golden Plushie) is touched like one placed at the start. The entries
+  of units of that kind that are gone (despawned, or no longer in the zone) are dropped at the same
+  time, so a station restocked again and again does not make every movement step scan the dead.
+  """
+  @spec index_spawned(map(), non_neg_integer(), non_neg_integer(), tuple()) :: map()
+  def index_spawned(state, unit_id, creature_id, position) do
+    case touch_trigger(creature_id) do
+      nil ->
+        state
+
+      trigger ->
+        entry = {position, {unit_id, creature_id, trigger}}
+        live = Enum.reject(Map.get(state, :inert_units) || [], &gone?(state, &1))
+        Map.put(state, :inert_units, [entry | live])
+    end
+  end
+
+  # An entry of a unit with a touch trigger of its own whose unit has gone from the zone.
+  defp gone?(state, {_position, {unit_id, creature_id, _trigger}}) do
+    touch_trigger(creature_id) != nil and
+      case state do
+        %{zone_creatures: %{creatures: creatures}} ->
+          case Map.get(creatures, unit_id) do
+            nil -> true
+            creature -> Map.get(creature, :despawned, false)
+          end
+
+        _ ->
+          false
+      end
+  end
+
+  @doc "The hit radius of `creature_id` plus `reach/0`: the radius of a column, and of a means target's sphere (see the moduledoc)."
   @spec radius(non_neg_integer()) :: float()
   def radius(creature_id), do: hit_radius(creature_id) + @reach
 
@@ -82,6 +179,66 @@ defmodule BezgelorWorld.Zone.PassThrough do
         min(y0, y1) <= uy + height and max(y0, y1) >= uy - height
     end
   end
+
+  # The side of a square of the unit index (`index/1`).
+  @square 32.0
+  # Slack added to the widest unit's reach, so a unit on a square's edge is never left out.
+  @square_margin 1.0
+
+  @doc """
+  A square index of the zone's pass-through units (the `{spawn position, {unit id, creature id,
+  trigger}}` entries of `Zone.Instance`'s `:inert_units`), for `near/4`: the entries by the
+  #{trunc(@square)} m square of ground they stand in, and how far from a movement a unit can be
+  crossed at all (the widest trigger's radius, a column's or a sphere's). It keeps the list it
+  was built from, so it is never read for another one.
+  """
+  @spec index([tuple()]) :: map()
+  def index(units) do
+    widest =
+      Enum.reduce(units, 0.0, fn {_position, {_unit_id, _creature_id, trigger}}, widest ->
+        max(widest, trigger_radius(trigger))
+      end)
+
+    %{
+      units: units,
+      squares:
+        units
+        |> Enum.with_index()
+        |> Enum.group_by(fn {{{x, _, z}, _unit}, _order} -> {square(x), square(z)} end),
+      reach: widest + @square_margin
+    }
+  end
+
+  defp trigger_radius({:sphere, radius}), do: radius / 1
+  defp trigger_radius({radius, _height}), do: radius / 1
+
+  defp square(v), do: floor(v / @square)
+
+  @doc """
+  The entries of `units` that the movement from `from` to `to` can cross, in the list's order:
+  those of the squares about the movement's two ends, widened by the index's reach. A unit is
+  crossed only within its trigger's radius sideways of the movement (`crossed?/5`, and a sphere's
+  distance from it), so every unit left out is one no test would find crossed. With no index, or
+  an index built from another list, all of `units`.
+  """
+  @spec near(map() | nil, [tuple()], tuple(), tuple()) :: [tuple()]
+  def near(%{units: indexed, squares: squares, reach: reach}, units, {x1, _, z1}, {x2, _, z2})
+      when indexed === units do
+    xs = square(min(x1, x2) - reach)..square(max(x1, x2) + reach)//1
+    zs = square(min(z1, z2) - reach)..square(max(z1, z2) + reach)//1
+
+    found =
+      if Range.size(xs) * Range.size(zs) > map_size(squares) do
+        # A movement across much of the map (a relocation): fewer squares hold units than its box covers.
+        for {_square, entries} <- squares, entry <- entries, do: entry
+      else
+        for x <- xs, z <- zs, entry <- Map.get(squares, {x, z}, []), do: entry
+      end
+
+    found |> List.keysort(1) |> Enum.map(&elem(&1, 0))
+  end
+
+  def near(_index, units, _from, _to), do: units
 
   @doc "Start of the movement segment, or the destination alone for a relocation."
   @spec movement_start(tuple(), tuple()) :: tuple()

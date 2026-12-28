@@ -285,10 +285,12 @@ defmodule BezgelorWorld.Zone.Mobility do
     {drop_held(state, mount_sprint_spells()), ride ++ mode_actions(state, info, ctx)}
   end
 
-  # The ride began (#1560): a ground mount sprints as the mode says, and the foot sprint ends.
+  # The ride began (#1560): a ground mount sprints as the mode says, and the foot sprint ends. It ends on a vehicle its
+  # pilot flies too (`ctx.flies?`), whose speed is told with the pilot's.
   defp decide(state, info, ctx, {:mount, true}) do
-    foot = if ride?(ctx) and has_any?(info, sprint_spells()), do: [{:remove, sprint_spells()}], else: []
-    state = if ride?(ctx), do: drop_held(state, sprint_spells()), else: state
+    off_foot? = ride?(ctx) or ctx[:flies?] == true
+    foot = if off_foot? and has_any?(info, sprint_spells()), do: [{:remove, sprint_spells()}], else: []
+    state = if off_foot?, do: drop_held(state, sprint_spells()), else: state
     {state, foot ++ mode_actions(state, info, ctx)}
   end
 

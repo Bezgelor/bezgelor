@@ -105,14 +105,14 @@ hit some of them (`on_cast_completed`'s `hit` list).
   end
 
   @doc """
-  The player a result aimed `spell` at (an entity view), or nil. A cast aimed at the boss's `:target` is the player
-  he is fighting.
+  The unit a result aimed `spell` at (a player's view, or a creature's), or nil. A cast aimed at the boss's `:target` is
+  aimed at whom he is fighting, a player or a pet (a Tier 8 Geist).
   """
   def aimed(result, spell, ctx) do
     target = result |> actions_of() |> Enum.find_value(fn {:cast, _, ^spell, t} -> t; _ -> nil end)
     guid = if is_list(target), do: List.first(target), else: target
     guid = if guid == :target, do: (Context.owner(ctx) || %{})[:target], else: guid
-    if is_integer(guid), do: Context.player(ctx, guid)
+    if is_integer(guid), do: Context.unit(ctx, guid)
   end
 
   @doc "Every live player within `range` of `position` takes the hit."

@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Quest.Relations do
   @creature_id_groups [1, 9]
   # Types listing other groups: OtherTargetGroup (10) and 11.
   @group_id_groups [10, 11]
-  # FactionIdGroup: Creature2 factionIds (kill objectives only, `faction_groups/1`).
+  # FactionIdGroup: Creature2 factionIds (`faction_groups/1`).
   @faction_id_group 3
 
   @doc "Creature ids that give `quest_id`."
@@ -45,8 +45,8 @@ defmodule BezgelorWorld.Quest.Relations do
   hold the faction of `creature_id` or one of its ancestors (a group of "Exile" holds every Exile
   NPC faction, as `BezgelorWorld.Progress.Targets` reads it for achievements). A kill objective of
   type 8 or 16 may name such a group instead of creatures: "Unfortunate Force" (6577) names group
-  3513 = faction 1018, the Stormseeker Pell units. Only kill objectives read these
-  (`ObjectiveRules.matches?/3`); other rules keep `target_groups/1`.
+  3513 = faction 1018, the Stormseeker Pell units. So may the TargetGroup of a
+  VirtualCollect (32) step whose units are killed: "Firewalker with Me" (9284) names group 8419 = faction 1115.
   """
   @spec faction_groups(non_neg_integer()) :: [non_neg_integer()]
   def faction_groups(creature_id) do
@@ -64,6 +64,15 @@ defmodule BezgelorWorld.Quest.Relations do
       _ ->
         []
     end
+  end
+
+  @doc "Does TargetGroup `group_id` name a faction, itself or through groups of groups? Read from a small index."
+  @spec faction_group?(non_neg_integer() | nil) :: boolean()
+  def faction_group?(group_id) do
+    groups =
+      cached(:faction_group_ids, fn -> faction_group_index() |> Map.values() |> Enum.concat() |> MapSet.new() end)
+
+    MapSet.member?(groups, group_id)
   end
 
   @doc "Creature2 ids whose faction (or an ancestor of it) is in the FactionIdGroup(s) of group `group_id`."
@@ -85,7 +94,7 @@ defmodule BezgelorWorld.Quest.Relations do
 
   @doc """
   Build the faction group caches (`faction_groups/1`, `faction_group_creatures/1`). Not part of
-  `warm/0`: they read the whole creature table once more, and only kill objectives use them.
+  `warm/0`: they read the whole creature table once more.
   """
   def warm_faction_groups do
     faction_group_creature_index()
@@ -97,6 +106,7 @@ defmodule BezgelorWorld.Quest.Relations do
     :persistent_term.erase({__MODULE__, :quests})
     :persistent_term.erase({__MODULE__, :target_groups})
     :persistent_term.erase({__MODULE__, :faction_groups})
+    :persistent_term.erase({__MODULE__, :faction_group_ids})
     :persistent_term.erase({__MODULE__, :faction_group_creatures})
     :persistent_term.erase({__MODULE__, :service_creatures})
     BezgelorData.UnitNameGroups.reset()
@@ -110,10 +120,16 @@ defmodule BezgelorWorld.Quest.Relations do
 
   @doc "Quest ids that `creature_id` gives."
   @spec given_by(non_neg_integer()) :: [non_neg_integer()]
-  def given_by(creature_id) do
+  def given_by(creature_id), do: quests_of(creature_id, @giver_keys)
+
+  @doc "Quest ids that `creature_id` receives (takes in)."
+  @spec received_by(non_neg_integer()) :: [non_neg_integer()]
+  def received_by(creature_id), do: quests_of(creature_id, @receiver_keys)
+
+  defp quests_of(creature_id, keys) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
-        for key <- @giver_keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
+        for key <- keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
 
       _ ->
         []

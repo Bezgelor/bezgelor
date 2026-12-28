@@ -1,5 +1,8 @@
 # Gear Visuals System
 
+> **Archived on 26 December 2026.** This description is of 14 December 2025. It is kept as it was, so its statements, numbers, and paths may no longer be true.
+> See instead: the [architecture walkthrough](community/architecture/README.md).
+
 This document describes how character gear is displayed in the character selection screen and how starting gear is assigned to new characters.
 
 ## Overview
@@ -177,7 +180,11 @@ defp get_gear_visuals(character_id, class_id) :: [ItemVisual.t()]
 
 ### ItemDisplaySource Support
 
-Items with `item_source_id > 0` use level-scaled visuals from the `ItemDisplaySourceEntry` table. The lookup process:
+An item with a `display_id` of its own shows that one, as in the client's previews. An item without one and with
+`item_source_id > 0` uses level-scaled visuals from the `ItemDisplaySourceEntry` table. So does an item whose own
+display was made for another slot or kind of weapon (`display_type_id`, the type of the display): 24 pieces of armor
+name boots for gloves, gloves for boots or gloves for a helmet, and 6 weapons name a launcher. The client's previews
+show those as the item names them; this exception is ours. The lookup process:
 
 1. Get `item_source_id` from the item
 2. Query `ItemDisplaySourceEntry` entries matching that source ID

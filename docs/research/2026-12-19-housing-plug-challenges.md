@@ -9,8 +9,9 @@ for GitHub issue 1020 (housing plots and decor are inert), and what the server d
 
 * **34 Challenge rows** in WorldZone 1630 (Housing, the parent of Skymap 1136), each with
   `worldZoneIdRestriction` 1630 and a `triggerVolume2IdRestriction` (TriggerVolume2 is a server table the
-  client does not have). 29 of them belong to 28 plugs: Blasted Landscape has two, 985 for the Dominion and
-  987 for the Exiles. Three have a name and no plug (The Price of Clean Energy 1114, Eviction Day 1117,
+  client does not have). 30 of them belong to 29 plugs: Blasted Landscape has two, 985 for the Dominion and
+  987 for the Exiles. The Price of Clean Energy (1114) is the Power Generator's, which only its units' rows say
+  ([its own note](2026-12-24-housing-scenery-plugs.md)). Two have a name and no plug (Eviction Day 1117,
   Exploding Jabbits 1137) and two have no name at all (741, 744).
 * **Plug and challenge** name each other: the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`)
   quotes the challenge's name in double quotes, and otherwise the challenge's `localizedTextIdLocation` is
@@ -87,6 +88,9 @@ Bucket (48559, activate 1589, 2,000 ms, 3 m), the Still (39158, 41309 "Filling t
 (49012) at the vat. Texts 360816 "Collect the juice in a bucket!", 441820 "Bring the Juice to the still!", 441821
 "Stoke the fire to keep it hot!", 441846 "Release some pressure to prevent explosions!" and 441850 "Add more juice
 to the still!" have three variants each (441855, 441968, 441977; 441848, 441969, 441972; 441856, 441974, 441975).
+Two more lines fit the first steps: 626208 "Stomp grapes into juice." and 626205 "Drain the juice by using the spigot
+outside the tub!". No client table names them, as none names the others, and the notes above have no line at
+those steps. Their ids are far above the others', so they were probably added later than the recording of 2014.
 The vat itself is scenery: nothing in the client counts a jump.
 
 ### Rider on the Storm (631) and Grounding the Storm (743): the client tables
@@ -233,6 +237,201 @@ recording. No client table gives the player that spell. The banner of the record
 drag Spirits into active Spirit Trappers... for Science!" (text 438730), is named by no client table: the server
 sent it.
 
+### Medic! (1073), Intercept the Ikthians (745), Dump Diving (739) and Evasive Maneuvers (974): the client tables
+
+**Medical Station (plug 181, world 1755 at every facing).** The cell holds five beds: three medical cots side by side
+in a ward east of the centre, one alone in the west quadrant (inclined) and a stretcher south-east of the centre. The
+client has five Invisible Spawn Points for the station (56195 to 56199) and three patients, Lightly (56192),
+Seriously (56193) and Critically (56194) Wounded Patient. Their activate spells are client-side interactions:
+"Bandaging Wound" (62679) and "Stopping the Bleeding" (62680) a rapid tap, "Performing Major Surgery" (62681) two
+presses at the precise times, the marker going out and back. The patients' animation prerequisite (26097) reads
+"challenge 1073 not on its cooldown" (see the open questions). Each kind has its own lines of pain, a dying line and
+thank-you lines in the client's texts, the lines the recordings' chat shows.
+
+**Flying Saucer (plug 357, world 1951 at every facing).** The cell is a pen of trampled hay inside a ring of rope
+fences, a shack, a bench and hay bales. The client gives the plug one unit, the Invisible Signal Point (51066), and
+the abduction's units: the Ikthian Flying Saucer (42304), the Ikthian Abduction Beam (42401), the Domesticated Roan
+(42310), Cubig (42308) and Jabbit (42306). Ikthian Abduction Interrupt (42757) plays a large white hit on its target
+(VisualEffect 13884). The hint is text 404792 ("Break the beams once to release a jabbit, twice to release a cubig,
+and three times to release a roan."). No spell of the client breaks a beam: the break is the server's.
+
+**Garbage Dump (plug 345, 1x2).** Facing 2 draws the dump (world 1963). Its mound fills the middle of the cell, a
+ship's engine standing on its top as a chimney 27.5 m up. The client has seven piles ("The Pile!", 42276, 42371,
+42372, 42374 to 42377), each a vehicle of one seat (UnitVehicle 463) whose use spell (1817, 5 m) reads "Enter The
+Pile!". Six can be used while Dump Diving runs and the player is out of combat and not being thrown (their animation
+prerequisites, 16624 and the like, and 40658); the seventh (42374, Med 1) has a prerequisite that never holds. The
+search minigames are Search for Treasure spells (42745, 42779, 42780 and 42784, "Click the key at the precise
+times"), harder the higher the pile. The Garbage Pile Knockback (42759) is a 15 m push in 0.5 s. The finds are the
+Small, normal, Large and Massive Slime Covered Treasures (42349, 42414, 42415, 42416) and four Stinky monsters
+(42322, 42400, 42413, 42417), all in the challenge's reward pane (TargetGroup 5538); their Decomposing spell
+(84373) ends them.
+
+**Protostar Hazard Training Course (plug 375, world 1970 at every facing).** The cell's Training Platform floats 12.7
+m up: an octagon with a raised round pad in its middle and a square at each end. The Training Console (47070,
+"Initializing Training Sequence", 40139, 2.5 s, 1.5 m; prerequisite 19225: challenge 974 neither active nor on its
+cooldown) and the Protostar Grav Lift (46991) are the plug's units; the hazards' casters are the Proto Hazard Center
+Caster (47041), the Proto Hazard Side Caster (47073), the Plasma Barrage Target (46992) and the Prism Laser Target
+(47029). The hazards are the spells named "Housing - 1x2 Proto Hazard" (Spell4 45614 to 48648): the Cross CCW, Cross
+CW and Half Cross (14 phases, a ForcedMove that turns the caster 0.5 rad a second for 6 s), Plasma Barrage, the Gas
+Expand and Gas Field spells, Wave 02 (46069: 14 phases, each a Proxy of one lightning bar per axis or two), the bars
+themselves (3x3 cells, 12 m long), Prism Laser Warning and Impact, Knock Spiral Away and Towards, and the Training
+Dome (45777). Every hazard spell carries a RavelSignal (15625) in the phase that hurts. The challenge's row names the
+platform's trigger volume ("Return to the Training Platform to complete the challenge!", text 431492), its count is
+7 ("Get hit by fewer than 7 hazards"), and "You've been hit!" is text 626495. The console's countdown lines of the
+recordings are not in the client's texts: the server sent them.
+
+### Heart and Souls (742), Steamglider Flurry (989) and Eggbeater (681): the client tables
+
+**Spooky Graveyard (plug 348, 1x2).** Facing 2 draws the graveyard (world 1965): a hill of graves at the north end, a
+row along the east edge and a hollow at the south end under the crypt, a tall monument (PRP_GraveStone_GenericCross,
+21 m high). The client's units are Call to the Spirits! (46384, "Calling the Spirits"; prerequisite 18781: challenge
+742 neither active nor on its cooldown), the gravestones Grimy (46349), Opulent (46361), Plain (46501) and Imposing
+(46503), and the Loosely Packed Dirt (46370 to 46373), all drawn as the invisible man: the scenery draws what they
+stand for. A gravestone's use needs 742 active and the player under Grave Activate Tag (55714, prerequisite 23115); a
+patch's, 742 active and Dirt Activate Tag (55716, prerequisite 23116). The dig is "Digging for artifacts" (45245), a
+rapid-tap client-side interaction. The spirits are the Restless Girl (46374), Boy (46380), Aurin (46379) and Cassian
+(46375); the items Decrepit Bones (46337), Forgotten Plushie (46338), Sorrowful Letter (46339) and Aged Dominion
+Pistols (46340); the Lost Draken (46655) and Lost Granok (46376) are of level 6 to 50 and attack in melee. The
+challenge's reward pane (TargetGroup 6471) is the four patches. Each spirit's requests, thanks, refusals and cry, the
+Lost Souls' barks, the Datachron line (428318) and the Cassian's second line (517687) are in the client's texts.
+
+**Anti-Air Defense Tower (plug 193, world 1767 at every facing).** The tower (PRP_Building_SniperTower_Generic_000)
+stands in a hollow 3.1 m deep; its round platform's floor is 23.7 m up, with two rocket launcher props on its rim. The
+units are the Rocket Launcher (49724, "Equipping Rocket Launcher"; prerequisite 20361: 989 neither active nor on its
+cooldown), the AntiAirTeleporter (49790) and its Teleport Destination (49791), the Ivory Glider (49701) and Cerulean
+Glider (49702), both flying units of level 50, and a Tornado (49756). Rocket Launcher Equipped (47730) is a
+DisguiseOutfit with the launcher in the weapon's place. The challenge is an Ability challenge whose target is Target
+Painting (77109): a 3 s cast with a 45 m cone (TelegraphDamage 14246) whose phases cast seven Rocket Barrages, each a
+Sidewinder Missile that takes 40% of an Ivory Glider's health and 20% of those beside it, 10% and 5% of a Cerulean
+Glider's. ActionBarShortcutSet 448 holds that one spell; no spell row shows the set. The goal is 30 and the reward
+pane (TargetGroup 7037) the two gliders.
+
+**The Webbed Wood (plug 271, 1x2).** Facing 2 draws it (world 1910): a path runs the plot's length between twisted
+trees, from lampposts and a warning sign at the south end to webs, the nest's eggs and pumpkins at the north end. The
+plug's unit is an Invisible Spawn Point (49421). Anachronondax (39823, level 6 to 99) has only Pinch and Slice; the
+spider template's Venomous Mandible (55326 to 55328; 55328 a 2 s cast with a rectangle 8 m wide and 8 m long in front)
+is not hers in the tables. The Spider Egg (39835, level 1) is hostile, the Tainted Spider Egg (46800) neutral;
+Anachronondax's Brood (46812, level 6 to 50) and Squished Spider Entrails (46804) are the Tainted egg's. "Slowed by
+sticky spider entrails!" (45479) is a Snare for 8 s on the primary target of a spell "for yourself or an ally"; a
+second row of the same name (46021) lasts 12 s. The challenge's row has no target and no reward pane; its goal is 15.
+
+### Top of the World (753), Stomping Grounds (988) and Give 'Em the Boot (1096): the client tables
+
+**Shardspire Canyon (plug 353, 1x2).** Facing 2 draws it (world 1969): stepped rocks and floating loftite climb about
+160 m to a summit at the north end, where the cell has a vind plushie of its own (PRP_Plushie_Vind_000). The units are
+the Plushie (42406) and the Vind Plushie (42407), and six Loftite Platforms (42312, 42315, 42316, 42318, 42319, 42321)
+with no text or spell that says what they did. The Plushie's AnimState prerequisite (16648) holds while 753 is neither
+active nor on its cooldown, the Vind Plushie's (16649) while it is active. The challenge's reward pane (TargetGroup
+5532) is the Vind Plushie, its goal 0 (no count). Altered Gravity (42775), named by a text of the plug's own block,
+raises the jump height, lowers gravity and takes the damage of a fall away, with no end of its own.
+
+**Magma Flow (plug 379, 1x2, world 1968 at every facing).** A lava stream runs the plot's length. The units are the
+Crazed Fire Elemental (49011), ten Fire Patches (49056, 49078 to 49081, 49083 to 49087), ten Fire Spawn Points (49064 to
+49072, 49077) and the Primal Blaze (49180, level 15 to 50, hostile). Light Fire (47227) has no effect row. The
+elemental's lines are texts 444875 to 444878 and 444881. The goal is 25.
+
+**Strain Maw (plug 515, 1x1, world 3036 at every facing).** A pit about 10 m deep with a mouth at its bottom. The units
+are The Maw (62586, invisible), the Box of Sweet Kicks (62670, "Putting On the Kicks", 2 s, 1.5 m), the Slippery Jabbit
+(61614), the Grody Peeper (61615) and the Grody Licker (61616); all but the box are seen while 1096 is active
+(prerequisite 37913). The challenge is an Ability challenge whose target is the kick (72335): a 60 degree cone from
+1.5 to 8.5 m that throws its targets 11 m away in 1.5 s, stuns the two corrupted ones for 1.75 s and takes the full
+health of a Slippery Jabbit. These Kicks (72268) is an aura with no effect of its own. No ActionBarShortcutSet holds
+the kick; set 1532 is one button with another (71680, "Cosmic Kick"). The Maw's channel (72347) pulls the jabbits near it
+down and takes their health, and 5% of a player's every 0.9 s. The goal is 20, and the objective "Kick Corrupted Jabbits
+into the maw without killing all the Slippery Jabbits". Banner texts: 611546 to 611549, 587363 and 587367.
+
+### Tower Defender (971) and Making It Snow (1119): the client tables
+
+* **Tower Defender** has 5 to reach. The Book of Elements (47716, a 2.5 s use at 1.5 m) can be used while 971 is not
+  active and not on cooldown. Spell4 45410 shows ActionBarShortcutSet 427: Orbital Strike (45405, 3 m, 5 targets, 1.5 s
+  cooldown) and the Frost, Flame and Lightning Towers (45452, 45459, 45460: 21 s, 5 m, a pulse every 1.0, 0.5 and
+  1.75 s, one shared cooldown of 7.5 s). Their damage is a share of the target's maximum health, one row for each kind
+  of Osun, told apart by the rows' target prerequisites (26687, 26688, 30005):
+
+  | Power | Acolyte (46782) | Hammerlord (46783) | Warhound (46784) |
+  |---|---|---|---|
+  | Orbital Strike | 6% | 8% | 4% |
+  | Frost Tower, a pulse | 10%, Snare 50% | 4.5%, Snare 20% | 34%, Snare 70% |
+  | Flame Tower, a pulse | 34% | 10% | 15% |
+  | Lightning Tower, a pulse | 13.5% | 52.5% | 25% |
+
+  The TD Portal (46760) is seen only while 971 is active. Texts: 429778 at the start, 430284 when an Osun escapes, 430030
+  when too many have.
+* **Making It Snow** has 3 to reach. The Protostar Ice Crystal Translocator (68906, a 1 s use at 2 m) is seen only while
+  1119 is not active and gives 77840, whose bar (1592) has Vacuum Snow (77845: 7 m, 60 degrees, a quarter of the health
+  of up to 3 piles a second) and Blow Snow (77846: 9 m, 30 degrees). Blow Snow asks for Snow Storage (77849: 5 stacks at
+  most, 15 s) to start and to go on (prerequisite 36427), and "Consumes one stack per second". Inflate (77847) makes the
+  Enhanced Snowfield (68827) 1.334 times larger for 60 s, 10 stacks at most: "At 10 stacks the Enhanced Snowfield may be
+  detonated to create snowfall". The Detonator (68837) is a 0.5 s use at 2 m; Explode is 77923.
+
+### Blasted Landscape Onslaught! (985, 987) and Trench Battlefield (746, 978): the client tables
+
+* **Blasted Landscape Onslaught!** has 6 to reach. The Exile Beacon (40309) is seen by Exiles (prerequisite 19) and the
+  Dominion Beacon (40307) by Dominion players (18); their icon over the unit asks that 985 or 987 is not on cooldown
+  (19688, 19923). The event of 2014 is still there: PublicEvent 596 and 598, 6 to reach in 240 000 ms. The invaders are
+  level 14 to 99, of Faction2 218. The challenges' target group, 5597, is Trench Battlefield's and holds none of them.
+* **Trench Battlefield** has 15 to reach in the target group 5597: a Trench Yeti (42335 on the Dominion plug, 47121 on
+  the Exile one) or an Explosive Mammodin (42385), level 41 to 61. The Start Control (42357, 47122) is a 1 s use at 5 m,
+  a Turret (46530, 47124) a 3 s use at 5 m, an Explosive (46421, 47123) a rapid-tap window (Spell4 45242,
+  ClientSideInteraction 856, 10 s) at 4 m. The challenges' start locations (WorldLocation2 34374, 38536) are at the
+  big cannon, the Dominion one inside its base. A turret's shot is Blast (42807: 1 s, 30 m); an invader leaves with Teleport Out (45792, 1.5 s). Texts:
+  437548 at the start, 437590 all turrets active, 437543 all turrets down, 437578 an explosive placed, 437727 one
+  disarmed, 437570 the trench about to be overrun, 437581 overrun.
+* The beacons' Creature2 rows have a `prerequisiteIdAnimState`, as other units with an icon over them do; the Start
+  Controls, the Turrets and the Explosives have none, and the client shows them only the use prompt.
+* The cells draw three turrets (`PRP_Turret_ImperiumMilitary_000`, the Turret unit's own model, on the Dominion plug;
+  `PRP_Turret_DefianceTripod_000` on the Exile one) and two explosives.
+
+### Super Brawl! (1132), Boxing Gym (521): two recordings of its event
+
+The gym opened with a public event on the test server (PublicEvent 645: 15:00, twelve objectives), and the challenge came
+later: its texts (687000) lie among Arcterra's. Its target group, 13008, holds the event's two last opponents, Gorganus Rex
+(65163) and Golrath the Unforgettable (65149). No recording of the challenge itself was found. Run A is
+https://www.youtube.com/watch?v=BfLi7E_T30g, run B https://www.youtube.com/watch?v=fUmGvAravgM; a tour of the gym is
+https://www.youtube.com/watch?v=MFS-a5UNBf4.
+
+| Round | Run A | Run B |
+|---|---|---|
+| 1 | Big Boss Badpaddles | The Mindquaker |
+| 2 | Jabbit Punch | Mistress Crucifex |
+| 3 | Razorella | Razorella |
+| 4 | Swordsister Mercy | Elda and Rudo |
+| 5 | Jabbit Punch | Jabbit Punch |
+| 6 | Deathbringer Hope | Deathbringer Hope |
+| 7 | The Heartbreaker and Jabbit Punch | The Heartbreaker and Jabbit Punch |
+| 8 | Razorella and Mistress Crucifex | Jabbit Punch and Mistress Crucifex |
+| 9 | Razorella and Badpaddles | Razorella and Badpaddles |
+| 10 | Mercy and The Heartbreaker | Mercy and Badpaddles |
+| 11 | Razorella, Elda and Rudo | Razorella, Elda and Rudo |
+| 12 | Golrath the Unforgettable | Gorganus Rex |
+
+* The clock starts at 15:00 and the first round when the player gets into the ring. The next round comes 3 to 6 s after
+  the last knock-out. Run A was won with 9:55 left, run B with about 9:40.
+* The opponents arrive in a beam of green light. P.A.P.P.I. announces each round in a communicator box and praises a
+  knock-out now and then ("Ya got potential, kid!").
+* The Health Powerup is the letters "HP", some 1.2 m high, floating over the head of the player who walks under them,
+  their middle about 2 m above the floor (run A, 2:58 to 3:02).
+* The archived pages also list Broxx Spinesnapper, Freebot SMASH! and Murghderer, whom neither run shows.
+* The patch notes of 2015-09-29 say that the gym's plug was "revamped", without a detail.
+
+### Climbing the Pyre (1116), Ice-Shaper's Prize (1135) and Squirg Run (1136): the client tables
+
+* **Climbing the Pyre** (Shade's Pyre, 527) has no target and no count, as Top of the World. One player's account is known
+  (the official forum's "Focus Test: Shade's Eve", 2015-08-27, archived): it is a jumping course up the pyre, the first
+  jumps are close to its base, and the Garbage Dump's challenge on the next plot started by itself and ended it. The pyre is
+  about 78 m high, with ledges 1 to 2.5 m apart all the way and a skeleton on its top.
+* **Ice-Shaper's Prize** (Ice-Shaper's Lair, 551) has 15 to reach. Ice-Shaper (73005), Ice-Shaper's Squall (73006, the
+  cyclone) and Ice-Shaper's Prize (73007, the snow) are its units. Summon Snow (83904, 1.5 s) takes two targets at random
+  within 60 m; Snow Melt (83920) shrinks a formation to a fifth in 7 s, after half a second; Snow Blast (83902) throws a
+  player 20 to 35 m away from the cyclone, up an arc of 55 m, and for 5 s a fall does no harm. The three pinnacles are about
+  46 m (north), 37 m (south-west) and 22 m (south-east) high.
+* **Squirg Run** (Zombie Playground, 560) has no count. The Shady Skull (75266) starts it. Zombies are weak to fire (75247),
+  water (75263), lightning (75264) or acid (75265). Four auras (87320 to 87323) last 30 s, reach 3 m, and take each other's
+  place; four invisible units (75289 to 75292) show each aura's globe. The cell draws a machine and a light for each element,
+  one to a corner. A hazard (75246) blinds whoever is within 5 m and takes the element away (87325, which has no duration).
+  87368 takes everyone out of the arena to the residence's landing pad (WorldLocation2 17419). The hint (759913) says that
+  the stations help to clear the zombies. The Zombie Playground Roof (75288), a force field, is a unit of the plug too.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -241,19 +440,29 @@ Frames of these public recordings were read one to six times a second around eac
 |---|---|---|---|---|
 | When Cubigs Fly (990) | NERF HOUSING!, 2014-08-05, https://www.youtube.com/watch?v=dU24UPi9FA0 | Use the Cubig Feeder (45419) and pass its prompt "Click the key at the precise times" (two F marks per sweep, six presses) | 1:39, 25 | Touching Cubigs in the air while bouncing off the Bigpig by the feeder; most +1, three +3 (the Golden Cubig, 50295, inferred). Complete with 0:35 left. |
 | That's the Spirit! (636) | NERF HOUSING!, 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs | Use the Spirit Zapper (37881) by the pit; banner "Use the Spirit Zapper to drag Spirits into active Spirit Trappers... for Science!" | 3:00, 20 | A Spirit of the Darned dragged by a 6 s "Spirit Zapper" channel, the player walking, into a glowing Spirit Trapper; the trapper then goes dark ("You cannot do that yet"). |
-| Heart and Souls (742) | NERF HOUSING!, 2014-08-06, https://www.youtube.com/watch?v=rDHjOxNnYDQ (interface hidden) | Not seen | Not seen, 8 | A headstone raises a ghost asking for one item (plushie, bones, pistols, letter, skull); digging the orange patches turns up an item or a hostile Lost Granok or Lost Draken; the right item gets a thank-you line, a wrong one a refusal. Eight thanks. |
+| Heart and Souls (742) | NERF HOUSING!, 2014-08-06, https://www.youtube.com/watch?v=rDHjOxNnYDQ (interface hidden); Watch WildStar, 2014-06-16, https://www.youtube.com/watch?v=lTtF3aFp36I; MoebiusGaming, 2014-06-19, https://www.youtube.com/watch?v=2zxm1r4E-Tw; SelvonPlays, 2014-05-06, https://www.youtube.com/watch?v=SFJ4SsSf_Mk; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=dm-EUF4kzQA; ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=uu4_RdR7NOs | Use the crypt ("Call To The Spirits!", "Calling the Spirits" about 2 s); the Datachron: "Wake a restless soul from their gravestone and help them find their lost possessions so they can cross over to the afterlife!" | 5:00, 8 | A gravestone's use ("Waking Restless Spirits", about 2 s) raises a ghost at it, 1 to 1.5 s later, asking for one item: the Restless Girl her plushie, the Boy his bones, the Aurin her letter, the Cassian his pistols; never the same kind twice in a row; it follows the player. The gravestones glow while one can be woken. Digging the orange patches ("Loosely Packed Dirt", "Rapidly tap key") turns up an item floating over the patch, or a hostile Lost Draken or Lost Granok (one race a run, level 6); a wrong item gets a refusal, the right one or the hostile's death the thanks, +1. The spirit then stands in a gold sphere for 6 to 7 s. Eight thanks in 2:31 to 3:02. |
 | Grounding the Storm (743) | NERF HOUSING!, 2014-07-14, https://www.youtube.com/watch?v=osghgJl9pi8 | Use the Electrostatic Container (42307, "Discharge Electrostatic Container") | 2:00, no count | Hint: "The container will overload upon receiving 6 consecutive lightning strikes." Red wedge telegraphs precede each strike; a discharge opens a "Rapidly tap key" prompt. The first attempt failed after 23 s ("You failed to protect the Electrostatic Container!", the player thrown off the platform, Retry); the second completed at 0:00. |
 | Cracking the Code (632) | NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8 | Not seen | 1:40, 20 | A hint box names one of four objects at a time, never the same twice: the Decryption Machine (37741, a memory panel, "Memorize and repeat the pattern shown.", +3), the Curious Power Module (37742, a two-mark timing bar, +2), the Eldan Fragments (37740, "Press and hold key", +1), the Ancient Eldan Statue (37743, "Rapidly tap key", +1). |
 | Rider on the Storm (631) | Watch WildStar, 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8 | Walk into the foot of the tornado on foot (mounted, it only lifted the player briefly) | 1:00 (inferred), 18 | Crystals touched in the air, no key; the player can fall back into the funnel and be lifted again. Complete with about 0:15 left. On cooldown the tornado still lifts the player. |
 | Ice Anomalies (747) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y | Use the Anomaly Scanner (42370, "Scanning") | 1:00 (inferred), 10 | Small white lights (Ice Anomaly, 42327) appear one at a time over the ice; running into one bursts it. Stepping off the ice turned the tracker into a red 10 s countdown. |
 | Shiny Vind Chase (740) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=N8713RV_bZI, and NERF HOUSING!, 2014-07-26, https://www.youtube.com/watch?v=upEZfzBTcio | Use the Celebratory Incense (42280, "Inhaling"), which puts Disorient on the player; hint "Inhaling the festive incense reveals the presence of shiny vind and makes you feel disoriented and light-headed." | 1:15 (inferred), 15 | Shiny Vind (42278) scattered over the party grounds, at and above the ground; touching one gathers it. |
-| Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00 | Not seen (the run is edited in) | 3:00 (inferred), 40 in July 2014 | Ivory Gliders flying round the tower in packs of three, shot with "Rocket Barrage" (1.5 s) from the tower top; its splash counts several at once. |
+| Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00; Ricardo Moreno, 2014-06-23, https://www.youtube.com/watch?v=n03Rl-7Xt8g; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=Ykx7O7_QlSk and https://www.youtube.com/watch?v=ypaC5jsWmbk; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=XSFr04QWbmY | A glowing pad at the tower's foot takes the player to the platform about 1 s after they step on it, with no cast; a Rocket Launcher on the platform's rim ("Equipping Rocket Launcher", 1 to 1.5 s) starts it and puts the launcher on the player's shoulder | 3:00, 40 in 2014 | Ivory Gliders in loose packs all round the tower, above and below the platform, shot with "Rocket Barrage" (about 1.5 s) at the selected glider from a button under the tracker's count; its splash counts several at once. Cerulean Gliders, larger, come about 45 s into the run, fight the player beside the platform and count one. The end takes the launcher back; the gliders stay. |
+| Medic! (1073) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=uLJJd3rLL8w; Wildstar Guilds, 2014-06-28, https://www.youtube.com/watch?v=5K8TBu9XcFQ; NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=dN_mDmGuYi8; MoebiusGaming, 2014-06-16, https://www.youtube.com/watch?v=riCsIT0bX3I; an overview: ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=X7atSZ5L7Is | The first treatment ("Talk to ... Wounded Patient") | 1:40, 20 | Each treatment +1, whatever the patient. Patients lie on the five beds before the start, talk, and come back to an emptied bed 1 to 4 s later (once about 30 s); a treated one stands up, thanks the player and fades away 1 to 5 s later; an untreated Critically Wounded Patient says "I can't..." and fades away 24 s after it came. An add-on in two runs printed the minigames: about seven taps; two marks at 25 and 75 of 100, a window of 12, two swings. |
+| Intercept the Ikthians (745) | Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q; ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=WuimjNh_B9g; Stumbleina, 2014-06-28, https://www.youtube.com/watch?v=QRuUS29r4E4 (narrated); Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=XZw4D7tTKhU | Being in a beam (one run began under a beam forming over the player and an animal) | 1:30, 15 | A released animal +1. Saucers over the pen, three to six at once, each beaming an animal up slowly; the player jumps through the beam at the animal, with a large white flash; a Jabbit is released by one break, a Cubig by two, a Roan by three ("stand on top of the animal and jump vertically when I see the beam of light appear"). 15 in 64 to 74 s. |
+| Dump Diving (739) | Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=EHPiBMeXbWU; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=9dVmcYGi5aw; NERF HOUSING!, 2014-07-27, https://www.youtube.com/watch?v=sxfpnrWXzpg (narrated); a tour: ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=HlvTb-bKZmQ | The first dive ("Enter The Pile!"); the clock appears as its minigame opens | 4:10, 50 | The player climbs the mound, enters a pile, passes "Click the key at the precise times" and is thrown out, slimed, onto the grass at the mound's foot, the same spot for every dive from one pile, next to a Slime Covered Treasure; killing it counts: Massive (the chimney's top) +10, Large (the upper piles) +7, Small (the foot) +1. 21 dives, no failure. |
+| Evasive Maneuvers (974) | ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw; NERF HOUSING!, 2014-07-13, https://www.youtube.com/watch?v=5UbuACA9x94 (narrated); Kelzam, 2014-12-11, https://www.youtube.com/watch?v=AOHOVccGseA; Mornie, recorded 2014-07-30, https://www.youtube.com/watch?v=N0ng_G0hqaY; Hydra Vaskas, 2014-06-15, https://www.youtube.com/watch?v=-lYjW0kD9DE | The console's use; "Training Sequence initialized. Please proceed to the central platform to begin.", then "... in 10 seconds" and "... in 5 seconds" | 3:20, 6 hits fail it in 2014 | The same hazards in the same order and on the same seconds in every run: plasma under the player, a turning burning cross, a half cross with plasma, gas over the octagon, lightning bars over the end squares (discharges 48 to 76 s after the start), gas over the end squares, random circles, prism lasers, random circles, six orbs spiralling out and back, plasma, random circles; "Complete!" with 10 s left; each hit "You've been hit!". The grav lift throws the player up onto the platform. |
+| Eggbeater (681) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=6OsHS19R4Ac; Stumbleina, 2014-06-22, https://www.youtube.com/watch?v=lcCdzmchJis (narrated); NERF HOUSING!, 2014-07-23, https://www.youtube.com/watch?v=d10VPLElvtA; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=-QcL7qEHJOY | The first Spider Egg broken (the tracker appears at 1/15), or Start in the Codex | 5:00, 15 | Anachronondax (level 6, 1.3k health) waits at the far end of the path and fights with Pinch, Slice and Venomous Mandible (2 s, about every 13 s); while she fights she lays eggs at her feet with no cast: Spider Eggs (one hit, +1) and neutral Tainted Spider Eggs, which count nothing. Her Venomous Mandible broke a Tainted egg and Anachronondax's Brood came out; another left Squished Spider Entrails, which snared the player. She fights on after completion. 15 eggs in 2:24 to 3:32. |
+| Top of the World (753) | Stumbleina, 2014-06-21, https://www.youtube.com/watch?v=MvYhD3p_NAI; https://www.youtube.com/watch?v=c0q1pIr_2PQ; ZaFrostPet, https://www.youtube.com/watch?v=08xcZn-64XM | "Talk to Plushie", at the foot of the rocks at the north end | 1:20, no count | The player, lit by a blue glow, jumps up the rocks in high, slow leaps to the plushie on the summit; "Complete!" there with 0:06 left. Out of time: "You have run out of time to complete this challenge." |
+| Stomping Grounds (988) | https://www.youtube.com/watch?v=wg1PnfMdeTQ | Stepping on the first fire (the tracker appears at 2:59 and 1/25) | 3:00, 25 | Fires on the grass at the lava's edges, by logs, stumps and bushes: a player who steps on one puts it out, +1. The Crazed Fire Elemental over the lava lights them again and speaks ("The flames will ravage this land!", "Be cleansed in eternal fire!"). Primal Blazes attack from the second fire on, about one every 9 s, and count nothing. 8 fires at 2:29, 17 at 1:52, 24 at 1:16. |
+| Give 'Em the Boot (1096) | ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI | Use the Box of Sweet Kicks beside the maw | 2:45, 6 in 2014 | Four banners, about a second apart: "Kick the corrupted jabbits into the maw!", "You know you want to...", "...but not the normal jabbits.", "That would be mean." A bar with three kicks. Six waves, each +1, with the banners "Kick the corrupted jabbits into the maw!", "Kick the chasing jabbits into the maw!" and "Kick all 12 corrupted jabbits into the maw!" twice in turn. |
+| Tower Defender (971) | https://www.youtube.com/watch?v=_PpvJmkbHUY; https://www.youtube.com/watch?v=MB_pkF-I9nw | Use the Book of Elements by the southern forge | 4:15 (4:14 on the first frame), 5 | Osun walk from three portals, one to the north-west and two to the east, up the foundry's ramps. The count rises by the clock, the same in both runs: 1/5 with 3:24 left, 2/5 with 2:39, 3/5 with 1:54, 4/5 with 1:09, "Complete!" at 0:00. "Warning: the Osun are escaping!" three times in the first run, which completed. Acolytes and Warhounds first, Hammerlords from about 2:48 left. Some towers' damage is lower than this client's (a Flame Tower about 4% of an Acolyte). |
+| Making It Snow (1119) | https://www.youtube.com/watch?v=TelxURzP04k | Pick up the Ice Crystal Translocator by a fir | 2:45, 3 | Snow vacuumed from piles in groups, blown at one ball in the middle, which grows to about 3 m in radius; the Detonator, by the same fir, explodes it, +1, and more snow falls after each. The three in 54, 64 and 43 s. Red snowblowers walk about. |
+| Blasted Landscape Onslaught! (987; 985) | https://www.youtube.com/watch?v=IkxpF_gFRaQ (a Dominion player); https://www.youtube.com/watch?v=u2x1Li9m-UQ (an Exile one) | Use the beacon of the own faction by the ruin's north wall | 4:00, 6 | Waves: each counts when all of it is dead. The first comes 8 s after the start, the next 7 to 9 s after a wave ends. The invaders arrive in blue beams about the player, level 14 with level 50 players: a Sergeant or a Commander with one or two soldiers, then a Warbot of the player's own faction. |
 
-Two recordings titled as challenges of the Strain Maw (Give 'Em the Boot) and the Large Spiderland (Eggbeater)
-show no run. The first shows the Maw (62586) dealing periodic damage, "Touch of the Maw", to a player standing on
-it; the second shows the spider Anachronondax (39823). No recording was found for Medic!, Dump Diving, Intercept the
-Ikthians, Stomping Grounds, Tower Defender, Evasive Maneuvers, Blasted Landscape Onslaught!, Climbing the Pyre,
-Super Brawl!, Ice-Shaper's Prize or Squirg Run.
+A recording titled as a challenge of the Strain Maw shows no run, only the Maw (62586) dealing periodic damage, "Touch of
+the Maw", to a player standing on it. No recording was found for the two
+Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run, by the challenge's, the plug's or the season's name
+in English, German, French and Spanish. Super Brawl! is recorded as the public event the gym had before (above).
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
 "Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
@@ -286,8 +495,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   no plug is unlocked nowhere.
 * The plug's units are spawned on the plot when the plug is finished, and removed with it. Their offsets from the
   plug cell's centre are read from the plug's scenery and the recordings.
-* The challenges below are played as the recordings show. The other challenges are unlocked on their plots, but
-  their units are not placed yet, so they cannot be played.
+* The challenges below are played as the recordings show, and where there is none, as the client tables let one infer.
+  Every challenge that belongs to a plug has its units.
 * Gold Grab and This Ain't No Bathtub Hooch!: as the recordings show (designed-values.md).
 * Rider on the Storm: a player who walks into the funnel's foot is cast Dust Devil Swoop, and the client's own
   launch throws the player about 80 m up, over the 48.6 m funnel. The player steers down in low gravity past
@@ -324,6 +533,93 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   spirits drift about the pit. A running player who selects a spirit within 17 m casts the Spirit Zapper at it
   and drags it for 6 s, the spirit following 2 m behind; brought within 3.5 m of a trapper that is not dark, it is
   taken and counts one, and the trapper is dark for 15 s. A new spirit appears in the pit 5 s later.
+* Medic!: patients lie on the five beds whether anybody plays or not, and talk. A treatment passed starts the
+  challenge and counts one; the patient stands up, thanks the player and is gone, and the bed takes a new patient a
+  few seconds later. A patient nobody treats says its dying line and is gone; a failed minigame has it moan, and it
+  can be treated again.
+* Intercept the Ikthians: animals graze in the pen and saucers beam them up, whether anybody plays or not. A player
+  under a beam starts the challenge; a player in the air in a beam, at the animal, breaks it with a white flash. A
+  Jabbit is released by one break, a Cubig by two, a Roan by three; a released animal drops out of its beam, counts
+  one for the player who broke it last, and the beam and the saucer go.
+* Dump Diving: a player who comes to a pile starts the challenge, so that the client offers "Enter The Pile!". The
+  pile seats the player and opens its minigame; passed, the player is thrown onto the grass at the mound's foot next
+  to the pile's treasure, which counts 10, 7, 2 or 1 when killed; failed, a Stinky monster comes instead and counts
+  one.
+* Evasive Maneuvers: the grav lift throws a player up onto the platform. The console's use begins a 15 s countdown
+  in the Datachron, with a dome over the pad; the players on the platform at the start take part. The hazards are the
+  client's spells, cast on the seconds the recordings show by units of the client's tables on the pad and at the end
+  squares; a cross's telegraphs turn with it. A hazard's hit is the spell's RavelSignal reaching the player (the gas,
+  the prism lasers and the orbs are checked by the server); each says "You've been hit!" and counts one, the 7th
+  fails the challenge, and a player still in at 190 s completes it. The area is the platform: a player who leaves it
+  is warned and fails 10 s later. A player whose run has ended is taken down beside the console.
+* Heart and Souls: the crypt's use starts it, the Datachron says what to do, and the gravestones can be used. A
+  gravestone's use wakes one spirit, which appears at it, asks for its item and follows the player; six patches of
+  dirt lie out on the plot while it is out, and the gravestones wait. A dig passed brings up a wrong item (the
+  spirit turns it down), its own item, or a Lost Soul at the player's level; the item, or the Lost Soul's death,
+  earns the thanks, which counts one. The spirit then stays a few seconds and goes, and the gravestones can be used
+  again. A dig counts nothing by itself.
+* Steamglider Flurry: the pad at the tower's foot takes a player who stands on it to the platform a second later. A
+  launcher's use starts the challenge and puts the launcher on the player, with a one-button bar for Target Painting;
+  the end of the run takes both back. Nine Ivory Gliders fly circles round the tower in three packs, above and below
+  the platform, and one shot down is replaced a few seconds later; from 45 s two Cerulean Gliders come and attack. A
+  glider shot down counts one for the player who shot it down. The gliders leave 30 s after the last run.
+* Eggbeater: Anachronondax waits at the far end of the path for a player on the plot, at that player's level. While
+  she fights she lays a Spider Egg or a Tainted Spider Egg at her feet every few seconds and casts Venomous Mandible
+  every 13 s, whose rectangle breaks the eggs in it. The first Spider Egg a player breaks starts the challenge and
+  each counts one. A Tainted egg broken gives her Brood, which attacks, or a pool of entrails that snares a player
+  in it. Her death fails the runs on the plot, and she is back 30 s later.
+* Top of the World: every player on the plot is under Altered Gravity. The Plushie at the foot of the rocks starts the
+  challenge, the Vind Plushie at the summit completes it for a player who runs it.
+* Stomping Grounds: ten fires burn on the grass beside the lava. A player who steps on one puts it out, which starts
+  the challenge and counts one; the elemental lights a fire that is out again after a few seconds, with a line now and
+  then. From the second fire of a run on a Primal Blaze comes at the player every 9 s, at most four at once; they go
+  when nobody on the plot runs the challenge.
+* Give 'Em the Boot: the box starts it, shows the four banners and gives the player the kicks and a one-button bar with
+  the kick. Five Slippery Jabbits and the corrupted ones come: four Grody Peepers that wander round the maw, then
+  four Grody Lickers that chase the player, then twelve of both, and round again. A corrupted jabbit kicked into the
+  maw is swallowed and counts one for its kicker; a kick that hits a Slippery Jabbit kills it, and the run fails with
+  the last of them. A kick counts nothing by itself. The end of the run takes the kicks, the bar and the jabbits.
+* Tower Defender: the book starts it, gives the player the bar of four powers and opens the three portals. Osun walk
+  up the ramps to the top, whatever hits them, slower in a Frost Tower's reach. The count rises by the run's clock and
+  the run completes as its time ends, not with the last Osun: in _PpvJmkbHUY the last one dies with 0:07 left, no
+  other comes, and the count stays at 4/5 until 0:00. An Osun at the top is gone with the warning banner, and the fourth fails the run.
+  The end of the run takes the bar, the portals and the Osun. The Osun give no experience and no loot.
+* Making It Snow: the Translocator starts it and gives the player the bar of Vacuum Snow and Blow Snow. A pile vacuumed
+  up is one Snow Storage, is gone at once, and comes back 8 s later; Blow Snow uses one a second on the ball and stops with the last. The
+  Detonator, offered only while the ball is full, explodes it, which counts one; another ball lies there 4 s later, and the snow falls thicker.
+* Blasted Landscape Onslaught!: the beacon starts it. Six waves arrive in beams of light and attack; a wave counts when
+  all of it is dead, and the next comes 8 s later. The sixth is a Warbot of the player's own faction, as recorded.
+* Trench Battlefield: the Start Control starts it. Invaders walk from the north, each past one of the three turrets, into
+  the trench. A yeti a player hits fights them and sets out again afterwards; at an active turret it stops and strikes it
+  until it is out. A mammodin goes on whatever hits it, and blows up beside an active turret. A turret the player
+  activates shoots a beam from its muzzle at the nearest invader in front of it and offers no use until it is knocked out. An explosive that is not disarmed in 20 s counts as an invader
+  through, and the fifth through fails the run. Everything but the units, the goal, the lines and the places the client
+  gives is a guess (docs/design/designed-values.md).
+* Super Brawl!: P.A.P.P.I. starts it, and the event's twelve rounds come for a player who is in the ring, the last against
+  Golrath or Gorganus Rex. The ropes throw back who touches them and leave an opponent open to more damage. A Health
+  Powerup heals a hurt player and is back after a while.
+* Climbing the Pyre: the first big ledge starts it and the skeleton at the top completes it.
+* Ice-Shaper's Prize: Ice-Shaper summons two snow formations every 4 s while a player is on the plot. The first one a
+  player gets starts the challenge and counts one. A cyclone throws a player onto the pinnacle behind them.
+* Squirg Run: the Shady Skull starts it. 20 zombies come through the gates; the element a player takes at a station kills
+  the zombies weak to it about the player, a hazard blinds and takes the element, and the last zombie down completes it. The
+  end of a run takes the players on the plot to the landing pad.
+* A plug whose unit lays out others as it loads (the Snowfield's Detonator its piles) was sometimes recorded by the wrong
+  unit, and the rest stayed when the plug was replaced. The unit asked for is now the one recorded.
+* A tower is the unit its spell's base names (`creature2IdPositionalAoe`: Frost 46712, Flame 46778, Lightning 46779),
+  an ordinary creature whose model is the ice, the fire or the discharge the player sees, twice its size for the first
+  two; the spells have no visual of their own at the point. It stands where it was aimed for the 21 s of its cast.
+  A second tower of the same kind can be placed once the shared 7.5 s are over, while the first still stands: one of
+  the recordings (MB_pkF-I9nw, 0:25) shows two fires on the ramps at once.
+* The bars of both take the action bar's place while the challenge runs, as in the recordings of both (four powers and
+  two in the middle of the bar, on keys 1 to 4). Their ActionBarSet rows (45410, 77840) have slot word 1, as 96 rows
+  do: forms, suits, vehicles and carried things. The stock ActionBarFrame draws such a bar in the VehicleBar slot (0),
+  for up to six buttons, and none of the 96 rows' sets has more. The server sent them in slot 1, which the stock
+  ActionBarShortcut leaves to the Engineer's bots, so a player without a bot saw no bar.
+* The player's weapon is not drawn while Tower Defender runs. The bar's spell (45410) has one visual, VisualEffect 6589,
+  which 133 spells share: 42210 "Illium_SoldierMesshall_HideWeapons", a disarm test and many things carried by hand.
+  Those that show something in its place name its model in a second visual or in a DisguiseOutfit; 45410 has neither,
+  nor have the four powers, so the hands stay empty. The player in MB_pkF-I9nw has nothing in hand during the run.
 
 ## Tested in the client (2026-12-19)
 
@@ -353,6 +649,48 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   weapon, and the trappers did not look lit in their first state. The zapper's beam was not drawn while the
   character had a gathering tool equipped (a Laser Chainsaw), and was drawn once the tool was taken off: the beam
   starts from the WeaponTool slot. The tool is now not shown while the zapper is held.
+* Medic!, Intercept the Ikthians and Evasive Maneuvers played as described; Evasive Maneuvers was completed.
+* Dump Diving: the piles offered "Enter The Pile!" once the challenge ran, and each minigame passed threw the player
+  out beside the pile's treasure; killing it counted. The treasure, a flat slime model, is hard to see in the tall
+  grass at the mound's foot; its selection ring and nameplate show where it is. A failed minigame was not tried.
+
+## Tested in the client (2026-12-22)
+
+* Top of the World was completed: the Plushie at the foot started it, the rocks can be climbed without the Loftite
+  Platforms, and the Vind Plushie at the summit offered its use and completed the challenge 42 s after the start.
+* Stomping Grounds: the first fire stepped on started it, fires went out as they were stepped on (11 in 41 s, one of
+  them lit again by the elemental and put out twice). The goal was not reached: the test character, poorly equipped,
+  died to the Primal Blazes.
+* Give 'Em the Boot: the box gave the kick's bar and its button kicked; jabbits kicked into the maw were swallowed and
+  the second wave came after the first. A run in which every Slippery Jabbit was kicked ended. The last wave and the
+  goal were not reached.
+* Tower Defender was completed: the book gave the bar of four powers, the portals opened, the count stood at 4/5 until
+  the clock ran out and the run completed then. The towers were seen once their units were ordinary creatures, and the
+  player's sword was not drawn during the run.
+* Making It Snow was completed: the device gave its bar, the piles shrank and were gone, the ball grew with each breath
+  blown at it, and the Detonator exploded it three times. In the first runs the ball was drawn smaller with each breath
+  (9 stacks of 10 on the server) and the piles grew back between two pulses. Each new stack of a size (Spell4Effects 18)
+  takes the place of the last cast, and the client took the size of all its stacks off for a size it drew once. A
+  stacked size is now set back to one stack before its cast is removed, and the challenge sends the ball's and the
+  piles' size itself.
+* Blasted Landscape Onslaught! (985) was completed by an Exile: one beacon was shown, the invaders came in beams of
+  light, and the sixth wave completed it 1:06 after the start. The Dominion beacon's run (987) was not tried.
+* Trench Battlefield was played on both plugs, for up to a minute and a half at a time: the Start Control starts it, the
+  turrets can be reached, activated and shoot, yetis strike them, and an Explosive can be disarmed. No run was played to
+  its end, won or lost. The Dominion Start Control first stood at its start location and was half inside the cannon's
+  base; it is now in front of it.
+
+## Tested in the client (2026-12-23)
+
+* Super Brawl! was completed in about two minutes. The Health Powerup's letters were half in the floor at first; they
+  now float over the player's head, as recorded.
+* Climbing the Pyre: the first big ledge started it, and the run failed when the player had been off the plot for 10 s. The
+  top was not reached in the client, so the completion there is covered by a test only.
+* Ice-Shaper's Prize was completed 69 s after the start, with the cyclones.
+* Squirg Run was completed, and the player taken to the landing pad. In its first version nothing showed where the elements are, and a player who had stepped in a hazard
+  stayed blind; the globes at the stations and the sight that comes back outside the circle are the answer to both.
+* The Shade's Pyre in place of the Protostar Snowfield left the snow piles and the Snowblowers on the plot; they now go.
+* Two players on one plot were not tried.
 
 ## Known differences and open questions
 
@@ -413,6 +751,73 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   the client (2026-12-20). "You cannot do that yet" is not shown at a dark one. The trappers' places, the spirits'
   number, the dark time and the respawn are guesses. The banner is an Urgent story panel; that retail used the same
   window is an inference from its look.
+* Medic!'s clock is 1:55: the recordings of 2014 show 1:40, and a player wrote that Drop 3 made it 1:55. What a
+  failed minigame did, how long the lighter patients lived untreated, and how often each kind came are not known.
+  The patients' prerequisite (26097) reads as "not on cooldown", which would keep a player from treating while the
+  challenge is on cooldown; the recordings of 2014 show treatments after a completion. To be checked in the client.
+* Intercept the Ikthians: the animals' places and number, how many saucers come at once and how often, and the
+  saucers' height are read from the recordings, not from a source. Whether a mounted player could break a beam (a
+  player wrote that mounts were allowed) is not checked.
+* Dump Diving: the piles' places on the mound and the landing spots are guesses after the recordings. No recording
+  shows the normal treasure (2, as a player wrote) or a failure (a Stinky monster, as a player wrote; its count of
+  one is ours). Its piles carry a prerequisite of a type the server does not evaluate (83); the client offers the
+  pile's use on our server all the same (2026-12-20).
+* Evasive Maneuvers: the recordings of 2014 fail it at 6 hits ("Get hit by fewer than 6 hazards", 0/6); this client
+  says 7, and 7 is used. Where the console and the grav lift stood is not known beyond "under the platform's edge".
+  What the gas, the prism lasers and the orbs hurt, and how often they hit, are ours. The random circles fall at
+  random in our runs; whether retail's were fixed is not known.
+* Heart and Souls: which grave prop stands for which gravestone, the patches' places and number, how long an item
+  floats and when the spirit goes are guesses after the recordings. The recordings name three gravestones (Imposing,
+  Plain, Opulent) and show a fourth, unnamed; the Grimy one stands for it, and the client's Granok and Draken
+  gravestones are not placed. The spirit's gold sphere is not shown: the spirit stands still and goes. The Lost Souls
+  were of level 6 against players of level 19 to 50 and much harder against the latter; here they come at the
+  player's level. Their rows' attacks are melee; the recordings show them shoot ("Plasma Shot", "Blast Shot"). That
+  a second gravestone wakes no one while a spirit is out is inferred: no recording tries it.
+* Steamglider Flurry: this client asks for 30 gliders and makes Target Painting a cone of rockets; the recordings of
+  2014 ask for 40 and show one rocket at the selected glider, and the client is followed. Retail cast the ability
+  from a button under the tracker's count; that button needs a shortcut this server does not send (it raised errors
+  in the client's map and path windows), so the launcher's aura shows the client's one-button bar of Target Painting
+  (ActionBarShortcutSet 448) instead. The packs' circles, heights and speed, the respawns, the Cerulean Gliders'
+  number and the pad's reach are guesses. The Tornado (49756) is not placed: no source shows what it did.
+* Eggbeater: her spot, her level (the recordings show level 6 against level 50 players, with her health scaled), her
+  respawn, the egg kinds' shares, the Tainted egg's and the pool's lifetimes and the pool's reach are guesses. That
+  her death fails the challenge comes from a player's comment; no recording shows it. A Spider Egg left alone never
+  hatches here; no recording shows one left alone.
+* Top of the World: where the six Loftite Platforms stood and what they did is not known; they are not placed. That
+  Altered Gravity is on everyone on the plot, not only on a player who runs the challenge, is ours.
+* Stomping Grounds: the fires' places, how long one stays out, how often the elemental lights one and speaks, and how
+  many Primal Blazes come at once are guesses after the recording.
+* Give 'Em the Boot: the recording of 2014 counts six waves and shows three kicks (Kickin' It, Give 'Em the Boot, Runt
+  Punt); this client has one kick and a goal of 20 with the objective of kicking corrupted jabbits, and the client is
+  followed: each jabbit counts. The waves' sizes (but the last one's 12), the jabbits' places, paces and pause, the five
+  Slippery Jabbits and the failure when all are dead (from the objective) are ours. The bar's button is drawn as
+  "Cosmic Kick", the kick of the client's set it borrows, and its cooldown sweep may not match. The Maw's channel, which
+  would hurt a player in the pit ("Touch of the Maw"), is not cast.
+* Tower Defender: how many Osun may escape is not known: a recorded run completed with three warnings, and the fourth
+  fails it here. The make-up of the waves, except the last one's groups from 0:50 left on, and the portals'
+  exact places are guesses after the recordings. The recordings of 2014 show less damage from some towers than this client's tables give, and the
+  tables are followed. Whether the Osun gave experience is not seen.
+* Making It Snow: the piles' number, places and return, the ball's place and the message that kept the Detonator from
+  being offered are guesses. In TelxURzP04k its use appears between 1:08.5 and 1:08.8, in an unchanged view, as the
+  ball takes its last breath of snow; here the Detonator is shown in use until then. The client grows the ball by Inflate's own effect; that ten stacks draw it as large as the
+  recording shows is to be checked in the client.
+* Blasted Landscape Onslaught!: the client has Invisible Spawn Points for the invaders, whose places are not known; the
+  three spots here are ours.
+* Trench Battlefield: no recording was found, so its clock, its pace, the invaders' ways, what knocks a turret out, what
+  an explosive left alone does and when the trench is overrun are guesses. How an active turret looked is not
+  known. The guns are scenery of the cell and do not turn to their target; a unit drawn as the gun over them showed twice
+  in the client, and one bound to the prop was not drawn at all. The Start Control shows no icon over it, as its client row asks for none.
+* Super Brawl!: the recordings are of the event, and what the challenge changed, if anything, is not known. The spots, the
+  powerup's place and return and the rounds of the three opponents neither run shows are guesses.
+* Climbing the Pyre: how it started, its clock, where it ended and whether the fires hurt are not known.
+* Ice-Shaper's Prize: its clock, its start, how often snow came and where, and where the cyclones stood are not known. New snow
+  can form where a player stands, and counts.
+* Squirg Run: how many zombies came and how, its clock, when the way out was taken, where the hazards were, and whether an
+  element killed the zombies of its own kind by nearness are not known. The Zombie Playground Roof (75288) is not placed: its
+  height and tilt are not known.
+* With more than one player on a plot, every housing challenge here is shared: the units are the plot's, not a
+  player's, and a failure by the units (the last Slippery Jabbit, Anachronondax's death, the fourth Osun) is every
+  run's on the plot. No recording read for this note shows two players running one together; it is a guess.
 
 ## Sources
 
@@ -422,6 +827,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Living in WildStar (livinginwildstar.com): objectives and Bronze counts, which match the client.
 * Aggronaut, "Super Grape Stomper", 2014-06-11: cooldown and the Moonshiner rewards.
 * The recordings named above.
+* The official forum (archived): "Focus Test: Shade's Eve" (thread 130610, 2015-08-27) and the patch notes of
+  2015-09-29 (thread 132650).
 * The client tables: Challenge, HousingPlugItem, World (`chunkBounds`, `plugAverageHeight`), WorldSocket,
   WorldLayer, Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
   Spell4Visual, Spell4VisualGroup, VisualEffect, TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints,

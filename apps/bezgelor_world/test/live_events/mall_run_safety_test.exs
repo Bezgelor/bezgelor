@@ -10,8 +10,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   station is won as `BezgelorWorld.MallRunStations` wins it, the Main Event's units are killed.
 
   A station that is "open" in a test is its first step open and not finished: the greeting done, its
-  gather not made. The run pays 25 for the Main Event and 10 for each station won while a member
-  (`run.reward`).
+  gather not made. The run pays the ColdCash of its medal (`run.reward`, by medal) to each member present
+  when it completes; the test reads the medal from the zone (`Stations.medal_pay/1`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -23,6 +23,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
@@ -45,9 +46,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   # The portal's Yes/No cast, "Exit Mall".
   @exit_spell 78_057
 
-  # AutoMania's 210 s gate and the Doorbuster's clock: goals whose clock costs only the bonus.
-  @automania 4526
-  @automania_gate 4527
+  # The Doorbuster's clock: a goal whose clock costs only the bonus.
   @doorbuster 4537
   @doorbuster_clock 4559
 
@@ -132,8 +131,39 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   defp drawn(zone), do: Stations.drawn_in_zone(zone)
 
-  defp pay(stations_won), do: Stations.pay(Stations.definition(), stations_won)
-  defp full_pay, do: pay(Stations.stations_in_run(Stations.definition()))
+  # The Ferris Wheel's two bonus goals (4488 nests, 4489 Mall Slank) are opened by its script when the gather
+  # succeeds (scripts/winterfest/ferris_wheel.ex), and count toward the medal when they succeed.
+  @ferris 4567
+  @ferris_nests 4488
+  @ferris_slank 4489
+
+  test "the Ferris Wheel's nests and Mall Slank open at its gather and count when they succeed",
+       %{id: id} do
+    zone = zone()
+    a = arrive(zone, id)
+    before = Enum.take_while(drawn(zone), &(&1 != @ferris))
+    for s <- before, do: Stations.win(zone, s, a, [])
+    Stations.win(zone, @ferris, a, [])
+
+    assert status(zone, @ferris_nests) == :active, "the nests did not open with the gather"
+    assert status(zone, @ferris_slank) == :active, "the Mall Slank did not open with the gather"
+
+    points = fn -> medal_points(zone) end
+    before_points = points.()
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_nests}])
+    await_status(zone, @ferris_nests, :succeeded)
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_slank}])
+    await_status(zone, @ferris_slank, :succeeded)
+
+    assert points.() == before_points + 200,
+           "the two goals scored #{points.() - before_points}, not 200"
+  end
+
+  defp medal_points(zone), do: Stations.run_medal(zone).points
+
+  # The ColdCash of the run's medal, read from the zone once the run has ended (`Stations.medal_pay/1`).
+  defp medal_amount(zone), do: elem(Stations.medal_pay(zone), 1)
 
   # The showroom's gather and the stage kills, as in the run test, up to the stage `until` (the run ends
   # when the probe dies, which `play_main_event/3` waits for).
@@ -161,13 +191,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   end
 
   defp leave_only(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert running(zone) != nil, "the run ended with a player still in the mall"
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -210,7 +240,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
                    "the Mall Exit Portal did not send the player through"
 
     assert unit == exit_unit.entity.guid
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
   end
 
@@ -272,7 +302,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       Stations.play_drawn(zone, player)
       play_main_event(zone, player)
-      paid(id, full_pay(), "the player who died in a station")
+      paid(id, medal_amount(zone), "the player who died in a station")
       assert script_errors(zone) == []
     end
 
@@ -289,7 +319,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert status(zone, @main) == :active
 
       stages_two_three(zone, player)
-      paid(id, full_pay(), "the player who died in the Main Event")
+      paid(id, medal_amount(zone), "the player who died in the Main Event")
       assert script_errors(zone) == []
     end
 
@@ -321,7 +351,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       Stations.play_drawn(zone, a)
       play_main_event(zone, a)
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "the one who died and left was paid"
       assert script_errors(zone) == []
     end
@@ -343,7 +373,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       for s <- tl(drawn(zone)), do: Stations.win(zone, s, a, [])
       play_main_event(zone, a)
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "a player who quit in a station was paid"
       assert script_errors(zone) == []
     end
@@ -359,7 +389,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       leave_only(zone, b)
       stages_two_three(zone, a)
 
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "a player who quit in the Main Event was paid"
       assert script_errors(zone) == []
     end
@@ -367,7 +397,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   # ------------------------------------------------------------------------------------------
   describe "a late join" do
-    test "during the last station: paid for it and the Main Event only", %{id: id} do
+    test "during the last station: paid the run's medal, as the one who was there from the start",
+         %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       ids = drawn(zone)
@@ -380,12 +411,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       Stations.win(zone, last, a, [b])
       play_main_event(zone, a, [b])
 
-      paid(id, full_pay(), "the player who was there from the start")
-      paid(id_b, pay(1), "the player who joined in the last station")
+      paid(id, medal_amount(zone), "the player who was there from the start")
+      paid(id_b, medal_amount(zone), "the player who joined in the last station")
       assert script_errors(zone) == []
     end
 
-    test "during the Main Event: paid for it only", %{id: id} do
+    test "during the Main Event: paid the run's medal, as the one who was there from the start",
+         %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       Stations.play_drawn(zone, a)
@@ -412,14 +444,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       stages_two_three(zone, a)
 
-      paid(id, full_pay(), "the player who was there from the start")
-
-      paid(
-        id_b,
-        Stations.main_event_pay(Stations.definition()),
-        "the player who joined in the Main Event"
-      )
-
+      paid(id, medal_amount(zone), "the player who was there from the start")
+      paid(id_b, medal_amount(zone), "the player who joined in the Main Event")
       assert script_errors(zone) == []
     end
   end
@@ -450,16 +476,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert script_errors(zone) == []
     end
 
+    # AutoMania is not a finished station, so a run does not draw it and its gate is not played here (its gate
+    # test is in `winterfest_automania_test.exs`, which opens the station itself). The Doorbuster is drawn.
     for {station, clock, name} <- [
-          {@automania, @automania_gate, "AutoMania's 210 s gate"},
           {@doorbuster, @doorbuster_clock, "the Doorbuster's clock"}
         ] do
       test "#{name} ran out with the count unfinished: the station goes on, is won, and the run reaches the Main Event",
            %{id: id} do
-        zone = zone()
-        a = arrive(zone, id)
         station = unquote(station)
         clock = unquote(clock)
+
+        # A run of two stations, whichever are open: the Ferris Wheel and the one whose clock runs out.
+        original = BezgelorWorld.OpenStation.only([4567, station])
+        on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+        zone = zone()
+        a = arrive(zone, id)
 
         # The stations before it are won, then its clock runs out as its first step opens.
         before = Enum.take_while(drawn(zone), &(&1 != station))
@@ -478,7 +509,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         for s <- after_it, do: Stations.win(zone, s, a, [])
 
         play_main_event(zone, a)
-        paid(id, full_pay(), "a run with a late #{unquote(name)}")
+        {medal, amount} = Stations.medal_pay(zone)
+        paid(id, amount, "a run with a late #{unquote(name)} (medal #{medal})")
         assert script_errors(zone) == []
       end
     end
@@ -492,7 +524,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       a = arrive(zone, id)
       Stations.play_drawn(zone, a)
       play_main_event(zone, a)
-      paid(id, full_pay(), "the player")
+      paid(id, medal_amount(zone), "the player")
 
       use_exit_portal(zone, a)
       assert running(zone) == nil

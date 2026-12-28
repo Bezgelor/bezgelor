@@ -34,6 +34,21 @@ defmodule BezgelorCore.SplineTest do
     x
   end
 
+  describe "next_pass_ms/3" do
+    test "counts to the next pass of a node on a round, in this lap or the next" do
+      round = spline(2)
+      # Nodes at 0, 10, 20 and 30 m, 3 m/s.
+      assert_in_delta Spline.next_pass_ms(round, 1, 0), 3_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 1, 5_000), 8_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 2, 25_000), 1_667, 2
+    end
+
+    test "nothing for a way back, or a node the spline does not have" do
+      assert Spline.next_pass_ms(spline(8), 1, 0) == nil
+      assert Spline.next_pass_ms(spline(2), 4, 0) == nil
+    end
+  end
+
   describe "new/5" do
     test "needs the two control nodes plus at least two travelled nodes" do
       assert {:error, :too_few_nodes} = Spline.new(1, Enum.take(nodes(), 3), 0, 2, 3.0)
@@ -125,6 +140,11 @@ defmodule BezgelorCore.SplineTest do
     test "one-shot splines always start at the beginning" do
       assert Spline.elapsed_nearest(spline(0), {18.0, 0.0, 0.0}) == 0.0
     end
+
+    test "elapsed_beside/2 finds the place on a one-shot spline too" do
+      spline = spline(0)
+      assert_in_delta x_at(spline, Spline.elapsed_beside(spline, {18.0, 0.5, 0.0}) / 1000), 18.0, 0.5
+    end
   end
 
   describe "AI spline patrol" do
@@ -156,6 +176,56 @@ defmodule BezgelorCore.SplineTest do
       assert_in_delta x, 15.0, 0.2
     end
 
+    test "a pause stands still where it has got to, and goes on from there" do
+      Process.put(:ai_clock, 1_000)
+      ai = AI.new({0.0, 0.0, 0.0}, patrol_spline: spline(2), patrol_spline_elapsed: 5_000)
+      {:start_spline_patrol, ai, _} = AI.tick(ai, %{})
+
+      # 3 m/s: 18 m along the line after another second.
+      ai = AI.pause_patrol(ai, 2_000, 4_000)
+      assert AI.current_position(ai, 3_000) == nil
+      Process.put(:ai_clock, 5_999)
+      assert AI.tick(ai, %{}) == :none
+
+      # (A second pause within the first counts from its own start.)
+      longer = AI.pause_patrol(ai, 5_000, 4_000)
+      Process.put(:ai_clock, 6_000)
+      assert AI.tick(longer, %{}) == :none
+
+      assert {:start_spline_patrol, ai, {x, _, _}} = AI.tick(ai, %{})
+      assert_in_delta x, 18.0, 0.2
+      assert {:spline_patrol_moved, _ai, _position} = AI.tick(ai, %{})
+    end
+
+    test "a pause on a walk between points goes on to the point it was walking to, and does not cut a longer one short" do
+      Process.put(:ai_clock, 1_000)
+      points = for x <- [0.0, 30.0], do: %{position: {x, 0.0, 0.0}, pause_ms: 0}
+      ai = AI.new({0.0, 0.0, 0.0}, patrol_waypoints: points, patrol_speed: 3.0)
+      {:start_patrol, ai} = AI.tick(ai, %{position: {0.0, 0.0, 0.0}})
+      {x, _, _} = here = AI.current_position(ai, 3_000)
+      assert x > 0.0 and x < 30.0
+
+      ai = ai |> AI.pause_patrol(3_000, 4_000) |> AI.pause_patrol(3_000, 1_000)
+      Process.put(:ai_clock, 6_999)
+      assert AI.tick(ai, %{position: here}) == :none
+      Process.put(:ai_clock, 7_000)
+      assert {:start_patrol, ai} = AI.tick(ai, %{position: here})
+      assert hd(ai.movement_path) == here
+
+      # 3 m/s, from the 6 m it had gone: on at once, and at the point at 30 m after 8 s more.
+      for {later, there} <- [{1_000, 9.0}, {8_000, 30.0}] do
+        {x, _, _} = AI.current_position(ai, 7_000 + later)
+        assert_in_delta x, there, 0.2
+      end
+    end
+
+    test "a pause leaves a fight and a creature without a patrol alone" do
+      fighting = AI.enter_combat(AI.new({0.0, 0.0, 0.0}, patrol_spline: spline(2)), 99)
+      assert AI.pause_patrol(fighting, 0, 1_000) == fighting
+      standing = AI.new({0.0, 0.0, 0.0})
+      assert AI.pause_patrol(standing, 0, 1_000) == standing
+    end
+
     test "a finished one-shot spline is not relaunched" do
       ai = AI.new({0.0, 0.0, 0.0}, patrol_spline: spline(0), patrol_spline_elapsed: 20_000)
       {:start_spline_patrol, ai, _} = AI.tick(ai, %{})
@@ -163,6 +233,42 @@ defmodule BezgelorCore.SplineTest do
       assert_in_delta x, 30.0, 0.01
       assert ai.state == :idle
       assert AI.tick(ai, %{}) == :none
+    end
+  end
+
+  describe "a route timed by the nodes (speed -1)" do
+    test "a step that takes no time is a jump, and the rest keeps its timing" do
+      timed =
+        for {x, at} <- [
+              {-5.0, 0.0},
+              {0.0, 0.0},
+              {2.0, 0.0},
+              {12.0, 1.0},
+              {22.0, 3.0},
+              {30.0, 0.0}
+            ],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 0.5), 7.0, 0.01
+      assert_in_delta x_at(route, 2.0), 17.0, 0.01
+    end
+
+    test "a point timed later than the one after it takes that one's time" do
+      timed =
+        for {x, at} <- [{-5.0, 0.0}, {0.0, 0.0}, {10.0, 1.0}, {20.0, 4.0}, {30.0, 2.0}, {40.0, 3.0}, {50.0, 3.0}],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 1.5), 15.0, 0.01
+      assert_in_delta x_at(route, 2.5), 35.0, 0.01
+    end
+
+    test "a route without times goes at a walk" do
+      {:ok, route} = Spline.new(1, nodes(), 0, 2, -1)
+      assert route.cycle_ms == 10_000.0
     end
   end
 end

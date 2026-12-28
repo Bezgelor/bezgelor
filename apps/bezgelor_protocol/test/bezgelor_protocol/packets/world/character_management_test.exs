@@ -1,9 +1,9 @@
 defmodule BezgelorProtocol.Packets.World.CharacterManagementTest do
   @moduledoc """
-  Character select / create / delete packets. Layouts follow the client's pack
+  Character select / create / delete / rename packets. Layouts follow the client's pack
   functions (ghidra decomp 0x025b ClientCharacterCreate, 0x07dd ClientCharacterSelect,
-  0x0352 ClientCharacterDelete). The server's reply is checked against the client's
-  parser in test/client_oracle/pregame_packets_test.exs.
+  0x0352 ClientCharacterDelete, 0x0786 ClientCharacterRename). The server's replies are
+  checked against the client's parser in test/client_oracle/pregame_packets_test.exs.
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
@@ -11,8 +11,10 @@ defmodule BezgelorProtocol.Packets.World.CharacterManagementTest do
   alias BezgelorProtocol.Packets.World.{
     ClientCharacterCreate,
     ClientCharacterDelete,
+    ClientCharacterRename,
     ClientCharacterSelect,
-    ServerCharacterCreate
+    ServerCharacterCreate,
+    ServerCharacterRenameResult
   }
 
   alias BezgelorProtocol.{PacketReader, PacketWriter}
@@ -51,6 +53,62 @@ defmodule BezgelorProtocol.Packets.World.CharacterManagementTest do
 
     test "read/1 fails on truncated data" do
       assert {:error, :eof} = ClientCharacterDelete.read(PacketReader.new(<<1, 2>>))
+    end
+  end
+
+  describe "ClientCharacterRename" do
+    # The client's pack function (0x14007e540): the character id (64 bits), then the name.
+    defp rename_payload(character_id, name) do
+      PacketWriter.new()
+      |> PacketWriter.write_bits(character_id, 64)
+      |> PacketWriter.write_wide_string(name)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+    end
+
+    test "opcode/0" do
+      assert ClientCharacterRename.opcode() == :client_character_rename
+    end
+
+    test "read/1 parses the character id and the name" do
+      reader = PacketReader.new(rename_payload(987_654_321_012, "Kit Brinny"))
+
+      assert {:ok, %ClientCharacterRename{character_id: 987_654_321_012, name: "Kit Brinny"}, _} =
+               ClientCharacterRename.read(reader)
+    end
+
+    test "read/1 fails on truncated data" do
+      payload = rename_payload(7, "Kit Brinny")
+      cut = binary_part(payload, 0, byte_size(payload) - 3)
+      assert {:error, _} = ClientCharacterRename.read(PacketReader.new(cut))
+      assert {:error, _} = ClientCharacterRename.read(PacketReader.new(<<1, 2, 3>>))
+    end
+  end
+
+  describe "ServerCharacterRenameResult" do
+    test "opcode/0" do
+      assert ServerCharacterRenameResult.opcode() == :server_character_rename_result
+    end
+
+    test "write/2 writes the result in 6 bits, then the character id and the name" do
+      packet = %ServerCharacterRenameResult{result: :ok, character_id: 12_345, name: "Kit"}
+      {:ok, writer} = ServerCharacterRenameResult.write(packet, PacketWriter.new())
+
+      reader = PacketReader.new(PacketWriter.to_binary(writer))
+      # RenameOk = 0x12: it does not fit the 3 bits NexusForever's model gives the result.
+      assert {:ok, 0x12, reader} = PacketReader.read_bits(reader, 6)
+      assert {:ok, 12_345, reader} = PacketReader.read_bits(reader, 64)
+      assert {:ok, "Kit", _} = PacketReader.read_wide_string(reader)
+    end
+
+    test "result_to_code/1 maps every result to its CharacterModifyResult" do
+      assert ServerCharacterRenameResult.result_to_code(:ok) == 0x12
+      assert ServerCharacterRenameResult.result_to_code(:failed) == 0x0D
+      assert ServerCharacterRenameResult.result_to_code(:internal) == 0x0E
+      assert ServerCharacterRenameResult.result_to_code(:invalid_name) == 0x0F
+      assert ServerCharacterRenameResult.result_to_code(:name_taken) == 0x10
+      assert ServerCharacterRenameResult.result_to_code(:no_currency) == 0x13
+      assert ServerCharacterRenameResult.result_to_code(:character_online) == 0x2B
     end
   end
 

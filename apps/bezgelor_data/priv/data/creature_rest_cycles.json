@@ -81,6 +81,30 @@
       "settle_ms": 3000,
       "provenance": "reference",
       "basis": "As 17336 (same model, StemDragon.m3)."
+    },
+    "51965": {
+      "name": "Rockslide Boulderback (Blighthaven, the Nursery)",
+      "pose": [7, 80],
+      "down": [2, 32],
+      "down_ms": 6700,
+      "up": [7, 151],
+      "rest_ms": [60000, 60000],
+      "rise_ms": 5000,
+      "walk_m": [0, 0],
+      "settle_ms": 3000,
+      "provenance": "reference",
+      "basis": "A recording of the live game (youtube.com/watch?v=pELeR-F4CAE, 45:38 to 45:50): dug in, only the crystals of its back showing, until a player comes near. Boulderback.m3, as 2409."
+    },
+    "51968": {
+      "name": "Frostburn Gronyx (Blighthaven, the Nursery)",
+      "pose": [7, 80],
+      "up": [7, 151],
+      "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
+      "walk_m": [0, 0],
+      "settle_ms": 3000,
+      "provenance": "reference",
+      "basis": "The same recording (46:35 to 46:50): lies as a heap of ice. GraniteGronyx.m3: Default_Cast_Burrow_Loop (Emotes 80) is that heap, Default_Cast_Burrow_Up (4.0 s) the way up."
     }
   }
 }

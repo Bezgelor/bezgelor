@@ -743,6 +743,52 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert Map.has_key?(caster.pending, id)
     end
 
+    # GitHub #2964. A retail recording (https://www.youtube.com/watch?v=RY8AU5eXZic&t=517): a second press after the
+    # global cooldown restarts the window; a third, 0.4 s later, is told "You cannot do that yet" and never comes back.
+    test "a press inside the global cooldown is refused while the ability's window is open; one after it restarts it" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true, client_cast_id: 7}
+      {caster, actions} = Caster.cast(Caster.new(), fetish, @unit, 0)
+      {:schedule, 120_000, first} = List.last(actions)
+      {caster, _} = Caster.client_side_interaction(caster, first, :started, @unit, 16)
+
+      for at <- [100, 1_499] do
+        assert {^caster, [{:to_caster, :server_spell_cast_result, result}]} = Caster.cast(caster, fetish, @unit, at)
+        assert result == encode_result(7, 34_608, 0x0E)
+      end
+
+      assert caster.queued == %{}
+      assert Map.keys(caster.pending) == [first]
+
+      {caster, actions} = Caster.cast(caster, fetish, @unit, 1_700)
+      {:schedule, 120_000, second} = List.last(actions)
+      assert Enum.any?(actions, &match?({_, :server_spell_start, _}, &1))
+
+      # The client drops its old window as the new one opens, and says so (0): the new one waits on.
+      {caster, _} = Caster.client_side_interaction(caster, first, :failed, @unit, 1_710)
+      assert Map.keys(caster.pending) == [second]
+      {_, actions} = Caster.client_side_interaction(caster, second, :succeeded, @unit, 5_000)
+      assert Enum.any?(actions, &match?({_, :server_spell_go, _}, &1))
+    end
+
+    test "with no window of its own open, a press inside the global cooldown is still queued" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true}
+      {caster, _} = Caster.cast(Caster.new(), %{fetish | spell4_id: 34_610}, @unit, 0)
+      {caster, actions} = Caster.cast(caster, fetish, @unit, 500)
+      assert [{:schedule_queued, 1_000, _}] = actions
+      assert map_size(caster.queued) == 1
+    end
+
+    test "another ability pressed inside the global cooldown is still queued while a window is open" do
+      fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true}
+      {caster, actions} = Caster.cast(Caster.new(), fetish, @unit, 0)
+      {:schedule, 120_000, id} = List.last(actions)
+
+      {caster, actions} = Caster.cast(caster, %{fetish | spell4_id: 34_610}, @unit, 500)
+      assert [{:schedule_queued, 1_000, _}] = actions
+      assert map_size(caster.queued) == 1
+      assert %{csi: :waiting} = caster.pending[id]
+    end
+
     test "Construct the Moodie Fear Fetish (34608, ClientSideInteraction 345): 20 s after its start" do
       # RapidTappingInverse (interactionType 7) starts as it opens; the client fails it
       # itself once the row's duration (20 000 ms) has passed since the start (0x1407799e0).
@@ -838,6 +884,54 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
       {_, actions} = Caster.execute(caster, id, @player, 1_500, @act_world)
       assert {:unit_activated, @player.guid, 77} in actions
+    end
+
+    # Spell4 45693 "Burn Corpse" of "Extra Crispy" (5531): phases at 0, 1 and 3000 ms, the Activate row in the last. The unit
+    # counted as the cast began (GitHub #2992). The rest are the other units' spells of that shape, with the time of the row.
+    @late_activations %{
+      45_693 => 3_000,
+      40_541 => 2_000,
+      39_706 => 5_000,
+      35_336 => 2_000,
+      31_568 => 3_000,
+      54_657 => 9_000,
+      40_768 => 6_000,
+      74_602 => 4_000,
+      48_405 => 3_000,
+      45_063 => 10_000,
+      45_064 => 10_000,
+      78_386 => 5_000
+    }
+
+    # When (ms after the cast) the executions of `spell4_id` credit unit 77.
+    defp credited_at(spell4_id) do
+      {caster, actions} = Caster.cast(Caster.new(), activation(spell4_id), @player, 0)
+      {:schedule, first, id} = List.last(actions)
+
+      Stream.unfold({caster, first}, fn
+        nil ->
+          nil
+
+        {caster, at} ->
+          {caster, actions} = Caster.execute(caster, id, @player, at, @act_world)
+          next = Enum.find_value(actions, &with({:schedule, ms, ^id} <- &1, do: {caster, at + ms}, else: (_ -> nil)))
+          {{at, Enum.count(actions, fn a -> match?({:unit_activated, _, 77}, a) end)}, next}
+      end)
+      |> Enum.flat_map(fn {at, n} -> List.duplicate(at, n) end)
+    end
+
+    test "a multiphase activate spell credits the unit once, in the phase of its Activate row" do
+      for {spell4_id, at} <- @late_activations, do: assert({spell4_id, credited_at(spell4_id)} == {spell4_id, [at]})
+    end
+
+    test "a multiphase activate cast broken off before its Activate row credits nothing" do
+      {caster, id} = run(45_693)
+      {caster, actions} = Caster.execute(caster, id, @player, 0, @act_world)
+      refute Enum.any?(actions, &match?({:unit_activated, _, _}, &1))
+
+      {caster, actions} = Caster.moved(caster, nil, {1_500, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert Enum.any?(actions, &match?({:to_caster, :server_spell_interrupted1, _}, &1))
+      assert {_, []} = Caster.execute(caster, id, @player, 3_000, @act_world)
     end
 
     test "a re-press of the unit replaces the cast in flight, so it credits once" do
@@ -1265,6 +1359,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert [
                {:to_all, :server_spell_go, _},
                {:spell_success, 2823, []},
+               {:cast_executed, 2823},
                {:recent_event, 0x2000_0001, 8},
                {:summon_mount, 0x2000_0001, effect},
                {:schedule_finish, 0, ^id}

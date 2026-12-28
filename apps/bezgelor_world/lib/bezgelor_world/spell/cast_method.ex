@@ -224,6 +224,18 @@ defmodule BezgelorWorld.Spell.CastMethod do
     end
   end
 
+  @doc """
+  How long a cast keeps the player from pressing the same spell again: its `duration/1`, but only the
+  cast time of a ChanneledField with a cooldown of its own. Tower Defender's towers (45452, 45459, 45460)
+  stand for 21 s with a cooldown of 7.5 s, and a retail recording shows two Flame Towers burning at once.
+  """
+  @spec press_held_ms(map()) :: non_neg_integer()
+  def press_held_ms(spell4) do
+    if of(spell4) == @channeled_field and (Map.get(spell4, :cooldown, 0) || 0) > 0,
+      do: Map.get(spell4, :cast_time, 0) || 0,
+      else: duration(spell4)
+  end
+
   # The client's pulse count (0x14053d1f0): (max - initial + pulse) / pulse.
   defp pulse_count(spell4) do
     max = Map.get(spell4, :channel_max_time, 0) || 0

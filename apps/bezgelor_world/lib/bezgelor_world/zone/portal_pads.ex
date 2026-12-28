@@ -21,8 +21,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   A walk-in portal (`walk_in?/1`) is an InstancePortal object (Creature2 CreationTypeEnum 14)
   with no activate spell and no clickable portal row, whose destination the server knows
   (`Instances.portal/1`), or any other object with no activate spell that the instance data lists
-  as an entrance or exit (`open_world_portal`, `exit_portal`): a teleporter pad of a quest map such
-  as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
+  as an entrance or exit (`open_world_portal`, `housing_portal`, `exit_portal`): a teleporter pad
+  of a quest map such as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
   Tideborn (world 2161, #996). An exit is a pad only inside an instanced map (`index/1`): one
   captured in the open world leads nowhere from there. It fires when the player steps within
   `radius_of/1` of it (half its unit's hit radius, the centre of the pad), or into one of its
@@ -72,6 +72,10 @@ defmodule BezgelorWorld.Zone.PortalPads do
   it reads the client's own condition from the client's own data, for every walk-in pad that
   has one. Applied only when every such prerequisite is one the server reads from the quest log
   alone (`Zone.VisibilityGates.quest_gate?/1`); another pad keeps firing as before.
+
+  A door without a press follows the same rule: the Exit Teleporter of the Recombination Chamber (33884,
+  "Blinding Light" 6882) plays AP_State1_Idle (1120) under 12104, the quest's objective 2 done (the panel
+  beside it used), and AP_State0_Idle (1118) otherwise.
 
   Designed (docs/design/designed-values.md, "Instanced maps"): the fraction of the hit radius,
   and that a portal of these types is used by walking into it. Logs `[Portal]`; telemetry
@@ -141,6 +145,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   unit's centre where players stand to walk into it, from its entrance in the instance data
   (`triggers`). Stormtalon's Lair In (23700, reports 418 and 837): its unit stands 7.6 m above and 6 m
   to one side of the ground where the players who tried to walk in stood.
+  The Ruins of Kel Voreth (33528) and the Sanctuary of the Swordmaiden (52411): the unit is the middle
+  of a portal 33 m in radius, 17 and 19 m above its floor; the triggers cover the floor behind it.
   """
   @spec triggers_of(non_neg_integer()) :: [
           %{position: {float(), float(), float()}, radius: float()}
@@ -223,13 +229,49 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  # The doors without a press among a zone's creatures (`walk_in_door?/1`, `walk_in_quest_door?/1`); they
-  # have no dim look.
+  # The doors without a press among a zone's creatures (`walk_in_door?/1`, `walk_in_quest_door?/1`), each
+  # with its look rule.
   defp doors(creatures) do
     for id <- creatures |> Creatures.list() |> Enum.map(& &1.entity.creature_id) |> Enum.uniq(),
         walk_in_door?(id) or walk_in_quest_door?(id),
         into: %{},
-        do: {id, nil}
+        do: {id, lit_rule(id)}
+  end
+
+  # Prerequisite type QuestObjective (`Spell.Prerequisite`): objective `value` of quest `objectId` is done.
+  @quest_objective 68
+  @equal 1
+
+  @doc """
+  Does using a unit of Creature2 `creature_id` light one of `pads`: is the step the unit serves (its
+  `questAnimStateId`, a quest, and `questAnimObjectiveIndex`) the one a pad's look asks for? The Exit
+  Teleporter Panel (33443) of "Blinding Light" (6882, objective 2) and the Exit Teleporter (33884). Such a
+  switch stays where it is once used: the pad is what the player goes on to.
+  """
+  @spec switch?([pad()], non_neg_integer()) :: boolean()
+  def switch?(pads, creature_id) do
+    with [_ | _] = rules <- for(%{lit: [_ | _] = rule} <- pads, do: rule),
+         {:ok, unit} <- Store.get_creature_full(creature_id),
+         quest when is_integer(quest) and quest > 0 <- Map.get(unit, :questAnimStateId) do
+      step = {quest, Map.get(unit, :questAnimObjectiveIndex) || 0}
+
+      Enum.any?(rules, fn rule ->
+        Enum.any?(rule, fn {_sequence, p} -> asked_step(p) == step end)
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  # The quest step a prerequisite asks to be done, `{quest, objective index}`, or nil.
+  defp asked_step(prerequisite) do
+    case Store.get_prerequisite(prerequisite) do
+      {:ok, %{prerequisiteTypeId0: @quest_objective, prerequisiteComparisonId0: @equal} = row} ->
+        {row.objectId0, row.value0}
+
+      _ ->
+        nil
+    end
   end
 
   defp no_activate_spell?(creature),
@@ -239,15 +281,17 @@ defmodule BezgelorWorld.Zone.PortalPads do
   @doc """
   Does the client offer a click for Creature2 `creature_id`: its InstancePortal row is of type
   1 or 3 (see the moduledoc), or it is a quest object with an activate spell that the instance
-  data names as a door (`quest_door?/1`). Such a unit is used by clicking it, not by walking
-  into it.
+  data names as a door (`quest_door?/1`), or a housing Biome plug's portal
+  (`BezgelorWorld.TransportShips.biome_portal/1`: the Everstar Grove one is a Simple object with an activate
+  spell and no portal row). Such a unit is used by clicking it, not by walking into it.
   """
   @spec clickable_portal?(non_neg_integer()) :: boolean()
   def clickable_portal?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
         clickable?(Map.get(creature, :instancePortalId) || 0) or
-          quest_door?(creature_id, creature)
+          quest_door?(creature_id, creature) or
+          BezgelorWorld.TransportShips.biome_portal(creature_id) != nil
 
       _ ->
         false
@@ -405,6 +449,11 @@ defmodule BezgelorWorld.Zone.PortalPads do
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}) :: map()
   def moved(state, guid, position), do: moved(state, guid, nil, position)
 
+  # A step that passes within this of a walk-in portal's centre without using it is logged with its distance, so
+  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all);
+  # for a trigger wider than that, within 2 m outside it.
+  @near_miss 4.0
+
   @doc """
   Player `guid` moved from `from` to `position`: as `moved/3`, and a walk-in portal the step
   from one to the other passes through also counts (`crossed?/3`). A walking client reports
@@ -412,36 +461,83 @@ defmodule BezgelorWorld.Zone.PortalPads do
   0.5 m round its centre (Morek Throg's Lair In and Out, Stormtalon's Lair In and Out) seldom
   reports a position inside it (retest A19 step 3: "portal does nothing"). A pad the player
   is still disarmed for (arrived on it, or just used it) is not crossed, and neither is one on
-  the first step after an arrival.
+  the first step after an arrival. `door_used` (`(state, guid, unit_id) -> state`) runs when a door
+  without a press (`walk_in_door?/1`) is used: walking in is the use of its unit, so an Explorer's door
+  mission counts it as it counts a press.
   """
   @spec moved(
           map(),
           non_neg_integer(),
           {float(), float(), float()} | nil,
-          {float(), float(), float()}
+          {float(), float(), float()},
+          (map(), non_neg_integer(), non_neg_integer() -> map())
         ) ::
           map()
-  def moved(state, guid, from, position) do
+  def moved(state, guid, from, position, door_used \\ fn state, _guid, _unit_id -> state end) do
     with [_ | _] = pads <- Map.get(state, :portal_pads, []),
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :portal_pads)
 
-      {fired, disarmed} =
-        Teleporters.step(pads, position, prior) |> crossing(pads, prior, from, position)
-
-      state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
-
-      cond do
-        fired == nil -> near_miss(state, info, pads, from, position)
-        hidden?(info, fired.guid) -> state
-        walk_in_quest_door?(fired.creature_id) -> use_quest_door(state, guid, info, fired)
-        lit?(Map.get(fired, :lit), Map.get(info, :quests)) -> use_pad(state, guid, info, fired)
-        true -> dim_pad(state, info, fired)
-      end
+      # Most steps are nowhere near a portal: with no pad close enough to fire, be crossed or be
+      # logged as a near miss, and none to re-arm, the step leaves everything as it was.
+      if quiet?(pads, prior, from, position),
+        do: state,
+        else: step(state, guid, info, pads, prior, from, position, door_used)
     else
       _ -> state
     end
   end
+
+  defp step(state, guid, info, pads, prior, from, position, door_used) do
+    {fired, disarmed} =
+      Teleporters.step(pads, position, prior) |> crossing(pads, prior, from, position)
+
+    state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
+
+    cond do
+      fired == nil ->
+        near_miss(state, info, pads, from, position)
+
+      hidden?(info, fired.guid) ->
+        state
+
+      walk_in_quest_door?(fired.creature_id) ->
+        use_quest_door(state, guid, info, fired)
+
+      lit?(Map.get(fired, :lit), Map.get(info, :quests)) ->
+        use_pad(state, guid, info, fired, door_used)
+
+      true ->
+        dim_pad(state, info, fired)
+    end
+  end
+
+  @doc """
+  Is the step from `from` (nil: a position alone) to `to` one `moved/4` has nothing to do for? The
+  player is disarmed for no pad (`prior` an empty set: not the first step after an arrival, and no
+  pad still to re-arm), and no pad stands within its reach sideways of the step's box: its
+  trigger's radius (`Teleporters.step/4`, `crossed?/3`) or its near-miss distance, whichever is
+  larger. Every test of the step then finds nothing, and the disarmed set it would store is the
+  empty one it has.
+  """
+  @spec quiet?([pad()], MapSet.t() | nil, tuple() | nil, tuple()) :: boolean()
+  def quiet?(pads, %MapSet{} = prior, from, {tx, _, tz} = to) do
+    if MapSet.size(prior) == 0 do
+      {fx, _, fz} = from || to
+      {x0, x1} = {min(fx, tx), max(fx, tx)}
+      {z0, z1} = {min(fz, tz), max(fz, tz)}
+      default = Teleporters.radius()
+
+      not Enum.any?(pads, fn %{position: {px, _, pz}} = pad ->
+        reach = max(@near_miss, (Map.get(pad, :radius) || default) + 2.0)
+        px >= x0 - reach and px <= x1 + reach and pz >= z0 - reach and pz <= z1 + reach
+      end)
+    else
+      false
+    end
+  end
+
+  def quiet?(_pads, _prior, _from, _to), do: false
 
   # No pad fired where the player now stands: one the step from `from` passed through, unless the
   # player was disarmed for it (or this is the first step after an arrival: `prior` nil).
@@ -475,11 +571,6 @@ defmodule BezgelorWorld.Zone.PortalPads do
     flat2 + dy * dy <= @max_step * @max_step and abs(cy - py) <= @standing_band and
       (cx - px) * (cx - px) + (cz - pz) * (cz - pz) <= radius * radius
   end
-
-  # A step that passes within this of a walk-in portal's centre without using it is logged with its distance, so
-  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all);
-  # for a trigger wider than that, within 2 m outside it.
-  @near_miss 4.0
 
   defp near_miss(state, info, pads, {_, _, _} = from, to) do
     near =
@@ -588,7 +679,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  defp use_pad(state, guid, info, pad) do
+  defp use_pad(state, guid, info, pad, door_used) do
     case info do
       %{connection: connection} when is_pid(connection) ->
         name = Map.get(info.character || %{}, :name) || guid
@@ -603,7 +694,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
         })
 
         send(connection, {:use_portal, pad.guid})
-        state
+        if walk_in_door?(pad.creature_id), do: door_used.(state, guid, pad.guid), else: state
 
       _ ->
         state

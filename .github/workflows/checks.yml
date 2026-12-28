@@ -1,0 +1,171 @@
+# Pull request and release checks. They are advisory: no check is required before a merge.
+#
+# Runs for every pull request, for pushes to main and release/<version>, and for the release candidate and
+# release tags (v1.2.2-rc.1, v1.2.2).
+#
+# For a pull request GitHub takes this file from its trial merge of the branch into the base. The jobs check out
+# that same merge, so the steps and the code always fit together, also when the branch is older than a step here.
+#
+# A pull request from a fork runs code that nobody here has read. So: `pull_request`, never
+# `pull_request_target`; read access only; no secret, no environment and no deploy step in this file; every
+# action pinned by commit and every image by digest.
+#
+# Not covered: the client oracle and the tests and generators that need data extracted from a game client.
+#
+# To move to a newer toolchain, change the Elixir image below together with mise.toml: the test job fails when
+# they differ.
+name: checks
+
+on:
+  # Every pull request, also one into another pull request's branch.
+  pull_request:
+  push:
+    branches: [main, "release/*"]
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # With -e and pipefail; a container's default is plain sh.
+    shell: bash
+
+env:
+  # What the page checks read (tools/semantics below, apps/bezgelor_data/test/page_checks_helper.exs): the branch,
+  # pull/<number> for a pull request from a fork (its branch may be called main too), empty for a tag.
+  CHECKS_BRANCH: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('pull/{0}', github.event.pull_request.number)) || github.ref_type == 'branch' && github.ref_name || '' }}
+  CHECKS_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: hexpm/elixir:1.19.6-erlang-28.5.0.7-ubuntu-noble-20260917@sha256:c1b020e5aa061714f0a17548ed5d1eb612b9d7a6f32934d98a334ae504d96b89
+    env:
+      LANG: C.UTF-8
+      MIX_ENV: test
+      # The service's name is its host name on the job's network.
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: bezgelor
+      # A throwaway password for the database container of this job, not a secret.
+      POSTGRES_PASSWORD: bezgelor_ci
+      REQUIRE_DATABASE: "1"
+      # The container runs one job: no heavy-job lock and no wait for free memory.
+      LIMIT_HEAVY: "0"
+      LIMIT_LIGHT_WAIT: "0"
+    services:
+      postgres:
+        image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: bezgelor
+          POSTGRES_PASSWORD: bezgelor_ci
+          POSTGRES_DB: postgres
+          POSTGRES_INITDB_ARGS: --encoding=UTF8
+    steps:
+      - name: Install system packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          TZ: Etc/UTC
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates git openssh-client python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the image against mise.toml
+        run: |
+          elixir_pin=$(sed -nE 's/^elixir = "([0-9.]+)-otp-[0-9]+"$/\1/p' mise.toml)
+          erlang_pin=$(sed -nE 's/^erlang = "([0-9.]+)"$/\1/p' mise.toml)
+          elixir_here=$(elixir -e 'IO.write(System.version())')
+          erlang_here=$(erl -noshell -eval '{ok, V} = file:read_file(filename:join([code:root_dir(), "releases", erlang:system_info(otp_release), "OTP_VERSION"])), io:put_chars(string:trim(V)), halt().')
+          echo "mise.toml: Elixir $elixir_pin, Erlang $erlang_pin"
+          echo "image:     Elixir $elixir_here, Erlang $erlang_here"
+          test "$elixir_pin" = "$elixir_here"
+          test "$erlang_pin" = "$erlang_here"
+      - id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deps
+          key: v1-deps-${{ runner.arch }}-${{ hashFiles('mise.toml') }}-${{ hashFiles('mix.lock') }}
+      - name: Fetch locked dependencies
+        run: |
+          mix local.hex 2.5.1 --force
+          mix local.rebar --force
+          mix deps.get --check-locked
+      - if: ${{ steps.deps.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deps
+          key: v1-deps-${{ runner.arch }}-${{ hashFiles('mise.toml') }}-${{ hashFiles('mix.lock') }}
+      - name: Compile
+        run: mix compile
+      - name: Check formatting (advisory)
+        run: mix format --check-formatted || echo "WARNING - formatting differs; this does not fail the job."
+      - name: Wait for PostgreSQL
+        run: timeout 90 bash -c 'until (exec 3<>"/dev/tcp/$POSTGRES_HOST/$POSTGRES_PORT") 2>/dev/null; do sleep 1; done'
+      # A step over its limit fails and the logs are still kept; a job over its limit is cancelled and keeps none.
+      - name: Run the public test suites
+        timeout-minutes: 40
+        run: ./scripts/test_all.sh --db --no-oracle --no-client-data
+      # test_all.sh does not list this app.
+      - name: Run the event stream tests
+        if: ${{ !cancelled() }}
+        run: |
+          TEST_LOG_DIR="$PWD/_build/test_logs/events" \
+            ./scripts/test_all.sh --db --no-oracle --no-client-data --only events
+      # A call into an app the caller does not depend on (scripts/layering_baseline.txt lists the known ones).
+      - name: Check which app calls which
+        if: ${{ !cancelled() }}
+        run: mix run --no-start scripts/layering.exs --check
+      - name: Keep the test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-logs
+          path: _build/test_logs
+          retention-days: 7
+      - name: Audit locked dependencies (advisory)
+        if: ${{ !cancelled() }}
+        run: mix hex.audit || echo "WARNING - the audit reported findings; this does not fail the job."
+
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: cimg/python:3.12.16@sha256:a78dfb790fe48e58b792c6499495de0630d33edb377a92840e726d40320a33ea
+      # The image's own user may not write to the runner's folders.
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release notes
+        run: python3 -B -I tools/release_notes.py --check
+      - name: Check levelling pages
+        if: ${{ !cancelled() }}
+        run: python3 -B -I tools/day_one/levelling_pages.py --check
+      - name: Check the roadmap
+        if: ${{ !cancelled() }}
+        run: python3 -B -I tools/community/roadmap.py --check
+      # Without the client tables: the output names the part this leaves out.
+      # The generated pages are redone once per merge batch, so a pull request does not carry them: the page
+      # comparison runs on main, on a batch branch and on a tag, not on every pull request. The entries and the
+      # special cases are checked on every branch (`--no-page`).
+      - name: Check the semantic registry
+        if: ${{ !cancelled() }}
+        run: |
+          case "${CHECKS_BRANCH:-}" in
+            main|batch/*|"")
+              python3 -B -I tools/semantics/report.py --check
+              ;;
+            *)
+              echo "The generated page is compared on main, on batch/* branches and on tags; checking the entries and special cases only."
+              python3 -B -I tools/semantics/report.py --check --no-page
+              ;;
+          esac

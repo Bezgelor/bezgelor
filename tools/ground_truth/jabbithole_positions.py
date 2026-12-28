@@ -26,8 +26,9 @@ A creature is written for a quest and a world when:
   * its sightings in that world agree: all within `SPREAD` units of their median. The position is that
     median (each axis). Creatures seen in several places (a walker, an NPC that moves on) are left out.
 
-`tools/designed_spawns/generate.py` places a creature it would otherwise list as unplaced at its
-position here, for that quest (provenance reference).
+`tools/designed_spawns/generate.py` can place a creature it would otherwise list as unplaced at its
+position here, for that quest (provenance reference); the units in SCRIPT_SPAWNED it
+leaves to the map script that spawns them.
 """
 import argparse
 import collections

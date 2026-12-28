@@ -117,7 +117,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunEndZoneTest do
     # Player A leaves before the end; player B joins late and stays in the run.
     b = enter(zone, conn_b, position: wl(47_085), character: [level: 20], id: 2)
     move(zone, b, wl(@greeter_marker))
-    assert {:ok, _} = Instance.leave(zone, a)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, a)
     _ = Instance.info(zone)
 
     assert eventually(fn -> match?(%{id: @event}, running(zone)) end, 5_000)

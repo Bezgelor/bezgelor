@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
   then at the still "hold use, tap use rapidly, and hit use when cursor over highlighted segment of
   a bar", "always starts with the tap rapidly type and then switches randomly between the 3 types"):
 
-    1. the first jump into the vat starts it; each jump counts, to 20;
+    1. the first jump into the vat starts it; each jump counts, to 20, and the Datachron says "Drain the
+       juice by using the spigot outside the tub!" (text 626205);
     2. the **Spigot** (39144, "Collect Juice"): 21, and the Datachron says "Collect the juice in a
        bucket!" (text 360816);
     3. the **Collection Bucket** (48559, "Collecting Juice"): 22, "Bring the Juice to the still!"
@@ -25,14 +26,16 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
 
   The client has three more texts of each prompt (441855, 441968 and 441977 for the Oven, 441848,
   441969 and 441972 for the Gauge, 441856, 441974 and 441975 for the Still), worded the same; the
-  first of each is sent.
+  first of each is sent. No table names the lines of the first two steps (626205, and 626208 "Stomp grapes
+  into juice."), and our notes of the recording have no line there; when they are said is ours.
 
   Designed (docs/design/designed-values.md, "Housing plug challenges"): a jump is the player rising
   `take_off_rise/0` m or more between two looks (`watch_ms/0` apart: a jump's speed, which walking
   over the grapes does not reach) and coming down `landing_drop/0` m from the top of the jump within
   `max_air_ms/0`, wherever it lands (the grapes lie from 0.7 to 3.5 m above the ground, in clumps),
-  within `vat_radius/0` m of the vat's centre; a unit used out of turn counts nothing, and the
-  Datachron says again the step the brew waits for (`waiting_text/2`). Logs `[Hooch]`.
+  within `vat_radius/0` m of the vat's centre; a unit used out of turn, or a jump after the 20th before the
+  Spigot is used, counts nothing, and the Datachron says again the step the brew waits for
+  (`waiting_text/2`): without a word at 20, the count looks stuck. Logs `[Hooch]`.
   """
   use BezgelorWorld.Script, creature: [49_012], name: "HoochVat"
 
@@ -46,6 +49,7 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
   @stomps 20
   @goal 27
 
+  @vat 49_012
   @spigot 39_144
   @bucket 48_559
   @still 39_158
@@ -54,7 +58,8 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
 
   @datachron 23
   @prompts %{@still => 441_850, @oven => 441_821, @gauge => 441_846}
-  @step_texts %{@spigot => 360_816, @bucket => 441_820}
+  @step_texts %{@vat => 626_205, @spigot => 360_816, @bucket => 441_820}
+  @stomp_text 626_208
 
   @watch_ms 200
   # The grape clumps lie up to 5.6 m from the vat's centre (their props in the plug's cell), the
@@ -75,7 +80,7 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
   @doc "The units the brew prompts at random after the first fill of the still."
   def prompted, do: Map.keys(@prompts)
 
-  @doc "The Datachron text of a prompt or of the step after a station (text ids)."
+  @doc "The Datachron text of a prompt or of the step after a station or the vat (text ids)."
   def prompt_text(station), do: Map.get(@prompts, station)
   def after_text(station), do: Map.get(@step_texts, station)
 
@@ -167,7 +172,8 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
 
   defp in_vat?(_, _), do: false
 
-  # A jump in the vat: the first starts the challenge and counts, the others count to 20.
+  # A jump in the vat: the first starts the challenge and counts, the others count to 20, where the
+  # Datachron sends the player to the Spigot, and again at each further jump until it is used.
   defp stomp(player, ctx) do
     case Context.challenge(ctx, player, @challenge) do
       nil ->
@@ -177,7 +183,14 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
         ]
 
       %{count: n} when n < @stomps ->
-        [{:challenge, player, {:advance, 1}, @challenge}]
+        advance = {:challenge, player, {:advance, 1}, @challenge}
+
+        if n + 1 == @stomps,
+          do: [advance | hint(player, waiting(@stomps, nil), ctx)],
+          else: [advance]
+
+      %{count: n} when n == @stomps ->
+        hint(player, waiting(n, nil), ctx)
 
       _ ->
         []
@@ -223,7 +236,7 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
 
   @doc """
   The Datachron text of the step the brew waits for at count `n` (with `prompt` the unit last
-  prompted), said again when a unit is used out of turn; nil before the Spigot, which has none.
+  prompted), said again when a unit is used out of turn; nil after the last.
   """
   def waiting_text(n, prompt) do
     case waiting(n, prompt) do
@@ -234,8 +247,10 @@ defmodule BezgelorWorld.Scripts.Housing.BathtubHooch do
 
   @doc """
   The step the brew waits for at count `n` (with `prompt` the unit last prompted): `{text_id,
-  station}`, the Datachron's line and the unit to use, or nil (before the Spigot, after the last).
+  station}`, the Datachron's line and the unit to use (the vat for the jumps), or nil (after the last).
   """
+  def waiting(n, _prompt) when n < @stomps, do: {@stomp_text, @vat}
+  def waiting(n, _prompt) when n == @stomps, do: {after_text(@vat), @spigot}
   def waiting(n, _prompt) when n == @stomps + 1, do: {after_text(@spigot), @bucket}
   def waiting(n, _prompt) when n == @stomps + 2, do: {after_text(@bucket), @still}
 

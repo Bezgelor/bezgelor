@@ -6,7 +6,7 @@ defmodule BezgelorWorld.ItemProperties do
 
   `player/1` sums the equipped items' properties, as NexusForever
   `Player.CalculatePropertyValue` adds item properties to the base value.
-  A done imbuement adds its bonus (`BezgelorWorld.Imbuements`).
+  A done imbuement adds its property bonus (`BezgelorWorld.Imbuements.budgets/2`).
   """
 
   alias BezgelorData.Store
@@ -183,7 +183,7 @@ defmodule BezgelorWorld.ItemProperties do
     end
   end
 
-  # What an item's done imbuements add: each reward is a stat budget, scaled like the
+  # What an item's done imbuements add: each property reward is a stat budget, scaled like the
   # item's own (client FUN_14040ce50: item power x valuePerPoint x reward value).
   defp imbuement_properties(item_id, circuit, progress, max_power_level) do
     budgets = BezgelorWorld.Imbuements.budgets(item_id, progress)

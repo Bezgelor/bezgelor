@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert Enum.any?(spec_for(48_617).abilities, &(&1.spell4_id == 49_293 and &1.hazard.creature == 51_200))
       assert Enum.any?(spec_for(17_928).abilities, &(&1.spell4_id == 26_839))
       assert Enum.map(spec_for(48_373).phases, & &1.id) == [1, 2, 3]
-      assert Enum.map(spec_for(50_758).phases, & &1.id) == [1, 2, 3]
+      assert Enum.map(spec_for(50_758).phases, & &1.id) == [1]
     end
 
     test "stages: every trigger, objective, creature and anchor is in the client data; every event is defined" do
@@ -136,9 +136,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
 
         for t <- stage["triggers"] do
           assert is_binary(t["id"]) and is_list(t["do"])
-          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|count:\d+:\d+|cleared:\w+|killed:\d+|activated:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
+          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|retry:\d+|count:\d+:\d+|cleared:\w+|fell:\w+|killed:\d+|activated:\d+|scanned:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
 
-          case Regex.run(~r/^(?:active|done|failed|count):(\d+)/, t["on"]) do
+          case Regex.run(~r/^(?:active|done|failed|retry|count):(\d+)/, t["on"]) do
             [_, o] -> assert String.to_integer(o) in ids, "#{ev} #{t["id"]} names objective #{o}"
             _ -> :ok
           end
@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
           end
 
           # every group a trigger names is spawned by the stage
-          for c <- [t["on"]], ["cleared", g] <- [String.split(c, ":")], do: assert(g in Stage.groups(ev), "#{ev}: group #{g}")
+          for c <- [t["on"]], [on, g] <- [String.split(c, ":")], on in ["cleared", "fell"], do: assert(g in Stage.groups(ev), "#{ev}: group #{g}")
         end
 
         for {_, h} <- stage["hazards"] || %{} do
@@ -169,6 +169,81 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert d.points == %{1708 => 5000, 5237 => 2500, 5238 => 2500}
       assert Enum.sort(d.hold_unless_failed) == [5237, 5238, 5239]
       assert Enum.all?(BezgelorData.PublicEvents.template(419).objectives, &(&1.medal_points == 0))
+    end
+  end
+
+  describe "the achievements" do
+    test "each is the client's row for it: a scripted one of the Hycrest category" do
+      a = Stage.routes()["achievements"]
+      ids = Map.values(a["medals"]) ++ Map.values(a["finales"]) ++ [a["speedster"], a["survivalist"], a["master"]]
+      assert length(Enum.uniq(ids)) == 9
+
+      for id <- ids do
+        assert {:ok, row} = BezgelorData.Store.get(:achievements, id)
+        assert row[:achievementTypeId] == 12 and row[:achievementCategoryId] == 95, inspect(row)
+      end
+    end
+
+    test "the medal and those below it, the finale, the time and the deaths" do
+      run = %{path: [432, 429, 426, 424, 420], deaths: 0}
+      assert Adventure.achievements(run, 3, 1499) == [3347, 3348, 3349, 3350, 4684, 4685, 4686]
+      assert Adventure.achievements(%{run | deaths: 1}, 3, 1499) == [3347, 3348, 3349, 3350, 4684]
+      assert Adventure.achievements(run, 2, 1500) == [3347, 3348, 3350, 4685]
+      assert Adventure.achievements(%{run | path: [434 | run.path], deaths: 2}, 1, 2400) == [3347, 3352]
+    end
+  end
+
+  describe "the map's population" do
+    test "stands clear of the start, the stages' own spawns and the bosses, and holds no creature an objective counts" do
+      {population, others} = Enum.split_with(doc()["spawns"], &String.starts_with?(&1["id"], "hyc-map-"))
+      hostile = Enum.filter(population, &(&1["role"] == "trash"))
+      assert length(population) > 80 and length(hostile) > 60
+      far = fn %{"position" => [x, _, z]}, {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) end
+      bosses = for %{"role" => "boss", "position" => [x, y, z]} <- others, do: {x, y, z}
+      stage_spawns = for {_, s} <- Stage.routes()["stages"], t <- s["triggers"], %{"spawn" => _} = v <- t["do"], not Map.has_key?(v, "ring"), pos <- Stage.positions(v), do: {pos, if(v["no_attack"], do: 12, else: 18)}
+
+      for s <- hostile do
+        assert far.(s, Stage.anchor(13_091)) >= 60, "#{s["id"]} at the start"
+        for b <- bosses, do: assert(far.(s, b) >= 30, "#{s["id"]} beside a boss")
+        # (the stabilizers' deck is 54 m above the ground)
+        # (nearer to a unit nobody fights: retail trackers were seen 16 m from the Rebel Farmers' silo)
+        for {{_, y, _} = p, clear} <- stage_spawns, abs(y - Enum.at(s["position"], 1)) < 30, do: assert(far.(s, p) >= clear, "#{s["id"]} on a stage's spawn")
+      end
+
+      # the town is full of people, some of them sitting on its square (StandState 1), and its guards are ones a crowd hides from
+      citizens = for %{"name" => "Hycrest Citizen"} = s <- population, do: s
+      assert length(citizens) >= 50 and Enum.count(citizens, &(&1["stand_state"] == 1)) >= 10
+      town_guards = for %{"name" => name} = s <- hostile, name in ["Shatterforce Trooper", "Elite Shatterforce Enforcer", "Hycrest Watchman"], do: s["creature_id"]["normal"]
+      assert length(town_guards) >= 25 and Enum.all?(town_guards, &(&1 in Stage.routes()["crowd"]["guards"]))
+
+      ids = MapSet.new(population, & &1["creature_id"]["normal"])
+      counted = for ev <- 420..434, id <- Stage.kill_ids(ev), do: id
+      credited = for ev <- 420..434, {_, %{kill: kill}} <- Definitions.get(ev)[:credit] || %{}, id <- kill, do: id
+      assert credited != []
+      assert MapSet.disjoint?(ids, MapSet.new(counted ++ credited))
+    end
+  end
+
+  describe "the stage data" do
+    test "a way ends short of its end, past corners, and at its start when it is shorter than that" do
+      way = [{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, {10.0, 0.0, 2.0}]
+      assert Stage.way_length(way) == 12.0
+      assert Stage.short_of(way, 0.0) == tl(way)
+      assert Stage.short_of(way, 1.0) == [{10.0, 0.0, 0.0}, {10.0, 0.0, 1.0}]
+      assert Stage.short_of(way, 4.0) == [{8.0, 0.0, 0.0}]
+      assert Stage.short_of(way, 20.0) == [{0.0, 0.0, 0.0}]
+    end
+
+    test "`spots` puts the ids out in equal shares, and one more of a unit stands where it stood" do
+      assert length(Stage.positions(%{"spawn" => 1, "spots" => [[1, 2, 3], [4, 5, 6]]})) == 2
+      verb = Stage.respawn(422, 48_056, {1.0, 2.0, 3.0})
+      assert Stage.positions(verb) == [{1.0, 2.0, 3.0}]
+      assert verb["group"] == "s422_parts" and verb["passive"] and verb["invulnerable"]
+      assert Stage.respawn(422, 1, {1.0, 2.0, 3.0}) == nil
+    end
+
+    test "every finale has its exit" do
+      for finale <- [432, 433, 434], do: assert({_, _, _} = Stage.position(Stage.routes()["exit"]["by_finale"][to_string(finale)]))
     end
   end
 

@@ -64,9 +64,10 @@ So **the gate is the server: retail sent ServerPlayerCreate once, when the chara
 game, and not after a world change.** The client keeps everything it carries, the event's name
 says "created", and `PlayerEnteredWorld` (ServerPlayerEnteredWorld, 0x1403c74d0) is the event for
 every world entry. That matches the owner's memory of retail (the window at login only, never on
-entering another world, an instance, a dungeon or housing). NexusForever's `Player.OnAddToMap`
-sends ServerPlayerCreate on every map entry, and its `TeleportTo` re-adds the player even within
-the same map (`BaseMap.EnqueueAdd` removes an entity that is on a map first); we ported that, so
+entering another world, an instance, a dungeon or housing). NexusForever
+sends ServerPlayerCreate when the player has no previous map (`Player.SendPacketsAfterAddToMap`), and its
+`TeleportTo` re-adds the player even within the same map (`BaseMap.EnqueueAdd` removes an entity that is
+on a map first). We ported that and sent ServerPlayerCreate on every map entry, so
 **every** world change, and every Recall, transmat, `!stuck`, Holo-Crypt and Eldan Teleporter,
 reopened the window.
 

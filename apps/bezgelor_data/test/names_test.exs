@@ -26,6 +26,8 @@ defmodule BezgelorData.NamesTest do
     assert Names.text(2929) == "Amylee Silverstand"
     # "Poisoned Oxian{p:Poisoned Oxian}" in the client's texts.json
     assert Names.text(264_627) == "Poisoned Oxian"
+    # "Snowswept Yeti{p:Snowswept Yeti)": the client's own slip
+    assert Names.text(232_943) == "Snowswept Yeti"
 
     assert Names.text(nil) == nil
     assert Names.text(0) == nil

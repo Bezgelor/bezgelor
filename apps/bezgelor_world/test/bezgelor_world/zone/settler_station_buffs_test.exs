@@ -56,6 +56,7 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
     {zone, guid, character_id} = settler()
     plain = max_health(zone, guid)
     build(zone, guid, character_id, @health_station)
+    use_station(zone, guid, @health_station)
 
     assert eventually(fn -> is_integer(remaining(zone, guid, @health_buff)) end, 5_000)
     assert_in_delta max_health(zone, guid), plain * 1.15, 1.0
@@ -77,14 +78,19 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
     assert max_health(zone, guid) == plain
   end
 
-  test "near the station every pulse renews the one buff" do
+  test "using the station again renews the one buff; standing near it gives none" do
     {zone, guid, character_id} = settler()
     build(zone, guid, character_id, @health_station)
+    use_station(zone, guid, @health_station)
     assert eventually(fn -> is_integer(remaining(zone, guid, @health_buff)) end, 5_000)
     boosted = max_health(zone, guid)
 
     ends_in(zone, guid, @health_buff, 60_000)
     pulse(zone)
+    Process.sleep(3_000)
+    assert remaining(zone, guid, @health_buff) < 60_000
+
+    use_station(zone, guid, @health_station)
     longer? = fn -> (remaining(zone, guid, @health_buff) || 0) > @minutes_20 - 10_000 end
     assert eventually(longer?, 5_000)
     assert [_one] = buffs(zone, guid, @health_buff)
@@ -94,14 +100,15 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
   test "the Experience Station's bonus lasts its 10 minutes, also far from the station, and then ends" do
     {zone, guid, character_id} = settler()
     build(zone, guid, character_id, @experience_station)
+    use_station(zone, guid, @experience_station)
 
     assert eventually(fn -> is_integer(remaining(zone, guid, @experience_buff)) end, 5_000)
     assert_in_delta remaining(zone, guid, @experience_buff), @minutes_10, 5_000
     assert earned(zone, guid, 100) == 110
 
-    # A pulse near it renews the one bonus; far from it the bonus stays.
+    # Using it again renews the one bonus; far from it the bonus stays.
     ends_in(zone, guid, @experience_buff, 60_000)
-    pulse(zone)
+    use_station(zone, guid, @experience_station)
     longer? = fn -> (remaining(zone, guid, @experience_buff) || 0) > @minutes_10 - 10_000 end
     assert eventually(longer?, 5_000)
     assert [%{cast_key: cast}] = buffs(zone, guid, @experience_buff)
@@ -121,6 +128,7 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
   test "the station's bonus adds to the others, and does not multiply them" do
     {zone, guid, character_id} = settler()
     build(zone, guid, character_id, @experience_station)
+    use_station(zone, guid, @experience_station)
     assert eventually(fn -> is_integer(remaining(zone, guid, @experience_buff)) end, 5_000)
     [station] = buffs(zone, guid, @experience_buff)
 
@@ -198,6 +206,7 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
     {zone, guid, character_id} = settler()
     plain = max_health(zone, guid)
     build(zone, guid, character_id, @health_station)
+    use_station(zone, guid, @health_station)
     assert eventually(fn -> is_integer(remaining(zone, guid, @health_buff)) end, 5_000)
     [buff] = buffs(zone, guid, @health_buff)
 
@@ -300,6 +309,12 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
     Instance.path_mission(zone, guid, {:build_tier, group_id, 0})
     assert <<_::binary>> = data = await_packet(:server_path_settler_build_result, 60_000)
     assert {:ok, 0, _} = PacketReader.read_bits(PacketReader.new(data), 32)
+  end
+
+  # The player uses what the improvement put up (its activation spell is a 2 s cast).
+  defp use_station(zone, guid, {group_id, _spell}) do
+    for unit <- state(zone).path_hooks.settler.structures[group_id].guids,
+        do: Instance.activate_unit(zone, guid, unit)
   end
 
   defp state({world_id, instance_id}),

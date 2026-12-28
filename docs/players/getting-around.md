@@ -49,7 +49,7 @@ Recall:
 
 ## Your house
 
-You have a small sky plot of your own, and **Recall: House** (from the Recall menu) takes you there. The plot arrives with a ramp and an **exit pad** at its foot.
+From level 14 you have a small sky plot of your own, and **Recall: House** (from the Recall menu) takes you there. So does the **Housing Model** hologram at the Housing of the Future exhibits in Illium and Thayd, which asks first. The plot arrives with a ramp and an **exit pad** at its foot.
 
 **To leave your house**, use any of these:
 

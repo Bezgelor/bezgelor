@@ -8,7 +8,7 @@
 // chip's centre in every chip, whatever the state.
 (function () {
   var TOL = 0.5;
-  var STATE_BY_CLASS = { v: 'validated', s: 'simulated', p: 'in-progress', u: 'untested' };
+  var STATE_BY_CLASS = { v: 'validated', t: 'played-through', s: 'simulated', p: 'in-progress', u: 'untested' };
   var chips = Array.prototype.slice.call(document.querySelectorAll('.rm-chip, .chip'));
   var problems = [];
   var states = {};

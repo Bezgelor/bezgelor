@@ -10,7 +10,8 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   alias BezgelorWorld.{Instances, LiveEvents}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Matching.Data, as: Finder
-  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks, PortalPads}
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks, PortalPads, VisibilityGates}
 
   @mall 3094
   # A world with no spawns of its own to try the teleporters' zone in.
@@ -38,6 +39,16 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         do: c.entity.creature_id
       )
       |> Enum.sort()
+
+  # The units kept standing for a hand-in are hidden from a player who has none.
+  defp shown_units(state) do
+    kept =
+      state
+      |> Map.get(:event_hand_ins, %{})
+      |> VisibilityGates.hand_in_hidden(QuestLog.new())
+
+    event_units(update_in(state.zone_creatures.creatures, &Map.drop(&1, MapSet.to_list(kept))))
+  end
 
   defp empty(world_id),
     do: %{zone_id: world_id, instance_id: 1, zone_creatures: %Creatures{world_id: world_id}}
@@ -93,13 +104,17 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
           ] do
         # (and the Snowtron Smash's ring: the ice field and the city's Snowtron)
         expected = Enum.sort(expected ++ [70_816, if(world == @illium, do: 70_852, else: 70_853)])
-        {state, []} = LiveEventHooks.sync(empty(world))
-        assert event_units(state) == []
+        # Off: only those that take in a quest stand, kept back for a player with one to hand in.
+        {state, _} = LiveEventHooks.sync(empty(world))
+        assert shown_units(state) == []
+
+        hand_ins = event_units(state)
 
         LiveEvents.override("winterfest", :on)
         LiveEvents.override("supermall", :on)
         {state, added} = LiveEventHooks.sync(state)
-        assert length(added) == length(event_units(state))
+        assert length(added) + length(hand_ins) == length(event_units(state))
+        assert state.event_hand_ins == %{}
         # The event's own units (the city's Winterfest dailies) stand beside these two.
         assert Enum.sort(expected -- event_units(state)) == []
         # Asked again, nothing is doubled.
@@ -109,7 +124,8 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         LiveEvents.override("winterfest", :off)
         LiveEvents.override("supermall", :off)
         {state, []} = LiveEventHooks.sync(state)
-        assert event_units(state) == []
+        assert shown_units(state) == []
+        assert Enum.sort(event_units(state)) == Enum.sort(hand_ins)
       end
     end
 
@@ -192,11 +208,23 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
       zone: zone
     } do
       units = units(zone)
-      assert length(units) == length(Data.spawns(Data.for_world(@mall), :normal))
+      # (the units of a station the run does not finish stay out of the mall)
+      closed =
+        BezgelorWorld.PublicEvent.Run.closed_creatures(
+          BezgelorWorld.PublicEvent.Definitions.get(679)
+        )
+
+      placed = Data.spawns(Data.for_world(@mall), :normal)
+      {absent, standing} = Enum.split_with(placed, &(&1.creature_id in closed))
+      assert length(units) == length(standing)
+      assert absent == [] or not Enum.any?(units, &(&1.entity.creature_id in closed))
       ids = MapSet.new(units, & &1.entity.creature_id)
 
-      for id <- [68_635, 68_926, 72_563, 72_564, 68_270, 68_349],
+      for id <- [68_635, 68_926, 72_563, 72_564, 68_349],
           do: assert(id in ids, "creature #{id}")
+
+      # AutoMania's 68270 stands in the mall only while that station is open.
+      assert 68_270 in ids == 68_270 not in closed
     end
 
     test "using the exit portal and answering yes sends the player through it", %{zone: zone} do

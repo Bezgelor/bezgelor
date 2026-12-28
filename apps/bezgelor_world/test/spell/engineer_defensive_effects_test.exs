@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Spell.EngineerDefensiveEffectsTest do
   @player_id 47_411
   @personal_defense_unit 28_614
   @pdu_mitigation 44_521
+  @pdu_absorb 49_506
   @provoke_active 47_881
   @provoke_mitigation 51_513
   @provoke_passive 41_504
@@ -31,6 +32,13 @@ defmodule BezgelorWorld.Spell.EngineerDefensiveEffectsTest do
 
     assert hits(zone, attacker, engineer) == scaled(baseline, 0.74)
     expire_spell_auras(zone, engineer, @pdu_mitigation)
+
+    # Its end gives an Absorb (personal_defense_unit_absorb_test.exs), which takes hits of its own.
+    eventually(fn ->
+      Enum.any?(player_auras(zone, engineer), fn {_id, aura} -> aura.spell4_id == @pdu_absorb end)
+    end)
+
+    expire_spell_auras(zone, engineer, @pdu_absorb)
     assert hits(zone, attacker, engineer) == baseline
   end
 

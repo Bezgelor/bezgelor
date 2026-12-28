@@ -3106,9 +3106,10 @@
    "yaw": -178.6,
    "phase": 7,
    "provenance": "derived",
-   "basis": "Objective 4642 (talk, TargetGroup 12458 = Creature2 68854, completes the event) at WorldLocation2 48683 (derived)",
+   "basis": "Objective 4642 (talk, TargetGroup 12458 = Creature2 68854, completes the event) at WorldLocation2 48683 (derived). It replaces 68886, the Hugo who is talked to at the Creche's door (4641): he sets off with the group when this phase begins (4447), so none is left standing at the door (derived: the client has one Creature2 for each part of Hugo's way, and hides 67961, the first, once he is found: visibility prerequisite 36463)",
    "faction1": 466,
-   "faction2": 466
+   "faction2": 466,
+   "replaces": 68886
   },
   {
    "id": "p3-47",

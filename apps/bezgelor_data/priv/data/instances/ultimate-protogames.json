@@ -5484,8 +5484,8 @@
     -797.09,
     1326.35
    ],
-   "yaw": 0.0,
-   "basis": "Objective 2680 anchor WL45901 (derived). Phase 1: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
+   "yaw": 180.0,
+   "basis": "Objective 2680 anchor WL45901 (derived), facing the lane as WL45901 does (derived). Phase 1: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
    "role": "boss",
    "encounter": "bev_o_rage",
    "phase": 1,
@@ -5520,12 +5520,12 @@
    },
    "name": "Hut-Hut (football)",
    "position": [
-    -12430.67,
+    -12503.82,
     -788.21,
-    -6863.18
+    -6876.03
    ],
-   "yaw": 0.0,
-   "basis": "Challenge anchor WL46229 of the Hut-Hut objectives (derived). Phase 3: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
+   "yaw": -97.7,
+   "basis": "WorldLocation2 45855 in the middle of the field, facing the end zone where the group arrives (derived point). That he stands there: the film of a retail run shows him in the center circle (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 35:38), the point is matched to it by eye (guess). Phase 3: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
    "role": "boss",
    "encounter": "hut_hut",
    "phase": 3,
@@ -5676,6 +5676,204 @@
    "phase": 10,
    "faction1": 1322,
    "faction2": 1322,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-bev-lane-wall",
+   "creature_id": {
+    "normal": 65751
+   },
+   "name": "Bev-O-Rage's Lane Wall",
+   "position": [
+    -12737.68,
+    -825.45,
+    1352.04
+   ],
+   "yaw": -180.0,
+   "basis": "The invisible wall across the lane between the start and the boss: map prop 6134539 (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 65751, a door by its creation type, named for this wall in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6134539,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-1",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 1",
+   "position": [
+    -20826.54,
+    -944.86,
+    -7014.0
+   ],
+   "yaw": 105.6,
+   "basis": "Gate 1 of 8 on the way from the start to the Warden: map prop 6054494, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054494,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-2",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 2",
+   "position": [
+    -20859.98,
+    -945.43,
+    -6984.42
+   ],
+   "yaw": 139.9,
+   "basis": "Gate 2 of 8 on the way from the start to the Warden: map prop 6054527, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054527,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-3",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 3",
+   "position": [
+    -20888.42,
+    -945.26,
+    -6949.65
+   ],
+   "yaw": 175.7,
+   "basis": "Gate 3 of 8 on the way from the start to the Warden: map prop 6054531, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054531,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-4",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 4",
+   "position": [
+    -20883.12,
+    -945.32,
+    -6879.51
+   ],
+   "yaw": -122.3,
+   "basis": "Gate 4 of 8 on the way from the start to the Warden: map prop 6054538, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054538,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-5",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 5",
+   "position": [
+    -20858.95,
+    -945.11,
+    -6854.47
+   ],
+   "yaw": -143.6,
+   "basis": "Gate 5 of 8 on the way from the start to the Warden: map prop 6054576, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054576,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-6",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 6",
+   "position": [
+    -20782.44,
+    -945.57,
+    -6844.6
+   ],
+   "yaw": -74.9,
+   "basis": "Gate 6 of 8 on the way from the start to the Warden: map prop 6054579, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054579,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-7",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 7",
+   "position": [
+    -20746.29,
+    -945.43,
+    -6867.76
+   ],
+   "yaw": -44.9,
+   "basis": "Gate 7 of 8 on the way from the start to the Warden: map prop 6876346, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6876346,
+   "open": true,
+   "provenance": "guess"
+  },
+  {
+   "id": "up-prison-gate-8",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 8",
+   "position": [
+    -20718.09,
+    -944.94,
+    -6904.65
+   ],
+   "yaw": 170.8,
+   "basis": "Gate 8 of 8 on the way from the start to the Warden: map prop 6054585, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054585,
+   "open": true,
    "provenance": "guess"
   }
  ],
@@ -25057,9 +25255,9 @@
     ],
     "zone": 4331,
     "start": [
-     -12737.19,
-     -799.46,
-     1363.64
+     -12737.42,
+     -808.93,
+     1512.78
     ],
     "bosses": [
      {
@@ -25149,7 +25347,7 @@
     "main_points": 1500,
     "key": "bev_o_rage",
     "activate_main": true,
-    "basis": "Event room \"Refreshment's Last Stand\" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). Start and boss position: the anchor (derived) and 37 m toward the Vend-a-tron anchor WL41747 (guess).",
+    "basis": "Event room \"Refreshment's Last Stand\" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). The boss stands at the anchor. Start: WorldLocation2 41747 (derived), the far end of the lane, 0.5 m over its floor: the location of objective 4669 and the target of the room's teleport effect (Spell4 72389). The film of a retail run shows the group arrive there and come back there after a wipe (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 and 24:39).",
     "provenance": "guess"
    },
    "slimy_feast": {
@@ -25249,7 +25447,7 @@
     "extra_main": [],
     "zone": 4376,
     "start": [
-     -12400.67,
+     -12430.67,
      -788.21,
      -6863.18
     ],
@@ -25336,7 +25534,7 @@
     "main_points": 1500,
     "key": "hut_hut",
     "activate_main": true,
-    "basis": "Event room \"Hut-Hut-Hike!\" (WorldZone 4376, objective 2675, anchor WL46229, derived); the final boss room (reference, a gold medal run; guess for the slot). The group starts 30 m from the boss (guess).",
+    "basis": "Event room \"Hut-Hut-Hike!\" (WorldZone 4376, objective 2675, anchor WL46229, derived); the final boss room (reference, a gold medal run; guess for the slot). Start: the anchor itself (derived point), the end zone, where the film of a retail run shows the group arrive (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 35:38).",
     "provenance": "guess"
    },
    "elemental_hospital": {
@@ -25558,9 +25756,9 @@
     ],
     "zone": 4333,
     "start": [
-     -20841.11,
-     -940.86,
-     -7005.36
+     -20812.42,
+     -946.02,
+     -7027.07
     ],
     "bosses": [
      {
@@ -25596,9 +25794,9 @@
       "kind": "within",
       "text": "Undetectable: defeat the Warden within the time limit",
       "points": 500,
-      "basis": "derived (objective, its time) / guess (what starts the clock); client objective 2855: Undetectable: defeat the Warden within the time limit, 90 s (derived, failureTimeMs); from the Warden appearing",
+      "basis": "derived (objective, its time) / guess (what starts the clock); client objective 2855: Undetectable: defeat the Warden within the time limit, 90 s (derived, failureTimeMs); from the pull, as with the other bosses of the dungeon: no retail source that says when the clock starts was found (guess)",
       "ms": 90000,
-      "from": "spawn:warden",
+      "from": "engage:warden",
       "to": "boss:warden",
       "timed": true,
       "provenance": "guess"
@@ -25690,7 +25888,7 @@
     "main_points": 1000,
     "key": "prototentiary",
     "activate_main": true,
-    "basis": "Event room \"Sneak through the Prototentiary\" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess).",
+    "basis": "Event room \"Sneak through the Prototentiary\" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess). Start: WorldLocation2 48490 (derived point), in the court before the first gate; that the group arrives there is a guess (the other rooms have such a point beside their arrival).",
     "provenance": "guess"
    },
    "lost_and_found": {
@@ -27520,8 +27718,8 @@
   },
   "order": {
    "boss_rooms": [
-    "bev_o_rage",
     "slimy_feast",
+    "bev_o_rage",
     "hut_hut"
    ],
    "event_pool": [
@@ -27536,7 +27734,22 @@
    "not_built": [
     "proto_plunge"
    ],
-   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as Bev-O-Rage, Slimy Feast and Hut-Hut and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn.",
+   "event_groups": [
+    [
+     "hms_phineas",
+     "squirgnasium",
+     "elemental_hospital"
+    ],
+    [
+     "lost_and_found",
+     "prototentiary",
+     "destruct_o_derby"
+    ],
+    [
+     "petting_zoo"
+    ]
+   ],
+   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as the boss rooms with Hut-Hut last; Slimy Feast, then Bev-O-Rage (reference: a player who ran it on retail, \"Bev-O-Rage always comes after Slimy Feast\"; a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA: Elemental Hospital, Slimy Feast, the Prototentiary, Bev-O-Rage at 23:46, the Petting Zoo, Hut-Hut at 35:26) and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn. The event rooms come in three groups, one per event slot (`event_groups`; the same player: \"You won't see a random room from group 1 as your second or third random room\"): group 1 H.M.S. Phineas, the Squirgnasium, Elemental Hospital; group 2 Lost and Found (the player), the Prototentiary (the 2016 run has it as the second event room) and Destruct-O-Derby (a 2015 gold run, https://www.youtube.com/watch?v=bi1o8FO5EnI, read from the minimap: H.M.S. Phineas, Employee Cafeteria, Waste Management Facility, The Break Room, Protostar Petting Zoo, Intern Disposal Facility 74); group 3 the Petting Zoo and Proto-Plunge (the player; Proto-Plunge is not built, so the third event room is always the Petting Zoo for now). The player may have forgotten a room of group 1 (reference).",
    "provenance": "guess"
   },
   "lobby": {
@@ -27563,6 +27776,7 @@
   "transfer": {
    "loot_ms": 20000,
    "arrive_ms": 6000,
+      "ring_m": 10,
    "turnstiles": [
     3271,
     3272,
@@ -27571,7 +27785,7 @@
     3275
    ],
    "provenance": "guess",
-   "basis": "Between rooms the retail group clicked a Protogames Teleporter (Creature2 62475) or a Teleporter Pad (67928) for \"Go to the Next Event!\" (the turnstile objectives 3271-3281, derived); neither is captured. After a room is done and the loot is taken (20 s) the script puts the group at the next room's start and begins it 6 s later (guess, the same as Protogames Academy)"
+   "basis": "Between rooms the retail group clicked a Protogames Teleporter (Creature2 62475) or a Teleporter Pad (67928) for \"Go to the Next Event!\" (the turnstile objectives 3271-3281, derived); neither is captured. After a room is done and the loot is taken (20 s) the script puts the group at the next room's start (guess). The room begins when a living player steps out of the starter ring (reference: \"someone ran out of the circle and started it\", a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44; the ring is also in the 2015-03-03 patch notes, \"Players now respawn inside of the starter ring upon a wipe\"), checked from 6 s after arrival (guess); the ring's 10 m radius (`ring_m`) is a guess"
   },
   "exit_ms": 15000
  },

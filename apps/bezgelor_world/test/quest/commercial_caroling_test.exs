@@ -404,9 +404,11 @@ defmodule BezgelorWorld.Quest.CommercialCarolingTest do
         decor_type: 4,
         plot_index: 0x7FFF_FFFF,
         scale: 1.0,
-        x: 50.0,
-        y: -700.0,
-        z: -100.0,
+        # In the residence's own axes (`Housing.Rules.world_place/3`): the microphone stands at
+        # {1522, -700, 1340} in the world, where `join/3` puts the players.
+        x: 100.0,
+        y: 15.0,
+        z: 50.0,
         qx: 0.0,
         qy: 0.0,
         qz: 0.0,
@@ -434,13 +436,13 @@ defmodule BezgelorWorld.Quest.CommercialCarolingTest do
       end)
     end
 
-    defp join(key, character, conn) do
+    defp join(key, character, conn, position \\ {1522.0, -700.0, 1340.0}) do
       entity = %Entity{
         guid: EntityId.player(character.id),
         type: :player,
         name: character.name,
         level: character.level,
-        position: {1522.0, -700.0, 1340.0},
+        position: position,
         rotation: {0.0, 0.0, 0.0},
         health: 600,
         max_health: 600
@@ -503,6 +505,49 @@ defmodule BezgelorWorld.Quest.CommercialCarolingTest do
       Instance.activate_unit(key, guid, unit, :cast, 8)
       Process.sleep(400)
       assert BezgelorWorld.Quest.MemoryStore.dump(guest.id).quests[@dominion].objectives == [1]
+      assert BezgelorWorld.ScriptCase.script_errors(key) == []
+    end
+
+    # The decor's place as the client sends it is in the residence's own axes; the unit a guest sings at has to
+    # stand where the client draws the decor (`Housing.Rules.world_place/3`).
+    test "a microphone the owner places counts the song of a guest who stands at it",
+         %{host: host, guest: guest, key: key, unit: unit, rid: rid, decor_id: decor_id} do
+      give_quest(guest, @dominion)
+      owner_guid = join(key, host, forwarder(:host))
+
+      entry = %{
+        residence: {1, rid},
+        id: decor_id,
+        decor_type: 4,
+        mannequin: 0,
+        flags: 0,
+        hook_index: 0,
+        plot_index: 0x7FFF_FFFF,
+        scale: 1.0,
+        position: {60.0, 8.0, 101.0},
+        rotation: {0.0, 0.0, 0.0, 1.0},
+        decor_info_id: @microphone_decor,
+        active_prop_unit_id: 0,
+        parent_id: 0,
+        colour_shift: 0,
+        use_service_token: false
+      }
+
+      session = %{world_id: elem(key, 0), instance_id: elem(key, 1), entity_guid: owner_guid}
+      Housing.zone_request(session, {:decor_update, 1, [entry]})
+      assert {:ok, %{^decor_id => placed}} = call(key, :props)
+      refute placed == unit
+
+      guid = join(key, guest, forwarder(:guest), {1573.0, -707.0, 1380.0})
+      Instance.activate_unit(key, guid, placed, :cast, 21)
+
+      wait_until(
+        fn ->
+          BezgelorWorld.Quest.MemoryStore.dump(guest.id).quests[@dominion].objectives == [1]
+        end,
+        8_000
+      )
+
       assert BezgelorWorld.ScriptCase.script_errors(key) == []
     end
 

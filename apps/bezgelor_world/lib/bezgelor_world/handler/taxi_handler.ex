@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorDb.Characters
-  alias BezgelorProtocol.{PacketReader, PacketWriter, TaxiFlight, Teleport}
+  alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, TaxiFlight, Teleport}
 
   alias BezgelorProtocol.Packets.World.{
     ClientPurchaseFlightPath,
@@ -62,6 +62,12 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
   @doc "Buy and start the flight along TaxiRoute ids `routes`."
   @spec purchase([non_neg_integer()], map()) :: {:ok, map()} | tuple()
   def purchase(routes, state) do
+    # The visit that pays the fare must also be the one that departs.
+    mode = Application.get_env(:bezgelor_world, :taxi_flight, :vehicle)
+    Connection.with_world_lock(state.session_data, fn -> purchase(routes, state, mode) end)
+  end
+
+  defp purchase(routes, state, mode) do
     session = state.session_data
 
     with :ok <- check_free(session),
@@ -92,7 +98,7 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
         cost: plan.price
       })
 
-      {flight_packets, state} = depart(state, flight)
+      {flight_packets, state} = depart(state, flight, mode)
       reply(encode(rewards ++ [close]) ++ flight_packets, state)
     else
       {:refuse, reason, error} ->
@@ -108,6 +114,7 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
   defp check_free(session) do
     cond do
       not Map.get(session, :in_world, false) -> {:invalid, :not_in_world}
+      not Connection.owns_world_session?(session) -> {:invalid, :not_in_world}
       # A ghost (a mount is left when the taxi is boarded).
       session[:control_guid] != nil and session[:control_guid] != session[:mount_guid] -> {:invalid, :dead}
       session[:pending_teleport] -> {:invalid, :teleporting}
@@ -171,10 +178,10 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
   defp charge(_character_id, 0), do: []
   defp charge(character_id, price), do: BezgelorWorld.Vendor.apply_currency(character_id, [{@credits, -price}], :taxi)
 
-  defp depart(state, flight) do
-    case Application.get_env(:bezgelor_world, :taxi_flight, :vehicle) do
+  defp depart(state, flight, mode) do
+    case mode do
       :teleport ->
-        case Teleport.teleport_to(state, Map.put(flight.destination, :source, :taxi)) do
+        case Teleport.teleport_to_locked(state, Map.put(flight.destination, :source, :taxi)) do
           {:ok, packets, state} -> {packets, state}
           {:error, _reason, packets, state} -> {packets, state}
         end

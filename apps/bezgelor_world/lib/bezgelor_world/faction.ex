@@ -23,8 +23,9 @@ defmodule BezgelorWorld.Faction do
   new reputation entry starts from that row level, 0x140787690). `CFactionTable::GetFactionLevel` (client 0x140787760,
   vtable 0x140b77da0 + 0x28) looks for a relationship row *of the unit's own
   faction or an ancestor* towards the other faction or one of its ancestors
-  (outer loop over the other faction's ancestors). A CFactionData only takes
-  rows whose `factionId0` is its own and keys them by `factionId1` (0x1407171f0).
+  (outer loop over the other faction's ancestors). A CFactionData takes
+  the rows that name it on either side and keys them by the other faction (0x1407171f0, called for both at 0x140716f5f and
+  0x140716f74); `client_level/3` reads only the rows of its own faction.
   With no row the level is Beloved (10) for the unit's own faction and Neutral
   (5) for any other; 0 to 2 is hostile, 3 to 7 neutral, 8 to 10 friendly
   (0x140787830). `Unit::GetDispositionTo` (0x14045a950) asks the unit's faction
@@ -130,7 +131,11 @@ defmodule BezgelorWorld.Faction do
   (`service_npc?/1`) or one of a local faction the player has no reputation
   with (`at_peace?/3`); both designed, see the module doc. Between two
   creatures: NexusForever's `target.CanAttack(caster)`, `can_attack?(victim,
-  attacker)`. Players against players are the duel and PvP rules' business.
+  attacker)`. Between two player sides (a player or a player's pet on each):
+  never, whatever their factions. A pet counts as its owner there, and players
+  against players are the duel and PvP rules' business (`Zone.Duels.hostile?/2`,
+  `Pvp.Combat.hostile?/2`, which the checks of damage, `Spell.Caster`, and of
+  crowd control, `Spell.AuraEffects`, ask before this).
   """
   @spec units_hostile?(map(), map()) :: boolean()
   def units_hostile?(attacker, victim) do
@@ -141,7 +146,8 @@ defmodule BezgelorWorld.Faction do
     case {player_side?(attacker), player_side?(victim)} do
       {true, false} -> player_may_fight?(a, Map.get(attacker, :reputation) || %{}, victim, :player)
       {false, true} -> player_may_fight?(v, Map.get(victim, :reputation) || %{}, attacker, :creature)
-      _ -> can_attack?(v, a)
+      {true, true} -> false
+      {false, false} -> can_attack?(v, a)
     end
   end
 
@@ -169,12 +175,14 @@ defmodule BezgelorWorld.Faction do
     :ok
   end
 
-  # The units a Soldier holdout asks the player to protect: a player can't hurt them and
-  # they never turn on a player. Their faction ("Generic Soldier Faction - Friendly" 1086)
-  # reads neutral, so an area hit used to damage one, it attacked the Soldier back and the
-  # holdout was lost (reports 83, 716, 1195, 1270). The wave's attackers still fight them.
-  # Whatever `kill_target?/1` says: Northern Wilds' Injured Survivors are named by a
-  # kill-or-use quest objective. No defend unit has a captured world spawn. Designed.
+  # The units a holdout asks the player to protect, a Soldier's or a quest's (the `defenders` of
+  # `BezgelorData.QuestHoldouts`): a player can't hurt them and they never turn on a player. A
+  # Soldier's faction ("Generic Soldier Faction - Friendly" 1086) reads neutral, so an area hit used
+  # to damage one, it attacked the Soldier back and the holdout was lost (reports 83, 716, 1195,
+  # 1270). The protection is against players and their pets only: the wave's attackers can still fight
+  # them. Whatever `kill_target?/1` says: Northern Wilds' Injured Survivors are named by a kill-or-use
+  # quest objective, and a quest holdout's defenders can be the targets of another quest's step. No
+  # defend unit has a captured world spawn. Designed.
   @doc false
   def protected_defender?(creature) do
     creature_id = Map.get(creature, :creature_id)
@@ -186,7 +194,12 @@ defmodule BezgelorWorld.Faction do
   defp holdout_defenders do
     case :persistent_term.get({__MODULE__, :holdout_defenders}, nil) do
       nil ->
-        set = BezgelorData.Paths.holdout_defenders()
+        set =
+          MapSet.union(
+            BezgelorData.Paths.holdout_defenders(),
+            BezgelorData.QuestHoldouts.defenders()
+          )
+
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :holdout_defenders}, set)
         set
 
@@ -198,9 +211,7 @@ defmodule BezgelorWorld.Faction do
   # A Friendly To All unit that an escort walks (escort_routes.json): the player escorting it
   # could kill it, since nothing makes it a service NPC or a local faction ("Fair Trade" 6588,
   # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
-  # objective counts the kill of such a walker (`kill_target?/1` still names 31223 and 19720: its
-  # reading of the objective rows leaves out that an escort is done on arrival), so that is not
-  # asked. Walkers of other factions keep their faction's answer. Designed.
+  # objective counts the kill of such a walker, so `kill_target?/1` is not asked. Walkers of other factions keep their faction's answer. Designed.
   @doc false
   def protected_escort?(creature) do
     creature_id = Map.get(creature, :creature_id)
@@ -288,13 +299,15 @@ defmodule BezgelorWorld.Faction do
   @doc """
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
-  KillCreature, KillTargetGroup(s), the "kill named" type, VirtualCollect, a
-  kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
+  KillCreature, KillTargetGroup(s), the kill cluster type, VirtualCollect, a
+  kill-or-use ActivateEntity group, ...; a unit fought with a step that only another
+  unit's death ends, `fought_without_credit?/3`; not a Friendly To All unit with an
   activate spell that an ActivateEntity objective names, which the player frees
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
-  public event's kill objective (KillTargetGroup, KillClusterTargetGroup), or
-  that a Soldier holdout sends at the player (its waves and bosses). Not a Friendly
+  public event's kill objective (KillTargetGroup, KillClusterTargetGroup, or a unit of the event our
+  definition of it credits for one), or
+  that a Soldier holdout or a quest's sends at the player (its waves and bosses). Not a Friendly
   To All unit a quest has the player free from an object before the kill (Firewalker
   Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
@@ -309,9 +322,12 @@ defmodule BezgelorWorld.Faction do
         set =
           quest_kill_targets()
           |> MapSet.union(BezgelorWorld.Quest.ObjectiveRules.designed_kill_units())
+          |> MapSet.union(BezgelorWorld.Quest.KillClusters.all_units())
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
+          |> MapSet.union(event_kill_units())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
+          |> MapSet.union(BezgelorData.QuestHoldouts.attackers())
           |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
 
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
@@ -326,16 +342,20 @@ defmodule BezgelorWorld.Faction do
   @activate_entity 5
 
   defp quest_kill_targets do
+    # (the id: rules that go by the step, `Quest.ObjectiveRules`: one its script does, a talked-to unit)
     hits =
       for o <- Store.list(:quest_objectives),
           objective = %{
+            id: Map.get(o, :id) || Map.get(o, :ID),
             type: Map.get(o, :type, 0),
             data: Map.get(o, :data, 0) || 0,
             target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
           },
           id <- objective_candidates(objective),
-          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
-          do: {id, objective.type, Map.get(o, :id) || Map.get(o, :ID)}
+          groups = BezgelorWorld.Quest.Relations.target_groups(id),
+          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, groups) or
+            BezgelorWorld.Quest.ObjectiveRules.fought_without_credit?(objective, id, groups),
+          do: {id, objective.type, objective.id}
 
     used =
       for {id, @activate_entity, _} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
@@ -443,6 +463,32 @@ defmodule BezgelorWorld.Faction do
         do: id
   end
 
+  # The units of an event itself that its objective of a kill names in no table: our definitions of the events do
+  # (`credit`). The Overbot of "Loose Ends (Protostar)" (23809, veteran 52097; objective 1400) is spawned Friendly To
+  # All, and the group could not have won Crimelords of Whitevale without a hit on him.
+  @event_unit_kill_types [
+    :kill_event_unit,
+    :kill_event_objective_unit,
+    :kill_cluster_event_unit,
+    :kill_cluster_event_objective_unit
+  ]
+
+  defp event_kill_units do
+    types =
+      for o <- Store.list(:public_event_objectives), into: %{} do
+        {Map.get(o, :id) || Map.get(o, :ID),
+         BezgelorData.PublicEvents.objective_type(Map.get(o, :publicEventObjectiveTypeEnum, 0))}
+      end
+
+    for {_event, definition} <- BezgelorWorld.PublicEvent.Definitions.all(),
+        {objective_id, credit} <- Map.get(definition, :credit) || %{},
+        types[objective_id] in @event_unit_kill_types,
+        id <- Map.get(credit, :kill) || [],
+        not freed_by_use?(id),
+        into: MapSet.new(),
+        do: id
+  end
+
   @event_kill_types [:kill_target_group, :kill_cluster_target_group]
 
   defp event_kill_targets do
@@ -492,7 +538,9 @@ defmodule BezgelorWorld.Faction do
     end)
   end
 
-  defp player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
+  @doc "Is the unit a player, or one a player owns (a pet)?"
+  @spec player_side?(map()) :: boolean()
+  def player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
 
   # The faction and its ancestors, nearest first.
   defp ancestors(faction_id, acc \\ []) do

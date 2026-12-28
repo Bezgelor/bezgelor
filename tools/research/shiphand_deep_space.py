@@ -67,6 +67,10 @@ def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0):
 b.add(0, 48900, TYRANIA, 0.0, basis='Objective 1844 "Talk to Captain Tyrania in the Galactic Observer\'s Starhelm Command Deck" (TargetGroup 6873 = Creature2 48900) at WorldLocation2 39116 (derived)', prov='derived')
 for k, p in enumerate(ring(wl(39025), 5.0, 2, 90.0)):
     b.add(0, 48929, p, 0.0, basis='Creature2 48929 "Flight Technician" (W2188 PE447 "Flight Crew") on the Starhelm Command Deck: flavour, a guess')
+# The two science officers at the arrival, one per faction: the hand-in of "Expedition: Into Deep Space" (8874 Exile, 8875 Dominion).
+for cid, name, row, way_in, inside in [(50371, 'Flight Recruiter Adra', 'Officer Adra', 8874, 10130),
+                                       (50372, 'Flight Recruiter Reginald', 'Cartographer Reginald', 8875, 10131)]:
+    b.add(0, cid, wl(38906), 89.9, basis='Creature2 %d "W2188 - CoGS %s - Flavor/Ambient Spawn", the only receiver of Quest2 %d ("Speak to %s on the Galactic Observer") and giver and receiver of %d, at their receiver location WorldLocation2 38906 (derived)' % (cid, row, way_in, name, inside), prov='derived')
 
 # Phase 1 (succeeded:1844): the ship stands on end; its life support fails.
 ls = [48994, 49799] * 4

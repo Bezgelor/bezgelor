@@ -386,13 +386,15 @@ defmodule BezgelorWorld.Ability.LoadoutTest do
   end
 
   describe "switching the active set" do
-    test "to an open set, then back, with a cooldown between" do
+    test "to an open set, then straight back (#2184)" do
       assert {:ok, st, %{from: 0, to: 1}} = Loadout.switch_spec(state(), ctx(), 1)
       assert st.active == 1
       assert st.last_switch_at == @now
 
-      assert {:error, :in_combat, :cooldown} = Loadout.switch_spec(st, ctx(%{now: DateTime.add(@now, 1, :second)}), 0)
-      assert {:ok, %{active: 0}, _} = Loadout.switch_spec(st, ctx(%{now: DateTime.add(@now, 6, :second)}), 0)
+      # the builder's arrows switch the set on each click; the client has no SpecError for a
+      # switch that comes too soon, so a quick second click is not refused as "in combat"
+      assert {:ok, %{active: 0}, %{from: 1, to: 0}} =
+               Loadout.switch_spec(st, ctx(%{now: DateTime.add(@now, 500, :millisecond)}), 0)
     end
 
     test "errors the client knows" do

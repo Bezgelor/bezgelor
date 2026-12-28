@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """What the housing decor chests give when opened (`apps/bezgelor_data/priv/data/decor_chests.json`).
 
-A decor chest is an Item2Type 451 item (Housing Decor Loot Chest). The client holds no table of what one
-contains, so each chest listed here takes its contents from the best source there is:
+A decor chest is an Item2Type 451 item (Housing Decor Loot Chest). The file also lists the loot bags (Item2Type
+449) whose archived page records decor and dyes, the Expedition Supplies, and Elby's Decor Bag, which open the same
+way as a grab bag.
+The client holds no table of what one contains, so each chest listed here takes its contents from the best
+source there is:
 
   * `reference` - the archived Jabbithole item page's "Contains" table (what its users recorded opening it).
     A set (`open: all`) gives every one of its items on each open: its items are the rows recorded at least half
@@ -61,9 +64,31 @@ TRAINS_BASIS = ('the tooltip names how many train pieces it holds; the train dec
                 'Train Sets (88998-89004) are the plain set\'s three, then two Dominion and two Exile pieces, '
                 'in the chests\' order')
 
+# Elby's Decor Bag (Item2Type 449), the reward of "Snowbound Survivors" (quest 10484) at the Arcterra Refugee Camp: its
+# tooltip says it holds some random decor from that camp. The client lists six decor items just before it (85938 between
+# them is a consumable).
+ELBY = {85942: [85935, 85936, 85937, 85939, 85940, 85941]}
+ELBY_BASIS = ('the tooltip names random decor from the Arcterra Refugee Camp; the six decor items just before the bag '
+              '(85935-85941: a sandwich, two floor mats, three snowpalms) are models the camp\'s plug world draws, but '
+              'for the rolled mat; one item per open, each as likely, is our number')
+
 # The Shardspire Canyon FABKit Unlock (Account): its tooltip says it unlocks the Shardspire Canyon FABKit in the
 # account inventory, and one AccountItem row holds that FABkit.
 ACCOUNT = {86684: 31373}
+
+# Loot bags (Item2Type 449) that give decor and dyes, with an archived Jabbithole item page that has a "Contains"
+# table: the Expedition Supplies, which Jabbithole saw under their earlier name, Shiphand Supplies. Each opens as
+# a grab bag (one item per open, weighted by its recorded count; how many items one opening gave is not recorded,
+# one is our number). Their live decor, FABkits and dyes are kept: the runes and AMPs they also gave are retired.
+SUPPLIES = [
+    (55396, 'basic-shiphand-supplies-55396'),
+    (55397, 'improved-shiphand-supplies-55397'),
+    (55398, 'premier-shiphand-supplies-55398'),
+]
+# A later Item2 row of each, with the same name, quality, power level and empty tooltip: its namesake's list.
+SUPPLIES_AGAIN = {92630: 55396, 92631: 55397, 92632: 55398}
+LOOT_BAG_TYPE = 449
+DYE_TYPE = 332
 
 # The chests no source lists (their archived item pages have no Contains table, or there is no page): guesses.
 #
@@ -126,9 +151,11 @@ def live(items, item_id):
     return row is not None and not row.get('flags', 0) & RETIRED
 
 
-def allowed(items, decor, item_id):
-    """A grab bag's item: live decor or a live FABkit (the Feretory's tooltip: decor or a FABKit)."""
-    return live(items, item_id) and (item_id in decor or items[item_id].get('type_id') == FABKIT_TYPE)
+def allowed(items, decor, item_id, dyes=False):
+    """A grab bag's item: live decor or a live FABkit (the Feretory's tooltip: decor or a FABKit), and with
+    `dyes` a live dye too (the Expedition Supplies)."""
+    kinds = (FABKIT_TYPE, DYE_TYPE) if dyes else (FABKIT_TYPE,)
+    return live(items, item_id) and (item_id in decor or items[item_id].get('type_id') in kinds)
 
 
 def set_contents(rows, items, decor, chest_id):
@@ -142,9 +169,9 @@ def set_contents(rows, items, decor, chest_id):
     return [{'item_id': r['id'], 'count': 1} for r in sorted(kept, key=lambda r: r['id'])], top
 
 
-def bag_contents(rows, items, decor, chest_id):
-    """One item per open, weighted by its recorded count; only live decor and FABkits."""
-    kept = [r for r in rows if r['id'] != chest_id and allowed(items, decor, r['id'])]
+def bag_contents(rows, items, decor, chest_id, dyes=False):
+    """One item per open, weighted by its recorded count; only live decor and FABkits (and dyes with `dyes`)."""
+    kept = [r for r in rows if r['id'] != chest_id and allowed(items, decor, r['id'], dyes)]
     return [{'item_id': r['id'], 'weight': r['recorded']} for r in sorted(kept, key=lambda r: r['id'])]
 
 
@@ -213,6 +240,34 @@ def build():
         chests.append({'item_id': chest_id, 'open': how, 'contents': contents,
                        'provenance': 'reference', 'basis': basis})
 
+    for bag_id, slug in SUPPLIES:
+        cached = page(slug)
+        if cached is None:
+            return None
+        ts, html = cached
+        rows = jh.parse_item_contents(html)
+        if not rows:
+            raise SystemExit('%s@%s has no Contains table' % (slug, ts))
+        contents = bag_contents(rows, items, decor, bag_id, dyes=True)
+        dyes = sum(1 for c in contents if items[c['item_id']].get('type_id') == DYE_TYPE)
+        basis = ('archived Jabbithole item page %s, snapshot %s: one item per open, weighted by its recorded count; '
+                 'the page lists the %d most recorded items (%d of %d records); the %d live decor and dye rows are '
+                 'kept (%d decor, %d dyes), the retired runes and AMPs left out; how many items one opening gave is '
+                 'not recorded, one is our number'
+                 % (slug, ts, len(rows), sum(r['recorded'] for r in rows), rows[0]['of'], len(contents),
+                    len(contents) - dyes, dyes))
+        chests.append({'item_id': bag_id, 'open': 'one', 'contents': contents,
+                       'provenance': 'reference', 'basis': basis})
+
+    for bag_id, namesake in SUPPLIES_AGAIN.items():
+        same = next(c for c in chests if c['item_id'] == namesake)
+        a, b = items[bag_id], items[namesake]
+        if any(a.get(k) != b.get(k) for k in ('type_id', 'quality_id', 'power_level', 'tooltip_text_id')):
+            raise SystemExit('loot bag %d does not match %d' % (bag_id, namesake))
+        chests.append({'item_id': bag_id, 'open': 'one', 'contents': same['contents'], 'provenance': 'derived',
+                       'basis': 'a later Item2 row of %d (the same name, quality, power level and empty tooltip): '
+                                'its recorded list' % namesake})
+
     for chest_id, pieces in TRAINS.items():
         for item_id in pieces:
             if not (live(items, item_id) and item_id in decor):
@@ -220,6 +275,14 @@ def build():
         chests.append({'item_id': chest_id, 'open': 'all',
                        'contents': [{'item_id': i, 'count': 1} for i in pieces],
                        'provenance': 'derived', 'basis': TRAINS_BASIS})
+
+    for bag_id, pieces in ELBY.items():
+        for item_id in pieces:
+            if not (live(items, item_id) and item_id in decor):
+                raise SystemExit('camp decor %d is not live decor' % item_id)
+        chests.append({'item_id': bag_id, 'open': 'one',
+                       'contents': [{'item_id': i, 'weight': 1} for i in pieces],
+                       'provenance': 'derived', 'basis': ELBY_BASIS})
 
     for chest_id, item_id in ACCOUNT.items():
         rows = [r['ID'] for r in account if r.get('item2Id') == item_id]
@@ -249,9 +312,11 @@ def build():
                        'contents': [{'item_id': i, 'count': 1} for i in pieces],
                        'provenance': 'guess', 'basis': basis})
 
+    supplies = {i for i, _ in SUPPLIES} | set(SUPPLIES_AGAIN) | set(ELBY)
     for chest_id in list(REFUSED) + [c['item_id'] for c in chests]:
-        if items.get(chest_id, {}).get('type_id') != CHEST_TYPE:
-            raise SystemExit('item %d is not a decor chest (Item2Type 451)' % chest_id)
+        want = LOOT_BAG_TYPE if chest_id in supplies else CHEST_TYPE
+        if items.get(chest_id, {}).get('type_id') != want:
+            raise SystemExit('item %d is not of Item2Type %d' % (chest_id, want))
     listed = {c['item_id'] for c in chests} | set(REFUSED)
     missing = sorted(i for i, r in items.items() if r.get('type_id') == CHEST_TYPE and i not in listed)
     if missing:
@@ -262,7 +327,8 @@ def build():
               for c in chests]
 
     return {
-        '_comment': ('What each housing decor chest (Item2Type 451) gives: generated by tools/housing/decor_chests.py. '
+        '_comment': ('What each housing decor chest (Item2Type 451), the Expedition Supplies and Elby\'s Decor Bag '
+                     '(loot bags of decor and dyes) give: generated by tools/housing/decor_chests.py. '
                      '`open` all gives every item, one gives `picks` (1 when absent) different items, each by '
                      'its weight; the items go to the bags, '
                      '`account_items` to the account inventory. Ids only.'),
@@ -279,7 +345,7 @@ def main():
     args = ap.parse_args()
 
     if args.fetch:
-        fetch([slug for _, slug, _ in REFERENCE])
+        fetch([slug for _, slug, _ in REFERENCE] + [slug for _, slug in SUPPLIES])
 
     doc = build()
     if doc is None:

@@ -137,7 +137,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   defp units_of(file, world) do
     for s <- read_data(file)["spawns"],
         s["world_id"] == world,
-        do: %{creature_id: s["creature_id"], at: xz(s["position"]), entity_type: s["entity_type"]}
+        do: %{
+          creature_id: s["creature_id"],
+          at: xz(s["position"]),
+          entity_type: s["entity_type"],
+          role: s["role"]
+        }
   end
 
   # A capital's obstacles: every unit and marker within reach of Papa Phineas, in the horizontal plane.
@@ -151,12 +156,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   # Each walk line is tagged :giver (Papa Phineas to a giver: 3 m) or :other (@walk_clearance).
   # The walk lines of a capital: Papa Phineas to each unit within reach, and between the givers within
   # reach of one another (the event's units, the designed units and the captured NPCs, entity type 10).
+  # A designed unit that a quest step has a player use (role "activate") is no giver.
   defp walk_lines(c) do
     units = c.event_units ++ c.designed ++ c.scenery ++ c.captured
 
+    designed = Enum.reject(c.designed, &(&1.role == "activate"))
+
     givers =
       Enum.filter(
-        c.event_units ++ c.designed ++ Enum.filter(c.captured, &(&1.entity_type == 10)),
+        c.event_units ++ designed ++ Enum.filter(c.captured, &(&1.entity_type == 10)),
         &near?(&1.at, c.center, @reach)
       )
 
@@ -343,13 +351,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
       end
     end
 
-    test "the units stand in each capital while winterfest is on, and none while it is off" do
-      for world <- [@illium, @thayd] do
+    # The plug on the district of Papa Phineas brings the client's own decoration, and its props stand
+    # where the trial does: while the plug's row is there its trial units are not (`Plugs.place/2`).
+    test "the units stand in each capital while winterfest is on, unless the district has its plug, and none while it is off" do
+      for plugs? <- [true, false], {world, socket} <- [{@illium, 2293}, {@thayd, 1976}] do
+        unless plugs?, do: BezgelorWorld.LivePlugWire.put_rows(%{})
         LiveEvents.override("winterfest", :on)
+        plug? = Enum.any?(LiveEvents.plugs(world), &(&1.socket_id == socket))
+        want = if plug?, do: 0, else: @per_city
+        unless plugs?, do: refute(plug?)
         on = for def <- LiveEvents.spawn_defs(world), def.creature_id in @trial_creatures, do: def
 
-        assert length(on) == @per_city,
-               "world #{world}: #{length(on)} trial units while winterfest is on, want #{@per_city}"
+        assert length(on) == want,
+               "world #{world}: #{length(on)} trial units while winterfest is on, want #{want}"
 
         LiveEvents.override("winterfest", :off)
 

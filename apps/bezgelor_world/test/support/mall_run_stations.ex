@@ -56,6 +56,8 @@ defmodule BezgelorWorld.MallRunStations do
 
   @event 679
   @mall 3094
+  # The greeter's place, far from the Bargain Basement (a step over 20 m is a relocation).
+  @far_from_the_store {560.9, -908.1, 119.0}
 
   @path "apps/bezgelor_world/test/support/mall_run_stations.ex"
 
@@ -79,14 +81,100 @@ defmodule BezgelorWorld.MallRunStations do
     min(run.draw || length(run.finished), length(run.finished))
   end
 
-  @doc "What a member who won `won` stations and was there for the Main Event is paid, from `run.reward`."
-  def pay(definition, won) do
-    reward = definition.run.reward
-    reward["station"] * won + reward["main_event"]
+  @doc """
+  What a member is paid for a completed run of `medal` (`:gold`, `:silver` or `:bronze`): the reward
+  actions `BezgelorWorld.PublicEvent.Run.payout/2` gives, read from `run.reward`. The medal is the run's
+  group medal, so a member who arrived late gets the same actions.
+  """
+  def actions(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: BezgelorWorld.PublicEvent.Run.payout(definition, tier(medal))
+
+  @doc "The ColdCash a run of `medal` pays (`run.reward`, by medal)."
+  def pay(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: definition.run.reward[Atom.to_string(medal)]
+
+  defp tier(:bronze), do: 1
+  defp tier(:silver), do: 2
+  defp tier(:gold), do: 3
+
+  @doc """
+  The medal the run in `zone` has, as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`):
+  `%{tier, points, thresholds}`, tier 0 when the run has no medal. It is read from the running event or the
+  finished one, which the zone keeps as its last summary until it is restarted, so call it before a restart.
+  """
+  def run_medal(zone) do
+    list = activity(zone, :public_events)
+
+    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
+      %{run_medal: %{} = medal} -> medal
+      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+    end
   end
 
-  @doc "What a member who arrived for the Main Event is paid."
-  def main_event_pay(definition), do: definition.run.reward["main_event"]
+  @doc """
+  The medal the run in `zone` has and what a member is paid for it: `{medal, amount}`, `medal` `:bronze`,
+  `:silver` or `:gold`, `amount` the ColdCash of `run.reward` for that medal. Read this, not a number, so a
+  test follows the stations the run drew.
+  """
+  def medal_pay(zone) do
+    %{tier: tier} = medal = run_medal(zone)
+
+    if tier < 1,
+      do:
+        flunk(
+          "the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}"
+        )
+
+    medal_name = Enum.at([:bronze, :silver, :gold], tier - 1)
+    {medal_name, pay(definition(), medal_name)}
+  end
+
+  # The bonus goals of the drawn stations that a player wins in a zone: the Ferris Wheel Heights' nests and
+  # Mall Slank (opened by its gather), and the Shop's and the Doorbuster's time goals (settled by their wins).
+  @bonus_goals [4488, 4489, 4602, 4559]
+
+  @doc """
+  The bonus goals a player wins in a run, as the stations' own tests win them: each one that is open is
+  succeeded (a step played elsewhere, as `trigger/4` does for the Ferris Wheel's nests). Returns each goal's
+  status after, so a test asserts the goals were won, not only asked for.
+  """
+  def win_bonuses(zone) do
+    for goal <- @bonus_goals do
+      if objective_status(zone, goal) == :active,
+        do: assert(:ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, goal}]))
+
+      {goal, objective_status(zone, goal)}
+    end
+  end
+
+  defp objective_status(zone, id) do
+    case Enum.find(activity(zone, :public_events).running, &(&1.id == @event)) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:status]
+    end
+  end
+
+  @doc """
+  The stations of the drawn run `e` (a `PublicEvent` with a run) that are won: every objective of the station's last
+  step has succeeded, and its time goal (`run.time_goals`) has not failed. A station whose clock ran out is won
+  when its steps are (the clock costs only its bonus). Returns station ids in the drawn order.
+  """
+  def won_stations(e) do
+    statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+
+    for group <- e.definition.run.stations,
+        station = Run.station_id(e.definition, group),
+        Run.station_done?(e.definition, station, statuses),
+        not timed_out?(e, station, statuses),
+        do: station
+  end
+
+  defp timed_out?(e, station, statuses) do
+    case Run.time_goal(e.definition, station) do
+      nil -> false
+      goal -> Map.get(statuses, goal) == :failed
+    end
+  end
 
   @doc "The station ids a run of `definition` may draw."
   def finished(definition), do: definition.run.finished
@@ -176,6 +264,37 @@ defmodule BezgelorWorld.MallRunStations do
     for [first | _] <- running(zone).run.sequence, first in finished, do: first
   end
 
+  @doc """
+  Waits until the player's test connection has handed over everything the zone has sent it, and drops
+  those packets (each accepted by the client). The connection has the client's parser read every packet
+  before it passes it on, so after a station that sends many (the Doorbuster's gifts, the Shop's) it runs
+  seconds behind the zone, and a moment without a packet (`collect_packets/1`) does not mean that it has
+  caught up. A marker sent behind the zone's packets does.
+  """
+  def caught_up(zone, player, ms \\ 60_000) do
+    {world_id, instance_id} = zone
+
+    # The zone answers after what the test asked of it before, so those packets are ahead of the marker.
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    marker = {:caught_up, make_ref()}
+    send(state.player_info[player].connection, marker)
+    await_marker(marker, System.monotonic_time(:millisecond) + ms)
+  end
+
+  defp await_marker(marker, deadline) do
+    receive do
+      {:connection_message, ^marker} ->
+        :ok
+
+      {:sent, opcode, _data, verdict} ->
+        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+        await_marker(marker, deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) ->
+        flunk("the test's connection is still behind the zone")
+    end
+  end
+
   @doc "Plays station `id` to a win in `zone`."
   def win(zone, id, player, others \\ []) do
     check!()
@@ -222,19 +341,22 @@ defmodule BezgelorWorld.MallRunStations do
   @doc "The registry: station id => what plays it."
   def registry do
     %{
-      # The Bargain Basement: the gather in front of the store, then forty plushies, each used
-      # where it stands (a plushie shies from a shopper, so the player goes to each one in turn).
+      # The Bargain Basement: the gather in front of the store, then forty plushies, each taken by
+      # running through it (they float and do not flee). Its clock (4608) costs only its bonus, so the
+      # station has no time goal and no loss.
       4609 => %{
         name: "Bargain Basement",
-        scripts: [],
-        win: &win_bargain/3,
-        lose: &lose_bargain/1
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}],
+        win: &win_bargain/3
       },
       # The Ferris Wheel Heights: the gather at its marker opens the station's objectives; the
       # capture step is named to the zone (the captures are played in the station's own test).
       4567 => %{
         name: "Ferris Wheel Heights",
-        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil}],
+        scripts: [
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil}
+        ],
         win: &win_ferris/3
       },
       # AutoMania: the gather inside the store (WorldLocation2 48958), then one player's pass over the
@@ -347,6 +469,7 @@ defmodule BezgelorWorld.MallRunStations do
   @doorbuster_gather 4537
   @doorbuster_marker 48_965
   @doorbuster_clock 4559
+  @first_store 4502
   # Each store's step, its door and its presents, in the order they open.
   @doorbuster_stores [
     {4502, 68_250, 68_190},
@@ -365,8 +488,9 @@ defmodule BezgelorWorld.MallRunStations do
     assert length(plushies) >= 40, "only #{length(plushies)} Golden Plushies stand in the store"
 
     for unit <- Enum.take(plushies, 40) do
+      # From far away: a step over 20 m counts only where it ends, so no other plushie is taken on the way.
+      move(zone, player, @far_from_the_store)
       move(zone, player, unit.entity.position)
-      Instance.activate_unit(zone, player, unit.entity.guid, :plain)
     end
 
     await_status(zone, @plushies, :succeeded, 15_000)
@@ -375,14 +499,6 @@ defmodule BezgelorWorld.MallRunStations do
            "the four minutes were not met: #{inspect(running(zone))}"
 
     :ok
-  end
-
-  # The Bargain Basement run out of time as the game plays it: the gather is done, the four
-  # minutes fail, and the station's script then succeeds the count (4485) so the run can go on.
-  defp lose_bargain({e, out}) do
-    {e, out} = step({e, out}, @bargain_gather)
-    {e, o} = PublicEvent.fail(e, @four_minutes, 15)
-    step({e, out ++ o}, @plushies)
   end
 
   defp win_ferris(zone, player, others) do
@@ -492,6 +608,13 @@ defmodule BezgelorWorld.MallRunStations do
 
     for {step, door, present} <- @doorbuster_stores do
       await_status(zone, step, :active)
+
+      # The clock opens eight seconds after the first store does, while a store is open (the script's own
+      # timer, `Scripts.Winterfest.Doorbuster`): a player meets it there, so the run waits for it too. The late
+      # variant has its clock failed already, so it does not wait.
+      if step == @first_store and not late?,
+        do: await_status(zone, @doorbuster_clock, :active, 15_000)
+
       for unit <- alive(zone, door), do: break(zone, player, unit)
 
       presents = alive(zone, present)
@@ -602,13 +725,6 @@ defmodule BezgelorWorld.MallRunStations do
       flunk(
         "objective #{id} counts #{objective_count(zone, id)}, not #{n}: #{inspect(running(zone))}"
       )
-  end
-
-  defp count(zone, id) do
-    case running(zone) do
-      nil -> nil
-      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
-    end
   end
 
   defp alive(zone, creature) do

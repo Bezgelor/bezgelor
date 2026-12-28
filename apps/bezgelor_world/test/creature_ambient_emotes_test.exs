@@ -15,6 +15,7 @@ defmodule BezgelorWorld.CreatureAmbientEmotesTest do
     plain = %{entity: %{creature_id: 1}}
     assert Creatures.may_emote?(plain, 0)
     refute Creatures.may_emote?(Map.put(plain, :script_flags, %{}), 0)
+    assert Creatures.may_emote?(Map.put(plain, :script_flags, %{ambient_emotes: true}), 0)
     refute Creatures.may_emote?(Map.put(plain, :busy, true), 0)
 
     stunned = Map.put(plain, :auras, %{1 => %{cc_state: 0, expires_at: nil}})

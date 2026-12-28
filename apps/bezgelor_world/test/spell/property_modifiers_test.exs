@@ -103,11 +103,16 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
   # Build 16042 per-stack tooltip amounts, not values derived from the tested rows.
   @flat [
     {91_462, 102, 0.01},
+    {96_025, 122, 0.04},
+    {135_046, 141, 0.025},
+    {135_127, 143, 0.025},
     {138_554, 143, 0.01},
     {138_560, 143, 0.02},
     {138_561, 143, 0.03},
     {145_187, 12, 2.0},
+    {147_246, 142, 0.015},
     {147_783, 122, 0.025},
+    {148_125, 100, 0.075},
     {148_057, 141, 0.02},
     {148_058, 142, 0.02},
     {148_059, 143, 0.02},
@@ -119,12 +124,16 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     {229_864, 141, 0.03},
     {229_865, 142, 0.03},
     {229_866, 143, 0.03},
-    {229_930, 101, 0.075}
+    {229_930, 101, 0.075},
+    {231_832, 136, -0.04},
+    {231_836, 136, -0.04},
+    {231_841, 136, -0.04}
   ]
   @multiplier [
     {137_162, 42, 0.025},
     {137_224, 35, 0.015},
     {137_226, 36, 0.015},
+    {219_304, 138, 0.01},
     {221_395, 36, 0.15}
   ]
 
@@ -150,6 +159,19 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     # Indomitable's tooltip gives the armor amount but not its stack formula.
     assert PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 3)], 50) ==
              PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 1)], 50)
+  end
+
+  test "Core Damage's row does not opt in the similar flat row no AMP grants" do
+    # 147242 (Spell4 60801) is the same Tech Damage buff at 1%; the AMP's augment casts 60803 (row 147246).
+    assert %{142 => value} = PropertyModifiers.apply(%{142 => 1.0}, [modifier(147_242, 4)], 50)
+    assert_in_delta value, 1.01, 0.0001
+  end
+
+  test "Atomic Rush's rows do not opt in another Cooldown Reduction row" do
+    # 137190's tooltip (551334) names one amount and no stacks.
+    assert %{136 => one} = PropertyModifiers.apply(%{136 => 1.0}, [modifier(137_190, 1)], 50)
+    assert one < 1.0
+    assert %{136 => ^one} = PropertyModifiers.apply(%{136 => 1.0}, [modifier(137_190, 2)], 50)
   end
 
   defp modifier(effect_id, stacks) do

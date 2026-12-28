@@ -56,15 +56,7 @@ defmodule BezgelorWorld.Spell.HitTiming do
         nil
 
       Bitwise.band(Map.get(effect, :flags, 0) || 0, @flag_missile) != 0 ->
-        case Missile.timing(effect, spell4) do
-          nil ->
-            nil
-
-          missile ->
-            event = Map.get(missile, :modelEventIdDelayedBy, 0) || 0
-            ms = if event > 0, do: animation_ms(spell4, caster_unit, event), else: 0
-            %{missile: missile, animation_ms: ms}
-        end
+        missile_timing(Missile.timing(effect, spell4), spell4, caster_unit)
 
       true ->
         case animation_ms(spell4, caster_unit, @hit_event) do
@@ -72,6 +64,43 @@ defmodule BezgelorWorld.Spell.HitTiming do
           ms -> %{missile: nil, animation_ms: ms}
         end
     end
+  end
+
+  @doc """
+  When the spell a Proxy row casts goes off: `%{missile: missile, animation_ms: ms}` for a row with flags 0x1 of a
+  spell with a first client missile (as the missile arrives), nil for any other (with the Go). A row that ticks is an
+  aura's and keeps its ticks. Only the client's rule for Damage and Heal rows is read (`timing/3`); that the server
+  took the same flag of a Proxy row the same way is a conclusion from recordings
+  (docs/research/2026-12-24-missile-proxies.md). The speed is Spell4 missileSpeed where that is higher than
+  the client missile's speedMps.
+  """
+  @spec proxy_timing(map(), map(), map()) :: t() | nil
+  def proxy_timing(effect, spell4, caster_unit) do
+    if Bitwise.band(Map.get(effect, :flags, 0) || 0, @flag_missile) != 0 and
+         (Map.get(effect, :tickTime, 0) || 0) == 0,
+       do: spell4 |> Map.get(:id, 0) |> proxy_missile() |> missile_timing(spell4, caster_unit)
+  end
+
+  # The spell's timing missile at Spell4 missileSpeed where that is higher than its own speed. Unsteady Miasma (41484:
+  # 120 against 30) starts on the preview after 0.13 s, its missile half way. A missile without a speed keeps none.
+  defp proxy_missile(spell4_id) do
+    with %{speedMps: speed} = missile when is_number(speed) and speed > 0 <- Store.spell4_timing_missile(spell4_id),
+         {:ok, %{missileSpeed: faster}} when is_number(faster) and faster > speed <-
+           Store.get(:spell4_missiles, spell4_id) do
+      %{missile | speedMps: faster}
+    else
+      %{} = missile -> missile
+      nil -> nil
+      _ -> Store.spell4_timing_missile(spell4_id)
+    end
+  end
+
+  defp missile_timing(nil, _spell4, _caster_unit), do: nil
+
+  defp missile_timing(missile, spell4, caster_unit) do
+    event = Map.get(missile, :modelEventIdDelayedBy, 0) || 0
+    ms = if event > 0, do: animation_ms(spell4, caster_unit, event), else: 0
+    %{missile: missile, animation_ms: ms}
   end
 
   @doc """
@@ -102,7 +131,8 @@ defmodule BezgelorWorld.Spell.HitTiming do
 
   @doc """
   The model a unit shows and the ModelSequenceByWeapon index of its weapon: a creature's
-  Creature2DisplayInfo model, a player's Race model and class weapon. `nil` when unknown.
+  Creature2DisplayInfo model and the weapon its Creature2 row gives it (`Store.held_weapon/1`), a player's
+  Race model and class weapon. `nil` when unknown.
   """
   @spec caster_model(map()) :: {pos_integer(), non_neg_integer()} | nil
   def caster_model(%{type: :player} = unit) do
@@ -112,5 +142,12 @@ defmodule BezgelorWorld.Spell.HitTiming do
     end
   end
 
-  def caster_model(unit), do: Store.display_model(Map.get(unit, :display_info))
+  def caster_model(unit) do
+    with {model, _} = shown <- Store.display_model(Map.get(unit, :display_info)) do
+      case Store.held_weapon(Map.get(unit, :creature_id)) do
+        {_type, weapon} -> {model, weapon}
+        nil -> shown
+      end
+    end
+  end
 end

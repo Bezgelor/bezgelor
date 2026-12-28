@@ -32,6 +32,14 @@ defmodule BezgelorWorld.Zone.Lifts do
   moved in the zone's records at the start of a trip, so a player who comes into range during it
   sees the lift where it will be.
 
+  ## A lift of a home's plug
+
+  The Rocket Platform's elevator (`Housing.Plugs.prop_units/2`, GitHub #1020) comes and goes with its plug
+  (`refresh/1`). The client's spline for it (22719) lies where the plug's cell was built, in the plug's own
+  world, not on the plot. Such a record says `"path_from_unit" => true`: the path starts where the unit
+  stands, and a trip is sent as the places themselves with their times (SetPositionKeys, `CreatureMovement.key_commands/5`)
+  instead of the spline's id.
+
   ## The riders
 
   A player standing on a Platform unit sends SetPlatform(unit) and positions relative to it (the
@@ -62,6 +70,9 @@ defmodule BezgelorWorld.Zone.Lifts do
   @band_below 2.5
   @band_above 3.0
 
+  # A trip sent as timed places has one this often.
+  @key_ms 250
+
   @type vec :: {float(), float(), float()}
 
   @type lift :: %{
@@ -77,6 +88,8 @@ defmodule BezgelorWorld.Zone.Lifts do
           board_ms: non_neg_integer(),
           return_ms: non_neg_integer(),
           reach: float(),
+          call_reach: float(),
+          by_keys: boolean(),
           at: :bottom | :top,
           moving: nil | %{to: :bottom | :top, started: integer(), duration_ms: float()},
           ready_at: nil | integer(),
@@ -159,18 +172,28 @@ defmodule BezgelorWorld.Zone.Lifts do
   def index(%Creatures{} = creatures) do
     for creature <- Creatures.list(creatures),
         record = get_in(creature, [:spawn_def, :lift]),
-        {:ok, lift} <- [build(creature.entity.guid, record)],
+        {:ok, lift} <- [build(creature.entity.guid, record, creature.spawn_position)],
         into: %{},
         do: {lift.guid, lift}
   end
 
+  @doc """
+  The zone's lifts once units have come or gone (a home's plugs): a new unit with a record becomes a lift,
+  one that is gone is none, and the others keep what they were doing.
+  """
+  @spec refresh(map()) :: map()
+  def refresh(state) do
+    there = index(state.zone_creatures)
+    put_lifts(state, Map.merge(there, Map.take(lifts(state), Map.keys(there))))
+  end
+
   @doc false
-  @spec build(non_neg_integer(), map()) :: {:ok, lift()} | :error
-  def build(guid, record) do
+  @spec build(non_neg_integer(), map(), vec() | nil) :: {:ok, lift()} | :error
+  def build(guid, record, unit \\ nil) do
     spline_id = record["spline"]
 
     with {:ok, spline} <- Store.get_spline(spline_id),
-         nodes = spline_nodes(spline),
+         nodes = spline |> spline_nodes() |> from_unit(record, unit),
          {:ok, up} <- Spline.new(spline_id, nodes, spline.spline_type || 1, 0, -1.0),
          {:ok, down} <- Spline.new(spline_id, nodes, spline.spline_type || 1, 3, -1.0) do
       {:ok,
@@ -187,6 +210,8 @@ defmodule BezgelorWorld.Zone.Lifts do
          board_ms: record["board_ms"] || 1500,
          return_ms: record["return_ms"] || 15_000,
          reach: (record["reach"] || 2.5) / 1,
+         call_reach: (record["call_reach"] || record["reach"] || 2.5) / 1,
+         by_keys: record["path_from_unit"] == true,
          at: :bottom,
          moving: nil,
          # nil until it first arrives: the zone's clock (System.monotonic_time) is negative, so
@@ -212,6 +237,13 @@ defmodule BezgelorWorld.Zone.Lifts do
       }
     end)
   end
+
+  # The same path from where the unit stands. (The first travelled node is the second, `BezgelorCore.Spline`.)
+  defp from_unit([_, %{position: {sx, sy, sz}} | _] = nodes, %{"path_from_unit" => true}, {x, y, z}) do
+    for %{position: {px, py, pz}} = node <- nodes, do: %{node | position: {px - sx + x, py - sy + y, pz - sz + z}}
+  end
+
+  defp from_unit(nodes, _record, _unit), do: nodes
 
   ## Where a lift is
 
@@ -327,7 +359,7 @@ defmodule BezgelorWorld.Zone.Lifts do
     # Standing on it: its platform riders, or anyone within reach of where it is.
     aboard = for {guid, p} <- players, near?(p, here, lift.reach) or MapSet.member?(lift.platform_riders, guid), do: guid
     # Standing at the landing at the other end: a call.
-    calling = for {guid, p} <- players, near?(p, other, lift.reach), do: guid
+    calling = for {guid, p} <- players, near?(p, other, lift.call_reach), do: guid
 
     waiting = track(lift.waiting, aboard ++ calling, now)
     lift = %{lift | waiting: waiting}
@@ -372,7 +404,10 @@ defmodule BezgelorWorld.Zone.Lifts do
   defp apply_action(state, lift, {:go, to}, now, broadcast) do
     spline = if to == :top, do: lift.up, else: lift.down
 
-    broadcast.(lift.guid, trip_commands(spline))
+    broadcast.(
+      lift.guid,
+      if(lift.by_keys, do: CreatureMovement.key_commands(spline, 0, spline.cycle_ms, @key_ms), else: trip_commands(spline))
+    )
 
     # The zone's record of the unit goes to where the trip ends.
     destination = if to == :top, do: lift.top, else: lift.bottom

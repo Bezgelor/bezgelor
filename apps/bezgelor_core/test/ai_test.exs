@@ -157,6 +157,11 @@ defmodule BezgelorCore.AITest do
   end
 
   describe "respawn/1" do
+    test "a unit made before the field for units under way existed is idle again" do
+      old = AI.new({0.0, 0.0, 0.0}) |> Map.delete(:patrol_always)
+      assert %{state: :idle, movement_start_time: nil} = AI.respawn(old)
+    end
+
     test "returns to idle from dead" do
       ai = make_ai(%{state: :dead})
       ai = AI.respawn(ai)
@@ -184,6 +189,13 @@ defmodule BezgelorCore.AITest do
       ai = make_ai(%{threat_table: %{1 => 50, 2 => 100, 3 => 75}})
 
       assert AI.highest_threat_target(ai) == 2
+    end
+
+    test "highest_threat_target/1 keeps the current target on a tie, else takes the lowest guid" do
+      ai = %{AI.new({0.0, 0.0, 0.0}) | state: :combat, threat_table: %{1 => 100, 2 => 100, 3 => 50}}
+
+      assert AI.highest_threat_target(%{ai | target_guid: 2}) == 2
+      assert AI.highest_threat_target(%{ai | target_guid: 3}) == 1
     end
 
     test "highest_threat_target/1 returns nil when no threats" do
@@ -310,6 +322,89 @@ defmodule BezgelorCore.AITest do
 
       done = ai |> AI.start_wander([{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}], 4_000, 0) |> AI.complete_wander()
       assert AI.current_position(done, 1_000) == nil
+    end
+  end
+
+  describe "stop_patrol_leg/2" do
+    @a {0.0, 0.0, 0.0}
+    @b {30.0, 0.0, 0.0}
+    @c {30.0, 6.0, 30.0}
+    @d {0.0, 0.0, 30.0}
+
+    # A patrol over A, B, C and D, with its first leg under way since now.
+    defp walking(mode, opts \\ []) do
+      points = for p <- [@a, @b, @c, @d], do: %{position: p, pause_ms: Keyword.get(opts, :pause_ms, 0)}
+
+      ai = AI.new(@a, wander_enabled: false, patrol_waypoints: points, patrol_speed: 10.0, patrol_mode: mode)
+      {:start_patrol, ai} = AI.tick(%{ai | patrol_direction: Keyword.get(opts, :direction, :forward)}, %{position: @a})
+      ai
+    end
+
+    # Stopped when `share` of the leg is done, then the waypoints of its next leg, in order.
+    defp route_after(ai, share) do
+      at = ai.movement_start_time + round(ai.movement_duration * share)
+      position = AI.current_position(ai, at)
+      stopped = AI.stop_patrol_leg(ai, at)
+      assert stopped.movement_path == [] and stopped.movement_start_time == nil and stopped.state == :patrol
+
+      {:start_patrol, next} = AI.tick(stopped, %{position: position})
+      assert hd(next.movement_path) == position
+      Enum.filter(next.movement_path, &(&1 in [@a, @b, @c, @d]))
+    end
+
+    test "the next leg goes to the waypoint it was walking to, and on along the route" do
+      one_shot = walking(:one_shot)
+      assert route_after(one_shot, 0.1) == [@b, @c, @d]
+      assert route_after(one_shot, 0.5) == [@c, @d]
+      assert route_after(one_shot, 0.9) == [@d]
+
+      cyclic = walking(:cyclic)
+      assert route_after(cyclic, 0.1) == [@b, @c, @d, @a]
+      assert route_after(cyclic, 0.35) == [@c, @d, @a, @b]
+      assert route_after(cyclic, 0.65) == [@d, @a, @b, @c]
+      assert route_after(cyclic, 0.9) == [@a, @b, @c, @d]
+    end
+
+    test "backwards, and on the way back of a back-and-forth route" do
+      assert route_after(walking(:cyclic, direction: :backward), 0.35) == [@c, @b, @a, @d]
+
+      back_and_forth = walking(:back_and_forth)
+      # Four waypoints a leg: B, C, D and C again.
+      assert List.last(back_and_forth.movement_path) == @c
+      assert route_after(back_and_forth, 0.9) == [@c, @b, @a, @b]
+    end
+
+    test "a leg that ends at a pause starts again to the same waypoint" do
+      assert route_after(walking(:cyclic, pause_ms: 2_000), 0.5) == [@b]
+    end
+
+    test "a patrol that follows a slope: the waypoints lie as far along as the ground is long" do
+      # A to B and C to D climb and fall one for one; B to C and D to A are level.
+      points = for {x, _, z} <- [@a, @b, @c, @d], do: %{position: {x, x, z}, pause_ms: 0}
+
+      ai =
+        AI.new(@a,
+          wander_enabled: false,
+          patrol_waypoints: points,
+          patrol_speed: 10.0,
+          patrol_mode: :one_shot,
+          patrol_ground: fn x, _z -> x end
+        )
+
+      {:start_patrol, ai} = AI.tick(ai, %{position: @a})
+      length = BezgelorCore.Movement.path_length(ai.movement_path)
+      assert_in_delta length, 30 * :math.sqrt(2) * 2 + 30, 1.0
+
+      # 36 along: more than the 30 to B on the map, less than the 42 on the ground.
+      at = ai.movement_start_time + round(ai.movement_duration * 36 / length)
+      assert AI.stop_patrol_leg(ai, at).patrol_current_index == 0
+      at = ai.movement_start_time + round(ai.movement_duration * 46 / length)
+      assert AI.stop_patrol_leg(ai, at).patrol_current_index == 1
+    end
+
+    test "with no leg under way the patrol keeps its waypoint" do
+      ai = %{walking(:cyclic) | movement_start_time: nil, movement_path: [], patrol_current_index: 2}
+      assert %{patrol_current_index: 2, patrol_direction: :forward} = AI.stop_patrol_leg(ai, 0)
     end
   end
 end

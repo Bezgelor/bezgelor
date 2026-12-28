@@ -149,7 +149,6 @@ defmodule BezgelorWorld.E2E.WotwSessionTest do
 
   test "enter, the intro skipped, the war, the spider at Icefury Canyon to the loot and its shrine; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-wotw-#{System.unique_integer([:positive])}"
 
@@ -168,6 +167,7 @@ defmodule BezgelorWorld.E2E.WotwSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @wotw
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @wotw}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @wotw))

@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   """
   use BezgelorWorld.Script.Encounter
 
-  alias BezgelorProtocol.Packets.World.{ServerEntityCommand, ServerStoryPanelCustomShow}
+  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Script.{Context, Encounter}
 
   @gp [76_742, 82_381]
@@ -459,8 +459,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
   # A stack of Instability on every living Flameling (Spell4 76777: each makes it 10% bigger), as a proxy of his swarm
   # cast (76982 proxies it to its targets): a cast of its own would end the swarm's.
-  # Stack k: each Flameling takes one more, and is drawn `grow` times larger per stack (Instability's own Scale row,
-  # 1.1, which the client draws once, however many stacks: so the script sends the size, ServerEntityCommand SetScale).
+  # Stack k: each Flameling takes one more, and every stack stays an application of its own (`Spell.Auras`): the
+  # client multiplies the size by Instability's Scale row, 1.1, for each. `:keep_scale` gives the size so far
+  # (`grow` to the power of k) to a client that is sent the Flameling later.
   defp instability(ctx, k) do
     if state(ctx).step == :swarm do
       st = cfg(ctx, "swarm")["instability"]
@@ -470,7 +471,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       for guid <- live_flamelings(ctx),
           action <- [
             {:apply_aura, guid, st["spell"], :self, parent: parent},
-            {:packet, :players, %ServerEntityCommand{guid: guid, time: BezgelorCore.EntityClock.now(), commands: [%{type: :set_scale, scale: size, blend: true}]}}
+            {:keep_scale, guid, size}
           ],
           do: action
     else

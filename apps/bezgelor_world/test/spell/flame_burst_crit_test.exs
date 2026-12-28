@@ -128,9 +128,9 @@ defmodule BezgelorWorld.Spell.FlameBurstCritTest do
              for({:apply_aura, guid, aura} <- actions, guid == me.guid, do: aura)
   end
 
-  test "the Spellslinger's On Start passive is cast; the Esper's still is not (control)" do
+  test "the Spellslinger's On Start passive is cast; the Crit Fluff it gives is not one (control)" do
     assert SpecHooks.class_start_passive?(@on_start)
-    refute SpecHooks.class_start_passive?(75_261)
+    refute SpecHooks.class_start_passive?(@crit_fluff)
   end
 
   defp spellslinger do

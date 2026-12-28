@@ -279,12 +279,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     # Assault Power I–III, Power Hitter and Laceration open Tremor on distinct Warrior nodes.
     defp tremor_allocation, do: [35, 36, 37, 30, 38, @tremor_amp]
 
-    defp clear_switch_cooldown(pid),
-      do:
-        :sys.replace_state(pid, fn st ->
-          update_in(st.player_info[@guid].spec, &%{&1 | last_switch_at: nil})
-        end)
-
     defp save_set_with_tremor do
       character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 25, faction_id: 167}
       state = Persistence.load(character)
@@ -311,7 +305,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       flush(pid)
       assert info(pid).spec.active == 1
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       assert_mirage_idle(pid, false)
       assert info(pid).spec.active == 0
@@ -375,8 +368,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert :server_item_add in opcodes(added)
       assert :server_ability_book in opcodes(added)
 
-      # the switch cooldown (designed) would refuse the next switch: the test lets it pass
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       settle(pid)
       info = info(pid)
@@ -401,7 +392,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       # Switching repeatedly fills the same hole without moving any other spell's slot.
       for _ <- 1..3 do
-        clear_switch_cooldown(pid)
         Instance.spec_request(zone, @guid, {:set_spec, 1})
         settle(pid)
         regranted_slots = info(pid).spells.abilities
@@ -411,7 +401,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
         assert regranted_slots == granted_slots
         assert_tremor_added(sent(), granted_slots, slot)
 
-        clear_switch_cooldown(pid)
         Instance.spec_request(zone, @guid, {:set_spec, 0})
         settle(pid)
         assert info(pid).spells.abilities == empty_slots
@@ -453,7 +442,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert ability_location_fields(BezgelorProtocol.PacketReader.new(removed)) == {4, old_slot}
       assert ability_item_fields(added) == {power_link, {4, power_link_slot}}
 
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       settle(pid)
       restored = info(pid).spells.abilities
@@ -473,7 +461,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert [book] = for({:server_ability_book, d} <- sent(), do: book_tiers(d, @tremor_base))
       assert book == [{0, 1}, {1, 1}, {2, 1}, {3, 1}]
 
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       settle(pid)
       # taken away: the book that follows lists it at tier 0 (in the book, not active), so the
@@ -635,7 +622,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert Loadout.tier(info(pid).spec, @tremor_base) == 2
 
       # Away to set 0: Tremor leaves the book, not set 1's bar or its tier.
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       settle(pid)
       info = info(pid)
@@ -645,7 +631,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert Persistence.load(character).sets[1].slots == %{0 => @tremor_base}
 
       # And back: Tremor is on the bar at tier 2 again, with no edit of the set.
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
       info = info(pid)
@@ -844,10 +829,14 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert info.spells.action_set == [@relentless]
       refute @crit_spell in aura_spells(pid)
 
-      # the switch cooldown (designed) holds it; the answer keeps the old set
+      # a second click on the builder's arrows switches straight back, with no "in combat"
+      # refusal (#2184)
+      _ = sent()
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       flush(pid)
-      assert info(pid).spec.active == 1
+      assert info(pid).spec.active == 0
+      assert [{:server_spec_changed, data}] = Enum.filter(sent(), &(elem(&1, 0) == :server_spec_changed))
+      assert {0, 0} = spec_changed_fields(data)
     end
 
     test "not in combat only", %{zone: zone, pid: pid} do
@@ -918,7 +907,6 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert info(pid).spec.active == 1
       assert rating_with_conversion(pid) == {300.0, 40.0}
 
-      clear_switch_cooldown(pid)
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       TestHelpers.wait_until(fn -> @power_converter_spell in aura_spells(pid) end)
       assert info(pid).spec.active == 0

@@ -148,7 +148,6 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
 
   test "Rorgh: comes in after the twelfth marauder, pulled he casts, one phase to the end, death completes his objective", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
 
     handler = "e2e-boss-#{System.unique_integer([:positive])}"
@@ -169,6 +168,7 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @m13
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @m13))
     key = instance.key

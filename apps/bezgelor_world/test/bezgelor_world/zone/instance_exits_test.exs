@@ -225,7 +225,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           length(worlds) > 1,
           do: i
 
-    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
+    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() ==
+             [1232, 1319, 3023, 3094, 3180, 3391, 3406]
 
     wrong =
       for i <- split,
@@ -240,7 +241,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert %{world_id: 22, position: {-3497.18, -884.964, -991.757}} =
              Instances.default_return(3094, %{faction_id: 166})
 
-    assert %{world_id: 51, position: {3717.78, -834.297, -1650.86}} =
+    # (Thayd's on the city's ground, not at its marker's height 5.4 m over it: a player sent there would drop)
+    assert %{world_id: 51, position: {3717.78, -839.71, -1650.86}} =
              Instances.default_return(3094, %{faction_id: 167})
   end
 

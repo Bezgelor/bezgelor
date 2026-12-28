@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Script.GmAuraTest do
 
   alias BezgelorWorld.Script.Commands
 
-  # Anomaly Jump's own aura (a plain buff of the Northern Wilds escort quest)
+  # A plain buff: movement speed, jump height and gravity for 10 s
   @spell 24_881
   @at {4157.45, -744.21, -5536.05}
 

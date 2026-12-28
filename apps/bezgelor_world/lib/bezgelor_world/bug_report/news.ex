@@ -164,9 +164,12 @@ defmodule BezgelorWorld.BugReport.News do
   items: the add-on draws an entry from those parts (since 1.1.9) and reads neither the body nor
   the lines, so the card is unchanged and the lines keep the entry's heading only (`/c news` still
   prints it all). While that is still too long, the oldest release note is left out (the newest
-  stays longest), then the last fix, then the newest note. When notes are left out, a last note says
-  how many and where to read them (the website's release notes page), so nothing is cut silently;
-  the add-on shows it as a card with a heading only.
+  stays longest). A newest entry that is still too long keeps the first of its items, as many as
+  fit, and a last item says how many more there are. While that would be less than half of them, the
+  last fix is left out first (the News tab does not draw the fixes: *My reports* and `/c news` have
+  them all). When notes are left out, a last note says how many and where to read them (the
+  website's release notes page), so nothing is cut silently; the add-on shows it as a card with a
+  heading only.
   """
   @spec fit(%{fixes: [map()], notes: [map()]}, (map(), [String.t()] -> boolean())) ::
           {%{fixes: [map()], notes: [map()]}, [String.t()]}
@@ -188,11 +191,42 @@ defmodule BezgelorWorld.BugReport.News do
     cond do
       fits?.(shown, lines) -> {shown, lines}
       kept > 1 -> fit(data, fits?, kept - 1, left_out + 1)
+      shortened = kept == 1 && shorten(data, fits?, left_out) -> shortened
       data.fixes != [] -> fit(%{data | fixes: Enum.drop(data.fixes, -1)}, fits?, kept, left_out)
       kept == 1 -> fit(data, fits?, 0, left_out + 1)
       true -> {shown, lines}
     end
   end
+
+  # The newest entry with the most of its first items that fit, or nil when that is less than half of
+  # them and there are fixes to leave out instead (or when not even one item fits).
+  defp shorten(%{notes: [%{server: [_ | _] = items} = newest | _]} = data, fits?, left_out) do
+    first = fn count ->
+      server = Enum.take(items, count) ++ [more_items(length(items) - count)]
+      shown = %{data | notes: [%{newest | server: server} | left_out_note(left_out)]}
+      lines = lines(shown)
+      if fits?.(shown, lines), do: {shown, lines}
+    end
+
+    at_least = if data.fixes == [], do: 1, else: max(1, div(length(items), 2))
+    most(first, at_least, length(items) - 1, nil)
+  end
+
+  defp shorten(_data, _fits?, _left_out), do: nil
+
+  defp most(_first, low, high, best) when low > high, do: best
+
+  defp most(first, low, high, best) do
+    middle = div(low + high, 2)
+
+    case first.(middle) do
+      nil -> most(first, low, middle - 1, best)
+      shown -> most(first, middle + 1, high, shown)
+    end
+  end
+
+  defp more_items(1), do: "1 more change is on the website: Community, Release notes."
+  defp more_items(n), do: "#{n} more changes are on the website: Community, Release notes."
 
   defp left_out_note(0), do: []
 

@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
 
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{PlayerProperties, Vital}
-  alias BezgelorWorld.Zone.{PlayerAuras, PlayerResources}
+  alias BezgelorWorld.Zone.{HouseBar, PlayerAuras, PlayerResources}
 
   @guid 0x2000_0001
 
@@ -117,8 +117,70 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
   end
 
+  test "every bar with slot word 1 takes the action bar's place, Dicey Deliveries' two among them" do
+    # The rows with that word go to the VehicleBar (0), as retail recordings of other suits show (#1020): a
+    # challenge's (44469), Snowblower Stoppage's (80397, 83529; the first of the two rows each has) and the
+    # Delivery Worker's Uniform's (76240, 76588).
+    for {spell, set} <- [
+          {76_240, 1_574},
+          {76_588, 1_575},
+          {44_469, 409},
+          {80_397, 1_639},
+          {83_529, 1_639}
+        ] do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
+      effect = Enum.find(BezgelorData.Store.get_spell4_effects(spell), &(&1.effectType == 23))
+      t = %{unit: %{guid: @guid}, effects: []}
+
+      {_, [{:apply_aura, @guid, aura}], _} =
+        BezgelorWorld.Spell.AuraEffects.apply(
+          effect,
+          9,
+          t,
+          0,
+          spell4,
+          %{guid: @guid},
+          {[t], [], []}
+        )
+
+      assert aura.action_bar == %{shortcut_set: 0, set_id: set}, "#{spell}"
+    end
+  end
+
+  test "the delivery bar and another suit's: the last one put on shows, and the other comes back" do
+    # A challenge's bar (44469, set 409) and the uniform's (76240, set 1574) share the VehicleBar (0).
+    other = %{shortcut_set: 0, set_id: 409}
+    uniform = %{shortcut_set: 0, set_id: 1_574}
+
+    for {{first, first_bar}, {second, second_bar}} <- [
+          {{44_469, other}, {76_240, uniform}},
+          {{76_240, uniform}, {44_469, other}}
+        ] do
+      {info, out, _} =
+        PlayerAuras.apply(info(), @guid, aura(first, 1, %{action_bar: first_bar}), 0)
+
+      assert bars(out) == [{0, first_bar.set_id, @guid}]
+
+      {both, out, _} =
+        PlayerAuras.apply(info, @guid, aura(second, 2, %{action_bar: second_bar}), 0)
+
+      assert bars(out) == [{0, second_bar.set_id, @guid}]
+
+      # The one on show ends: the other is sent again. The other ends: the one on show stays.
+      {info, out, _} = PlayerAuras.remove(both, @guid, {:spell4, second}, :removed)
+      assert bars(out) == [{0, first_bar.set_id, @guid}]
+      {_, out, _} = PlayerAuras.remove(both, @guid, {:spell4, first}, :removed)
+      assert bars(out) == [{0, second_bar.set_id, @guid}]
+
+      # Both gone: nothing is left in the slot.
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, first}, :removed)
+      assert bars(out) == [{0, 0, 0}]
+    end
+  end
+
   test "an ActionBarSet aura shows its bar to the holder and hides it when it ends" do
-    # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409 in the pet bar slot (1).
+    # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409, the effect's slot word 1: the VehicleBar
+    # (0), in which the stock ActionBarFrame shows the bar in the action bar's place.
     {:ok, spell4} = BezgelorData.Store.get(:spells, 44_469)
     [effect] = BezgelorData.Store.get_spell4_effects(44_469)
     t = %{unit: %{guid: @guid}, effects: []}
@@ -127,18 +189,18 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     {_, [{:apply_aura, @guid, aura}], _} =
       BezgelorWorld.Spell.AuraEffects.apply(effect, 9, t, 0, spell4, caster, {[t], [], []})
 
-    assert aura.action_bar == %{shortcut_set: 1, set_id: 409}
+    assert aura.action_bar == %{shortcut_set: 0, set_id: 409}
 
     {info, out, _} = PlayerAuras.apply(info(), @guid, Map.put(aura, :cast_id, 1), 0)
     assert [shown] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
 
     # The bar's buttons cast through the set it shows (ClientGameCommand, `Zone.Instance.bar_button/3`).
-    assert PlayerAuras.shown_bar(info, 1) == 409 and PlayerAuras.shown_bar(info, 0) == nil
+    assert PlayerAuras.shown_bar(info, 0) == 409 and PlayerAuras.shown_bar(info, 1) == nil
     {info, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
     assert [hidden] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
-    assert PlayerAuras.shown_bar(info, 1) == nil
+    assert PlayerAuras.shown_bar(info, 0) == nil
 
-    # With a bot out the pet bar slot goes back to the bot bar (299, naming the bot).
+    # With a bot out only this bar goes: the bot's, in the pet bar slot (1), stays.
     bot = %{expires_at: nil, passive: false}
 
     {info, _, _} =
@@ -146,17 +208,51 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
 
     {_info, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
     assert [back] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
-    assert bits(back) == {1, 299, 1}
+    assert bits(back) == {0, 0, 0}
 
     # ShortcutSet (4 bits), ActionBarShortcutSetId (14 bits), the unit (32 bits); set 0 with
     # unit 0 hides it.
-    assert bits(shown) == {1, 409, @guid} and bits(hidden) == {1, 0, 0}
+    assert bits(shown) == {0, 409, @guid} and bits(hidden) == {0, 0, 0}
 
     if ClientOracle.available?() do
       assert :ok = ClientOracle.accepts?(:server_show_action_bar, shown)
       assert :ok = ClientOracle.accepts?(:server_show_action_bar, hidden)
     end
   end
+
+  test "a ride's bar stays in the vehicle slot when a suit's aura comes and goes" do
+    # The rocket bike (22404) shows set 320 there: how its pilot acts.
+    bar = %{action_bar: %{shortcut_set: 0, set_id: 409}}
+
+    for ride <- [:mount, :taxi] do
+      riding = Map.put(info(), ride, %{creature_id: 22_404})
+      {info, out, _} = PlayerAuras.apply(riding, @guid, aura(44_469, 1, bar), 0)
+      assert bars(out) == [{0, 320, @guid}]
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
+      assert bars(out) == [{0, 320, @guid}]
+    end
+  end
+
+  test "in a residence the floating slot goes back to the house's bar; elsewhere, and in another slot, it is hidden (#3387)" do
+    # The Workbench of the Large Training Grounds (45094): set 419 in the FloatingSpellBar (7), 1658 in the VehicleBar (0).
+    bar = fn slot, set -> %{action_bar: %{shortcut_set: slot, set_id: set}} end
+    home = HouseBar.entered(info())
+
+    ends = fn info, slot, set ->
+      {info, _, _} = PlayerAuras.apply(info, @guid, aura(45_094, 1, bar.(slot, set)), 0)
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 45_094}, :removed)
+      bars(out)
+    end
+
+    assert ends.(home, 7, 419) == [{7, 1553, @guid}]
+    assert ends.(home, 0, 1658) == [{0, 0, 0}]
+    assert ends.(info(), 7, 419) == [{7, 0, 0}]
+    # A player on their way out has none to go back to.
+    assert ends.(HouseBar.left(home), 7, 419) == [{7, 0, 0}]
+  end
+
+  defp bars(outbound),
+    do: for({:to_player, :server_show_action_bar, bin} <- outbound, do: bits(bin))
 
   defp bits(bin) do
     r = BezgelorProtocol.PacketReader.new(bin)

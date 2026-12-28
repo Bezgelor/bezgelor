@@ -292,8 +292,8 @@ defmodule BezgelorWorld.Tutorial.NpeTurretTelegraphTest do
 
     {:ok, :killed, _} = damage(zone, turret, guid, 10)
 
-    # Through what would have been the rest of its cast.
-    packets = collect_packets(9_000)
+    # Through what would have been the rest of its cast. (A fixed time: the zone's other units keep sending.)
+    packets = collect_packets_for(9_000)
 
     {before_death, _} =
       Enum.split_while(packets, fn {op, d} ->

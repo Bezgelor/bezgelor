@@ -19,16 +19,51 @@ defmodule BezgelorWorld.Telemetry.SysMonitor do
   event only past its threshold, so the cost while nothing is slow is nil.
 
       config :bezgelor_world, :sys_monitor,
-        long_gc_ms: 100, long_schedule_ms: 100, large_heap_words: nil
+        long_gc_ms: 100, count_gc_ms: 10, long_schedule_ms: 100, large_heap_words: nil
 
-  A threshold of `nil` or `0` turns that event off; `enabled: false` turns the monitor off.
+  **Collections too short for a line.** A zone whose process has to clean its whole heap again and again stops
+  for some 20 ms each time, many times a second: every one is under `long_gc_ms`, and a line for each would
+  flood the log. Collections longer than `count_gc_ms` (the VM counts whole ms) are therefore counted for each
+  process, small ones and those of the whole heap apart, with their time (`collections/1`); `Zone.TickPhases` puts a
+  zone's on its slow tick's line. Only those of `long_gc_ms` or more get a line and an event of their own. The VM
+  learns the threshold when this process starts: a server that got this code without a restart counts nothing.
+
+  A threshold of `nil` or `0` turns that event off (`count_gc_ms`: only those over `long_gc_ms` are counted then);
+  `enabled: false` turns the monitor off.
   """
 
   use GenServer
 
   require Logger
 
-  @defaults [enabled: true, long_gc_ms: 100, long_schedule_ms: 100, large_heap_words: nil]
+  @defaults [
+    enabled: true,
+    long_gc_ms: 100,
+    count_gc_ms: 10,
+    long_schedule_ms: 100,
+    large_heap_words: nil
+  ]
+
+  # {pid, full collections, their ms, small collections, their ms}, for processes that had one over `count_gc_ms`.
+  @collections __MODULE__.Collections
+
+  @typedoc "How many collections of the whole heap and their ms, how many small ones and their ms."
+  @type collections ::
+          {non_neg_integer(), non_neg_integer(), non_neg_integer(), non_neg_integer()}
+
+  @doc """
+  The collections longer than `count_gc_ms` the process has had since it (or this monitor) started; all zeros when it
+  had none, `nil` when nobody counts them (the monitor or its collections are off, or it was started by code that did not count).
+  """
+  @spec collections(pid()) :: collections() | nil
+  def collections(pid) do
+    case :ets.lookup(@collections, pid) do
+      [{_pid, full, full_ms, small, small_ms}] -> {full, full_ms, small, small_ms}
+      [] -> {0, 0, 0, 0}
+    end
+  rescue
+    ArgumentError -> nil
+  end
 
   def start_link(opts \\ []),
     do: GenServer.start_link(__MODULE__, opts, name: Keyword.get(opts, :name, __MODULE__))
@@ -44,12 +79,18 @@ defmodule BezgelorWorld.Telemetry.SysMonitor do
   @doc "The `:erlang.system_monitor/2` options for `settings`: only the events with a threshold."
   @spec monitor_options(keyword()) :: list()
   def monitor_options(settings) do
-    for {key, tag} <- [
-          long_gc_ms: :long_gc,
-          long_schedule_ms: :long_schedule,
-          large_heap_words: :large_heap
+    # The VM takes one threshold for collections: the lower of the two.
+    gc =
+      [settings[:long_gc_ms], settings[:count_gc_ms]]
+      |> Enum.reject(&(&1 in [nil, 0]))
+      |> Enum.min(fn -> nil end)
+
+    for {tag, value} <- [
+          long_gc: gc,
+          long_schedule: settings[:long_schedule_ms],
+          large_heap: settings[:large_heap_words]
         ],
-        (value = settings[key]) not in [nil, 0],
+        value not in [nil, 0],
         do: {tag, value}
   end
 
@@ -59,8 +100,11 @@ defmodule BezgelorWorld.Telemetry.SysMonitor do
 
     case {settings[:enabled], monitor_options(settings)} do
       {true, [_ | _] = options} ->
+        if List.keymember?(options, :long_gc, 0),
+          do: :ets.new(@collections, [:named_table, :protected, read_concurrency: true])
+
         previous = :erlang.system_monitor(self(), [:busy_dist_port | options])
-        {:ok, %{previous: previous}}
+        {:ok, %{previous: previous, long_gc_ms: settings[:long_gc_ms]}}
 
       _ ->
         {:ok, %{previous: :off}}
@@ -68,8 +112,25 @@ defmodule BezgelorWorld.Telemetry.SysMonitor do
   end
 
   @impl true
+  def handle_info({:monitor, pid, :long_gc, info}, state) do
+    # (A monitor started by code that did not count has no table, and the VM tells it the longest ones only.)
+    if :ets.whereis(@collections) != :undefined, do: count(pid, info)
+    line_from = Map.get_lazy(state, :long_gc_ms, fn -> settings()[:long_gc_ms] end)
+    {ms, _heap} = measure(:long_gc, info)
+
+    if is_integer(line_from) and line_from > 0 and ms >= line_from,
+      do: report(pid, :long_gc, info)
+
+    {:noreply, state}
+  end
+
+  def handle_info({:DOWN, _ref, :process, pid, _reason}, state) do
+    :ets.delete(@collections, pid)
+    {:noreply, state}
+  end
+
   def handle_info({:monitor, pid, event, info}, state)
-      when event in [:long_gc, :long_schedule, :large_heap] do
+      when event in [:long_schedule, :large_heap] do
     report(pid, event, info)
     {:noreply, state}
   end
@@ -91,6 +152,19 @@ defmodule BezgelorWorld.Telemetry.SysMonitor do
     end
 
     :ok
+  end
+
+  # A collection of the whole heap leaves no old heap behind; a small one moves what has lived long enough into it.
+  defp count(pid, info) do
+    {ms, _heap} = measure(:long_gc, info)
+    slot = if Keyword.get(info, :old_heap_block_size) == 0, do: 2, else: 4
+
+    if not :ets.member(@collections, pid) do
+      Process.monitor(pid)
+      :ets.insert(@collections, {pid, 0, 0, 0, 0})
+    end
+
+    :ets.update_counter(@collections, pid, [{slot, 1}, {slot + 1, ms}])
   end
 
   # What the VM told, as a line and as telemetry.
