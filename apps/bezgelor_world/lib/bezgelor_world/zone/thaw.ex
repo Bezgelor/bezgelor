@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Zone.Thaw do
   terrain's height (`BezgelorData.Terrain.height_at/3`). The way ends before a step where the
   ground rises or falls more than 1.5 m from one point to the next or has no height. If less than
   4 m are left it is tried turned by 45, -45, 90, -90, 135, -135 and 180 degrees and the first
-  with 4 m or more is taken, else the longest. No way, or no terrain file, gives nil: the animal
-  is just hidden after the ice ends.
+  with 4 m or more is taken, else the longest. No way, no terrain file, or an animal that stands
+  more than 1 m off the terrain (on a rock, say) gives nil: the animal is just hidden after the
+  ice ends.
   """
 
   @speed 8.0
@@ -15,6 +16,7 @@ defmodule BezgelorWorld.Zone.Thaw do
   @step 2.0
   @max_drop 1.5
   @least 4.0
+  @off_ground 1.0
   @turns [45, -45, 90, -90, 135, -135, 180]
 
   @doc "The path of a thawed animal: a list of ground points (empty start excluded) or nil."
@@ -23,7 +25,8 @@ defmodule BezgelorWorld.Zone.Thaw do
   def way(world_id, from, player_position) do
     with {fx, fy, fz} <- from,
          {px, _, pz} <- player_position,
-         base when is_number(base) <- BezgelorData.Terrain.height_at(world_id, fx, fz) do
+         base when is_number(base) <- BezgelorData.Terrain.height_at(world_id, fx, fz),
+         true <- abs(fy - base) <= @off_ground do
       # (any way will do from a player who stands in it)
       away = :math.atan2(fx - px + 0.0, fz - pz + 0.0)
       offset = fy - base

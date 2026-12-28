@@ -190,6 +190,27 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     assert progress(id, @quest) == [1]
   end
 
+  test "a player who teleports out of range before the animal goes doesn't find it frozen again on the way back" do
+    id = 75_350 + System.unique_integer([:positive])
+    save(id, @quest)
+    zone = zone51()
+    {world_id, _} = zone
+    jabbit = spawn_creature(world_id, @at, creature_id: @jabbit, faction: 219)
+    {x, y, z} = @at
+
+    guid =
+      enter_watch(zone, id, jabbit, id: id, position: {x + 3.0, y, z}, character: [level: 24])
+
+    Process.sleep(200)
+
+    cast_at(zone, guid, @melter, jabbit)
+    assert await_for(id, :server_spell_buff_remove, jabbit)
+    refute MapSet.member?(Instance.hidden_units(zone, guid), jabbit)
+    Instance.update_entity(zone, guid, &%{&1 | position: {x + 3.0, y, z + 300.0}})
+
+    assert eventually(fn -> MapSet.member?(Instance.hidden_units(zone, guid), jabbit) end, 5_000)
+  end
+
   test "the animal's create carries the standing spell again after its next life and at zone start" do
     id = 75_400 + System.unique_integer([:positive])
     save(id, @quest)

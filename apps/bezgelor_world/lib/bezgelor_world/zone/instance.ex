@@ -14963,7 +14963,8 @@ defmodule BezgelorWorld.Zone.Instance do
          # A vehicle the player sits in stays until they get off (`leave_vehicle/2`).
          false <- match?(%{guid: ^unit_id}, Map.get(info, :vehicle)),
          %Entity{} = entity <- Map.get(state.entities, guid),
-         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         creature_id when is_integer(creature_id) <-
+           spent_creature_id(state, entity, unit_id, now?),
          true <- unit_done?(state, guid, unit_id, creature_id),
          :idle <- own_cast_left(state, unit_id),
          :now <-
@@ -15700,6 +15701,16 @@ defmodule BezgelorWorld.Zone.Instance do
     Logger.info(
       "[Activate] player #{guid} used unit #{unit_id} (creature #{creature_id || "unknown"})"
     )
+  end
+
+  # (A thawed animal goes at the end of its 2 s wherever the player is by then: after a teleport out of
+  # range in between it would stand there frozen again, and using it would count nothing.)
+  defp spent_creature_id(state, entity, unit_id, now?) do
+    id = state.zone_creatures |> Creatures.get(unit_id, now()) |> creature_id_of()
+
+    if now? and is_integer(id) and StandingSpells.of(id) != nil,
+      do: id,
+      else: visible_creature_id(state, entity, unit_id)
   end
 
   defp visible_creature_id(state, entity, unit_id) do

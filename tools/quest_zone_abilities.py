@@ -841,7 +841,7 @@ BY_HAND = {
         'objective_id': 7854,
         'spell4_id': 29633,
         'provenance': 'derived',
-        'basis': 'Spell4 29633 is tagged Q5367, has a player tooltip, is granted by no table and only sends RavelSignals; its cast group holds the creatures of ActivateEntity objective 7854, none with an activate spell, all with Creature2 flags bit 0, but its rule fails only because of the caster\'s look (effect 112), so it is taken in by hand',
+        'basis': 'Spell4 29633 is tagged Q5367, has a player tooltip, is granted by no table and sends RavelSignals and gives the caster a look (effect 112), which is why the rule does not take it; its cast group holds the creatures of ActivateEntity objective 7854, all with Creature2 flags bit 0 and two of them (22764, 22765) also with the click spell 28305; taken in by hand',
         'radius': 10.0,
         'radius_basis': 'Spell4 29633 targetMaxRange',
     },

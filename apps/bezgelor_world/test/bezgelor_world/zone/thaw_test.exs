@@ -102,6 +102,13 @@ defmodule BezgelorWorld.Zone.ThawTest do
     assert length(Thaw.way(51, from, from)) >= 2
   end
 
+  test "an animal on a rock, more than 1 m off the terrain, doesn't run off it through the air" do
+    write_map(fn _, _, _, _ -> -800.0 end)
+    player = {4132.0, -799.0, -2550.0}
+    assert Thaw.way(51, {4124.0, -798.5, -2550.0}, player) == nil
+    assert Thaw.way(51, {4124.0, -799.5, -2550.0}, player) != nil
+  end
+
   test "no terrain gives nil" do
     assert Thaw.way(51, {4124.0, 0.0, -2550.0}, {4132.0, 0.0, -2550.0}) == nil
     assert Thaw.way(999_999, {4124.0, 0.0, -2550.0}, {4132.0, 0.0, -2550.0}) == nil
