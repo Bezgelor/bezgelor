@@ -3,6 +3,7 @@
 A unit wanders when its kind moved about on retail (home share under MOVED) and nothing gives it a place to keep. Of a
 kind part of which stood (MOVED to STOOD) the part that moved wanders, spread over each camp (`picked`). Ordinary animals on the ANIMALS list walk by our choice when no page shows their kind. Of the rest, whose kind stood or that
 no page shows, about half of each camp walks by our choice too (`Rules.may`, `ours`): guards and soldiers pace at their post.
+Small animals that players click, catch or kill move by our choice as well (CRITTERS, `critters`), and those that fly do so in the air.
 The reasons to stand are in `Rules.stands`; `python3 -I tools/idle_wander/choose.py` prints how many units each holds back.
 """
 
@@ -50,8 +51,25 @@ OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds
 # camp walks. Who guards or fights for a side paces: a short circle, every other stop at the post.
 OTHERS, POST = 'our choice: part', 'our choice: post'
 HALF = 0.5
+# Small animals that would stand by the rules only because players click, catch or kill them, or because a row or a number in a
+# script reads as if they were a thing: picked by hand, each looked at. A click stops one for 10 s, so it can be caught. Not on the
+# list, for they wait for help or are part of a scene: the frozen ones of Whitevale (19950, 22764), the singed ones of Emberwood (30654,
+# 30664, 30666), the Darkwhisper and the hypnotized Jabbits (33885, 31562), a jabbit to sedate as bait (50529, 51151), splorgs to tie dynamite
+# to (49558) or that a pack is fed with (29766, 45344, 48027), and the Lost Rowsdowers (45892), which a scan does not stop.
+CRITTER, FLYER = 'our choice: critter', 'our choice: flyer'
+CRITTERS = {
+    28977: FLYER,       # Everstar Flitterfly: caught by running through it (Flitterfly Chaser)
+    43264: CRITTER, 49282: CRITTER, 39998: CRITTER,     # Celestial Vind, Sylvan Glade Vind
+    65448: CRITTER,     # Lively Jabbit
+    46459: CRITTER,     # Jacked Jabbit (the number in a script is a place)
+    61758: CRITTER,     # Harmonious Jabbit: to kill (quest 9526)
+    9614: OURS,         # Swifthart Calf (the number in a script is a quest)
+    24066: CRITTER,     # Outbreak Squirg: to capture (quests 5706, 5726)
+    32882: OURS,        # Rowsdower of the Tanglewood Grove: to round up (quest 7000)
+}
 FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
-           POST: {'home': 0.5, 'units': 0, 'radius': 5.5}}
+           POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
+           FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
 PAIR = 14.0           # the two sides of a gate: of two posts nearer to each other than this one stays
 SIGHT, CROWD = 200.0, 80    # our choice adds no walker where so many are within sight of one place
 ROW, ALIKE = 8.0, 0.175     # a parade: evenly spaced, no wider than this, facing alike (radians)
@@ -448,6 +466,17 @@ class Rules:
             return OTHERS
         return POST if side or GUARDS.search(name) or RANKS.search(name) else OTHERS
 
+    def critter(self, unit):
+        """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
+        that players use it, holds it; being part of a scene, a route, a quest giver at its side and the like do."""
+        kind = CRITTERS.get(unit['creature'])
+        if kind is None or self.stands(unit) is None or self.held(unit) or unit['route'] or self.gives(unit) or self.sells(unit):
+            return None
+        if id(unit) in self.squaring or id(unit) in self.ringed or id(unit) in self.company or \
+                around.key(unit) in self.attending or unit['creature'] in self.staged | self.moved:
+            return None
+        return kind if kind == FLYER or self.speed(unit) else None
+
     def parade(self, unit):
         """Does it stand in a row or an even grid: three or more of a name, evenly spaced and facing alike?"""
         if self.parades is None:
@@ -575,6 +604,25 @@ def neighbors(rules, walkers, stuck):
     return out
 
 
+def critters(rules, units, walkers, stuck):
+    """The CRITTERS that move besides `walkers`: all of them, the flyers first, except where CROWD walkers are in sight of one place.
+    One of `stuck`, which has no way to go, takes no room. The kind of each is in `rules.chose` from then on."""
+    kinds = {id(u): rules.critter(u) for u in units}
+    some = [u for u in units if kinds[id(u)]]
+    order = sorted(some, key=lambda u: (kinds[id(u)] != FLYER, zlib.crc32(
+        json.dumps([u['world'], u['creature'], *u['position']]).encode())))
+    there = [u for u in walkers if around.key(u) not in stuck]
+    seen, out = Crowd(there + some, there), []
+    for u in order:
+        if around.key(u) not in stuck:
+            if not seen.room(u):
+                continue
+            seen.add(u)
+        out.append(u)
+    rules.chose = {**rules.chose, **{id(u): kinds[id(u)] for u in out}}
+    return out
+
+
 class Crowd:
     """How many walkers are in sight of each of the places in `spots`."""
 
@@ -639,6 +687,9 @@ def chosen():
     asked = neighbors(rules, out, stuck())
     why['asked in place of one without a way to go'] = len(asked)
     out += asked
+    small = critters(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    why['small animals players catch, by our choice'] = len(small)
+    out += small
     why['wanders'] = len(out)
     return rules, out, why
 

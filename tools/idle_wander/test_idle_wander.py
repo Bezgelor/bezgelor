@@ -463,6 +463,53 @@ class OurChoice(unittest.TestCase):
         self.assertEqual(sum(u['position'][0] > 500 for u in got), 10)
 
 
+class Critters(unittest.TestCase):
+    """Small animals that players click, catch or kill move, by a list."""
+    USE = {'spell4IdActivate00': 5, 'localizedTextIdActivateSpellText': 6, 'questAnimStateId': 7, 'creature2ArcheTypeId': choose.OBJECT,
+           'uiFlags': choose.THING}
+    FLY, JABBIT = 28977, 65448
+    ROW, rules = OurChoice.ROW, OurChoice.rules
+
+    def small(self, creature, n=2, x=0, apart=30.0):
+        return [{**unit(creature, x + apart * i, 0), 'name': 'Lively Jabbit', 'race': 259} for i in range(n)]
+
+    def test_one_of_the_list_moves_although_it_is_used(self):
+        units = self.small(self.JABBIT)
+        rules = self.rules(units, **self.USE)
+        self.assertEqual(sorted(choose.critters(rules, units, [], set()), key=around.key), units)
+        self.assertEqual((rules.kind(units[0])[0], rules.evidence(units[0])), (choose.CRITTER, 'ours'))
+        # One that is not on the list stands.
+        others = self.small(19950)
+        self.assertEqual(choose.critters(self.rules(others, **self.USE), others, [], set()), [])
+
+    def test_one_in_a_scene_or_without_a_speed_stands(self):
+        for change in (lambda r, u: r.squaring.add(id(u)), lambda r, u: r.ringed.add(id(u)), lambda r, u: r.company.add(id(u)),
+                       lambda r, u: r.attending.add(around.key(u)), lambda r, u: r.staged.add(u['creature']),
+                       lambda r, u: r.vendors.add(u['creature']), lambda r, u: u.update(route=True),
+                       lambda r, u: r.table[u['creature']].update(description='Captured Jabbit'),
+                       lambda r, u: r.table[u['creature']].update(questIdGiven00=3), lambda r, u: r.walk.clear()):
+            units = self.small(self.JABBIT, n=1)
+            rules = self.rules(units, **self.USE)
+            change(rules, units[0])
+            self.assertEqual(choose.critters(rules, units, [], set()), [])
+        # A flitterfly has no model with a speed: it flies all the same.
+        flies = self.small(self.FLY, n=1)
+        rules = self.rules(flies, **self.USE)
+        rules.walk.clear()
+        self.assertEqual(choose.critters(rules, flies, [], set()), flies)
+        self.assertEqual(rules.kind(flies[0])[0], choose.FLYER)
+
+    def test_no_more_than_a_crowd_the_flyers_first_and_one_without_a_way_takes_no_room(self):
+        old = [{**unit(2, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(choose.CROWD - 3)]
+        jabbits, flies = self.small(self.JABBIT, n=9, apart=2.0), self.small(self.FLY, n=2, x=1, apart=2.0)
+        units = jabbits + flies
+        got = choose.critters(self.rules(units, **self.USE), units, old, set())
+        self.assertEqual((len(got), [u for u in got if u in flies]), (3, got[:2]))
+        stuck = {around.key(flies[0]), around.key(old[0])}
+        got = choose.critters(self.rules(units, **self.USE), units, old, stuck)
+        self.assertEqual((len(got), sum(around.key(u) not in stuck for u in got)), (5, 4))
+
+
 class Round(unittest.TestCase):
     WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
 
@@ -540,6 +587,21 @@ class Round(unittest.TestCase):
     def test_a_narrow_way_has_the_headroom_of_the_whole_body(self):
         self.assertEqual((gen.headroom(0.4), gen.headroom(1.2)), (1.8, 2.4))
 
+    def flight(self, lift, home=(0.0, 0.0, 0.0)):
+        walks = gen.Walks.__new__(gen.Walks)
+        walks.lift, walks.home = lift, home
+        return walks
+
+    def test_one_that_flies_comes_down_to_where_a_player_reaches_it(self):
+        way = [(i, 0.1 * i, 0) for i in range(6)]
+        self.assertIs(self.flight(0.0).flown(way), way)
+        high = self.flight(6.0).flown(way)
+        self.assertEqual((high[0][1], round(high[-1][1], 6)), (6.0, 0.5 + gen.LOW))
+        self.assertEqual([p[1] for p in high], sorted((p[1] for p in high), reverse=True))
+        # Between two places it stays low, and one that hung lower than that keeps its height.
+        self.assertTrue(all(abs(q[1] - p[1] - gen.LOW) < 1e-9 for p, q in zip(way, self.flight(6.0, (9.0, 0, 9.0)).flown(way))))
+        self.assertTrue(all(abs(q[1] - p[1] - 1.8) < 1e-9 for p, q in zip(way, self.flight(1.8).flown(way))))
+
     def test_a_new_walker_cannot_take_a_place_of_a_row_that_is_there(self):
         old, new = unit(1, 0, 0), unit(2, 6, 0)
         others = self.around(old, new, walkers=[old, new])
@@ -576,15 +638,16 @@ class Kinds(unittest.TestCase):
             with open(path) as f:
                 self.assertEqual(json.load(f)['kinds'], {})
 
-    def test_write_marks_a_post(self):
-        rows = [[1, 0.0, 0.0, 0.0, k, 'ours', 5.5, [100, 0, 0], [[0, 1, []]]] for k in (choose.POST, choose.OTHERS)]
+    def test_write_marks_a_post_and_who_flies(self):
+        rows = [[1, 0.0, 0.0, 0.0, k, 'ours', 5.5, [100, 0, 0], [[0, 1, []]]] for k in (choose.POST, choose.OTHERS, choose.FLYER)]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, 'out.json')
             gen.write(path, {'1': rows}, {'names': {}, 'races': {}, 'source': 'test'})
             with open(path) as f:
                 kinds = json.load(f)['kinds']
-        self.assertEqual({k: (v['home'], v.get('post')) for k, v in kinds.items()},
-                         {choose.POST: (0.5, True), choose.OTHERS: (choose.OURS_HOME, None)})
+        self.assertEqual({k: (v['home'], v.get('post'), v.get('fly')) for k, v in kinds.items()},
+                         {choose.POST: (0.5, True, None), choose.OTHERS: (choose.OURS_HOME, None, None),
+                          choose.FLYER: (choose.OURS_HOME, None, True)})
         self.assertEqual({v['provenance'] for v in kinds.values()}, {'designed'})
 
     def test_of_a_kind_part_of_which_stood_the_walkers_are_home_as_seldom_as_those_that_moved(self):
