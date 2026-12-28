@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 10,632 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 10,624 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4387,7 +4387,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **1,773 of the 10,632 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **1,771 of the 10,624 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4410,12 +4410,12 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **5,360 of the 10,632 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **5,355 of the 10,624 walk because others of their race did;
     no page shows their own name.** Another
     720 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
-    world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. **1,669 walk so**;
+    world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. **1,668 walk so**;
     where a whole camp stands on platforms or between crates fewer than half do. They are marked `ours` in the file with the kinds `our choice: post` and `our choice: part`. Every reason to stand in the paragraph above holds for them
     but four: what their kind did, a name of the watch, `Rules.keeps` as far as it goes by rank, trade or side, and a gossip set
     (`gossipSetId`): a line or two, said when a player comes near or clicks (which of the two is not settled for most sets). A
@@ -4450,21 +4450,24 @@ Within each area the most gameplay-relevant entries come first.
     like any other (it gives the buff, a step of the achievement and starts the unlocked challenge). Basis: ours; no recording shows how they moved.
   - *What hovers goes through the air.* A creature whose client row has it hover (Creature2 flag 0x1000, without the swimmers' 0x200) and
     that was captured in the air, over water or on a prop takes its walks there (`Open` in `tools/idle_wander/generate.py`): at its own
-    height over the ground or the water below, evenly over the bumps, no steeper than 45 degrees, with its whole body clear of walls and
-    props. One that starts fights has its places **2.5 m** over the ground at the most (`LOW`), so that a melee player reaches it there; at
-    home it is as high as it was captured. Which kinds go and how many of each is settled as for all others. The client draws such a unit
-    at the height it is sent at. Basis: derived (the heights), ours (that they come down, and the limits); no recording shows how they moved.
+    height over what is below it, be that ground, water or a prop, evenly over the bumps, no steeper than 45 degrees, with its whole body
+    clear of walls and props. One that starts fights has its places **2.5 m** over that at the most (`LOW`) and **3.5 m** over the terrain
+    (`REACH`), so that a melee player reaches it there; at home it is as high as it was captured. One that hangs low over a rock or a deck
+    goes about on it, however high that is. One that starts no fights and hung in reach stays in reach, too. Which kinds go and how many of
+    each is settled as for all others. The client draws such a unit at the height it is sent at. Basis: derived (that they hover, and the
+    height they were captured at), ours (that they walk and come down, the limits, the evenness, and that they keep their height over
+    props); no recording shows how they moved.
   - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
     pages' positions are where players met it, fights included, so only the kinds' proportion is used), and straight legs between
     them that the creature's body clears: no step over 0.5 m, no slope over 40 degrees, no wall or prop, no water deeper than
     0.3 m, no place more than 4 m above or below home (`tools/idle_wander/generate.py`, from the client's collision shapes).
-    A walker captured up to 2 m over the terrain counts as standing on it, for that is where the client draws it.
+    A walker captured up to 2 m over the terrain counts as standing on it, for that is where the client draws it; over any other floor, 1 m.
     A leg passes no unit that stands nearer than their two hit radii (0.6 m at the least; of a walking Guardsman 0.4 m counts), or than the creature was captured
     to it, and no two walkers share a place; walkers can still pass through each other on the way.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is on or in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    4,482 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    4,490 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (581 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from

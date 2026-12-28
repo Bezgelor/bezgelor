@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Zone.AirWanderTest do
   @moduledoc """
   Idle creatures that hover in the air walk about up there (`BezgelorWorld.Zone.CreatureWander`, #1291): one that starts
   no fights at the height it was captured at, one that does comes down to within a player's reach. On the captured
-  Honeysting Hivebombers and Pollinating Buzzbings of Alizar (51), in the zone's own ticks.
+  Honeysting Hivebombers and Pollinating Buzzbings of Alizar (51), in the zone's own ticks. How high they are over the
+  ground at each place is tested where the ways are made (`tools/idle_wander/test_idle_wander.py`).
   """
   use ExUnit.Case, async: false
 
@@ -13,8 +14,10 @@ defmodule BezgelorWorld.Zone.AirWanderTest do
   @moduletag timeout: 300_000
 
   @alizar 51
-  @hivebomber 21_922
-  @buzzbing 21_924
+  # Captured 6.3 m over the ground. (Others of its kind hover close over it, and only go up and down a hill.)
+  @hivebomber {21_922, {4885, -2106}}
+  # Captured 18.5 m over the ground.
+  @buzzbing {21_924, {4524, -2109}}
   @player 7_702
   @step_ms 250
 
@@ -24,7 +27,10 @@ defmodule BezgelorWorld.Zone.AirWanderTest do
   end
 
   test "a hostile one comes down from its height, and goes back up to it", %{cs: cs} do
-    c = high(cs, @hivebomber, &(&1 < -3.0))
+    c = high(cs, @hivebomber)
+    # Downhill or not, all its places are far below home.
+    assert Enum.all?(places(c), &(&1 < -3.0))
+    c = one_leg(c)
     {cs, down, now} = goes(cs, c, :out, 1_000_000)
     assert elem(down, 1) < elem(c.spawn_position, 1) - 3.0
 
@@ -32,32 +38,35 @@ defmodule BezgelorWorld.Zone.AirWanderTest do
     assert back == c.spawn_position
   end
 
-  test "one that starts no fights keeps its height over the ground", %{cs: cs} do
-    c = high(cs, @buzzbing, &(abs(&1) < 4.0))
+  test "one that starts no fights goes about at its height", %{cs: cs} do
+    c = high(cs, @buzzbing)
+    assert Enum.all?(places(c), &(abs(&1) < 4.0))
+    c = one_leg(c)
     {_cs, there, _now} = goes(cs, c, :out, 1_000_000)
     assert AI.distance(there, c.spawn_position) >= 2.5
   end
 
-  # One of the kind, in hover mode, with a place that far below its home.
-  defp high(cs, creature_id, below?) do
+  # The one captured at that spot, in hover mode.
+  defp high(cs, {creature_id, {x, z}}) do
     c =
       cs
       |> Creatures.list()
-      |> Enum.find(fn c ->
-        c.entity.creature_id == creature_id and match?(%{wander: %{}}, c) and
-          Enum.any?(legs(c), &below?.(dy(c, &1)))
+      |> Enum.find(fn %{entity: entity, spawn_position: {hx, _, hz}} ->
+        entity.creature_id == creature_id and abs(hx - x) < 1.0 and abs(hz - z) < 1.0
       end)
 
-    assert c, "no creature #{creature_id} walks about like that"
+    assert match?(%{wander: %{}}, c), "creature #{creature_id} at #{x}, #{z} does not walk about"
     assert ServerEntityCreate.creature_mode(c) == 2
-    leg = Enum.find(legs(c), &below?.(dy(c, &1)))
-    put_in(c.wander.legs, [leg])
+    c
   end
 
-  defp legs(%{wander: %{legs: legs}}), do: Enum.filter(legs, &match?({0, _, _}, &1))
+  defp one_leg(c), do: put_in(c.wander.legs, Enum.take(legs(c), 1))
 
-  defp dy(%{wander: walks, spawn_position: {_, y, _} = home}, {_, to, _}),
-    do: elem(CreatureWander.place(walks, home, to), 1) - y
+  # How far each place it goes to from home lies above home.
+  defp places(%{wander: walks, spawn_position: {_, y, _} = home} = c),
+    do: for({0, to, _} <- legs(c), do: elem(CreatureWander.place(walks, home, to), 1) - y)
+
+  defp legs(%{wander: %{legs: legs}}), do: Enum.filter(legs, &match?({0, _, _}, &1))
 
   # It takes its one leg, all the way in the air: {creatures, where it stops, now}.
   defp goes(cs, %{entity: %{guid: guid}, spawn_position: home} = c, which, now) do
