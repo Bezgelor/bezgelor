@@ -37,7 +37,7 @@ file and `build_spawns.py` are not involved. One run places one world (`--world`
 
 The archive keys a creature by name, so one of two units with the same name had the sightings of both. Step 5 gives
 a quest's unit that stood nowhere its own back (`share_sightings`). Step 6 puts back places of objects a quest,
-path mission or challenge counts that step 2 had merged with a neighbour (`add_close_units`, 408 places of 49 objects;
+path mission or challenge uses that step 2 had merged with a neighbour (`add_close_units`, from a list of 438 places of 50 objects;
 the docstring names those looked at and left out). Step 7 corrects names that several units share (`right_rows`).
 Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`).
 Step 10, which runs before them, leaves out what an ability makes for a while: tether anchors, mines, vortexes

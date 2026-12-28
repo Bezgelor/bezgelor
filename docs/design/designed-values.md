@@ -3783,7 +3783,7 @@ Within each area the most gameplay-relevant entries come first.
   client (the rest).
 - **Some quest, path, event and item spells are for the client's units only** (2026-12-25). A player's own press of a
   spell listed in `Spell.CastGroups` at a unit outside its cast group (Spell4Base `targetGroupIdCastGroup`), or at a
-  player, is answered with SpellCastResult 0x11. Listed are 64 spells aimed at one unit (Spell4TargetMechanics
+  player, is answered with SpellCastResult 0x11. Listed are 65 spells aimed at one unit (Spell4TargetMechanics
   `targetType` 1) whose group names creatures. A press that names no unit or its caster, a cast another spell starts and
   the use of a unit ask nothing. Basis: the client's tables; the extracted tables do not have the column yet. Where:
   `spell/cast_groups.ex`, `caster.ex` `check_cast_group/4`. Status: derived.
@@ -9184,6 +9184,19 @@ first; everything after them is ours and gives way to any recording of the event
   a creature the player destroys, with no activate spell; the client's code for
   type 10 was not read. Where: `quest/objective_rules.ex`. Status: designed
   (found by the Aurin day-one run, #308).
+- **The Charge Retractor of Farside's two walls (2026-12-28, issue 3950, report 4345).** "Climb the wall using the Charge
+  Retractor" (The Observation Platform 7927, objective 14393, Exile; The Observer's Terrace 8002, 14491, Dominion): Spell4
+  40934 "q7927/8002 - charge retractor" is the step's quest ability, granted by no table. A
+  [recording](https://www.youtube.com/watch?v=4euUaA8luac&t=443) has its button on the step's line, with the T key, and the
+  player flying along a blue line to one target after the other. A shot does no step: the step is an EnterArea, done on top of the
+  wall. The button then stays on the cache's line until the cache is opened (recording, 9:42 to 9:55). Every Charge Target (38594) of the two walls but the last of each hangs over a floating platform of the client's map; the
+  import had merged those nearer than 25 m seen from above, which left gaps of up to 100 m for a reach of 50. `CLOSE_UNITS` puts the 30 others back at the archive's places,
+  each as high over its platform as the ones that kept their height: 8.3 m on the Exiles' wall, 5.7 m on the Dominion's (medians).
+  The last target of each wall hangs over the deck on top, at the archive's place and that median over the climbing step's
+  marker (the recording shows the Exiles' one, 9:40). A listed place more than 20 m above or below every spawn of its unit
+  within 1.5 m seen from above is a place of its own (`LEVEL_APART`).
+  The Dominion's Eldan Cache is 39970 (`WRONG_ROWS`; the archive has both caches under one name). Where: `Quest.Abilities`
+  `@climbing`, `tools/spawn_importer/jabbithole_spawns.py`. Status: reference (the button, the places), derived (the heights), designed (`LEVEL_APART`).
 - **Quest abilities (#92): every unfinished SpellSuccess objective of an
   Accepted quest puts its spell on the quest tracker** with
   ServerQuestSpellShortcut (reason 2, source = the QuestObjective id), and

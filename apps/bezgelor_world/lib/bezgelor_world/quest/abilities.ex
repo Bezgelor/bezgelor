@@ -138,6 +138,19 @@ defmodule BezgelorWorld.Quest.Abilities do
   @blaster_spells Map.values(@blasters)
   @blaster_zone 2067
 
+  # "Climb the wall using the Charge Retractor" (The Observation Platform 7927, The Observer's Terrace 8002, Farside;
+  # GitHub #3950, report 4345): Spell4 40934 "q7927/8002 - charge retractor" (0.75 s, 50 m) has a ForcedMove that flies the
+  # caster to its target, a Charge Target (38594), and no table grants it. A shot does no step: the step (EnterArea) is done
+  # by coming to its marker on top of the wall. The button then stays on the line of the cache up there, until that is opened
+  # (recorded, 4euUaA8luac 9:42 to 9:55): a player who falls can climb again.
+  @charge_retractor 40_934
+  @climbing %{
+    14_393 => @charge_retractor,
+    14_167 => @charge_retractor,
+    14_491 => @charge_retractor,
+    14_492 => @charge_retractor
+  }
+
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
@@ -472,7 +485,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: id}),
     do:
       Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@blasters, id) ||
-        ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+        Map.get(@climbing, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
