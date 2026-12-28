@@ -110,7 +110,7 @@ PLACED = re.compile(r'\b(birther|hatcher|queen|empress|energy field|memory core|
 # For our choice. TRADES stay at their stand whatever else walks; GUARDS and RANKS pace.
 TRADES = re.compile(r'\b(merchant|vendor|trader|patron|turret|employee|salesman|machinist|coordinator|dispenser|gambler|drunk|'
                     r'drunkard|valet|loader|dockhand|laborer|farmhand|pilot|forger|chainforger|bladesmith|sniper|gossip\w*|quiggles|consort|'
-                    r'supervisor|administrator|specialist|supply handler|inmate|spectator|convert)\b', re.I)
+                    r'supervisor|administrator|specialist|supply handler|mechanic|technician|inmate|spectator|convert)\b', re.I)
 GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|lookout|watchman|gunner|marine|officer|'
                     r'captain|commander|sergeant|security\w*|watcher|keeper)\b', re.I)
 # The guards of the two capitals and of Radiant stand close to curbs and walls. Their models' hit radius (1.2 m) is a reach for
