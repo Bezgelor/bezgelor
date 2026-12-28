@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Zone.AirWanderTest do
       end)
 
     assert match?(%{wander: %{}}, c), "creature #{creature_id} at #{x}, #{z} does not walk about"
-    assert ServerEntityCreate.creature_mode(c) == 2
+    assert ServerEntityCreate.movement_mode(c) == 2
     c
   end
 
