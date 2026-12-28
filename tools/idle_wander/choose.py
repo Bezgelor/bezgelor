@@ -225,7 +225,11 @@ LATE_STANDS = frozenset({
     # In the Northern Wastes, the Star-Comm Basin and the Crimson Badlands:
     61479, 34133, 57224,        # an eyestalk a boss calls, a freed prisoner, a hologram of a parrot
     33978, 56123,               # ghosts and a trainee whom the client has do something
-    59718, 68376, 59461, 59112})    # a driver, a herald, and who works at a machine
+    59718, 68376, 59461, 59112,     # a driver, a herald, and who works at a machine
+    34265,                      # bows for as long as it stands (its action set, 1229)
+    # On Farside:
+    11704, 39455,               # an effect of their own (creature_visual_effects.json) keeps them at work, or casting
+    19995})                     # the Exile Explorers of Tanglevine Village: very likely the captives of quest 7732
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
