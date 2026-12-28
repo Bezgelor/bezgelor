@@ -17594,6 +17594,31 @@
    "provenance": "derived"
   },
   {
+   "world_id": 51,
+   "creature_id": 26513,
+   "entity_type": 10,
+   "position": [
+    2658.757,
+    -1074.131,
+    763.1024
+   ],
+   "rotation": [
+    -0.486284,
+    0.0,
+    0.0
+   ],
+   "area_id": 1336,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Fluttersprite at the place of PathMission 1317: a captured unit of the world's object spawns (entity type 9, a Taxi, which the zone does not create from there), seen standing in two recordings before the mission starts (https://www.youtube.com/watch?v=ywHQNHC3WYc, 0:30; https://www.youtube.com/watch?v=gE9OZbj79aU, 0:35). Created as a plain unit (10): a Taxi without a route from here would offer a seat and fly nowhere.",
+   "provenance": "reference"
+  },
+  {
    "world_id": 1061,
    "creature_id": 42366,
    "entity_type": 10,

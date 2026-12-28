@@ -75,6 +75,7 @@ are not its nodes' distances. `passenger_spell4_id` is the Spell4 that has the v
 ("Q7414 - Freefall - Malgrave - 2 - RBG - Tier 1"): the rider's look on the way. One of these Taxis has such a spline: 58809 "Freefall - Q7414 - Malgrave", for "Leap from the top of
 Scourwind Peak" (13779): 20031 starts 23 m under the marker and ends beside the receiver, 25.6 s, as a recording of the
 ride shows it (docs/design/designed-values.md, "What Goes Up...: the leap from Scourwind Peak").
+MISSION_RIDES adds the ride back after a path mission, which no quest names.
 
 Rule `designed` (guess), for a vehicle with no such spline: a straight line from the vehicle to its
 quest's receiver location in the same world, else the first marker of a later objective of the
@@ -155,6 +156,15 @@ LINES = {
     # Crydax's: guilds, market, Elder Gems, Cathedral, bank, the gate to Auroria.
     22115: {1: [653248], 2: [655374], 3: [655375, 655381],
             4: [655380], 5: [655382, 655748], 6: [655743]},
+}
+# A Taxi that takes the player back in the air after a path mission: no quest names it, a recording shows it. Creature:
+# (world, Spline2, speed, basis).
+MISSION_RIDES = {
+    26513: (51, 7408, 20.0,
+            'Its description names the Explorer mission of Whitevale tract 4 (PathMission 1317, "Flight of the '
+            'Fluttersprite"). Spline2 7408 begins where the mission\'s own way (7400) ends and ends at the mission\'s '
+            'place. A recording of the retail mission (https://www.youtube.com/watch?v=ywHQNHC3WYc, 1:42.5 to 2:36) '
+            'shows the ride: 1072 m in some 53.5 s.'),
 }
 # Taxi -> what a recording of its ride shows, over what the tables give, and the sentence that says so.
 MEASURED = {
@@ -444,6 +454,24 @@ def rider_spell(t, cid):
     return found[0] if len(found) == 1 else None
 
 
+def mission_rides(t):
+    """The rides of MISSION_RIDES, as vehicles that take their rider in the air."""
+    out = []
+    for cid, (world, spline, speed, basis) in sorted(MISSION_RIDES.items()):
+        points = [tuple(n['position%d' % i] for i in range(3)) for n in t.nodes[spline]][1:-1]
+        out.append({
+            'creature_id': cid, 'world_id': world,
+            'at': [r(v) for v in points[0]],
+            'taken_in_air': True,
+            'spline_ids': [spline],
+            'destination': [r(v) for v in points[-1]],
+            'destination_yaw': r(last_heading(points), 4),
+            'speed': speed, 'ground': False,
+            'provenance': 'reference', 'basis': basis,
+        })
+    return out
+
+
 def taken_in_air(t, spawned, boarded):
     """The routes of the vehicles that take their rider in the air (see the docstring)."""
     out = []
@@ -610,7 +638,7 @@ def build(d, terrain_dir, report=False):
                 if question and unit == step.get('data') and t.levels(unit) == t.levels(cid) and (cid, world) not in seen:
                     seen[(cid, world)] = at
                     asked_by[(cid, world)] = (unit, question)
-    routes = []
+    routes = mission_rides(t)
     for (cid, world), at in sorted(seen.items()):
         twin = boarded_from.get((cid, world))
         naming = t.objective_naming(twin or cid, grouped=bool(twin))

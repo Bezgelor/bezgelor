@@ -413,6 +413,19 @@ unit the player already used (a taken flag) checks this before acting on the pla
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
 
+  @doc "The ids of the path missions of `types` the player has open (`BezgelorWorld.Zone.PlayerPaths.open_missions/2`)."
+  @spec open_path_missions(t(), integer(), [non_neg_integer()]) :: [pos_integer()]
+  def open_path_missions(%__MODULE__{z: z}, guid, types) do
+    case z.player_info[guid] do
+      nil ->
+        []
+
+      info ->
+        for {row, _progress} <- BezgelorWorld.Zone.PlayerPaths.open_missions(info, types),
+            do: row.id
+    end
+  end
+
   @doc """
   Has the player's use of creature unit `unit_guid` counted for path mission `mission_id`, in the unit's present life
   (`BezgelorWorld.Zone.PlayerPaths.unit_counted?/3`)? An `on_activate` hook of kind `:activate` or `:plain` runs after

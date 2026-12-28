@@ -1,0 +1,353 @@
+defmodule BezgelorWorld.Scripts.PathTracking do
+  @moduledoc """
+  Runs the Explorer's TRACKING missions of a world (`BezgelorWorld.Path.Tracking`, which also says what the client does
+  with each message). Bound by `BezgelorWorld.Script.Registry` to every world with a row in
+  `path_tracking.json`; the missions without a row are not run.
+
+  An Explorer with such a mission open who stands at its start is told so (Entered, and Exited as they leave). Their
+  press on Start (`{:path_tracking, :start}` from `BezgelorWorld.Zone.PathHooks`) brings the traveler, which only they
+  see: it stands for a moment, then flies its way and waits for nobody. At the nodes whose event its row names it
+  leaves a cloud; the player who touches one gets its spell, and it counts, beyond what is needed too. A unit that
+  stands at the start in the traveler's place (`stands_in`) is out of the player's view meanwhile.
+
+  At the end of its way the traveler waits. A player who is near it with enough clouds has done the mission, at once or
+  before the wait is over. The run fails when the wait ends without that, when the player falls farther behind than the
+  mission allows, or dies. Then, or after leaving the zone, the mission can be started again at its place. A run is not
+  saved: only the mission's completion is.
+  """
+  use BezgelorWorld.Script
+
+  alias BezgelorProtocol.Packets.World, as: W
+  alias BezgelorWorld.Path.{Explorer, Tracking}
+  alias BezgelorWorld.Script.Context
+
+  # Who is at a start, how far behind a player is, who is at the end.
+  @look_ms 1_000
+  # Clouds: a player runs some 3 m in this time.
+  @tick_ms 250
+  # The client must have the traveler before Started names it: its window reads the unit at once.
+  @seen_ms 100
+  # From the mission's completion until its vehicle takes the player back (the recording of 1317: done at 1:41.8, the butterfly at 1:43.0).
+  @ride_ms 1_000
+
+  @impl true
+  def on_load(ctx) do
+    world_id = args(ctx)[:world_id] || elem(Context.zone(ctx), 0)
+
+    {[{:timer, :look, @look_ms}, {:timer, :tick, @tick_ms}],
+     %{plans: Tracking.for_world(world_id), ready: MapSet.new(), runs: %{}, n: 0}}
+  end
+
+  # -- hooks --------------------------------------------------------------------------------------
+
+  @impl true
+  def on_signal({:path_tracking, :start}, {guid, power_map_id}, ctx) do
+    s = state(ctx)
+
+    with {mission_id, plan} <-
+           Enum.find(s.plans, fn {_id, plan} -> plan.power_map_id == power_map_id end),
+         false <- Map.has_key?(s.runs, guid),
+         %{alive?: true, arriving?: false} = player <- Context.player(ctx, guid),
+         true <- at_start?(player, plan) and open?(ctx, guid, mission_id) do
+      start(s, guid, plan)
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_timer(:look, _data, ctx) do
+    {ended, s} = look_at_runs(state(ctx), ctx)
+    {told, s} = look_at_starts(s, ctx)
+    {ended ++ told ++ [{:timer, :look, @look_ms}], s}
+  end
+
+  def on_timer(:tick, _data, ctx) do
+    {taken, s} = take_clouds(state(ctx), ctx)
+    {taken ++ [{:timer, :tick, @tick_ms}], s}
+  end
+
+  def on_timer({:started, guid, n}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, _s ->
+      case Context.spawned(ctx, run.tag) do
+        [unit | _] ->
+          if Context.sees?(ctx, guid, unit),
+            do: [
+              {:packet, guid,
+               %W.ServerPathExplorerPowerMapStarted{
+                 path_explorer_power_map_id: run.plan.power_map_id,
+                 unit_id: unit
+               }}
+            ],
+            else: [{:timer, {:started, guid, n}, @seen_ms}]
+
+        [] ->
+          :ok
+      end
+    end)
+  end
+
+  def on_timer({:leg, guid, n, ms}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, _s ->
+      leg = Enum.find(run.plan.legs, &(&1.ms == ms))
+      [{:move_path, {:spawned, run.tag}, leg.points, leg.speed}]
+    end)
+  end
+
+  def on_timer({:cloud, guid, n, node}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, s ->
+      cloud = Enum.find(run.plan.clouds, &(&1.node == node))
+
+      {[
+         {:spawn, cloud.creature_id, cloud.at,
+          %{tag: cloud_tag(run, node), only_for: guid, keep_height: true}}
+       ], put_run(s, %{run | left: [cloud | run.left]})}
+    end)
+  end
+
+  # The traveler is at the end: it waits, unless its player is there already.
+  def on_timer({:arrived, guid, n}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, s ->
+      run = %{run | waiting?: true}
+
+      if done?(run, Context.player(ctx, guid)) do
+        complete(s, run)
+      else
+        {[
+           {:packet, guid,
+            %W.ServerPathExplorerPowerMapWaiting{
+              path_explorer_power_map_id: run.plan.power_map_id
+            }},
+           {:timer, {:over, guid, n}, run.plan.pause_ms}
+         ], put_run(s, run)}
+      end
+    end)
+  end
+
+  def on_timer({:over, guid, n}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, s ->
+      if done?(run, Context.player(ctx, guid)), do: complete(s, run), else: fail(s, run)
+    end)
+  end
+
+  def on_timer({:ride_back, guid, creature_id}, _data, ctx) do
+    case Context.player(ctx, guid) do
+      %{alive?: true} -> [{:ride_route, guid, creature_id}]
+      _ -> :ok
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+    s = %{s | ready: s.ready |> Enum.reject(&(elem(&1, 0) == guid)) |> MapSet.new()}
+
+    case s.runs[guid] do
+      nil -> {[], s}
+      run -> stop(s, run)
+    end
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
+
+  # -- the start ----------------------------------------------------------------------------------
+
+  # Who can press Start: told as they come to a start, and as they leave it.
+  defp look_at_starts(s, ctx) do
+    now =
+      for player <- Context.players(ctx),
+          player.alive? and not player.arriving? and not Map.has_key?(s.runs, player.guid),
+          near = for({id, plan} <- s.plans, at_start?(player, plan), do: id),
+          near != [],
+          id <- near,
+          open?(ctx, player.guid, id),
+          into: MapSet.new(),
+          do: {player.guid, id}
+
+    # (Started closes the window's Start itself: no Exited for a mission that runs)
+    left =
+      for {guid, _} = key <- MapSet.difference(s.ready, now),
+          not Map.has_key?(s.runs, guid),
+          do: key
+
+    {for(
+       {guid, id} <- left,
+       do:
+         {:packet, guid,
+          %W.ServerPathExplorerPowerMapExited{
+            path_explorer_power_map_id: s.plans[id].power_map_id
+          }}
+     ) ++
+       for(
+         {guid, id} <- MapSet.difference(now, s.ready),
+         do:
+           {:packet, guid,
+            %W.ServerPathExplorerPowerMapEntered{
+              path_explorer_power_map_id: s.plans[id].power_map_id
+            }}
+       ), %{s | ready: now}}
+  end
+
+  defp at_start?(player, plan),
+    do: Context.distance(player.position, plan.place) <= plan.start_range
+
+  defp open?(ctx, guid, mission_id),
+    do: mission_id in Context.open_path_missions(ctx, guid, [Explorer.power_map_type()])
+
+  defp start(s, guid, plan) do
+    n = s.n + 1
+    hold = Tracking.hold_ms()
+    [%{points: [next | _]} | _] = plan.legs
+
+    run = %{
+      n: n,
+      guid: guid,
+      plan: plan,
+      tag: {:traveler, guid, n},
+      # The clouds that stand, and how many the player has touched.
+      left: [],
+      count: 0,
+      waiting?: false
+    }
+
+    {[
+       {:spawn, plan.creature_id, plan.start,
+        %{tag: run.tag, only_for: guid, keep_height: true, yaw: yaw(plan.start, next)}},
+       {:set_flags, {:spawned, run.tag}, %{passive: true}},
+       {:timer, {:started, guid, n}, @seen_ms},
+       {:timer, {:arrived, guid, n}, hold + plan.fly_ms}
+     ] ++
+       for(id <- List.wrap(plan.stands_in), do: {:hide_from, guid, {:creature_id, id}}) ++
+       for(
+         {text_id, creature_id} <- List.wrap(plan.call),
+         do: {:talking_head, guid, {:text, text_id, creature_id}}
+       ) ++
+       for(leg <- plan.legs, do: {:timer, {:leg, guid, n, leg.ms}, hold + leg.ms}) ++
+       for(cloud <- plan.clouds, do: {:timer, {:cloud, guid, n, cloud.node}, hold + cloud.ms}),
+     put_run(%{s | n: n, ready: MapSet.delete(s.ready, {guid, plan.mission_id})}, run)}
+  end
+
+  # -- the run ------------------------------------------------------------------------------------
+
+  defp look_at_runs(s, ctx) do
+    for {guid, run} <- s.runs, reduce: {[], s} do
+      {actions, s} ->
+        player = Context.player(ctx, guid)
+
+        {more, s} =
+          cond do
+            # (completed by a GM, or another path or episode is the player's now: the client has dropped the run itself)
+            not open?(ctx, guid, run.plan.mission_id) -> end_run(s, run)
+            run.waiting? and done?(run, player) -> complete(s, run)
+            lost?(run, player, ctx) -> fail(s, run)
+            true -> {[], s}
+          end
+
+        {actions ++ more, s}
+    end
+  end
+
+  defp lost?(_run, %{alive?: false}, _ctx), do: true
+
+  defp lost?(run, %{position: position}, ctx) do
+    with [unit | _] <- Context.spawned(ctx, run.tag),
+         %{position: at} <- Context.creature(ctx, unit) do
+      Context.distance(position, at) > run.plan.threshold
+    else
+      _ -> false
+    end
+  end
+
+  defp lost?(_run, nil, _ctx), do: false
+
+  defp done?(run, %{alive?: true, position: position}) do
+    run.count >= run.plan.needed and
+      flat(position, List.last(List.last(run.plan.legs).points)) <= Tracking.near()
+  end
+
+  defp done?(_run, _player), do: false
+
+  defp complete(s, run) do
+    {gone, s} = end_run(s, run)
+
+    ride =
+      for(id <- List.wrap(run.plan.ride_back), do: {:timer, {:ride_back, run.guid, id}, @ride_ms})
+
+    {[{:path_mission, run.guid, run.plan.mission_id, :complete} | gone] ++ ride, s}
+  end
+
+  defp fail(s, run) do
+    {gone, s} = end_run(s, run)
+
+    {[
+       {:packet, run.guid,
+        %W.ServerPathExplorerPowerMapFailed{path_explorer_power_map_id: run.plan.power_map_id}}
+       | gone
+     ], s}
+  end
+
+  # A run ends with its player still in the zone: the unit at the start comes back to them. (Not for one who leaves:
+  # it would be sent to a client that is on its way to another map.)
+  defp end_run(s, run) do
+    {gone, s} = stop(s, run)
+
+    {gone ++
+       for(id <- List.wrap(run.plan.stands_in), do: {:show_to, run.guid, {:creature_id, id}}), s}
+  end
+
+  defp stop(s, run) do
+    tags = [run.tag | for(cloud <- run.left, do: cloud_tag(run, cloud.node))]
+    {for(tag <- tags, do: {:despawn, {:spawned, tag}}), %{s | runs: Map.delete(s.runs, run.guid)}}
+  end
+
+  # -- clouds -------------------------------------------------------------------------------------
+
+  defp take_clouds(s, ctx) do
+    for {guid, %{left: [_ | _]} = run} <- s.runs, reduce: {[], s} do
+      {actions, s} ->
+        player = Context.player(ctx, guid)
+        {touched, left} = Enum.split_with(run.left, &touched?(&1, player))
+        run = %{run | left: left, count: run.count + length(touched)}
+        {actions ++ Enum.flat_map(touched, &taken(run, &1)), put_run(s, run)}
+    end
+  end
+
+  defp touched?(cloud, %{alive?: true, position: position}),
+    do: Context.distance(position, cloud.at) <= Tracking.cloud_radius()
+
+  defp touched?(_cloud, _player), do: false
+
+  defp taken(run, cloud) do
+    [
+      {:apply_aura, run.guid, cloud.spell_id},
+      {:packet, run.guid,
+       %W.ServerPathMissionAdvanced{path_explorer_power_map_id: run.plan.power_map_id}},
+      {:despawn, {:spawned, cloud_tag(run, cloud.node)}}
+    ]
+  end
+
+  defp cloud_tag(run, node), do: {:cloud, run.tag, node}
+
+  # -- helpers ------------------------------------------------------------------------------------
+
+  # A timer of the player's run `n`; one of a run that has ended does nothing.
+  defp with_run(ctx, guid, n, fun) do
+    s = state(ctx)
+
+    case s.runs[guid] do
+      %{n: ^n} = run -> fun.(run, s)
+      _ -> :ok
+    end
+  end
+
+  defp put_run(s, run), do: %{s | runs: Map.put(s.runs, run.guid, run)}
+
+  defp flat({x1, _, z1}, {x2, _, z2}), do: Context.distance({x1, 0.0, z1}, {x2, 0.0, z2})
+
+  # The facing from `a` to `b` (the client's yaw: atan2(-dx, -dz)).
+  defp yaw({ax, _, az}, {bx, _, bz}), do: :math.atan2(-(bx - ax), -(bz - az))
+end
