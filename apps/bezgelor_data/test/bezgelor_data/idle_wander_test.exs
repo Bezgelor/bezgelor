@@ -15,11 +15,13 @@ defmodule BezgelorData.IdleWanderTest do
   @row [7, 1.5, 2.0, 3.0, "roan", "race", 6.5, [100, 0, 50], [[0, 1, [50, 10, 25]]]]
   @ours [8, 4.0, 0.0, 1.0, "our choice: animal", "ours", 5.0, [100, 0, 0], [[0, 1, []]]]
   @post [9, 5.0, 0.0, 1.0, "our choice: post", "ours", 5.5, [100, 0, 0], [[0, 1, []]]]
+  @fly [10, 6.0, 0.0, 1.0, "our choice: flyer", "ours", 6.0, [100, 0, 0], [[0, 1, []]]]
   @file_ok %{
     "kinds" => %{
       "roan" => %{"home" => 0.2},
       "our choice: animal" => %{"home" => 0.12},
-      "our choice: post" => %{"home" => 0.5, "post" => true}
+      "our choice: post" => %{"home" => 0.5, "post" => true},
+      "our choice: flyer" => %{"home" => 0.12, "fly" => true}
     },
     "worlds" => %{"51" => [@row]}
   }
@@ -52,7 +54,7 @@ defmodule BezgelorData.IdleWanderTest do
   end
 
   test "an entry says what its evidence is", %{tmp_dir: dir} do
-    path = write(dir, put_in(@file_ok, ["worlds", "51"], [@row, @ours, @post]))
+    path = write(dir, put_in(@file_ok, ["worlds", "51"], [@row, @ours, @post, @fly]))
     assert log_of(fn -> IdleWander.load(path) end) == ""
 
     assert IdleWander.get(51, 7, {1.5, 2, 3}) == %{
@@ -60,6 +62,7 @@ defmodule BezgelorData.IdleWanderTest do
              home: 0.2,
              evidence: :race,
              post: false,
+             fly: false,
              radius: 6.5,
              places: {100, 0, 50},
              legs: [{0, 1, {50, 10, 25}}]
@@ -70,12 +73,16 @@ defmodule BezgelorData.IdleWanderTest do
              home: 0.12,
              evidence: :ours,
              post: false,
+             fly: false,
              radius: 5.0,
              places: {100, 0, 0},
              legs: [{0, 1, {}}]
            }
 
-    assert %{post: true, home: 0.5, evidence: :ours} = IdleWander.get(51, 9, {5, 0, 1})
+    assert %{post: true, fly: false, home: 0.5, evidence: :ours} =
+             IdleWander.get(51, 9, {5, 0, 1})
+
+    assert %{post: false, fly: true, evidence: :ours} = IdleWander.get(51, 10, {6, 0, 1})
   end
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do

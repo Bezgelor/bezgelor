@@ -22,6 +22,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it walks no faster than 2 m a
   second, and back at its post it turns to where it was captured looking (`at_post?/1`).
+
+  One that flies (a butterfly: `fly` in its entry) is made in hover mode, for in Walk the client takes a unit down to the
+  ground it is above. Its walks lie in the air: one that was captured high up comes down on them.
   """
 
   alias BezgelorCore.{AI, Movement}
@@ -45,6 +48,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @near 0.5
   # The most one at a post walks, in m a second (the model's walk speed of the peoples is 3).
   @post_speed 2.0
+  # The client's movement mode of what flies (`ServerEntityCreate.movement_mode/1`).
+  @mode_hover 2
   # The edge of a cell of the index, and how far from its home a creature can be (choose.py's widest circle).
   @cell 100.0
   @widest 12.0
@@ -91,7 +96,12 @@ defmodule BezgelorWorld.Zone.CreatureWander do
          false <- spawn_def[:vendor] == true or spawn_def[:designed] == true,
          false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
          %{} = walks <- IdleWander.get(c.world_id, entity.creature_id, c.spawn_position) do
-      Map.merge(c, %{wander: walks, wander_at: nil, ai: pace(ai, walks)})
+      Map.merge(c, %{
+        wander: walks,
+        wander_at: nil,
+        ai: pace(ai, walks),
+        spawn_def: flight(spawn_def, walks)
+      })
     else
       _ -> c
     end
@@ -101,6 +111,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   defp pace(ai, %{post: true}), do: %{ai | wander_speed: min(ai.wander_speed, @post_speed)}
   defp pace(ai, _walks), do: ai
+
+  defp flight(spawn_def, %{fly: true}), do: Map.put_new(spawn_def, :mode, @mode_hover)
+  defp flight(spawn_def, _walks), do: spawn_def
 
   @doc "Does this creature, whose walk is over, stand at its post, where it turns to its captured facing?"
   @spec at_post?(map()) :: boolean()

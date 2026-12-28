@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   use ExUnit.Case, async: false
 
   alias BezgelorData.{IdleWander, Names, Store}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{DesignedSpawns, Faction, HoloCrypt}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Quest.{ObjectiveRules, PrimalLifeEnergy}
@@ -44,12 +45,14 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @ours %{
     "our choice: animal" => {0.12, false},
     "our choice: part" => {0.12, false},
-    "our choice: post" => {0.5, true}
+    "our choice: post" => {0.5, true},
+    "our choice: critter" => {0.12, false},
+    "our choice: flyer" => {0.12, false}
   }
 
   test "who walks by our choice is a plain creature or a guard" do
     ours = for {_world, {id, _, _, _}, entry} <- units(), entry.evidence == :ours, do: {id, entry}
-    assert ours |> Enum.map(fn {_id, entry} -> entry.kind end) |> Enum.uniq() |> length() == 3
+    assert ours |> Enum.map(fn {_id, entry} -> entry.kind end) |> Enum.uniq() |> length() == 5
 
     for {id, entry} <- ours do
       assert {entry.home, entry.post} == @ours[entry.kind], "#{id}: #{entry.kind}"
@@ -61,6 +64,23 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       # The client marks a group's boss with "[BAM]" in its row.
       refute row.description =~ "[BAM]", "#{id}: #{row.description}"
     end
+  end
+
+  # The Everstar Flitterfly: its script catches it where it is, not where it was captured.
+  @flitterfly 28_977
+
+  test "the small animals players catch move, and only the flitterflies fly" do
+    count = units() |> Enum.frequencies_by(fn {_world, {id, _, _, _}, _entry} -> id end)
+    # Outbreak Squirg, Lively Jabbit, Jacked Jabbit, Celestial Vind.
+    for id <- [@flitterfly, 24_066, 65_448, 46_459, 43_264],
+        do: assert(Map.get(count, id, 0) > 0, "#{id}")
+
+    for {_world, {id, _, _, _}, entry} <- units(),
+        do: assert(entry.fly == (id == @flitterfly), "#{id}")
+
+    # Those who wait for help stay: frozen, singed, hypnotized.
+    for id <- [19_950, 22_764, 30_654, 30_664, 30_666, 33_885, 31_562],
+        do: refute(Map.has_key?(count, id), "#{id}")
   end
 
   test "none gives or takes a quest, sells, is a hazard or is a script's" do
@@ -76,7 +96,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
       assert (row[:prerequisiteIdVisibility] || 0) == 0, "#{id} is a quest scene's"
       refute Vendor.offered?(id), "#{id} is a vendor"
-      refute MapSet.member?(scripted, id), "#{id} is a script's"
+      refute id != @flitterfly and MapSet.member?(scripted, id), "#{id} is a script's"
       refute Map.has_key?(Hazards.all(), id), "#{id} is a hazard"
       assert BezgelorData.RestCycles.get(id) == nil, "#{id} has a rest cycle"
     end
@@ -403,7 +423,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       for i <- 1..count do
         {x, y, z} = place.(i)
         assert :math.sqrt(x * x + z * z) <= entry.radius + 0.02, name
-        assert abs(y) <= 4.01, name
+        # (one that flies comes down from its height besides)
+        assert abs(y) <= if(entry.fly, do: 8.5, else: 4.01), name
 
         assert Enum.any?(entry.legs, &match?({0, ^i, _}, &1)),
                "#{name}: no way home from place #{i}"
@@ -413,7 +434,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
                name
       end
 
-      for {from, to, bends} <- entry.legs do
+      for {from, to, bends} <- entry.legs, not entry.fly do
         between =
           for [x, y, z] <- bends |> Tuple.to_list() |> Enum.chunk_every(3),
               do: {x / 100, y / 100, z / 100}
@@ -443,6 +464,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
         refute c.spawn_def[:designed]
         assert c.ai.wander_speed > 0
         if c.wander.post, do: assert(c.ai.wander_speed <= CreatureWander.post_speed())
+        # (2: hover, in which the client leaves it in the air)
+        if c.wander.fly, do: assert(ServerEntityCreate.movement_mode(c) == 2)
       end
     end
   end

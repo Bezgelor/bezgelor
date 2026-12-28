@@ -20,6 +20,7 @@ defmodule BezgelorData.IdleWander do
   only a part of its kind walks (`stood` in the file). `evidence`: `:name` or `:race` when the
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
+  `fly`: it flies, at its captured height over the ground (a butterfly).
   `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
@@ -28,6 +29,7 @@ defmodule BezgelorData.IdleWander do
           home: float(),
           evidence: :name | :race | :ours,
           post: boolean(),
+          fly: boolean(),
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -71,7 +73,7 @@ defmodule BezgelorData.IdleWander do
          {:ok, %{"kinds" => kinds, "worlds" => worlds}} <- Jason.decode(body) do
       kinds =
         Map.new(kinds, fn {kind, %{"home" => home} = k} ->
-          {kind, {home / 1, k["post"] == true}}
+          {kind, {home / 1, k["post"] == true, k["fly"] == true}}
         end)
 
       {:ok,
@@ -93,7 +95,7 @@ defmodule BezgelorData.IdleWander do
   defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], kinds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 do
     last = div(length(places), 3)
-    {home, post} = Map.fetch!(kinds, kind)
+    {home, post, fly} = Map.fetch!(kinds, kind)
 
     {{creature_id, x / 1, y / 1, z / 1},
      %{
@@ -101,6 +103,7 @@ defmodule BezgelorData.IdleWander do
        home: home,
        evidence: Map.fetch!(@evidence, evidence),
        post: post,
+       fly: fly,
        radius: radius,
        places: List.to_tuple(places),
        legs:

@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
 
   @alizar 51
   @bladewing 17_086
+  @everstar_grove 990
+  @flitterfly 28_977
   @hover 2
   @moving_hover 0x482
   @moving_on_ground 0x102
@@ -38,6 +40,18 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
 
     assert first_walk(cs, hovering) == @moving_hover
     assert first_walk(cs, on_ground) == @moving_on_ground
+  end
+
+  test "a flitterfly sets out in the air: in hover mode, as high over the ground as it was captured" do
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@everstar_grove))
+
+    flies =
+      for %{entity: %{creature_id: @flitterfly}} = c <- Creatures.list(cs), c[:wander], do: c
+
+    assert length(flies) > 50
+    fly = Enum.find(flies, &(ServerEntityCreate.movement_mode(&1) == @hover))
+    assert fly, "no flitterfly is in hover mode"
+    assert first_walk(cs, fly) == @moving_hover
   end
 
   # The state the first walk of `c` is sent with, to a player beside its home whom nothing attacks.
