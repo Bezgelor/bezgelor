@@ -320,7 +320,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     end
 
     test "attackers tagged in lower case, or by the second of two missions in one tag, come too" do
-      sent = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, {creature, _} <- spawns, uniq: true, do: creature end
+      sent = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, {creature, _} <- spawns, do: creature end
       assert Enum.all?([22_324, 30_189, 37_579, 37_580, 37_585], &(&1 in sent.(683)))
       assert 37_283 in sent.(208) and 30_604 in sent.(893) and 36_937 in sent.(2079)
       assert 39_780 in sent.(2339) and 39_781 in sent.(2339)

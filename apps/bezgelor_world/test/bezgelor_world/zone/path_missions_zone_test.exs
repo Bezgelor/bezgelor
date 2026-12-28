@@ -692,7 +692,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
         assert %{completed: true} = await_mission(unquote(mission))
         assert eventually(fn -> script(zone, "PathHoldout") == nil end, 2_000)
 
-        bodies = for c <- Instance.creatures_in_range(zone, place, 80.0), c.entity.creature_id == 53_386, do: c
+        bodies = for c <- Instance.creatures_in_range(zone, place, 80.0, true), c.entity.creature_id == 53_386, do: c
         assert [%{ai: %{state: :dead}}] = bodies
         assert script_errors(zone) == []
       end
@@ -711,17 +711,23 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
 
     test "the ground opens under a player: their spell's 6 s, the circle, and a Grimwort where it catches them" do
-      # (the spell's own 6 s are not scaled: the holdout must last longer than that)
-      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
-      {zone, _guid} = tremors(9_103_179)
-      <<cast::little-32, _::binary>> = await_spell_start(57_841)
+      # (the spell's own 6 s are not scaled: the next ground must not open before they are over)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.5)
+      {zone, guid} = tremors(9_103_179)
+      creatures = [53_382, 53_383, 53_384]
+      assert eventually(fn -> length(wave_units(zone, creatures)) == 3 end, 5_000)
+
+      # (one attacker is left: three would have killed the player before the ground opens)
+      for c <- wave_units(zone, [53_382, 53_383]), do: Instance.damage_creature(zone, c.entity.guid, guid, 10_000_000)
+      <<cast::little-32, _::binary>> = await_spell_start(57_841, 6_000)
       assert_receive {:sent, :server_spell_go, <<^cast::little-32, _::binary>>, _}, 500
       assert wave_units(zone, [@ground]) == []
 
       assert eventually(fn -> match?([_], wave_units(zone, [@ground])) end, 8_000)
       _ = await_spell_start(57_840)
       # (its place is the player's, who has not moved)
-      assert eventually(fn -> match?([_ | _], wave_units(zone, [52_647])) end, 3_000)
+      assert eventually(fn -> match?([_], wave_units(zone, [52_647])) end, 3_000)
+      assert [%{script_flags: %{passive: true, no_loot: true, no_experience: true}}] = wave_units(zone, [52_647])
       assert eventually(fn -> wave_units(zone, [52_647]) == [] end, 4_000)
       assert eventually(fn -> wave_units(zone, [@ground]) == [] end, 4_000)
 
