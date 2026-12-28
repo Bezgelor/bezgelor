@@ -16,7 +16,8 @@ defmodule BezgelorData.IdleWander do
   @file_name "idle_wander.json"
 
   @typedoc """
-  `home`: the share of the time the archive shows its kind at one place. `evidence`: `:name` or `:race` when the
+  `home`: the share of its stops it is at home: what the archive shows of its kind, or of the kinds that moved when
+  only a part of its kind walks (`stood` in the file). `evidence`: `:name` or `:race` when the
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all and it walks by our choice. `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
