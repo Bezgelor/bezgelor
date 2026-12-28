@@ -1912,8 +1912,8 @@ Within each area the most gameplay-relevant entries come first.
   caster); 9, 10 to the primary target (the caster) or pulled to the caster
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
-  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of
-  Snow Blast (83902); others nothing.
+  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 rows of
+  Snow Blast (83902) and E.D.P. Attack (Player) (36374, "Units used in a set order"); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
   designed (from how the tables use the kinds); kind 1 derived: the client's
@@ -5856,11 +5856,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   The panel before it is closed first (ServerStoryPanelHide): the client's StoryPanel add-on keeps the timer of a panel
   that is replaced, which then closes the new one early (in our client a panel opened 5 s after another was gone after
   5 s; in the recordings each text stays for its 10 s or until the next).
-  Two texts have no StoryPanel row and are shown as the recordings show Maxog's: Corporal Maxog, dead in Outbreak Fen (24572,
+  Texts without a StoryPanel row are shown as the recordings show Maxog's: Corporal Maxog, dead in Outbreak Fen (24572,
   "No Man Left For Dead", 5530), tells of his flamethrower (text 206530) in the Center window for **5 s** as he is used
   (GitHub #2992; recordings of 2014-03-05, https://www.youtube.com/watch?v=jVKOYzpU7ks&t=64, and of the final client,
   https://www.youtube.com/watch?v=a5wGoCJZEX8&t=219), and so does his Dominion twin Lieutenant Jareus (25031, 5717, text
-  209924). Each is shown only to a player who has its quest accepted or achieved (designed). Status: reference (Maxog; the
+  209924). Each is shown only to a player who has its quest accepted or achieved (designed). The EDP Operation Manual of "Bug
+  Zapper" (33451, text 296019) is another: "Units used in a set order". Status: reference (Maxog; the
   window's kind is the one of the client's that stands where the recordings have it, its style read from its look), derived (Jareus).
   Left out, because the text does not settle the object or the moment: the Fallen Surveyors (26656 to 26658, quest
   5970: three units, three rows 1784 to 1786), the Low-Powered Datachrons (39422 to 39425 and 43113 to 43116: "The
@@ -10523,10 +10524,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   one unit of its TargetGroup, counts only when the player uses the units in that order; a unit used out of order
   starts the order again (at its second step when that unit is the first of the order), and nothing else (another
   activation, a kill of a group member) counts it. The place in the order is kept for the player in the zone and is
-  lost on a zone change or a relog. Basis: the objective's text and the stations' names (reference); what retail did
-  on a wrong station, and whether it brought out the combat vignette 33158, is not in the client data (guess, not
-  done). Only 12587 states its order this way. Where: `quest/objective_rules.ex` (`activation_order/1`),
-  `zone/player_quests.ex` (`ordered_activation/2`). Status: designed.
+  lost on a zone change or a relog. Basis: the objective's text and the stations' names (reference). Only 12587 states its
+  order this way. Where: `quest/objective_rules.ex` (`activation_order/1`), `zone/player_quests.ex`
+  (`ordered_activation/2`).
+  **What the stations say** (2026-12-28, GitHub #2474). Three recordings show the live quest: the beta
+  (https://www.youtube.com/watch?v=tTN_nFIfMVQ, 0:10 to 3:14), 2014-05-04 (https://www.youtube.com/watch?v=RPwvgG37U-o) and
+  2016-06-02 (https://www.youtube.com/watch?v=dLfSKeKixrU, 14:44 to 19:16). Reference: a wrong station starts the order
+  again (four times in the beta recording: station 4 counts as the first after each); the manual opens a window with the
+  order (text 296019) for **5 s** as its cast ends; a station in its turn speeds the player up (Spell4 54569, 5 s) and
+  **2.2 s** after the use a window names it as calibrated (text 302850) for **5 s**; the last one does neither; a station out
+  of turn, the first use of all included, throws the player back and hurts them (Spell4 36374, a quarter of the player's
+  health by its row) and 2.2 s later warns them (text 293984) for **8 s**. All three windows are of the kind Center: of the
+  client's kinds that do not cover the screen it alone stands where the recordings have them. Designed: a station used before
+  the manual is found, or after the step is done, says nothing (no recording shows it), and the first station used again
+  after a right one counts as the first and says that it is calibrated. Not known: what the combat vignette 33158 at the
+  stations did; it is not used. Where: `Scripts.BugZapper`, `designed_object_panels.json`. Status: reference (what the
+  stations and the manual say, the new start), designed (the rest).
 - **Winterfest's Commercial Caroling: a step done at other players' homes** (2026-12-19, W14, Dominion 10459,
   Exile 10460). "Moisten Those Vocal Chords": one step each, QuestObjective 21151 and 21152, type 14
   ActivateTargetGroupChecklist, count 6, `data` TargetGroup 14236 = Creature2 72513, the Protostar Caroling

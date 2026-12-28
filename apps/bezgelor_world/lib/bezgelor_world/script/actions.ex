@@ -101,7 +101,9 @@ defmodule BezgelorWorld.Script.Actions do
       a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
       Course's crosses),
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
-      area's targets: Wrathbone's Ground and Pound)
+      area's targets: Wrathbone's Ground and Pound),
+      `keep_rotation: true` (it does not turn to its target at all, a thing that stands fixed: the stations of
+      `BezgelorWorld.Scripts.BugZapper`)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another

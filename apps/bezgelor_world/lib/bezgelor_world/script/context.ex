@@ -308,6 +308,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  How many units a player has used in the order QuestObjective `objective_id` asks for (`Zone.PlayerQuests.activated/5`:
+  "in this order: 4, 2, 5, 1, 3"). Read in `on_activate`, 0 says that the unit just used was out of turn.
+  """
+  def used_in_order(%__MODULE__{z: z}, guid, objective_id) do
+    case z.player_info[guid] do
+      %{activation_orders: %{^objective_id => used}} -> used
+      _ -> 0
+    end
+  end
+
   @doc "The players (guids) who have one of `quest_ids` in their log, whatever its state."
   def players_on_quests(%__MODULE__{z: z}, quest_ids) do
     for {guid, %{quests: %{quests: quests}}} <- z.player_info,

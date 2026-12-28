@@ -1650,7 +1650,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :hold_finish_ms,
           :every_area,
           :field,
-          :stand_ms
+          :stand_ms,
+          :keep_rotation
         ])
       )
 
@@ -3384,10 +3385,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           end
 
         # A unit placed tipped over (created in the Free mode) keeps the way it was placed: a hull breach
-        # pulling its victim does not turn to it.
+        # pulling its victim does not turn to it. Nor does a thing whose script says so (`keep_rotation:`).
+        {keep_rotation?, extra} = Map.pop(extra, :keep_rotation, false)
+
         {yaw, pitch, roll} =
-          if get_in(c, [Access.key(:spawn_def, %{}), :mode]) == @mode_free,
-            do: c.entity.rotation,
+          if keep_rotation? or get_in(c, [Access.key(:spawn_def, %{}), :mode]) == @mode_free,
+            do: c.entity.rotation || {0.0, 0.0, 0.0},
             else: {yaw, pitch, roll}
 
         # (`stand_ms:` a script that holds the caster longer than its cast bar: Grond's Thrash, a
