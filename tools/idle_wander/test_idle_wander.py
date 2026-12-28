@@ -203,6 +203,13 @@ class Animals(unittest.TestCase):
         self.assertFalse(keeps('Collegium Researcher', race=76, creature=3))
         self.assertFalse(keeps('Crimson Spiderbot', race=206, creature=3))
         self.assertFalse(keeps('Bonerazer Bloodmauler', race=76))
+        # Busy at its spot: more than half of what it was seen to do is kneeling, lying hurt or the like, or it dances.
+        rules.plays = {1: [[42, 6], [43, 4]]}
+        self.assertTrue(keeps('Forge Laborer'))
+        rules.plays = {1: [[42, 5], [43, 5]]}
+        self.assertFalse(keeps('Forge Laborer'))
+        rules.table[1]['modelSequenceIdAnimationPriority00'] = 1480
+        self.assertTrue(keeps('Lopp Treasure Hunter'))
 
     def test_a_camp_is_picked_evenly_and_always_the_same(self):
         line = [{**unit(1, 10 * i, 0), 'name': 'X'} for i in range(20)]

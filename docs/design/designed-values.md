@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind (#1291):** 8,385 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind (#1291):** 8,351 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4384,9 +4384,13 @@ Within each area the most gameplay-relevant entries come first.
     the part that was not at home walks, which is what the share says: it counts units, not time. The units of a name that
     stand within 40 m of each other are a camp; of each camp every 1/(1 - share)-th walks, from a start that its world,
     creature and place give, so the walkers are spread over the camp and are the same in every build. Such a walker is home as
-    seldom as the kinds that moved (0.12, their median). **1,773 of the 8,385 are of such kinds.** Of these kinds stand, besides
+    seldom as the kinds that moved (0.12, their median); those of the three races below that count by half keep their race's
+    share. **1,739 of the 8,351 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
-    the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards). A creature stands when it has a captured route, gives or takes
+    the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
+    it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
+    Hunters dance at their loot), or more than half of its captured emotes (`creature_ambient_emotes.json`) hold it there: it
+    kneels at work, lies hurt, is stunned, channels a cast (Forge Thralls, Soulrotted Minions). A creature stands when it has a captured route, gives or takes
     a quest, sells, is used, talked to or freed in a quest step, belongs to a quest scene, is named in a script, rests, is
     escorted, is an object or a turret, swims, has no walking speed, or is by name a guard, soldier, miner, citizen or the
     like, or held, kept or hurt (captured, companion, broken, caged, corralled, stolen, sleeping, wounded, praying and such
@@ -4403,7 +4407,7 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **5,197 of the 8,385 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **5,163 of the 8,351 walk because others of their race did;
     no page shows their own name.** Another
     712 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
@@ -4415,7 +4419,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is on or in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    3,112 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    3,086 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (578 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from

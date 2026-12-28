@@ -46,11 +46,16 @@ OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds
 
 GIVEN = ['questId%s%02d' % (k, i) for k in ('Given', 'Receive') for i in range(25)]
 PRESSED = ['spell4IdActivate%02d' % i for i in range(4)] + ['localizedTextIdActivateSpellText', 'gossipSetId']
+POSES = ['modelSequenceIdAnimationPriority%02d' % i for i in range(5)]     # an animation of its own in place of plain standing
 USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId', 'datacubeVolumeId', 'tradeSkillIdStation',
                   'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId']
 COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
            'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
-           'factionId'] + GIVEN + USED
+           'factionId'] + GIVEN + USED + POSES
+# Emotes that hold a creature where it is: it kneels at work or at someone's side, lies hurt, stunned or lifeless,
+# cowers, weeps, dances, channels a cast, or strikes at something.
+BOUND = {42, 79, 51, 84, 102, 98, 99, 100, 246, 59, 217, 46, 259, 261, 40, 92, 52, 198, 91, 166, 420, 422, 423,
+         47, 48, 68, 149, 224, 236, 249, 287, 41, 44, 197, 206, 222}
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER = 0x200     # Creature2.flags
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
@@ -93,6 +98,8 @@ def ints(o, key, out):
 
 
 class Rules:
+    plays = {}
+
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
         self.table, self.units = table, units
@@ -115,6 +122,8 @@ class Rules:
         self.sold_at = {(v['world_id'], *(round(p, 1) for p in v['position']))
                         for v in captured.load('entity_vendors.json')['entity_vendors']}
         self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
+        self.plays = {int(i): e['emotes'] for i, e in
+                      captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
@@ -196,12 +205,18 @@ class Rules:
         return bool(HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row.get('description') or ''))))
 
     def keeps(self, unit):
-        """Of a kind part of which moved, is it an effect, dug in, in the ranks or one of a town's people?"""
+        """Of a kind part of which moved, is it an effect, dug in, in the ranks, a town's or busy at its spot?"""
         row, name = self.table.get(unit['creature']) or {}, unit['name']
-        if unit['race'] in EFFECTS or PLACED.search(name) or re.search(r'\bburrow', row.get('description') or '', re.I):
+        if unit['race'] in EFFECTS or PLACED.search(name) or re.search(r'\bburrow', row.get('description') or '', re.I) or \
+                self.occupied(unit):
             return True
         side = row.get('factionId') in SIDES and not CIVIL.search(name)
         return unit['race'] in PEOPLE and bool(side or RANKS.search(name))
+
+    def occupied(self, unit):
+        """Does it stand with an animation of its own, or is more than half of what it was seen to do bound to its spot?"""
+        row, plays = self.table.get(unit['creature']) or {}, self.plays.get(unit['creature'], ())
+        return any(row.get(c) for c in POSES) or 2 * sum(n for e, n in plays if e in BOUND) > sum(n for _, n in plays)
 
     def evidence(self, unit):
         """'name' when the figures are of its own kind, 'race' when only of its race, 'ours' when we chose it."""

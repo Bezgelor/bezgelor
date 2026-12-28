@@ -21,7 +21,8 @@ The server walks only these legs; nothing is looked up while it runs.
 Heavy: about 1 GB and more than an hour for all worlds. `--part` writes the units of the given worlds to a file of its own,
 `--merge` puts such files together. `--prune` needs no geometry: after a change that makes fewer units walk (a stricter rule, a
 unit that a script now names or that is gone) it takes those out of both files, and the walks that lead through them where they
-now stand, or through a designed unit that is new. `--check` needs no geometry: every unit choose.py picks now is in one of
+now stand, or through a designed unit that is new. When the units left in a camp are picked anew because of it, `--check`
+says so and `--add` looks at the new ones. `--check` needs no geometry: every unit choose.py picks now is in one of
 the two files, with the kind and circle it has now, and no other; else it exits 1. `--add` looks only at units choose.py
 picks now that are in neither file and keeps every row that is there: the new walkers keep off the old rows' places, and
 the old walks are settled against the new stands. It needs `--index` like the full run and is refused with `--world`,
