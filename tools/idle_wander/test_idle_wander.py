@@ -1735,5 +1735,42 @@ class Misread(unittest.TestCase):
         self.assertNotIn(choose.CLOSE, {rules.kind(u)[0] for u in got if around.key(u) != lost})
 
 
+class Citizens(unittest.TestCase):
+    """The plain people of the capital cities: all who may walk, after everybody else."""
+    folk, rules, ROW, rules_of = People.folk, People.rules, OurChoice.ROW, OurChoice.rules
+    crowd = staticmethod(Fuller.crowd)
+    SIDE = min(choose.SIDES)
+
+    def city(self, name, n=8, creature=1, race=76, far=0):
+        """A camp in the middle of Illium, or `far` metres from it."""
+        world, x, z, _ = choose.CITIES[0]
+        return [{**u, 'world': world, 'position': [u['position'][0] + x + far, u['position'][1], u['position'][2] + z]}
+                for u in self.crowd(name, n, creature, race=race)]
+
+    def citizens(self, units, before=(), stuck=(), still=(), side=SIDE):
+        rules = self.rules(units, factionId=side)
+        for u in before:
+            rules.chose[id(u)] = choose.OTHERS
+        return rules, choose.citizens(rules, units, list(before), set(stuck), still)
+
+    def test_all_of_them_walk_and_only_in_the_city(self):
+        camp = self.city('Illium Citizen')
+        rules, got = self.citizens(camp)
+        self.assertEqual((len(got), {rules.kind(u)[0] for u in got}), (8, {choose.OTHERS}))
+        self.assertEqual(len(self.citizens(camp, before=camp[:6])[1]), 2)       # beside the three quarters that walk already
+        self.assertEqual(self.citizens(self.city('Illium Citizen', far=choose.CITIES[0][3] + 200))[1], [])
+
+    def test_guards_enemies_and_beasts_are_not_asked(self):
+        self.assertEqual(self.citizens(self.city('Illium Guard'))[1], [])
+        self.assertEqual(self.citizens(self.city('Illium Citizen'), side=219)[1], [])
+        self.assertEqual(self.citizens(self.city('Illium Boar', race=31))[1], [])
+
+    def test_who_was_read_by_hand_stands_and_the_limits_hold(self):
+        camp = self.city('Illium Citizen')
+        self.assertEqual(len(self.citizens(camp[2:], still=camp[:2])[1]), 6)
+        many = self.city('Illium Citizen', 200)
+        self.assertEqual(len(self.citizens(many)[1]), choose.FULL)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -4378,7 +4378,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 15,867 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 15,881 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (the places that came later are counted by themselves, below; `idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4390,7 +4390,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **2,220 of the 15,867 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **2,220 of the 15,881 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4413,14 +4413,14 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **6,826 of the 15,867 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **6,826 of the 15,881 walk because others of their race did;
     no page shows their own name.** Another
     884 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
     world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. Of the plain monsters and
     animals nobody recorded (no watch by name or row, no people, none whose kind was seen standing, or whose race was in all of 6 units or more, as the vulcarrions and gribbons; `Rules.wild`)
-    half of those that are left are picked too, so **three quarters** of a camp (1,101 of these 1,822 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **4,191 walk so**;
+    half of those that are left are picked too, so **three quarters** of a camp (1,101 of these 1,822 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **4,205 walk so**;
     where a whole camp stands on platforms or between crates fewer than half do. They are marked `ours` in the file with the kinds `our choice: post` and `our choice: part`. Every reason to stand in the paragraph above holds for them
     but four: what their kind did, a name of the watch, `Rules.keeps` as far as it goes by rank, trade or side, and a gossip set
     (`gossipSetId`): a line or two, said when a player comes near or clicks (which of the two is not settled for most sets). A
@@ -4456,7 +4456,7 @@ Within each area the most gameplay-relevant entries come first.
   - *The speed of who has no model row.* Some creatures' rows name no model (`creature2ModelInfoId` 0), and the model is where the
     speed comes from. Their look has one: Creature2DisplayInfo.walkLand, by the display group; the slowest where a creature
     has several looks. Creatures that have both sources agree in 9 of 10 kinds, and where they have both the model's counts, as for all others.
-    **1,459** walk by it (`Rules.looked`, `lookers`; from 1.0 to 4.0 m/s). They are chosen by the same rules as the others and after
+    **1,470** walk by it (`Rules.looked`, `lookers`; from 1.0 to 4.0 m/s). They are chosen by the same rules as the others and after
     them, so that nobody else's walk depends on them, and also those the archive saw moving only where fewer than **80** walkers
     are within 200 m. The speeds of those that walk are in the file by creature (`speeds`), and `CreatureWander.pace/2` takes them; one at a post goes at 2 m a second at the most.
     3 m/s may be no more than the table's usual value, so a list picked by hand stands (`LOOK_STANDS`; in doubt a creature is on it): two models that
@@ -4496,6 +4496,9 @@ Within each area the most gameplay-relevant entries come first.
     and limits, 15 of them close by. `creatures_in` tells the numbers apart by what stands before them, and counts everything within a range
     (`54_840..54_845`); those it can't tell were read by hand (`MISREAD`), each for the
     scripts it was read in. A new script that holds one of them makes the creature stand again until somebody has read it. Basis: ours.
+  - *The capital cities.* Of a camp of plain people a quarter stands by the shares above. In Thayd and Illium (`CITIES`) all of them walk who may
+    (`citizens`), asked after everybody else on the two continents, so that nobody else's walk depends on it: **14 more people walk**, 7 in each city; 2 have no way to go. No guards and
+    no enemies; all other reasons to stand hold, a condition to be seen among them. The fullest places of the two cities have 23 and 20 walkers within 100 m, as before. Basis: ours. Not tried in a client.
   - *The starting station.* World 3460, where a new character may start, is an instance, and was left out at first. **36 of its creatures walk**: 27 Virtual Battle Beasts, 9 Pell Bots.
     They are asked by the same rules after all others (`elsewhere`), so that nobody else's walk depends on them. Everybody else there is a
     character with a name, a script's or a target; Soldier Krull stands by hand (`LATE_STANDS`). Basis: ours. Not tried in a client.
@@ -4562,7 +4565,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    3,194 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    3,196 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 5 to 15 s (one at a post 8 to 25 s), walks one leg at its model's walkLand and stands again (736 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of its longest pause. No recording gives the pauses. How often it is home has a basis: from
