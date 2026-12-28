@@ -12138,6 +12138,11 @@ the centre of WorldLocation2 21155, radius 160 m, are not placed a second time u
 Supplies of Picking Up the Pieces (6155) stand where players saw them (2026-12-27, #3788). WorldLocation2 21155 stays in
 `TERRAIN_MARKERS`: a unit placed by it would stand on the terrain, not at the centre's -692.8, under the camp where the 65
 units players saw in its area stand (-604.5 to -585.5).
+The archive's heights are whole metres, so the sighted creatures stood up to half a metre in their floor or over it. 6,152 of them
+(Farside 3,973, Crimson Badlands 870, Northern Wastes 775, Star-Comm Basin 534) stand on the floor of the client's collision geometry now, when the terrain is
+within 0.6 m or the floor of a building or a prop within 0.5 m (2026-12-28, #1291, `tools/spawn_importer/floor_heights.py`; derived, the limits ours). As they
+were stay who hovers or swims, a kind of which more than half has no floor that near (it floats), who would be in a prop, objects of
+other entity types, and the units that another data file or a test names by the exact place.
 Sightings of two units with one name (2026-12-20, #2686): the archive keys a creature by its name, so one unit had the
 sightings of both, often one faction's of the other's. A quest's unit that stood nowhere gets its own back
 (`tools/spawn_importer/jabbithole_spawns.py`, step 5; provenance derived): those inside its step's marker, or all when
