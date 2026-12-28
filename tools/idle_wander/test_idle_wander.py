@@ -11,6 +11,7 @@ import math
 import os
 import sys
 import tempfile
+import types
 import unittest
 import unittest.mock
 
@@ -957,6 +958,22 @@ class Hovering(unittest.TestCase):
             self.assertEqual(self.in_a_pond(deep, y=y, swims=True), does, (deep, y))
         for deep, y, does in ((0.0, 0.0, dry), (1.4, 0.6, 'raised'), (5.0, 3.0, 'raised')):
             self.assertEqual(self.in_a_pond(deep, y=y, swims=True, fish=True), does, (deep, y))
+
+    def test_the_sea_creatures_are_told_to_the_search(self):
+        self.assertEqual(choose.FISH, {9608, 9609, 19249, 19879, 22610, 26045, 34811, 34964, 50812})
+        asked, one = {}, lambda _u: 1.0  # noqa: E731
+
+        def walks(_scene, _names, _water, this, *_args):
+            asked[this['creature']] = _args[-2:]
+            return None, 'told'
+        rules = types.SimpleNamespace(table={}, body=one, width=one, radius=one, serves=lambda _u: False, hostile=lambda _u: False,
+                                      kind=lambda _u: ('kind', 0), hovers=lambda _u: False, swims=lambda u: u['creature'] != 1)
+        geo = unittest.mock.MagicMock()
+        geo.__enter__.return_value.scene.return_value = (object(), {}, ())
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
+            gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0)], rules=rules)
+        self.assertEqual(asked, {1: (False, False), 2: (True, False), 50812: (True, True)})
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
