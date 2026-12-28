@@ -444,8 +444,9 @@ Within each area the most gameplay-relevant entries come first.
 - **Tenacity scales rolled damage by `1 + missing health share x tenacity`.** The character sheet's text (767919):
   "Your damage is increased up to this percent, based on your target's current missing health". Properties 168
   (rating) and 147 (base); GameFormula 2378 has the curve and cap of Vigor's 1244 without its neutral 100%. Read at
-  the roll, beside Vigor, and multiplied with it. 74 spell rows give it, item specials and sets above all; it did
-  nothing before. Where: `spell/damage_calculator.ex` `tenacity_factor/2`. Status: client (rule, curve, properties),
+  the roll, beside Vigor, and multiplied with it. Players get it from the Engineer's Quick Burst from Tier 4 on
+  (Spell4 88522, +25%); its other source, the Primal Matrix (three PrimalMatrixReward rows, rating 30), is not built.
+  Where: `spell/damage_calculator.ex` `tenacity_factor/2`. Status: client (rule, curve, properties),
   designed (linear, the place in the pipeline).
 - **A spell's own rule on critical hits and deflects** (Spell4Base `spell4HitResultId`, the flags of
   Spell4HitResults): 0x20 a plain hit (no critical, no deflect), 0x10 always a critical, 0x02 no deflect, 0x04 no
