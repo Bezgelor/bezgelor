@@ -4435,10 +4435,9 @@ defmodule BezgelorWorld.Zone.Instance do
     do:
       {:noreply,
        state
-       |> thaw_done(guid, unit_id)
+       |> clear_thaw(guid, unit_id)
        |> hide_spent_unit(guid, unit_id, true)
        |> hide_gated_unit(guid, unit_id)}
-
 
   def handle_info({:spell_queued, guid, channel}, state) do
     now = System.monotonic_time(:millisecond)
@@ -15002,8 +15001,16 @@ defmodule BezgelorWorld.Zone.Instance do
       }
     else
       :later ->
-        Process.send_after(self(), {:done_look_over, guid, unit_id}, @done_look_ms)
-        state
+        state = thaw_started(state, guid, unit_id)
+
+        with %{} = info <- Map.get(state.player_info, guid),
+             false <- MapSet.member?(Map.get(info, :thaw_pending, MapSet.new()), unit_id) do
+          Process.send_after(self(), {:done_look_over, guid, unit_id}, @done_look_ms)
+          pending = info |> Map.get(:thaw_pending, MapSet.new()) |> MapSet.put(unit_id)
+          put_in(state.player_info[guid], Map.put(info, :thaw_pending, pending))
+        else
+          _ -> state
+        end
 
       # Its own cast plays out first; the unit goes from the player's view as it ends.
       {:casting, ms} ->
@@ -15023,10 +15030,28 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A thawed frozen animal's 2 s are over: the ice ends for the player who thawed it, and once the
-  # animal runs off on that player's view alone. Its state in the zone is not touched: for everybody
-  # else it stays frozen where it is.
-  defp thaw_done(state, guid, unit_id) do
+  # The thaw is over: the animal may be thawed again on its next life.
+  defp clear_thaw(state, guid, unit_id) do
+    case Map.get(state.player_info, guid) do
+      %{} = info ->
+        info =
+          info
+          |> Map.update(:thawed_units, MapSet.new(), &MapSet.delete(&1, unit_id))
+          |> Map.update(:thaw_pending, MapSet.new(), &MapSet.delete(&1, unit_id))
+
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
+
+  # A frozen animal the player has just thawed (`hide_spent_unit/4`'s :later): for that player's
+  # connection alone the ice ends and the animal runs off on the terrain (Zone.Thaw); the zone
+  # state of the creature is not touched, so for everybody else it stays frozen where it is. Once
+  # only, however many times it is cast on within the 2 s.
+  defp thaw_started(state, guid, unit_id) do
     with %{connection: connection} = info <- Map.get(state.player_info, guid),
          false <- MapSet.member?(Map.get(info, :thawed_units, MapSet.new()), unit_id),
          %Entity{} = entity <- Map.get(state.entities, guid),
