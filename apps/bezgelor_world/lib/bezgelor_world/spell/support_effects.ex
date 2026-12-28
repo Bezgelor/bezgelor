@@ -490,8 +490,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
 
-  # A row that lasts carries its time in the Go, as any aura does; an instant one has none of its own and gets the
-  # buff's (`Spell.Caster`, `time_remaining/2`).
+  # A row that lasts carries its time in the Go, as any aura does; an instant one has none and goes out
+  # with 0 (`Spell.Caster`, `time_remaining/2`).
   def apply(@effect_modify_spell_cooldown, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
     {targets, actions, proxies} = acc
 

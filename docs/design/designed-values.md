@@ -651,15 +651,10 @@ Within each area the most gameplay-relevant entries come first.
   1 s, the last tap (76837) starts 8 s again, and at Tier 8 the extra tap (87106)
   replaces that with 1 s, while the server's reset of group 212 runs on. The
   replacing itself is not new. A row that sets a cooldown until removed
-  (Technician's 82687) is not held. An instant row beside
-  a buff carries the buff's time, for 0 takes the buff off in the client. The
-  client keeps any row whose entry has a time, an instant one too (0x14046b812
-  reads the effect object's time, +0xbc), and applies it to matching cooldowns
-  that start in that time, which the server does not. Ability charges are spared:
-  a recharge starts from the table time and Cooldown Reduction alone (0x1405a6e13,
-  0x1405a7144), so Neutralize's 2 s (231055) come off Punish's running recharge
-  only. Known difference: a second Neutralize within 8 s should take 4 s there in
-  the client (docs/research/2026-12-06-buff-time.md). Where:
+  (Technician's 82687) is not held. An instant row
+  beside a buff has 0 (next entry). An ability's recharge starts from the table
+  time and Cooldown Reduction alone (0x1405a6e13, 0x1405a7144): a cooldown row
+  changes it only once it runs. Where:
   `spell/cooldown_modifier.ex`, `spell/caster.ex` `modify_cooldowns/4`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns).
 - **An instant cooldown change beside a buff** (a ModifySpellCooldown row with no

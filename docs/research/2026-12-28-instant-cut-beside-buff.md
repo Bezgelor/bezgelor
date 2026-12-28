@@ -55,13 +55,24 @@ order is needed. A stack update does not repeat the cut.
 
 ## Lightning Rod
 
-[The note on buff times](2026-12-06-buff-time.md) says that an entry of 0 took Lightning Rod's debuff off, as seen in the
-client. The code and the emulator do not show that: with the Rod's entries at (0, 15000, 15000) and at (15000, 15000,
-15000) the record and the buff are the same, at once and 5 s later. An entry of -1 also ends at once, because the timer
-takes a negative time as 0 (0x140195bf4), and with -1 the debuff was seen. So why it was missing that day is not known.
-The rule for other instant rows (a hit, a RavelSignal) is therefore left as it is, and only cooldown rows get 0.
-Onslaught (46867) and Fixation (55239 to 55243) already sent their cut with 0, because none of their other entries
-has a time.
+[The note on buff times](2026-12-06-buff-time.md) took from the client that an entry of 0 removes Lightning Rod's buff.
+That reading was wrong:
+
+* **The Rod's base spell, 39793, never makes a buff** (read in the client's code and tables). Its uiFlags are 0x4. The
+  client's loader turns that bit into bit 0x1 of the flags at +0x10c (0x140568d03), and the routine that makes a buff
+  leaves without one when it is set (0x140717b53). No entry's time changes that.
+* **No flag hides its time** (read in the same places). The flag that makes `fTimeRemaining` 0 (0x140453f52) is uiFlags
+  0x10. None of the spells named Lightning Rod has it: 39793 and 75872 have 0x4, 63801 has 0x6, 39796 and 63110 have none.
+* **What was seen on 2026-12-06 likely came from the proxies 39796 and 63110** (derived). They are also named Lightning
+  Rod, and no flag stops their buff. Their rows are instant hits. Sent with -1, as a hit alone was before and after the
+  attempt with 0, such a spell makes a buff without a time; sent with 0 it makes none
+  ([A hit alone](2026-12-06-buff-time.md)). That fits both sightings, but the packets of that day were not kept. The
+  proxies' rows are also aimed at the units in the ring around the marked player, not at that player, which this does not
+  explain. **Why the buff vanished that day is not proven.**
+
+The rule for other instant rows (a hit, a RavelSignal) is left as it is, and only cooldown rows get 0.
+Fixation (55239 to 55243) already sent its cut with 0, because none of its other entries has a time. So did Onslaught
+(46867) without the AMP Impenetrable; with it, a row of 8 s (210834) gave the cut that time.
 
 ## What the server does
 

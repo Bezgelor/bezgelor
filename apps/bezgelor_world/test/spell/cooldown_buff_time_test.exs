@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Spell.CooldownBuffTimeTest do
 
     * A row with a durationTime has that time, whatever its mode.
     * A row that lasts until removed (flags 0x2) has -1.
-    * An instant row changes the running cooldowns once. Beside a buff it carries the buff's time, for an entry of 0
-      takes the buff off in the client; alone it has 0.
+    * An instant row has 0, alone or beside a buff: with a time the client would keep it for that long
+      (docs/research/2026-12-28-instant-cut-beside-buff.md). The buff has the time of its other rows.
   """
   use ExUnit.Case, async: true
 
@@ -65,8 +65,8 @@ defmodule BezgelorWorld.Spell.CooldownBuffTimeTest do
       assert times(@stealth_mastery) == %{142_298 => -1}
     end
 
-    test "an instant cut beside a buff has the buff's time, never 0; alone it has 0" do
-      assert %{140_721 => 8_000, 231_055 => 8_000} = times(@neutralize)
+    test "an instant cut has 0, alone and beside a buff, which keeps its own time" do
+      assert %{140_721 => 8_000, 231_055 => 0} = times(@neutralize)
       assert @instant_alone |> times() |> Map.values() == [0]
 
       {:ok, spell4} = Store.get(:spells, @neutralize)

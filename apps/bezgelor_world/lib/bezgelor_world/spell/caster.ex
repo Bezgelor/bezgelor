@@ -10363,8 +10363,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # (`AuraEffects.lasting?/1`). An instant effect (a RavelSignal, a hit) carries the longest time
   # of its target's entries, or -1 beside an effect that lasts until removed. The client times a
   # buff by the unsigned maximum of its entries, so a -1 beside a timed effect left the buff with no
-  # time (Kick's Knockdown, Lightning Rod 39793); and an entry of 0 ends at once and takes its buff
-  # with it (the Rod's RavelSignal 87988, seen in the client): docs/research/2026-12-06-buff-time.md.
+  # time (Kick's Knockdown): docs/research/2026-12-06-buff-time.md. An entry of 0 there does not take
+  # the buff off (docs/research/2026-12-28-instant-cut-beside-buff.md); the target's time is kept for
+  # these rows because it is what was seen to work in the client.
   # On a target with nothing timed or lasting (`longest` is `:none`: a hit alone) it gets 0, so the
   # client's record of the spell there ends at once. A -1 kept the spell on the unit until removed,
   # which nothing removes: every foe Chill's hit (43609) took kept a "Chill" debuff, and the foe its

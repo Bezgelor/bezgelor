@@ -124,3 +124,78 @@ defmodule BezgelorWorld.Spell.InstantCutBesideBuffTest do
     }
   end
 end
+
+defmodule BezgelorWorld.Spell.InstantCutBesideBuffOnAnotherUnitTest do
+  @moduledoc """
+  The same rule for a cut that lands on a unit other than the caster. No spell of the client's tables has an instant cut
+  beside a timed row on another unit, so this test makes one: Affinity's heal (79107), whose cut lands on the healed ally,
+  with its Proxy row changed into a Fluff row of 5 s, as Decimate's buff (70635) has.
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode
+
+  @effects :bezgelor_data_spell4_effects
+  @affinity 79_107
+  @cut 207_940
+  @proxy 207_749
+  @fluff 17
+
+  @caster 0x2000_0001
+  @ally 0x2000_0002
+
+  setup do
+    {:ok, row} = Store.get(:spell4_effects, @proxy)
+    :ets.insert(@effects, {@proxy, Map.merge(row, %{effectType: @fluff, durationTime: 5_000})})
+    on_exit(fn -> :ets.insert(@effects, {@proxy, row}) end)
+  end
+
+  test "a cut on an ally has 0, the ally's buff its 5000 ms" do
+    ally = player(@ally)
+
+    world = %{
+      units_near: fn _, _ -> [ally] end,
+      unit: fn guid -> if guid == @ally, do: ally end,
+      random: fn _min, max -> max end,
+      effect_id: fn -> System.unique_integer([:positive]) end
+    }
+
+    request = %{spell4_id: @affinity, target_id: @ally, user_initiated: false}
+    {caster, actions} = Caster.cast(Caster.new(), request, player(@caster), 0, world)
+    assert {:schedule, delay, id} = List.keyfind(actions, :schedule, 0)
+    {_caster, actions} = Caster.execute(caster, id, player(@caster), delay, world)
+
+    assert [{:modify_cooldown_of, @ally, 2, 8, 2, -1000.0}] =
+             Enum.filter(actions, &(elem(&1, 0) == :modify_cooldown_of))
+
+    assert {:to_all, :server_spell_go, go} = List.keyfind(actions, :server_spell_go, 1)
+    assert [%{unit_id: @ally, effects: effects}] = SpellPacketDecode.go(go).targets
+    times = Map.new(effects, &{&1.spell4_effect_id, &1.time_remaining})
+    assert %{@cut => 0, @proxy => 5_000} = times
+  end
+
+  defp player(guid) do
+    %{
+      guid: guid,
+      type: :player,
+      entity_type: 20,
+      position: {100.0, 0.0, 100.0},
+      rotation: {0.0, 0.0, 0.0},
+      hit_radius: 1.0,
+      faction: 166,
+      level: 50,
+      health: 1_000,
+      max_health: 1_000,
+      properties: PlayerProperties.base(7, 50),
+      alive?: true,
+      in_combat?: true,
+      class: 7,
+      vitals: %{},
+      abilities: [],
+      action_set: [],
+      auras: []
+    }
+  end
+end

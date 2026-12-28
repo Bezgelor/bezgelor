@@ -166,8 +166,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
                 spell4_effect_id: 140_383,
                 effect_unique_id: 2,
                 delay_time: 166,
-                # An instant hit carries its target's longest time, the Knockdown's (an entry of 0
-                # would end at once and take the buff with it).
+                # An instant hit carries its target's longest time, the Knockdown's
+                # (Spell.Caster `time_remaining/2`).
                 time_remaining: 3000,
                 damage: damage
               }
