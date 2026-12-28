@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Path.Tracking do
   (`delay`) and carry events (`eventId`); the row's `clouds` says at which events a cloud is left.
 
   Designed (docs/design/designed-values.md, "Tracking missions"): `start_range/1`, `hold_ms/0`, `near/0`,
-  `cloud_radius/0`, and when a run fails.
+  `cloud_radius/0`, `hearing/0`, `silence_ms/0`, and when a run fails.
   """
 
   require Logger
@@ -52,6 +52,14 @@ defmodule BezgelorWorld.Path.Tracking do
           creature_id: pos_integer(),
           spell_id: pos_integer()
         }
+  @type line :: %{
+          at: position(),
+          ms: non_neg_integer(),
+          creature_id: pos_integer(),
+          text_id: pos_integer(),
+          nth: non_neg_integer(),
+          bubble?: boolean()
+        }
   @type plan :: %{
           mission_id: pos_integer(),
           power_map_id: pos_integer(),
@@ -67,10 +75,14 @@ defmodule BezgelorWorld.Path.Tracking do
           clouds: [cloud()],
           fly_ms: non_neg_integer(),
           call: {pos_integer(), pos_integer()} | nil,
+          lines: [line()],
+          says: %{start: pos_integer(), clouds: [pos_integer()], end: pos_integer()} | nil,
+          panel: pos_integer() | nil,
+          hold_ms: pos_integer(),
           ride_back: pos_integer() | nil
         }
 
-  @doc "How long the traveler stands at the start after Start, ms (recordings: 2.4 to 3.1 s)."
+  @doc "How long the traveler stands at the start after Start where its row does not say, ms (recordings: 2.4 to 3.1 s)."
   def hold_ms, do: 2_700
 
   @doc """
@@ -79,6 +91,12 @@ defmodule BezgelorWorld.Path.Tracking do
   1097 still waited at 8 m, 2.9 m of them height: between 6.5 and 7.5 m on the map.
   """
   def near, do: 7.0
+
+  @doc "How near to the node of its line a bystander must be to say it, m."
+  def hearing, do: 45.0
+
+  @doc "For how long a bystander does not say the same line again, whoever runs past, ms."
+  def silence_ms, do: 10_000
 
   @doc "How near a player must come to a cloud to touch it, m."
   def cloud_radius, do: 6.0
@@ -147,6 +165,10 @@ defmodule BezgelorWorld.Path.Tracking do
       clouds: clouds(stops, r["clouds"]),
       fly_ms: List.last(stops).arrive,
       call: call(r["call"]),
+      lines: lines(stops, r["lines"] || []),
+      says: says(r["says"]),
+      panel: r["panel"],
+      hold_ms: r["hold_ms"] || hold_ms(),
       ride_back: r["ride_back"]
     }
   end
@@ -233,6 +255,26 @@ defmodule BezgelorWorld.Path.Tracking do
       }
     end
   end
+
+  # What the bystanders say as the traveler passes a node with that event. `nth`: which unit of the creature, counted
+  # from the one placed nearest to the node (0), as two of them can say the same. `bubble?`: not in the chat.
+  defp lines(stops, kinds) do
+    for stop <- stops, %{"event" => event} = line <- kinds, event == stop.event do
+      %{
+        at: stop.at,
+        ms: stop.arrive + (line["after_ms"] || 0),
+        creature_id: line["creature_id"],
+        text_id: line["text_id"],
+        nth: line["nth"] || 0,
+        bubble?: line["bubble"] == true
+      }
+    end
+  end
+
+  defp says(%{"start" => first, "clouds" => clouds, "end" => last}),
+    do: %{start: first, clouds: clouds, end: last}
+
+  defp says(nil), do: nil
 
   @doc "Read the data file again at the next use (`BezgelorWorld.Script.Registry.reload/0`)."
   @spec reset() :: :ok
