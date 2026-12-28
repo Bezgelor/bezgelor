@@ -23,9 +23,9 @@ defmodule BezgelorWorld.Zone.Thaw do
   def way(world_id, from, player_position) do
     with {fx, fy, fz} <- from,
          {px, _, pz} <- player_position,
-         true <- fx != px or fz != pz,
          base when is_number(base) <- BezgelorData.Terrain.height_at(world_id, fx, fz) do
-      away = :math.atan2(fx - px, fz - pz)
+      # (any way will do from a player who stands in it)
+      away = :math.atan2(fx - px + 0.0, fz - pz + 0.0)
       offset = fy - base
 
       straight = run(world_id, fx, fz, base, offset, away)

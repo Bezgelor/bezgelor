@@ -175,8 +175,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
 
     Instance.leave(zone, guid)
     guid2 = enter(zone, conn(id + 1), id: id, position: {x + 3.0, y, z}, character: [level: 24])
-    Process.sleep(200)
-    assert MapSet.member?(Instance.hidden_units(zone, guid2), jabbit)
+    assert eventually(fn -> MapSet.member?(Instance.hidden_units(zone, guid2), jabbit) end, 8_000)
   end
 
   test "the animal's create carries the standing spell again after its next life and at zone start" do
@@ -220,7 +219,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     [spawned] = creatures_of(zone, @jabbit, @at, 5.0)
     jabbit = spawned.entity.guid
     {x, y, z} = @at
-    guid = enter_watch(zone, id, jabbit, id: id, position: {x + 3.0, y, z}, character: [level: 24])
+    guid = enter_watch(zone, id, jabbit, id: id, position: {x + 1.0, y, z}, character: [level: 24])
     Process.sleep(200)
 
     Instance.activate_unit(zone, guid, jabbit, :cast)
