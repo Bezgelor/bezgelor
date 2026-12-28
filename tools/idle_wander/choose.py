@@ -94,7 +94,39 @@ LOOK_STANDS = frozenset({
     40618, 47183,                           # carry a tank, a crate
     47976, 47979, 47980, 40630, 50875,      # onlookers in a court, a barfly, a soldier at an officer's speech
     40621, 59263})                          # drills recruits; stood stunned whenever it was seen
-FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
+# Our choice again, after all others (`people`): the people who still stand, for a place reads as alive by its people. Of a camp whose people
+# may walk three quarters do, of a kind that was seen under its own name, or that starts no fights, as many as were seen moving, half at the
+# least. One with a name of their own, whom nobody comes to, takes a few steps round the place.
+NAMED = 'our choice: named'
+CLOSE_BY = 4.0              # people who find no way in their circle are tried in one of so many metres (generate.py)
+THREE_QUARTERS = 0.75
+PEOPLE_CROWD = 40           # so many people may walk in sight of one place, however many animals do
+# People for whom the client plays something while they rest (Creature2.creature2ActionSetId), or to whom we give it
+# (creature_visual_effects.json): read by hand, they stand.
+AT_REST = frozenset({
+    10765, 10768, 18708, 48642, 20074,      # sit, sleep, float in a stasis
+    12658, 47697, 54050,                    # dance, point and beckon
+    47652, 47599, 40619, 47181,             # carry something
+    17623, 27457, 51111, 22015, 20694,      # shoot, take aim or hold a guard up
+    41287, 20005, 40651, 40539,             # talk without end
+    34557, 17057, 17058, 17060, 29922})     # kneel, wounded or in tears
+# Healthy people a quest or a path uses, read by hand: a click, a talk and a use stop them for 10 s (`Zone.Creatures.hold_wander/3`), as the
+# small animals. Who is wounded, sick, held or enslaved, who tends or digs, whom a script names, and whom only some players see
+# (Clearfield's farmers) stand.
+USABLE = frozenset({
+    53063, 20453, 35621, 31973,             # guards of Bloodfire, Tremor Ridge and Woodhaven: they give directions
+    20186, 32932, 32933,                    # Snowfade Wood Watcher (reports), Sylvan Explorer (to recruit)
+    37713, 37727, 39026})                   # Greenfield Estate Farmer (taxes)
+# Who keeps the place by the row's description though the name does not say so; and of those with a name of their own, who has a part in a
+# quest, a mission, an achievement or an event, is there to fight, or serves, speaks or judges at a place.
+HOLDS = re.compile(r'\b(drinker|barfly|drunk|shooting range|trainer|judgement|stationary|hotf|se14)\b', re.I)
+ALONE = re.compile(r'\b(quest\w*|[qma]\d{3,4}|t7428|pe\d+|\w+ cbc|target|giver|\w*missions?|taxi|vendor|manager|bartender|curator|speech|'
+                   r'rep conversion|gatekeeper|leader|cannoneer|gravestone|smithy|handler|cluster|shiphand|port authority|talking|'
+                   r'explorer relic hunt.*|peddler|custodian|airman|paramour|training hut|soldier npc|explorer npc|spaceport|satcom|'
+                   r'artifact weapons|adventure hub|trial of devotion|maggs s maimers|stub|instructor|d\d m?f?\w*|meleedps|rangeddps)\b', re.I)
+# Birds over Greenfield Estate that the animals on the ground there leave no room for: they fly all the same, by our choice.
+BIRDS = frozenset({24108, 24109})           # Ripbeak Slayer, Ripbeak Skyhunter
+FIGURES = {NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
 # Our choice: the small animals of the CRITTERS and all jabbits scurry: short rests, and faster than their model's walk (creature_wander.ex).
@@ -241,6 +273,7 @@ class Rules:
         self.slim = {u['creature'] for u in units if u['race'] in PEOPLE and CITY.match(u['name'])}
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
+        self.watching = around.attending(units, [u for u in objects if self.scene(u, lines=False)])
 
     @staticmethod
     def _lifeless():
@@ -338,10 +371,12 @@ class Rules:
         row = self.table.get(unit['creature']) or {}
         return any(row.get(c) for c in GIVEN)
 
-    def scene(self, unit):
-        """Is it held, kept, hurt or dead, or something players use, talk to or need for a quest step?"""
+    def scene(self, unit, lines=True):
+        """Is it held, kept, hurt or dead, or something players use, talk to or need for a quest step? `lines`: does it count when it
+        only has a line to say?"""
         row = self.table.get(unit['creature']) or {}
-        return self.held(unit) or unit['creature'] in self.asked or any(row.get(c) for c in GIVEN + PRESSED)
+        return self.held(unit) or unit['creature'] in self.asked or any(
+            row.get(c) for c in GIVEN + PRESSED if lines or c != LINES or row[c] in self.told)
 
     def held(self, unit):
         row = self.table.get(unit['creature']) or {}
@@ -454,17 +489,19 @@ class Rules:
             return 'keeps its place although part of its kind moved'
         return None
 
-    def busy(self, unit, ours=False):
+    def busy(self, unit, ours=False, person=False):
         """Why a unit stands whatever its kind did: people come to it, it is part of a scene, or it can't walk. `ours`: for our
-        choice, where lines said to who comes by are no reason."""
+        choice, where lines said to who comes by are no reason. `person`: for `people`, where the use of the USABLE is none either, nor is
+        it to face somebody who only has a line to say."""
         row, i = self.table[unit['creature']], unit['creature']
+        use = not person or i not in USABLE
         if id(unit) in self.squaring:
             return 'a staged fight'
         if id(unit) in self.ringed:
             return 'one of a ring round an enemy'
         if id(unit) in self.company:
             return 'beside someone who gives or takes a quest'
-        if around.key(unit) in self.attending:
+        if around.key(unit) in (self.watching if person else self.attending):
             return 'at a corpse, a captive or something players use'
         if unit['route']:
             return 'a captured route'
@@ -476,13 +513,14 @@ class Rules:
             return 'drawn dead or as a thing'
         if i in self.asleep:
             return 'asleep'
-        if any(row[c] for c in USED if not (ours and c == LINES)) or row['CreationTypeEnum'] or (row['activationFlags'] or 0) & ~ASKED_THE_WAY:
+        if use and (any(row[c] for c in USED if not (ours and c == LINES)) or row['CreationTypeEnum'] or
+                    (row['activationFlags'] or 0) & ~ASKED_THE_WAY):
             return 'used or talked to'
-        if row[LINES] in self.told:
+        if use and row[LINES] in self.told:
             return 'its lines are a quest\'s'
-        if i in self.asked:
+        if use and i in self.asked:
             return 'a quest step talks to it or interacts with it'
-        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
+        if use and (row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']):
             return 'a quest scene'
         if unit['race'] in PEOPLE and id(unit) in self.talking:
             return 'one of two people in a talk'
@@ -498,11 +536,11 @@ class Rules:
             return 'no walking speed'
         return None
 
-    def may(self, unit):
+    def may(self, unit, person=False):
         """The kind of our choice a unit that stands may walk as, or None: the evidence and the posts set aside, every other
-        reason to stand holds."""
+        reason to stand holds. `person`: also one with a name of its own, and one of the USABLE (`people`)."""
         row, name = self.table.get(unit['creature']), unit['name']
-        if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
+        if row is None or not name or self.stands(unit) is None or self.named[name] == 1 and not person:
             return None
         words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
         if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED or \
@@ -513,8 +551,13 @@ class Rules:
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
                 re.search(r'\bburrow', words, re.I):
             return None
-        if self.still(unit) or self.busy(unit, ours=True) or self.parade(unit):
+        if person and (HOLDS.search(words) or self.named[name] == 1 and ALONE.search(name + ' ' + words)):
             return None
+        if self.still(unit) and not (person and unit['creature'] in USABLE) or self.busy(unit, ours=True, person=person) or \
+                self.parade(unit):
+            return None
+        if self.named[name] == 1 and not GUARDS.search(name):
+            return NAMED
         side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)
         if FOLK.search(name) or name in GROUPS:
             return OTHERS
@@ -529,6 +572,21 @@ class Rules:
         self.mixed(unit['race'])
         stood, moved = self.races[unit['race']]
         return (unit['name'] in GROUPS or not GUARDS.search(words)) and not self.stood(unit) and (moved > 0 or stood <= FEW)
+
+    def person(self, unit):
+        """(the kind of our choice one of the people may walk as, the share of its camp that does), or None."""
+        if unit['race'] not in PEOPLE or not unit['name'] or unit['creature'] in AT_REST:
+            return None
+        moved = self.stands(unit) is None
+        kind = OTHERS if moved else self.may(unit, person=True)
+        row, own = self.table[unit['creature']], unit['name'].lower() in self.kinds['names']
+        words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
+        if kind is None or moved and (STAGED.search(words) or HOLDS.search(words) or (row['creature2DifficultyId'] or 0) > SOLO):
+            return None
+        wild = kind == OTHERS and self.hostile(unit) and row.get('factionId') not in SIDES
+        if own and (moved or wild) or moved and not wild:
+            return kind, max(self.share(unit), HALF)
+        return kind, 1.0 if kind == NAMED else THREE_QUARTERS
 
     def critter(self, unit):
         """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
@@ -728,11 +786,76 @@ def lookers(rules, units, walkers, stuck):
     return out + asked
 
 
-class Crowd:
-    """How many walkers are in sight of each of the places in `spots`."""
+def people(rules, units, walkers, stuck):
+    """The people who walk besides `walkers`, by our choice (`Rules.person`), after all others, so that nobody else's walk changes: of each
+    camp as many as its share wants, those counted who walk already. One always stands: of two or more of a camp, and of the posts nearer to
+    each other than PAIR; and of two posts within half of that only one walks. None where PEOPLE_CROWD people walk in sight of one place,
+    each counted once. Where one has no way to go (`stuck`) the next of its camp is asked. The BIRDS fly too. The kind of each is in `rules.chose` from then on."""
+    rules.by_look = True
+    taken = {id(u): around.key(u) not in stuck for u in walkers}
+    those = {id(u): rules.person(u) for u in units if id(u) not in taken and (rules.speed(u) and rules.table[u['creature']][
+        'creature2ModelInfoId'] or rules.looked(u['creature']))}
+    those = {i: p for i, p in those.items() if p}
+    groups, turns = collections.defaultdict(list), []
+    for u in units:
+        if id(u) in those or id(u) in taken and u['race'] in PEOPLE:
+            groups[(u['world'], u['name'])].append(u)
+    for _, group in sorted(groups.items()):
+        for camp in camps(group):
+            left = [u for u in camp if id(u) in those]
+            if not left:
+                continue
+            share = max(those[id(u)][1] for u in left)
+            want = min(len(picked(camp, share, 'people')), max(len(camp) - 1, 1)) - sum(taken.get(id(u), False) for u in camp)
+            first = {id(u) for u in picked(left, want / len(left), 'people')} if want > 0 else set()
+            turns.append([want, sorted(left, key=lambda u: id(u) not in first)])
+    walk = [u for u in walkers if taken[id(u)] and u['race'] in PEOPLE]
+    seen, posts = Crowd(walk + [u for _, left in turns for u in left], walk, PEOPLE_CROWD), collections.defaultdict(list)
+    kind_of = lambda u: those[id(u)][0] if id(u) in those else rules.chose.get(id(u))      # noqa: E731
+    cell = lambda u: tuple(int(u['position'][i] // PAIR) for i in (0, 2))      # noqa: E731
+    for u in units:
+        if (id(u) in those or id(u) in taken) and kind_of(u) == POST:
+            posts[(u['world'], *cell(u))].append(u)
+    paces = {id(u) for u in walk if kind_of(u) == POST}
 
-    def __init__(self, spots, walkers):
-        self.cells, self.count = collections.defaultdict(list), collections.Counter()
+    def free(u):
+        """Has it room, and does one of the posts round it stand?"""
+        if kind_of(u) == POST:
+            x, z = cell(u)
+            near = [v for i in (-1, 0, 1) for j in (-1, 0, 1) for v in posts[(u['world'], x + i, z + j)]
+                    if v is not u and math.dist(u['position'], v['position']) < PAIR]
+            if near and all(id(v) in paces for v in near) or any(
+                    id(v) in paces and math.dist(u['position'], v['position']) < PAIR / 2 for v in near):
+                return False
+        return seen.room(u)
+
+    out = []
+    while turns:        # one of each camp after the other, so that a big camp does not take the room of the others
+        for turn in turns:
+            while turn[0] > 0 and turn[1]:
+                u = turn[1].pop(0)
+                if not free(u):
+                    continue
+                out.append(u)
+                if around.key(u) in stuck:
+                    continue
+                turn[0] -= 1
+                seen.add(u)
+                if kind_of(u) == POST:
+                    paces.add(id(u))
+                break
+        turns = [t for t in turns if t[0] > 0 and t[1]]
+    birds = [u for u in units if u['creature'] in BIRDS and id(u) not in taken and rules.may(u)]
+    rules.chose = {**rules.chose, **{id(u): those[id(u)][0] for u in out}, **{id(u): OTHERS for u in birds}}
+    rules.by_look = False
+    return out + birds
+
+
+class Crowd:
+    """How many walkers are in sight of each of the places in `spots`; `most`: so many are a crowd."""
+
+    def __init__(self, spots, walkers, most=None):
+        self.cells, self.count, self.most = collections.defaultdict(list), collections.Counter(), most or CROWD
         for u in spots:
             self.cells[self._cell(u)].append(u)
         for u in walkers:
@@ -748,7 +871,7 @@ class Crowd:
                 if math.hypot(v['position'][0] - a, v['position'][2] - b) <= SIGHT]
 
     def room(self, u):
-        return all(self.count[id(v)] < CROWD for v in self._near(u))
+        return all(self.count[id(v)] < self.most for v in self._near(u))
 
     def add(self, u):
         for v in self._near(u):
@@ -798,6 +921,9 @@ def chosen():
     late = lookers(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
     why['at the speed of their look'] = len(late)
     out += late
+    folk = people(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    why['people who stood, by our choice'] = len(folk)
+    out += folk
     why['wanders'] = len(out)
     return rules, out, why
 
