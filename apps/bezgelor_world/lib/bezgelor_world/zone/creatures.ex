@@ -2899,12 +2899,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
-  # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
+  # back to its own one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
   defp end_emote(cs, guid, now) do
     case Map.get(cs.creatures, guid) do
       %{emote_ends_at: ends_at} = c when ends_at <= now ->
-        idle_stand_state(guid)
-        put(cs, Map.delete(c, :emote_ends_at))
+        cs
+        |> show_stand_state(guid, spawn_stand_state(c.spawn_def), 0)
+        |> put(Map.delete(c, :emote_ends_at))
 
       _ ->
         cs
@@ -2985,20 +2986,6 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     for pid <- CreatureViewers.viewers(guid),
         do: BezgelorProtocol.Connection.send_packet(pid, :server_emote, data)
-
-    :ok
-  end
-
-  # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
-  defp idle_stand_state(guid) do
-    alias BezgelorProtocol.Packets.World.ServerEntityStandState
-
-    packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
-    {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
-    data = BezgelorProtocol.PacketWriter.to_binary(writer)
-
-    for pid <- CreatureViewers.viewers(guid),
-        do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_stand_state, data)
 
     :ok
   end
@@ -3346,6 +3333,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp spawn_level(spawn_def, default) do
     Enum.find_value(spawn_def[:stat_overrides] || [], default, fn
       %{stat_id: 10, value: level} when level > 0 -> trunc(level)
+      _ -> nil
+    end)
+  end
+
+  # The StandState (stat 12) a spawn is created in, as sent in ServerEntityCreate: Stand unless the spawn says another.
+  # Not State0, which some models draw as another look: the Caretaker's hologram is off in it (#2482).
+  defp spawn_stand_state(spawn_def) do
+    Enum.find_value(spawn_def[:stat_overrides] || [], 0, fn
+      %{stat_id: 12, value: state} -> trunc(state)
       _ -> nil
     end)
   end
