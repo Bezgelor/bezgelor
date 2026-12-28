@@ -3077,7 +3077,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
-  def kept_when_used?(creature_id), do: creature_id in @kept_when_used
+
+  # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
+  # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
+  # still stands there without its glow.
+  def kept_when_used?(creature_id),
+    do: creature_id in @kept_when_used or ObjectiveRules.steps_shut_by_use(creature_id) != []
 
   @doc """
   Does the client give the unit of `creature_id` a look of its own once its checklist bit is set:

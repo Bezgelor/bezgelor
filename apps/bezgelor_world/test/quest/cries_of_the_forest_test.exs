@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.CriesOfTheForestTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
 
   # World 51 (Alizar) loads thousands of spawns.
   @moduletag timeout: 240_000
@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Quest.CriesOfTheForestTest do
     hand_in(zone, id, guid)
   end
 
-  test "a sprout with its ward cannot be used again", %{id: id, zone: zone} do
+  test "a sprout with its ward stays where it is and cannot be used again", %{id: id, zone: zone} do
     save(id, [0, 0, 0, 0, 0, 0])
     [first, second | _] = @sprouts
     guid = enter_at(zone, id, elem(first, 1))
@@ -64,7 +64,13 @@ defmodule BezgelorWorld.Quest.CriesOfTheForestTest do
     use_sprout(zone, guid, first)
     assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0, 0] end, 6_000), inspect(quest(id))
 
-    collect_packets(100)
+    # In the retail recording the plant still stands after the ward, without its glow and its prompt.
+    collect_packets(1_000)
+    [sprout] = creatures_of(zone, elem(first, 0), elem(first, 1), 3.0)
+
+    refute MapSet.member?(Instance.hidden_units(zone, guid), sprout.entity.guid),
+           "the sprout went out of view"
+
     use_sprout(zone, guid, first)
     refute_packet(:server_spell_start, 1_500)
 
@@ -86,20 +92,47 @@ defmodule BezgelorWorld.Quest.CriesOfTheForestTest do
     end
 
     test "with three used goes on to the end with any two more", %{id: id, zone: zone} do
-      save(id, [3, 0, 0, 0, 0, 0])
-      [_, second, third | _] = @sprouts
-      guid = enter_at(zone, id, elem(second, 1))
+      # The first three are counted, each with its bit of the checklist.
+      save(id, [3, 0, 0, 0, 0, 0], %{checklist: %{0 => 0b00111}})
+      [first, _, _, fourth, _] = @sprouts
+      guid = enter_at(zone, id, elem(fourth, 1))
       Instance.zone_entered(zone, guid, @snowfade_grounds)
 
-      use_sprout(zone, guid, second)
-      assert eventually(fn -> objectives(id) == [4, 0, 1, 0, 0, 0] end, 6_000), inspect(quest(id))
+      use_sprout(zone, guid, fourth)
+      assert eventually(fn -> objectives(id) == [4, 0, 0, 0, 1, 0] end, 6_000), inspect(quest(id))
       assert state(id) == 1
 
-      use_sprout(zone, guid, third)
+      # Its ward step is open, so the client still offers it.
+      use_sprout(zone, guid, first)
       assert eventually(fn -> state(id) == 2 end, 6_000), inspect(quest(id))
       assert objectives(id) == [5, 1, 1, 1, 1, 1]
       hand_in(zone, id, guid)
     end
+  end
+
+  test "only the sprouts and their wards are tied this way in the client's tables" do
+    pairs =
+      for creature <- BezgelorData.Store.list(:creatures_full),
+          id = Map.get(creature, :ID) || Map.get(creature, :id),
+          objective <- ObjectiveRules.steps_shut_by_use(id),
+          do: {id, objective}
+
+    assert Enum.sort(pairs) == [
+             {20_201, 7344},
+             {20_203, 7345},
+             {20_204, 7346},
+             {20_205, 7347},
+             {20_206, 7348}
+           ]
+
+    nameless =
+      for quest <- BezgelorData.Store.list(:quests),
+          {:ok, info} <- [Info.get(Map.get(quest, :ID) || Map.get(quest, :id))],
+          objective <- info.objectives,
+          ObjectiveRules.nameless_csi?(objective),
+          do: {info.id, objective.id}
+
+    assert Enum.sort(nameless) == for(step <- 7344..7348, do: {@quest, step})
   end
 
   test "the sprouts stand at their own markers, not together", %{zone: zone} do
@@ -133,14 +166,9 @@ defmodule BezgelorWorld.Quest.CriesOfTheForestTest do
 
   defp wards(n), do: List.duplicate(1, n) ++ List.duplicate(0, 5 - n)
 
-  defp save(id, objectives) do
-    MemoryStore.save_quest(id, %{
-      id: @quest,
-      state: 1,
-      flags: 2,
-      objectives: objectives,
-      reset: nil
-    })
+  defp save(id, objectives, more \\ %{}) do
+    quest = %{id: @quest, state: 1, flags: 2, objectives: objectives, reset: nil}
+    MemoryStore.save_quest(id, Map.merge(quest, more))
   end
 
   defp quest(id), do: get_in(MemoryStore.dump(id), [:quests, @quest])
