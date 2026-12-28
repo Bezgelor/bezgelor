@@ -21,7 +21,8 @@ defmodule BezgelorData.IdleWander do
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
-  `quick`: a small animal that scurries: short rests, a quick pace.
+  `quick`: a small animal that scurries: short rests, a quick pace. `raised`: it walks on
+  a prop of the map (a rock, a deck), and its heights are kept as they are written.
   `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
@@ -32,6 +33,7 @@ defmodule BezgelorData.IdleWander do
           post: boolean(),
           fly: boolean(),
           quick: boolean(),
+          raised: boolean(),
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -95,8 +97,9 @@ defmodule BezgelorData.IdleWander do
 
   @evidence %{"name" => :name, "race" => :race, "ours" => :ours}
 
-  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], kinds)
-       when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 do
+  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs | raised], kinds)
+       when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 and
+              raised in [[], [1]] do
     last = div(length(places), 3)
     marks = Map.fetch!(kinds, kind)
 
@@ -104,6 +107,7 @@ defmodule BezgelorData.IdleWander do
      Map.merge(marks, %{
        kind: kind,
        evidence: Map.fetch!(@evidence, evidence),
+       raised: raised == [1],
        radius: radius,
        places: List.to_tuple(places),
        legs:

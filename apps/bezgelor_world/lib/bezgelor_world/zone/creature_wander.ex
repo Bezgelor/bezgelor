@@ -28,6 +28,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   One that flies (a butterfly: `fly` in its entry) is made in hover mode, for in Walk the client takes a unit down to the
   ground it is above. Its walks lie in the air: one that was captured high up comes down on them.
+
+  One that stands on a prop of the map (`raised`) walks there and is drawn at the height the server has it: the client would take it
+  down to the terrain under the prop, by up to 2 m. In a fight it keeps its height while it is on the prop, and is on the ground
+  like any other creature where it is not (`ServerEntityCreate.walk_mode/2`).
   """
 
   alias BezgelorCore.{AI, Movement}
@@ -112,7 +116,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
         wander: walks,
         wander_at: nil,
         ai: pace(ai, walks),
-        spawn_def: flight(spawn_def, walks)
+        spawn_def: flight(spawn_def, walks, c.spawn_position)
       })
     else
       _ -> c
@@ -125,8 +129,18 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   defp pace(ai, %{quick: true}), do: %{ai | wander_speed: max(ai.wander_speed, @quick_speed)}
   defp pace(ai, _walks), do: ai
 
-  defp flight(spawn_def, %{fly: true}), do: Map.put_new(spawn_def, :mode, @mode_hover)
-  defp flight(spawn_def, _walks), do: spawn_def
+  defp flight(spawn_def, %{fly: true}, _home), do: Map.put_new(spawn_def, :mode, @mode_hover)
+
+  # (`ServerEntityCreate.walk_mode/2`)
+  defp flight(spawn_def, %{raised: true, places: places} = walks, home),
+    do:
+      Map.put(
+        spawn_def,
+        :raised,
+        for(i <- 0..div(tuple_size(places), 3), do: place(walks, home, i))
+      )
+
+  defp flight(spawn_def, _walks, _home), do: spawn_def
 
   @doc "Does this creature, whose walk is over, stand at its post, where it turns to its captured facing?"
   @spec at_post?(map()) :: boolean()

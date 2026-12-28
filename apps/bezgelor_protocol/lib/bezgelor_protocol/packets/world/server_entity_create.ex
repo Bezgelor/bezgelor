@@ -1396,7 +1396,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       rotation: rotation,
       # `keep_height` (a scene prop, BezgelorWorld.Zone.SceneProps): the explicit state 0,
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
-      initial_commands: if(spawn_def[:keep_height], do: :explicit, else: :client_defaults),
+      # (So is one on a prop of the map, where it walks, while it is there: `standing_mode/1`.)
+      initial_commands:
+        if(spawn_def[:keep_height] || standing_mode(creature_state) == :raised,
+          do: :explicit,
+          else: :client_defaults
+        ),
       # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
       mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
@@ -1414,6 +1419,51 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
     spawn_def[:mode] || creature_mode(creature_state, entity.creature_id) || 0
   end
+
+  @doc """
+  The mode a creature takes its idle walks in, for `CreatureMovement.path_commands/3`: `:raised` for one in Walk mode that walks on
+  a prop of the map (`raised` in its spawn definition: its home and the places it walks to, `BezgelorWorld.Zone.CreatureWander`),
+  else `movement_mode/1`.
+
+  With `points`, for the way of one that fights, or the spot it stops at: `:raised` only when all of them are on its prop, as far as
+  those places tell. Anywhere else the client stands it on the ground, as every other creature.
+  """
+  @spec walk_mode(map(), [{number(), number(), number()}] | nil) :: non_neg_integer() | :raised
+  def walk_mode(creature_state, points \\ nil) do
+    with 0 <- movement_mode(creature_state),
+         %{raised: [_ | _] = places} <- Map.get(creature_state, :spawn_def),
+         true <- points == nil or Enum.all?(points, &on_prop?(&1, places)) do
+      :raised
+    else
+      mode when is_integer(mode) -> mode
+      _ -> 0
+    end
+  end
+
+  # How far from the nearest of its places, and how far above or below that, a creature is still on their prop (designed).
+  @prop_reach 6.0
+  @prop_level 1.0
+  defp on_prop?({x, y, z}, places) do
+    {off, level} =
+      places
+      |> Enum.map(fn {px, py, pz} -> {(px - x) * (px - x) + (pz - z) * (pz - z), abs(py - y)} end)
+      |> Enum.min()
+
+    off <= @prop_reach * @prop_reach and level <= @prop_level
+  end
+
+  # The mode of one who is seen for the first time: idle it is on its walk, else (in a fight, dead) where it is decides.
+  defp standing_mode(%{entity: %{position: position}} = creature_state) do
+    case Map.get(creature_state, :ai) do
+      %{state: state} when state not in [:idle, :wandering] ->
+        walk_mode(creature_state, [position])
+
+      _ ->
+        walk_mode(creature_state)
+    end
+  end
+
+  defp standing_mode(_creature_state), do: 0
 
   @mode_hover 2
   @flag_hover 0x1000

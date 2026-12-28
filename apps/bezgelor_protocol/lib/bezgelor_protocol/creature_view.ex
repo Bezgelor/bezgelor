@@ -636,7 +636,10 @@ defmodule BezgelorProtocol.CreatureView do
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
         # Same commands as CreatureManager.broadcast_creature_movement
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode =
+          if ai.state == :wandering,
+            do: ServerEntityCreate.walk_mode(creature_state),
+            else: ServerEntityCreate.movement_mode(creature_state)
 
         data =
           CreatureMovement.encode(

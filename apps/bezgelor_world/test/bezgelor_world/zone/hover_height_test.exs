@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.HoverHeightTest do
 
   alias BezgelorCore.{AI, Entity, Movement}
   alias BezgelorProtocol.{CreatureMovement, CreatureView, PacketReader}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.{CorpseFall, CreatureCombat, Creatures}
 
@@ -132,6 +133,50 @@ defmodule BezgelorWorld.Zone.HoverHeightTest do
 
       assert state(payload) == expected
     end
+  end
+
+  test "one that walks on a prop is drawn at the height of its walk, and only then" do
+    path = [@start, @goal]
+    c = creature(77, @ground_row, AI.new(@start, wander_enabled: false))
+    raised = %{c | spawn_def: %{raised: path}}
+
+    walking =
+      &%{
+        &1
+        | ai: %{
+            &1.ai
+            | state: :wandering,
+              movement_path: path,
+              movement_start_time: System.monotonic_time(:millisecond) - 1_000,
+              movement_duration: Movement.path_duration(path, 3.0)
+          }
+      }
+
+    # Who comes into view on its way.
+    for {c, expected} <- [{raised, 0x002}, {c, @moving_on_ground}] do
+      assert {:server_entity_command, payload} =
+               c
+               |> walking.()
+               |> CreatureView.packets_for()
+               |> List.keyfind(:server_entity_command, 0)
+
+      assert state(payload) == expected
+    end
+
+    # Running at somebody it keeps its height as long as it is on its prop, and moves like all others elsewhere.
+    guid = guid()
+    raised = put_in(raised.entity.guid, guid)
+    off = {5030.0, 0.0, 5000.0}
+
+    for {goal, expected} <- [{@goal, 0x002}, {off, @moving_on_ground}] do
+      assert told(guid, fn -> CreatureCombat.script_move(raised, goal, 5.0, 0) end) == expected
+    end
+
+    assert [%{type: :set_state, state: 0} | _] = CreatureMovement.stop_commands(@start, :raised)
+    assert [%{type: :set_state_default} | _] = CreatureMovement.stop_commands(@start, 0)
+
+    # A hovering one has its mode's state, on a prop too.
+    assert ServerEntityCreate.walk_mode(%{raised | creature_row: @hover_row}) == 2
   end
 
   test "a corpse that falls lies on the terrain: the ground bit only for one that walked" do

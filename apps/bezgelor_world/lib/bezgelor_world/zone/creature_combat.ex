@@ -579,7 +579,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
         _ ->
           {c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}}),
-           CreatureMovement.stop_commands(position)}
+           CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))}
       end
 
     {c, turn} = hold_heading(c, position, now)
@@ -1839,7 +1839,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         c
 
       _move ->
-        send_commands(c, CreatureMovement.stop_commands(position) ++ turn_commands(c, target_guid))
+        send_commands(
+          c,
+          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position])) ++
+            turn_commands(c, target_guid)
+        )
+
         c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
     end
   end
@@ -2177,7 +2182,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     health = kept || Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
     # (A training dummy never left its place nor turned, and stays at the height it was put at.)
-    if not training_dummy?(c), do: send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
+    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.walk_mode(c))
+    if not training_dummy?(c), do: send_commands(c, stop ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
     {shield, max_shield} = CreatureShield.values(c)
 
@@ -2247,7 +2253,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     send_commands(
       c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, path))
     )
 
     duration = trunc(path_length(path) / speed * 1000)
@@ -2449,7 +2455,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def script_settle(c, _now) do
     # (where its last motion ends: a motion that has a moment left to run is not cut short of its end)
     position = c.entity.position
-    send_commands(c, CreatureMovement.stop_commands(position))
+
+    send_commands(
+      c,
+      CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+    )
 
     c
     |> Map.put(:move, nil)
@@ -2467,7 +2477,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec script_pause_patrol(map(), integer(), non_neg_integer()) :: map()
   def script_pause_patrol(%{ai: %{state: state, patrol_enabled: true}} = c, now, ms) when state in [:idle, :patrol] do
     position = current_position(c, now)
-    send_commands(c, CreatureMovement.stop_commands(position))
+
+    send_commands(
+      c,
+      CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+    )
+
     entity = %{c.entity | position: position, rotation: way_ahead(c, position, now)}
     %{Map.put(c, :move, nil) | ai: AI.pause_patrol(c.ai, now, ms), entity: entity}
   end
@@ -2506,7 +2521,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         c
 
       _ ->
-        send_commands(c, CreatureMovement.stop_commands(position))
+        send_commands(
+          c,
+          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+        )
+
         c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
     end
   end
@@ -2520,7 +2539,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     send_commands(
       c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.movement_mode(c))
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, path))
     )
 
     finish = List.last(path)

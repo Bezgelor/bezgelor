@@ -12,7 +12,8 @@ defmodule BezgelorProtocol.CreatureMovement do
   floats wherever that is above the terrain (client movement tick 0x1405b5070).
   So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault. A creature in another
   mode than Walk gets the state the client derives for that mode instead, without the bit
-  (`path_commands/3`, `resting_state/1`).
+  (`path_commands/3`, `resting_state/1`). The client lowers a unit onto the terrain, which knows no props: one that walks
+  on a prop of the map (`:raised`) gets no bit either, and is drawn at the height of its path.
   """
 
   alias BezgelorCore.{EntityClock, Spline}
@@ -33,9 +34,11 @@ defmodule BezgelorProtocol.CreatureMovement do
 
   `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
   the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
-  they move. The mode itself is not sent: the unit has it from its creation.
+  they move. The mode itself is not sent: the unit has it from its creation. `:raised`: one in Walk mode that is not on the
+  terrain (`ServerEntityCreate.walk_mode/2`).
   """
-  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer()) :: [map()]
+  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer() | :raised) ::
+          [map()]
   def path_commands(path, speed, mode \\ @mode_walk) do
     [
       %{type: :set_state, state: moving_state(mode)},
@@ -122,6 +125,7 @@ defmodule BezgelorProtocol.CreatureMovement do
   defp moving_state(1), do: 0x0282
   defp moving_state(2), do: 0x0482
   defp moving_state(3), do: 0x0082
+  defp moving_state(:raised), do: @state_move
   defp moving_state(_walk), do: @state_move_on_ground
 
   @doc """
@@ -238,11 +242,14 @@ defmodule BezgelorProtocol.CreatureMovement do
   def face_commands({_, _, _} = rotation, blend \\ true),
     do: [%{type: :set_rotation, rotation: rotation, blend: blend}]
 
-  @doc "Commands that stop a creature where it is (e.g. a patrol interrupted by combat)."
-  @spec stop_commands({float(), float(), float()}) :: [map()]
-  def stop_commands(position) do
+  @doc """
+  Commands that stop a creature where it is (e.g. a patrol interrupted by combat). One that is `:raised` (see
+  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground.
+  """
+  @spec stop_commands({float(), float(), float()}, non_neg_integer() | :raised) :: [map()]
+  def stop_commands(position, mode \\ @mode_walk) do
     [
-      %{type: :set_state_default},
+      if(mode == :raised, do: %{type: :set_state, state: 0}, else: %{type: :set_state_default}),
       %{type: :set_move_defaults, blend: false},
       %{type: :set_position, position: position, blend: true}
     ]
