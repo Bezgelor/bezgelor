@@ -1,5 +1,5 @@
-"""The captured NPC units of the open world (creature_spawns.json) with what the client's tables say of each, and those
-we placed by hand (designed_spawns.json)."""
+"""The captured NPC units of the open world (creature_spawns.json) with what the client's tables say of each, and those of the
+worlds nobody captured, which players' sightings placed (creature_spawns_jabbithole.json): these have no facing."""
 
 import json
 import os
@@ -9,6 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
+SIGHTED = 'creature_spawns_jabbithole.json'
 DATA_HOME = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor')
 
 
@@ -94,15 +95,20 @@ def placed(table):
 
 def units(table=None, worlds=None):
     """Every captured unit: world, creature, entity type, position, yaw, faction, name, race and whether it has a route.
-    Without `worlds` those of entity type 0 (creatures) everywhere; with it all of those worlds, the objects too."""
+    Without `worlds` those of entity type 0 (creatures) everywhere; with it all of those worlds, the objects too, and there the units
+    of a world without a capture, which are `blind`: nobody knows where they look."""
     table = table or creatures()
     texts, on_route, out = _texts(), routes(), []
     keep = ('creature_id', 'entity_type', 'position', 'rotation', 'faction1', 'display_info', 'patrol_path_id')
-    for zone in load('creature_spawns.json', keep)['zone_spawns']:
+    zones = [(z, False) for z in load('creature_spawns.json', keep)['zone_spawns']]
+    if worlds:
+        held = {z['world_id'] for z, _ in zones}
+        zones += [(z, True) for z in load(SIGHTED, keep)['zone_spawns'] if z['world_id'] not in held]
+    for zone, blind in zones:
         if worlds and zone['world_id'] not in worlds:
             continue
         for s in zone['creature_spawns'] + (zone['object_spawns'] if worlds else []):
             if (s['entity_type'] or 0) and not worlds:
                 continue
-            out.append(_unit(table, texts, on_route, zone['world_id'], s))
+            out.append({**_unit(table, texts, on_route, zone['world_id'], s), **({'blind': True} if blind else {})})
     return out

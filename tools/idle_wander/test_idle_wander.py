@@ -128,7 +128,7 @@ class Attending(unittest.TestCase):
 
 
 class Blind(unittest.TestCase):
-    """Units without a facing: a yaw of 0 says nothing."""
+    """Units placed by players' sightings: nobody knows where they look, so a yaw of 0 says nothing."""
 
     def blind(self, *units, race=0):
         return [{**u, 'blind': True, 'race': race, 'name': 'inmate'} for u in units]
@@ -149,6 +149,15 @@ class Blind(unittest.TestCase):
         self.assertEqual(around.talking(self.blind(*two, race=69), choose.PEOPLE), {0, 1})
         self.assertEqual(around.talking(self.blind(*two, race=31), choose.PEOPLE), set())
         self.assertEqual(around.talking(self.blind(two[0], unit(2, 2.6, 0), race=69), choose.PEOPLE), set())
+
+    def test_a_world_without_a_capture_has_its_sighted_units(self):
+        spawn = {'creature_id': 1, 'entity_type': 0, 'position': [1.0, 2.0, 3.0], 'rotation': [0.0, 0.0, 0.0]}
+        files = {'texts.json': {}, 'creature_spawns.json': {'zone_spawns': [{'world_id': 1, 'creature_spawns': [spawn], 'object_spawns': []}]},
+                 gen.captured.SIGHTED: {'zone_spawns': [{'world_id': w, 'creature_spawns': [spawn], 'object_spawns': []} for w in (1, 2)]}}
+        with unittest.mock.patch.object(gen.captured, 'load', lambda name, _columns=None: files[name]), \
+                unittest.mock.patch.object(gen.captured, 'routes', set):
+            self.assertEqual([(u['world'], u.get('blind')) for u in gen.captured.units({1: {}}, {1, 2})], [(1, None), (2, True)])
+            self.assertEqual([u['world'] for u in gen.captured.units({1: {}})], [1])
 
 
 class Mixed(unittest.TestCase):
@@ -883,15 +892,15 @@ class Elsewhere(unittest.TestCase):
         self.assertEqual((rules.camps[0], rules.chose[5]), ('before', choose.POST))
         self.assertEqual(rules.named['Roaming Boar'], 9)
 
-    def test_a_rare_seen_in_several_places_and_those_read_by_hand_stand_there(self):
-        for creature, world in ((62104, 1421), (30600, 51)):         # (Cerebros, who lies in ambush)
-            new = [{**u, 'world': world} for u in self.boars(creature, 0, 3)]
+    def test_a_rare_seen_in_several_places_and_those_read_by_hand_stand_where_nobody_was_captured(self):
+        for creature in (62104, 32538):         # (Cerebros, an asteroid)
+            new = [{**u, 'world': choose.FARSIDE} for u in self.boars(creature, 0, 3)]
             self.assertEqual(choose.elsewhere(self.rules(new), new, new, [], set()), [])
             seen = [{k: v for k, v in u.items() if k != 'blind'} for u in new]
             self.assertEqual(len(choose.elsewhere(self.rules(seen), seen, seen, [], set())), 3)
 
     def test_nobody_walks_in_the_place_of_who_was_read_by_hand(self):
-        camp = [{**u, 'creature': 30600 if i < 4 else 1} for i, u in enumerate(self.boars(1, 0, 8))]
+        camp = [{**u, 'creature': 32538 if i < 4 else 1} for i, u in enumerate(self.boars(1, 0, 8))]
         with unittest.mock.patch.object(choose, 'added', lambda *_: []), unittest.mock.patch.object(choose, 'critters', lambda *_: []), \
                 unittest.mock.patch.object(choose, 'lookers', lambda *_: []), unittest.mock.patch.object(choose, 'people', lambda *_: []):
             rules = self.rules(camp)
@@ -1238,6 +1247,20 @@ class Hovering(unittest.TestCase):
         both = geo._mesh(mesh, ((1.0, (0, 0, 0), (0, 0.5, 0, 0.5)),), *box)
         self.assertEqual(len(both), 2)
         self.assertGreater(np.abs(both[0] - both[1]).max(), 1.0)
+
+    def test_a_door_is_a_wall_where_it_leads_out_of_the_air(self):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'placement_check'))
+        import numpy as np
+        import geometry
+        shapes = {'dome_airlock.m3': (np.zeros((2, 3, 3)), np.ones((1, 3, 3))), 'lamp.m3': (np.zeros((2, 3, 3)), np.ones((1, 3, 3)))}
+        with unittest.mock.patch.object(geometry.Geometry, '__init__', lambda _self, _index: None), \
+                unittest.mock.patch.object(geometry.Geometry, 'scene', lambda _self, *_: None), \
+                unittest.mock.patch.object(geometry.Geometry, '_asset', lambda _self, name: shapes[name]):
+            geo = gen.geometry('')
+            for world, door in ((choose.FARSIDE, [3]), (51, [2, 1])):
+                geo.scene(world, None, None)
+                self.assertEqual([len(s) for s in geo._asset('dome_airlock.m3')], door)
+                self.assertEqual([len(s) for s in geo._asset('lamp.m3')], [2, 1])
 
     def test_the_places_of_one_on_a_prop_are_on_it_and_counted_from_its_own_height(self):
         this = unit(1, 0, 0, y=0.6)

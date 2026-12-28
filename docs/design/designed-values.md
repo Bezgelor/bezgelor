@@ -4502,6 +4502,15 @@ Within each area the most gameplay-relevant entries come first.
     Some without a facing of their own are taken as looking anywhere: a corpse, a captive or something players use within 3 m keeps them there, and one of the peoples stays
     beside another within 2.5 m. A list read by hand stands too (`LATE_STANDS`): an ambush, the bullies in a town, the cowards.
     Where: `CreatureWander.spawned/1`. Basis: ours. Not tried in a client.
+  - *Farside: nobody captured it.* The creatures of world 1421 stand where the players of the Jabbithole archive saw them
+    (`creature_spawns_jabbithole.json`). **1,716 of them walk** (1,607 animals and monsters, 109 people), by the same rules, shares and limits as all others and asked after them (`elsewhere`),
+    so that nobody else's walk depends on it; 167 more were chosen and have no way to go. The fullest place has 105 walkers in sight. Three things differ, all ours:
+    - Nobody knows which way they look. So the distance alone keeps one in place, as with those we placed: at a corpse, a captive or something players use (3 m), and one of the
+      peoples beside another (2.5 m). Whether two square off can't be told.
+    - No gestures were recorded, and a sighting may be of something that only came for a moment. A list read by hand stands (`LATE_STANDS`): holograms, what a spell calls,
+      who works, talks or lies dug in; so do the rares seen in several places (`single_units.json`).
+    - Doors count as walls, open or shut (`SHUT`): nobody strolls through an air lock. Low gravity and missing air touch players only.
+    Not tried in a client.
   - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
     creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
     swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its

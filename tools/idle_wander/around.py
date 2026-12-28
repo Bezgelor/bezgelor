@@ -13,7 +13,7 @@
     their two bodies are wide.
   * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
 
-A unit whose facing nobody knows (`blind`) counts by its distance alone where that keeps it in place: at a corpse,
+A unit whose facing nobody knows (`blind`: a player's sighting) counts by its distance alone where that keeps it in place: at a corpse,
 a captive or something players use, and one of the peoples beside another of them (CLOSE metres). Whether it squares off with
 somebody, or listens to one, can't be told.
 

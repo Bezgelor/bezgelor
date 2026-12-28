@@ -35,6 +35,7 @@ import collections
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +53,7 @@ MARGIN = 16.0
 NEAR = 4.0           # how far beyond its circle a unit's ground must be known
 TRIED, POINTS = 16, 6
 NO_WAY, NOWHERE = choose.NO_WAY, choose.NOWHERE
+DOOR = re.compile('door|gate|airlock|hatch|forcefield')      # a prop of several shapes with such a name opens and shuts
 NEAREST = 2.5        # a place nearer home than this is no walk
 STEP, SLOPE, HEIGHT = 0.5, 40.0, 1.8
 CLIMB = 4.0          # the most a place may lie above or below home
@@ -526,13 +528,24 @@ def told(rules, unit, reason):
 
 
 def geometry(index):
-    """The client's collision shapes. The rotation of some props can be read in two ways; both count, for a way clear of both is clear."""
+    """The client's collision shapes. The rotation of some props can be read in two ways; both count, for a way clear of both is clear.
+    In a world of `choose.SHUT` the doors are walls, open or not: nobody walks through an air lock out of a dome, or in."""
     import numpy as np
     from extract_floors import readings
     from geometry import Geometry
     from world_geometry import UncertainRotation, _crop
 
     class Both(Geometry):
+        shut = False
+
+        def scene(self, world_id, *box, **more):
+            self.shut = world_id in choose.SHUT
+            return super().scene(world_id, *box, **more)
+
+        def _asset(self, name):
+            shapes = super()._asset(name)
+            return (np.concatenate(shapes),) if self.shut and name.endswith('.m3') and len(shapes) > 1 and DOOR.search(name) else shapes
+
         def _mesh(self, mesh, transforms, lower, upper):
             try:
                 return super()._mesh(mesh, transforms, lower, upper)
@@ -756,7 +769,7 @@ def main():
             ap.error('--index or WILDSTAR_CLIENT_INDEX')
         if args.world and not args.part:
             ap.error('--world needs --part')
-        worlds, stands = look_at(args, args.world or (*choose.OPEN_WORLDS, choose.STATION))
+        worlds, stands = look_at(args, args.world or (*choose.OPEN_WORLDS, *choose.SIGHTED_WORLDS, choose.STATION))
     write(args.part or OUT, worlds, kinds, captured.looks(captured.creatures(choose.COLUMNS)))
     write_stands(args.part + '.stands' if args.part else STANDS, stands)
     return 0
