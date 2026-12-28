@@ -9,6 +9,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +119,62 @@ class Mixed(unittest.TestCase):
         self.assertTrue(rules.mixed(3))
 
 
+class Animals(unittest.TestCase):
+    NAME = 'Blightwing Howler'
+
+    def rules(self, names=None, races=None, few=None, races_units=()):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.kinds = {'names': names or {}, 'races': races or {}, 'few': few or {}}
+        rules.units = list(races_units)
+        rules.races = None
+        rules.named = {}
+        rules.squaring, rules.ringed, rules.company = set(), set(), set()
+        rules.attending = set()
+        return rules
+
+    def test_an_unrecorded_animal_walks_by_our_choice(self):
+        rules = self.rules()
+        unit = {'name': self.NAME, 'race': 38}
+        self.assertEqual(rules.kind(unit), (choose.OURS, {'home': choose.OURS_HOME, 'units': 0}))
+        self.assertEqual(rules.evidence(unit), 'ours')
+        # The same name of another race is not on the list.
+        self.assertIsNone(rules.kind({'name': self.NAME, 'race': 999}))
+        # Figures of the name come first, then of the race.
+        named = self.rules(names={self.NAME.lower(): {'home': 0.9, 'units': 9}})
+        self.assertEqual(named.kind(unit), (self.NAME.lower(), {'home': 0.9, 'units': 9}))
+        self.assertEqual(named.evidence(unit), 'name')
+        raced = self.rules(races={'38': {'home': 0.8, 'units': 20}})
+        self.assertEqual(raced.kind(unit), ('race 38', {'home': 0.8, 'units': 20}))
+        self.assertEqual(raced.evidence(unit), 'race')
+
+    def test_what_stands_an_animal_of_our_choice(self):
+        rules = self.rules(few={self.NAME.lower(): {'home': 0.8, 'units': 3}})
+
+        seen = {'creature': 1, 'world': 1, 'position': [0, 0, 0], 'name': self.NAME, 'race': 38, 'route': False}
+        rules.table = {1: {'flags': 0}}
+        # Its few sightings were at home.
+        self.assertEqual(rules.stands(seen), 'its name stood, whatever its race did')
+        # A route.
+        few = self.rules(few={})
+        few.table, few.mixed = {1: {'flags': 0}}, None
+        self.assertEqual(few.stands({**seen, 'route': True}), 'a captured route')
+        # One of a kind: it never asks whether its race stood as much as moved.
+        rules = self.rules()
+        rules.table, rules.mixed = {1: {'flags': 0}}, None
+        rules.named = {self.NAME: 1}
+        self.assertEqual(rules.stands(seen), 'one of a kind (no figures of its own)')
+
+    def test_the_list_holds_no_double_and_no_posted_or_held_name(self):
+        seen = []
+        for race, names in choose.ANIMALS.items():
+            seen += list(names)
+            self.assertEqual(len(names), len(set(names)), race)
+        self.assertEqual(len(seen), len(set(seen)))
+        for name in seen:
+            self.assertIsNone(choose.POSTED.search(name), name)
+            self.assertIsNone(choose.HELD.search(name.replace('_', ' ')), name)
+
+
 class Round(unittest.TestCase):
     WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
 
@@ -177,6 +234,14 @@ class Round(unittest.TestCase):
         rows, stands = gen.settle([row[:7] + [[800, 0, 0], [[0, 1, []]]]], [[2, 4.0, 0.0, 0.0, 'x']], others, lambda _r: 0.4)
         self.assertEqual((rows, len(stands)), ([], 2))
 
+    def test_a_new_walker_cannot_take_a_place_of_a_row_that_is_there(self):
+        old, new = unit(1, 0, 0), unit(2, 6, 0)
+        others = self.around(old, new, walkers=[old, new])
+        row = [1, 0.0, 0.0, 0.0, choose.OURS, 'ours', 8, [300, 0, 200], [[0, 1, []]]]
+        gen.claim({'1': [row]}, {1: others}, lambda _r: 0.4)
+        self.assertFalse(others.own(new, (3, 0, 2), 0.4))
+        self.assertTrue(others.own(new, (6, 0, 4), 0.4))
+
     def test_every_walk_is_looked_at_also_when_nobody_turned_out_to_stand(self):
         # A designed unit placed on the way after the walks were made.
         others = self.around(self.WALKER, self.STANDS, walkers=[self.WALKER])
@@ -189,6 +254,21 @@ class Kinds(unittest.TestCase):
     def setUp(self):
         with open(choose.KINDS) as f:
             self.kinds = json.load(f)
+
+    def test_write_marks_our_choice_as_designed(self):
+        kinds = {'names': {}, 'races': {}, 'source': 'test'}
+        row = [1, 0.0, 0.0, 0.0, choose.OURS, 'ours', 8, [100, 0, 0], [[0, 1, []]]]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'out.json')
+            gen.write(path, {'1': [row]}, kinds)
+            with open(path) as f:
+                ours = json.load(f)
+            self.assertEqual(ours['kinds'][choose.OURS],
+                             {'home': choose.OURS_HOME, 'units': 0, 'evidence': 'none, our choice: animal',
+                              'provenance': 'designed'})
+            gen.write(path, {}, kinds)
+            with open(path) as f:
+                self.assertEqual(json.load(f)['kinds'], {})
 
     def test_the_reported_animal_walks_and_the_figures_are_shares(self):
         self.assertLess(self.kinds['names']['bloodstone oxian']['home'], choose.MOVED)
@@ -208,7 +288,8 @@ class Written(unittest.TestCase):
         for rows in self.data['worlds'].values():
             for creature, _x, _y, _z, kind, evidence, radius, places, legs in rows:
                 self.assertIn(kind, self.data['kinds'])
-                self.assertEqual(evidence, 'race' if kind.startswith('race ') else 'name')
+                self.assertEqual(evidence, 'ours' if kind == choose.OURS else
+                                 ('race' if kind.startswith('race ') else 'name'))
                 self.assertEqual(len(places) % 3, 0)
                 self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
                 self.assertLessEqual(radius, choose.RADII[1])
