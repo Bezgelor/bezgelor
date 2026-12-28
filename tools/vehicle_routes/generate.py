@@ -163,6 +163,13 @@ MEASURED = {
             'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '
             'dropping to the ground; `seat_height` is read from the fall and is a guess.'),
 }
+# Taxi of no quest -> (world, the unit whose question a yes answers, the question, its spline, speed, what shows it).
+QUESTLESS = {
+    33559: (22, 34088, 38238, 10266, 20.0,
+            'Rio\'s ravenok, the way back from the race of Challenge 511 (the "Ch511 Return Taxi" of the client\'s tables). '
+            'Boarded by a yes to the question (Spell4 38238) of 34088, who stands at the finish. A recording of the retail '
+            'ride (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=402, 6:50 to 7:21) takes 31 s for it (20 u/s).'),
+}
 TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
 CSI = 5                      # Spell4Base castMethod: a window the client answers
 ADVANCE = 42                 # Spell4Effects effectType QuestAdvanceObjective: quest dataBits00, objective index dataBits01
@@ -483,6 +490,25 @@ def taken_in_air(t, spawned, boarded):
     return out
 
 
+def questless(t):
+    """The routes of QUESTLESS: the vehicle is made at the start of its spline, beside the unit that asks."""
+    out = []
+    for cid, (world, asker, question, spline, speed, seen_so) in sorted(QUESTLESS.items()):
+        at = next(p for w, unit, p in t.spawns if w == world and unit == asker)
+        points = [(n['position0'], n['position1'], n['position2']) for n in t.nodes[spline]]
+        out.append({
+            'creature_id': cid, 'world_id': world, 'at': [r(v) for v in at],
+            'boarded_from': asker, 'asked_by': question, 'spline_ids': [spline],
+            'destination': [r(v) for v in ground_under(t, world, points[-1])],
+            'destination_yaw': r(last_heading(points), 4),
+            'speed': speed, 'ground': True, 'from_start': True,
+            'provenance': 'derived',
+            'basis': '%s Spline2 %d, which nothing else uses, starts %.1f m from the unit and is %.0f m long.'
+                     % (seen_so, spline, h(at, points[0]), length(points)),
+        })
+    return out
+
+
 def ground_under(t, world, end):
     """The rider's landing point under a spline's `end`: the end itself, unless it hovers more than HOVER above
     the nearest unit standing within STANDING sideways and at most DROP below it; then at that unit's height
@@ -696,6 +722,7 @@ def build(d, terrain_dir, report=False):
                       % (dest[0], dest[1], h(at, dest[2]), CRUISE, CLEARANCE)),
         })
         routes.append(record)
+    routes += questless(t)
     routes += taken_in_air(t, spawned, {cid for cid, _world in boarded_from})
     routes.sort(key=lambda route: (route['creature_id'], route['world_id']))
     return {

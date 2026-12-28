@@ -540,6 +540,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
         do: guid
   end
 
+  @doc "The player unit `guid` was spawned for (`{:spawn, ..., only_for: player}`), or nil for one that is everybody's."
+  def own_player(%__MODULE__{z: z}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      %{spawn_def: %{only_for: player}} -> player
+      _ -> nil
+    end
+  end
+
   @doc "Live creatures within range of a position."
   def creatures_in_range(%__MODULE__{z: z, now: now}, position, range),
     do: z.zone_creatures |> Creatures.in_range(position, range, false, now) |> Enum.map(&creature_view/1)

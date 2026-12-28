@@ -256,7 +256,8 @@ class Tables(vr.Tables):
 
 
 def vehicle_records():
-    return vr.read_json(VEHICLE_ROUTES)['vehicle_routes']
+    """The routes of the quests' vehicles (Rio's ravenok, of Challenge 511, has no quest)."""
+    return [route for route in vr.read_json(VEHICLE_ROUTES)['vehicle_routes'] if 'quest_id' in route]
 
 
 def ride_of(t, rides, objectives, i, o, qid):

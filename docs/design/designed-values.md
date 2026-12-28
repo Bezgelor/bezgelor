@@ -28174,6 +28174,35 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `BezgelorWorld.Challenge.QuestCredit`; tests `challenge_quest_credit_test.exs`, `resonance_runner_test.exs`. Status:
   derived (the pairs), designed (repeats count).
 
+## Ravenok Racer (challenge 511)
+
+GitHub #3262. Where: `Scripts.RavenokRacer`, `Scripts.RavenokRacer.Course`, `Cinematic.RavenokRaceFinish`,
+test/bezgelor_world/script/ravenok_racer_test.exs. Sources: the client's tables and three races in two recordings
+([Drake Montana](https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=230), [Rex Smashington, April 2014](https://www.youtube.com/watch?v=Pb88yMDWcoI)).
+
+- **From the client:** the rivals' curves, Spline2 9918 (Goldy), 9923 (Coco) and 9924 (Fluffy), each from its bird's place in the camp to the
+  finish, and 10266, from beside Rio back to the camp: the pairing by their start is derived. The hold of 6 s (Spell4 36772), the boost, twice
+  the speed for 5 s (36827), Runt's bar, ActionBarShortcutSet 335 with its one button "Dismount - Ch511", and the texts: reference.
+- **From the recordings:** the player sits on Runt at once, the countdown runs 6 s, the clock (60 s) and the rivals start at "GO!"; a boost
+  taken is gone; at the finish a scene of 10 s; Rio's ride takes 31 s (20 m/s): reference. A race 3.5 minutes after another has no clock, as the
+  challenge is on its cooldown: the race is run all the same.
+- **The rivals' times, 40, 50 and 60 s:** the medals are for 20, 10 and 0 s left of 60, and the challenge is to "Defeat Goldy, Coco & Fluffy".
+  Goldy is seen to come in 40 s after "GO!", and Coco at 50 s, after the scene of a player who was quicker: reference; Fluffy's 60 s: derived. Each
+  runs on after the player's race, stands at the finish for 1.5 s (designed) and goes.
+- **The hold and the boost are on the ravenok as well as on the rider** (`Zone.Mounts` `@held_vehicles`): the client moves the ravenok, by its own
+  crowd control and its own MoveSpeedMultiplier. On the rider alone W moved it in the countdown, and a boost only glowed (seen in the client,
+  2026-12-28; with it 10.6 m/s and 22 m/s).
+- **The challenge does not start on walking up to its start place** (`Challenge` `@started_by_script`), as others with the same row (flags 0x0C, a
+  start location) do, Thayd Sprint among them: nothing in the client's row tells it from them.
+- **The course:** the boosts go to and fro across the road between the ends of the places they were seen at in the Jabbithole archive, 11 m in
+  1.2 s: derived. The flags (a pair every 25 m, 8 m from the middle), the finish line and the crowd are placed after the pictures: a guess.
+- **The scene:** the camera is Spline2 10236, a circle of 20 m round the finish that nothing else uses, with its own facing at each node: derived. Its
+  speed, 0.005, is set after the recording's picture.
+- **Designed:** each racer has rivals, boosts and flags of their own, which nobody else sees; a boost is taken within 4 m and the finish within 12 m; a
+  race ends 66 s after "GO!" for who has not come in, with the scene for who has, and at once for who gets off or dies on the way, or leaves; in
+  the countdown, who is off the ravenok at one of its panels is out. The parked Runt and the camp's own three birds are out of a racer's view until then.
+  Status: as marked.
+
 ## The vista and challenge trampolines
 
 - **The jump pads of A View of Thayd and the Airbooms of Explosive Ascent launch any player who steps on one**

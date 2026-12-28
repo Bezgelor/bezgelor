@@ -188,7 +188,10 @@ class RealData(unittest.TestCase):
     def test_the_caravan_kurg_is_the_yes_to_the_dealers_question(self):
         # 34531 has no spawn; the step of its quest (7006) is the talk to 35625, and Spell4 56766 asks and counts it.
         asked = {c: (r['boarded_from'], r['asked_by']) for c, r in self.routes.items() if 'asked_by' in r}
-        self.assertEqual(asked, {34531: (35625, 56766)})
+        self.assertEqual(asked, {34531: (35625, 56766), 33559: (34088, 38238)})
+        # Rio's ravenok, back from the race of Challenge 511, is no quest's.
+        self.assertEqual(self.routes[33559]['spline_ids'], [10266])
+        self.assertNotIn('quest_id', self.routes[33559])
         kurg = self.routes[34531]
         self.assertEqual((kurg['spline_ids'], kurg['objective_id']), ([10473], 12987))
         # As the recording has it, not the model's runLand 10.
