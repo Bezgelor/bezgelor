@@ -113,6 +113,9 @@ TRADES = re.compile(r'\b(merchant|vendor|trader|patron|turret|employee|salesman|
                     r'supervisor|administrator|specialist|supply handler|inmate|spectator|convert)\b', re.I)
 GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|lookout|watchman|gunner|marine|officer|'
                     r'captain|commander|sergeant|security\w*|watcher|keeper)\b', re.I)
+# The guards of the two capitals and of Radiant stand close to curbs and walls. Their models' hit radius (1.2 m) is a reach for
+# weapons, twice a person's width: their own walks take this half width instead (`Rules.width`).
+CITY, SLIM = re.compile(r'(thayd|illium|radiant)\b', re.I), 0.4
 # Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
 WATCH = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b', re.I)
 FOLK = re.compile(r'\b(citizen|villager|settler|refugee|travell?er|porter|researcher|scientist|analyst|engineer|technician|'
@@ -148,7 +151,7 @@ class Rules:
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
-    lifeless = asleep = talking = audience = told = frozenset()
+    lifeless = asleep = talking = audience = told = slim = frozenset()
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -180,6 +183,8 @@ class Rules:
         self.talking = {id(units[i]) for i in around.talking(units)}
         self.audience = around.audience(units, objects)
         self.told = self._told()
+        self.slim = {u['creature'] for u in units if u['race'] in PEOPLE and CITY.match(u['name']) and
+                     (GUARDS.search(u['name']) or RANKS.search(u['name']))}
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
@@ -349,6 +354,10 @@ class Rules:
         row = self.table.get(unit['creature']) or {'creature2ModelInfoId': 0, 'modelScale': 1}
         m = self.walk.get(row['creature2ModelInfoId']) or {}
         return min(max((m.get('hitRadius') or 0.5) * (row['modelScale'] or 1), 0.4), 1.5)
+
+    def width(self, unit):
+        """The radius of its own walk: its body's, or SLIM for a guard of a city. What walks past it keeps clear of its body."""
+        return SLIM if unit['creature'] in self.slim else self.body(unit)
 
     def stands(self, unit):
         """Why this unit stands, or None when it wanders."""
