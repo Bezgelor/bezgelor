@@ -27319,6 +27319,16 @@ done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.Wh
   `spell/auras.ex` `personal_mods/1`. Nerve Induction's field membership, other unverified spell selectors, and the test
   codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
   is designed.
+- **A personal modifier counts once in an application** (2026-12-27). A cast that puts the same PersonalDmgHealMod row
+  on a unit again renews it and does not add to it: the Medic's Fusion Probe (Spell4 88057 to 88061) puts its 20% more
+  healing on an ally every 0.5 s, and an ally near it has 20% (text 768078), not 44% or 73%. The copy that lasts longest
+  counts. What adds up is limited by the spell's stack group (Spell4StackGroup): Fusion Probe's is 2464, cap 1; Tier 8
+  Nerve Induction's is 2480, cap 10, and each further cast adds its 50 percentage points. Of two Medics' probes over one
+  ally the last pulse holds the place in group 2464 (type 1, shared between casters), and only its own Medic heals for
+  more; a higher rank keeps the place from a lower one (stackPriority). Where: `spell/auras.ex` `personal_mods/1`.
+  Status: client (the groups, caps and priorities, the amounts in the texts); derived (that a repeat within a cast
+  renews, from the cap of 1 and the text); designed (that stackTypeEnum 1 is shared between casters, as for every
+  spell of such a group, so that two probes take turns). Not checked in a client.
 - **Elderoot Refuge aftermath** (2026-12-05). Once "Everything You Ever Wanted to Know" (8784) is achieved, the client
   shows the units whose visibility prerequisite is 8784 achieved or completed (18402, 10009): Elderoot's burning crown
   (Creature2 30127), fires over the refuge's camp (46049), dead settlers and defenders (46016-46022, 51365), weeping

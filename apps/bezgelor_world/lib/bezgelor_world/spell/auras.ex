@@ -517,18 +517,34 @@ defmodule BezgelorWorld.Spell.Auras do
   The PersonalDmgHealMod auras on a unit, with their owner and expiry.
   Each scales damage or healing between the unit and the aura's caster. The multiplier of
   a `stacking` one is that of all its stacks: each adds the row's change to 1.0.
+
+  A row counts once in an application, however often its cast has put it on: a field that
+  pulses (Fusion Probe, every 0.5 s) renews its bonus and does not add to it. The copy that
+  lasts longest speaks for the others. What does add up are applications and stacks, which
+  the spell's stack group limits (`add/4`).
   """
   @spec personal_mods(t()) :: [map()]
   def personal_mods(auras) do
-    for aura <- Map.values(auras),
-        %{} = mod <- [Map.get(aura, :personal_mod)],
-        do:
-          mod
-          |> stacked_multiplier(Map.get(aura, :stacks, 1))
-          |> Map.merge(%{
-            caster: Map.get(aura, :caster_guid),
-            expires_at: Map.get(aura, :expires_at)
-          })
+    auras
+    |> Map.values()
+    |> Enum.filter(&is_map(Map.get(&1, :personal_mod)))
+    |> Enum.group_by(&{&1[:caster_guid], &1[:cast_id], &1[:spell4_id], &1[:effect_id]})
+    |> Enum.map(fn {_row, copies} ->
+      aura = Enum.max_by(copies, &lasts_until/1)
+      stacks = copies |> Enum.map(&Map.get(&1, :stacks, 1)) |> Enum.max()
+
+      aura.personal_mod
+      |> stacked_multiplier(stacks)
+      |> Map.merge(%{caster: Map.get(aura, :caster_guid), expires_at: Map.get(aura, :expires_at)})
+    end)
+  end
+
+  # For comparing ends: an aura without one outlasts every other.
+  defp lasts_until(aura) do
+    case Map.get(aura, :expires_at) do
+      at when is_integer(at) -> {0, at}
+      _ -> {1, 0}
+    end
   end
 
   defp stacked_multiplier(%{stacking: true, multiplier: m} = mod, stacks),
