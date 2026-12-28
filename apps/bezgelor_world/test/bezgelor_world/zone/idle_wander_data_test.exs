@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   # Creature2DisplayInfo of units nobody sees.
   @invisible 21_780
   # Who is held, kept or hurt, by its name or its row's description.
-  @held ~r/\b(corpse|captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignette)\b/i
+  @held ~r/\b(corpse|captured|captive|prisoner|companion|broken|tamed|caged|chained|leashed|disabled|sleeping|dead|wounded|kneeling|praying|corralled|stolen|trained|vignettes?|cower)\b/i
 
   defp units,
     do: for({world, units} <- IdleWander.all(), {key, entry} <- units, do: {world, key, entry})

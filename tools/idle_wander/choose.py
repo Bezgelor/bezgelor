@@ -52,7 +52,7 @@ OTHERS, POST = 'our choice: part', 'our choice: post'
 HALF = 0.5
 FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}}
-PAIR = 8.0            # of two posts nearer to each other than this one stays
+PAIR = 14.0           # the two sides of a gate: of two posts nearer to each other than this one stays
 SIGHT, CROWD = 200.0, 80    # our choice adds no walker where so many are within sight of one place
 ROW, ALIKE = 8.0, 0.175     # a parade: evenly spaced, no wider than this, facing alike (radians)
 SOLO = 5              # Creature2Difficulty ids over this are bosses and groups' creatures
@@ -87,8 +87,8 @@ POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|s
 HELD = re.compile(r'\b(corpse|dead|deceased|slain|dying|captives?|captured|prisoners?|imprisoned|kidnapped|hostage|caged|'
                   r'chained|shackled|tied|leashed|tethered|trapped|tamed?|companion|pets?|mounts?|broken|disabled|'
                   r'deactivated|inactive|dormant|offline|frozen|petrified|sleeping|asleep|unconscious|stunned|resting|wounded|'
-                  r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cowering|crying|begging|dancing|statue|'
-                  r'corralled|stolen|trained|vignette|combat flavor|invisible|trigger|dummy)\b', re.I)
+                  r'injured|hurt|crippled|kneeling|praying|worshipping|sitting|seated|cower(?:ing)?|crying|begging|dancing|statue|'
+                  r'corralled|stolen|trained|vignettes?|combat flavor|invisible|trigger|dummy)\b', re.I)
 # Units that stand although part of their kind moved. Those who fight for one of the two sides (the Creature2 faction of its
 # people) keep their posts like the guards; CIVIL names the other people of the sides.
 PEOPLE = {*range(69, 82), 272, 273}
@@ -111,7 +111,7 @@ GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|s
 # Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
 WATCH = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b', re.I)
 FOLK = re.compile(r'\b(citizen|villager|settler|refugee|travell?er|porter|researcher|scientist|analyst|engineer|technician|'
-                  r'biotech|microchemist|chemist|medic|digger|miner|off-duty .*)\b', re.I)
+                  r'biotech|microchemist|chemist|medic|digger|miner|farmer|rancher|constructor|off-duty .*)\b', re.I)
 # Things and effects by the body the client draws (Creature2DisplayInfo.assetPath: the invisible man, props, dust devils,
 # vegetables; the extracted tables leave the path out), and creatures that are held, fed on or at rest by their name.
 THINGS = re.compile(r'\b(invis|invisible)\b|\b(ice blizzard|lightning strike|strain spike|strain mine|strain heart|fungal spore|'
@@ -121,7 +121,7 @@ THINGS = re.compile(r'\b(invis|invisible)\b|\b(ice blizzard|lightning strike|str
                     r'primal sacrifice|sacrificial warpig|earthbound life-essence|hibernating \w+|decommissioned .*|wiped .*|'
                     r'cartel slave|distressed .*|stranded .*|firing squad member|\w*slaves?(?! master)|unacclimated .*|warm-weather .*|clone of stormtalon|grancor\'s cage|daggerbeak\'s phalanx|doomtide converts|.* projection|.* hologram)\b', re.I)
 # Of a staged fight, a rare's or a boss's company, and a boss of a group, by the row's description.
-STAGED = re.compile(r'\b(attacking|endless combat|battlefield|flavor combat|bam|boss|rare)\b', re.I)
+STAGED = re.compile(r'\b(attacking|fighting|endless combat|battlefield|flavor combat|facade|bam|boss|rare)\b', re.I)
 TALK, TALK_GROUP, INTERACT = 3, 18, {12, 28}     # QuestObjective types: talk to it; free it, hold it, tame it
 
 
@@ -143,7 +143,7 @@ class Rules:
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
-    lifeless = asleep = talking = frozenset()
+    lifeless = asleep = talking = audience = frozenset()
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -173,6 +173,7 @@ class Rules:
         self.asleep = {int(i) for i, effects in
                        captured.load('creature_visual_effects.json')['creature_visual_effects'].items() if ASLEEP in effects}
         self.talking = {id(units[i]) for i in around.talking(units)}
+        self.audience = around.audience(units, objects)
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
@@ -399,7 +400,7 @@ class Rules:
         if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
             return None
         words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
-        if STAGED.search(words) or id(unit) in self.talking or unit['race'] in ROOTED:
+        if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED:
             return None
         if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
             return None
@@ -507,7 +508,7 @@ def neighbors(rules, walkers, stuck):
     posts and a place with CROWD walkers in sight are kept as in `ours`; here also by the kinds part of which moved."""
     seated = {id(u) for u in walkers if around.key(u) not in stuck}
     asked, out, posts = {id(u) for u in walkers}, [], collections.defaultdict(list)
-    seen = Crowd([u for camp, _, _ in rules.camps for u in camp], [u for u in walkers if id(u) in seated])
+    seen = Crowd(walkers + [u for camp, _, _ in rules.camps for u in camp], [u for u in walkers if id(u) in seated])
     cell = lambda u: tuple(int(u['position'][i] // PAIR) for i in (0, 2))      # noqa: E731
     for u in walkers:
         if id(u) in seated and rules.chose.get(id(u)) == POST:

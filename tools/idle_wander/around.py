@@ -8,6 +8,7 @@
   * `beside`: units captured within BESIDE metres of someone who gives or takes a quest: part of that scene.
   * `attending`: units captured within SCENE metres of a corpse, a captive or something players use, and facing it: they eat
     it, watch it or guard it.
+  * `audience`: HEARERS units or more within AUDIENCE metres of one unit that all face it: they listen to it or watch it.
   * `Around.free`: is a walk clear of every unit that stands? Two units have a common place when they are nearer than
     their two bodies are wide.
   * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
@@ -24,8 +25,10 @@ import captured
 
 PAIR, FACING = 6.5, math.radians(40)       # (the server: 6 m and 35 degrees)
 BESIDE, RING, RING_FACING = 5.0, 3, math.radians(30)
-TALK = 3.5              # with RING_FACING
+TALK = 3.5              # with RING_FACING; two within CLOSE of each other may stand a little more side by side
+CLOSE, CLOSE_FACING = 2.5, math.radians(45)
 SCENE = 3.0             # with RING_FACING
+AUDIENCE, HEARERS, LISTENING = 12.0, 4, math.radians(10)
 # Our value (docs/design/designed-values.md): a creature notices a player at 12 m, and people stand a step round a vendor.
 SERVICE = 15.0
 LEAST = 0.6             # units nearer to each other than this share a place, however small they are
@@ -87,8 +90,11 @@ def staged(units):
 
 def talking(units):
     """The ids of the creatures of every two that stand near and face each other."""
-    return {i for i, j in neighbours(units, TALK) if INVISIBLE not in (units[i]['display'], units[j]['display']) and
-            turn(units[i], units[j]) <= RING_FACING and turn(units[j], units[i]) <= RING_FACING}
+    def face(a, b):
+        most = CLOSE_FACING if math.dist(a['position'], b['position']) <= CLOSE else RING_FACING
+        return turn(a, b) <= most and turn(b, a) <= most
+    return {i for i, j in neighbours(units, TALK)
+            if INVISIBLE not in (units[i]['display'], units[j]['display']) and face(units[i], units[j])}
 
 
 def ringed(units):
@@ -119,6 +125,20 @@ def attending(units, things):
                for a in (-1, 0, 1) for b in (-1, 0, 1) for t in grid.get((u['world'], cx + a, cz + b), ())):
             out.add(key(u))
     return out
+
+
+def audience(units, things):
+    """The keys of the creatures of every HEARERS or more within AUDIENCE metres of one of `things` (any unit) that all face it."""
+    grid, rounds = collections.defaultdict(list), collections.defaultdict(set)
+    for thing in things:
+        if thing['display'] != INVISIBLE:
+            grid[(thing['world'], *cell(thing['position']))].append(thing)
+    for u in units:
+        cx, cz = cell(u['position'])
+        for t in (t for a in (-1, 0, 1) for b in (-1, 0, 1) for t in grid.get((u['world'], cx + a, cz + b), ())):
+            if key(t) != key(u) and math.dist(u['position'], t['position']) <= AUDIENCE and turn(u, t) <= LISTENING:
+                rounds[key(t)].add(key(u))
+    return {u for some in rounds.values() if len(some) >= HEARERS for u in some}
 
 
 class Factions:

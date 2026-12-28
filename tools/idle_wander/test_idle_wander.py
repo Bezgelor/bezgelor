@@ -87,6 +87,19 @@ class Scenes(unittest.TestCase):
         for far in ({**other, 'position': [0, 0, 4]}, {**other, 'yaw': math.pi}, {**other, 'display': around.INVISIBLE}):
             self.assertEqual(around.talking([one, far]), set())
 
+    def test_two_who_stand_close_talk_a_little_turned_away_too(self):
+        for z, off, talk in ((1.5, 40, {0, 1}), (1.5, 50, set()), (3, 40, set())):
+            other = unit(2, 0, z, 1, math.radians(off))
+            self.assertEqual(around.talking([unit(1, 0, 0, 1, math.pi), other]), talk, (z, off))
+
+    def test_four_who_all_face_one_are_its_audience(self):
+        speaker = unit(9, 0, 0, 4)
+        ring = [unit(i, 8 * math.sin(i), 8 * math.cos(i), 1, i) for i in range(1, 5)]
+        self.assertEqual(around.audience([*ring, speaker], [speaker]), {around.key(u) for u in ring})
+        self.assertEqual(around.audience(ring[:3], [speaker]), set())
+        self.assertEqual(around.audience([*ring[:3], {**ring[3], 'yaw': ring[3]['yaw'] + 0.2}], [speaker]), set())
+        self.assertEqual(around.audience([*ring[:3], unit(5, 0, 12.1, 1, 0)], [speaker]), set())
+
     def test_beside_someone_who_gives_a_quest(self):
         units = [unit(1, 0, 0), unit(2, 4.9, 0), unit(3, 0, 5.1)]
         self.assertEqual(around.beside(units, lambda u: u['creature'] == 1), {1})
@@ -379,6 +392,11 @@ class OurChoice(unittest.TestCase):
         rules = self.rules(herd)
         rules.camps, rules.chose = [(herd[:4], herd[:1], {id(u): choose.OTHERS for u in herd})], {}
         self.assertEqual(choose.neighbors(rules, [*crowd, herd[0]], {choose.around.key(herd[0])}), [])
+        # Nor where the crowd is in sight only of a walker between it and them, one of no camp.
+        for n, more in ((choose.CROWD - 1, 0), (choose.CROWD - 2, 1)):
+            crowd = [{**unit(1, 0, 150 if i == 0 else 300 + 0.5 * i), 'name': 'Roaming Boar', 'race': 31} for i in range(n + 1)]
+            rules.camps, rules.chose = [(herd[:4], herd[:1], {id(u): choose.OTHERS for u in herd})], {}
+            self.assertEqual(len(choose.neighbors(rules, [*crowd, herd[0]], {choose.around.key(herd[0])})), more)
 
     def test_half_of_a_camp_walks_with_the_kind_of_our_choice(self):
         units = self.some('Settled Boar', n=20)
@@ -393,7 +411,7 @@ class OurChoice(unittest.TestCase):
     def test_two_at_a_gate_never_leave_it_both(self):
         for i in range(40):
             gate = [{**unit(1, 60 * i + x, 0, yaw=0.3), 'name': name, 'race': 76}
-                    for x, name in ((0, 'Exile Guard'), (6, 'Exile Soldier'))]
+                    for x, name in ((0, 'Exile Guard'), (13.6, 'Exile Soldier'))]
             more = [{**unit(1, 60 * i + 5000 + x, 0, yaw=2 * x), 'name': name, 'race': 76}
                     for x, name in ((0, 'Exile Guard'), (30, 'Exile Soldier'))]
             rules = self.rules(gate + more)
