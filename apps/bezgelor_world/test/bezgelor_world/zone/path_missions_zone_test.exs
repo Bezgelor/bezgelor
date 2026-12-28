@@ -883,6 +883,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       beacon = spawn_beacon(zone, 31_459, @scheme_place, 21)
       Instance.activate_unit(zone, guid, beacon, :plain)
       _ = await_packet(:server_story_panel_custom_show, 30_000)
+      refute beacon in Instance.hidden_units(zone, guid)
 
       assert eventually(fn -> length(there(zone, @scheme_place, 31_462)) == 3 end, 5_000)
       assert length(there(zone, @scheme_place, 31_460)) == 3
@@ -892,21 +893,37 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert length(Enum.uniq(starts)) == 3
       for start <- starts, do: refute(at?(start, @scheme_place, 35.0))
 
+      # The dead are gone after 6.4 s, not after the usual 30.
+      [attacker | _] = there(zone, @scheme_place, 31_475)
+      slay(zone, guid, [attacker])
+      body = fn -> Enum.any?(creatures_of(zone, 31_475, @scheme_place), &(&1.entity.guid == attacker.entity.guid)) end
+      assert body.()
+      assert eventually(fn -> not body.() end, 15_000)
+
       {ending, _hit} =
         fight(zone, guid, @scheme_place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), [31_460, 31_462])
 
       assert {_event, 9} = ending_reason(ending)
       assert %{completed: true} = await_mission(1743)
       assert eventually(fn -> there(zone, @scheme_place, [31_460, 31_462]) == [] end, 2_000)
+      assert beacon in Instance.hidden_units(zone, guid)
       assert script_errors(zone) == []
     end
 
     test "1743: a dead Raider leaves the crate where he fell; all three carried off, it is lost and can be begun again" do
       {zone, guid} = begin_holdout(1743, 9_101_744, @scheme_place, 36)
-      carrier = fn -> Enum.find(there(zone, @scheme_place, 31_473), &(length(there(zone, @scheme_place, 31_462)) < 3 and &1.entity.health > 0)) end
-      assert eventually(fn -> carrier.() != nil end, 25_000)
-      slay(zone, guid, [carrier.()])
-      assert eventually(fn -> length(there(zone, @scheme_place, 31_462)) == 3 end, 3_000)
+      carrier = fn -> Enum.find_value(script_state(zone, "PathHoldout").thefts, fn {thief, theft} -> match?(%{item: nil}, theft) && thief end) end
+
+      assert eventually(
+               fn ->
+                 slay(zone, guid, there(zone, @scheme_place, 31_475))
+                 carrier.() != nil
+               end,
+               25_000
+             )
+
+      Instance.damage_creature(zone, carrier.(), guid, 10_000_000)
+      assert_action(zone, {:spawn, 31_462, _, %{tag: :dropped}})
 
       # Nobody stops the others (the player only defends himself against the Attackers): they are away with what they carry.
       assert eventually(
@@ -926,18 +943,21 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
 
     test "Honey Hunters (2079): a Collector takes a barrel past the beacon to the far side and is gone with it" do
-      {zone, _guid} = begin_holdout(2079, 9_102_079, @honey_place, 377, 167)
+      {zone, guid} = begin_holdout(2079, 9_102_079, @honey_place, 377, 167)
       assert eventually(fn -> length(there(zone, @honey_place, 36_926)) == 3 end, 5_000)
       assert eventually(fn -> length(there(zone, @honey_place, [36_937, 42_703])) >= 2 end, 10_000)
       for c <- there(zone, @honey_place, [36_937, 42_703]), {_, _, z} = c.spawn_position, do: assert(z < 3550.0)
 
-      assert eventually(
-               fn -> Enum.any?(there(zone, @honey_place, [36_937, 42_703]), fn c -> elem(c.entity.position, 2) > 3595.0 end) end,
-               30_000
-             )
-
+      # (the player only defends himself, against those who are no thieves)
+      others = [36_927, 36_929, 42_689]
+      seen = fn there? -> eventually(fn -> slay(zone, guid, there(zone, @honey_place, others)); there?.() end, 58_000) end
+      assert seen.(fn -> Enum.any?(there(zone, @honey_place, [36_937, 42_703]), fn c -> elem(c.entity.position, 2) > 3595.0 end) end)
       assert length(there(zone, @honey_place, 36_926)) < 3
       assert there(zone, @honey_place, 42_729) == []
+
+      # Nobody stops them: the last barrel gone loses it.
+      assert seen.(fn -> script(zone, "PathHoldout") == nil end)
+      assert {_event, 2} = ending_reason(await_packet(:server_path_soldier_holdout_end, 5_000))
       assert script_errors(zone) == []
     end
 
@@ -947,38 +967,97 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
         ] do
       test "Burrowed Menace (#{mission}): with every burrow killed in time nobody comes out, and it is won without the boss" do
         place = unquote(Macro.escape(place))
-        {zone, guid} = begin_holdout(unquote(mission), unquote(id), place, 936, unquote(faction))
+        {zone, guid} = begin_burrows(unquote(mission), unquote(id), place, unquote(faction))
         flares = [44_541, 44_534]
         {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), flares)
         assert {_event, 9} = ending_reason(ending)
         assert MapSet.to_list(hit) == [{@burrow, 32}]
         assert %{completed: true} = await_mission(unquote(mission))
-        assert eventually(fn -> there(zone, place, [@burrow | flares]) == [] end, 2_000)
+        # (their mounds too)
+        assert eventually(fn -> Enum.all?([@burrow | flares], &(creatures_of(zone, &1, place) == [])) end, 2_000)
         assert script_errors(zone) == []
       end
     end
 
+    @squirgs [44_488, 44_489, 44_490, 44_491, 44_493, 44_508, 44_509]
+
+    # The run's long timers are held (a burrow opens when the test says so, on a machine of any speed): the first wave, the pause
+    # after a wave and the flare still run.
+    defp begin_burrows(mission, id, place, faction) do
+      {zone, guid} = start(0, id, 936, position: place, faction_id: faction, level: 50)
+      Instance.path_mission(zone, guid, {:start_holdout, mission})
+      assert eventually(fn -> script(zone, "PathHoldout") != nil end, 10_000)
+      hold_timers(zone, script(zone, "PathHoldout").id, 1_000)
+      {zone, guid}
+    end
+
+    defp burrows(zone, count) do
+      assert eventually(fn -> length(there(zone, @silo_place, @burrow)) == count end, 10_000)
+      there(zone, @silo_place, @burrow)
+    end
+
     test "1572: a flare goes up, two burrows stand at points of the client's, and a Squirg comes out of the one that is left" do
-      {zone, guid} = begin_holdout(1572, 9_101_573, @silo_place, 936)
+      {zone, guid} = begin_burrows(1572, 9_101_573, @silo_place, 166)
       places = BezgelorData.Paths.holdout(1572).burrows.places
-      assert eventually(fn -> length(there(zone, @silo_place, @burrow)) == 2 end, 10_000)
-      assert [_] = there(zone, @silo_place, 44_541)
-      [killed, left] = there(zone, @silo_place, @burrow)
+      [killed, left] = burrows(zone, 2)
+      assert_action(zone, {:spawn, 44_541, _, _})
       for c <- [killed, left], do: assert(Enum.any?(places, &at?(&1, c.entity.position, 0.1)))
       slay(zone, guid, [killed])
+      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 0}, nil])
 
-      squirgs = [44_488, 44_489, 44_490, 44_491, 44_493, 44_508, 44_509]
-      assert eventually(fn -> there(zone, @silo_place, squirgs) != [] end, 5_000)
-      assert [%{spawn_position: out} = squirg] = there(zone, @silo_place, squirgs)
+      assert eventually(fn -> there(zone, @silo_place, @squirgs) != [] end, 5_000)
+      assert [%{spawn_position: out} = squirg] = there(zone, @silo_place, @squirgs)
       assert at?(out, left.entity.position, 0.1)
-      assert there(zone, @silo_place, @burrow) == []
+      assert creatures_of(zone, @burrow, @silo_place) == []
 
       # (the wave is over with him: three burrows of the next one)
       slay(zone, guid, [squirg])
-      assert eventually(fn -> length(there(zone, @silo_place, @burrow)) == 3 end, 5_000)
-
+      _ = burrows(zone, 3)
       Instance.path_mission(zone, guid, {:cancel_holdout, 1572})
-      assert eventually(fn -> there(zone, @silo_place, [@burrow, 44_541 | squirgs]) == [] end, 3_000)
+      assert eventually(fn -> there(zone, @silo_place, [@burrow, 44_541 | @squirgs]) == [] end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "1572: the next wave's burrows stand clear of the mounds, and only those of their own wave open" do
+      {zone, guid} = begin_burrows(1572, 9_101_574, @silo_place, 166)
+      first = burrows(zone, 2)
+      slay(zone, guid, first)
+      second = burrows(zone, 3)
+
+      for new <- second, old <- first, do: refute(at?(new.entity.position, old.entity.position, 1.0))
+      assert length(creatures_of(zone, @burrow, @silo_place)) == 5
+
+      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 0}, nil])
+      assert eventually(fn -> length(creatures_of(zone, @burrow, @silo_place)) == 3 end, 3_000)
+      assert length(there(zone, @silo_place, @burrow)) == 3 and there(zone, @silo_place, @squirgs) == []
+
+      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 1}, nil])
+      assert eventually(fn -> length(there(zone, @silo_place, @squirgs)) == 3 end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "1572: two Soldiers have twice the burrows, and a third who joins his own from the next wave on" do
+      {zone, guid} = start(0, 9_101_575, 936, position: @silo_place, faction_id: 166, level: 50)
+
+      [_second, third] =
+        for id <- [9_101_576, 9_101_577] do
+          MemoryStore.reset(id)
+          on_exit(fn -> MemoryStore.reset(id) end)
+          far? = id == 9_101_577
+          at = if far?, do: {5512.66, -459.2, -11901.0}, else: @silo_place
+          enter(zone, connection(), id: id, position: at, character: [active_path: 0, world_zone_id: 936, faction_id: 166, level: 50])
+        end
+
+      _ = collect_packets(300)
+      Instance.path_mission(zone, guid, {:start_holdout, 1572})
+      assert eventually(fn -> script(zone, "PathHoldout") != nil end, 10_000)
+      hold_timers(zone, script(zone, "PathHoldout").id, 1_000)
+      four = burrows(zone, 4)
+
+      Instance.path_mission(zone, third, {:start_holdout, 1572})
+      assert eventually(fn -> MapSet.size(script_state(zone, "PathHoldout").participants) == 3 end, 5_000)
+      slay(zone, guid, four)
+      _ = burrows(zone, 9)
       assert script_errors(zone) == []
     end
   end

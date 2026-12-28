@@ -353,6 +353,19 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
         end
       end
 
+      # Their points are the client's rows, and the values those of the recordings.
+      at = fn id -> {:ok, l} = BezgelorData.Store.get_world_location(id); {l.position0, l.position1, l.position2} end
+      near? = fn {x, y, z}, id -> {a, b, c} = at.(id); Enum.max([abs(x - a), abs(y - b), abs(z - c)]) <= 0.01 end
+      assert Enum.zip_with(PathData.holdout(2079).items.exits, 29_078..29_080, near?) == [true, true, true]
+      assert Enum.zip_with(for(p <- PathData.holdout(1743).items.places, do: p.at), [24_768, 24_340, 24_769], near?) == [true, true, true]
+      assert Enum.all?(Enum.zip_with(PathData.holdout(1572).burrows.places, 22_341..22_355, near?))
+      assert Enum.map([1570, 1572], &Holdout.clear_pause_ms(PathData.holdout(&1))) == [1_600, 1_600]
+
+      assert %{body_ms: 6_400, panel: %{text_id: 276_707, ms: 14_000}, beacon_goes?: true, stands: [_, _, _], waves: [_, _, %{late_ms: [0, 750, 750, 1_000]}]} =
+               PathData.holdout(1743)
+
+      assert %{burrows: %{hatch_ms: 10_000, creature_id: 30_053}, beacon_goes?: false, body_ms: nil} = PathData.holdout(1572)
+
       # The other holdouts keep their waves: neither items nor burrows are known.
       others = for {mission, plan} <- all_holdouts(), Holdout.thieves?(plan) or Burrows.dug?(plan), do: mission
       assert Enum.sort(others) == [1570, 1572, 1743, 2079]
@@ -362,7 +375,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       [exiles, dominion] = for mission <- [1570, 1572], do: PathData.holdout(mission)
       assert exiles.waves == dominion.waves
       count = fn plan, players -> for w <- 0..4, do: length(Burrows.inside(plan, w, players)) end
-      # The two recordings: one player, and (the first two waves) four.
+      # The two recordings: one player; and four, with 8 in the first wave and at least ten in the second (12 by the rule).
       assert count.(dominion, 1) == [2, 3, 3, 3, 1]
       assert Enum.take(count.(dominion, 4), 2) == [8, 12]
       assert Burrows.inside(dominion, 4, 4) == [44_497]

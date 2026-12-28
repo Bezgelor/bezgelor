@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Path.Holdout do
     * who attacks in each wave (`BezgelorData.Paths.holdout/1`: the creatures
       tagged with the mission in their designer description; 3 or 4 a wave,
       easy versions first and harder ones in the second half, the boss in the
-      last wave);
+      last wave; 1743 and 1572 have the waves of their recordings, and 1570 those of its twin);
     * how it is won: the timed kinds (Timed, TimedDefend, WhackAMoleTimed,
       StopTheThievesTimed) by lasting `maxEventTime`, with waves every
       `maxTimeBetweenWaves`; the others by killing every wave (the next wave
@@ -39,9 +39,9 @@ defmodule BezgelorWorld.Path.Holdout do
   In a StopTheThieves kind (7, and 8 with a time) whose record has the `items`, its thieves do not fight while there is one for them: each runs to an
   item (`pick_item/3`), carries it off and is away with it at his exit; dead, he leaves it where he fell. The window
   counts what is not away. It is lost with the last item (`BezgelorWorld.Scripts.PathHoldout.Thieves`). The recording of
-  "Supply Drop" (7443, event 388) shows the thieves, the carrying and the item where one fell, but no item lost: that
-  one who gets away counts as beaten, and that the last item loses it, are ours. The recording of
-  "Suspect Security Scheme" (1743) has two of three lost, and is won with the last.
+  "Supply Drop" (7443, event 388) shows the thieves, the carrying and the item where one fell, but no item lost. The
+  recording of "Suspect Security Scheme" (1743) has two of three lost and is won with the last, so one who gets away counts as
+  beaten. That the last item loses it is ours.
 
   In "Burrowed Menace" (1572, 1570; WhackAMole) the attackers come out of burrows, which can be killed before they open
   (`BezgelorWorld.Scripts.PathHoldout.Burrows`).
@@ -54,7 +54,8 @@ defmodule BezgelorWorld.Path.Holdout do
 
   A wave comes in close together, each from another side, as recorded: in "Conquer the Yeti" (156) three attackers
   appear side by side, and the next three somewhere else. A Soldier's comes at the client's point for it, where the
-  data has one, else at a side of the beacon (`entrance/5`); its pause is the measured one, where a recording shows it
+  data has one (in 1743 and 2079 one is drawn for each attacker, in 1570 and 1572 they come out of burrows), else at a side of
+  the beacon (`entrance/5`); its pause is the measured one, where a recording shows it
   (`clear_pause_ms`). Under the players of "Terrible Tremors" (3177, 3224) the ground opens (`grounds`).
 
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings. Where a recording

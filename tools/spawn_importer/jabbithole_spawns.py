@@ -803,6 +803,11 @@ WRONG_ROWS = [
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
      "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
      "archive saw in each camp; which of the three stands on which place is a guess"),
+    (1421, 30053, None, None, "\"M1570 M1572 - Burrow - Soldier\": the burrows the wave defences of 1570 and 1572 bring; "
+                              "all seven stood on their places"),
+    (1421, 44497, None, None, "\"M1570 M1572 - Derelict Squirg Boss\": the boss of the same, all eight round the two beacons"),
+    (1421, 28903, None, (-11971.5, -11970.5), "the Exiles' beacon of 1570 at the place of the Dominion's (28904, 1572): its own "
+     "is at (5644, -11970), and its burrows are 130 m from this one"),
     (2997, 36353, None, None, "\"Q7464 Target - Holdout\": an attacker of the wave defence of 7464, which brings it"),
     (2997, 36360, None, None, "\"Q7464 Target - Holdout\": the same"),
     (2997, 36361, None, None, "\"Q7464 Target - Holdout\": the same"),

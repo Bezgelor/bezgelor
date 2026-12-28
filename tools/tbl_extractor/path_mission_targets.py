@@ -19,7 +19,8 @@ came from server scripts and spawn data. What this derives, and from what:
   description is tagged "M<mission id>" (derived: e.g. "Northern Wilds Holdout -
   M33 - Bruiser"), each in the part its own row gives it (part()): nobody a player
   cannot kill is ever an attacker; the number of waves is the event's PathSoldierEventWave rows
-  (reference); the wave composition is a guess (compose()): no stacking of
+  (reference); the wave composition is read from a recording for 1743 and 1572
+  (RECORDED, and 1570 has its twin's), else a guess (compose()): no stacking of
   the earlier waves; the first half sends the easy version of each kind (the
   creatures that share a name), the second half every kind: the harder
   version up to difficulty 3, or the easiest one of a kind whose versions are
@@ -67,8 +68,8 @@ import re
 import sys
 from pathlib import Path
 
-HOLDOUT_BASIS = ("Beacons and wave count are reference, the creatures are derived from the client tables; "
-                 "the composition of each wave is a guess (field_provenance).")
+HOLDOUT_BASIS = "Beacons and wave count are reference, the creatures are derived from the client tables"
+GUESSED_WAVES = "; the composition of each wave is a guess (field_provenance)."
 
 sys.path.insert(0, str(Path(__file__).parent))
 from tbl_extractor import TblExtractor  # noqa: E402
@@ -92,9 +93,10 @@ PLAYERS, FRIENDLY = 165, 8
 # 23638 "Exile Warbot" fights round the beacon of 1009, as an Exile). In the row's faction, which is friendly to every player,
 # nobody could aim at it.
 LIVE_FACTIONS = {23638: 171}
-# The client's points of four holdouts, the only ones read so far (WorldLocation2, rows that no table names; their ids follow the beacon's or each
+# The client's points of four holdouts (WorldLocation2, rows that no table names; their ids follow the beacon's or each
 # other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
 # which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
+# ITEMS and BURROWS have the points of four more.
 PLACES = {
     683: {"waves": [13917, 13918, 13919], "defend": [13920, 13921, 13922]},
     1286: {"waves": [19659, 19660, 19661], "defend": [19656, 19657, 19658]},
@@ -123,7 +125,7 @@ GROUNDS = {mission: {"unit": 53547, "mark": 57841, "mark_ms": 6000} for mission 
 OBJECT_ARCHETYPE = 29
 # The holdouts a recording shows wave by wave, each wave's creatures and numbers in the order they come (and `late_ms`, how long
 # after the first of them). In "Burrowed Menace" (1572) a wave is `draw` burrows for each player, each with one of the kinds:
-# the client's target frame shows their health, which tells the kinds apart (docs/design/designed-values.md). The twin 1570 has
+# the client's target frame shows their health, the same for 44491, 44508 and 44509 (docs/design/designed-values.md). The twin 1570 has
 # no recording and gets the same.
 SQUIRG_EASY = [44489, 44491, 44508, 44509]
 SQUIRG = [44488, 44489, 44490, 44491, 44493, 44508, 44509]
@@ -145,8 +147,9 @@ ITEMS = {
 }
 # The burrows of a WhackAMole holdout: the client's points round the beacon, at each of which Jabbithole's users saw one
 # (Datacube creature 13520), the flare that goes up from the beacon with each wave, and the cast of 10 s before a burrow
-# opens. No spell is described for it: 44232 has the time and neither look nor effect.
-BURROWS = {mission: {"creature_id": 30053, "at": at, "cast": 44232, "hatch_ms": 10000, "flare": flare} for mission, at, flare in (
+# opens. No spell is described for it: 30550 has the time and a bar, and neither a look nor a telegraph
+# (44232 has a circle on the ground).
+BURROWS = {mission: {"creature_id": 30053, "at": at, "cast": 30550, "hatch_ms": 10000, "flare": flare} for mission, at, flare in (
     (1572, list(range(22341, 22356)), 44541),
     (1570, [22356, 22357, 22358, 22359, 22360, 22364, 22365, 22366, 22368, 22369], 44534))}
 # Units that only stand there while it runs: 1743's three securitybots, 3 m behind a crate each, as the recording shows them. Two
@@ -158,7 +161,7 @@ STANDS = {1743: [(31460, [-2179.0, -916.22, -568.0], 24768), (31460, [-2175.3, -
 PANELS = {1743: {"text_id": 276707, "ms": 14000}}
 BODIES = {1743: 6400}
 BEACON_GOES = {1743}
-# Tagged units that belong to another mission: 28949 "Derelict Skug - M1570/M1571" is no Squirg, has not the Soldiers' faction,
+# Tagged units that are left out (guess): 28949 "Derelict Skug - M1570/M1571" is no Squirg, has not the Soldiers' faction,
 # and 1570's twin has none.
 STRANGERS = {1570: [28949]}
 # A mission's tag, also the second of two that share one ("M2337/2339 Junkyard Mauler").
@@ -221,7 +224,8 @@ def basis_of(mission):
     if mission == 1009:
         more.append("factions: Datacube creature 10802, seen round the beacon.")
     if mission == 1743:
-        more.append("Waves, bots, panel, bodies and beacon: https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:18 to 2:44:31.")
+        more.append("Waves, bots, panel, bodies and beacon: https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:18 to 2:44:31; the bots' places: "
+                    "Datacube creature 24437.")
     if mission in ITEMS:
         ids = ", ".join(str(i) for key in ("at", "in", "out") for i in ITEMS[mission][key])
         more.append(f"The items and the ways in and out: WorldLocation2 {ids}; where Jabbithole's users saw items and thieves "
@@ -234,7 +238,7 @@ def basis_of(mission):
                        else "; no recording: the waves are those of the twin 1572."))
     if mission in CLEAR_PAUSES:
         more.append(f"clear_pause_ms: read from the last death to the next wave's call in {PAUSE_SOURCES[mission]}.")
-    return " ".join([HOLDOUT_BASIS] + more)
+    return " ".join([HOLDOUT_BASIS + ("." if mission in RECORDED else GUESSED_WAVES)] + more)
 
 
 def tags(description):
@@ -443,7 +447,7 @@ def main(db_dir, out_dir):
                 provenance |= {"burrows": "reference" if mid == 1572 else "derived", "burrow_cast": "guess", "who_is_in_a_burrow": "guess"}
             if mid in STANDS:
                 holdouts[mid]["stands"] = [{"creature_id": c, "at": at, "yaw": yaw(crate)} for c, at, crate in STANDS[mid]]
-                provenance["stands"] = "reference"
+                provenance["stands"] = "derived"
             for key, table in (("panel", PANELS), ("body_ms", BODIES)):
                 if mid in table:
                     holdouts[mid][key] = table[mid]

@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   A quest step that is a holdout runs here too, started by `BezgelorWorld.Scripts.QuestHoldouts` under
   `{:quest_holdout, objective_id}`: `plan` is a `BezgelorData.QuestHoldouts` one, with no `mission_id`. In both kinds the
   attackers can be sent at the nearest player who takes part and can be attacked, and again when they have nobody left to
-  fight. What differs:
+  fight; they can come from points of their own, some of them later than the others; and thieves among them can carry off what
+  the players guard (`BezgelorWorld.Scripts.PathHoldout.Thieves`). What differs:
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, a hit on an attacker can take in one who is farther off, and a win does the
@@ -32,8 +33,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       and nobody is sent at them;
     * its ring is the one its plan names, and its plan's lines are said while it runs (a `talking_head` line comes to its
       players as a communicator pop-up);
-    * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
-      (`Holdout.entrance/5`), and a while after their wave is announced, some of them later than the others;
+    * a whole wave of it can come from one of several points, drawn as it comes (`Holdout.entrance/5`), and a while after it
+      is announced;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
       the last one alive, the living attackers are removed at once);
@@ -44,8 +45,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, and farther by the distance
       from its place to the farthest point its attackers come from;
-    * its thieves carry off what its players guard, where its plan has the `items` of a StopTheThieves event
-      (`BezgelorWorld.Scripts.PathHoldout.Thieves`);
     * its plan can name other steps of the quest that the victory does too (`also_does`);
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * its plan can name spells an attacker casts on itself as its health falls (`at_health`);
@@ -54,7 +53,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its attackers can give up instead of dying (`yields` of the plan): one that does kneels, says so, turns friendly
       with its health back, walks off and is gone, and counts as beaten 10 s after it gave up (`@yield_steps`);
     * the bodies a leaver's `body` names go `appear_ms` after a victory (the other dead attackers stay as corpses when it
-      ends, as a Soldier's do);
+      ends);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
       can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
@@ -173,7 +172,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
-      # (how many groups of attackers of the waves announced are still to come)
+      # (how many groups of attackers, or closed burrows, of the waves announced are still to come)
       coming: 0,
       # (who gave up and does not count as beaten yet; how many of the wave did)
       yielding: MapSet.new(),
@@ -1597,26 +1596,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         |> Enum.filter(fn {{creature, _point}, _late} -> attackable?(creature, s, ctx) end)
         |> Enum.unzip()
 
-      attackers = Holdout.draw_points(attackers)
-      entrance = Holdout.entrance(s.plan, row, s.position, length(attackers), ground(s.plan))
-      ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
-
-      delay = Holdout.wave_delay_ms(s.plan, row)
-
-      # Those who come together, by how long after the announcement.
-      groups =
-        Enum.zip([Holdout.abreast(attackers, s.position), ring, late])
-        |> Enum.group_by(
-          fn {_attacker, _place, late} -> delay + late end,
-          fn {{creature, point}, place, _late} -> spawn_attacker(s, creature, point, place) end
-        )
-
       {burrows, s} =
         if dug?,
-          do: Burrows.open(s, Burrows.inside(s.plan, row, MapSet.size(s.participants))),
+          do: Burrows.open(s, Burrows.inside(s.plan, row, MapSet.size(s.participants)), ctx),
           else: {[], s}
 
-      groups = if dug?, do: %{}, else: groups
+      # Those who come together, by how long after the announcement (none beside burrows).
+      groups = if dug?, do: %{}, else: groups(s, row, attackers, late)
 
       come =
         Enum.flat_map(groups, fn
@@ -1663,6 +1649,20 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         {released, s}
       end
     end
+  end
+
+  # A wave's attackers at their places, by how long after its announcement they come.
+  defp groups(s, row, attackers, late) do
+    attackers = Holdout.draw_points(attackers)
+    entrance = Holdout.entrance(s.plan, row, s.position, length(attackers), ground(s.plan))
+    ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
+    delay = Holdout.wave_delay_ms(s.plan, row)
+
+    Enum.zip([Holdout.abreast(attackers, s.position), ring, late])
+    |> Enum.group_by(
+      fn {_attacker, _place, late} -> delay + late end,
+      fn {{creature, point}, place, _late} -> spawn_attacker(s, creature, point, place) end
+    )
   end
 
   defp ground_opens(%{grounds: %{}}), do: [{:timer, :ground_opens, Holdout.scale(@ground_opens_ms)}]
@@ -1932,7 +1932,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # The beacon goes out of the winners' view where the recording has it so (1743); in 156 and 1572 it stays.
   defp beacon_goes(%{plan: %{beacon_goes?: true}} = s, :success, ctx),
-    do: for({guid, unit} <- beacons(s, s.participants, ctx), do: {:spent, guid, unit})
+    do: for({guid, unit} <- beacons(s, s.participants, ctx), do: {:hide_from, guid, unit})
 
   defp beacon_goes(_s, _reason, _ctx), do: []
 
