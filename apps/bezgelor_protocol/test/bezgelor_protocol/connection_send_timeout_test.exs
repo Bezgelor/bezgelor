@@ -80,6 +80,46 @@ defmodule BezgelorProtocol.ConnectionSendTimeoutTest do
     end
   end
 
+  describe "a listener given no send timeout" do
+    setup do
+      # Nothing configured: the listener reads the default.
+      saved = Application.get_env(:bezgelor_protocol, :connection_limits)
+      Application.delete_env(:bezgelor_protocol, :connection_limits)
+
+      on_exit(fn ->
+        if saved, do: Application.put_env(:bezgelor_protocol, :connection_limits, saved)
+      end)
+
+      name = :test_send_timeout_default
+
+      {:ok, _} =
+        TcpListener.start_link(
+          port: 0,
+          handler: Connection,
+          name: name,
+          handler_opts: [connection_type: :auth]
+        )
+
+      on_exit(fn -> TcpListener.stop(name) end)
+
+      {:ok, socket} =
+        :gen_tcp.connect(~c"localhost", TcpListener.get_port(name), [:binary, active: false])
+
+      {:ok, _hello} = :gen_tcp.recv(socket, 0, 5_000)
+      [pid] = wait_for_connection(name)
+      %{pid: pid}
+    end
+
+    # 30 s is the limit the listeners had before they set one: Ranch's own, for a listener that
+    # gives none (ranch_tcp:listen/1). Setting the value here was not meant to change it.
+    test "lets a send wait 30 s, then closes the socket", %{pid: pid} do
+      %{socket: server_socket} = :sys.get_state(pid)
+
+      assert :inet.getopts(server_socket, [:send_timeout, :send_timeout_close]) ==
+               {:ok, [send_timeout: 30_000, send_timeout_close: true]}
+    end
+  end
+
   defp wait_for_connection(name, tries \\ 50) do
     case :ranch.procs(name, :connections) do
       [] when tries > 0 ->

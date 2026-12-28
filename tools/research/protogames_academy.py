@@ -171,7 +171,7 @@ def hz(linger, creature=HAZARD):
     return {'creature': creature, 'linger_ms': linger, 'level': LEVEL, 'faction': 'owner'}
 
 
-def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False, at=None):
+def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False, at=None, experience=None):
     a = {'spawn': creature, 'tag': tag, 'level': LEVEL}
     if at is not None:
         a['at'] = at
@@ -182,6 +182,8 @@ def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False,
         a['faction'] = faction
     if attack:
         a['attack'] = True
+    if experience:
+        a['experience'] = experience
     return a
 
 
@@ -439,7 +441,7 @@ def iruki_script():
 
 def seek_script():
     # (the middle of the room, his spawn point: WorldLocation 50174, the arena anchor of objective 4497)
-    bombs = [spawn(nv(67724, 71204), tag='bombs', faction=233, attack=True, at=[-19777.14, -946.84, -29457.42]), {'story_panel': 634999}]
+    bombs = [spawn(nv(67724, 71204), tag='bombs', faction=233, attack=True, experience=3, at=[-19777.14, -946.84, -29457.42]), {'story_panel': 634999}]
     return {
         'module': 'ProtogamesAcademy.SeekNSlaughter',
         'label': 'derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage)',

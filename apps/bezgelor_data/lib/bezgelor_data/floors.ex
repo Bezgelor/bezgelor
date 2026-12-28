@@ -13,7 +13,8 @@ defmodule BezgelorData.Floors do
   the point lies outside its cells, `at/3` says `:unknown` and callers keep what they did without.
 
   A lookup opens the file, unpacks the whole cell (4 KB on average, up to 60 KB) and keeps nothing: it is for single
-  events, not for ticks or lines of sight. Its one caller is the death of a flyer (`BezgelorWorld.Zone.CorpseFall`).
+  events, not for ticks or lines of sight. Its callers are the death of a flyer (`BezgelorWorld.Zone.CorpseFall`) and a
+  press of the Medic's Rejuvenator (`BezgelorWorld.Spell.Traps`), one lookup for each of its 15 metres.
   """
 
   require Logger

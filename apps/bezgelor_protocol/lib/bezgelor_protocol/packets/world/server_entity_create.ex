@@ -1045,7 +1045,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   A taxi vehicle (EntityType 9, `BezgelorWorld.Zone.TaxiVehicle`): its creature,
   UnitVehicle and passengers, with the creature's display info and faction;
   Health 800, Level 3 and BaseHealth 800 like a mount (NexusForever's vehicle
-  placeholders). Its commands are explicit (state 0, not lowered onto the
+  placeholders), or its `:level`. Its commands are explicit (state 0, not lowered onto the
   ground): it is created at the passenger and then flown along a spline.
 
   Its StandState (Stat 12) is the taxi model's animated-prop state: State0 (3)
@@ -1067,7 +1067,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       create_flags: Map.get(taxi, :create_flags, 0x01),
       stats: [
         {@stat_health, @stat_type_integer, 800},
-        {@stat_level, @stat_type_integer, 3},
+        {@stat_level, @stat_type_integer, Map.get(taxi, :level) || 3},
         {@stat_stand_state, @stat_type_data, Map.get(taxi, :stand_state, 4)}
       ],
       properties: [{@property_base_health, 800.0, 800.0}],
@@ -1148,8 +1148,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       else
         character.id
         |> WornCache.equipped()
-        |> BezgelorProtocol.EquippedSlot.visuals()
-        |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+        |> BezgelorProtocol.EquippedSlot.coloured_visuals()
       end
 
     # The worn costume (BezgelorProtocol.Appearance) lies over the gear.
@@ -1382,7 +1381,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       unit_name_id: BezgelorData.UnitNameGroups.name_id(creature_id),
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
-      create_flags: creature_create_flags(spawn_def),
+      create_flags: creature_create_flags(spawn_def) + stealth_flag(creature_id),
       stats: stats,
       properties: properties,
       time: BezgelorCore.EntityClock.now(),
@@ -1518,6 +1517,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
   end
 
+  # IsStealthed: the client draws the unit see-through (`ServerUnitStealth`). The hidden Snowshadow Saboteur of "Spy Hunter" (5075,
+  # GitHub #3741), "Stealthed No Combat" in the client's own words, is seen so by who hunts him in three recordings
+  # (https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=166s); with the flag the client shows the same.
+  @create_flag_stealthed 0x10
+  @stealthed [19_899]
+
+  defp stealth_flag(creature_id) when creature_id in @stealthed, do: @create_flag_stealthed
+  defp stealth_flag(_creature_id), do: 0
+
   # Per-spawn stats captured by NexusForever (entity_stats), e.g. the level a
   # creature was seen at, sheathed weapons, StandState (sitting, lying down).
   # They replace our computed values; Health and Shield are ours.
@@ -1610,11 +1618,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     # Try to get display_ids from inventory items using ItemDisplaySourceEntry lookup
     # Visible equipped items, keyed by the item's ItemSlot (ItemDisplaySourceEntry
-    # resolves display ids for items with item_source_id > 0)
+    # resolves the display ids of items without one of their own)
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults
     if Enum.any?(gear_from_inventory) do

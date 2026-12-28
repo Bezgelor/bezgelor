@@ -13,7 +13,7 @@
     <div class="max-w-3xl mx-auto">
       <SiteComponents.draft_banner />
       <div class="card-gaming p-8 prose prose-invert max-w-none text-white/70">
-        <p class="text-white/70 text-sm mb-6">Draft of December 19, 2026.</p>
+        <p class="text-white/70 text-sm mb-6">Draft of December 26, 2026.</p>
 
         <p class="mb-4">
           This page says what the Bezgelor game server and this website record about you, why, how long it is kept,
@@ -281,6 +281,17 @@
             <strong class="text-white">cannot recognise other people's names or other personal things you type</strong>,
             so do not put them in a report. Posts stay on Discord with no fixed limit.
           </li>
+          <li>
+            <strong class="text-white">LunaRoute:</strong> once an hour, new reports are sent to LunaRoute, a service
+            that runs language models. They help sort reports about the same problem and describe it for our public
+            issue list. LunaRoute receives the report number, up to the first 1,200 characters of your words, its
+            type, the place, the quest, the creature and the ability. Your account and your character's name are not
+            added. Before anything is sent, the game server takes email addresses, IPv4 addresses and the full names
+            of existing characters out of your words. The filter cannot recognise nicknames, parts of names or unusual
+            forms, and everything else you type is sent as you wrote it. LunaRoute handles what it receives under its
+            own rules. For a report that cannot be sorted yet we also keep its number, a short title and the reason,
+            with no fixed limit.
+          </li>
         </ul>
 
         <h3 id="ideas" class="text-lg font-bold text-white mt-6 mb-2">Ideas</h3>
@@ -332,14 +343,23 @@
             without an account: IP address, time, the page asked for and details your browser sends. The game, system,
             database and firewall logs hold IP addresses and, on some lines, email addresses and account ids.
           </li>
-          <li><strong class="text-white">Why:</strong> to run the server, find faults and defend it.</li>
-          <li><strong class="text-white">Basis:</strong> legitimate interest in security and a working service.</li>
+          <li>
+            <strong class="text-white">Why:</strong> to run the server, find faults, defend it and help answer
+            questions on Discord.
+          </li>
+          <li>
+            <strong class="text-white">Basis:</strong> legitimate interest in security and a working service, and in
+            answering you.
+          </li>
           <li>
             <strong class="text-white">Kept:</strong> the system log 30 days, or less if it grows past its size limit;
             older web server log files 30 days, but the file being written is only replaced when it reaches 50 MB, so
             it can hold older lines; the database log about 11 weeks.
           </li>
-          <li><strong class="text-white">Seen by:</strong> whoever operates the server; our hosting provider.</li>
+          <li>
+            <strong class="text-white">Seen by:</strong> whoever operates the server; our hosting provider; LunaRoute,
+            for log lines that help to answer a question on Discord.
+          </li>
         </ul>
 
         <h3 class="text-lg font-bold text-white mt-6 mb-2">Backups and working copies</h3>
@@ -367,6 +387,17 @@
             <strong class="text-white">When you write to us</strong> (email, Discord or GitHub) we keep what you send,
             to answer you, with no fixed limit. The service you use holds it under its own rules. Basis: legitimate
             interest in answering you; for copyright notices and other legal requests, our legal obligation.
+          </li>
+          <li>
+            <strong class="text-white">When you write on our Discord</strong>, Kaihanga can ask our helper Caretaker
+            to draft an answer. Your message, up to 14 messages before and after it in the same channel, with the
+            Discord names of their writers, and game log lines that help to answer it then go to LunaRoute, where a
+            language model writes the draft. The log lines can hold character names and account ids; email addresses
+            and IP addresses in them are masked first, by pattern, which can miss unusual forms. A person reads every
+            such answer before it is posted. Kaihanga can also have Caretaker file a question as a public issue on
+            GitHub; the text is checked for character names first. Caretaker keeps its notes for 30 days. The drafts
+            also stay in a private staff channel on Discord, and answers we corrected are kept as examples for later
+            drafts, both with no fixed limit. LunaRoute handles what it receives under its own rules.
           </li>
           <li>
             <strong class="text-white">Contributors</strong> are credited in the public repository, under the name they
@@ -400,10 +431,11 @@
           staff, developers and the other players described above, data reaches:
         </p>
         <ul class="list-disc list-inside mb-4 space-y-2">
-          <li>our hosting provider, which runs the server;</li>
+          <li>our hosting provider, which runs our servers;</li>
           <li>our mail delivery service;</li>
           <li>our backup storage provider;</li>
           <li>Discord, for the bug report feed, for account linking if you use it, and for what you write there;</li>
+          <li>LunaRoute, for bug reports and for questions on Discord, as described in section 2;</li>
           <li>DRED, our addon site, only if you sign in there with your Bezgelor account;</li>
           <li>GitHub, which holds the public repository and issues;</li>
           <li>services we use to develop and troubleshoot the game;</li>
@@ -413,11 +445,11 @@
 
         <h2 id="location" class="text-xl font-bold text-white mt-8 mb-4">5. Where it is</h2>
         <p class="mb-4">
-          The game server and website run in the <strong class="text-white">United States</strong>, and the project is
-          run from there. If you play from elsewhere, your data is sent to and held in the United States. The services
-          in section 4 may handle it there or in other countries, under their own terms. We do not claim that a European
-          adequacy decision, standard contract clauses or another transfer safeguard covers this. Ask us if you want to
-          know more.
+          Our servers are in the <strong class="text-white">United States</strong> and the
+          <strong class="text-white">European Union</strong>, and the project is run from the United States. Wherever
+          you play from, your data may be held in either. The services in section 4 may handle it there or in other
+          countries, under their own terms. We do not claim that a European adequacy decision, standard contract
+          clauses or another transfer safeguard covers this. Ask us if you want to know more.
         </p>
 
         <h2 id="retention" class="text-xl font-bold text-white mt-8 mb-4">6. How long we keep it, and closing your account</h2>
@@ -426,6 +458,7 @@
           <li>Raw IP addresses in the event stream: 30 days.</li>
           <li>Debug records: 14 days.</li>
           <li>Crash reports from the game client: 90 days; the short entry without names: no fixed limit.</li>
+          <li>Caretaker's notes: 30 days.</li>
           <li>Trusted addresses: stop working after 7 days (see 2-Step Verification for when the entry is deleted).</li>
           <li>Server logs: as above, from 30 days to about 11 weeks, with the exception noted for the web server.</li>
           <li>Backups: some weeks. Working copies and Discord posts: no fixed limit.</li>

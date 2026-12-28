@@ -14,9 +14,17 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Controls do
     48_980 => 1752
   }
   @decanters %{48_370 => 1748, 51_159 => 1802}
-  @panels Map.take(@terminals, [48_306, 48_307])
+  @panels Map.take(@terminals, [48_305, 48_306, 48_307])
+  # From the end of Pure Logic on the client gives the mainframe its own steady look (green, and red in the escape:
+  # prerequisites 26203 and 20096). Until then it runs the change to red over and over (26209, AP_State0_State1).
+  @mainframe 48_305
+  # The steps after which a transfer panel's screen turns green: both sets of cores, the transfer's end.
+  @transferred %{48_306 => [1748, 1802], 48_307 => [1749]}
+  @logic_boss 1753
   @elemental Map.merge(@panels, @decanters)
   @monitor 65_355
+  @red 4
+  @green 5
   @earth_room 39_015
 
   def terminal(id), do: @terminals[id]
@@ -51,7 +59,7 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Controls do
   # The Water/Air activation prerequisite still passes during the holdout.
   # Replace the panel for this player with the same display on a monitor
   # that has no activation spell. Keep its prop binding and pose on reload.
-  defp spent_control(guid, id) do
+  defp spent_control(guid, id, look \\ @red) do
     hidden = {:hide_from, guid, {:creature_id, id}}
 
     with true <- is_map_key(@panels, id),
@@ -71,7 +79,7 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Controls do
          active_prop_id: panel.active_prop_id,
          yaw: panel.yaw,
          faction: panel.faction1,
-         stand_state: 4},
+         stand_state: look},
         {:set_flags, who,
          %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
         {:auto_attack, who, false}
@@ -82,6 +90,40 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Controls do
   end
 
   defp monitor(guid, id), do: {:spent_monitor, guid, id}
+
+  # A spent panel speaks from the monitor in its place.
+  def voice(guid, id), do: {:spawned, monitor(guid, id)}
+
+  # The transfer is over: the panel's screen turns green, and is so for a client that is sent it later.
+  def transferred(guid, id), do: [{:keep_stand_state, voice(guid, id), @green}]
+
+  # The consoles' screens (the display's StandStates, seen in the client): 4 red, 5 green. As the recordings show
+  # them: all of Core Control's turn red with the Avatar, the Personnel Index Panel green once it has the player's
+  # name.
+  def looks(event) do
+    if done?(event, 1740),
+      do: [
+        {48_304, @red},
+        {48_303, @red},
+        {48_302, if(done?(event, 1742), do: @green, else: @red)}
+      ],
+      else: []
+  end
+
+  # The mainframe itself again, in place of its red monitor.
+  def wake_mainframe(guid) do
+    [
+      {:despawn, {:spawned, monitor(guid, @mainframe)}},
+      {:show_to, guid, {:creature_id, @mainframe}}
+    ]
+  end
+
+  defp spent_look(event, id) do
+    steps = Map.get(@transferred, id, [])
+    if steps != [] and Enum.all?(steps, &done?(event, &1)), do: @green, else: @red
+  end
+
+  defp done?(event, id), do: match?(%{status: :succeeded}, event.objectives[id])
 
   def stop(guid) do
     for {id, _} <- @panels, do: {:despawn, {:spawned, monitor(guid, id)}}
@@ -97,7 +139,8 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Controls do
   def replay(guid, event, spent) do
     Enum.flat_map(@elemental, fn {id, objective} ->
       cond do
-        event.objectives[objective].status == :succeeded -> spent_control(guid, id)
+        id == @mainframe and done?(event, @logic_boss) -> []
+        done?(event, objective) -> spent_control(guid, id, spent_look(event, id))
         unit = spent[objective] -> [{:hide_from, guid, unit}]
         true -> []
       end

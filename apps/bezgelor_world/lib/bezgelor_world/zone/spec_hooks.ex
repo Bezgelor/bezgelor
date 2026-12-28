@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   the spells that left the set and casting the ones that joined it (as the
   player, not user initiated) through a `{:spec_auras, ...}` message to the
   zone, which runs them with its own aura and caster code. The same message takes off
-  the passives a press put on that the new loadout does not give (`DesignedLinks.tier_passives/2`).
+  the passives a press put on that the new loadout does not give (`DesignedLinks.tier_passives/2`),
+  and the lasting buffs the AMPs that left had cast (`amp_buffs_ended/3`). A spell that stays in the set
+  but was held off by one that left (a lower rank of the same series, `Spell.Auras.stack_winners/2`) is cast too.
   """
 
   alias BezgelorCore.Entity
@@ -41,14 +43,13 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     ServerAmpRespecResult,
     ServerGenericError,
     ServerSpecChanged,
-    ServerSpellUpdate,
     ServerStanceChanged,
     ServerUnlockedAmps
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence, Result, Wallet}
   alias BezgelorWorld.ItemUse
-  alias BezgelorWorld.Spell.DesignedLinks
+  alias BezgelorWorld.Spell.{AmpBuffs, Auras, DesignedLinks}
   alias BezgelorWorld.Zone.{Pets, PlayerPaths, PlayerResources}
 
   require Logger
@@ -121,7 +122,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # trigger 214 do not fire (`Spell.Procs`). Stalker's row 179699 resets slotted Decimate on a
   # deflect, once every three seconds. The Esper's 75261 is cast for its row 205153 (trigger 87):
   # "Pyrokinetic Flame is now instant" (78231) at 3 Psi Points while the ability is on the action
-  # set (GitHub #2911). Its rows on triggers 206 and 11 do not fire (`Spell.Procs`).
+  # set, and its row 194025 (trigger 206): Tier 8 Incapacitate's Blind (57712) on a foe whose cast it
+  # interrupts (GitHub #2911). Its rows on trigger 11 do not fire (`Spell.Procs`).
   # Designed values: "Class On Start passives".
   @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
 
@@ -147,6 +149,26 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   end
 
   defp amp_ability_spells(_class), do: []
+
+  @doc """
+  What ends on the player `guid` with the spells `removed` that just came off it: the lasting buffs its
+  AMPs among them had cast (`Spell.AmpBuffs.ended/3`), but for those the player's loadout as it is now,
+  or another of its own auras, casts as well. Stances and abilities among `removed` end nothing more.
+  """
+  @spec amp_buffs_ended(map(), non_neg_integer(), [non_neg_integer()]) :: %{buffs: [pos_integer()], casts: [pos_integer()]}
+  def amp_buffs_ended(state, guid, removed) do
+    with [_ | _] <- removed,
+         %{spec: %{} = spec, character: character} = info <- state.player_info[guid],
+         class when is_integer(class) <- Map.get(character, :class),
+         augments = Enum.map(Amps.catalog(class), & &1.spell4IdAugment) -- amp_ability_spells(class),
+         [_ | _] = gone <- Enum.filter(removed, &(&1 in augments)) do
+      own = for {_id, aura} <- Map.get(info, :auras) || %{}, aura.caster_guid == guid, uniq: true, do: aura.spell4_id
+      loadout = aura_spells(character, spec, info_level(state, guid))
+      AmpBuffs.ended(gone, loadout, own)
+    else
+      _ -> %{buffs: [], casts: []}
+    end
+  end
 
   @doc "The augment spells of a list of AMPs (spell4 ids; AMPs with none are skipped)."
   @spec amp_spells([non_neg_integer()]) :: [non_neg_integer()]
@@ -266,7 +288,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
         packets =
           [AbilityPackets.action_set_packet(new, index, ctx.level)] ++
-            for({base, _old, tier} <- changes.tiers, do: spell_update(base, tier, index)) ++
+            Enum.flat_map(changes.tiers, fn {base, _old, tier} ->
+              AbilityPackets.tier_updates(base, tier, index)
+            end) ++
             [AbilityPackets.ability_points_packet(new, ctx.level)] ++
             if(changes.amps_added == [], do: [], else: [AbilityPackets.amp_list_packet(new, index)])
 
@@ -873,7 +897,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       refresh_amp_edit(info, old, amp_edit_index, character.level, gone == [])
     end
 
-    removed_bases = (Loadout.action_set(old) -- action_set) ++ gone
+    # An ability at another rank is another Spell4: a bot its old rank summoned goes too (`Pets.dismiss_bots/3`).
+    reranked = for base <- action_set, Loadout.tier(old, base) != Loadout.tier(new, base), do: base
+    removed_bases = (Loadout.action_set(old) -- action_set) ++ reranked ++ gone
 
     state = put_in(state.player_info[guid], info)
     Pets.dismiss_bots(state, guid, removed_bases)
@@ -999,7 +1025,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     before = aura_spells(info.character, old, old_level)
     after_ = aura_spells(info.character, new, level)
     remove = (before -- after_) ++ (press_passives(old) -- press_passives(new))
-    cast = after_ -- before
+    # A series' ranks (the AMPs 901 to 903) can share a stack group that holds one at a time: only the top one's
+    # spell is on, and as it leaves the next one's goes on. A group whose winner stays the same casts nothing.
+    next = Auras.stack_winners(after_, remove) -- Auras.stack_winners(before, remove)
+    cast = Enum.uniq((after_ -- before) ++ next)
     if remove != [] or cast != [], do: send(self(), {:spec_auras, guid, remove, cast})
     state
   end
@@ -1013,9 +1042,6 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   end
 
   defp send_money(info, structs), do: send_packets(info.connection, Enum.map(structs, &AbilityPackets.encode/1))
-
-  defp spell_update(base, tier, spec),
-    do: %ServerSpellUpdate{spell4_base_id: base, tier_index: tier, spec_index: spec, activated: true}
 
   defp send_all(info, packets), do: send_map_packets(info, Enum.map(packets, &AbilityPackets.encode/1))
 

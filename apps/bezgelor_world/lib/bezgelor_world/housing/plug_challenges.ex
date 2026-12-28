@@ -584,6 +584,13 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   @spec plug(non_neg_integer()) :: non_neg_integer() | nil
   def plug(challenge_id), do: Map.get(index().plug, challenge_id)
 
+  @doc "Build the index now (it reads the plugs and the challenges whole), not in the first zone that asks."
+  @spec warm() :: :ok
+  def warm do
+    _ = index()
+    :ok
+  end
+
   @doc "The challenges of a plug (ids, ascending)."
   @spec challenges(non_neg_integer()) :: [non_neg_integer()]
   def challenges(plug_id), do: Map.get(index().challenges, plug_id, [])

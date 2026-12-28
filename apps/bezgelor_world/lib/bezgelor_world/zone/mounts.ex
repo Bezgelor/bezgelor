@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   Dismounting follows a taxi's landing (`Zone.TaxiVehicle.land/1`): the
   pilot's commands off the mount to everyone, its own client included (no
-  platform, the default state and movement, standing where the mount was),
+  platform, the default state and movement, the place where the mount was, and the speed of a fall, `dismount/2`),
   ServerVehiclePassengerRemove, ServerMovementControl back to the pilot, then
   the mount's ServerEntityDestroy (later for a wreck, `dismount/2`): off the platform before the platform goes
   (`Zone.Vehicles`). Sent to the others only, the pilot's own client was still
@@ -111,10 +111,12 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Attacks Action Bar - Q7664/8054" has an ActionBarSet row for each. Recordings of both quests show them.
   # Set 469 is the bar of the two drones (`BezgelorWorld.Quest.PsiDrones`): its three spells are tagged Q9062 and Q9121, and a
   # recording of 9121 shows it.
+  # Set 217 is the bar of the two Corpse Rider hoverbikes (`BezgelorWorld.Zone.RunOver`): Turbocharge 30761, tagged Q5535, and a
+  # GameCommand, the exit. Recordings of 5535 and 5722 show both buttons.
   @vehicle_slot 0
   # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
   # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
-  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 24_340 => 217, 46_129 => 217}
 
   # Vehicles whose pilot idle creatures leave alone until the ride ends. The Securitybot's own spell does it:
   # "Piloting Security Bot" 49814, an AggroImmune (77) row until removed. The projectionbots have no such spell: a
@@ -128,7 +130,12 @@ defmodule BezgelorWorld.Zone.Mounts do
   # level. Recordings of the Flank Tanks show the first: the pilot's own health does not move during the ride. The stats
   # are derived: the damage of the tank's own spells is a share of the target's health, whoever casts them. Add a vehicle
   # here with a recording or a table that says so (docs/design/designed-values.md, "Flank Tanks (7664, 8054)").
-  @fighting_vehicles %{38_378 => [42_050, 40_961], 40_233 => [42_050, 40_961]}
+  # The Corpse Riders are two more (their aura, and Bike Damage 45009: the client shows a hit in red over the bike, as a
+  # recording has it, when the packets name the unit the player controls, FloatText.lua): the player's frame in a recording has the bike's name, level and health bar (5037: Datacube).
+  @fighting_vehicles %{38_378 => [42_050, 40_961], 40_233 => [42_050, 40_961], 24_340 => [30_831, 45_009], 46_129 => [30_831, 45_009]}
+
+  # Fighting vehicles whose bar has an exit, and that are simply gone when their health is: the Corpse Riders.
+  @rented_vehicles [24_340, 46_129]
 
   # Spells whose own visuals the client moves to the vehicle of the unit the packets name (Spell4Visual targetTypeFlags 0x20,
   # which only spells of vehicles, hoverboards and disguises have), so they name the pilot: named itself, the vehicle has
@@ -281,11 +288,20 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc """
   Can the client leave this ride by disembarking or toggling the mount key?
-  A fighting vehicle keeps its pilot aboard. In the Flank Tank recordings Call in
+  A fighting vehicle keeps its pilot aboard, but for a rented one (`rented?/1`). In the Flank Tank recordings Call in
   Flank Tank (61038) stays barred where a client free to leave gets out to cast it.
   """
   @spec can_disembark?(map() | nil) :: boolean()
-  def can_disembark?(mount), do: not fights?(mount)
+  def can_disembark?(mount), do: not fights?(mount) or rented?(mount)
+
+  @doc "Does `mount` lie there as a wreck when its health is gone? The Flank Tanks do; the hoverbikes of Road Kill are gone at once."
+  @spec wreck?(map() | nil) :: boolean()
+  def wreck?(mount), do: fights?(mount) and not rented?(mount)
+
+  @doc "Is `mount` one that stands parked for the next player: it leaves from there, and its place is empty until it is back?"
+  @spec rented?(map() | nil) :: boolean()
+  def rented?(%{creature_id: creature_id}), do: creature_id in @rented_vehicles
+  def rented?(_mount), do: false
 
   @doc """
   The spells of `mount` the client is to play on it and not on its pilot, who sits inside and is not drawn
@@ -525,6 +541,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   With `wreck: true` the vehicle is not removed: it dies where it stands (ServerEntityDeathState), and its model's
   death, the Flank Tank's explosion and wreck, plays; the zone takes the wreck away later.
 
+  With `falling: metres_per_second` (the pilot left the mount in the middle of a fall) the command that puts the pilot
+  down also gives its unit that speed downwards, so that it goes on falling. Without it the pilot's client has it
+  stand still in the air first and begin the fall again. A pilot who is put back where they boarded (`return_to`)
+  gets no speed.
+
   With `control_back: false` the pilot is not given its own unit to move: a
   taxi flight has taken movement control (TaxiFlight's
   ServerMovementControlRemove) and seats the player next. A client that moves
@@ -553,13 +574,15 @@ defmodule BezgelorWorld.Zone.Mounts do
           {[{:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: player}}], []},
         else: {[], [{:player, %ServerMovementControlRemove{}}]}
 
+    now = BezgelorCore.EntityClock.now()
+
     off_platform =
       {:all,
        %ServerEntityCommand{
          guid: player,
-         time: BezgelorCore.EntityClock.now(),
+         time: now,
          server_controlled: true,
-         commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation)
+         commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation) ++ fall_on(mount, opts[:falling], now)
        }}
 
     vehicle =
@@ -573,6 +596,14 @@ defmodule BezgelorWorld.Zone.Mounts do
     Vehicles.off_vehicle(mount.guid, player, off_platform) ++
       control ++ vehicle ++ control_taken ++ log
   end
+
+  # The unit that fell is the vehicle: its pilot goes back to where they boarded.
+  defp fall_on(%{return_to: {_, _}}, _speed, _now), do: []
+
+  defp fall_on(_mount, speed, now) when is_number(speed) and speed > 0,
+    do: [%{type: :set_velocity_keys, keys: [{now, {0.0, -speed / 1, 0.0}}], blend: false}]
+
+  defp fall_on(_mount, _not_falling, _now), do: []
 
   @doc """
   The packets for a player who arrives while `mount` is out: the mount with its

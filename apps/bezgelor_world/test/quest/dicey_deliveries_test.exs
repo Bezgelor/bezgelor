@@ -109,9 +109,18 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   }
   @remove_button 4
   @bar_spells [76_260, 76_294, 76_296, 76_297, 76_589, 76_590, 76_591, 76_592, 76_759]
+  @gift_spells [76_260, 76_294, 76_296, 76_297, 76_589, 76_590, 76_591, 76_592]
 
   # The deliveries each step counts (QuestObjective 18688 / 18728 count 8).
   @deliveries 8
+
+  # What the uniform's button says when the player is delivering, and what coming back without it says
+  # (docs/design/designed-values.md, "Dicey Deliveries' bar").
+  @how "Target a package recipient, then press the gift that suits their race on your bar."
+  @back %{
+    51 => "Put the Delivery Worker's Uniform on again in Shindig Hollow to go on delivering.",
+    22 => "Put the Delivery Worker's Uniform on again in the Parade Grounds to go on delivering."
+  }
 
   setup do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
@@ -215,12 +224,9 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
 
     # The outfit and the bar come in the packets after the cast: the visual update once the wardrobe
     # is read back (a cast later than the bar), so the wait covers the zone's own quiet.
-    assert_worn_as_delivery_worker(
-      packets ++ collect_packets(2_000),
-      guid,
-      @exile_uniform_spell,
-      @exile_bar
-    )
+    packets = packets ++ collect_packets(2_000)
+    assert_worn_as_delivery_worker(packets, guid, @exile_uniform_spell, @exile_bar)
+    assert chats(packets) == [@how]
 
     # The eight deliveries: each of the four markers holds two package recipients (the objective
     # counts 8 and its TargetGroup holds 4; the second stands on the marker's ring).
@@ -274,12 +280,9 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     assert eventually(fn -> Enum.at(objectives(id, @dominion_quest), 0) == 1 end, 8_000),
            "the uniform is on: #{inspect(objectives(id, @dominion_quest))}"
 
-    assert_worn_as_delivery_worker(
-      packets ++ collect_packets(2_000),
-      guid,
-      @dominion_uniform_spell,
-      @dominion_bar
-    )
+    packets = packets ++ collect_packets(2_000)
+    assert_worn_as_delivery_worker(packets, guid, @dominion_uniform_spell, @dominion_bar)
+    assert chats(packets) == [@how]
 
     deliver(zone, guid, id, @dominion_quest, @illium_recipients)
 
@@ -662,6 +665,198 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     end
   end
 
+  describe "what the player is told" do
+    # (An empty zone will do: the uniform's spell is cast at the player, as its prop does.)
+    for {side, quest, uniform, bar, faction, race} <- [
+          {"Thayd", @exile_quest, @exile_uniform_spell, @exile_bar, @exile, 1},
+          {"Illium", @dominion_quest, @dominion_uniform_spell, @dominion_bar, @dominion, 35}
+        ] do
+      test "#{side}: the uniform says how to deliver, to the one delivering and to nobody else" do
+        {id, zone} = setup_character(start_zone(scripts: scripts()))
+        holder(id, unquote(quest), [0, 0, 1])
+        character = [level: 20, faction_id: unquote(faction), race: unquote(race)]
+
+        # A second player in the zone is sent nothing of it.
+        bystander(zone, character)
+
+        guid = enter(zone, connection(), id: id, character: character)
+        cast(zone, guid, unquote(uniform))
+        packets = collect_packets(2_000)
+
+        assert shown(packets) == [{@bar_slot, unquote(bar), guid}]
+        assert chats(packets) == [@how]
+
+        # (their connection works: they are sent the zone's own packets)
+        assert [_ | _] = beside = bystander_packets()
+        assert chats(beside) == [], "the player beside them was sent a line"
+
+        assert script_errors(zone) == []
+      end
+
+      test "#{side}: a uniform with no quest of the steps says nothing" do
+        character = [level: 20, faction_id: unquote(faction), race: unquote(race)]
+
+        # No quest, and the quest with its eight deliveries in.
+        for {state, objectives} <- [{nil, nil}, {1, [1, @deliveries, 1]}] do
+          {id, zone} = setup_character(start_zone(scripts: scripts()))
+          if state, do: holder(id, unquote(quest), objectives)
+
+          guid = enter(zone, connection(), id: id, character: character)
+          cast(zone, guid, unquote(uniform))
+
+          assert chats(collect_packets(2_000)) == [],
+                 "the uniform says its line with #{inspect(objectives)}"
+
+          assert script_errors(zone) == []
+        end
+      end
+    end
+
+    # The arrival needs its city's world: WorldZone 122 is Thayd's and 2191 Illium's.
+    for {side, world, outside, quest, uniform, faction, race, city} <- [
+          {"Thayd", @thayd, 137, @exile_quest, @exile_uniform_spell, @exile, 1, 122},
+          {"Illium", @illium, 1_753, @dominion_quest, @dominion_uniform_spell, @dominion, 35,
+           2_191}
+        ] do
+      test "#{side}: coming back to the city without the uniform says to put it on again" do
+        # (the arrival script as the game binds it to this world)
+        module = BezgelorWorld.Scripts.DiceyDeliveriesArrival
+
+        arrival =
+          for {^module, args} <- Registry.lookup(:map, unquote(world)),
+              do: {:map, :all, module, args}
+
+        assert [_] = arrival
+        zone = start_zone(world_id: unquote(world), instance_id: 1, scripts: arrival ++ scripts())
+
+        character = [level: 20, faction_id: unquote(faction), race: unquote(race)]
+        back = @back[unquote(world)]
+
+        # The player on the quest at the deliveries.
+        {id, _} = setup_character(zone)
+        holder(id, unquote(quest), [1, 3, 1])
+        guid = enter(zone, connection(), id: id, character: character)
+
+        # The city, then the city again: one line, the once.
+        Instance.zone_entered(zone, guid, unquote(city))
+        assert chats(collect_packets(1_000)) == [back]
+        Instance.zone_entered(zone, guid, unquote(city))
+        assert chats(collect_packets(1_000)) == []
+
+        # Another zone and back: told again.
+        Instance.zone_entered(zone, guid, unquote(outside))
+        assert chats(collect_packets(1_000)) == []
+        Instance.zone_entered(zone, guid, unquote(city))
+        assert chats(collect_packets(1_000)) == [back]
+
+        # The uniform on, out of the world and in again: the uniform is gone, and the player is told.
+        cast(zone, guid, unquote(uniform))
+        assert chats(collect_packets(2_000)) == [@how]
+        {:ok, _} = Instance.leave(zone, guid)
+        guid = enter(zone, connection(), id: id, character: character)
+        refute wearing?(zone, guid, unquote(uniform))
+        collect_packets(500)
+        Instance.zone_entered(zone, guid, unquote(city))
+        assert chats(collect_packets(1_000)) == [back]
+
+        # Winterfest off: nothing.
+        :ok = LiveEvents.override("winterfest", :off)
+        Instance.zone_entered(zone, guid, unquote(outside))
+        collect_packets(500)
+        Instance.zone_entered(zone, guid, unquote(city))
+        assert chats(collect_packets(1_000)) == []
+        :ok = LiveEvents.override("winterfest", :on)
+
+        # A player who needs no uniform: none of the quest, its first step not done, its deliveries
+        # in, and the uniform worn.
+        for {state, objectives, worn} <- [
+              {nil, nil, false},
+              {1, [0, 0, 1], false},
+              {1, [1, @deliveries, 1], false},
+              {1, [1, 3, 1], true}
+            ] do
+          {other, _} = setup_character(zone)
+          if state, do: holder(other, unquote(quest), objectives)
+          player = enter(zone, connection(), id: other, character: character)
+
+          if worn do
+            cast(zone, player, unquote(uniform))
+            assert chats(collect_packets(2_000)) == [@how]
+            # (the uniform is on and its line said; the arrival says none)
+            Instance.zone_entered(zone, player, unquote(city))
+            assert chats(collect_packets(1_000)) == []
+            Instance.scripts(zone, {:gm_aura, player, unquote(uniform), :off})
+          else
+            Instance.zone_entered(zone, player, unquote(city))
+
+            assert chats(collect_packets(1_000)) == [],
+                   "#{inspect(objectives)} is told to put the uniform on again"
+          end
+
+          # (out of the city again)
+          Instance.zone_entered(zone, player, unquote(outside))
+          collect_packets(500)
+        end
+
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "a gift at the wrong recipient says so, in the client's own words" do
+      recipients = {:map, :all, BezgelorWorld.Quest.DiceyDeliveriesTest.Recipients, nil}
+      zone = start_zone(scripts: [recipients | scripts()])
+
+      {id, _} = setup_character(zone)
+      holder(id, @dominion_quest, [1, 0, 1])
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          character: [level: 20, faction_id: @dominion, race: 35]
+        )
+
+      assert eventually(fn -> length(recipients(zone, [67_677, 67_869])) == 3 end, 5_000)
+      [human] = recipients(zone, [67_677])
+
+      cast(zone, guid, @dominion_uniform_spell)
+      packets = collect_packets(2_000)
+      assert {@bar_slot, @dominion_bar, guid} in shown(packets)
+      assert chats(packets) == [@how]
+
+      # The Chua's gift at the Human: the client's failure text of that gift's own row, and
+      # nothing counts.
+      Instance.set_target(zone, guid, human.entity.guid)
+      assert press(zone, guid, @gift_button[67_869], human.entity.guid) == :cast
+      assert chats(collect_packets(2_000)) == [wrong_text(76_589)]
+      assert objectives(id, @dominion_quest) == [1, 0, 1]
+
+      # The Human's own gift: no line, and one counts.
+      assert press(zone, guid, @gift_button[67_677], human.entity.guid) == :cast
+      assert chats(collect_packets(2_000)) == []
+      assert objectives(id, @dominion_quest) == [1, 1, 1]
+
+      # With nobody selected a gift hits what stands beside the player, and none of them is the
+      # Draken this one is for: the player is told how deliveries are made, not that a recipient is wrong.
+      Instance.set_target(zone, guid, 0)
+      assert press(zone, guid, @gift_button[67_867], guid) == :cast
+      packets = collect_packets(2_000)
+      assert [_ | _] = for({:server_spell_go, _} = packet <- packets, do: packet)
+      assert chats(packets) == [@how]
+      assert objectives(id, @dominion_quest) == [1, 1, 1]
+
+      assert script_errors(zone) == []
+    end
+
+    test "each gift's own row has the client's text for the wrong recipient" do
+      for gift <- @gift_spells do
+        text = wrong_text(gift)
+
+        assert text == "That's not the right recipient!",
+               "#{gift} says #{inspect(text)}"
+      end
+    end
+  end
+
   test "the uniform comes off when the quest is no longer held, and not before" do
     off =
       for uniform <- [@exile_uniform_spell, @dominion_uniform_spell],
@@ -750,15 +945,94 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     end
   end
 
-  # The scripts the game binds to the bar's spells and to the two quests, as a running world has them.
+  # The scripts the game binds to the bar's spells, the uniform's spells and the two quests, as a running
+  # world has them.
   defp scripts do
     keys =
       for(spell <- @bar_spells, do: {:spell, spell}) ++
-        [quest: @exile_quest, quest: @dominion_quest]
+        [
+          spell: @exile_uniform_spell,
+          spell: @dominion_uniform_spell,
+          quest: @exile_quest,
+          quest: @dominion_quest
+        ]
 
     for {type, id} <- keys,
         {module, args} <- Registry.lookup(type, id),
         do: {type, [id], module, args}
+  end
+
+  # A character on `quest` at `objectives` (a fresh one per test; the store is an ETS table of its own).
+  defp holder(id, quest, objectives) do
+    MemoryStore.save_quest(id, %{
+      id: quest,
+      state: 1,
+      flags: 2,
+      objectives: objectives,
+      reset: nil
+    })
+  end
+
+  # The System chat lines among `packets`, each as the packet's own reader reads it (ServerChat: the
+  # channel 14 bits, the chat id 64, three flags, the sender's realm 14 bits and id 64, its name and
+  # realm, the presence 3 bits, then the line).
+  defp chats(packets) do
+    for {:server_chat, data} <- packets, do: chat_text(data)
+  end
+
+  defp chat_text(data) do
+    r = PacketReader.new(data)
+    {:ok, _channel, r} = PacketReader.read_bits(r, 14 + 64 + 3 + 14 + 64)
+    {:ok, _name, r} = PacketReader.read_wide_string(r)
+    {:ok, _realm, r} = PacketReader.read_wide_string(r)
+    {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+    {:ok, text, _r} = PacketReader.read_wide_string(r)
+    text
+  end
+
+  # A second player in the zone, whose packets come to the test as `{:bystander, packet}`.
+  defp bystander(zone, character) do
+    id = 975_900_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    test = self()
+
+    enter(zone, connection(spawn_link(fn -> bystander_loop(test) end)),
+      id: id,
+      character: character
+    )
+  end
+
+  defp bystander_loop(test) do
+    receive do
+      {:sent, op, data, _verdict} ->
+        send(test, {:bystander, {op, data}})
+        bystander_loop(test)
+
+      _other ->
+        bystander_loop(test)
+    end
+  end
+
+  # What the bystander was sent.
+  defp bystander_packets do
+    receive do
+      {:bystander, packet} -> [packet | bystander_packets()]
+    after
+      200 -> []
+    end
+  end
+
+  # The failure text of a gift's SetBusy row (Spell4Effects effectType 107, targetFlags 2): the
+  # client's own words for the wrong recipient, its prerequisite's localizedTextIdFailure.
+  defp wrong_text(gift) do
+    %{prerequisiteIdTargetApply: id} =
+      Enum.find(BezgelorData.Store.get_spell4_effects(gift), &(Map.get(&1, :effectType) == 107))
+
+    {:ok, %{localizedTextIdFailure: text_id}} = BezgelorData.Store.get_prerequisite(id)
+    {:ok, text} = BezgelorData.get_text(text_id)
+    text
   end
 
   defp bars(packets), do: for({:server_show_action_bar, data} <- packets, do: data)

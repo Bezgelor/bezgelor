@@ -50,8 +50,10 @@ COVERAGE = lp.COVERAGE
 SCHEMA = 'bezgelor.roadmap.state.v1'
 SOURCE_SCHEMA = 'bezgelor.roadmap.v1'
 UNTESTED, PROGRESS, SIMULATED, VALIDATED = 'untested', 'in progress', 'simulated', 'validated'
-STATES = (UNTESTED, PROGRESS, SIMULATED, VALIDATED)
-LABELS = {UNTESTED: 'Untested', PROGRESS: 'In progress', SIMULATED: 'Simulated', VALIDATED: 'Validated'}
+PLAYED_THROUGH = 'played through'
+STATES = (UNTESTED, PROGRESS, SIMULATED, PLAYED_THROUGH, VALIDATED)
+LABELS = {UNTESTED: 'Untested', PROGRESS: 'In progress', SIMULATED: 'Simulated', PLAYED_THROUGH: 'Played through',
+          VALIDATED: 'Validated'}
 
 # How a fidelity level becomes a state. Zones and instances need their full content (Complete, 2) before they count
 # as validated; systems count as validated at Working (1), because a system's rating is what the system test
@@ -60,7 +62,8 @@ STATE_RULES = {
     'zone': {'0': UNTESTED, '0+': PROGRESS, '1': PROGRESS, '1+': PROGRESS, '2': VALIDATED, '2+': VALIDATED,
              '3': VALIDATED},
     # Instances at Complete or Checked are proven by headless group tests and encounter simulations with bots, which no
-    # test character or person has played through: they are simulated, not validated.
+    # test character has played through: they are simulated, not validated. One that players finish on the live server
+    # (`played_through` in instance_results.LEVELS) is played through.
     'instance': {'0': UNTESTED, '0+': PROGRESS, '1': PROGRESS, '1+': PROGRESS, '1-2': PROGRESS, '2': SIMULATED,
                  '2+': SIMULATED, '3': SIMULATED},
     'system': {'0': UNTESTED, '0+': VALIDATED, '1': VALIDATED, '1+': VALIDATED, '2': VALIDATED, '2+': VALIDATED,
@@ -112,9 +115,10 @@ def fidelity_rows():
 
 # The method of each state, in fixed words (the owner's wording). A note says how an item was checked, then what its
 # state rests on and what is missing; the words come from the evidence, not from a hand-written claim.
-PLAYED = 'Played through by test characters or people.'
-HEADLESS = 'Tested by an automated client over the real protocol; no person has played it yet.'
+PLAYED = 'Run through by our test characters, or checked by a person.'
+HEADLESS = 'Tested by an automated client over the real protocol.'
 SIMULATED_METHOD = 'Proven by headless group tests and encounter simulations.'
+PLAYED_THROUGH_METHOD = 'Players have finished it on the live server.'
 PARTLY = 'Partly tested so far.'
 NOT_TESTED = 'Not tested yet.'
 
@@ -162,6 +166,19 @@ def system_method(state, why, evidence):
     if state == VALIDATED:
         return PLAYED if 'day-one' in why or 'day-one' in evidence else HEADLESS
     return {PROGRESS: PARTLY, SIMULATED: SIMULATED_METHOD}.get(state, NOT_TESTED)
+
+
+def check_played_through(entry, state):
+    """An instance is told as played through only at Complete or above, and with the day the live record was read."""
+    if state != SIMULATED:
+        fail('%s is marked played through but its level %s is below Complete' % (entry['slug'], entry['level']))
+    if not re.fullmatch(r'\d{4}-\d\d-\d\d', str(entry['played_through'])):
+        fail('%s: played_through needs the day the live record was read, not %r' % (entry['slug'], entry['played_through']))
+
+
+def open_note(entry):
+    still_open = entry.get('still_open') or []
+    return 'Still open: ' + ' '.join(still_open) if still_open else ''
 
 
 def level_token(cell):
@@ -218,7 +235,7 @@ class Derive:
         elif ok:
             note = 'Reached by some classes and factions, not yet by every one.'
         else:
-            note = 'No class has reached this level yet.'
+            note = 'No test character has reached this level yet.'
         method = {VALIDATED: PLAYED, PROGRESS: PARTLY}.get(state, NOT_TESTED)
         return item('Level %d' % level, state, note + ' ' + method, LINKS['level'])
 
@@ -298,8 +315,16 @@ class Derive:
             fail('instance %r is not in instance_results' % slug)
         lvl = str(e['level'])
         state = STATE_RULES['instance'][lvl]
-        method = {SIMULATED: SIMULATED_METHOD, PROGRESS: PARTLY}.get(state, NOT_TESTED)
-        note = 'Rated %s (%s): %s %s' % (lvl, fs.NAMES.get(lvl, lvl), fs.INSTANCE.get(lvl, ''), method)
+        if e.get('played_through'):
+            check_played_through(e, state)
+            state = PLAYED_THROUGH
+        method = {PLAYED_THROUGH: PLAYED_THROUGH_METHOD, SIMULATED: SIMULATED_METHOD, PROGRESS: PARTLY}.get(state, NOT_TESTED)
+        if '-' in lvl:  # between two levels: the words of the one in between ("1-2" is told as 1+)
+            low, high = lvl.split('-')
+            rated = 'Rated %s to %s (between %s and %s): %s' % (low, high, fs.NAMES[low], fs.NAMES[high], fs.INSTANCE[low + '+'])
+        else:
+            rated = 'Rated %s (%s): %s' % (lvl, fs.NAMES.get(lvl, lvl), fs.INSTANCE.get(lvl, ''))
+        note = ' '.join([rated, method, open_note(e)])
         return item(e['title'], state, note.strip(), LINKS['instance'])
 
     def system(self, row, fidelity_cell=None):
@@ -356,7 +381,7 @@ def hand_state(entry):
     return item(entry['title'], state, entry.get('note', ''), entry.get('link'), entry.get('validated_on'))
 
 
-ORDER_STATES = (UNTESTED, PROGRESS, SIMULATED, VALIDATED)
+ORDER_STATES = STATES
 
 
 def build_item(entry, d):
@@ -442,20 +467,19 @@ def combine_states(states):
     faction has started (or is simulated); untested only when neither has evidence."""
     if all(s == VALIDATED for s in states):
         return VALIDATED
-    if any(s in (VALIDATED, SIMULATED, PROGRESS) for s in states):
+    if any(s != UNTESTED for s in states):
         return PROGRESS
     return UNTESTED
 
 
 def row_state(items):
-    """A checklist row's state: validated when every item is; simulated when every item is validated or simulated and
-    one is simulated; in progress when any item has started; else untested."""
+    """A checklist row's state: the least of its items' states when every item is at least simulated; in progress when
+    any item has started; else untested."""
     states = [it['state'] for it in items]
-    if states and all(s == VALIDATED for s in states):
-        return VALIDATED
-    if states and all(s in (VALIDATED, SIMULATED) for s in states) and SIMULATED in states:
-        return SIMULATED
-    if any(s in (VALIDATED, SIMULATED, PROGRESS) for s in states):
+    least = min(states, key=STATES.index) if states else UNTESTED
+    if STATES.index(least) >= STATES.index(SIMULATED):
+        return least
+    if any(s != UNTESTED for s in states):
         return PROGRESS
     return UNTESTED
 

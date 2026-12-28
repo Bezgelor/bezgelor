@@ -355,7 +355,9 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
     c = %{id: cid(p), name: p.character.name}
 
     {[p],
-     fn -> assert {:ok, _, _} = Salvage.salvage(c, guid, rand: seq([0.9, 0.5, 0.9, 0.9])) end}
+     fn ->
+       assert {:ok, _, _} = Salvage.salvage(c, guid, rand: seq([0.9, 0.5, 0.9, 0.9, 0.99, 0.99]))
+     end}
   end
 
   defp scenario(:craft) do

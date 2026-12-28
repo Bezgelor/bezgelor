@@ -19,6 +19,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
+  alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.Path.Explorer
 
   @type reason ::
@@ -29,7 +30,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
           | {:clue_no_creature, non_neg_integer(), :activate | :kill}
           | {:clue_no_spawn, non_neg_integer(), :activate | :kill, [non_neg_integer()]}
           | {:clue_object, non_neg_integer(), [non_neg_integer()]}
-          | {:cartography_zones, map()}
+          | {:no_hex_groups, non_neg_integer()}
           | :power_map
           | {:clue_no_site, non_neg_integer()}
           | {:clue_other_world, non_neg_integer(), non_neg_integer()}
@@ -147,36 +148,92 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   # -- cartography (16) ------------------------------------------------------------------------
 
   @doc """
-  The places to enter for a Cartography (ExploreZone) mission whose subzone bits are `flags`: the server
-  counts a subzone when the client reports exactly that WorldZone (`PathHooks.zone_entered/4` against the
-  direct children of the episode's zone), and the client reports the innermost zone it stands in. `place`
-  gives, for a subzone, `{position, reported_zone}` or nil (`Knowledge.place_in_zone/2`). The subzones whose
-  place reports the subzone itself are the ones a walk can set.
+  Where to walk for a Cartography (ExploreZone) mission. The server completes it when the zone map its objectId
+  names (`Explorer.map_zone/1`) is fully revealed (`PathHooks.map_completed/4`), and the map reveals every hex
+  group with a hex within one hex of where the player stands (`Lore.ZoneMap.explore/3`). `revealed` is the set
+  of the map's groups the player has; `spots` are positions of the episode's world a player can stand at (the
+  bot gives its creature and object spawns).
 
-  `{:ok, [%{zone, index, position}]}` (`index` is the subzone's bit) when those reach the share the mission needs, else
-  `{:error, {:cartography_zones, %{needed, total, reachable, deeper, none}}}`: `deeper` is `[{subzone,
-  reported}]` for places that report a zone inside the subzone, `none` the subzones with no place at all.
+  `{:ok, %{map, visits: [%{group, position}], unplaced: [group]}}`: for each group not revealed yet a spot that
+  reveals it (failing that, the centre of the group's hex nearest a spot, at that spot's height, when it is at
+  most #{4} hexes away: the server reveals by the horizontal position only), and the groups with neither (a
+  walk past them may still reveal them); or `{:error, {:no_hex_groups, map}}`
+  when the map has none (Halon Ring, MapZone 48: the client's tracker reads 0% there, so nothing completes the
+  mission from the map).
   """
-  @spec cartography_plan(map(), non_neg_integer(), (non_neg_integer() -> {tuple(), non_neg_integer()} | nil)) ::
-          {:ok, [map()]} | {:error, reason()}
-  def cartography_plan(row, flags, place) do
-    zones = Explorer.subzones(row)
-    needed = Explorer.subzones_needed(row)
-    set = for {z, i} <- Enum.with_index(zones), Bitwise.band(flags, Bitwise.bsl(1, i)) != 0, do: z
-    found = for z <- zones, z not in set, do: {z, place.(z)}
+  @spec cartography_plan(map(), MapSet.t(non_neg_integer()), [{number(), number(), number()}]) ::
+          {:ok, %{map: non_neg_integer(), visits: [map()], unplaced: [non_neg_integer()]}}
+          | {:error, reason()}
+  def cartography_plan(row, revealed, spots) do
+    map = Explorer.map_zone(row)
 
-    visits =
-      for {z, {pos, reported}} <- found, reported == z, do: %{zone: z, index: Enum.find_index(zones, &(&1 == z)), position: pos}
+    case BezgelorData.Lore.hex_groups(map) do
+      groups when groups == %{} ->
+        {:error, {:no_hex_groups, map}}
 
-    deeper = for {z, {_pos, reported}} <- found, reported != z, do: {z, reported}
-    none = for {z, nil} <- found, do: z
+      groups ->
+        by_hex = Enum.group_by(spots, &BezgelorData.Lore.hex_of/1)
+        open =
+          for {group, hexes} <- Enum.sort(groups),
+              not MapSet.member?(revealed, group),
+              do: {group, hexes}
 
-    if length(set) + length(visits) >= needed,
-      do: {:ok, visits},
-      else:
-        {:error,
-         {:cartography_zones,
-          %{needed: needed, total: length(zones), reachable: length(set) + length(visits), deeper: deeper, none: none}}}
+        placed = for {group, hexes} <- open, do: {group, spot_for(hexes, by_hex)}
+
+        {:ok,
+         %{
+           map: map,
+           visits: for({group, pos} <- placed, pos != nil, do: %{group: group, position: pos}),
+           unplaced: for({group, nil} <- placed, do: group)
+         }}
+    end
+  end
+
+  # A spot standing at which reveals a group (one in a hex within one hex of one of the group's hexes), or
+  # else a point on the group's hex nearest a spot, at that spot's height, when it is near enough.
+  @reach_hexes 4
+  defp spot_for(hexes, by_hex) do
+    Enum.find_value(hexes, fn hex ->
+      Enum.find_value(neighbours(hex), &List.first(Map.get(by_hex, &1, [])))
+    end) || near_point(hexes, by_hex)
+  end
+
+  defp neighbours({x, y}), do: for(dx <- -1..1, dy <- -1..1, do: {x + dx, y + dy})
+
+  defp near_point(hexes, by_hex) do
+    nearest =
+      for hex <- hexes,
+          {spot_hex, [spot | _]} <- by_hex,
+          d <- [hex_distance(hex, spot_hex)],
+          d <= @reach_hexes,
+          do: {d, hex, spot}
+
+    case nearest do
+      [] ->
+        nil
+
+      _ ->
+        {_, hex, {_, y, _}} = Enum.min(nearest)
+        {x, z} = hex_centre(hex)
+        {x, y, z}
+    end
+  end
+
+  # Hexes apart, as `Lore.ZoneMap.explore/3` counts them (its neighbours are the 3 by 3 around a hex).
+  defp hex_distance({x1, y1}, {x2, y2}), do: max(abs(x1 - x2), abs(y1 - y2))
+
+  @doc """
+  The world `{x, z}` at the centre of hex `{hex_x, hex_y}`: the inverse of `BezgelorData.Lore.hex_of/1`, whose
+  hex x depends on the world x only and hex y on the world z only.
+  """
+  @spec hex_centre({integer(), integer()}) :: {float(), float()}
+  def hex_centre({hex_x, hex_y}),
+    do: {(1.5 * hex_x + 0.25) * 32.0 - 64 * 512, 2 * hex_y * 27.712812 - 64 * 512}
+
+  @doc "Positions of world `world_id` a player can stand at: its creature and object spawns."
+  @spec spots(non_neg_integer()) :: [{number(), number(), number()}]
+  def spots(world_id) do
+    for {_creature, list} <- Knowledge.spawns(world_id), sp <- list, do: sp.position
   end
 
   # -- power maps (18) -------------------------------------------------------------------------------
@@ -236,8 +293,8 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
     do:
       "path mission #{id} (scavenger hunt): server gap, clue #{index} (kill) names #{inspect(Enum.take(ids, 6))}, which are placed as objects (entity type 10 or 32, not units): an attack on one is refused (cast result 0x33), and the server solves a kill clue only by a kill; an activation counts for an activate clue only"
 
-  def describe_gap(id, {:cartography_zones, %{needed: needed, total: total, reachable: reachable, deeper: deeper, none: none}}) do
-    "path mission #{id} (cartography): server gap, it needs #{needed} of #{total} subzones entered and the server counts a subzone only when the client reports that exact WorldZone; only #{reachable} have a place the client reports as that zone (#{length(deeper)} report a zone inside it, #{inspect(Enum.take(deeper, 6))}; #{length(none)} have no place, #{inspect(Enum.take(none, 6))})"
+  def describe_gap(id, {:no_hex_groups, map}) do
+    "path mission #{id} (cartography): server gap, its zone map (MapZone #{map}) has no hex groups: the server has nothing to reveal there; entering a subzone of its zone completes the mission, which this plan does not do, and the client's tracker reads 0% (what retail did with it is not known)"
   end
 
   def describe_gap(id, :power_map) do

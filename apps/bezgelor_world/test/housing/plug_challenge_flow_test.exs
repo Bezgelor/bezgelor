@@ -431,6 +431,97 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> running(key, guid, @hooch).count == 22 end, 2_000)
   end
 
+  test "the Moonshiner Cabin: every station pressed through the client's window counts, also twice in a row (report 3630)",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "261", "2"], state)
+    stations = [@spigot, 48_559, 39_158, 48_562, 48_563]
+
+    assert wait_until(
+             fn -> Enum.all?([@vat | stations], &(length(units(key, &1)) == 1)) end,
+             5_000
+           )
+
+    [vat] = units(key, @vat)
+    {x, y, z} = position(vat)
+    Instance.player_moved(key, guid, {x, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @hooch) end, 3_000)
+    Process.sleep(450)
+    Instance.player_moved(key, guid, {x, y + 1.5, z}, nil)
+    Process.sleep(450)
+    Instance.player_moved(key, guid, {x, y, z}, nil)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @hooch)) end, 3_000)
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @hooch, 19})
+
+    # The Spigot and the Bucket have plain spells; the other three open the client's window.
+    press_station(key, guid, @spigot)
+    assert wait_until(fn -> running(key, guid, @hooch).count == 21 end, 4_000)
+    press_station(key, guid, 48_559)
+    assert wait_until(fn -> running(key, guid, @hooch).count == 22 end, 5_000)
+
+    # The Still, then the four prompts: the same station again, both others, and the last one twice.
+    for {station, prompted, count} <- [
+          {39_158, 39_158, 23},
+          {39_158, 48_562, 24},
+          {48_562, 48_563, 25},
+          {48_563, 48_563, 26}
+        ] do
+      pass_window(key, guid, station)
+
+      assert wait_until(fn -> running(key, guid, @hooch).count == count end, 3_000),
+             "#{station} did not count to #{count}: #{inspect(running(key, guid, @hooch))}"
+
+      assert Map.has_key?(script_state(key, "HoochVat").prompt, guid)
+      prompt(key, guid, prompted)
+    end
+
+    pass_window(key, guid, 48_563)
+    assert wait_until(fn -> running(key, guid, @hooch) == nil end, 3_000)
+    assert completed?(key, guid, @hooch)
+  end
+
+  # The player walks up to the plot's only unit of `station` and uses it; the unit's guid.
+  defp press_station(key, guid, station) do
+    [unit] = units(key, station)
+    {x, y, z} = position(unit)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    refute hidden?(key, guid, unit), "#{station} is out of the player's view"
+    spent = Map.get(zone_state(key).player_info[guid], :hidden_units, MapSet.new())
+    refute unit.entity.guid in spent, "#{station} is taken for used up"
+    flush_spell_starts()
+    Instance.activate_unit(key, guid, unit.entity.guid, :cast, 1)
+    unit.entity.guid
+  end
+
+  # Used, and its window passed as the client answers it: started (3), then succeeded (1).
+  defp pass_window(key, guid, station) do
+    target = press_station(key, guid, station)
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        %{server_unique_id: cast_id, primary_target_id: ^target} = SpellPacketDecode.start(bin)
+        Instance.client_side_interaction(key, guid, cast_id, 3)
+        Instance.client_side_interaction(key, guid, cast_id, 1)
+    after
+      3_000 -> flunk("no ServerSpellStart at #{station}")
+    end
+  end
+
+  # The unit the brew asks for next, chosen by the test instead of at random.
+  defp prompt(key, guid, station) do
+    in_zone(key, fn state ->
+      update_in(state, [Access.key(:scripts), Access.key(:instances)], fn instances ->
+        Map.new(instances, fn
+          {k, %{state: %{prompt: %{^guid => _}} = s} = i} -> {k, %{i | state: put_in(s.prompt[guid], station)}}
+          other -> other
+        end)
+      end)
+    end)
+
+    assert script_state(key, "HoochVat").prompt[guid] == station
+  end
+
   test "the Whirlwind: its funnel launches a player, and a crystal touched starts and counts Rider on the Storm",
        %{owner: owner, state: state} do
     {state, key} = at_home(state, owner)

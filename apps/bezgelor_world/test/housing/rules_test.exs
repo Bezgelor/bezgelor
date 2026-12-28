@@ -186,21 +186,18 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "limits: placed (GameFormula 1178: 500), owned (GameFormula 1035: 1000), per category" do
-      assert Rules.placed_limit(residence()) == 500
+      assert Rules.placed_limit(:interior) == 500
+      assert Rules.placed_limit(:exterior) == 500
       assert Rules.owned_limit() == 1000
 
       light = Enum.find(Data.decor_list(), &(&1.housingDecorLimitCategoryId == 2))
       assert Data.category_limit(2) == 40
       placed = List.duplicate(light, 40)
-      assert {:error, 22} = Rules.placement_limits(residence(), light, placed)
-      assert :ok = Rules.placement_limits(residence(), light, Enum.take(placed, 39))
+      assert {:error, 22} = Rules.placement_limits(light, placed)
+      assert :ok = Rules.placement_limits(light, Enum.take(placed, 39))
 
-      assert {:error, 22} =
-               Rules.placement_limits(
-                 residence(),
-                 Data.decor(4),
-                 List.duplicate(Data.decor(4), 500)
-               )
+      refute Rules.placed_full?(residence(), :interior, 499)
+      assert Rules.placed_full?(residence(), :interior, 500)
     end
 
     test "price: HousingDecorInfo cost and currency" do
@@ -513,7 +510,11 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "placing from the crate counts against the placed limit" do
-      decor = Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4}}) |> Map.put(501, crated(501))
+      # 500 inside (the default update below is 700 under the plot's ground).
+      decor =
+        Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4, position: {0.0, -700.0, 0.0}}})
+        |> Map.put(501, crated(501))
+
       r = residence(decor: decor)
       assert {:error, 22} = Residence.change_decor(r, update(id: 501))
       # Moving an already placed one is fine.

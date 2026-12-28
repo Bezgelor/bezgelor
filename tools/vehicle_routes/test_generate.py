@@ -134,6 +134,11 @@ class RealData(unittest.TestCase):
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
 
+    def test_one_vehicle_takes_its_rider_in_the_air(self):
+        taken = [r for r in self.routes.values() if r.get('taken_in_air')]
+        self.assertEqual([(r['creature_id'], r['spline_ids'], r['speed'], r['objective_id'], r['passenger_spell4_id'])
+                          for r in taken], [(58809, [20031], gen.OWN_TIMES, 13779, 69791)])
+
     def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
         self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
 
@@ -179,6 +184,15 @@ class RealData(unittest.TestCase):
         boarded = {c: (r['boarded_from'], r['spline_ids'], r['quest_id'], r['objective_id'])
                    for c, r in self.routes.items() if c in (51506, 51507)}
         self.assertEqual(boarded, {51506: (25417, [7050], 5669, 8437), 51507: (25221, [7009], 5669, 8437)})
+
+    def test_the_caravan_kurg_is_the_yes_to_the_dealers_question(self):
+        # 34531 has no spawn; the step of its quest (7006) is the talk to 35625, and Spell4 56766 asks and counts it.
+        asked = {c: (r['boarded_from'], r['asked_by']) for c, r in self.routes.items() if 'asked_by' in r}
+        self.assertEqual(asked, {34531: (35625, 56766)})
+        kurg = self.routes[34531]
+        self.assertEqual((kurg['spline_ids'], kurg['objective_id']), ([10473], 12987))
+        # As the recording has it, not the model's runLand 10.
+        self.assertEqual((kurg['speed'], kurg['from_start']), (15.0, True))
 
     def test_each_housing_tram_takes_its_own_timed_path(self):
         # {the Taxi: (the tram it is boarded from, the Spline2)}

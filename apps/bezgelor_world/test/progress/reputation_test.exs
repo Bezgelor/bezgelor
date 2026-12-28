@@ -112,6 +112,30 @@ defmodule BezgelorWorld.Progress.ReputationTest do
     end
   end
 
+  describe "where an amount starts" do
+    test "a hostile combat faction starts at its row's level, from either side of the row" do
+      # 1240 Wilderrun - Torine Sisterhood Aggressive: its own row, Reviled towards the players' parent 165
+      assert Reputation.starting_amount(1240, 166) == -32_000.0
+      assert Reputation.starting_amount(1240, 167) == -32_000.0
+    end
+
+    test "a reputation of the window starts at 0, the other side's too" do
+      for faction <- [260, 903, 907, 914, 920, 927, 1150], side <- [166, 167, nil],
+          do: assert(Reputation.starting_amount(faction, side) == 0.0)
+    end
+
+    test "32000 from there is Neutral" do
+      {amounts, change} = Reputation.apply_delta(%{}, 1240, 32_000, from: Reputation.starting_amount(1240, 166))
+      assert %{1240 => amount} = amounts
+      assert amount == 0.0
+      assert %{delta: 32_000.0, new_level: 5} = change
+    end
+
+    test "an amount held is what counts, not the start" do
+      assert {%{1240 => 10.0}, _} = Reputation.apply_delta(%{1240 => 5.0}, 1240, 5, from: -32_000.0)
+    end
+  end
+
   describe "kills" do
     test "the enemies of a settlement earn its reputation for a player it does not fight" do
       # Deadstar Marauders (797) -> The Algoroc Accord (260)

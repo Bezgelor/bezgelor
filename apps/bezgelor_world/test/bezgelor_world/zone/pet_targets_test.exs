@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Zone.PetTargetsTest do
   # Artillerybot (Exile).
   @artillerybot_summon 42814
   @artillerybot 59846
+  @swarm_summon 55674
+  @phantom 52772
 
   # Stances (`Zone.Pets`): Assist 1, Stay 2, Passive 4, Defensive 8, Aggressive 16.
   @attacking_stances [1, 2, 8, 16]
@@ -70,7 +72,18 @@ defmodule BezgelorWorld.Zone.PetTargetsTest do
     |> elem(1)
   end
 
+  # The unit in a fight with the owner and hurt, so that an Assist bot has no other reason to leave it alone.
+  defp fought(state, target, now) do
+    state = update_in(state.zone_creatures, &Creatures.enter_combat(&1, target, @owner, now))
+    hurt(state, target)
+  end
+
+  defp hurt(state, target) do
+    update_in(state.zone_creatures.creatures[target].entity, &%{&1 | health: 1, max_health: 100})
+  end
+
   defp attacked_by_order_or_stance?(state, target, now) do
+    state = fought(state, target, now)
     ordered = Pets.order(state, @owner, {:command, 0}, now)
 
     Enum.any?(Map.values(pets(ordered)), &(Map.get(&1, :attack) == target)) or
@@ -100,12 +113,52 @@ defmodule BezgelorWorld.Zone.PetTargetsTest do
   end
 
   # Control: a creature the owner's spells can hurt is still attacked, on the order and by stance.
-  test "a hostile creature its owner targets is still attacked, on the order and by the Assist stance" do
+  test "a hostile creature its owner fights is still attacked, on the order and by every attacking stance" do
     {state, foe} = with_target(state(), 2, 0, 281)
     now = System.monotonic_time(:millisecond)
 
     ordered = Pets.order(state, @owner, {:command, 0}, now)
     assert [%{attack: ^foe}] = Map.values(pets(ordered))
+
+    for stance <- @attacking_stances do
+      state = state |> fought(foe, now) |> Pets.order(@owner, {:stance, 0, stance}, now)
+      assert casts_at(state, foe, now) != [], "stance #{stance} left its owner's foe alone"
+    end
+  end
+
+  # GitHub #3551: an Artillerybot set to Assist attacked whatever its owner selected.
+  for {name, stance} <- [{"Assist", 1}, {"Stay", 2}] do
+    test "a bot on #{name} leaves a creature its owner only selected alone, until the order or the fight" do
+      {state, foe} = with_target(state(), 2, 0, 281)
+      now = System.monotonic_time(:millisecond)
+      state = Pets.order(state, @owner, {:stance, 0, unquote(stance)}, now)
+
+      assert casts_at(state, foe, now) == [], "it attacked a target that was only selected"
+
+      others = update_in(state.zone_creatures, &Creatures.enter_combat(&1, foe, @owner + 1, now))
+      assert casts_at(others, foe, now) == [], "it attacked a creature that fights another player"
+
+      assert casts_at(Pets.order(state, @owner, {:command, 0}, now), foe, now) != []
+      assert casts_at(fought(state, foe, now), foe, now) != []
+    end
+  end
+
+  test "a bot on Assist helps with a unit that never fights back once it is hurt" do
+    {state, foe} = with_target(state(), 2, 0, 281)
+    now = System.monotonic_time(:millisecond)
+    state = update_in(state.zone_creatures.creatures[foe], &Map.put(&1, :script_flags, %{never_fights: true}))
+
+    assert casts_at(state, foe, now) == []
+    assert casts_at(hurt(state, foe), foe, now) != []
+  end
+
+  test "a pet that is no bot (Spectral Swarm's Phantom) attacks its owner's target at once" do
+    {state, foe} = with_target(state(), 2, 0, 281)
+    now = System.monotonic_time(:millisecond)
+    state = Pets.dismiss_all(state, @owner)
+    spec = %{effect: %{dataBits00: @phantom, durationTime: 10_000}, spell4_id: @swarm_summon, cast_root: 2}
+    state = Pets.summon(state, @owner, spec)
+
     assert casts_at(state, foe, now) != []
   end
 

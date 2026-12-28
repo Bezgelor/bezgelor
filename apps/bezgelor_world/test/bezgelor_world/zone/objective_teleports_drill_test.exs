@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       20 m share, else the terrain. The levelling bots passed "Last Resistance" only because they sent the
       activation straight to the server: the Ship Controls stood 6 m above the dock (report 7).
     * A pad is walked onto from beside it; an EnterArea step is walked into.
+    * A step a cutscene does (`@scenes`) is played from where it begins: the scene is shown, and the client
+      reports its end at once, as when a player skips it.
     * The move must come (`{:teleport_to, location}` to the connection, or `{:use_portal, unit}` for a
       walk-in instance portal), land where the data says, on the ground where the terrain is known, and
       the step must be credited.
@@ -21,13 +23,14 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   `DRILL_ONLY=8366` runs one step (by objective id); `DRILL_VERBOSE=1` prints every case; `DRILL_PLAN=<file>`
   writes what each case did (where the player stood or walked, the unit used, where it must land) for
   `tools/objective_teleports/network_drill.py`, which plays the same steps over the network against a
-  running server.
+  running server. A cutscene's steps are not written: that tool plays no cutscene.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Store
   alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Quest.{Info, MemoryStore}
+  alias BezgelorWorld.Scripts.MutuallyAssuredDestruction
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -39,6 +42,12 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @enter_area 22
   @activate_place 5
   @activate_entity 12
+
+  # Steps a cutscene does, with nothing to use and nowhere to walk: "Escape from the Terraformer" of Mutually
+  # Assured Destruction (`MutuallyAssuredDestruction`), begun at the Terraformer (its marker,
+  # WorldLocation2 17881, on 13691 only) in the Blasted Fields. The move comes when the client reports the scene's end.
+  @scenes %{13_691 => 17_881, 13_692 => 17_881}
+  @scene_ended 3
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -145,6 +154,10 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     kind, reason ->
       {:error, "#{kind}: #{Exception.format_banner(kind, reason) |> String.slice(0, 300)}"}
   end
+
+  defp run(%{kind: :objective, objective: objective, entry: e} = c, _o, index, id)
+       when is_map_key(@scenes, objective),
+       do: watch_and_expect(@scenes[objective], id, c, index, e.to)
 
   # A step moved by its own completion: walk into the area, or use the unit that credits it.
   defp run(%{kind: :objective, used_unit: unit, entry: e} = c, o, index, id)
@@ -265,8 +278,15 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     end
   end
 
-  defp zone_for(world) do
-    zone = start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
+  # (`scripts`: a zone of ScriptCase runs none by itself)
+  defp zone_for(world, scripts \\ []) do
+    zone =
+      start_zone(
+        world_id: world,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: scripts
+      )
+
     _ = Instance.info(zone)
     Process.put(:drill_zones, [zone | Process.get(:drill_zones, [])])
     zone
@@ -368,6 +388,27 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     {guid, _, conn} = enter_at(zone, id, {px + 12.0, py, pz})
     walk(zone, guid, conn, [{px + 6.0, py, pz}, place])
     expect_move(id, c, index, to)
+  end
+
+  # The player stands where the scene begins. Its start moves nobody; its end, reported at once (skipped), does.
+  defp watch_and_expect(location_id, id, c, index, to) do
+    {:ok, %{worldZoneId: world_zone}} = Store.get_world_location(location_id)
+    {world, place} = location(location_id)
+    zone = zone_for(world, [{:map, :all, MutuallyAssuredDestruction, nil}])
+    {guid, _, conn} = enter_at(zone, id, place)
+    Instance.zone_entered(zone, guid, world_zone)
+
+    receive do
+      {:sent, :server_cinematic_complete, _data, _verdict} ->
+        if moved?(conn) do
+          {:error, "moved before the cutscene's end"}
+        else
+          Instance.cinematic_state(zone, guid, @scene_ended)
+          expect_move(id, c, index, to)
+        end
+    after
+      10_000 -> {:error, "no cutscene came (mailbox: #{inspect(mailbox_tags())})"}
+    end
   end
 
   # Each spawn of the unit, nearest the step's places first, until one of them is used and moves the

@@ -11,8 +11,10 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{Inventory, SupplySatchel, TestClient, Tradeskills}
+  alias BezgelorWorld.Crafting.QuestMaterials
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 400_000
@@ -35,7 +37,7 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
     {:ok, port: TcpListener.get_port(:e2e_crafting_listener)}
   end
 
-  defp new_character do
+  defp new_character(overrides \\ %{}) do
     email = "craft#{System.unique_integer([:positive])}@test.com"
     {:ok, account} = Accounts.create_account(email, "password123")
     session_key = :crypto.strong_rand_bytes(16)
@@ -48,25 +50,75 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
     {x, y, z} = @station
 
     {:ok, character} =
-      Characters.create_character(account.id, %{
-        realm_id: realm.id,
-        name: "Crafter#{System.unique_integer([:positive])}",
-        sex: 0,
-        race: 1,
-        class: 1,
-        level: 10,
-        faction_id: 167,
-        world_id: 51,
-        world_zone_id: 21,
-        location_x: x,
-        location_y: y,
-        location_z: z
-      })
+      Characters.create_character(
+        account.id,
+        Map.merge(
+          %{
+            realm_id: realm.id,
+            name: "Crafter#{System.unique_integer([:positive])}",
+            sex: 0,
+            race: 1,
+            class: 1,
+            level: 10,
+            faction_id: 167,
+            world_id: 51,
+            world_zone_id: 21,
+            location_x: x,
+            location_y: y,
+            location_z: z
+          },
+          Map.new(overrides)
+        )
+      )
 
     %{account: account, email: email, session_key: session_key, character: character}
   end
 
   defp u32s(values), do: values |> Enum.reduce(PacketWriter.new(), &PacketWriter.write_uint32(&2, &1)) |> PacketWriter.to_binary()
+
+  defp chat_lines(packets) do
+    for {:server_chat, payload} <- packets do
+      {:ok, _channel, r} = PacketReader.read_bits(PacketReader.new(payload), 14)
+      {:ok, _id, r} = PacketReader.read_bits(r, 64)
+      {:ok, _flags, r} = PacketReader.read_bits(r, 3)
+      {:ok, _realm, r} = PacketReader.read_bits(r, 14)
+      {:ok, _from, r} = PacketReader.read_bits(r, 64)
+      {:ok, _name, r} = PacketReader.read_wide_string(r)
+      {:ok, _from_realm, r} = PacketReader.read_wide_string(r)
+      {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+      {:ok, text, _r} = PacketReader.read_wide_string(r)
+      text
+    end
+  end
+
+  defp give(cid, item_id, count) do
+    {:ok, model} = cid |> Inventory.load() |> Inventory.create(item_id, count, :admin)
+    {:ok, _} = Inventory.commit(model)
+  end
+
+  defp log_in(port, who, cid) do
+    client =
+      port
+      |> TestClient.connect()
+      |> TestClient.hello_realm(who.account.id, who.session_key, who.email)
+      |> TestClient.send_packet(:client_character_list, <<>>)
+      |> TestClient.expect(:server_character_list)
+      |> elem(0)
+
+    select = PacketWriter.new() |> PacketWriter.write_uint64(cid) |> PacketWriter.to_binary()
+    client = TestClient.send_packet(client, :client_character_select, select)
+    {client, _} = TestClient.expect(client, :server_player_create, 30_000)
+    {client, _} = TestClient.expect(client, :server_professions_load, 30_000)
+    client = TestClient.send_packet(client, :client_entered_world, <<21::little-16>>)
+    {client, _} = TestClient.expect(client, :server_player_entered_world, 300_000)
+    {client, _} = TestClient.collect(client, 500)
+    TestClient.clear(client)
+  end
+
+  defp finish_pass?(payload) do
+    {:ok, pass, _} = PacketReader.read_bits(PacketReader.new(payload), 1)
+    pass == 1
+  end
 
   defp gather(client, player, node) do
     :ok = Instance.player_moved({51, 1}, player, node.entity.position, {0.0, 0.0, 0.0})
@@ -148,5 +200,64 @@ defmodule BezgelorWorld.E2E.CraftingSessionTest do
     assert cid |> Inventory.load() |> Inventory.item_count(14_978) == 5
     assert %{xp: 10} = Enum.find(Tradeskills.list(cid), &(&1.tradeskill_id == 16))
     TestClient.close(client)
+  end
+
+  test "Basic Rune Crafting warns before the step is accepted, once a session, on both sides", %{port: port} do
+    for {faction, prequel, quest} <- [{167, 9_096, 9_097}, {166, 9_100, 9_101}] do
+      who = new_character(%{level: 15, faction_id: faction})
+      cid = who.character.id
+      on_exit(fn -> MemoryStore.reset(cid) end)
+      MemoryStore.save_quest(cid, %{id: prequel, state: 3, flags: 2, objectives: [0], reset: nil})
+      give(cid, 78_093, 2)
+      give(cid, 78_096, 1)
+
+      player = BezgelorCore.EntityId.player(cid)
+      client = log_in(port, who, cid)
+      :ok = Instance.player_moved({51, 1}, player, @station, {0.0, 0.0, 0.0})
+      station = Instance.creatures_in_range({51, 1}, @station, 10.0) |> Enum.find(&(&1.entity.creature_id == 21_793))
+      assert station
+
+      client =
+        TestClient.send_packet(client, :client_crafting_craft_item_auto_craft, u32s([1, station.entity.guid, 3527, 1]))
+
+      {client, packets} = TestClient.collect(client, 1_000)
+      assert Enum.any?(packets, fn {op, payload} -> op == :server_crafting_finish and not finish_pass?(payload) end)
+      assert chat_lines(packets) == [QuestMaterials.warning()]
+      assert cid |> Inventory.load() |> Inventory.item_count(78_093) == 2
+      assert cid |> Inventory.load() |> Inventory.item_count(78_096) == 1
+      assert cid |> Inventory.load() |> Inventory.item_count(78_251) == 0
+      client = TestClient.clear(client)
+
+      client =
+        TestClient.send_packet(client, :client_crafting_craft_item_auto_craft, u32s([1, station.entity.guid, 3527, 1]))
+
+      {client, packets} = TestClient.collect(client, 1_000)
+      assert Enum.any?(packets, fn {op, payload} -> op == :server_crafting_finish and finish_pass?(payload) end)
+      assert chat_lines(packets) == []
+      assert cid |> Inventory.load() |> Inventory.item_count(78_251) == 1
+      client = TestClient.clear(client)
+      TestClient.close(client)
+
+      # accepted after a warning is refused as before, with the old line
+      who2 = new_character(%{level: 15, faction_id: faction})
+      cid2 = who2.character.id
+      on_exit(fn -> MemoryStore.reset(cid2) end)
+      MemoryStore.save_quest(cid2, %{id: prequel, state: 3, flags: 2, objectives: [0], reset: nil})
+      MemoryStore.save_quest(cid2, %{id: quest, state: 1, flags: 2, objectives: [0], reset: nil})
+      give(cid2, 78_093, 2)
+      give(cid2, 78_096, 1)
+      player2 = BezgelorCore.EntityId.player(cid2)
+      client2 = log_in(port, who2, cid2)
+      :ok = Instance.player_moved({51, 1}, player2, @station, {0.0, 0.0, 0.0})
+
+      client2 =
+        TestClient.send_packet(client2, :client_crafting_craft_item_auto_craft, u32s([1, station.entity.guid, 3527, 1]))
+
+      {client2, packets2} = TestClient.collect(client2, 1_000)
+      assert Enum.any?(packets2, fn {op, payload} -> op == :server_crafting_finish and not finish_pass?(payload) end)
+      assert chat_lines(packets2) == [QuestMaterials.message()]
+      assert cid2 |> Inventory.load() |> Inventory.item_count(78_093) == 2
+      TestClient.close(client2)
+    end
   end
 end

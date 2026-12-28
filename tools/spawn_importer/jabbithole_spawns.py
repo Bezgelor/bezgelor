@@ -72,7 +72,11 @@ units per captured spawn there):
           step with the unit's own name count as its stand-ins: the Skeech of "Frozen Dinners" (7068) do not make up
           for its Stolen Supplies;
        c. a quest giver or receiver of one faction, when the other unit serves the other faction: the sighting with
-          the most units of its faction (and the fewest of the other) round it, its camp.
+          the most units of its faction (and the fewest of the other) round it, its camp;
+       d. doors: one Creature2 for each entrance or exit of a cave, all of one name (`NAMED_DOORS`, by hand): the
+          sighting at the client's marker for that door;
+       e. a lone boss seen in several places (`ONE_PLACE`, by hand): only its busiest place inside the client's marker
+          for it stays, the others are where players dragged it.
 
   6. Step 2 takes one place for all sightings within 25 m (collectables: 35 m), so objects that stand closer together
      lost some of theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists lost places of
@@ -99,7 +103,7 @@ units per captured spawn there):
        * Exit Tunnel (39529): its second sighting may be the tunnel of another mission (43995).
 
   7. Of several rows with one name step 3 takes the lowest id when nothing else tells them apart, and that is wrong
-     for some names. `WRONG_ROWS` has seven of them with the evidence; `right_rows` gives their spawns the right row,
+     for some names. `WRONG_ROWS` has them with the evidence; `right_rows` gives their spawns the right row,
      puts the right units on the places the archive saw them at, or leaves them out. It runs before step 6.
 
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
@@ -371,6 +375,25 @@ QUEST_FACTION = {0: EXILE, 1: DOMINION}               # questPlayerFactionEnum (
 SEEN_BY = {18: DOMINION, 19: EXILE}                   # Prerequisite: the player is of that faction, nothing else
 
 
+# Rule d: {world: [(the door's own Creature2, the one of the same name that got its sighting, the WorldLocation2 at the
+# door)]}. A door leads where its Creature2 says (objective_teleports.json), so a wrong one leads nowhere or astray.
+NAMED_DOORS = {
+    # "Ladder to Surface": Keyuri Catacomb's exit (quest 8778). It stood there as an Explorer door of Whitevale.
+    # "Dustrunner Hull Door": the door inside each of the two Main Holds ("ExitFromMicro"), not the one outside.
+    1421: [(45725, 24926, 37393), (29389, 29385, 22949), (29389, 29385, 22950)],
+    # "Enter Drybore Hollow": the second and third entrance. The markers are those of QuestDirection 2011.
+    2997: [(36900, 36899, 43860), (36901, 36899, 43851)],
+}
+
+
+# Rule e: {world: [(the boss, the WorldLocation2 of its place)]}. Step 2 keeps every place 25 m from the others.
+ONE_PLACE = {
+    # Rotter the Undying ("drybore hollow boss"): 43850 is the last marker of QuestDirection 2011. Two of its other
+    # places were 3 and 5 m from where the ways into Drybore Hollow end.
+    2997: [(37025, 43850)],
+}
+
+
 def members(groups, gid, seen=()):
     g = groups.get(gid)
     if not g or gid in seen:
@@ -439,8 +462,8 @@ def camp_lead(zone, position, faction):
 
 
 def share_sightings(zone, tables, designed=frozenset()):
-    """Step 5 on `zone` (changed in place), but for the `designed` units, which designed_spawns.json already places in
-    this world. Returns [(unit, the unit that had its sightings, rule, how many)]."""
+    """Step 5 on `zone` (changed in place), but for the `designed` units, which designed_spawns.json or step 7
+    (`right_units`) places in this world. Returns [(unit, the unit that had its sightings, rule, how many)]."""
     creatures, roles = tables["creatures"], Roles(zone["world_id"], tables)
     spawns = collections.defaultdict(list)
     for s in zone["creature_spawns"] + zone["object_spawns"]:
@@ -488,6 +511,21 @@ def share_sightings(zone, tables, designed=frozenset()):
     def others(unit):
         return [c for c in names.get(tables["name"](unit), []) if c != unit and spawns[c]]
 
+    for unit, other, location in NAMED_DOORS.get(zone["world_id"], ()):
+        m = tables["locations"].get(location)
+        if m and unit in creatures:
+            spot = [(m["position0"], m["position2"], MARKER_REACH)]
+            move(unit, other, [s for s in spawns[other] if inside(s["position"], spot)], "d")
+    for unit, location in ONE_PLACE.get(zone["world_id"], ()):
+        m = tables["locations"].get(location)
+        # The file has a unit's places busiest first (step 2).
+        stays = [s for s in spawns[unit] if m and inside(s["position"], [(m["position0"], m["position2"], m["radius"])])]
+        gone = [s for s in spawns[unit] if stays and s is not stays[0]]
+        if gone:
+            for s in gone:
+                spawns[unit].remove(s)
+                zone["creature_spawns"].remove(s)
+            done.append((unit, unit, "e, left out", len(gone)))
     for units, spots in roles.steps:
         there = {tables["name"](c) for c in units if spawns.get(c) or c in designed}
         for unit, other in [(unit, other) for unit in units for other in others(unit)]:
@@ -744,15 +782,44 @@ WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
+    (1421, 28961, 37918, (-1281.0, -1279.0), "the boards of Farside are all named \"Bounty Board\"; this one stands in the "
+     "Exiles' camp where \"WANTED: Big Graw\" (7734) is handed in, and 28961 is the second tract's, on the moon"),
+    (1421, 28961, 37919, (-1840.0, -1838.0), "the same: in the Dominion's camp where \"WANTED: Big Graw\" (7735) is handed in"),
+    (1421, 28961, 37920, (-1171.0, -1169.0), "the same: in the Exiles' camp where \"WANTED: Gritmaw\" (7948) is handed in"),
+    (1421, 28961, 37921, (-1966.0, -1964.0), "the same: in the Dominion's camp where \"WANTED: Gritmaw\" (8014) is handed in"),
+    (1421, 28961, 29129, (-5391.0, -5389.0), "the Dominion's board of the second tract, in Warbringer's Break, their camp"),
+    (1421, 28961, 29129, (-5225.0, -5223.0), "the same, in Sovereign's Landing: the client's Settler mission 3003 names this place "
+     "for its jobs 6445 and 6447, so tools/designed_spawns no longer stands it beside Deathclaw, whom 6445 has killed"),
+    (1421, 28961, 29129, (-7188.0, -7186.0), "the same, at the Dominion's post of the Ravenous Ravine"),
+    (1421, 28961, 37918, (-1065.0, -1063.0), "the Exiles' hub of the first tract: the client's Settler mission 2324 names this "
+     "place, Cascade Cliffs and Camp Flameward for 7734 and 7948, which 37918 and 37920 offer alike"),
+    (1421, 28961, 37919, (-2051.0, -2049.0), "the Dominion's hub of the first tract: mission 2325 does so for 7735 and 8014, "
+     "which 37919 and 37921 offer alike"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
      "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
      "archive saw in each camp; which of the three stands on which place is a guess"),
+    (2997, 36353, None, None, "\"Q7464 Target - Holdout\": an attacker of the wave defence of 7464, which brings it"),
+    (2997, 36360, None, None, "\"Q7464 Target - Holdout\": the same"),
+    (2997, 36361, None, None, "\"Q7464 Target - Holdout\": the same"),
+    (2997, 36363, None, None, "\"Q7468 Target - Holdout\": an attacker of the wave defence of 7468, which brings it"),
+    (2997, 36364, None, None, "\"Q7468 Target - Holdout\": the same"),
+    (2997, 36365, None, None, "\"Q7468 Target - Holdout\": the same"),
     (1658, 34061, None, None, "\"stolen supplies - frozen dinners holdout\": the crates the wave defence of 7068 and "
                               "7069 brings; the archive saw the quest's own (34055) under the same name"),
     (1658, 33997, None, None, "the Rime Hide Scroungers are the attackers of the same defence: all four places lie within "
                               "55 m of its flare"),
+    (2997, 36412, 36985, (-28100.0, -28000.0), "\"Rations Flare 2\" of 7442 and 7443, which the archive merged with the "
+     "first by its name: a recording of the thieves' holdout (event 388) is at the western flare, and that event's crates "
+     "(37015) are \"Holdout 2\""),
+    (2997, 36399, None, None, "\"Holdout\": an attacker of the wave defences of 7442 and 7443, which bring it"),
+    (2997, 36400, None, None, "\"Holdout\": the same"),
+    (2997, 36401, None, None, "\"Holdout\": the same"),
+    (2997, 36402, None, None, "\"Holdout\": the same"),
+    (2997, 36403, None, None, "\"Daily Rations - Holdout\": the crates the same defences bring"),
+    (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
+                              "recording shows none on either overlook before the use"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
 ]
@@ -760,8 +827,22 @@ WRONG_ROWS = [
 
 # Step 8: the places where nobody stands: (world, x, z, radius, the creatures that do stand there, why).
 EMPTY_PLACES = [
+    (2997, -22085.5, -28384.0, 20.0, {36313}, "the ground from the Perimeter Alarm of 7464 to the drills its scouts come out "
+     "of: a recording (see designed_quest_holdouts.json) shows it empty before the alarm is used"),
+    (2997, -22477.0, -27716.0, 17.0, {36003, 36314}, "the same ground at the alarm of its Dominion twin 7468: what players "
+     "had set up there goes, the skitters stay"),
     (1658, -28123.3, -29281.5, 17.0, {34062}, "the ring of the wave defence of 7068 and 7069: three recordings (see "
      "designed_quest_holdouts.json) show the ground round the signal flare empty before it is used"),
+    (2997, -22140.9, -28025.6, 17.5, {36985, 56728, 56730}, "the western drop zone of 7442 and 7443: recordings (see "
+     "designed_quest_holdouts.json) show the ground round the flare empty before it is lit"),
+    (2997, -22132.0, -28006.0, 3.0, set(), "a Tether Anchor, which a player had set, beside the same drop zone"),
+    (2997, -22003.8, -27950.8, 20.0, {36001, 36412, 36896, 37025, 16341, 56728, 56730}, "the eastern drop zone, as the western one: what "
+     "players had set up there and in the cave below goes, and a Palehusk Snapper; the cave's own units stay"),
+    (2997, -22782.0, -28485.0, 24.0, {31934, 36382}, "the stairs before the World Destroyer Control Panel, its platform and "
+     "the ground below them, where the wave defence of 7488 comes in: a recording (see docs/design/designed-values.md) shows "
+     "nobody there before the panel is used, and nothing of what players had set up"),
+    (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
+    (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
 ]
 
 
@@ -883,9 +964,16 @@ def designed_units(world_id):
     return frozenset(e["creature_id"] for e in doc["spawns"] if e["world_id"] == world_id)
 
 
+def right_units(world_id, wrong=WRONG_ROWS):
+    """The Creature2 ids step 7 gives their places in the world (`right_rows`): step 5 looks for none of its own."""
+    return frozenset(unit for world, _old, new, _part, _why in wrong if world == world_id and new is not None
+                     for unit in ([u for u, _ in new] if isinstance(new, list) else [new]))
+
+
 def finish(zone, tables):
     """Steps 5, 7, 8 and 6 on `zone`, with a line for each change."""
-    for unit, other, rule, n in share_sightings(zone, tables, designed_units(zone["world_id"])):
+    placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
+    for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
     for old, new, n in right_rows(zone, tables):

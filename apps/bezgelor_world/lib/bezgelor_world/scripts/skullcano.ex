@@ -402,7 +402,9 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     end
 
     Logger.info("[Dungeon] Skullcano event finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths", zone_id: world)
-    [{:cancel_timers}]
+
+    # A run that came in by the group finder is over: MatchFinished to the members (a no-op for a run by command).
+    [{:match, :finish, if(result == :success, do: :success, else: :failure)}, {:cancel_timers}]
   end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok

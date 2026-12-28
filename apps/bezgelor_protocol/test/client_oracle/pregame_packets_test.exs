@@ -175,8 +175,8 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
             pitch: 0.25,
             path: 1,
             gear_mask: 0xFFFFFFFF,
-            labels: [1, 2],
-            values: [10, 20],
+            costume_items: [1, 0, 0, 0, 0, 0, 52_594],
+            costume_dyes: [0x8000_0401, 0, 0, 0, 0, 0, 0],
             bones: [0.5, -0.5, 1.0],
             last_logged_out_days: -1.5
           ],
@@ -191,10 +191,10 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
       assert {:error, _} = ClientOracle.accepts?(:server_character_list, cut(payload))
     end
 
-    test "characters with appearance, gear, customisation labels and bones" do
+    test "characters with appearance, gear, a costume and bones" do
       packet = %ServerCharacterList{
         server_time: 1_700_000_000_000,
-        characters: [entry(1), entry(2, labels: [], values: [], bones: [], gear: [])],
+        characters: [entry(1), entry(2, costume_items: [], costume_dyes: [], bones: [], gear: [])],
         enabled_character_creation_ids: [1, 2, 3],
         disabled_character_creation_ids: [9],
         max_characters: 12

@@ -12,10 +12,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       ActivateEntity, data 0, TargetGroup 7261 = Imprisoned Survivor 14124).
       In the starting zones 89 ActivateEntity objectives are like this; 27 of
       the groups are activatable objects, 62 are creatures to kill, escort or
-      talk to, so activation, a kill and an interaction all count,
-      but not the kill of a unit that a TalkTo step of the quest names and no
-      KillCreature step does (`talked_to?/2`). Where the text names a creature it is in the group (42 of 54; the others name the
-      quest giver).
+      talk to, so activation, a kill and an interaction all count. A kill does
+      not count for a step whose units are some that a use advances and some that
+      nothing uses (`done_by_use?/1`), nor for a unit that a TalkTo step of the
+      quest names and no KillCreature step does (`talked_to?/2`). Where the text
+      names a creature it is in the group (42 of 54; the others name the quest giver).
     * **`data` a TargetGroup for a creature type** (QuestObjective 4880:
       ActivateEntity, data = targetGroupIdRewardPane = 2143, the Captive Exile
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
@@ -160,12 +161,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @collectable_unit 8
 
   @doc """
-  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2
-  CreationTypeEnum 8) with no activate spell, activation prompt or datacube, in the reward pane of a
-  VirtualCollect objective that holds only such units? "Collect Singed Pages" (The Burned Journal 7192, QuestObjective 13192,
-  TargetGroup 8632 = 34983) is the one such in the client tables (player reports 730, 1542, 1601).
-  The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
-  the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
+  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
+  activate spell, activation prompt, prompt of its own (`press_collectable?/1`) or datacube, in the reward pane of a
+  VirtualCollect objective that holds only such units? No quest has one in the client tables. The reward pane of an Item or
+  Collect challenge that holds only such units names a challenge one: the Data Beacon (33085) of "Record Time" (315, pane
+  5336), the one such (issue #982).
   So is a unit that `@virtual_named` gives an objective and that has nothing to press: the Incongruous Plushie (53556).
   It is collected by running into it, and by a press should the client send one. Designed
   (docs/design/designed-values.md, Quests).
@@ -194,15 +194,44 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  @doc """
+  Is `creature_id` a quest collectable that is pressed though it has no activate spell: one as `touch_collectable?/1` asks for,
+  but with a prompt of its own (`genericStringGroupsIdInteractContext`)? "Collect Singed Pages" (The Burned Journal 7192,
+  QuestObjective 13192, TargetGroup 8632 = 34983) is the one such in the client tables: prompt 26, "Collect". A recording
+  of the live game (https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) shows the button beside a page, and that riding up to
+  one and standing beside it collects nothing (issue #3753). The client's "Collect" sends
+  ClientLootItem naming the page, not an activation packet (WildStar64.exe 0x14039d0f0, for a unit without an activate spell).
+  """
+  @spec press_collectable?(non_neg_integer()) :: boolean()
+  def press_collectable?(creature_id), do: MapSet.member?(press_collectables(), creature_id)
+
+  @doc "Every creature `press_collectable?/1` names, built once from the client tables."
+  @spec press_collectables() :: MapSet.t()
+  def press_collectables do
+    case :persistent_term.get({__MODULE__, :press_collectables}, nil) do
+      nil ->
+        objectives = Store.list(:quest_objectives)
+        units = virtual_collect_units(objectives, &(spell_less_collectable?(&1) and own_prompt?(&1)))
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if objectives != [], do: :persistent_term.put({__MODULE__, :press_collectables}, units)
+        units
+
+      units ->
+        units
+    end
+  end
+
+  defp build_touch_collectables(objectives), do: virtual_collect_units(objectives, &bare_collectable?/1)
+
   # Only where the whole reward pane is such units: a pane that also holds a unit with something to
   # press ("eldan relic fragment" 32819 beside its fellows) has its way already.
-  defp build_touch_collectables(objectives) do
+  defp virtual_collect_units(objectives, such?) do
     for %{type: @virtual_collect} = row <- objectives,
         group = Map.get(row, :targetGroupIdRewardPane, 0),
         group != 0,
         units = BezgelorData.Paths.target_group_creatures(group),
         units != [],
-        Enum.all?(units, &bare_collectable?/1),
+        Enum.all?(units, such?),
         unit <- units,
         into: MapSet.new(),
         do: unit
@@ -224,7 +253,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         do: unit
   end
 
-  defp bare_collectable?(creature_id) do
+  defp bare_collectable?(creature_id), do: spell_less_collectable?(creature_id) and not own_prompt?(creature_id)
+
+  # The prompt the client shows beside a unit in reach, by the unit's own row (GenericStringGroups).
+  defp own_prompt?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> (Map.get(creature, :genericStringGroupsIdInteractContext) || 0) != 0
+      _ -> false
+    end
+  end
+
+  defp spell_less_collectable?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
         Map.get(creature, :CreationTypeEnum) == @collectable_unit and no_activate_spell?(creature) and
@@ -263,6 +302,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
   does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here, nor is one that is a
   holdout (`BezgelorData.QuestHoldouts`): using a stone of "Sanctuary Enshrined" starts its defence, which does the step.
+  The same goes for the step the player sees while hidden ones are the holdouts ("Light the Rations Flare", "Supply Drop").
   """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
@@ -270,7 +310,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
       event_matches?(objective, event, groups) and
-      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id))
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id)) and
+      not BezgelorData.QuestHoldouts.shown?(Map.get(objective, :id))
   end
 
   defp event_matches?(_objective, {kind, creature_id}, _groups)
@@ -284,23 +325,87 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @horn_step 10_304
   defp event_matches?(%{id: @horn_step}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
 
+  # Bug Sweep's listening devices (5074; GitHub #3742) are destroyed with the Covert-A-Tron alone. A player's area spell killed
+  # one, which counted, and took it from everybody (`BezgelorWorld.Scripts.CovertATron`).
+  @device_steps [7272, 7491, 7492]
+  defp event_matches?(%{id: id}, {kind, _}, _groups) when id in @device_steps and kind in [:kill, :interact], do: false
+
   # A kill step whose group holds units that come one after the other, where only the last ends it
   # (`@last_kill_only`).
   defp event_matches?(%{id: id}, {:kill, creature_id}, _groups)
        when is_map_key(@last_kill_only, id) and creature_id != :erlang.map_get(id, @last_kill_only),
        do: false
 
+  # A step with a tool is done with the tool, never by killing its unit (`tool_only?/1`).
+  defp event_matches?(%{id: _} = objective, {:kill, _} = event, groups) do
+    not tool_only?(objective) and general_match?(objective, event, groups)
+  end
+
+  defp event_matches?(objective, event, groups), do: general_match?(objective, event, groups)
+
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
-  defp event_matches?(%{id: objective_id} = objective, event, groups) do
+  defp general_match?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       not passed_over?(objective_id, event) and
       (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
-  defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+  defp general_match?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # -- steps done with a tool ---------------------------------------------------------
+
+  # Steps on units the player can fight whose tool is an item the quest supplies: "Use the Experimental
+  # Loftite Railgun against Dominion Analysts, Researchers, and Scientists" (Up, Up, and Away 3769), "Use the
+  # Roan Prod on Galehorn Roan" (Roan, Roan on the Range 4748), "Use the Buzzbing Capture Device on a Honeysting
+  # buzzbing" (Show and Tell 4766). The accept is refused when the item does not fit, and a lost, destroyed
+  # or never received one is given again (`Zone.PlayerQuests`, `resupply/1`).
+  @item_tool_steps [4849, 6589, 6606]
+
+  @doc """
+  Is `objective` done with its quest's tool alone (GitHub #923)? Steps of three types count the kill of their
+  units as well as the use (ActivateEntity 5, Unknown10 10 and VirtualCollect 32), so a step whose units the player
+  can fight was done by killing, and its tool was never needed. True for such a step with a quest ability
+  (`BezgelorWorld.Quest.ZoneAbilities.tool_only?/1`) and for the three whose tool is an item the quest supplies. A kill
+  step keeps its kills whatever ability it has (System Sweep 8582). A step done by using some of its units is
+  `done_by_use?/1`.
+  Designed: that the tool alone counts is our choice (docs/design/designed-values.md, "Quest abilities").
+  """
+  @spec tool_only?(map()) :: boolean()
+  def tool_only?(%{id: id, type: type})
+      when type in [@activate_entity, @unknown10, @virtual_collect],
+      do:
+        id in @item_tool_steps or
+          BezgelorWorld.Quest.ZoneAbilities.tool_only?(id)
+
+  def tool_only?(_objective), do: false
+
+  # 17905 "Tazed a dawngrazer to death" (Get Along Little Dawngrazer 7191, hidden and optional).
+  @by_chance_steps [17_905]
+
+  @doc """
+  Does `objective` record something that may not happen, so that it is not completed with its quest as other optional
+  steps are? The client itself rings Rancher Rishka's call (CommunicatorMessages 6866: the poor beast disliked the
+  tool) when the hidden step of 7191 is done, so a player who killed no grazer would hear of one at the last use.
+  Derived from the message's condition and words; no recording shows the quest done without a kill.
+  """
+  @spec by_chance?(map()) :: boolean()
+  def by_chance?(%{id: id}), do: id in @by_chance_steps
+
+  @doc """
+  Does `objective`'s unit stay in the player's view once its tool was used on it? The tools that are only aimed at
+  a unit (`ZoneAbilities.spends_unit?/1`: a used Blackheart Detonator goes on fighting) and the three quest items
+  above, whose units the player can fight as well.
+  """
+  @spec keeps_unit?(map()) :: boolean()
+  def keeps_unit?(%{id: id}) do
+    spell = BezgelorWorld.Quest.ZoneAbilities.spell_for(id)
+
+    id in @item_tool_steps or
+      (spell != nil and not BezgelorWorld.Quest.ZoneAbilities.spends_unit?(spell))
+  end
 
   # Kill objectives of which one unit of the TargetGroup counts alone: objective id => creature id.
   # "WANTED: Bashing the Beastlord" (8110), "Kill Beastlord Renkel and his pets" (14657, count 1): TargetGroup 5232 is
@@ -324,6 +429,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     do: Map.get(@uncovering_units, objective_id) == creature_id
 
   defp passed_over?(_objective_id, _event), do: false
+
+  @doc """
+  Whether `creature_id` is a unit of the step's TargetGroup that is fought with the step though its own death does not
+  count for it: Beastlord Renkel's pets (`@sole_kill_units`) and Purifier Mark I (`@last_kill_only`). `matches?/3` is
+  false for their kill, so `BezgelorWorld.Faction.kill_target?/1`, which reads the steps for the units a player fights,
+  asks this too.
+  """
+  @spec fought_without_credit?(map(), non_neg_integer(), [non_neg_integer()] | MapSet.t()) :: boolean()
+  def fought_without_credit?(%{id: id} = objective, creature_id, groups)
+      when is_map_key(@sole_kill_units, id) or is_map_key(@last_kill_only, id) do
+    credited = Map.get(@sole_kill_units, id) || Map.get(@last_kill_only, id)
+    creature_id != credited and Enum.any?([objective.data, objective.target_group], &(&1 in groups))
+  end
+
+  def fought_without_credit?(_objective, _creature_id, _groups), do: false
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -464,6 +584,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @nests %{53_549 => 2, 53_550 => 3}
 
+  # The Fence Control Panels of "Leave No Man Behind" (4799): the step counts the captives freed, and each panel opens a
+  # pen with four.
+  @captives_freed %{22_429 => 4}
+
   # The primal crystals of Tanglevine Village and the VirtualItem each is made of: Focus, Power and Life.
   @crystals %{38_425 => 443, 38_445 => 444, 38_446 => 445}
   @crystal_items Map.values(@crystals)
@@ -484,15 +608,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def crystal?(_objective), do: false
 
   @doc """
-  How many of its virtual item a used object gives a VirtualCollect (32) step: 1, but for the nests of "Eager Egg Hunt"
+  How many a used object counts for a step that counts what it holds (`counts_pieces?/1`) when no `collected` row draws the
+  number (`BezgelorWorld.Quest.KillDrops.collected_pieces/2`): 1, but for the nests of "Eager Egg Hunt"
   (9304), whose Creature2 rows the client describes as "Vind Eggs (1)", "(2)" and "(3)" (53548, 53549, 53550). The
   archive has four places of the first and six of the others, which share the name "Vind Eggs"; taken as the second they
   make the sixteen eggs the step asks for (derived). A primal crystal holds all ten fragments of its step
   (`crystal_item/1`).
+
+  The Fence Control Panel (22429) of "Leave No Man Behind" (4799) counts four for its step, which is of another type
+  (`counts_pieces?/1`): "Free captive Exiles" goes to 40 % and 80 % and is done with the third panel in a recording of the
+  retail quest (https://www.youtube.com/watch?v=YF28O2IInvY&t=6463), and the capture has six panels, each at a pen of four.
   """
   @spec pieces(non_neg_integer()) :: pos_integer()
   def pieces(creature_id) when is_map_key(@crystals, creature_id), do: @crystal_pieces
-  def pieces(creature_id), do: Map.get(@nests, creature_id, 1)
+  def pieces(creature_id), do: Map.get(@nests, creature_id) || Map.get(@captives_freed, creature_id, 1)
+
+  @doc "Does `objective` count what a used unit holds (`pieces/1`) and not the use as one?"
+  @spec counts_pieces?(map()) :: boolean()
+  def counts_pieces?(%{type: @virtual_collect}), do: true
+  def counts_pieces?(%{type: @succeed_csi, data: data}), do: is_map_key(@captives_freed, data)
+  def counts_pieces?(_objective), do: false
 
   @doc """
   The units Jabbithole recorded for the quest of a VirtualCollect (32) objective that names none (no
@@ -518,7 +653,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has nothing
   # to press, its three fellows have an activate spell. The client writes "Activate" beside it and sends nothing for the key
-  # (seen in the client, 2026-12-24), as for the pages of The Burned Journal: it is taken by running into it.
+  # (seen in the client, 2026-12-24): it is taken by running into it.
   defp named_touch_collectables do
     for {_objective, %{use: units}} <- @virtual_named, unit <- units, bare_collectable?(unit), into: MapSet.new(), do: unit
   end
@@ -675,12 +810,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Build the lookup tables below now (each reads a client table whole), not in the zone that first
-  needs them: the touch collectables, the animation stand-ins, the inert steps, the expedition
+  needs them: the touch and press collectables, the animation stand-ins, the inert steps, the expedition
   success objectives, the emote commands, the units a quest talks to and the steps a fight does.
   """
   @spec warm() :: :ok
   def warm do
     touch_collectables()
+    press_collectables()
     anim_unit_steps()
     ride_steps()
     inert_steps()
@@ -689,6 +825,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     BezgelorWorld.Quest.ContentSteps.veteran_adventure_steps()
     emote_ids(%{id: 0})
     talk_units()
+    use_steps()
     fight_steps()
     :ok
   end
@@ -996,30 +1133,45 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            8_538 => [{[:kill], @squirg_egg}]
                          })
 
-  # "Listen to Deathbringer Kala at the Everpool Sanctum" (Enemy at the Gates 6373 objective 17957, and the
-  # Exile's 6175 objective 17953, Wilderrun; GitHub #2104): an ActivateEntity with no `data` whose TargetGroup 8820
-  # is Kala 28167 alone, right after "Challenge and Defeat" her (9774 / 9618, `defeat_step?/1`). In retail she
-  # yielded and spoke; here the defeat is her death, so there is no one left to listen to and the quest stops.
-  # The kill that defeats her counts for the listening too: our reading, not a client row. The listening step
-  # opens only once the defeat is counted, so the same kill is offered to it again (`follow_on_kill?/1`).
-  @follow_on_kills [17_957, 17_953]
-  @follow_on_units [28_167]
-  @designed_credit_units Map.merge(
-                           @designed_credit_units,
-                           Map.new(@follow_on_kills, fn id -> {id, Enum.map(@follow_on_units, &{[:kill], &1})} end)
-                         )
+  # "Leave Black Hoods Secret Hideout" (The Emissary 5263, 15610): the three pads at the far end of Avra's Lair do it
+  # with their own spells (43997-43999). Special Agent Boyd inside the lair (21971), whose "Leave Avra's Lair?" is a
+  # Yes/No with no other effect, stands on the step's first marker (WorldLocation2 15954): leaving with him counts too
+  # (GitHub #2880; docs/design/designed-values.md, Quests).
+  @designed_credit_units Map.put(@designed_credit_units, 15_610, [{[:activate], 21_971}])
+
+  # Steps that stand for each other: doing one does the others. "Speak with the Black Hoods Secret Agent" of The Emissary
+  # (5263; GitHub #2880), three times: near the Chronicle House (7652), Locus Dawn (7653) and Snowfade Grounds
+  # (7654), one for each of the three episodes that lead to the quest. Quest2 `preq_flags` 1 opens it after any one
+  # of them (5260, 5162, 5054), its text sends the player to meet one agent ("him") at "the designated location", and
+  # each agent's only use is "Go to Avra's Lair?" (Spell4 40565) (docs/design/designed-values.md, Quests).
+  # Each step with the quest that opens The Emissary at that agent's place: in a recording of the live game the two other
+  # steps are done as the quest is accepted (https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1807; `QuestLog`).
+  @alternative_steps [%{7_652 => 5260, 7_653 => 5162, 7_654 => 5054}]
+  @alternatives for steps <- @alternative_steps,
+                    id <- Map.keys(steps),
+                    into: %{},
+                    do: {id, Enum.sort(Map.keys(steps)) -- [id]}
+  @alternative_openers Enum.reduce(@alternative_steps, %{}, &Map.merge(&2, &1))
+
+  @doc "The objectives that stand for QuestObjective `objective_id`: when one of them is done, so is it."
+  @spec alternatives(non_neg_integer()) :: [non_neg_integer()]
+  def alternatives(objective_id), do: Map.get(@alternatives, objective_id, [])
+
+  @doc "The quest that leads to QuestObjective `objective_id`, one of several steps that stand for each other, or nil."
+  @spec alternative_opener(non_neg_integer()) :: non_neg_integer() | nil
+  def alternative_opener(objective_id), do: Map.get(@alternative_openers, objective_id)
 
   @doc """
-  Is QuestObjective `objective_id` a step that the kill which opened it does as well: one after a defeat (Enemy at the
-  Gates' "Listen to Deathbringer Kala"), or the kill after a "Check on" step (`fight_steps/0`)?
+  Is QuestObjective `objective_id` a step that the kill which opened it does as well: the kill after a "Check on" step
+  (`fight_steps/0`)?
   """
   @spec follow_on_kill?(non_neg_integer()) :: boolean()
   def follow_on_kill?(objective_id),
-    do: objective_id in @follow_on_kills or Enum.any?(fight_steps(), fn {_unit, step} -> step.kill == objective_id end)
+    do: Enum.any?(fight_steps(), fn {_unit, step} -> step.kill == objective_id end)
 
   @doc "Does a kill of `creature_id` count for a follow-on step (`follow_on_kill?/1`)?"
   @spec follow_on_unit?(non_neg_integer()) :: boolean()
-  def follow_on_unit?(creature_id), do: creature_id in @follow_on_units or is_map_key(fight_steps(), creature_id)
+  def follow_on_unit?(creature_id), do: is_map_key(fight_steps(), creature_id)
 
   @doc """
   Steps done by the start of a fight, by the creature fought: `%{creature id => %{quest:, open:, kill:}}`, with the
@@ -1100,6 +1252,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (`speed_pads.json`, `activates`). Each swarm counts one, as in two recordings; being in the markers does not
   # (`location_objective?/1`). Report 1275, #1451.
   @designed_credit_units Map.put(@designed_credit_units, 10_491, [{[:activate], 30_974}])
+
+  # "Invisible Script checklist for Forge destroyed state." (Firebomb the Forges 7911, 14311; GitHub #3054): type 10 with
+  # neither `data` nor TargetGroup. Its units are the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it
+  # (prerequisite 15935); the bomb on a forge counts it (`BezgelorWorld.Scripts.FirebombTheForges`), nothing else uses one.
+  @designed_credit_units Map.put(@designed_credit_units, 14_311, [{[:activate], 38_061}])
 
   # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
   # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
@@ -1485,9 +1642,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
   # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
-  # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
-  # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
-  # objectives 0-2; no reports, but players stop at this step.
+  # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`).
   # "Meet Agent Lazilo by the docks" (The Black Hoods 5070, 7460, level 23; GitHub #2466): Agent Lazilo 19924, faction
   # 171, no activate spell or gossip; the one quest he has, Bug Sweep 5074, opens no dialog for a player who has it
   # done or can't take it yet. The step's text names another creature of his name (20305).
@@ -1502,7 +1657,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @listed_approach_units %{
     6_159 => [16_595],
     7_460 => [19_924],
-    7_655 => [21_678],
     9_737 => [28_198],
     14_042 => [38_456],
     14_573 => [40_419],
@@ -1750,6 +1904,78 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         do: {row.id, unit}
   end
 
+  @doc """
+  Is `objective_id` an ActivateEntity step with units to use beside others nothing uses, which counts no kill? Its
+  units are those with an activate spell that has a QuestAdvanceObjective row for this very step, and one at least
+  without any activate spell. "Rig dead Corrupted Cankertails to explode" ("Garbage Collection" 8059 and 7669,
+  QuestObjective 14584 and 14394; GitHub #3661): TargetGroup 4952 is the live Cankertail 37965 and its two dead forms,
+  whose spell 41350 advances the step. In retail recordings the kill counts nothing and the charge planted on the body
+  does. The rule also holds for 7829 of "Set Them Free" (5324): the chains of the captives, beside the Osun
+  who have the keys. (17643, "Take the Protostar Tram", is one by the number of a deprecated creature in its `data`.)
+  docs/design/designed-values.md, Quests.
+  """
+  @spec done_by_use?(non_neg_integer() | nil) :: boolean()
+  def done_by_use?(objective_id), do: MapSet.member?(use_steps(), objective_id)
+
+  @doc "Has Creature2 `creature_id` an activate spell, by which a player uses it?"
+  @spec usable?(non_neg_integer()) :: boolean()
+  def usable?(creature_id), do: not no_use?(creature_id)
+
+  # Those steps, built once from the client tables.
+  defp use_steps do
+    case :persistent_term.get({__MODULE__, :use_steps}, nil) do
+      nil ->
+        quests = Store.list(:quests)
+        steps = build_use_steps(quests)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if quests != [], do: :persistent_term.put({__MODULE__, :use_steps}, steps)
+        steps
+
+      steps ->
+        steps
+    end
+  end
+
+  # (dataBits00 the Quest2 id, dataBits01 the 0-based index of the step)
+  @quest_advance_objective 0x2A
+
+  defp build_use_steps(quests) do
+    for quest <- quests,
+        {key, index} <- Enum.with_index(@quest_objective_keys),
+        id = Map.get(quest, key),
+        id not in [0, nil],
+        {:ok, %{type: @activate_entity} = row} <- [Store.get_quest_objective(id)],
+        units = own_units(objective_fields(row)),
+        Enum.any?(units, &advances_when_used?(&1, quest_id(quest), index)),
+        Enum.any?(units, &no_use?/1),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp quest_id(quest), do: Map.get(quest, :ID) || Map.get(quest, :id)
+
+  defp no_use?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> no_activate_spell?(creature)
+      _ -> false
+    end
+  end
+
+  defp advances_when_used?(creature_id, quest_id, index) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        for(n <- 0..3, spell = Map.get(creature, :"spell4IdActivate0#{n}") || 0, spell != 0, do: spell)
+        |> Enum.flat_map(&Store.get_spell4_effects/1)
+        |> Enum.any?(
+          &(Map.get(&1, :effectType) == @quest_advance_objective and Map.get(&1, :dataBits00) == quest_id and
+              (Map.get(&1, :dataBits01) || 0) == index)
+        )
+
+      _ ->
+        false
+    end
+  end
+
   defp quest_objective_rows(quest) do
     for key <- @quest_objective_keys,
         id = Map.get(quest, key),
@@ -1809,7 +2035,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         ((data != creature_id and activate_names?) or
            (data == creature_id and defeat_step?(Map.get(objective, :id)))) and
           not captive?(data, tg, creature_id, in_group?) and
-          not talked_to?(Map.get(objective, :id), creature_id)
+          not talked_to?(Map.get(objective, :id), creature_id) and
+          not done_by_use?(Map.get(objective, :id))
 
       {:kill, @gather_resource} ->
         data == creature_id
@@ -2118,8 +2345,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   Does QuestObjective `objective_id`'s short text begin with "Defeat" ("Challenge and Defeat")? Such
   an ActivateEntity step names, as its `data` and in its TargetGroup, a fighter with nothing to use
-  (no activate spell): "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767; Deathbringer
-  Kala 28167 (9618, 9774); Augmented Kevo 36265 (13670, 13899); Elder Gorganoth 56948 (17908). The
+  (no activate spell): "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767;
+  Augmented Kevo 36265 (13670, 13899); Elder Gorganoth 56948 (17908). The
   kill is the only way to do it, so the kill of that unit counts (designed; player reports 358, 536,
   919: Arkos killed, no credit). Other ActivateEntity steps on their own unit (a ride, a scan, a
   conversation) keep the rule that the unit's kill does not count.
@@ -2950,8 +3177,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
   #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
   #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
-  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as are Come Out and Play (8095)
-  #     and Frozen Dinners (7068, 7069). 7670 names Leveling
+  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as are Come Out and Play (8095),
+  #     Frozen Dinners (7068, 7069) and Stop the Scouts (7464). 7670 names Leveling
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");

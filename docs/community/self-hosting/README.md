@@ -155,6 +155,11 @@ chat tabs. It is optional: every request it sends stands for a `/c` command, nee
 ([admin commands](admin-commands.md)) and writes the same audit log entry. A player without the add-on types
 the commands instead. The [design notes](../../design/field-kit.md) describe the protocol.
 
+## Bots (optional)
+
+Programs can play characters on your server through [Bot Link](../../design/bot-link.md); it is off unless you set
+`BOTS=on`, and only accounts with the **Bot User** role may use it.
+
 ## Store banners and crash reports (optional)
 
 The game client fetches two things from the website on its own, when a loader points it there (#2071, #2072).
