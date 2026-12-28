@@ -4463,8 +4463,8 @@ Within each area the most gameplay-relevant entries come first.
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
     another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
     stops that are at home.
-    The small animals above and all jabbits **scurry** (`quick` in the file; `choose.QUICK`): they stand **3 to 8 s** and go at **2.5 m** a second,
-    or at their model's walkLand if that is more (0.7 for a jabbit). Basis: ours; no recording gives their rests or their pace.
+    The small animals above, the Swifthart Calves and the Rowsdowers left out, and all jabbits **scurry** (`quick` in the file; `choose.QUICK`): they stand **3 to 8 s** and go at **2.5 m** a second,
+    or at their model's walkLand if that is more (0.7 for a jabbit); the first of them starts at a random point of 8 s. Basis: ours; no recording gives their rests or their pace.
   - *Limits (ours).* Only with a player within the activity range (200 units), and a walk starts only while a player is
     within **100 m** of the creature (ours). A walk of a few metres 150 m away is hardly seen, and each one costs a path and
     a packet to everyone who has the creature in view: with 40 players spread over a continent the walks made the zone's

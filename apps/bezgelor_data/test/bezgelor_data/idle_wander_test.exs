@@ -84,7 +84,8 @@ defmodule BezgelorData.IdleWanderTest do
     assert %{post: true, fly: false, home: 0.5, evidence: :ours} =
              IdleWander.get(51, 9, {5, 0, 1})
 
-    assert %{post: false, fly: true, quick: true, evidence: :ours} = IdleWander.get(51, 10, {6, 0, 1})
+    assert %{post: false, fly: true, quick: true, evidence: :ours} =
+             IdleWander.get(51, 10, {6, 0, 1})
   end
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do
