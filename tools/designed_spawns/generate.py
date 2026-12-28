@@ -330,8 +330,10 @@ POINTED_DOWN = {54696: 15.0}
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
 # a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
-# and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
-# units stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# and an optional provenance ('reference' for a retail sighting). A kill target whose correction is a 'guess' holds its fire
+# until it is hit, unless the correction ends with {'stand_in': False}: that is for a place which is the enemy's own ground.
+# A correction that matches a different number of placed units stops the run. Captured units are moved in
+# designed_spawn_moves.json instead.
 # "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
 # Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
 # 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
@@ -350,6 +352,9 @@ SPIRIT_WALKER = ("on the marker of the step (WorldLocation2 23356), facing as th
                  "examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them")
 PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_generatorsmall_000.m3, the model the unit is "
                       "drawn with), lying on its side as that prop does")
+PHAGELAB_SEEN = ("where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, %s; #2453), read off "
+                 "its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess")
+OWN_GROUND = {'stand_in': False}
 # Creature2 CreationTypeEnum 11, a Platform: a thing players stand on or bump into, as the captures carry it.
 PLATFORM = 11
 LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
@@ -667,6 +672,32 @@ CORRECTED_PLACES = {
                           "WorldLocation2 43394 (radius 1), the first entry of the step's QuestDirection 2021, on the "
                           "floor of the Queen's Den's inner hall, where a recording of the retail quest shows it and "
                           "Jabbithole's users saw it, facing as that row does; the marker is the way in", 1.67086),
+    # "Protected Light" (8155) and "Shadows Over Eldan" (8156; GitHub #2453): the one marker of their steps, WorldLocation2 33429,
+    # is the pad in Bio-Mech Facility Alpha that leads to the Phagelab, and the rules stood all 16 units on it. A recording has the
+    # Caretaker in the Divergence behind that pad and the rest in the first hall of the lab: zone 2337 by the marker rows in
+    # it, and 2336 up to its door.
+    (1061, 41405, 8155): ((-1268.221436, -1020.610229, -5374.658691),
+                          "where a recording of the quest has him (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:50 to 2:36; "
+                          "#2453): on WorldLocation2 34780 in the Divergence, facing as that row does",
+                          'reference', {'area': 2299}),
+    (1061, 41696, 8155): ((-767.0, -1032.504, -5407.0),
+                          "inside the door of the Phagelab's first hall, where a recording of the quest has one lit ("
+                          "https://www.youtube.com/watch?v=Lrd1_zXyoVw, 4:04; #2453); its spot, within a few metres: guess",
+                          'guess', {'area': 2337}),
+    # (Two in the doorway, and two in the hall.)
+    (1061, 50457, 8156, (-1026.562, -4095.991)): ((-780.0, -1032.183, -5378.5), PHAGELAB_SEEN % '3:16 to 3:33', 'guess', {'area': 2336}, OWN_GROUND),
+    (1061, 50457, 8156, (-1025.774, -4093.965)): ((-778.5, -1031.559, -5380.3), PHAGELAB_SEEN % '3:16 to 3:33', 'guess', {'area': 2336}, OWN_GROUND),
+    (1061, 50457, 8156, (-1023.562, -4092.991)): ((-736.1, -1031.623, -5366.7), PHAGELAB_SEEN % '3:16 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 50457, 8156, (-1021.181, -4097.817)): ((-745.8, -1030.696, -5361.3), PHAGELAB_SEEN % '3:44 to 3:54', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 50458, 8156): ([(-778.7, -1031.623, -5410.1), (-769.8, -1031.623, -5416.0), (-766.4, -1032.055, -5419.4), (-758.2, -1032.504, -5416.7)],
+                          PHAGELAB_SEEN % '3:16 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
+    # (The robots' platform in the middle of the hall: three stand close together there.)
+    (1061, 41977, 8156): ([(-731.3, -1030.79, -5399.0), (-727.8, -1030.79, -5397.2)],
+                          PHAGELAB_SEEN % '3:26 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 41991, 8156): ((-731.3, -1030.79, -5402.5), PHAGELAB_SEEN % '3:26 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 52072, 8156): ((-705.7, -1032.504, -5383.1), PHAGELAB_SEEN % '3:28 to 3:55', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 62248, 8156): ((-705.5, -1032.504, -5373.4), PHAGELAB_SEEN % '3:28 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
+    (1061, 62249, 8156): ((-696.7, -1032.055, -5405.0), PHAGELAB_SEEN % '3:29 to 3:58', 'guess', {'area': 2337}, OWN_GROUND),
     # "Locating the Crash Site" (6613): 30560, Corrigan Doon - Private Spawn, takes it in and gives "Identifying the
     # Deceased" (6617, "The shuttle crash site in the Burning Wood") and 6644. The rule stood him on 6613's receiver
     # location, WorldLocation2 23597, the bar of Lightreach Mission, where the bar's Corrigan Doon (30140) stands too:
@@ -4146,7 +4177,7 @@ def main():
         a list of rotations, one for each position of a list.
         A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
         WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
-        rests in as {'stand_state': n} (1 sits).
+        rests in as {'stand_state': n} (1 sits). {'stand_in': False} lets a guessed kill target attack on sight.
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
         if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
@@ -4155,6 +4186,7 @@ def main():
             area = next((x['area'] for x in extra if isinstance(x, dict) and 'area' in x), None)
             kind = next((x['type'] for x in extra if isinstance(x, dict) and 'type' in x), None)
             stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
+            stand_in = next((x['stand_in'] for x in extra if isinstance(x, dict) and 'stand_in' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
@@ -4176,6 +4208,8 @@ def main():
                     e['entity_type'] = kind
                 if stand is not None:
                     e['stand_state'] = stand
+                if stand_in is not None:
+                    e['stand_in'] = stand_in
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
                 if (world, cid, qid) in ACTIVE_PROPS:

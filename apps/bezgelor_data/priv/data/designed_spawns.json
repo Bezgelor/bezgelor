@@ -61646,16 +61646,16 @@
    "creature_id": 41405,
    "entity_type": 0,
    "position": [
-    -1023.562,
-    -1199.869,
-    -4095.991
+    -1268.2214,
+    -1020.6102,
+    -5374.6587
    ],
    "rotation": [
-    0.0,
+    2.59744,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2299,
    "display_info": 24983,
    "faction1": 1065,
    "faction2": 1065,
@@ -61663,24 +61663,24 @@
    "respawn_time_ms": 0,
    "quest_id": 8155,
    "role": "giver",
-   "basis": "quest 8155 giver at the receiver location of the quest it follows, 8164 (WorldLocation2 33429)",
-   "provenance": "derived"
+   "basis": "quest 8155 giver at the receiver location of the quest it follows, 8164 (WorldLocation2 33429); corrected by hand: where a recording of the quest has him (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:50 to 2:36; #2453): on WorldLocation2 34780 in the Divergence, facing as that row does",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
    "creature_id": 41696,
    "entity_type": 10,
    "position": [
-    -1020.562,
-    -1199.869,
-    -4095.991
+    -767.0,
+    -1032.504,
+    -5407.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28589,
    "faction1": 219,
    "faction2": 219,
@@ -61688,24 +61688,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8155,
    "role": "activate",
-   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 16)",
-   "provenance": "derived"
+   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 16); corrected by hand: inside the door of the Phagelab's first hall, where a recording of the quest has one lit (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 4:04; #2453); its spot, within a few metres: guess",
+   "provenance": "guess"
   },
   {
    "world_id": 1061,
    "creature_id": 41977,
    "entity_type": 0,
    "position": [
-    -1026.383,
-    -1199.869,
-    -4094.969
+    -731.3,
+    -1030.79,
+    -5399.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -61713,24 +61713,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 41977,
    "entity_type": 0,
    "position": [
-    -1020.744,
-    -1199.869,
-    -4094.962
+    -727.8,
+    -1030.79,
+    -5397.2
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -61738,24 +61739,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 41991,
    "entity_type": 0,
    "position": [
-    -1022.297,
-    -1199.869,
-    -4093.271
+    -731.3,
+    -1030.79,
+    -5402.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 23881,
    "faction1": 1067,
    "faction2": 1067,
@@ -61763,24 +61765,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1026.562,
-    -1199.869,
-    -4095.991
+    -780.0,
+    -1032.183,
+    -5378.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2336,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61788,24 +61791,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1025.774,
-    -1199.869,
-    -4093.965
+    -778.5,
+    -1031.559,
+    -5380.3
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2336,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61813,24 +61817,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1023.562,
-    -1199.869,
-    -4092.991
+    -745.8,
+    -1030.696,
+    -5361.3
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61838,24 +61843,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:44 to 3:54; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1021.181,
-    -1199.869,
-    -4097.817
+    -736.1,
+    -1031.623,
+    -5366.7
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61863,24 +61869,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1025.683,
-    -1199.869,
-    -4098.113
+    -778.7,
+    -1031.623,
+    -5410.1
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61888,24 +61895,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1024.714,
-    -1199.869,
-    -4093.221
+    -769.8,
+    -1031.623,
+    -5416.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61913,24 +61921,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1023.431,
-    -1199.869,
-    -4098.988
+    -766.4,
+    -1032.055,
+    -5419.4
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61938,24 +61947,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1021.441,
-    -1199.869,
-    -4093.87
+    -758.2,
+    -1032.504,
+    -5416.7
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -61963,24 +61973,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 52072,
    "entity_type": 0,
    "position": [
-    -1024.707,
-    -1199.869,
-    -4098.764
+    -705.7,
+    -1032.504,
+    -5383.1
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 23868,
    "faction1": 1067,
    "faction2": 1067,
@@ -61988,24 +61999,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:55; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 62248,
    "entity_type": 0,
    "position": [
-    -1022.411,
-    -1199.869,
-    -4098.761
+    -705.5,
+    -1032.504,
+    -5373.4
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62013,24 +62025,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 62249,
    "entity_type": 0,
    "position": [
-    -1026.38,
-    -1199.869,
-    -4097.02
+    -696.7,
+    -1032.055,
+    -5405.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62038,8 +62051,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:29 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
