@@ -60,6 +60,7 @@ CLIMB = 4.0          # the most a place may lie above or below home
 WADE = 0.3
 DEEPEST = 1.2        # one captured standing in the water wades, no deeper than there, and never deeper than this or its body's radius
 SHALLOW = 1.5        # in water no deeper than this one that can walk belongs on the bed, not over it
+SWUM = 1.0           # one that is so deep at home and at all its places is in the client's Swim mode there (`ServerEntityCreate.idle_mode/1`)
 AFLOAT = 1.0         # who swims higher than this over the bed keeps its level; nearer to it, its height over the bed
 UNDER = 0.5          # and stays so much below the surface, or as much as at home if that is less
 OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it was captured
@@ -76,7 +77,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved. `speeds`: how fast the creatures walk (m/s) '
            'whose row in the client names no model; worked out from the look of each by tools/idle_wander (captured.py, `looks`).')
@@ -416,7 +417,7 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
         if not fish and ON_PROP < ways.high <= AFLOAT and depth < SHALLOW:
             return None, 'over the bed of shallow water'
         places, legs = ways.all()
-        return written((x, y, z), places, legs, raised=True)
+        return written((x, y, z), places, legs, 2 if deep(water, [(x, y, z), *places]) else 1)
     if floor is None or not OFF_FLOOR[0] <= y - floor <= (FLIGHT if flies else LOWERED if source == 0 else OFF_FLOOR[1]):
         return None, 'not on the ground'
     if inside:
@@ -431,20 +432,25 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
         if abs(y - floor) > ON_PROP:
             return None, 'not on the ground'
         places, legs = Raised(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile, wade=wade).all()
-        return written((x, y, z), places, legs, raised=True)
+        return written((x, y, z), places, legs, 1)
     lift = max(y - floor, 0.0) if flies else 0.0
     places, legs = Walks(scene, water, (x, floor, z), radius, width, height + lift, seed, unit, others, hostile, lift, wade).all()
     return written((x, floor + lift, z), places, legs)
 
 
-def written(home, places, legs, raised=False):
-    """The places and legs in cm from home, as the file has them, and a 1 behind them for walks on a prop."""
+def deep(water, points):
+    """Is each of these so far under water that whoever goes there swims?"""
+    return all(water.depth(*p) >= SWUM for p in points)
+
+
+def written(home, places, legs, mark=0):
+    """The places and legs in cm from home, as the file has them, and behind them a 1 for walks on a prop or a 2 for ways in deep water."""
     if not places:
         return None, NO_WAY
 
     def rel(p):
         return [round((p[k] - home[k]) * 100) for k in range(3)]
-    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs], *([1] if raised else [])), None
+    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs], *([mark] if mark else [])), None
 
 
 def way(row, leg):

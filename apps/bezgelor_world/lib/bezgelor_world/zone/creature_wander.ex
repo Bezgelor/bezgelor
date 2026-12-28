@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   """
 
   alias BezgelorCore.{AI, Movement}
-  alias BezgelorData.IdleWander
+  alias BezgelorData.{Fish, IdleWander}
   alias BezgelorWorld.Zone.{CreatureCombat, CreatureRest}
 
   # How long it stands between two walks, in ms.
@@ -112,9 +112,23 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   A creature just built from its spawn definition, with the walks round the place it stands at when the data has
   any there. `Zone.Creatures` calls it in the one function that builds units, so one that comes back at another
   place walks round that one. One that comes back where it was keeps its walks.
+
+  Here it is settled too, once, whether it swims while it is idle (`swims` in its spawn definition,
+  `ServerEntityCreate.idle_mode/1`): one whose home and walks are all well under water does, and a fish
+  (`BezgelorData.Fish`) wherever it is, also one that stands still, for it cannot walk. Not one with a route.
   """
   @spec spawned(map()) :: map()
-  def spawned(%{spawn_def: spawn_def, ai: %AI{} = ai, entity: entity} = c) do
+  def spawned(%{spawn_def: _, ai: %AI{}, entity: _} = c), do: c |> with_walks() |> fish()
+  def spawned(c), do: c
+
+  defp fish(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
+    if Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0 and
+         not ai.patrol_enabled,
+       do: %{c | spawn_def: Map.put(spawn_def, :swims, true)},
+       else: c
+  end
+
+  defp with_walks(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
     with true <- (spawn_def[:entity_type] || 0) == 0,
          false <- spawn_def[:vendor] == true,
          false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
@@ -130,8 +144,6 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     end
   end
 
-  def spawned(c), do: c
-
   # (one whose row names no model: `BezgelorData.IdleWander`)
   defp pace(ai, %{speed: speed} = walks) when is_number(speed),
     do: pace(%{ai | wander_speed: speed}, %{walks | speed: nil})
@@ -145,11 +157,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   # (`ServerEntityCreate.walk_mode/2`)
   defp flight(spawn_def, %{raised: true, places: places} = walks, home),
     do:
-      Map.put(
-        spawn_def,
-        :raised,
-        for(i <- 0..div(tuple_size(places), 3), do: place(walks, home, i))
-      )
+      spawn_def
+      |> Map.put(:raised, for(i <- 0..div(tuple_size(places), 3), do: place(walks, home, i)))
+      |> Map.put(:swims, Map.get(walks, :swims, false))
 
   defp flight(spawn_def, _walks, _home), do: spawn_def
 

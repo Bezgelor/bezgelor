@@ -113,6 +113,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # (NonPlayer/CollectableUnit/Simple/AiTurret/SimpleCollidableEntityModel in
   # NexusForever). CollectableUnit: quest objects to gather from, e.g. the
   # Exile Supply Crates (12919) of "Scattered Supplies".
+  # The movement mode of one that swims about (`idle_mode/1`)
+  @mode_swim 1
+
   @unit_model_types [
     @entity_type_nonplayer,
     @entity_type_collectable_unit,
@@ -1360,6 +1363,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       )
 
     stats = door_stand_state(stats, creature_state)
+    standing = standing_mode(creature_state)
     stats = node_stand_state(stats, spawn_def, creature_id)
 
     # Properties - BaseHealth for max health display
@@ -1407,13 +1411,16 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
       # (So is one on a prop of the map, where it walks, while it is there: `standing_mode/1`.)
       initial_commands:
-        if(spawn_def[:keep_height] || standing_mode(creature_state) == :raised,
+        if(spawn_def[:keep_height] || standing == :raised,
           do: :explicit,
           else: :client_defaults
         ),
       # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
-      mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
+      # (one that swims about is made swimming while it does)
+      mode:
+        spawn_def[:mode] || creature_mode(creature_state, creature_id) ||
+          if(standing == :swim, do: @mode_swim),
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
       scale: spawn_def[:scale] || 1.0,
       # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse.
@@ -1464,6 +1471,27 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   @doc """
+  Does it swim while it is idle (`swims` in its spawn definition, set once when it is made:
+  `BezgelorWorld.Zone.CreatureWander.spawned/1`)?
+  """
+  @spec swims?(map()) :: boolean()
+  def swims?(%{spawn_def: %{swims: true}} = creature_state),
+    do: movement_mode(creature_state) == 0
+
+  def swims?(_creature_state), do: false
+
+  @doc """
+  The mode of one that is idle: `:swim` for one that swims (`swims?/1`), else `walk_mode/1`.
+
+  The client picks a unit's animations by its mode (ModelSequenceByMode), and the models of fish have no walk: in Walk mode they
+  glide about without a stroke. In a fight, thrown, or dead it is in Walk mode like any other (`CreatureMovement.leave_water/0`),
+  so that nobody swims over land.
+  """
+  @spec idle_mode(map()) :: non_neg_integer() | :raised | :swim
+  def idle_mode(creature_state),
+    do: if(swims?(creature_state), do: :swim, else: walk_mode(creature_state))
+
+  @doc """
   As `walk_mode/2`, for one that something threw to `point`, or that died there. It keeps the height it had, so its places tell only
   close by whether the prop is still under it: farther away the floors of the map do (`BezgelorData.Floors`, for single events).
   """
@@ -1512,6 +1540,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     case Map.get(creature_state, :ai) do
       %{state: :dead} -> rest_mode(creature_state, position)
       %{state: :combat} -> walk_mode(creature_state, [position])
+      %{state: state} when state in [:idle, :wandering] -> idle_mode(creature_state)
       _ -> walk_mode(creature_state)
     end
   end

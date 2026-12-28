@@ -26,8 +26,9 @@ defmodule BezgelorProtocol.CreatureMovement do
   @state_move 0x0002
   # No flag: not moving, so the client does not turn the unit to its move vector (a platform).
   @state_still 0x0000
-  # ModeType.Walk
+  # ModeType.Walk and Swim
   @mode_walk 0
+  @mode_swim 1
 
   @doc """
   Commands for moving along a linear path (wander, waypoint patrols, chases, a script's path).
@@ -35,11 +36,17 @@ defmodule BezgelorProtocol.CreatureMovement do
   `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
   the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
   they move. The mode itself is not sent: the unit has it from its creation. `:raised`: one in Walk mode that is not on the
-  terrain (`ServerEntityCreate.walk_mode/2`).
+  terrain (`ServerEntityCreate.walk_mode/2`). `:swim`: one on its idle way in the water, which swims only there: its mode is sent
+  too (`ServerEntityCreate.idle_mode/1`, `leave_water/0`).
   """
-  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer() | :raised) ::
+  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer() | :raised | :swim) ::
           [map()]
-  def path_commands(path, speed, mode \\ @mode_walk) do
+  def path_commands(path, speed, mode \\ @mode_walk)
+
+  def path_commands(path, speed, :swim),
+    do: [%{type: :set_mode, mode: @mode_swim} | path_commands(path, speed, @mode_swim)]
+
+  def path_commands(path, speed, mode) do
     [
       %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
@@ -242,12 +249,22 @@ defmodule BezgelorProtocol.CreatureMovement do
   def face_commands({_, _, _} = rotation, blend \\ true),
     do: [%{type: :set_rotation, rotation: rotation, blend: blend}]
 
+  @doc "What puts one that swam (`:swim` in `path_commands/3`) in Walk mode, ahead of what it does then."
+  @spec leave_water() :: [map()]
+  def leave_water, do: [%{type: :set_mode, mode: @mode_walk}]
+
   @doc """
   Commands that stop a creature where it is (e.g. a patrol interrupted by combat). One that is `:raised` (see
-  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground.
+  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground, or lets it
+  swim where it is (`:swim`).
   """
-  @spec stop_commands({float(), float(), float()}, non_neg_integer() | :raised) :: [map()]
-  def stop_commands(position, mode \\ @mode_walk) do
+  @spec stop_commands({float(), float(), float()}, non_neg_integer() | :raised | :swim) :: [map()]
+  def stop_commands(position, mode \\ @mode_walk)
+
+  def stop_commands(position, :swim),
+    do: [%{type: :set_mode, mode: @mode_swim} | stop_commands(position, @mode_swim)]
+
+  def stop_commands(position, mode) do
     [
       if(mode == :raised, do: %{type: :set_state, state: 0}, else: %{type: :set_state_default}),
       %{type: :set_move_defaults, blend: false},

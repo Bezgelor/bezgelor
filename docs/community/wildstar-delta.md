@@ -36,7 +36,7 @@ Of the **33,374** pieces of generated data on this page, **6,789** (20.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,010 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,575 | 31.7% |
 
-Besides the data, 3,563 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
+Besides the data, 3,564 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -162,8 +162,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 23 / 121 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 874 / 3,563 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,219 |
+| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 874 / 3,564 |
 
 ## Combat and classes
 
@@ -8603,7 +8603,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,218 entries in the [designed-values register](../design/designed-values.md): 431 guess or to tune, 637 designed with a stated basis, 6 deviations from NexusForever, 144 taken from the client.
+1,219 entries in the [designed-values register](../design/designed-values.md): 431 guess or to tune, 638 designed with a stated basis, 6 deviations from NexusForever, 144 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8638,7 +8638,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Hazards | 8 | 1 | 1 | 0 | 6 |
 | Headless walking tests | 15 | 0 | 15 | 0 | 0 |
 | Holotable | 46 | 6 | 28 | 0 | 12 |
-| Hover creatures (2026-12-06) | 3 | 0 | 3 | 0 | 0 |
+| Hover creatures (2026-12-06) | 4 | 0 | 4 | 0 | 0 |
 | Imbuements | 4 | 1 | 1 | 0 | 2 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Leap runes | 1 | 0 | 1 | 0 | 0 |

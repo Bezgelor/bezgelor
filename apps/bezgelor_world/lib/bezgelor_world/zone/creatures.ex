@@ -979,6 +979,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :scale,
     :socket_id,
     :stat_overrides,
+    :swims,
     :unit_vehicle_id,
     :vendor,
     :visible_items,
@@ -1730,7 +1731,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           guid,
           CreatureMovement.stop_commands(
             new_entity.position,
-            ServerEntityCreate.walk_mode(creature_state)
+            ServerEntityCreate.idle_mode(creature_state)
           ) ++
             CreatureCombat.facing_commands(%{creature_state | entity: new_entity}, false)
         )
@@ -1950,13 +1951,15 @@ defmodule BezgelorWorld.Zone.Creatures do
           # keeps the rotation it last had alive. Not SetRotationDefaults, which faces a unit along its movement: a
           # stopped one has none, and the client turned the corpse toward the world's origin (a tester on the
           # client, 2026-12-08: Invulnotron, Gromka and Iruki).
-          if moving?(creature_state, now) or Map.get(creature_state, :announced_target) do
+          if moving?(creature_state, now) or swimming?(creature_state) or
+               Map.get(creature_state, :announced_target) do
             broadcast_entity_commands(
               guid,
-              CreatureMovement.stop_commands(
-                died_at,
-                ServerEntityCreate.rest_mode(creature_state, died_at)
-              ) ++
+              leave_water(creature_state) ++
+                CreatureMovement.stop_commands(
+                  died_at,
+                  ServerEntityCreate.rest_mode(creature_state, died_at)
+                ) ++
                 CreatureMovement.face_commands(
                   CreatureCombat.death_rotation(creature_state, died_at),
                   false
@@ -2051,14 +2054,15 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     broadcast_entity_commands(
       entity.guid,
-      CorpseFall.commands(
-        died_at,
-        landing,
-        fall_ms,
-        CreatureCombat.death_rotation(creature_state, died_at),
-        surface,
-        mode(creature_state)
-      )
+      leave_water(creature_state) ++
+        CorpseFall.commands(
+          died_at,
+          landing,
+          fall_ms,
+          CreatureCombat.death_rotation(creature_state, died_at),
+          surface,
+          mode(creature_state)
+        )
     )
 
     Logger.debug(
@@ -2661,7 +2665,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               %{type: :set_position, position: position, blend: false}
             ]
 
-        broadcast_entity_commands(guid, commands)
+        broadcast_entity_commands(guid, leave_water(c) ++ commands)
         put(cs, %{c | entity: %{c.entity | position: position}})
 
       _ ->
@@ -2680,11 +2684,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp enter_combat_state(creature_state, target_guid, now) do
     position = CreatureCombat.current_position(creature_state, now)
 
-    if moving?(creature_state, now),
+    if moving?(creature_state, now) or swimming?(creature_state),
       do:
         broadcast_entity_commands(
           creature_state.entity.guid,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
+          leave_water(creature_state) ++
+            CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
         )
 
     %{
@@ -2695,6 +2700,15 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> CreatureCombat.touch(target_guid, now)
     |> CreatureCombat.entered_combat(position)
   end
+
+  # In Swim mode on its viewers' clients (`ServerEntityCreate.idle_mode/1`), and what takes it out of that.
+  defp swimming?(%{ai: %{state: state}} = creature_state) when state in [:idle, :wandering],
+    do: ServerEntityCreate.swims?(creature_state)
+
+  defp swimming?(_creature_state), do: false
+
+  defp leave_water(creature_state),
+    do: if(swimming?(creature_state), do: CreatureMovement.leave_water(), else: [])
 
   defp moving?(creature_state, now),
     do:
@@ -2799,7 +2813,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               CreatureMovement.path_commands(
                 path,
                 c.ai.wander_speed,
-                ServerEntityCreate.walk_mode(c)
+                ServerEntityCreate.idle_mode(c)
               )
             )
 
@@ -3436,7 +3450,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
     if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
       position = CreatureCombat.current_position(creature_state, now)
-      mode = ServerEntityCreate.walk_mode(creature_state)
+      mode = ServerEntityCreate.idle_mode(creature_state)
       broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position, mode))
 
       # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was

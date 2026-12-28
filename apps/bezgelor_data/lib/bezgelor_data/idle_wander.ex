@@ -22,7 +22,8 @@ defmodule BezgelorData.IdleWander do
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
   `quick`: a small animal that scurries: short rests, a quick pace. `raised`: it walks on
-  a prop of the map (a rock, a deck), and its heights are kept as they are written.
+  a prop of the map (a rock, a deck) or in the water, and its heights are kept as they are written. `swims`: its home and all its
+  places are at least a metre under water.
   `radius`: its circle, in metres. `speed`: how fast it walks (m/s) when its Creature2 row names no model: the speed of
   its look (`speeds` in the file); nil for all others, whose model says it.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
@@ -35,6 +36,7 @@ defmodule BezgelorData.IdleWander do
           fly: boolean(),
           quick: boolean(),
           raised: boolean(),
+          swims: boolean(),
           radius: number(),
           speed: float() | nil,
           places: tuple(),
@@ -103,7 +105,7 @@ defmodule BezgelorData.IdleWander do
 
   defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs | raised], kinds, speeds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 and
-              raised in [[], [1]] do
+              raised in [[], [1], [2]] do
     last = div(length(places), 3)
     marks = Map.fetch!(kinds, kind)
 
@@ -111,7 +113,8 @@ defmodule BezgelorData.IdleWander do
      Map.merge(marks, %{
        kind: kind,
        evidence: Map.fetch!(@evidence, evidence),
-       raised: raised == [1],
+       raised: raised != [],
+       swims: raised == [2],
        radius: radius,
        speed: speeds[creature_id],
        places: List.to_tuple(places),

@@ -638,7 +638,7 @@ defmodule BezgelorProtocol.CreatureView do
         # Same commands as CreatureManager.broadcast_creature_movement
         mode =
           if ai.state == :wandering,
-            do: ServerEntityCreate.walk_mode(creature_state),
+            do: ServerEntityCreate.idle_mode(creature_state),
             else: ServerEntityCreate.movement_mode(creature_state)
 
         data =

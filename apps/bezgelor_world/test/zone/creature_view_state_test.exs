@@ -72,6 +72,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       # One that walks on a prop (`Zone.CreatureWander`).
       {"spawn_def raised", plain,
        put_spawn(plain, :raised, [{10.0, 0.0, 10.0}, {14.0, 0.0, 10.0}])},
+      {"spawn_def swims", plain, put_spawn(plain, :swims, true)},
       # What an aura has it wear (a DisguiseOutfit): the squirg helm's outfit, a rifle in the hand (34374), and a unit made so.
       {"an aura's outfit", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 9_486, weapon_display: 0, applied_at: 0}})},
       {"an aura's weapon", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 0, weapon_display: 149, applied_at: 0}})},

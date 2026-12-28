@@ -29939,6 +29939,18 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
   ground correction (up to 2 m): watch for 0x1000 units that now hang slightly above the ground.
+- **Fish and deep swimmers are in Swim mode while they are idle** (2026-12-28, issue 1291; `ServerEntityCreate.idle_mode/1`): SetMode 1
+  in the ServerEntityCreate and with each idle walk (state 0x282), and Walk mode again, SetMode 0, when a fight begins and when one is
+  thrown or dies, so that nobody swims over land. Home from a fight it swims again. Why: the models of fish (`long_snout.m3`,
+  `piranha.m3`, `shellark.m3`, `sunfish_group1.m3`, `jellbolli.m3`) have swimming animations and none for a walk, so in Walk mode they
+  glide in their standing pose (read from the models' sequence tables and ModelSequence `FallBackID`). Who:
+  - the 20 placed swimmers (Creature2 flag 0x200) all of whose models lack a walk and a run and have Default_Swim_Walk
+    (`tools/idle_wander/fish.py`, `fish.json`, `BezgelorData.Fish`), also those that stand still, wherever they are;
+  - of the other swimmers those whose home and all whose walks lie at least **1.0 m** under water (`SWUM` in
+    `tools/idle_wander/generate.py`; a 2 behind the row in `idle_wander.json`): ours, so that nobody swims with its back out of it.
+
+  Not one with a route. In Swim mode the client does not take a unit down to the ground, so it stays at the height it was
+  captured at. Status: designed; retail's mode for them is not captured.
 - **A hovering creature keeps that mode when it sets out on a client spline** (2026-12-23; `CreatureMovement.spline_commands/3`,
   `ServerEntityCreate.movement_mode/1`). The launch follows NexusForever's SplineAI, SetMode Walk then the spline, and
   did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 820
