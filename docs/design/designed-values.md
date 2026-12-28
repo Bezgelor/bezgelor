@@ -4550,7 +4550,7 @@ Within each area the most gameplay-relevant entries come first.
     wherever the players go. At most 6 walks start in a second within 100 m of one player (a walk is one
     ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting goes first.
   - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
-    for 10 s (ours) when a player targets it, uses it or casts at it. Spawn and respawn points do not change; one that comes
+    for 10 s (ours) when a player targets it, talks to it, uses it or casts at it. Spawn and respawn points do not change; one that comes
     back to life faces as captured.
   - *Without the file.* A missing or broken `idle_wander.json` is an error in the log when the server starts, and every
     creature stands. The file is read at the start only: a changed one counts after a restart.
