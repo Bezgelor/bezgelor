@@ -113,9 +113,15 @@ units per captured spawn there):
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
      the ones looked up since, with the places step 2 gives their sightings, or step 6 for an object that stands still
      (every sighting of its own); `add_plural_names` puts the unit on each that has none and `still_left_out` takes the
-     archive's rows off the `skipped` list. It runs last, as step 5 to 8 are for units the extract does know. Left out:
+     archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units the extract does know. Left out:
        * Stolen Munitions (36211) at (-22803, -28502), (-22704, -28487) and (-22620, -28407): a platform or a walkway lies
          6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
+
+  10. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
+     each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
+     name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
+     rule over the sightings of all of them together gives the places, and a recording how many stand on one.
+     `share_places` leaves out the others.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -127,7 +133,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 9 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 10 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -984,12 +990,10 @@ PLURAL_NAMES = {
         (-22469.0, -955.6, -27411.0)]),
     # Augmented Aurin, "Timely Observations" (quests 7090 and 7091, #3940): one creature for each of the lab's three zone
     # names (Northern Wastes, Kinetic Enhancement Lab, Exo-Lab 729), 220 sightings taken together. y is the lab's floor
-    # in the client's map. Four of step 2's places have another Augmented on them or a metre off; there it is the
-    # nearest sighting 2 m clear of every other unit, 1.4 to 2.8 m away.
+    # in the client's map. It shares its places with the other Augmented; these four are its part (SHARED_PLACES).
     (1658, 34083): ((20461, 26133, 27695), [
-        (-28906.0, -847.9, -29564.0), (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0),
-        (-28872.0, -847.9, -29586.0), (-28868.0, -847.9, -29557.0), (-28570.0, -848.3, -29522.0),
-        (-28550.0, -848.3, -29593.0)]),
+        (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0), (-28872.0, -847.9, -29586.0),
+        (-28570.0, -848.3, -29522.0)]),
 }
 
 
@@ -1012,6 +1016,47 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
                           else object_spawn(candidate, list(p)))
         if free:
             done.append((unit, len(free)))
+    return done
+
+
+# Step 10: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z).
+SHARED_PLACES = {
+    # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
+    # 34084. The archive has all four on the same places of the west room, and Human and Mordesh on those of the middle
+    # room. The 691 places it saw any of them at (Datacube creatures 20486, 26144, 27161, 25068; 20491, 26128, 27369,
+    # 23897; 20498, 26141, 28499; 20461, 26133, 27695) give 16 by step 2's rule. A recording
+    # (https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=751, 12:31 to 12:34) names who stands in the west room: nine, two
+    # on each of three places and one on each of three more; the red dots of its minimap at 12:51 lie on the seven
+    # places of that room. The three with two are among the four with more than 100 sightings, so those four have two
+    # here and the others one. Which unit has which place follows the units' shares of the room's sightings.
+    (1658, (34081, 34082, 34083, 34084)): [
+        # the west room, first the four places with two
+        (34083, -28876.0, -29626.0), (34082, -28879.0, -29632.0), (34083, -28889.0, -29542.0),
+        (34082, -28889.0, -29538.0), (34082, -28910.0, -29565.0), (34084, -28914.0, -29564.0),
+        (34083, -28872.0, -29586.0), (34081, -28872.0, -29589.0),
+        (34081, -28863.0, -29561.0), (34084, -28902.0, -29600.0), (34081, -28869.0, -29520.0),
+        # the middle room
+        (34081, -28691.0, -29650.0), (34081, -28745.0, -29640.0), (34081, -28734.0, -29602.0),
+        (34084, -28692.0, -29601.0),
+        # the east room
+        (34081, -28524.0, -29560.0), (34083, -28570.0, -29522.0), (34084, -28590.0, -29556.0),
+        (34082, -28564.0, -29590.0), (34084, -28525.0, -29594.0)],
+}
+
+
+def share_places(zone, shared=SHARED_PLACES):
+    """Step 10 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay. Returns
+    [(units, how many went)]."""
+    done = []
+    for (world, units), stay in sorted(shared.items()):
+        if world != zone["world_id"]:
+            continue
+        before = len(zone["creature_spawns"])
+        zone["creature_spawns"][:] = [
+            s for s in zone["creature_spawns"]
+            if s["creature_id"] not in units or (s["creature_id"], s["position"][0], s["position"][2]) in stay]
+        if gone := before - len(zone["creature_spawns"]):
+            done.append((units, gone))
     return done
 
 
@@ -1074,7 +1119,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6 and 9 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 9 and 10 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1088,12 +1133,14 @@ def finish(zone, tables):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
     for unit, n in add_plural_names(zone, tables):
         print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
+    for units, n in share_places(zone):
+        print("world %d: %s share their places: %d spawn(s) left out" % (zone["world_id"], list(units), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 9, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 10, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
