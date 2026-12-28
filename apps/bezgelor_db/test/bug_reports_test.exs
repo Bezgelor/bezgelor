@@ -95,6 +95,10 @@ defmodule BezgelorDb.BugReportsTest do
     for s <- BugReport.statuses(), do: assert(BugReport.status_text(s) =~ ~r/^[a-z]/)
   end
 
+  test "a number longer than any report's is no report, below zero too" do
+    for id <- [0x7FFFFFFFFFFFFFFF, 0x8000000000000000, 10 ** 40, 0, -1, -0x8000000000000001, -(10 ** 40)], do: assert(BugReports.get(id) == nil, "#{id}")
+  end
+
   describe "withdrawn by the player" do
     test "an open report is marked, keeps its status for the undo, and nothing is deleted" do
       {a, _} = account_with_character()

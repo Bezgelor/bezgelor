@@ -194,6 +194,22 @@ defmodule BezgelorWorld.BugReport.RetestTest do
       assert line == Retest.refusal(:not_found)
     end
 
+    test "a number longer than any report's is no report's, in all four commands, below zero too",
+         ctx do
+      long = String.duplicate("9", 20)
+
+      for command <- [
+            "confirm #{long}",
+            "confirm -#{long}",
+            "reopen #{long} still there",
+            "withdraw #{long}",
+            "restore #{long}"
+          ] do
+        assert {[line], _} = Chat.run(command, ctx.session)
+        assert line == Retest.refusal(:not_found), command
+      end
+    end
+
     test "/c bug retest: a player sees their own; a tester also the retest beads, with the setup",
          ctx do
       r = fixed(ctx)

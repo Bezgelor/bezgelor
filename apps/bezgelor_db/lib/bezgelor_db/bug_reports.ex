@@ -19,11 +19,16 @@ defmodule BezgelorDb.BugReports do
   # player's own list or retest queue.
   @not_by_player ["field_kit_error", "client_crash"]
 
+  # Ids are bigint and start at 1. A player can type a number outside that range, which the database driver refuses
+  # with an error; it is no report's.
+  @max_id 0x7FFFFFFFFFFFFFFF
+
   @doc "Store a new report (status `received`)."
   @spec create(map()) :: {:ok, BugReport.t()} | {:error, Ecto.Changeset.t()}
   def create(attrs), do: %BugReport{} |> BugReport.changeset(attrs) |> Repo.insert()
 
   @spec get(integer()) :: BugReport.t() | nil
+  def get(id) when is_integer(id) and (id < 1 or id > @max_id), do: nil
   def get(id), do: Repo.get(BugReport, id)
 
   @spec get_by_bead(String.t()) :: BugReport.t() | nil
@@ -348,9 +353,6 @@ defmodule BezgelorDb.BugReports do
   end
 
   # -- withdrawn by the player ------------------------------------------------------------------
-
-  # Ids are bigint; a longer number is no report's.
-  @max_id 0x7FFFFFFFFFFFFFFF
 
   @doc """
   Mark an account's own open report (`BugReport.open_statuses/0`) as withdrawn at `now`; its status is kept for

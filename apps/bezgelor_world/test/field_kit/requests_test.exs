@@ -876,6 +876,13 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
           do: assert(%{"error" => %{"code" => "bad_request"}} = reply(state, "bug.withdraw", bad))
     end
 
+    test "a report number longer than any report's is a bad request", %{state: state} do
+      for op <- ~w(bug.confirm bug.reopen bug.withdraw) do
+        args = %{"report_id" => 99_999_999_999_999_999_999, "note" => "still there"}
+        assert %{"error" => %{"code" => "bad_request"}} = reply(state, op, args), op
+      end
+    end
+
     test "the teleport behind Take me there is refused to a player, whatever the add-on sends", %{
       account: account,
       state: state
