@@ -693,6 +693,17 @@ class Hovering(unittest.TestCase):
         # (on it, not over or under it)
         self.assertEqual([gen.Raised(*args).on_prop((1.0, y, 1.0)) for y in (0.3, 0.4, 0.5)], [False, True, False])
 
+    def test_a_walk_on_the_ground_goes_onto_no_rock_or_floor_the_client_would_draw_it_in(self):
+        for top, goes in ((0.4, True), (0.9, False)):
+            # A ramp up to a rock's top at 3 to 5 m, and down again behind it.
+            rock = [*self.flat(1, 3, 0, top), *self.flat(3, 5, top), *self.flat(5, 7, top, 0)]
+            for walks in (gen.Walks, gen.Raised):
+                others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+                ways = walks(self.scene(self.FLOOR, rock), self.Dry(), (0.0, 0.0, 0.0), 8.0, 0.2, 1.8, 0.0, unit(1, 0, 0), others, False)
+                ways.on_prop = lambda p: True
+                onto, over, off = (ways.leg(ways.home, (x, 0.0, 0.0)) is not None for x in (4.0, 8.0, -4.0))
+                self.assertEqual((onto, over, off), (goes or walks is gen.Raised,) * 2 + (True,), (top, walks))
+
     def test_the_height_of_a_walk_on_a_prop_follows_it_closely(self):
         hump = [(x / 4, 0.1 if 8 <= x <= 12 else 0.0, 0.0) for x in range(21)]
         self.assertEqual(gen.bends(hump, gen.Walks.BEND), [])
@@ -800,7 +811,7 @@ class Hovering(unittest.TestCase):
             goes = lambda ways, x, z: ways.leg(ways.home, (x, 0.0, z)) is not None  # noqa: E731
             # 0.8 m from its middle to the wall at home: away from it, along it, but no nearer to it.
             ways = self.beside(self.wall(-0.8), ways=kind)
-            self.assertEqual([goes(ways, *p) for p in ((7, 0), (0, 7), (-0.5, 7), (-7, 0))], [True, True, False, False])
+            self.assertEqual([goes(ways, *p) for p in ((7, 0), (0, 7), (-0.3, 7), (-7, 0))], [True, True, False, False])
             # Past anything else it needs the room of its whole body, here between two walls 2 m apart, and none at home is as before.
             gap = self.wall(5, -20, -1) + self.wall(5, 1, 20)
             self.assertFalse(goes(self.beside(self.wall(-0.8), gap, ways=kind), 7, 0))
