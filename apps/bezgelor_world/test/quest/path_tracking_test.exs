@@ -102,7 +102,8 @@ defmodule BezgelorWorld.Path.TrackingTest do
         {1856, 60.5},
         {1317, 59.8},
         {1332, 147.7},
-        {1690, 90.0}
+        {1690, 90.0},
+        {3145, 121.6}
       ]
 
       for {id, seconds} <- recorded do
@@ -510,7 +511,20 @@ defmodule BezgelorWorld.Path.TrackingTest do
       assert Enum.sort(by_state.(captured)) == [35_383, 36_955, 56_290, 56_754, 60_207, 60_217]
 
       assert Enum.sort(by_state.(designed)) ==
-               [41_065, 42_900, 43_605, 46_973, 47_010, 47_023, 47_023, 49_420, 56_306, 56_375]
+               [
+                 41_065,
+                 42_900,
+                 43_605,
+                 46_973,
+                 47_010,
+                 47_023,
+                 47_023,
+                 49_420,
+                 52_537,
+                 52_605,
+                 56_306,
+                 56_375
+               ]
     end
 
     # A unit of entity type 10 stands still whatever way it is given.
@@ -729,6 +743,198 @@ defmodule BezgelorWorld.Path.TrackingTest do
     end
   end
 
+  describe "3145: the Lopp, and what the people of Lightreach say" do
+    setup %{id: id, zone: zone} do
+      {:ok, plan} = Tracking.plan(3145)
+      {:ok, id: id, zone: zone, lopp: plan}
+    end
+
+    test "every line has a speaker who stands by its node, one for each", %{
+      zone: zone,
+      lopp: plan
+    } do
+      assert length(plan.lines) == 26
+
+      for {{at, creature, _ms}, lines} <-
+            Enum.group_by(plan.lines, &{&1.at, &1.creature_id, &1.ms}) do
+        there = creatures_of(zone, creature, at, Tracking.hearing())
+
+        assert length(there) > Enum.max(Enum.map(lines, & &1.nth)),
+               "#{creature} at #{inspect(at)}"
+      end
+    end
+
+    test "the nearest says it, once for two who run one after the other; a dead one is silent", %{
+      id: id,
+      zone: zone,
+      lopp: plan
+    } do
+      line = hd(plan.lines)
+      says = fn -> Enum.count(actions(zone), &match?({_, {:say, _, {:text_id, 493_342}}}, &1)) end
+      first = lopp_run(zone, id, plan)
+      second = lopp_run(zone, id + 1, plan)
+
+      timer(zone, {:line, first, 1, 0})
+      timer(zone, {:line, second, 2, 0})
+      assert says.() == 1
+
+      nearest =
+        zone
+        |> creatures_of(line.creature_id, line.at, Tracking.hearing())
+        |> Enum.min_by(&distance(&1.entity.position, line.at))
+
+      guid = nearest.entity.guid
+      assert Enum.any?(actions(zone), &match?({_, {:say, ^guid, {:text_id, 493_342}}}, &1))
+
+      velio = Enum.find_index(plan.lines, &(&1.text_id == 489_693))
+      [unit] = creatures_of(zone, 31_830, Enum.at(plan.lines, velio).at, Tracking.hearing())
+      Instance.update_creature(zone, unit.entity.guid, &put_in(&1.ai.state, :dead))
+      timer(zone, {:line, first, 1, velio})
+      refute Enum.any?(actions(zone), &match?({_, {:say, _, {:text_id, 489_693}}}, &1))
+      assert script_errors(zone) == []
+    end
+
+    # What a start arms, by the script's log: nothing here is fired by hand.
+    test "a start arms the way, the window, every cloud and every line at its own time", %{
+      id: id,
+      zone: zone,
+      lopp: plan
+    } do
+      guid = lopp_run(zone, id, plan)
+
+      armed =
+        for {_, {:timer, name, ms}} <- actions(zone), is_tuple(name), into: %{}, do: {name, ms}
+
+      assert plan.hold_ms == 3_900
+      assert armed[{:leg, guid, 1, 0}] == 3_900
+      assert armed[{:panel, guid, 1}] == 4_200
+      assert armed[{:arrived, guid, 1}] == 3_900 + plan.fly_ms
+
+      for cloud <- plan.clouds,
+          do: assert(armed[{:cloud, guid, 1, cloud.node}] == 3_900 + cloud.ms)
+
+      lines = for {{:line, ^guid, 1, i}, ms} <- armed, into: %{}, do: {i, ms}
+      assert map_size(lines) == 26
+      at = fn text_id -> lines[Enum.find_index(plan.lines, &(&1.text_id == text_id))] end
+      assert at.(489_708) == at.(489_693) + 2_500
+
+      timer(zone, {:panel, guid, 1})
+      reader = PacketReader.new(await_packet(:server_story_panel_custom_show))
+      assert {:ok, 486_595, _} = PacketReader.read_uint32(reader)
+    end
+
+    test "each of the two Templars at the bridge, and who speaks in the manor", %{
+      id: id,
+      zone: zone,
+      lopp: plan
+    } do
+      # The servant who walks stands beside the table, where the way it goes ends.
+      [walker] =
+        for unit <- creatures_of(zone, 32_406, {-2_459.0, -780.0, -3_570.0}, 80.0),
+            unit.ai.patrol_enabled,
+            do: unit
+
+      Instance.update_creature(zone, walker.entity.guid, fn c ->
+        %{c | ai: BezgelorCore.AI.under_way(c.ai, System.monotonic_time(:millisecond) - 60_000)}
+      end)
+
+      guid = lopp_run(zone, id, plan)
+
+      for {line, i} <- Enum.with_index(plan.lines),
+          line.text_id in [493_342, 489_251, 489_250],
+          do: timer(zone, {:line, guid, 1, i})
+
+      place = fn unit ->
+        {x, _y, z} = :sys.get_state(via(zone)).zone_creatures.creatures[unit].spawn_position
+        {round(x), round(z)}
+      end
+
+      said = fn id ->
+        for {_, {:say, unit, {:text_id, ^id}}} <- actions(zone), uniq: true, do: place.(unit)
+      end
+
+      assert length(said.(493_342)) == 2
+      assert said.(489_251) == [{-2_459, -3_577}]
+      assert {-2_453, -3_562} in said.(489_250) and length(said.(489_250)) == 2
+      refute {-2_459, -3_577} in said.(489_250)
+      refute place.(walker.entity.guid) in (said.(489_251) ++ said.(489_250))
+    end
+
+    test "the Lopp speaks at Start, at each cloud but never the same twice running, and at the end",
+         %{
+           id: id,
+           zone: zone,
+           lopp: plan
+         } do
+      guid = lopp_run(zone, id, plan)
+
+      said = fn ->
+        for {_, {:say, {:spawned, {:traveler, ^guid, 1}}, {:line, id}}} <- actions(zone), do: id
+      end
+
+      assert eventually(fn -> said.() == [486_553] end, 1_000)
+
+      # (Read one by one: the log holds 100 actions.)
+      at_clouds =
+        for cloud <- plan.clouds do
+          timer(zone, {:cloud, guid, 1, cloud.node})
+          List.last(said.())
+        end
+
+      assert length(at_clouds) == 25
+      assert Enum.all?(at_clouds, &(&1 in plan.says.clouds))
+      refute at_clouds |> Enum.chunk_every(2, 1, :discard) |> Enum.any?(fn [a, b] -> a == b end)
+
+      # The last words come before the wait. (Held, so that the second between them does not run by itself.)
+      hold_look(zone)
+      timer(zone, {:arrived, guid, 1})
+      assert List.last(said.()) == 487_411
+      assert armed?(zone, {:there, guid, 1}, 1_000)
+      refute script_state(zone, "PathTracking").runs[guid].waiting?
+      timer(zone, {:there, guid, 1})
+      await_packet(@waiting)
+      assert armed?(zone, {:over, guid, 1}, 10_000)
+    end
+
+    test "a player who is there hears the last words, then has done the mission", %{
+      id: id,
+      zone: zone,
+      lopp: plan
+    } do
+      guid = lopp_run(zone, id, plan)
+      hold_look(zone)
+
+      for cloud <- Enum.take(plan.clouds, plan.needed) do
+        Instance.player_moved(zone, guid, cloud.at, nil)
+        timer(zone, {:cloud, guid, 1, cloud.node})
+        trigger(zone, "PathTracking", :on_timer, [:tick, nil])
+      end
+
+      at_end(zone, guid, plan)
+      timer(zone, {:arrived, guid, 1})
+      timer(zone, :look)
+      assert %{waiting?: false, count: 6} = script_state(zone, "PathTracking").runs[guid]
+      refute done?(id, 3145)
+
+      timer(zone, {:there, guid, 1})
+      assert eventually(fn -> done?(id, 3145) end, 3_000)
+      assert script_state(zone, "PathTracking").runs == %{}
+      refute_received {:sent, @waiting, _, _}
+    end
+
+    test "two lines are bubbles only", %{id: id, zone: zone, lopp: plan} do
+      assert for(line <- plan.lines, line.bubble?, do: line.text_id) == [
+               489_594,
+               489_595,
+               493_358
+             ]
+
+      guid = lopp_run(zone, id, plan)
+      timer(zone, {:line, guid, 1, Enum.find_index(plan.lines, &(&1.text_id == 489_594))})
+      assert Enum.any?(actions(zone), &match?({_, {:say, _, {:line, 489_594}}}, &1))
+    end
+  end
+
   # A client can send Start in any world: the map scripts of a dungeon do not hear of it.
   test "Start sent in a dungeon leaves its script alone", %{id: id} do
     zone = start_zone(scripts: [{:map, :all, BezgelorWorld.Scripts.Skullcano, nil}])
@@ -793,6 +999,14 @@ defmodule BezgelorWorld.Path.TrackingTest do
     guid
   end
 
+  defp lopp_run(zone, id, plan) do
+    guid = join(zone, id, plan.place, 3, 37)
+    await_packet(@entered, 5_000)
+    Instance.path_mission(zone, guid, {:start_tracking, plan.power_map_id})
+    await_packet(@started, 5_000)
+    guid
+  end
+
   defp power_map(payload),
     do: payload |> PacketReader.new() |> PacketReader.read_bits(14) |> elem(1)
 
@@ -808,6 +1022,12 @@ defmodule BezgelorWorld.Path.TrackingTest do
     do:
       Map.get(MemoryStore.dump(id).missions, @mission) ||
         BezgelorWorld.Path.Missions.new(BezgelorData.Paths.mission(@mission))
+
+  defp done?(id, mission),
+    do: match?(%{completed: true}, Map.get(MemoryStore.dump(id).missions, mission))
+
+  defp armed?(zone, name, ms),
+    do: Enum.any?(actions(zone), &match?({_, {:timer, ^name, ^ms}}, &1))
 
   defp timer(zone, name), do: trigger(zone, "PathTracking", :on_timer, [name, nil])
   defp travelers(zone), do: units(zone, @traveler)
@@ -831,6 +1051,8 @@ defmodule BezgelorWorld.Path.TrackingTest do
       end
     end)
   end
+
+  defp via({world, instance}), do: Instance.via_tuple(world, instance)
 
   defp info(zone, guid),
     do: :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).player_info[guid]

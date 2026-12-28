@@ -17620,6 +17620,82 @@
   },
   {
    "world_id": 22,
+   "creature_id": 52734,
+   "entity_type": 0,
+   "position": [
+    -2522.906,
+    -788.9,
+    -3548.905
+   ],
+   "rotation": [
+    1.971526,
+    0.0,
+    0.0
+   ],
+   "area_id": 327,
+   "display_info": 24450,
+   "outfit_info": 9036,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Trivvi, who answers Merchant Grace (31333) in PathMission 3145: the copy named after the mission in Creature2, without a visibility prerequisite; the other Trivvi (31336) is marked as deprecated there and stands nowhere. In a recording of June 2014 (https://www.youtube.com/watch?v=9M-feFrsYTY, 7:58) Trivvi stands between Grace and the single weapon crate beside the well. Derived: the place, read from the picture against the crate, Grace and the box, within some half a metre. Jabbithole's archive has a Trivvi, a consumables vendor, at (-2522, -3548) in whole metres (https://datacube.nexus/#/creatures/1628), where it has Merchant Grace too; vendor_stock.json gives 52734 that vendor's goods, as a guess. Guess: the facing, taken from Grace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52537,
+   "entity_type": 10,
+   "position": [
+    -2612.3032,
+    -792.9891,
+    -3773.5608
+   ],
+   "rotation": [
+    1.64452,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 28127,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Shiny Fevered Lopp of PathMission 3145 before a run, its \"Pre-Mission Inactive Visual\" in Creature2. Shown to an Explorer while the mission is open and not running (its visibility prerequisite). At the mission's place; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52605,
+   "entity_type": 10,
+   "position": [
+    -2606.8569,
+    -792.7653,
+    -3772.8391
+   ],
+   "rotation": [
+    2.000158,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 21613,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Lopp of PathMission 3145 once the mission is done, its \"Post-Mission Inactive Visual 01\" in Creature2. Shown to an Explorer (its visibility prerequisite). At the last point of the mission's Spline2 16774; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 41065,
    "entity_type": 10,
    "position": [

@@ -10,8 +10,8 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   leaves a cloud; the player who touches one gets its spell, and it counts, beyond what is needed too. The units that
   stand at the start and at the end by the mission's state come and go with the run (`BezgelorWorld.Zone.VisibilityGates`).
 
-  At the end of its way the traveler waits. A player who is near it with enough clouds has done the mission, at once or
-  before the wait is over. The run fails when the wait ends without that, when the player falls farther behind than the
+  At the end of its way the traveler waits. A player who comes near it with enough clouds before the
+  wait is over has done the mission. The run fails when the wait ends without that, when the player falls farther behind than the
   mission allows, or dies. Then, or after leaving the zone, the mission can be started again at its place. A run is not
   saved: only the mission's completion is.
   """
@@ -29,6 +29,11 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   @tick_ms 250
   # The client must have the traveler before Started names it: its window reads the unit at once.
   @seen_ms 100
+  # The window with the mission's text comes as the traveler has set off (the recording of 3145).
+  @panel_ms 300
+  # From the traveler's last words until the mission can be done or its wait begins (3145: 0.5 s to the light of the
+  # completion, 1 s until it is gone).
+  @last_words_ms 1_000
   # From the mission's completion until its vehicle takes the player back (the recording of 1317: done at 1:41.8, the butterfly at 1:43.0).
   @ride_ms 1_000
 
@@ -45,6 +50,8 @@ defmodule BezgelorWorld.Scripts.PathTracking do
        ready: MapSet.new(),
        runs: %{},
        n: 0,
+       # {unit, text} => when a bystander last said it (ctx.now).
+       said: %{},
        looking?: looking?,
        ticking?: false
      }}
@@ -132,32 +139,64 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   def on_timer({:cloud, guid, n, node}, _data, ctx) do
     with_run(ctx, guid, n, fn run, s ->
       cloud = Enum.find(run.plan.clouds, &(&1.node == node))
+      text_id = next_words(run)
 
       {[
          {:spawn, cloud.creature_id, cloud.at,
           %{tag: cloud_tag(run, node), only_for: guid, keep_height: true}}
-       ], put_run(s, %{run | left: [cloud | run.left]})}
+         | says(run, text_id)
+       ], put_run(s, %{run | left: [cloud | run.left], said: text_id})}
     end)
   end
 
-  # The traveler is at the end: it waits, unless its player is there already.
-  def on_timer({:arrived, guid, n}, _data, ctx) do
+  # A bystander: the living units of that creature within `Tracking.hearing/0` of the node are counted from the one
+  # placed nearest to it (0), and `nth` says which of them speaks. None: no line.
+  def on_timer({:line, guid, n, i}, _data, ctx) do
     with_run(ctx, guid, n, fn run, s ->
-      run = %{run | waiting?: true}
+      line = Enum.at(run.plan.lines, i)
 
-      if done?(run, Context.player(ctx, guid)) do
-        complete(s, run)
+      speaker =
+        ctx
+        |> Context.living(line.creature_id)
+        |> Enum.filter(&(Context.distance(&1.position, line.at) <= Tracking.hearing()))
+        |> Enum.sort_by(&{Context.distance(&1.spawn_position || &1.position, line.at), &1.guid})
+        |> Enum.at(line.nth)
+
+      # (Everybody near hears it: runs less than `silence_ms/0` apart do not make it say the line for each.)
+      with %{guid: unit} <- speaker,
+           key = {unit, line.text_id},
+           true <- s.said[key] == nil or ctx.now - s.said[key] >= Tracking.silence_ms() do
+        words = if line.bubble?, do: {:line, line.text_id}, else: {:text_id, line.text_id}
+        {[{:say, unit, words}], %{s | said: Map.put(s.said, key, ctx.now)}}
       else
-        {[
-           {:packet, guid,
-            %W.ServerPathExplorerPowerMapWaiting{
-              path_explorer_power_map_id: run.plan.power_map_id
-            }},
-           {:timer, {:over, guid, n}, run.plan.pause_ms}
-         ], put_run(s, run)}
+        _ -> :ok
       end
     end)
   end
+
+  def on_timer({:panel, guid, n}, _data, ctx) do
+    with_run(ctx, guid, n, fn run, _s ->
+      [{:packet, guid, W.ServerStoryPanelCustomShow.new(:default, run.plan.panel)}]
+    end)
+  end
+
+  # The first of the traveler's own words. (At each cloud it says others, at the end its last.)
+  def on_timer({:says, guid, n}, _data, ctx),
+    do: with_run(ctx, guid, n, fn run, _s -> says(run, run.plan.says.start) end)
+
+  # The traveler is at the end. One that has last words says them first: with the mission done it is gone at once.
+  def on_timer({:arrived, guid, n}, _data, ctx) do
+    with_run(ctx, guid, n, fn
+      %{plan: %{says: %{end: text_id}}} = run, _s ->
+        says(run, text_id) ++ [{:timer, {:there, guid, n}, @last_words_ms}]
+
+      run, s ->
+        wait_for(run, s, ctx)
+    end)
+  end
+
+  def on_timer({:there, guid, n}, _data, ctx),
+    do: with_run(ctx, guid, n, fn run, s -> wait_for(run, s, ctx) end)
 
   def on_timer({:over, guid, n}, _data, ctx) do
     with_run(ctx, guid, n, fn run, s ->
@@ -233,7 +272,7 @@ defmodule BezgelorWorld.Scripts.PathTracking do
 
   defp start(s, guid, plan) do
     n = s.n + 1
-    hold = Tracking.hold_ms()
+    hold = plan.hold_ms
     [%{points: [next | _]} | _] = plan.legs
 
     run = %{
@@ -244,7 +283,9 @@ defmodule BezgelorWorld.Scripts.PathTracking do
       # The clouds that stand, and how many the player has touched.
       left: [],
       count: 0,
-      waiting?: false
+      waiting?: false,
+      # The text the traveler said last at a cloud.
+      said: nil
     }
 
     {[
@@ -261,11 +302,50 @@ defmodule BezgelorWorld.Scripts.PathTracking do
          do: {:talking_head, guid, {:text, text_id, creature_id}}
        ) ++
        for(leg <- plan.legs, do: {:timer, {:leg, guid, n, leg.ms}, hold + leg.ms}) ++
-       for(cloud <- plan.clouds, do: {:timer, {:cloud, guid, n, cloud.node}, hold + cloud.ms}),
+       for(cloud <- plan.clouds, do: {:timer, {:cloud, guid, n, cloud.node}, hold + cloud.ms}) ++
+       for(
+         {line, i} <- Enum.with_index(plan.lines),
+         do: {:timer, {:line, guid, n, i}, hold + line.ms}
+       ) ++
+       if(plan.panel, do: [{:timer, {:panel, guid, n}, hold + @panel_ms}], else: []) ++
+       if(plan.says, do: [{:timer, {:says, guid, n}, @seen_ms}], else: []),
      put_run(
        %{s | n: n, ticking?: true, ready: MapSet.delete(s.ready, {guid, plan.mission_id})},
        run
      )}
+  end
+
+  # -- the traveler's words and its wait -----------------------------------------------------------
+
+  # A bubble over the traveler, which only its player sees.
+  defp says(_run, nil), do: []
+  defp says(run, text_id), do: [{:say, {:spawned, run.tag}, {:line, text_id}}]
+
+  # What it says at a cloud: any of its texts but the one it said last.
+  defp next_words(%{plan: %{says: %{clouds: [_ | _] = ids}}, said: last}) do
+    case ids -- [last] do
+      [] -> last
+      others -> Enum.random(others)
+    end
+  end
+
+  defp next_words(_run), do: nil
+
+  # It waits at the end, unless its player is there already.
+  defp wait_for(run, s, ctx) do
+    run = %{run | waiting?: true}
+
+    if done?(run, Context.player(ctx, run.guid)) do
+      complete(s, run)
+    else
+      {[
+         {:packet, run.guid,
+          %W.ServerPathExplorerPowerMapWaiting{
+            path_explorer_power_map_id: run.plan.power_map_id
+          }},
+         {:timer, {:over, run.guid, run.n}, run.plan.pause_ms}
+       ], put_run(s, run)}
+    end
   end
 
   # -- the run ------------------------------------------------------------------------------------

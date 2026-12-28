@@ -539,6 +539,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
         do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
   end
 
+  @doc "Live creatures of a Creature2 id as `creatures/2` gives them, found by the id without a walk over the zone."
+  def living(%__MODULE__{z: z, now: now}, creature_id) do
+    units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
+
+    for guid <- units |> Map.keys() |> Enum.sort(),
+        c = z.zone_creatures.creatures[guid],
+        c.ai.state != :dead,
+        not Map.get(c, :despawned, false),
+        do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
+  end
+
   @doc "The bodies of a Creature2 id that still lie in the zone, the last one spawned at the end."
   def bodies(%__MODULE__{z: z}, creature_id) do
     units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})

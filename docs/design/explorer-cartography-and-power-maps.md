@@ -102,6 +102,7 @@ mission (PathMissionState, 155: 2 open, 3 running, 4 done, `0x14056b410`), some 
 | 1508, 1613 | 41065, 49420 | |
 | 1690 | 46973, circling on Spline2 14196 | 47010, and two 47023 on 14197 and 14198; during a run and once done |
 | 1963, 2099 | 35383, 36955 | 42900, 43605, once done |
+| 3145 | 52537 | 52605, once done |
 | 3163 | 56290 | 56306 or 56375 by faction, on 18987 and 18988, once done |
 | 3255 (no row) | 56754 | |
 
@@ -112,7 +113,7 @@ recording shows the start without one.
 
 ### What recordings show
 
-Nine recordings show 1097, 1317, 1332, 1690, 1856 and 1977 (their addresses are in `path_tracking.json`). The traveler stands for some 2.7 s after Start. Clouds
+Nine recordings show 1097, 1317, 1332, 1690, 1856, 1977 and 3145 (their addresses are in `path_tracking.json`). The traveler stands for some 2.7 s after Start, that of 3145 for 3.9 s. Clouds
 count beyond what is needed (9 of 5). At the end of its way the traveler waits, and the mission is done when the player
 comes near with the clouds it needs: 1856 was done at 15 m
 in the window, right under the traveler, 1317 at 15 m as its player fell under it, 1977 at some 9 m, while 1097 showed the
@@ -120,8 +121,7 @@ wait at 13 and at 8 m, and 1690 was done just after its
 label showed 8 m. The window counts the height; a distance of some 7 m on the map fits all of them. No recording shows a failed run, two Explorers
 at once, or mission 1173.
 
-The designed values are in [designed-values.md](designed-values.md), "Tracking missions". The other ten missions have no
+The designed values are in [designed-values.md](designed-values.md), "Tracking missions". The other nine missions have no
 row: they offer no Start. What is missing: for 1363, the platforms of its hidden path (26747), without which a
 player reaches two of the five clouds it needs; for 2315, which of its two ways is the one (both begin and
-end within 2 m of each other, carry the same kinds of events and keep to the client's ground); for 3145, the lines of its traveler
-and of the bystanders; for 1678, 2269, 2284, 2301, 2307 and 3255, the cast or the clouds (3265 is a test).
+end within 2 m of each other, carry the same kinds of events and keep to the client's ground); for 1678, 2269, 2284, 2301, 2307 and 3255, the cast or the clouds (3265 is a test).
