@@ -4822,12 +4822,40 @@ docs/research/2026-10-14-death-and-flavour.md.
 - `A refused choice sends the dialog again` — Death.lua closes the dialog when a button is pressed,
   so a refusal (countdown, cooldown, money) would leave the player dead without one —
   `Zone.DeathHooks.resurrect/4` — designed
-- `Open-world Holo-Crypts: the Holo-Crypt units of the retail spawn capture (Creature2 rows named
-  "Holo-Crypt"; two in Auroria), else the Transmat Terminals the faction may use` — retail
-  Holo-Crypts stood in the camps (patch notes 2014-07-31: "wake at the Holocrypt in Camp
-  Virdian"), which is where the terminals stand; the client data has no Holo-Crypt table —
-  `BezgelorWorld.HoloCrypt.open_world/1` — reference (units), guess (terminals)
-- `Open-world Holo-Crypts: the player's own WorldZone first, then its parent zones, and the whole world only when that chain holds none` — a world holds several zones (Galeras and Algoroc are both world 51), and a death in one should not wake the player in the other (#1770); retail's Holo-Crypts stood in their own zone's camps. Always on, no switch. Tradeoff: a player near a border may be sent to a farther terminal in their own zone. A candidate with no zone of its own takes the map's zone at its place (`BezgelorData.ZoneMap`); the player's zone is read the same way, and with no terrain file the nearest of the world is used, as before — `BezgelorWorld.HoloCrypt.open_world/1` — derived
+- `Open-world Holo-Crypts: the nearest structure of the client's map the player's side may use; the player wakes
+  beside it, looking away from it` (2026-12-28) — the client has no table of them, but its maps place the structure
+  (`PRP_Holocrypt_000.m3`, one model everywhere). Those with a creature of ours within 150 m, and within 40 m in
+  height, count; the file names the one left out, with the reason. The rule gives the three known wakes of the live
+  game: Camp Viridian for Darkbite (patch notes 2014-07-31), Raxen's Holdout in Whitevale
+  ([recording](https://www.youtube.com/watch?v=TWxGpl7EehQ&t=82s), three wakes beside it; the nearest terminal is 100
+  m away) and Bio-Dome 3 on Farside ([recording](https://www.youtube.com/watch?v=swK4CKh8wYY&t=1407s)). In both
+  recordings the player stands two to three meters from its middle and does not look at it. **Our choices:** the spot,
+  2.5 m from the middle on the client's floor, as near to the front as there is room and a way out (`WALKED` in the
+  generator: five whose way out only the client shows, three of them over an edge; `AWAY`: four at 3.5 m, on the side
+  away from a hostile creature); the facing. **Whose:** no table says it for a structure of the map. The camp does:
+  the side its Transmat Terminal binds (BindPoint, within 110 m); else its Settler Depots, whose rows name their side
+  (both sides' within 110 m: anyone; one side's alone within 30 m: that side); else the units within 60 m, where one
+  side's outnumber the other's 2 to 1. Where nothing decides anyone wakes there, but in a region whose terminals all
+  bind one side (Illium, Deradune, Ellevar and Auroria the Dominion; Thayd, Algoroc, Celestion and Galeras the
+  Exiles), and in a starting zone whose clear camps are all one side's, it is that side's, so an enemy who dies in a
+  capital does not wake in it. The rule was checked on the camps with a terminal: the units say the same there as the
+  terminal in 26 of 29. One camp is open by hand (`OPEN` in the generator: Joresh's Hunting Camp). That one is a
+  guess, and so is every camp with units of both sides where neither a terminal nor depots decide; the rest is
+  derived. The two Holo-Crypt units of the retail capture (Wilderrun, the Dominion's own) count as well. **Transmat
+  Terminals** (guess) stand in only in a region with no Holo-Crypt for the player's side, as Illium, whose map has
+  none; until then they stood in everywhere, eight worlds had none, so their dead woke at the world's entry, and a
+  death where the Farside recording shows one led 5 km away — `BezgelorWorld.HoloCrypt.open_world/1`,
+  `holo_crypts.json`, `tools/holo_crypts/generate.py`, `test/death/map_holo_crypts_test.exs` — derived (which one) /
+  guess (mixed camps, terminals) / designed (spot, facing)
+- `Open-world Holo-Crypts: the nearest of the player's own region (the top zone over the one they are in), and of the
+  whole world only when the region holds none` — the client's button says "Rez at the Nearest Holo-Crypt" (text
+  134891). A world holds several regions (Galeras and Algoroc are both world 51), and a death in one should not wake
+  the player in the other (#1770). Until 2026-12-28 every smaller zone came first; that the smaller zones of a region
+  do not count is our choice, for the button's word and a shorter way back. The patch note of 2014-07-31 fits both
+  orders. Always on, no switch. Tradeoff: a player near a region's border may be sent to a farther Holo-Crypt in their
+  own. A candidate with no zone of its own takes the map's zone at its place (`BezgelorData.ZoneMap`); the player's
+  zone is read the same way, and with no terrain file the nearest Holo-Crypt of the world is used, and a terminal only
+  where the world has none for the player's side — `BezgelorWorld.HoloCrypt.open_world/1` — designed
 - `Instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
   Lair 4867 "Enable the Invoker's Holocrypt"); the place of every boss the group defeated` — patch
   notes: Datascape holocrypts unlocked after mini-bosses (2014-07-01), Skullcano's outside
@@ -21723,17 +21751,15 @@ recalls to the bind point). Everything here is our design, for players and for t
   is in combat (so it is not a way out of a mechanic or a wipe), and in a battleground. Where:
   `BezgelorWorld.Stuck.check_start/1`. Status: user decision (combat and instance fights),
   designed (battlegrounds: a match is one long fight and its start points are team-owned).
-- **Where `!stuck` takes the player (Holo-Crypts since 2026-10-14):** the open world: the nearest
-  Holo-Crypt of the same world (`HoloCrypt.open_world/1`: the Holo-Crypt units, else the Transmat
-  Terminals the player's faction may use; see "Death"), else the bind point, else the zone's entry (the
-  nearest start location of the game in that world, else the world's first WorldLocation2, else
-  the faction's starting zone). An instance: its start, before the bind point. Why: the user
-  asked for "the nearest graveyard or resurrection point"; WildStar's client data has no
-  graveyard or resurrection-point table (death wakes the player where they fell, NexusForever's
-  rule, which Bezgelor keeps), so the Transmat Terminals, the only fixed safe places in the data,
-  stand in; in an instance a bind point would take the player out of the dungeon and away from
-  the group. Where: `BezgelorWorld.Stuck.destination/1`. Status: designed (deviates from the
-  order the user listed, for instances), to tune.
+- **Where `!stuck` takes the player (Holo-Crypts since 2026-10-14):** the open world: a Holo-Crypt or terminal
+  of the player's side, the place "Wake at Holo-Crypt" takes a dead player (`HoloCrypt.open_world/1`; see
+  "Death"), else the bind point, else the zone's entry (the nearest start location of the game in that world,
+  else the world's first WorldLocation2, else the faction's starting zone). An instance: its start, before the
+  bind point. Why: the user asked for "the nearest graveyard or resurrection point"; the client data has no
+  graveyard or resurrection-point table, so the Holo-Crypts of its maps are it; in an instance a bind point
+  would take the player out of the dungeon and away from the group. Where:
+  `BezgelorWorld.Stuck.destination/1`. Status: designed (deviates from the order the user listed, for
+  instances), to tune.
 - **At an instance's start, `/c stuck` leads out of the instance** (2026-12-02, reports 399, 600,
   606: three players locked inside the Fragment Zero expedition): in an instance a player may leave
   (`Instances.Rules.leavable?/1`: not a battleground, warplot or tutorial), a player within
