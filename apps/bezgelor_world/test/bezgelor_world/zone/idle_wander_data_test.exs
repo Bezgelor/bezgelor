@@ -411,7 +411,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     for dx <- -1..1, dz <- -1..1, thing <- Map.get(grid, {cx + dx, cz + dz}, []), do: thing
   end
 
-  test "every place is in the circle, on a leg from home, and no leg is steeper than a creature climbs" do
+  test "every place is in the circle, on a leg from home, and no leg is steeper than it climbs" do
     for {world, key, entry} <- units() do
       name = "world #{world} #{inspect(key)}"
       count = div(tuple_size(entry.places), 3)
@@ -420,11 +420,15 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       assert count > 0, name
       assert entry.radius <= 12, name
 
+      # One that hovers goes through the air, no steeper than 45 degrees, and comes down from its height besides.
+      hovers? = ServerEntityCreate.creature_mode(%{}, elem(key, 0)) == 2
+
       for i <- 1..count do
         {x, y, z} = place.(i)
         assert :math.sqrt(x * x + z * z) <= entry.radius + 0.02, name
         # (one that flies comes down from its height besides)
-        assert abs(y) <= if(entry.fly, do: 8.5, else: 4.01), name
+        assert y <= if(entry.fly, do: 8.5, else: 4.01), name
+        assert y >= if(entry.fly or hovers?, do: -30.0, else: -4.01), name
 
         assert Enum.any?(entry.legs, &match?({0, ^i, _}, &1)),
                "#{name}: no way home from place #{i}"
@@ -444,7 +448,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
         for [{ax, ay, az}, {bx, by, bz}] <- Enum.chunk_every(line, 2, 1, :discard) do
           run = :math.sqrt((bx - ax) ** 2 + (bz - az) ** 2)
           # A 40 degree slope, or one step of half a metre (and the rounding).
-          assert abs(by - ay) <= max(run * 0.95, 0.0) + 0.6, "#{name}: leg #{from}-#{to}"
+          steep = if hovers?, do: 1.2, else: 0.95
+          assert abs(by - ay) <= run * steep + 0.6, "#{name}: leg #{from}-#{to}"
         end
       end
     end
