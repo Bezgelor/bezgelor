@@ -149,6 +149,33 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # The same fault left the Augmented Aurin ("Augmented Aurin{p:Augmented Aurin}") out of "Timely Observations" (7090
+  # Dominion, 7091 Exile, #3940), whose reward pane names four kinds of Augmented (TargetGroup 4075).
+  test "all four kinds of Augmented stand in the Kinetic Enhancement Lab" do
+    {:ok, %{type: 1, data0: a, data1: b, data2: aurin, data3: c}} =
+      Store.get(:target_groups, 4075)
+
+    assert aurin == 34_083
+    assert {:ok, zone} = Store.get_creature_spawns(@northern_wastes)
+    of = fn ids -> Enum.filter(zone.creature_spawns, &(&1.creature_id in ids)) end
+    aurins = of.([aurin])
+    assert length(aurins) == 7
+    assert Enum.uniq(for s <- aurins, do: {s.faction1, s.faction2}) == [{1067, 1067}]
+    {:ok, looks} = Store.get(:creature_display_groups, 28_305)
+    displays = for [display, _weight] <- looks.entries, do: display
+    assert Enum.all?(aurins, &(&1.display_info in displays))
+
+    away = fn [x, y, z], [x2, y2, z2] ->
+      :math.sqrt(:math.pow(x - x2, 2) + :math.pow(y - y2, 2) + :math.pow(z - z2, 2))
+    end
+
+    # Each stands on the floor the others stand on, among them and in nobody.
+    for s <- aurins do
+      nearest = [a, b, c] |> of.() |> Enum.map(&away.(&1.position, s.position)) |> Enum.min()
+      assert nearest > 1.9 and nearest < 15.0, "#{inspect(s.position)}: #{Float.round(nearest, 1)} m"
+    end
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)
