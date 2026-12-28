@@ -360,6 +360,13 @@ class OurChoice(unittest.TestCase):
         units = self.some('Roaming Boar')
         self.assertEqual(self.rules(units, questAnimStateId=5).stands(units[0]), 'a quest scene')
 
+    def test_a_city_guard_walks_as_wide_as_a_person(self):
+        rules = self.rules(self.some('Illium Guardsman'))
+        rules.walk = {7: {'walkLand': 3.0, 'hitRadius': 1.2}}
+        self.assertEqual((rules.body({'creature': 1}), rules.width({'creature': 1})), (1.2, 1.2))
+        rules.slim = {1}
+        self.assertEqual((rules.body({'creature': 1}), rules.width({'creature': 1})), (1.2, choose.SLIM))
+
     def test_a_row_is_a_parade(self):
         for n, apart, yaw, stand in ((3, 4.0, 0.5, 3), (5, 4.0, 0.5, 5), (2, 4.0, 0.5, 0), (3, 4.0, None, 0), (3, 9.0, 0.5, 0)):
             units = self.some('Exile Soldier', n=n, apart=apart, yaw=yaw)
