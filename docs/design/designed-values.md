@@ -10236,9 +10236,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **A task that nobody would take back is not handed out** (2026-12-22). A task (Quest2 type 11) needs no giver, so a
   player could take one, do its steps and then have nobody to hand it in to. The client tables decide: no creature
   receives it (Creature2 `questIdReceive`), it is not handed in to a call (Quest2 flags 0x8, 0x10000), the server
-  does not finish it (an imbuement quest) and no call brings it. A task with flag 0x1 (it may be completed without
-  having been accepted) is left alone for now: 37 of them have no receiver either, and `QuestLog.complete/5` refuses
-  their hand-in. Of the 1,578 tasks 171 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
+  does not finish it (a quest that an item's imbuement asks for) and no call brings it. A task with flag 0x1 (it may
+  be completed without having been accepted) is left alone for now: 37 of them have no receiver either, and
+  `QuestLog.complete/5` refuses their hand-in. Of the 1,578 tasks 175 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
   9753), Limited Time Only (9754, 9755) and Many Happy Returns (9756), and Touring Bloodfire Village (9170); most of the
   others have no title or a zone the client does not have. Four more have a receiver in the tables who stands nowhere,
   and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Trick or Treat (9732, Connoisseur Nibbles
@@ -27658,8 +27658,11 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   completes the quest itself. Offered are quests whose objectives are all kills, and the collecting ones below;
   activate, enter, dungeon and PvP imbuements, and rewards other than a property or an item special (quality, item level, rune slot), are not
   done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path
-  found in the client fills. Where: `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status:
-  designed.
+  found in the client fills. An imbuement quest is one that an `ItemImbuement` row names, 189 of the 212 in the
+  category "ItemImbuements" (62). The other 23 are the story around them and tests, which no item asks for ("A Sister
+  Signal" 9270 and 9277, "The Gauntlet Project" 9204): their steps count as those of any quest (2026-12-28, GitHub
+  #2448; before, the worn item was asked for there too, so no use, kill or talk ever counted). Where:
+  `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status: designed.
 
 - **Collecting imbuements** (2026-12-23). A VirtualCollect (32) step of an imbuement is done as any other: a kill
   leaves the item as loot and the pickup counts ("A kill leaves a collecting step's item as loot"), an object counts
