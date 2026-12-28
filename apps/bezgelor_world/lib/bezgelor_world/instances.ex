@@ -488,10 +488,14 @@ defmodule BezgelorWorld.Instances do
   @doc "The return location of the connection's player (session, database, default)."
   @spec exit_location(map()) :: map()
   def exit_location(session) do
-    session[:instance_return] ||
-      return_location(safe_db(fn -> BezgelorDb.Instances.get_return(session[:character_id]) end)) ||
+    outside(session[:instance_return]) ||
+      outside(return_location(safe_db(fn -> BezgelorDb.Instances.get_return(session[:character_id]) end))) ||
       default_return(session[:world_id], session[:character] || %{})
   end
+
+  # A place inside an instanced world is no way out of one.
+  defp outside(%{world_id: world_id} = location), do: if(!Rules.instanced?(world_id), do: location)
+  defp outside(_none), do: nil
 
   @doc """
   Teleport the connection's player out of its instance to its return location
