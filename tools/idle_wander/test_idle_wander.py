@@ -5,6 +5,7 @@
 
 No client files are needed; the test of the written data file is skipped while there is none.
 """
+import importlib.util
 import json
 import math
 import os
@@ -616,6 +617,130 @@ class Round(unittest.TestCase):
         row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
         rows, stands = gen.settle([row], [], others, self.Sizes)
         self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
+
+
+@unittest.skipIf(importlib.util.find_spec('numpy') is None, 'needs numpy, as the geometry does')
+class Hovering(unittest.TestCase):
+    """`Open` over a floor at height 0 with a hill, a wall or a hole."""
+    FLOOR = [((-20, 0, -20), (-20, 0, 20), (20, 0, 20)), ((-20, 0, -20), (20, 0, 20), (20, 0, -20))]
+
+    class Dry:
+        def __init__(self, top=None):
+            self.top = top
+
+        def depth(self, x, y, z):
+            return max(self.top - y, 0) if self.top is not None and x > 2 else 0
+
+    @staticmethod
+    def flat(x0, x1, y0, y1=None):
+        """Two triangles over x0 to x1, from height y0 to y1."""
+        y1 = y0 if y1 is None else y1
+        return [((x0, y0, -20), (x0, y0, 20), (x1, y1, 20)), ((x0, y0, -20), (x1, y1, 20), (x1, y1, -20))]
+
+    @staticmethod
+    def scene(floor, faces=(), source=5):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+        return Scene([*floor, *faces], [0] * len(floor) + [source] * len(faces), (-30, -30, -30), (30, 30, 30))
+
+    def open(self, y, faces=(), hostile=False, top=None, floor=FLOOR, units=(), people=()):
+        scene = self.scene(floor, faces)
+        others = Round.around(Round(), unit(1, 0, 0), *units, walkers=[unit(1, 0, 0)], people=people)
+        return gen.Open(scene, self.Dry(top), (0.0, y, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, hostile)
+
+    def test_it_keeps_its_height_and_one_that_fights_comes_down(self):
+        for hostile, low in ((False, 6.0), (True, gen.LOW)):
+            ways = self.open(6.0, hostile=hostile)
+            path = ways.leg(ways.home, (6.0, 6.0, 0.0))
+            self.assertEqual((path[0][1], round(path[-1][1], 3)), (6.0, low))
+            places, legs = ways.all()
+            self.assertEqual(len(places), gen.POINTS)
+            self.assertTrue(all(abs(p[1] - low) < 0.01 for p in places))
+            self.assertGreater(len(legs), gen.POINTS)
+
+    def test_it_goes_over_a_rock_and_not_through_a_wall(self):
+        rock = [((3, 0.8, -9), (3, 0.8, 9), (4, 0.8, 9)), ((3, 0.8, -9), (4, 0.8, 9), (4, 0.8, -9))]
+        ways = self.open(1.5, rock)
+        path = ways.leg(ways.home, (7.0, 1.5, 0.0))
+        # (as high over the rock as over the floor, already before it)
+        self.assertTrue(all(y >= 0.8 + 1.5 - 0.01 for x, y, _ in path if 3 <= x <= 4))
+        wall = [((3, 0, -9), (3, 9, 9), (3, 0, 9)), ((3, 0, -9), (3, 9, -9), (3, 9, 9))]
+        ways = self.open(1.5, wall)
+        self.assertIsNone(ways.leg(ways.home, (7.0, 1.5, 0.0)))
+        self.assertIsNotNone(ways.leg(ways.home, (-7.0, 1.5, 0.0)))
+
+    def test_water_is_its_floor_and_over_nothing_it_does_not_go(self):
+        lake = [((2, -9, -20), (2, -9, 20), (20, -9, 20)), ((2, -9, -20), (20, -9, 20), (20, -9, -20))]
+        shore = [((-20, 0, -20), (-20, 0, 20), (2, 0, 20)), ((-20, 0, -20), (2, 0, 20), (2, 0, -20))]
+        ways = self.open(1.5, lake, top=-0.5, floor=shore)
+        self.assertAlmostEqual(ways.leg(ways.home, (7.0, 1.5, 0.0))[-1][1], 1.0)
+        ways = self.open(1.5, floor=shore)
+        self.assertIsNone(ways.leg(ways.home, (7.0, 1.5, 0.0)))
+
+    def test_a_hostile_one_stays_in_reach_from_the_terrain_and_so_does_one_that_was(self):
+        # Up a crag at 1.7 in 2, 3.4 m high: a prop, which a player on the terrain does not stand on.
+        crag = [*self.flat(3, 7, 0, 3.4), *self.flat(7, 15, 3.4)]
+        there = (7.5, 0.0, 0.0)
+        for y, hostile, goes in ((6.0, False, True), (6.0, True, False), (3.0, True, False), (3.0, False, False)):
+            ways = self.open(y, crag, hostile)
+            self.assertEqual((y, hostile, ways.leg(ways.home, there) is not None), (y, hostile, goes))
+            self.assertIsNotNone(ways.leg(ways.home, (-7.5, 0.0, 0.0)))
+        # On the terrain itself it may go up as high.
+        ways = self.open(3.0, hostile=True, floor=[*self.flat(-20, 3, 0), *crag])
+        self.assertIsNotNone(ways.leg(ways.home, there))
+        # One that hangs low over a deck goes about on it, and one over a cave's floor has no terrain below.
+        deck = self.flat(-20, 20, 6)
+        self.assertIsNotNone(self.open(8.0, deck, hostile=True).leg((0.0, 8.0, 0.0), there))
+        self.assertIsNone(self.open(12.0, deck, hostile=True).leg((0.0, 12.0, 0.0), there))
+        cave = gen.Open(self.scene((), deck, source=-3), self.Dry(), (0.0, 12.0, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0),
+                        Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)]), True)
+        self.assertIsNotNone(cave.leg(cave.home, there))
+
+    def test_it_goes_neither_too_steep_nor_too_far_up_or_down(self):
+        ridge = [*self.flat(2, 4, 0, 3), *self.flat(4, 4.5, 3), *self.flat(4.5, 6.5, 3, 0)]
+        ways = self.open(6.0, ridge)
+        self.assertIsNone(ways.leg(ways.home, (8.0, 6.0, 0.0)))
+        self.assertIsNotNone(ways.leg(ways.home, (-8.0, 6.0, 0.0)))
+        for fall, goes in ((-3.5, True), (-5.0, False)):
+            ways = self.open(6.0, floor=self.flat(-20, 1, 0) + self.flat(1, 7, 0, fall) + self.flat(7, 20, fall))
+            self.assertEqual(ways.leg(ways.home, (8.0, 6.0, 0.0)) is not None, goes)
+
+    def test_it_goes_round_who_stands_and_keeps_away_from_the_people(self):
+        ways = self.open(1.5, units=[unit(2, 4, 0, y=1.5)])
+        self.assertIsNone(ways.leg(ways.home, (8.0, 1.5, 0.0)))
+        self.assertIsNotNone(ways.leg(ways.home, (0.0, 1.5, 8.0)))
+        for hostile in (False, True):
+            ways = self.open(1.5, hostile=hostile, units=[unit(3, 18, 0)], people=[3])
+            self.assertEqual(ways.leg(ways.home, (8.0, 1.5, 0.0)) is None, hostile)
+
+    def looked(self, y, faces=(), source=5, floor=FLOOR, **how):
+        """What `unit_walks` says of a unit at that height: whether it walks, or why it stands."""
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'placement_check'))
+        this = unit(1, 0, 0, y=y)
+        found, why = gen.unit_walks(self.scene(floor, faces, source), {source: 'a prop'}, self.Dry(), this, 8.0, 0.4, 1.8,
+                                    Round.around(Round(), this, walkers=[this]), False, **how)
+        return why or found is not None
+
+    def test_on_what_a_unit_walks_and_when_it_goes_through_the_air(self):
+        walks, air, deck = True, 'not on the ground', self.flat(-20, 20, 0)
+        self.assertEqual([self.looked(y) for y in (0.5, 1.8, 2.2)], [walks, walks, air])
+        self.assertEqual([self.looked(y, hovers=True) for y in (0.5, 1.8, 6.0)], [walks] * 3)
+        # The client lowers a unit onto the terrain only: over the floor of a cave or a house 2 m are too many.
+        self.assertEqual([self.looked(y, deck, -3, floor=()) for y in (0.5, 1.8)], [walks, air])
+        self.assertEqual([self.looked(y, deck, 5, floor=()) for y in (0.5, 1.8)], ['on a prop', air])
+        self.assertEqual(self.looked(0.5, deck, 5, floor=(), hovers=True), walks)
+        # In a crate of 2 m on each side.
+        c = [(x, y, z) for x in (-1, 1) for y in (-0.5, 3) for z in (-1, 1)]
+        sides = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
+        crate = [t for i, j, k, m in sides for t in ((c[i], c[j], c[k]), (c[i], c[k], c[m]))]
+        self.assertEqual(self.looked(1.5, crate, hovers=True), 'inside a prop')
+
+    def test_who_hovers(self):
+        table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
+            ((0x1000, 0), (0, 0), (0x1200, 0), (0x1000, choose.OBJECT)))}
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.table = table
+        self.assertEqual([rules.hovers({'creature': i}) for i in range(5)], [True, False, False, False, False])
 
 
 class Kinds(unittest.TestCase):
