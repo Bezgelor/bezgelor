@@ -1670,6 +1670,15 @@ Within each area the most gameplay-relevant entries come first.
   execution, as before. Where: `spell/caster.ex` `finish_hold/1`,
   `finish_due/4`, `zone/spell_finish.ex`. Status: derived (when), guess (cap,
   margin, re-check, waiting for proxied casts).
+- **A multiphase cast that stunned a player gets its ServerSpellFinish when that stun is over**, not with its last
+  phase. The stunned player's client runs the break-out prompt from the stun's effect in the ServerSpellGo, and a Finish
+  drops the cast's target entries, so the prompt went with the last phase while the stun stayed (Stun Spore 57627:
+  600 ms into 4.5 s). Only the Finish waits: the caster turns to its target again as before, and other crowd control,
+  other auras, stunned creatures and channels hold nothing. A stun that lasts until removed has no prompt and is not
+  waited for. A creature due to leave (DespawnUnit) stays while a player is stunned by such a cast, at most the 5 s it waits
+  for any cast, and goes once the player has broken out. Where: `spell/caster.ex` `finish_after_stuns/5`,
+  `finish_waits_for/2`, `stunning?/1`, `zone/spell_finish.ex` `leave/3`. Status: derived (the prompt needs the effect), client
+  test passed 2026-12-27 (Stun Spore), designed (which casts wait).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets

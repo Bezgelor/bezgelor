@@ -7638,6 +7638,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp aim_creature_cast(state, _guid, _request, _now), do: state
 
+  defp settle_facing(state, guid) do
+    settle = &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now())
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, settle)}
+  end
+
   # The actions of a creature's cast (update_creature_caster/3), and the hits its missiles land
   # later (`{:creature_spell_impact, ...}`).
   defp perform_creature_actions(state, guid, actions) do
@@ -7655,16 +7660,11 @@ defmodule BezgelorWorld.Zone.Instance do
       # A cast finished: a facing held for it goes shortly after (CreatureCombat.cast_finished/2).
       {:to_all, :server_spell_finish, data}, state ->
         send_near_creature(state, guid, :server_spell_finish, data)
+        settle_facing(state, guid)
 
-        %{
-          state
-          | zone_creatures:
-              Creatures.update(
-                state.zone_creatures,
-                guid,
-                &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now())
-              )
-        }
+      # ... and a multiphase cast's whose Finish waits for its stun, which the facing does not.
+      {:cast_settled}, state ->
+        settle_facing(state, guid)
 
       {:to_all, opcode, data}, state ->
         send_near_creature(state, guid, opcode, data)
@@ -14752,7 +14752,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp open_casts?(state, guid) do
     case Map.get(state.creature_casters, guid) do
       nil -> false
-      caster -> map_size(Caster.finishing(caster)) > 0
+      caster -> map_size(Caster.finishing(caster)) > 0 or Caster.stunning?(caster)
     end
   end
 

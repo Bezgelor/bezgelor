@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Zone.SpellFinish do
 
   The client keeps every spell object until a packet ends it (no timeout), and a Finish
   also ends the buffs the cast's ServerSpellGo listed, so it waits for the cast's auras:
-  `Spell.Auras` keys an application by `{caster_guid, cast_id}` (`cast_key`).
+  `Spell.Auras` keys an application by `{caster_guid, cast_id}` (`cast_key`). A multiphase cast
+  that stunned a player waits for that stun alone (`Caster.finish_waits_for/2`).
 
   Logged at debug (`[Cast]`); `[:bezgelor, :spell, :finish]` telemetry counts the Finishes
   sent and the casts still waiting for an aura.
@@ -25,7 +26,8 @@ defmodule BezgelorWorld.Zone.SpellFinish do
   @spec due(map(), Caster.t(), non_neg_integer(), pos_integer()) :: {Caster.t(), [Caster.action()]}
   def due(state, caster, guid, cast_id) do
     now = System.monotonic_time(:millisecond)
-    {caster, actions} = Caster.finish_due(caster, cast_id, &auras_left(state, &1, {guid, cast_id}), now)
+    cc = Caster.finish_waits_for(caster, cast_id)
+    {caster, actions} = Caster.finish_due(caster, cast_id, &auras_left(state, &1, {guid, cast_id}, cc), now)
 
     outcome = if Enum.any?(actions, &match?({:to_all, :server_spell_finish, _}, &1)), do: :sent, else: :waiting
 
@@ -47,6 +49,7 @@ defmodule BezgelorWorld.Zone.SpellFinish do
   The creature `guid` is due to leave (DespawnUnit): finish its casts whose own effects are over and of which only
   other creatures still hold an aura. Such an aura runs on without the cast, so it need not keep its caster in the
   world; a player's (its buff ends on the client with the Finish) and one on the unit itself still do.
+  A multiphase cast that stunned players keeps it there while one of them is stunned by it, and no longer.
   """
   @spec leave(map(), Caster.t(), non_neg_integer()) :: {Caster.t(), [Caster.action()]}
   def leave(state, caster, guid) do
@@ -54,7 +57,7 @@ defmodule BezgelorWorld.Zone.SpellFinish do
 
     for {cast_id, %{aura_wait: true, aura_targets: targets}} <- Caster.finishing(caster),
         held = Enum.filter(targets, &(&1 == guid or is_map_key(state.player_info, &1))),
-        auras_left(state, held, {guid, cast_id}) == :none,
+        auras_left(state, held, {guid, cast_id}, Caster.finish_waits_for(caster, cast_id)) == :none,
         reduce: {caster, []} do
       {caster, actions} ->
         {caster, finished} = Caster.finish_due(caster, cast_id, fn _targets -> :none end, now)
@@ -65,14 +68,15 @@ defmodule BezgelorWorld.Zone.SpellFinish do
   @doc """
   Do any of `guids` (players or creatures of the zone) still hold an aura of the cast
   `cast_key` (`{caster_guid, cast_id}`)? `:none`, `{:until, ms}` (the latest expiry,
-  monotonic ms) or `:indefinite` when one lasts until removed.
+  monotonic ms) or `:indefinite` when one lasts until removed. With `cc`, only an aura of that
+  crowd-control state counts.
   """
-  @spec auras_left(map(), [non_neg_integer()], {non_neg_integer(), pos_integer()}) ::
+  @spec auras_left(map(), [non_neg_integer()], {non_neg_integer(), pos_integer()}, non_neg_integer() | nil) ::
           :none | {:until, integer()} | :indefinite
-  def auras_left(state, guids, cast_key) do
+  def auras_left(state, guids, cast_key, cc \\ nil) do
     guids
     |> Enum.flat_map(fn guid -> state |> auras_of(guid) |> Map.values() end)
-    |> Enum.filter(&(Map.get(&1, :cast_key) == cast_key))
+    |> Enum.filter(&(Map.get(&1, :cast_key) == cast_key and (cc == nil or Map.get(&1, :cc_state) == cc)))
     |> Enum.reduce(:none, fn
       _aura, :indefinite -> :indefinite
       %{expires_at: nil}, _acc -> :indefinite

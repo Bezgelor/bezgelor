@@ -165,7 +165,7 @@ defmodule BezgelorWorld.Spell.Caster do
   cast prerequisites.
   """
 
-  alias BezgelorCore.Telegraph
+  alias BezgelorCore.{EntityId, Telegraph}
   alias BezgelorData.Store
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
@@ -420,7 +420,8 @@ defmodule BezgelorWorld.Spell.Caster do
   its auras are gone, `held` while a threshold window it opened is open, `children` the
   casts it proxied that haven't finished, `impact_results` results that still need the cast
   on the client, `on_hit` proxies waiting for the first landed damage, `parent` the cast
-  that proxied it, `aura_targets` units it put auras on,
+  that proxied it, `aura_targets` units it put auras on, `stunned` when those
+  are the players a multiphase cast stunned (`finish_after_stuns/5`; it then waits for the stuns alone),
   `standing` a field that takes who walks into it until its time is up (`stand_field/8`),
   `aura_wait` its own effects are over and an aura of it still lasts (set by `Zone.SpellFinish.due/4`).
   """
@@ -433,6 +434,7 @@ defmodule BezgelorWorld.Spell.Caster do
           required(:parent) => pos_integer() | nil,
           optional(:aura_targets) => [non_neg_integer()],
           optional(:aura_wait) => boolean(),
+          optional(:stunned) => true,
           optional(:standing) => map()
         }
 
@@ -489,6 +491,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:to_others, atom(), binary()}
           | {:schedule, non_neg_integer(), pos_integer()}
           | {:schedule_finish, non_neg_integer(), pos_integer()}
+          | {:cast_settled}
           | {:hold_facing, float()}
           | {:damage, non_neg_integer(), non_neg_integer(), source()}
           | {:node_refused, non_neg_integer(), non_neg_integer(), atom()}
@@ -1450,6 +1453,10 @@ defmodule BezgelorWorld.Spell.Caster do
   defp window_auras(caster, %{cast_id: cast_id, caster_guid: guid})
        when is_integer(cast_id) and is_integer(guid) do
     case Map.get(caster.finishing, cast_id) do
+      # (a multiphase cast's, which leaves its auras as they are)
+      %{stunned: true} ->
+        []
+
       %{aura_targets: [_ | _]} ->
         [{:remove_auras, guid, {:cast_id, cast_id}, :removed, []}]
 
@@ -2671,6 +2678,14 @@ defmodule BezgelorWorld.Spell.Caster do
               action
           end)
 
+        # The stuns of a multiphase cast's earlier phases hold its Finish too (`finish_after_stuns/5`).
+        stunned = stunned_players(cast, effect_actions, now)
+
+        caster =
+          if last? or stunned == [],
+            do: caster,
+            else: put_in(caster.pending[cast_id][:stunned], stunned)
+
         effect_actions =
           effect_actions
           |> activation_actions(cast, spell4, unit, index)
@@ -2915,7 +2930,8 @@ defmodule BezgelorWorld.Spell.Caster do
             Map.get(cast, :kind, :single) != :single and script_finish_hold(cast) == [] ->
               {caster, release} = release_child(caster, Map.get(cast, :parent_cast_id))
               {caster, passives} = channel_passives_gone(caster, cast)
-              {caster, [finish_packet(cast_id) | release] ++ field_unit_gone(ended) ++ passives}
+              {caster, finish} = finish_after_stuns(caster, cast_id, stunned, unit, now)
+              {caster, finish ++ release ++ field_unit_gone(ended) ++ passives}
 
             true ->
               schedule_finish(caster, cast_id, ended, spell4, effect_actions, if(laid?, do: 0, else: children))
@@ -3180,7 +3196,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # opened is still open and the casts its Proxy effects started have finished (a precaution:
   # Leap's press, 0x4000000, keeps the caster's movement-controller flag set while it lasts,
   # 0x14053dd00 / 0x14053ff40, so the chain ends together after the landing). Channels and
-  # multiphase casts keep theirs at their last execution.
+  # multiphase casts keep theirs at their last execution, but for a multiphase cast that stunned
+  # a player: its Finish waits for that stun (`finish_after_stuns/5`).
 
   # Effects longer than this (ForcedMove dataBits03 reaches 180,000,000 ms in the tables)
   # don't keep a cast open; an aura of the cast still does (`finish_due/4`).
@@ -3327,6 +3344,63 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp new_finishing, do: %{due: false, held: false, children: 0, parent: nil}
 
+  # The players a multiphase cast has stunned so far, each with when its stun lands (`{guid, monotonic ms}`): those
+  # of its earlier phases (kept with the pending cast) and those of this execution, a stun that lands late
+  # (`land_later/4`) included. Only a stun that runs out: one that lasts until removed has no prompt.
+  @cc_stun 0
+  defp stunned_players(%{kind: :multiphase} = cast, effect_actions, now) do
+    landed =
+      Enum.flat_map(effect_actions, fn
+        {:apply_aura, _, _} = action -> [{0, action}]
+        {:impact, ms, _, [{:apply_aura, _, _} = action | _], _} -> [{ms, action}]
+        _ -> []
+      end)
+
+    Map.get(cast, :stunned, []) ++
+      for {ms, {:apply_aura, guid, %{cc_state: @cc_stun, duration: duration}}} <- landed,
+          is_integer(duration) and duration > 0 and EntityId.player?(guid),
+          do: {guid, now + ms}
+  end
+
+  defp stunned_players(_cast, _effect_actions, _now), do: []
+
+  # A multiphase cast ran its last phase: its ServerSpellFinish, or, when it stunned a player, a timer to look whether
+  # one of them is still stunned by it (`finish_due/4`). The stunned player's client runs the break-out prompt from the
+  # stun's effect in the ServerSpellGo, which a Finish drops, so the prompt went with the last phase while the stun
+  # stayed (Stun Spore 57627: stunned for 4.5 s from its second phase, its third 600 ms later). Only the Finish waits:
+  # the cast is over for everything else, a creature's held facing included (`{:cast_settled}`).
+  defp finish_after_stuns(caster, cast_id, [], _unit, _now),
+    do: {caster, [finish_packet(cast_id)]}
+
+  defp finish_after_stuns(caster, cast_id, stunned, unit, now) do
+    lands = stunned |> Enum.map(&elem(&1, 1)) |> Enum.max()
+    hold = if lands > now, do: lands - now + @aura_margin, else: 0
+    guids = stunned |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+    # (code from before `stunned`, after a rollback on a running server, waits for the players' auras instead)
+    entry = caster.finishing |> Map.get(cast_id, new_finishing()) |> Map.merge(%{stunned: true, aura_targets: guids})
+    settled = if Map.get(unit, :type) == :creature, do: [{:cast_settled}], else: []
+
+    {%{caster | finishing: Map.put(caster.finishing, cast_id, entry)},
+     settled ++ [{:schedule_finish, hold, cast_id}]}
+  end
+
+  @doc """
+  The crowd-control state whose auras hold the Finish of cast `cast_id`: a stun (0) for a multiphase cast that
+  stunned a player, nil for any other cast, which waits for all its auras (`finish_due/4`).
+  """
+  @spec finish_waits_for(t(), pos_integer()) :: non_neg_integer() | nil
+  def finish_waits_for(%__MODULE__{finishing: finishing}, cast_id) do
+    case Map.get(finishing, cast_id) do
+      %{stunned: _} -> @cc_stun
+      _ -> nil
+    end
+  end
+
+  @doc "Has a multiphase cast with phases still to run stunned a player? (Its caster stays for it: `Zone.Instance`.)"
+  @spec stunning?(t()) :: boolean()
+  def stunning?(%__MODULE__{pending: pending}),
+    do: Enum.any?(pending, &match?({_id, %{stunned: [_ | _]}}, &1))
+
   # A cast asked to stay open for its aura's time (`keep_aura_open`): an Aura-method spell with a duration holds its
   # Finish that long, whoever holds its aura (none, when its script spares everyone).
   @cast_method_aura 10
@@ -3350,7 +3424,8 @@ defmodule BezgelorWorld.Spell.Caster do
   the cast id): `:none`, `{:until, monotonic_ms}` (the latest expiry) or `:indefinite`.
   With none left the cast is due: ServerSpellFinish to everyone, unless a threshold window
   it opened is still open (then when the window closes). Otherwise the timer is set again
-  for when the auras should be gone.
+  for when the auras should be gone. A multiphase cast that stunned a player waits for its stuns
+  alone (`finish_waits_for/2`).
   """
   @spec finish_due(
           t(),
@@ -3361,6 +3436,15 @@ defmodule BezgelorWorld.Spell.Caster do
           {t(), [action()]}
   def finish_due(%__MODULE__{} = caster, cast_id, auras_left, now) do
     case Map.get(caster.finishing, cast_id) do
+      %{stunned: true, aura_targets: guids} = entry ->
+        case auras_left.(guids) do
+          {:until, at} ->
+            {caster, [{:schedule_finish, max(at - now, 0) + @aura_margin, cast_id}]}
+
+          _none ->
+            {stuns_over(caster, cast_id, Map.drop(entry, [:stunned, :aura_targets, :aura_wait])), [finish_packet(cast_id)]}
+        end
+
       %{aura_targets: targets} = entry ->
         case if(targets == [], do: :none, else: auras_left.(targets)) do
           :none -> finish_if_released(caster, cast_id, %{entry | due: true})
@@ -3371,6 +3455,13 @@ defmodule BezgelorWorld.Spell.Caster do
       _ ->
         {caster, []}
     end
+  end
+
+  # What else the entry kept (an open threshold window, a proxy waiting for a hit) stays, as without the stun.
+  defp stuns_over(caster, cast_id, entry) do
+    if entry == new_finishing(),
+      do: %{caster | finishing: Map.delete(caster.finishing, cast_id)},
+      else: put_in(caster.finishing[cast_id], entry)
   end
 
   @doc "Casts waiting for their ServerSpellFinish (cast id => state)."
