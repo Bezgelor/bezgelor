@@ -354,8 +354,8 @@ defmodule BezgelorData.Paths do
   @doc """
   The holdout plan of a Soldier holdout mission: `%{event, type, location,
   beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}], one_of}],
-  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil. `one_of` holds the point the wave comes in at,
-  where the client has one, `defend_places` those of the people it defends (in the order of `defend`), `clear_pause_ms`
+  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil. `one_of` holds the client's point the wave comes in
+  at, where the data has one, `defend_places` those of the people it defends (in the order of `defend`), `clear_pause_ms`
   the measured pause after a wave is dead (nil: designed), and `grounds` the ground that opens under a player: the unit
   that casts it and the spell (`mark`) the player has for `mark_ms` before (nil: none).
   """
@@ -637,7 +637,9 @@ defmodule BezgelorData.Paths do
 
   defp point([x, y, z]), do: {x / 1, y / 1, z / 1}
 
-  defp grounds(%{"unit" => unit, "mark" => mark, "mark_ms" => ms}), do: %{unit: unit, mark: mark, mark_ms: ms}
+  defp grounds(%{"unit" => unit, "mark" => mark, "mark_ms" => ms}),
+    do: %{unit: unit, mark: mark, mark_ms: ms}
+
   defp grounds(nil), do: nil
 
   defp grouped(kind, field) do

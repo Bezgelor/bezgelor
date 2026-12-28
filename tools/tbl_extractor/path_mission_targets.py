@@ -86,7 +86,7 @@ LOWER_TAG_DEFEND = re.compile(r"fuel tank", re.I)
 OWN_NPCS = {1: 171, 2: 170}
 # Faction2 1086 "Generic Soldier Faction - Friendly" and 1084 "... - Aggressive": the client's own sides of a holdout.
 SOLDIERS_FRIEND, SOLDIERS_FOE = 1086, 1084
-# The points the client has for a holdout (WorldLocation2, rows that no table names; their ids follow the beacon's or each
+# The client's points of four holdouts, the only ones read so far (WorldLocation2, rows that no table names; their ids follow the beacon's or each
 # other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
 # which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
 PLACES = {
@@ -103,6 +103,11 @@ TWINS = {3224: [53384, 53385, 53386, 53547]}
 # The pause after a wave is dead, measured on recordings from the last death to "Incoming!" (docs/design/designed-values.md,
 # "Paths"); it differs from mission to mission, and the others have the designed one of BezgelorWorld.Path.Holdout.
 CLEAR_PAUSES = {156: 4500, 1623: 2000, 1743: 2600}
+PAUSE_SOURCES = {
+    156: "https://www.youtube.com/watch?v=EGsDwWfeeeU at 0:54, 1:03 and 1:13",
+    1623: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:31:26 and 2:31:38",
+    1743: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:45",
+}
 # The ground that opens under a player: the invisible unit that casts, and the spell the player has before it does
 # (57841 "Living Grounds - Holdout Version 1 - M3177", whose DelayedSignal row runs 6 s; the unit casts 57840, "Version 2").
 GROUNDS = {mission: {"unit": 53547, "mark": 57841, "mark_ms": 6000} for mission in (3177, 3224)}
@@ -154,6 +159,22 @@ SCAN_TARGETS = {
 }
 
 
+def basis_of(mission):
+    """HOLDOUT_BASIS and the sources of what this holdout has beyond the rule."""
+    more = []
+    if mission in TWINS:
+        more.append("The units its tag leaves out are those Jabbithole's users saw round both beacons: Datacube creatures 21710, "
+                    "21734 and 20454 (locations).")
+    if mission in PLACES:
+        ids = ", ".join(str(i) for i in PLACES[mission]["waves"] + PLACES[mission].get("defend", []))
+        more.append(f"Places: WorldLocation2 {ids}; which wave has which is a guess.")
+    if mission in GROUNDS:
+        more.append("The ground: Spell4 57841 and 57840, described with M3177.")
+    if mission in CLEAR_PAUSES:
+        more.append(f"clear_pause_ms: read from the last death to the next wave's call in {PAUSE_SOURCES[mission]}.")
+    return " ".join([HOLDOUT_BASIS] + more)
+
+
 def tags(description):
     """The missions whose upper-case tag stands in a designer description."""
     return {int(n) for first, more in TAG.findall(description or "") for n in [first] + re.findall(r"\d+", more)}
@@ -162,10 +183,10 @@ def tags(description):
 def part(row, own=None):
     """What a tagged creature is in its holdout: "defend", "object" or "attacker".
 
-    Its own row says it before the words of the description do. Nobody can kill a unit of difficulty 0 or of the object
-    archetype, nor one of the Soldiers' friendly faction, so none of them is ever an attacker (a wave with one is never
-    cleared): the friend is who the players protect, the rest is a thing the event shows or uses (3177's "Grimwort - Base",
-    the ground a Grimwort comes out of; 1743's Research Data, which the thieves are after). Nor is one of the Soldiers' foes
+    Its own row says it before the words of the description do. A unit of difficulty 0, of the object archetype or of the
+    Soldiers' friendly faction is never an attacker: it is somebody the players protect, or a thing the event shows or uses
+    (3177's "Grimwort - Base", the ground a Grimwort comes out of, whose death every wave of it waited for; 1743's
+    Research Data, which the thieves are after). Nor is one of the Soldiers' foes
     ever protected (2248's Tanglevine Hag, "Defend Boss"), and a boss is no object (210's Augmented Greystone Ambusher)."""
     text, faction = row["description"] or "", row["factionId"]
     if DEFEND.search(text) and faction != SOLDIERS_FOE:
@@ -312,7 +333,7 @@ def main(db_dir, out_dir):
                 "field_provenance": {"beacons": "reference", "creatures": creatures_provenance, "wave_count": "reference",
                                      "wave_composition": "guess"},
                 "provenance": "guess",
-                "basis": HOLDOUT_BASIS,
+                "basis": basis_of(mid),
             }
             if "defend" in places:
                 holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]

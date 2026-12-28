@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Path.Holdout do
     * how it is won: the timed kinds (Timed, TimedDefend, WhackAMoleTimed,
       StopTheThievesTimed) by lasting `maxEventTime`, with waves every
       `maxTimeBetweenWaves`; the others by killing every wave (the next wave
-      comes `maxTimeBetweenWaves` after the last, or #{3} s after a wave is
-      cleared, whichever is sooner), failing when `maxEventTime` runs out. Defend kinds also fail
+      comes `maxTimeBetweenWaves` after the last, or a pause after a wave is
+      cleared (`clear_pause_ms/1`), whichever is sooner), failing when `maxEventTime` runs out. Defend kinds also fail
       when every defend unit died. WhackAMole and TowerDefense are run as kill
       waves (their burrows and towers aren't built), and so is a StopTheThieves
       kind whose items are not known (`thieves?/1`);
@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Path.Holdout do
 
   A wave comes in close together, each from another side, as recorded: in "Conquer the Yeti" (156) three attackers
   appear side by side, and the next three somewhere else. A Soldier's comes at the client's point for it, where the
-  data has one, else at a side of the beacon (`entrance/4`); its pause is the measured one, where a recording shows it
+  data has one, else at a side of the beacon (`entrance/5`); its pause is the measured one, where a recording shows it
   (`clear_pause_ms`). Under the players of "Terrible Tremors" (3177, 3224) the ground opens (`grounds`).
 
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings. Where a recording
@@ -67,13 +67,15 @@ defmodule BezgelorWorld.Path.Holdout do
   @default_initial_ms 10_000
   @default_between_ms 30_000
   @spawn_radius 20.0
-  # Attackers with no point of their own come in as a group round one point, `entrance/4` ("Defend the Gate": out from
+  # Attackers with no point of their own come in as a group round one point, `entrance/5` ("Defend the Gate": out from
   # under the marker's icon on the recording's minimap; the Soldiers' "Conquer the Yeti": every wave together from one side).
   @group_radius 3.0
   # The sides a Soldier's wave without a point of the client's is tried on, and how far the ground of one it comes in at
   # may lie from the beacon's (m).
   @sides 8
   @level_ground 4.0
+  # How far from the height it is given a unit is still put on the ground (`stand_on_ground/2` of `Zone.ScriptHooks`, m).
+  @ground_snap 10.0
 
   @timed [2, 3, 6, 8]
   @defend [1, 3]
@@ -239,36 +241,42 @@ defmodule BezgelorWorld.Path.Holdout do
   end
 
   @doc """
-  Where a wave's attackers without a point of their own come in round (`positions/4`): one of the points its record
-  names for the whole wave, drawn each time it is asked, else a quest's place, or a side of the Soldiers' beacon,
-  #{20} m from it, another one for each wave: the first of #{8} whose ground is about as high as the beacon's
-  (`height` of `{x, z}`, nil where the map has no terrain), or the wave's own side where none is.
+  Where a wave's `count` attackers without a point of their own come in round (`positions/4`): one of the points its
+  record names for the whole wave, drawn each time it is asked, else a quest's place, or a side of the Soldiers' beacon,
+  #{20} m from it: the first of #{8}, tried from another one on for each wave, whose ground is about as high as the
+  beacon's (`height` of `{x, z}`, nil where the map has no terrain) and which has ground for each of them, else the first
+  that has ground for each of them, else the one tried first.
   """
   @spec entrance(
           map(),
           non_neg_integer(),
           {number(), number(), number()},
+          non_neg_integer(),
           (number(), number() -> number() | nil)
         ) :: {number(), number(), number()}
-  def entrance(plan, wave_index, place, height \\ fn _x, _z -> nil end) do
+  def entrance(plan, wave_index, place, count \\ 1, height \\ fn _x, _z -> nil end) do
     case Enum.at(plan.waves, wave_index) do
       %{one_of: [_ | _] = points} -> Enum.random(points)
-      _ -> if quest?(plan), do: place, else: side(place, wave_index, height)
+      _ -> if quest?(plan), do: place, else: side(place, wave_index, count, height)
     end
   end
 
-  # (three eighths of a turn from wave to wave: no side comes twice before all have come)
-  defp side({_, y, _} = place, wave, height) do
+  # (the side tried first goes on by three eighths of a turn from wave to wave)
+  defp side({_, y, _} = place, wave, count, height) do
     sides = positions(place, 0, @sides, @spawn_radius)
     own = rem(wave * 3, @sides)
     tried = Enum.drop(sides, own) ++ Enum.take(sides, own)
 
-    level? = fn {x, _, z} ->
+    within? = fn {x, _, z}, most ->
       ground = height.(x, z)
-      ground == nil or abs(ground - y) <= @level_ground
+      ground == nil or abs(ground - y) <= most
     end
 
-    Enum.find(tried, hd(tried), level?)
+    # (an attacker is put on the ground only where that is near the beacon's height, `ground: true` of its spawn: the
+    # ground under each one's own place counts, not under the middle of the side alone)
+    stands? = fn side -> side |> positions(wave, max(count, 1), @group_radius) |> Enum.all?(&within?.(&1, @ground_snap)) end
+
+    Enum.find(tried, &(within?.(&1, @level_ground) and stands?.(&1))) || Enum.find(tried, hd(tried), stands?)
   end
 
   @doc """
@@ -329,11 +337,11 @@ defmodule BezgelorWorld.Path.Holdout do
   @doc "The boss a quest's record names for wave `wave_index`, or nil."
   def boss_creature(plan, wave_index), do: Map.get(Enum.at(plan.waves, wave_index) || %{}, :boss_creature)
 
-  @doc "The radius of the ring on which attackers without a point of their own appear round their entrance (`entrance/4`)."
+  @doc "The radius of the ring on which attackers without a point of their own appear round their entrance (`entrance/5`)."
   def spawn_radius, do: @group_radius
 
-  @doc "How far from the beacon a Soldier's attackers come in at most: the farthest of the client's points (1286), and the group's ring."
-  def spawn_range, do: 43.0 + @group_radius
+  @doc "How far from the beacon a Soldier's attackers come in at most: the farthest of the points read from the client (3224), and the group's ring."
+  def spawn_range, do: 60.0 + @group_radius
 
   @doc "Is the plan a quest step's holdout (`BezgelorData.QuestHoldouts`), not a Soldier mission's?"
   def quest?(plan), do: is_map_key(plan, :quest_id)

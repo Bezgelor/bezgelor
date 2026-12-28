@@ -291,7 +291,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     end
 
     # GitHub #3920: every wave of 3177 named the invisible "Grimwort - Base", the ground a Grimwort comes out of. The
-    # holdout waited for its death, no wave was ever cleared, and after four minutes the mission was lost.
+    # holdout waited for its death, and the mission was lost when its four minutes ran out.
     test "no wave of any holdout has a unit the mission's players cannot kill" do
       wrong =
         for {mission, plan} <- all_holdouts(),
@@ -336,9 +336,21 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
         assert plan.grounds == %{unit: 53_547, mark: 57_841, mark_ms: 6_000}
         points = for w <- 0..3, do: Holdout.entrance(plan, w, plan.location.position)
         assert length(Enum.uniq(points)) == 4
-        # WorldLocation2 41991 and 43020: the area the four lie in, 150 m.
-        for {x, _, z} <- points, {px, _, pz} = plan.location.position, do: assert(:math.sqrt((x - px) ** 2 + (z - pz) ** 2) < 60)
       end
+    end
+
+    test "each of the client's points lies within the range the leash is built on" do
+      for {mission, plan} <- all_holdouts(), %{one_of: points} <- plan.waves, {x, _, z} <- points do
+        {px, _, pz} = plan.location.position
+        away = :math.sqrt((x - px) ** 2 + (z - pz) ** 2) + Holdout.spawn_radius()
+        assert away <= Holdout.spawn_range(), "holdout #{mission}: a point #{away} m from the beacon"
+      end
+    end
+
+    test "only the holdouts nobody can play have a wave without an attacker" do
+      # 2286 and 2287 (Halon Ring) have no beacon in the world, the others are the client's test maps.
+      empty = for {mission, plan} <- all_holdouts(), Enum.any?(plan.waves, &(&1.spawns == [])), do: mission
+      assert Enum.sort(empty) == [230, 231, 232, 435, 1274, 2286, 2287]
     end
 
     test "a Soldier's wave with no point comes in at a side of the beacon, each from another, on ground as high as it" do
@@ -350,9 +362,22 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
       # A cliff east of the beacon: no wave comes in up there.
       cliff = fn x, _z -> if x > 100.5, do: 40.0, else: 5.0 end
-      for w <- 0..7, {x, _, _} = Holdout.entrance(plan, w, place, cliff), do: assert(x <= 100.5)
+      for w <- 0..7, {x, _, _} = Holdout.entrance(plan, w, place, 3, cliff), do: assert(x <= 100.5)
       # Nothing level anywhere: the wave's own side.
-      assert Holdout.entrance(plan, 2, place, fn _, _ -> 90.0 end) == Holdout.entrance(plan, 2, place)
+      assert Holdout.entrance(plan, 2, place, 3, fn _, _ -> 90.0 end) == Holdout.entrance(plan, 2, place)
+
+      # 1606 (Wilderrun): no side is level. East is 9 m up in its middle and rises on, north 8 m and flat: an attacker is
+      # only put on the ground within 10 m of the beacon's height, so the wave comes in where each of them has it.
+      slope = fn x, z ->
+        cond do
+          z > 116.0 -> 13.0
+          x > 116.0 -> 14.0 + (x - 120.0)
+          true -> 40.0
+        end
+      end
+
+      assert {x, _, z} = Holdout.entrance(plan, 0, place, 4, slope)
+      assert {round(x), round(z)} == {100, 120}
     end
 
     test "the pause after a wave is the measured one where a recording shows it, else 3 s" do

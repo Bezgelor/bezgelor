@@ -15,7 +15,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   `:cancel` (GM / portal).
 
   A quest step that is a holdout runs here too, started by `BezgelorWorld.Scripts.QuestHoldouts` under
-  `{:quest_holdout, objective_id}`: `plan` is a `BezgelorData.QuestHoldouts` one, with no `mission_id`. What differs:
+  `{:quest_holdout, objective_id}`: `plan` is a `BezgelorData.QuestHoldouts` one, with no `mission_id`. In both kinds the
+  attackers can be sent at the nearest player who takes part and can be attacked, and again when they have nobody left to
+  fight. What differs:
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, a hit on an attacker can take in one who is farther off, and a win does the
@@ -27,8 +29,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       players as a communicator pop-up);
     * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
       (`Holdout.entrance/3`), and a while after their wave is announced, some of them later than the others;
-    * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
-      zone), and can be sent again when they have nobody left to fight;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
       the last one alive, the living attackers are removed at once);
@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * who is there from its start can cast a spell at each attacker as it comes in (`casts` of its `leavers`);
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
-    * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
+    * its attackers chase up to 80 m from where their fight began, and farther by the distance
       from its place to the farthest point its attackers come from;
     * its thieves carry off what its players guard, where its plan has the `items` of a StopTheThieves event
       (`BezgelorWorld.Scripts.PathHoldout.Thieves`);
@@ -866,7 +866,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         do: [{:set_flags, {:spawned, :wave}, %{passive: true}} | leash],
         else: leash
     else
-      # (a Soldier's come in up to 42 m from the beacon, 1286's, and a player may be on its far side)
+      # (a Soldier's come in up to 60 m from the beacon, 3224's, and a player may be on its far side)
       [{:set_leash, {:spawned, :wave}, Holdout.leave_range() + Holdout.spawn_range()}]
     end
   end
@@ -923,7 +923,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp casters(_plan), do: []
 
-  # A quest's attackers, unless they go for its defenders, are sent at those who take part, not at whoever is nearest
+  # The attackers, unless they go for the defenders, are sent at those who take part, not at whoever is nearest
   # to where they come in (the town's bank is nearer to the north point of "Gallow's Departed" than the coffin). One
   # with nobody left to fight (dead, out of the zone or out of reach) goes back there and can be sent again by the area
   # check: that point can be too far from the marker for it to notice a player there.
@@ -1514,7 +1514,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         |> Enum.unzip()
 
       attackers = Holdout.draw_points(attackers)
-      entrance = Holdout.entrance(s.plan, row, s.position, ground(s.plan))
+      entrance = Holdout.entrance(s.plan, row, s.position, length(attackers), ground(s.plan))
       ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
 
       delay = Holdout.wave_delay_ms(s.plan, row)
@@ -1562,7 +1562,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       # (PathSoldierMissions.lua), and the recording of "Defend the Gate" shows "Incoming!" at every wave.
       released = come ++ status(s, ctx) ++ next ++ scene ++ ground_opens(s.plan) ++ timer
 
-      # The last wave has no attacker (the data tags none for 11 of 97 holdouts) and no earlier one is
+      # The last wave has no attacker (the data tags none for 7 of 97 holdouts) and no earlier one is
       # alive: nothing is left to kill, so no death will ever clear it. The holdout is won now, instead
       # of failing at maxEventTime with nothing to fight.
       if attackers == [] and not more? and not Holdout.timed?(s.plan) and wave_cleared?(s, ctx) do
@@ -1584,7 +1584,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place) do
     opts = Map.put(floor_there(s, point), :tag, :wave)
-    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> live_faction(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
@@ -1597,9 +1597,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
-    opts = if soldier?, do: %{aggro: true, ground: true}, else: floor_there(s, place)
+    opts = if soldier?, do: %{ground: true}, else: floor_there(s, place)
     opts = Map.put(opts, :tag, :wave)
-    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> live_faction(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # The floor of a building, where a dead flyer comes to rest: the point's height, unless the terrain is there.
@@ -1886,7 +1886,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # early.
   #
   # Before the first wave it is -1, no wave: the client then counts every wave (its
-  # comparison is unsigned) and its clock shows the whole event's time, "Next wave in: 2:59" running from
+  # comparison is unsigned) and its clock can show the whole event's time, "Next wave in: 2:59" running from
   # the start, as retail recordings do of a quest's ("Defend the Gate") and of the Soldiers' ("Conquer the Yeti" 156,
   # 33, "Battlebot Brawl" 1053, "Training Exercise" 1623). With 0 it would count down initialSpawnTime.
   defp wave_index(%{wave: 0}), do: 0xFFFFFFFF
