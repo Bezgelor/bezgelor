@@ -12147,6 +12147,25 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   has one. Which kind stands where follows the kinds' shares of the room's sightings. On the live servers it was most
   likely drawn anew each time; here a place keeps its kind. Status: reference (the places), derived (how many stand on
   one), guess (which kind has which place, and the facing, 0, as for every sighted unit without a prop).
+- **42 robots and one Augmentor KEL stand in the Kinetic Enhancement Lab** (Northern Wastes; 2026-12-28, "Eldan
+  Eradication", 7077 and 7078, and "Extra Investigations", 7100 and 7101): 17 KE-42 Guardian (33986), 15 KE-19 Watcher
+  (50043) and 10 KE-73 Enhancer (33987), where the import had 35, 20 and 13, for the reason of the entry above: each of
+  them once for every zone name of the lab (`SHARED_PLACES`, step 10 of `tools/spawn_importer/jabbithole_spawns.py`).
+  Basis for the middle room: [a recording](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=538) goes round it (8:58 to
+  13:26). Its name plates carry the distance, its markers name the robots until 11:54, and the red dots of its minimap,
+  laid over each other from 540 frames, show who stands and who walks. A Guardian stands by itself: six by the walls and
+  two that walk, on eight of the nine places the import's own rule gives for the sightings of all zone names together
+  (the ninth, a single sighting, is a corner; Datacube creatures [20516](https://datacube.nexus/#/creatures/20516),
+  [26146](https://datacube.nexus/#/creatures/26146) and [27411](https://datacube.nexus/#/creatures/27411)). Watchers
+  come in threes (9:36, 10:10), or two about an Enhancer (9:36, 11:37). In each of the four corners one robot stands by
+  the Augmented, eight times of eight: a Watcher six times and an Enhancer twice, in two corners once the one and once
+  the other. Here those two have the Enhancer and the other two a Watcher. The outer rooms are not in the recording: the
+  Guardians there follow the rule alone (nine places, five of them with a single sighting), and the Watchers and
+  Enhancers are as many as before. Watchers that stood a metre apart are on sightings 3 m or more from each other, and
+  what stood half a metre in the floor stands on it. Augmentor KEL is one unit, in the room its quest's marker points at
+  (QuestDirection 183, WorldLocation2 26569); it stood there four times and twice on the surface (rule e, `ONE_PLACE`).
+  Status: reference (the middle room's places and how many stand on one, KEL), derived (the outer rooms, the heights),
+  guess (which of the two kinds has which corner, and the facing, 0).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver

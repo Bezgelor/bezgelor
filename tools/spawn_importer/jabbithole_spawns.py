@@ -121,7 +121,8 @@ units per captured spawn there):
      each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
      name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
      rule over the sightings of all of them together gives the places, and a recording how many stand on one.
-     `share_places` leaves out the others.
+     `share_places` leaves out the others and puts a spawn that stays on its spot, for units that came to stand in each
+     other.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -415,6 +416,10 @@ ONE_PLACE = {
     # Rotter the Undying ("drybore hollow boss"): 43850 is the last marker of QuestDirection 2011. Two of its other
     # places were 3 and 5 m from where the ways into Drybore Hollow end.
     2997: [(37025, 43850)],
+    # Augmentor KEL ("Extra Investigations", 7100 and 7101): 26569 is the first marker of their QuestDirection 183. It
+    # stood in its room four times, once or twice for each zone name of the lab, and twice where one sighting lies on
+    # the surface.
+    1658: [(34159, 26569)],
 }
 
 
@@ -1019,7 +1024,8 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
     return done
 
 
-# Step 10: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z).
+# Step 10: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
+# with the floor's y in the client's map as a fourth where step 2's height is half a metre under it.
 SHARED_PLACES = {
     # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
     # 34084. The archive has all four on the same places of the west room, and Human and Mordesh on those of the middle
@@ -1041,22 +1047,68 @@ SHARED_PLACES = {
         # the east room
         (34081, -28524.0, -29560.0), (34083, -28570.0, -29522.0), (34084, -28590.0, -29556.0),
         (34082, -28564.0, -29590.0), (34084, -28525.0, -29594.0)],
+    # The robots of the same lab ("Eldan Eradication", 7077 and 7078): KE-42 Guardian 33986, KE-73 Enhancer 33987, KE-19
+    # Watcher 50043 (Datacube creatures 20516, 26146, 27411, 24270; 20458, 26127, 26130, 25067; 20535, 26142, 27339,
+    # 24300). The same recording goes round the middle room (8:58 to 13:26), and until 11:54 its markers name the robots
+    # too. Guardians stand alone: six by the walls and two that walk, on the places step 2's rule gives. Watchers
+    # come in threes (9:36, 10:10), or two about an Enhancer (9:36, 11:37; their sightings lie on a ring round its own).
+    # In the corners one robot stands by the Augmented, eight times of eight, a Watcher six times and an Enhancer twice,
+    # not always the same in one corner. The outer rooms are not in the recording: there step 2's rule alone thins out
+    # the Guardians, and nothing else goes.
+    (1658, (33986, 33987, 50043)): [
+        # Guardians: the west room and its door, the middle room, the east room
+        (33986, -28899.0, -29576.0), (33986, -28878.0, -29612.0), (33986, -28873.0, -29552.0),
+        (33986, -28854.0, -29523.0), (33986, -28810.0, -29610.0),
+        (33986, -28786.0, -29631.0), (33986, -28786.0, -29596.0, -840.0), (33986, -28774.0, -29676.0),
+        (33986, -28747.0, -29576.0), (33986, -28675.0, -29590.0), (33986, -28667.0, -29668.0),
+        (33986, -28653.0, -29630.0), (33986, -28650.0, -29591.0, -840.0),
+        (33986, -28586.0, -29517.0), (33986, -28561.0, -29611.0), (33986, -28547.0, -29573.0),
+        (33986, -28535.0, -29596.0),
+        # the corners of the middle room: the kind the recording shows in each, an Enhancer where it shows both
+        (50043, -28742.0, -29646.0), (50043, -28696.0, -29602.0),
+        (33987, -28736.0, -29600.0), (33987, -28695.0, -29653.0),
+        # the three places in its south
+        (50043, -28772.0, -29569.0), (50043, -28773.0, -29571.0), (50043, -28775.0, -29568.0),
+        (33987, -28714.0, -29565.0), (50043, -28714.0, -29559.0), (50043, -28719.0, -29570.0),
+        (50043, -28672.0, -29564.0, -840.0), (50043, -28674.0, -29558.0, -840.0), (50043, -28671.0, -29555.0, -840.0),
+        # the west room and the east room
+        (50043, -28845.0, -29514.0, -847.9), (50043, -28849.0, -29515.0), (33987, -28891.0, -29576.0, -847.9),
+        (33987, -28871.0, -29515.0, -847.9), (33987, -28867.0, -29563.0, -847.9), (33987, -28906.0, -29598.0),
+        (50043, -28590.0, -29520.0), (50043, -28587.0, -29521.0), (50043, -28581.0, -29519.0),
+        (33987, -28588.0, -29553.0), (33987, -28546.0, -29578.0), (33987, -28521.0, -29562.0),
+        # the halls above the lab
+        (33987, -28649.0, -29407.0), (33987, -28688.0, -29431.0), (33987, -28656.0, -29479.0),
+        (33987, -28671.0, -29515.0), (33987, -28654.0, -29444.0)],
 }
+SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot of SHARED_PLACES
 
 
 def share_places(zone, shared=SHARED_PLACES):
-    """Step 10 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay. Returns
-    [(units, how many went)]."""
+    """Step 10 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
+    spot. Returns [(units, how many went, how many were moved)]."""
     done = []
     for (world, units), stay in sorted(shared.items()):
         if world != zone["world_id"]:
             continue
-        before = len(zone["creature_spawns"])
-        zone["creature_spawns"][:] = [
-            s for s in zone["creature_spawns"]
-            if s["creature_id"] not in units or (s["creature_id"], s["position"][0], s["position"][2]) in stay]
-        if gone := before - len(zone["creature_spawns"]):
-            done.append((units, gone))
+        mine = [s for s in zone["creature_spawns"] if s["creature_id"] in units]
+        pairs = sorted((d2(s["position"], (x, 0, z)), i, k) for i, (unit, x, z, *_y) in enumerate(stay)
+                       for k, s in enumerate(mine) if s["creature_id"] == unit)
+        chosen = {}
+        for d, i, k in pairs:
+            if d <= SHARE_REACH ** 2 and i not in chosen and k not in chosen.values():
+                chosen[i] = k
+        moved = 0
+        for i, (unit, x, z, *y) in enumerate(stay):
+            if i not in chosen:
+                raise ValueError("world %d: no spawn of %d near (%s, %s)" % (world, unit, x, z))
+            position = mine[chosen[i]]["position"]
+            spot = [x, *(y or position[1:2]), z]
+            moved += position != spot
+            position[:] = spot
+        gone = {id(s) for k, s in enumerate(mine) if k not in chosen.values()}
+        zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if id(s) not in gone]
+        if gone or moved:
+            done.append((units, len(gone), moved))
     return done
 
 
@@ -1133,8 +1185,9 @@ def finish(zone, tables):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
     for unit, n in add_plural_names(zone, tables):
         print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
-    for units, n in share_places(zone):
-        print("world %d: %s share their places: %d spawn(s) left out" % (zone["world_id"], list(units), n))
+    for units, n, moved in share_places(zone):
+        print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
+              % (zone["world_id"], list(units), n, moved))
 
 
 def main():

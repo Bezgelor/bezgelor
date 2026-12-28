@@ -41,7 +41,8 @@ path mission or challenge counts that step 2 had merged with a neighbour (`add_c
 the docstring names those looked at and left out). Step 7 corrects names that several units share (`right_rows`).
 Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`). Step 9 places units the extract
 has no Creature2 row for because the client's name carries its plural (`add_plural_names`, `PLURAL_NAMES`).
-Step 10 leaves one or two of several units that stood on the same places (`share_places`, `SHARED_PLACES`).
+Step 10 thins out units that shared their places and got a spawn each, and puts those that stay on their spots
+(`share_places`, `SHARED_PLACES`).
 `--share-only` runs steps 5 to 10 on the file as it is.
 
 ## Credit
