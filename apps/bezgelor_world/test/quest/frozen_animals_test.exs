@@ -183,10 +183,13 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     guid2 = enter(zone, c2, id: id, position: {x + 3.0, y, z}, character: [level: 24])
     CreatureViewers.add(jabbit, c2)
 
-    # As every used unit it stands there again for one who logs in anew, frozen; thawed again it counts nothing.
+    # As every used unit it stands there again for one who logs in anew, frozen: the melter is refused on it
+    # until its time is up, and nothing is counted.
+    Process.sleep(200)
     cast_at(zone, guid2, @melter, jabbit)
-    assert await_for(id + 1, :server_spell_buff_remove, jabbit)
-    assert await_for(id + 1, :server_entity_destroy, jabbit)
+    seen = id + 1
+    assert_receive {:sent, ^seen, :server_spell_cast_result, _, :ok}, 5_000
+    refute_receive {:sent, ^seen, :server_spell_start, _, _}, 1_000
     assert progress(id, @quest) == [1]
   end
 
