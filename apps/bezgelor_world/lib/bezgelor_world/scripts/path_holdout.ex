@@ -25,10 +25,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * a player who is not on the step can get its window by hitting one of its attackers (a helper), until the end or
       until they are more than 80 m away or out of the zone: no credit for the step, no part in who it is lost with,
       and nobody is sent at them;
-    * the plan's ring lies on the ground and its lines are said while it runs (a `talking_head` line comes to its
+    * its ring is the one its plan names, and its plan's lines are said while it runs (a `talking_head` line comes to its
       players as a communicator pop-up);
     * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
-      (`Holdout.entrance/3`), and a while after their wave is announced, some of them later than the others;
+      (`Holdout.entrance/5`), and a while after their wave is announced, some of them later than the others;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
       the last one alive, the living attackers are removed at once);
@@ -68,6 +68,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   require Logger
 
   alias BezgelorProtocol.Packets.World.{
+    ServerEntityStandState,
     ServerPathSoldierHoldoutDeath,
     ServerPathSoldierHoldoutEnd,
     ServerPathSoldierHoldOutNextWave,
@@ -132,6 +133,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @emote_state 7
   # Upright.
   @stand_state 3
+  # The looks of the Soldiers' beacon (`PRP_PlayerPaths_Soldier_BattleStandard...`), each seen in the client: the tall
+  # standard of a holdout that runs (its State0), and the box that waits for its use (State1).
+  @unfolded 3
+  @box 4
+  # "Soldier Holdout Ring - Global Soldier Holdout Unit": the ring on the ground of every Soldier's holdout.
+  @soldiers_ring 16_585
   # The ground that opens under a player ("Terrible Tremors"): this long after a wave has come, and again as often while
   # one of its attackers lives (ms; designed, no recording of the mission is known).
   @ground_opens_ms 5_000
@@ -207,9 +214,34 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         vigor(state, state.participants, ctx) ++
         starter_in_use(state, state.participants, true) ++
         hidden(state, state.participants, :hide_from) ++
-        starter_looks(plan) ++ started(plan, participants)
+        starter_looks(plan) ++ started(plan, participants) ++ begun(state, participants, ctx)
 
     {actions, state}
+  end
+
+  # A Soldier's mission begins for who takes part, as the other kinds do at their beacons (`PlayerPaths.start_mission/3`):
+  # it is started. The beacon unfolds, as in the recordings of 33, 156, 1053, 1623 and 1743. It says no orders there: it
+  # speaks with the first wave, a line the client picks.
+  defp begun(%{mission: nil}, _guids, _ctx), do: []
+
+  defp begun(s, guids, ctx),
+    do: for(guid <- guids, do: {:path_mission, guid, s.mission, :start}) ++ beacon_looks(s, guids, @unfolded, ctx)
+
+  # The beacon of each player: the one of their faction.
+  defp beacons(s, guids, ctx) do
+    for guid <- guids,
+        unit = Context.holdout_beacon(ctx, guid, args(ctx)[:beacon], s.plan[:beacons] || []),
+        # (none when it was begun by a command)
+        unit > 0,
+        do: {guid, unit}
+  end
+
+  # Theirs alone. A victory does not fold it; any other end does, for it can be used again then.
+  defp beacon_looks(%{mission: nil}, _guids, _state, _ctx), do: []
+
+  defp beacon_looks(s, guids, stand_state, ctx) do
+    for {guid, unit} <- beacons(s, guids, ctx),
+        do: {:packet, guid, %ServerEntityStandState{unit_id: unit, stand_state: stand_state}}
   end
 
   # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to the unit it starts with
@@ -816,7 +848,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     ring ++ lines(plan, :start) ++ moves(plan)
   end
 
-  defp scene(_plan, _position), do: []
+  defp scene(_plan, position),
+    do: [{:spawn, @soldiers_ring, position, own_level(%{tag: :ring, entity_type: 10}, @soldiers_ring)}]
 
   # The lines of a quest's holdout that go with `on` (`BezgelorData.QuestHoldouts`), each at its time and on a timer of
   # its own: two lines of one text (or by one speaker) in the same wave are both said.
@@ -1209,7 +1242,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     left = Enum.filter(left, &(Context.player(ctx, &1) != nil))
 
     leave_packets =
-      for(guid <- left, do: {:packet, guid, ending(s, :fail_leave_area)}) ++
+      for(guid <- left, do: {:packet, guid, ending(s, :fail_leave_area)}) ++ beacon_looks(s, left, @box, ctx) ++
         starter_in_use(s, left, false) ++ hidden(s, left, :show_to) ++ no_vigor(s, left)
 
     come = for guid <- arrivals(s, ctx), guid not in stay, do: guid
@@ -1300,7 +1333,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       true ->
         s = %{s | participants: MapSet.put(s.participants, guid)}
-        {[{:packet, guid, status_packet(s, ctx, guid)}], s}
+        {[{:packet, guid, status_packet(s, ctx, guid)} | begun(s, [guid], ctx)], s}
     end
   end
 
@@ -1719,7 +1752,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     rewards = if reason == :success, do: for(p <- s.participants, action <- rewards(s, p), do: action), else: []
 
-    free = starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
+    folds = if reason == :success, do: [], else: beacon_looks(s, notify, @box, ctx)
+    free = folds ++ starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
 
     {ends ++ free ++ no_vigor(s, s.participants) ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ Thieves.clean_up(s.plan) ++
        defenders_rise(s) ++ starter_let_go(s, ctx) ++ [{:cancel_timers} | defenders_go(s, ctx)],
@@ -1828,6 +1862,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {:stop_casting, {:alive, {:spawned, :wave}}},
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ground}},
+      {:despawn, {:spawned, :ring}},
       {:despawn, {:spawned, :defend}}
     ]
 

@@ -10205,7 +10205,7 @@ first; everything after them is ours and gives way to any recording of the event
     three not seen (18482, 18483, 18498) among them; that the attackers turn back 144 m from where their fight began
     (80 m and the 64 m from the place to the farthest point they come from), not at 80 m.
   - The two consoles stay in view once used, as the recording shows (`PlayerQuests.kept_when_used?/1`): reference.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the
+  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/5`, `Scripts.PathHoldout`. Status: designed (the
   designed points), the rest from the client and the recording.
 - **The Broodlab's queen and flames (2026-12-22, #1479):** behind the glass of Exo-Lab 79's Broodlab stand the Terminite
   Queen (Creature2 33240) and eight Flame Sprays (33241) of "Terminated!" (5696), which no capture places, on and round a
@@ -14357,6 +14357,12 @@ messages; everything below is ours.
     beacon, 20 m off, three eighths of a turn on from the last: the first whose ground is at most 4 m higher or lower than the
     beacon and has ground within 10 m of its height under each attacker, else the first with such ground under each: designed. Attackers follow 143 m from where their fight began (80 m, the reach of the
     holdout, and the farthest point): designed.
+  - *The beacon and the ring.* Used, the box unfolds into the tall standard (StandState 3 of its model, 4 the box: seen in the
+    client), and a ring lies on the ground (Creature2 16585 "Soldier Holdout Ring - Global Soldier Holdout Unit"; 156 at
+    0:43 to 0:46, 1743 at 2:43:22): reference. The beacon does not say the mission's orders then: it speaks with the first
+    wave, a line the client picks (156 at 0:49, 33 at 2:05, 1053 at 0:40): reference. A victory does not fold it: reference.
+    That it is the box again after a loss, and that only who takes part sees it change: designed, for it can be used again
+    then. Where: `begun/3`, `beacon_looks/4` of `scripts/path_holdout.ex`.
   - *The dead attackers stay* where they fell when it is won, with their loot (156 at 1:35 to 1:44): reference. That they stay
     after a loss too, and that the living go: designed.
   Status: guess (which wave has which point, three miners), reference (the recordings), derived (the points), designed (the

@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   """
   use BezgelorWorld.ScriptCase
 
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.BossWire
   alias BezgelorWorld.Path.MemoryStore
 
@@ -193,6 +193,38 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
   end
 
+  # The mission's next update, and every packet that came before it.
+  defp until_mission(mission, seen \\ []) do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected: #{inspect(verdict)}"
+
+        case op == :server_path_mission_update and mission_update(data) do
+          %{id: ^mission} = update -> {update, seen}
+          _ -> until_mission(mission, [{op, data} | seen])
+        end
+    after
+      60_000 -> flunk("no update of mission #{mission}")
+    end
+  end
+
+  # Every packet up to the one with this very payload.
+  defp until_packet(opcode, payload, seen \\ []) do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected: #{inspect(verdict)}"
+        if {op, data} == {opcode, payload}, do: seen, else: until_packet(opcode, payload, [{op, data} | seen])
+    after
+      10_000 -> flunk("no such #{opcode}; came: #{inspect(Enum.uniq(for {op, _} <- seen, do: op))}")
+    end
+  end
+
+  defp stand_state(unit, state) do
+    alias BezgelorProtocol.Packets.World.ServerEntityStandState
+    {:ok, writer} = ServerEntityStandState.write(%ServerEntityStandState{unit_id: unit, stand_state: state}, PacketWriter.new())
+    PacketWriter.to_binary(writer)
+  end
+
   # Kill whatever the holdout spawned around its place (not its beacon) until it
   # ends: the ServerPathSoldierHoldoutEnd payload and `{creature_id, level}` of
   # every unit hit.
@@ -205,7 +237,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     else
       targets =
         for c <- Instance.creatures_in_range(zone, position, 60.0),
-            c.entity.creature_id not in [nil, 0 | spare],
+            # (16585: the ring on the ground, of a faction that is friendly to every player)
+            c.entity.creature_id not in [nil, 0, 16_585 | spare],
             BezgelorData.Paths.holdout_for_beacon(c.entity.creature_id) == nil,
             (c.entity.health || 0) > 0 do
           Instance.damage_creature(zone, c.entity.guid, guid, 1_000_000)
@@ -460,7 +493,10 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert MapSet.subset?(attackers, MapSet.new(hit, &elem(&1, 0)))
       assert Enum.all?(hit, fn {_creature, level} -> level == 3 end), inspect(hit)
 
-      assert %{completed: true} = await_mission(@fray_in_the_fog)
+      # The standard stays after a victory (the recordings of 156 and 33).
+      {update, seen} = until_mission(@fray_in_the_fog)
+      assert update.completed
+      refute {:server_entity_stand_state, stand_state(beacon, 4)} in seen
       assert MemoryStore.dump(9_101_050).missions[@fray_in_the_fog].completed
       assert eventually(fn -> script(zone, "PathHoldout") == nil end, 2_000)
     end
@@ -714,6 +750,26 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
         assert [%{ai: %{state: :dead}}] = bodies
         assert script_errors(zone) == []
       end
+    end
+
+    # The client keeps the beacon a box and has no ring of its own: seen in the client (#3920). The recordings have no line
+    # of the beacon before the first wave.
+    test "used, the beacon unfolds in a ring and says no orders; lost, it is the box that can be used again" do
+      {zone, guid} = start(0, 9_103_184, @blighthaven, position: @tremors_place, faction_id: 167, level: 50)
+      beacon = spawn_beacon(zone, 53_374, @tremors_place, 50)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+
+      assert %{id: @tremors, completed: false, state: state} = await_mission(@tremors)
+      assert Bitwise.band(state, 1) == 1
+      seen = until_packet(:server_entity_stand_state, stand_state(beacon, 3))
+      refute List.keymember?(seen, :server_path_soldier_trigger_orders_text_on_unit, 0)
+      assert eventually(fn -> match?([_], wave_units(zone, [16_585])) end, 5_000)
+
+      Instance.path_mission(zone, guid, {:cancel_holdout, @tremors})
+      # (the attackers' own stand states come between)
+      seen = until_packet(:server_entity_stand_state, stand_state(beacon, 4))
+      refute List.keymember?(seen, :server_path_soldier_trigger_orders_text_on_unit, 0)
+      assert wave_units(zone, [16_585]) == []
     end
 
     test "the first wave comes in together at the first of the client's four points" do
