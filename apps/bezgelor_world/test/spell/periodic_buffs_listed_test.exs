@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Spell.PeriodicBuffsListedTest do
   left out, Shred's and Whiplash's Invigorate, Fatal Wounds, Follow Up, Regeneration and Nano Virus's regeneration
   worked and had no icon.
 
-  Evidence: 979 retail fights on WildStar Logs. The spells of this kind that the retail clients logged a buff or debuff
+  Evidence: 1,120 retail fights on WildStar Logs. The spells of this kind that the retail clients logged a buff or debuff
   for are all of a buff or debuff class (Spell4Base spellClass 14, 36 to 39); class 40 never was, though its ticks were
   logged. Of those that last until removed some were shown and some not, so none is listed.
   """

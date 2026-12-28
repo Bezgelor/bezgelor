@@ -1679,13 +1679,16 @@ Within each area the most gameplay-relevant entries come first.
   ServerSpellGo with its time when the spell's Spell4Base spellClass is 14 or 36 to 39 (the buff and debuff classes) and
   it has no lasting row of another kind: the client makes the buff from that entry (0x140718120). Without it Invigorate
   (Tier 8 Shred and Whiplash), Fatal Wounds, Follow Up, Regeneration, Nano Field and Nano Virus's regeneration had no
-  icon. Basis: WildStar Logs, 979 fights. Of the spells whose lasting rows all tick this way, 20 with a time were logged as
-  a buff or debuff (70831, 79002, 60868, 60900 and 40935 among them), every one of these classes. None of class 40 was,
-  though the spells ticked by some of them were logged (Power Link Tier 9 57722, Attrition's counter 60755, the
-  Accelerants 83582 and 83584). One the rule lists was logged without a buff (61167, 26 ticks). Spells that never appear
-  prove nothing alone, so this is a rule fitted to what the logs hold: 327 spells. Left out: rows that last until removed
-  (7 such spells were logged with a buff, 57404 and 57139 among them, and Energy Pulse 79284, Atomic Charge's ticks 82529
-  and two creatures' without one though their ticks were; no column of the tables tells them apart), and rows beside an
+  icon. Basis: WildStar Logs, 1,120 fights in 1,151 files. Of the spells whose lasting rows all tick this way, 23 with a
+  time were logged with a buff or debuff event, every one of these classes: the 18 of them the rule lists (70831, 79002,
+  60868, 60900 and 40935 among them; 61167 with one buff and one debuff event beside 30 ticks) and five tiers of Fixation
+  (55239 to 55243). None of class 40 was, though the spells that some of them proxy were logged (Power Link Tier 9 57722,
+  Attrition's counter 60755, the Accelerants 83582 and 83584). Some the rule lists were not logged as a buff while the
+  spells they proxy were logged, among them the Accelerant 79971, whose stacking buff is that of the proxied 79972,
+  and Nano Field's first two tiers (39180, 60240). Spells that never appear prove nothing alone, so this is a rule fitted to what the logs
+  hold: 327 spells. Left out: rows that last until removed (8 such spells were logged with a buff event, 57404 and 57139
+  among them, and Energy Pulse 79284, Atomic Charge's ticks 82529 and two creatures' without one though the spells they
+  proxy were; no column of the tables tells them apart), and rows beside an
   instant ModifySpellCooldown row (Fixation from its fifth tier, which the logs do show: that entry would be sent with
   the buff's time, and what the client does with such a cooldown change is not known). Where:
   `spell/aura_effects.ex` `ticking/8`, `shown_by_ticks?/1`. Status: derived.
