@@ -134,6 +134,7 @@ STILL = frozenset({
     27465, 30374, 31931, 38609, 29540,      # hold a spell or hover at it
     40161, 51153, 52228,                    # at work on their knees, stunned or caught
     47936, 47850, 59435,                    # carries a crate, digs in the trash, points at something
+    18710, 20075, 47167,                    # an effect of their own (creature_visual_effects.json) holds them at a desk, on a chair, at aim
     41288, 40546, 40547, 40617, 54326,      # listens to one who talks without end; before a receptionist, servants, a sales desk
     58947, 58949, 58955, 58958, 58960,      # two talks of three
     22511, 15589,                           # a rifleman of a line, a weapons trainer
@@ -152,6 +153,8 @@ STAYS = frozenset({
     (990, -69.5, -3515.6), (990, -41.9, -3511.9), (990, -49.1, -3516.4),    # a stampede that harms who is in its way
     (22, 2432.7, -2866.1), (22, 2393.2, -2636.4),                           # at terminals
     (22, 1219.4, -3130.8), (22, 1277.0, -3128.5), (22, 1241.7, -3126.9), (22, 1245.0, -3129.2),      # in a talk of two
+    (22, 1218.7, -3189.3), (22, 1238.8, -3186.5), (22, 1242.7, -3189.1),
+    (426, 4191.7, -5681.2),                                                 # at work by an effect of its own
     (1061, 2494.6, -197.4), (1061, 2342.5, -332.7), (1061, 2467.7, -198.8), (1061, 2343.0, -319.5),      # in a staged fight
     (990, 95.4, -3414.8), (990, 270.6, -3501.6),
     (51, 2149.5, 868.2), (51, 4072.1, -3339.1), (51, 4104.6, -3398.0),      # over a captive
