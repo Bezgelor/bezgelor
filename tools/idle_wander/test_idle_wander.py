@@ -936,6 +936,28 @@ class Hovering(unittest.TestCase):
         self.assertIsNotNone(ways.leg(ways.home, (-6.0, 0.0, 0.0)))
         self.assertIsNone(ways.leg(ways.home, (6.0, 0.0, 0.0)))
 
+    def in_a_pond(self, deep, body=0.8, y=0.0, floor=FLOOR, **how):
+        class Pond:
+            def depth(self, x, y, z):
+                return max(deep - y, 0)
+        this = unit(1, 0, 0, y=y)
+        found, why = gen.unit_walks(self.scene(floor), {}, Pond(), this, 8.0, body, 1.8, Round.around(Round(), this, walkers=[this]),
+                                    False, **how)
+        return why or ('raised' if len(found) == 3 else True)
+
+    def test_one_that_stands_deeper_than_its_body_is_wide_stays(self):
+        for deep, body, does in ((0.6, 0.8, True), (0.6, 0.5, 'in the water'), (0.25, 0.2, True), (1.3, 1.5, 'in the water')):
+            self.assertEqual(self.in_a_pond(deep, body), does, (deep, body))
+        self.assertEqual(self.in_a_pond(0.6, flies=True), 'in the water')
+
+    def test_a_swimmer_walks_on_the_bed_of_shallow_water_or_swims_or_stands(self):
+        over, dry = 'over the bed of shallow water', 'its water is not on the map'
+        for deep, y, does in ((0.0, 0.0, True), (1.0, 0.1, 'raised'), (1.0, 0.6, over), (1.4, 0.6, over), (3.0, 0.6, 'raised'),
+                              (5.0, 3.0, 'raised')):
+            self.assertEqual(self.in_a_pond(deep, y=y, swims=True), does, (deep, y))
+        for deep, y, does in ((0.0, 0.0, dry), (1.4, 0.6, 'raised'), (5.0, 3.0, 'raised')):
+            self.assertEqual(self.in_a_pond(deep, y=y, swims=True, fish=True), does, (deep, y))
+
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
             ((0x1000, 0), (0, 0), (0x1200, 0), (0x1000, choose.OBJECT)))}
