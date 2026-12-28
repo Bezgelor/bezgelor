@@ -190,12 +190,84 @@ defmodule BezgelorProtocol.Packets.World.ServerMailAvailable do
   optionally `:content_type, :subject_string_id, :body_string_id,
   :currency_sent_type`; an attachment is a map with `:item_id` and
   `:stack_count` (and optionally the item data fields).
+
+  ## Several messages for one list
+
+  The client skips a message over 131,070 bytes without a word, so an inbox
+  that holds thousands of mails in one message looks empty. `split/2` divides
+  a list into packets of at most `limits().bytes` bytes, each measured on its
+  encoded form with the 5 header bytes (1 bit flag and the uint32 count). Send
+  them in order: the client adds the mails of every ServerMailAvailable to the
+  list it holds and never clears it, so the parts add up. It fires
+  `AvailableMail(mails, new_mail)` per message, and the stock Mail.lua chimes
+  for each message whose flag is set, so the flag goes on the first part only.
+  A mail larger than the limit by itself gets a part of its own.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
   alias BezgelorProtocol.PacketWriter
 
   defstruct new_mail: false, mails: []
+
+  @type t :: %__MODULE__{new_mail: boolean(), mails: [map()]}
+
+  # About a third of the client's limit; the decoded mails stay far under the
+  # 2 x limit the client allows for decoded data. The same value as the store's.
+  @max_packet_bytes 48_000
+  # The 1 bit flag and the uint32 count, padded to whole bytes.
+  @header_bytes 5
+
+  @doc "Bytes per packet that `split/2` stays within."
+  @spec limits() :: %{bytes: pos_integer()}
+  def limits, do: %{bytes: @max_packet_bytes}
+
+  @doc """
+  Split `mails` into packets the client accepts, in order, the new-mail flag
+  on the first part only. No mails gives one empty packet; a mail over the
+  limit by itself gets a part of its own.
+  """
+  @spec split([map()], boolean()) :: [t()]
+  def split(mails, new_mail \\ false)
+
+  def split([], new_mail), do: [%__MODULE__{new_mail: new_mail, mails: []}]
+
+  def split(mails, new_mail) do
+    mails
+    |> Enum.chunk_while(
+      {[], @header_bytes},
+      fn mail, {acc, bytes} ->
+        size = mail_size(mail)
+
+        cond do
+          acc == [] ->
+            {:cont, {[mail], @header_bytes + size}}
+
+          bytes + size > @max_packet_bytes ->
+            {:cont, Enum.reverse(acc), {[mail], @header_bytes + size}}
+
+          true ->
+            {:cont, {[mail | acc], bytes + size}}
+        end
+      end,
+      fn
+        {[], _} -> {:cont, []}
+        {acc, _} -> {:cont, Enum.reverse(acc), []}
+      end
+    )
+    |> Enum.with_index()
+    |> Enum.map(fn {part, index} ->
+      %__MODULE__{new_mail: new_mail and index == 0, mails: part}
+    end)
+  end
+
+  # Encoded size of one mail in bytes, written the way it is sent (the format
+  # is bit-packed, so a part is the header plus its mails' bytes).
+  defp mail_size(mail) do
+    PacketWriter.new()
+    |> write_mail(mail)
+    |> PacketWriter.to_binary()
+    |> byte_size()
+  end
 
   @impl true
   def opcode, do: :server_mail_available

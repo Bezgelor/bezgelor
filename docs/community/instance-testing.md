@@ -96,7 +96,7 @@ Each encounter in an instance's data file has a `tuning` block, per difficulty:
 
 This is the part to read carefully, because it is easy to overstate.
 
-**Nobody on the project has timed footage.** The "retail" kill times below are estimates made from video lengths, descriptions and guide text, not measured from footage. So:
+**None of these kill times was measured from footage.** Players' recordings have since settled details of some fights and quest scenes, but, as of release 1.2.11, no kill time. The "retail" kill times below are estimates made from video lengths, descriptions, and guide text, not measured from footage. So:
 
 * The "retail" kill times in our reports are **estimates**, made from the lengths and descriptions of normal-mode videos and from guide text. They are not measured from footage and not timed against any particular run.
 * Every one is a **guess** in our labelling. The only exception would be a source that states a kill time outright, and for these encounters we have found none.

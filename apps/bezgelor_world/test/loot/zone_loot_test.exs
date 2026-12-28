@@ -36,8 +36,9 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     DropLog.clear()
 
     # Deterministic rates: a standard kill drops credits, one junk item and
-    # one green; a group boss one blue.
+    # one green, and no housing decor; a group boss one blue.
     Application.put_env(:bezgelor_world, :loot, %{
+      decor: 0.0,
       tiers: %{
         standard: %{
           junk: 1.0,
@@ -115,7 +116,7 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     end)
   end
 
-  defp join(zone, p, tag, position \\ @position) do
+  defp join(zone, p, tag, position \\ @position, faction \\ 167) do
     c = p.character
     conn = connection(tag)
 
@@ -137,7 +138,7 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
       race: 1,
       level: 10,
       total_xp: 0,
-      faction_id: 167,
+      faction_id: faction,
       active_path: 0,
       world_id: elem(zone, 0),
       world_zone_id: 0,
@@ -300,6 +301,18 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     log = DropLog.recent(10)
     assert Enum.any?(log, &(&1.item_id == gear.drop.item_id and &1.how == :pickup))
     assert Enum.any?(log, &(&1.credits == cash.drop.count))
+  end
+
+  # "[RARE] Pusbelly" (54868): nearly half of what its list has for a Warrior is an Exile's.
+  test "a rare boss's own list gives a Dominion Warrior nothing only an Exile can wear", ctx do
+    a = join(ctx.zone, player("Domo", level: 10), :a, @position, 166)
+    list = MapSet.new(BezgelorData.Loot.boss_items(54_868), & &1.id)
+
+    for _ <- 1..25, do: kill(ctx.world_id, spawn_creature(ctx.world_id, 54_868, 50), a)
+
+    ids = for %{drop: %{item_id: id}} <- drops(ctx.pid), id in list, do: id
+    assert length(ids) >= 25
+    for id <- ids, do: assert(elem(BezgelorData.get_item(id), 1).faction_required in [0, 166], "#{id}")
   end
 
   test "a creature a script marked no_loot drops nothing", ctx do
@@ -480,6 +493,33 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     refute Enum.any?(bag(p2.character.id), &(&1.item_id == green.drop.item_id))
   end
 
+  test "a Need for a piece only the other faction can wear counts as Greed", ctx do
+    config = Application.get_env(:bezgelor_world, :loot)
+    Application.put_env(:bezgelor_world, :loot, Map.put(config, :roll_time_ms, 60_000))
+    a = join(ctx.zone, player("Exo", level: 10), :a)
+    b = join(ctx.zone, player("Domi", level: 10), :b, @position, 166)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+    exile_only = &(elem(BezgelorData.get_item(&1.drop.item_id), 1).faction_required == 167)
+
+    # About one kill in four of Pusbelly gives such a piece.
+    piece =
+      Enum.find_value(1..100, fn _ ->
+        kill(ctx.world_id, spawn_creature(ctx.world_id, 54_868, 50), a)
+        Enum.find(drops(ctx.pid), &(&1.state == :rolling and &1.drop.kind == :item and exile_only.(&1)))
+      end)
+
+    assert piece, "no Exile piece in 100 kills"
+    Instance.loot(ctx.zone, b.guid, {:roll, piece.id, :need})
+    kept = Enum.find(drops(ctx.pid), &(&1.id == piece.id))
+    assert {:greed, _value} = kept.rolls[b.guid]
+
+    # The Exile's Need stays one, and wins whatever the numbers are.
+    flush(:a)
+    Instance.loot(ctx.zone, a.guid, {:roll, piece.id, :need})
+    {{winner, _}, _rolls} = decode_winner(packet(:a, :server_loot_winner))
+    assert winner == a.cid
+  end
+
   # The client prints a roll ("X rolled N for <item>", the LootRoll event) only for the entries of
   # ServerLootWinner's roll list (FUN_1403db610 loops over OtherRolls and calls FUN_140428ac0, which
   # fires LootRoll with the value); the winner's own LootRoll only fires LootRollWon, which carries no
@@ -489,6 +529,8 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   test "need/greed: every member hears every roll, the winner's own included; a pass is not listed", ctx do
     p1 = player("Greedier", level: 10)
     p2 = player("Greedish", level: 10)
+    # (One of them has changed worlds: the unit id is the character's other one.)
+    BezgelorCore.EntityId.next_player(p2.character.id)
     a = join(ctx.zone, p1, :a)
     b = join(ctx.zone, p2, :b)
     group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
@@ -656,6 +698,40 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.count(ds, &(&1.members == [b.guid])) == 3
   end
 
+  test "group quest bags count once per owner even with full bags, and clear the prompt separately", ctx do
+    alias BezgelorWorld.Quest.MemoryStore
+
+    p = player("Collector", level: 10)
+    q = player("Partner", level: 10)
+    for _ <- 1..16, do: give(q, 1, 1, 1)
+
+    for cid <- [p.character.id, q.character.id] do
+      MemoryStore.save_quest(cid, %{id: 7205, state: 1, flags: 0, objectives: [0, 0], reset: nil})
+      on_exit(fn -> MemoryStore.reset(cid) end)
+    end
+
+    a = join(ctx.zone, p, :a)
+    b = join(ctx.zone, q, :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 0, loot_threshold: 3, harvest_rule: 0})
+    kill(ctx.world_id, spawn_creature(ctx.world_id, 34_804), a)
+
+    [theirs] = Enum.filter(drops(ctx.pid), &(&1.drop.kind == :virtual and &1.members == [b.guid]))
+    Instance.loot(ctx.zone, a.guid, {:loot_item, theirs.id})
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    packet(:a, :server_loot_remove)
+    assert [remaining] = drops(ctx.pid)
+    assert remaining.id == theirs.id
+    assert MemoryStore.dump(b.cid).quests[7205].objectives == [0, 0]
+
+    Instance.loot(ctx.zone, b.guid, {:loot_item, theirs.id})
+    Instance.loot(ctx.zone, b.guid, {:loot_item, theirs.id})
+    packet(:b, :server_loot_remove)
+    packet(:b, :server_quest_objective_update)
+    assert drops(ctx.pid) == []
+    assert MemoryStore.dump(b.cid).quests[7205].objectives == [theirs.drop.count, 0]
+    assert length(bag(b.cid)) == 16
+  end
+
   test "full bags: the item comes by mail", ctx do
     p = player("Packrat", level: 10)
     for _ <- 1..16, do: give(p, 1, 1, 1)
@@ -675,6 +751,40 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
            end)
 
     assert Enum.any?(DropLog.recent(5), &match?(%{how: {:mail, :pickup}}, &1))
+  end
+
+  test "a vacuum with full bags mails the item and counts the quest's pieces from all bags at once", ctx do
+    alias BezgelorWorld.Quest.MemoryStore
+
+    p = player("Hoarder", level: 10)
+    for _ <- 1..16, do: give(p, 1, 1, 1)
+    cid = p.character.id
+    MemoryStore.save_quest(cid, %{id: 7205, state: 1, flags: 0, objectives: [0, 0], reset: nil})
+    on_exit(fn -> MemoryStore.reset(cid) end)
+
+    a = join(ctx.zone, p, :a)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    unit = Instance.get_creature(ctx.zone, creature).entity
+    kill(ctx.world_id, creature, a)
+
+    # Two bags of legs (virtual item 330) beside the creature's own loot.
+    :sys.replace_state(ctx.pid, fn state ->
+      Enum.reduce([5, 6], state, &BezgelorWorld.Zone.Loot.virtual_killed(&2, a.guid, unit, [{330, &1}]))
+    end)
+
+    [gear] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear))
+    flush(:a)
+
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    packet(:a, :server_quest_objective_update)
+    refute_packet(:a, :server_quest_objective_update, 1_000)
+    assert MemoryStore.dump(cid).quests[7205].objectives == [11, 0]
+    assert drops(ctx.pid) == []
+    assert length(bag(cid)) == 16
+
+    assert Enum.any?(BezgelorDb.Mail.list_all(cid), fn m ->
+             Enum.any?(m.attachments, &(&1.item_id == gear.drop.item_id))
+           end)
   end
 
   test "logging out mid-roll counts as a pass; time up decides the roll", ctx do

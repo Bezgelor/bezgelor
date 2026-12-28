@@ -70,7 +70,8 @@ defmodule BezgelorWorld.Zone.CreatureRest do
   One idle tick of a resting creature: `{action, creature}`, the action being `:none`, `:rise`,
   `:lie_down`, `:hold` (told to its viewers here) or `{:walk, path}` (the AI walks it; the zone
   sends the path and moves the entity to its end). `:skip` for a creature that does not rest
-  now: none, a patrolling one, or one that `may?` not (scripted, busy, under crowd control).
+  now: none, a patrolling one, or one that `may?` not (scripted without the `ambient_emotes`
+  flag, busy, under crowd control).
   """
   @spec step(map(), integer(), boolean(), (() -> float())) :: {term(), map()} | :skip
   def step(c, now, may?, rand \\ &:rand.uniform/0)

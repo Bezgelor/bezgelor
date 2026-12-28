@@ -46,7 +46,10 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
       Logger.warning("Character select attempted without authenticated account")
       {:error, :not_authenticated}
     else
-      do_select(account_id, packet.character_id, state)
+      # Read the position and announce the unit id on the same side of a world change.
+      Connection.with_world_lock(state.session_data, fn ->
+        do_select(account_id, packet.character_id, state)
+      end)
     end
   end
 
@@ -109,6 +112,7 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
         # NexusForever Player.OnAddToMap (the same packets go out on every
         # teleport): ServerChangeWorld, the player's entity, ServerPlayerCreate, ...
         {packets, state} = MapEntry.add_to_map(state, character, spawn)
+        Connection.track_map_entry(:selection, state.session_data)
 
         # Set character metadata for log tracing
         Logger.metadata(char: character.name, character_id: character.id)

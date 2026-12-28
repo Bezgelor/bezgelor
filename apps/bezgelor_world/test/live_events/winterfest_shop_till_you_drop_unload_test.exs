@@ -51,4 +51,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropUnloadTest do
     assert Station.on_unload(ctx(%{carried: %{}, gone: %{}})) == [],
            "on_unload acted on gifts that were never off the floor"
   end
+
+  test "on_unload takes the pads' aura off when the station was lit: the pad is dark after the station" do
+    state = %{carried: %{}, gone: %{}, lit: true}
+
+    assert {:remove_aura, {:creature_id, 68_923}, 80_273, :any} in Station.on_unload(ctx(state)),
+           "on_unload left the speed pad's aura on"
+  end
+
+  test "on_unload leaves a shopper's meter and slow alone when nothing is carried" do
+    assert Station.on_unload(ctx(%{carried: %{}, gone: %{}, lit: false})) == [],
+           "on_unload acted on a station that was never lit"
+  end
 end

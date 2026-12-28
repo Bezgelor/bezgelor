@@ -4,6 +4,8 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
   "Lua event handler has exceeded 6090 ms" on 1.2.1, `Communicator_ShowSpamMsg` handled while the client
   was still loading). The zone's server-started calls wait, as after an in-world teleport
   (`BezgelorProtocol.HeldCalls`), until the client reports its zone or the hold is over.
+
+  A call's quest taken meanwhile reaches the client Mentioned first and Accepted last (GitHub #2408).
   """
   use BezgelorDb.DataCase
 
@@ -98,8 +100,8 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
     end
   end
 
-  test "a login in a zone with a server-started call rings it no earlier than the hold allows",
-       ctx do
+  # The hold lasts longer than the test: only the client's zone report ends it.
+  defp long_hold do
     previous = Application.get_env(:bezgelor_world, :relocate_call_hold_ms)
     Application.put_env(:bezgelor_world, :relocate_call_hold_ms, 60_000)
 
@@ -108,6 +110,40 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
         do: Application.delete_env(:bezgelor_world, :relocate_call_hold_ms),
         else: Application.put_env(:bezgelor_world, :relocate_call_hold_ms, previous)
     end)
+  end
+
+  defp bits(fields),
+    do:
+      fields
+      |> Enum.reduce(PacketWriter.new(), fn {value, width}, writer ->
+        PacketWriter.write_bits(writer, value, width)
+      end)
+      |> PacketWriter.to_binary()
+
+  defp states(packets, quest_id) do
+    for {:server_quest_state_change, data} <- packets,
+        {:ok, ^quest_id, r} <- [
+          BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+        ] do
+      {:ok, state, _} = BezgelorProtocol.PacketReader.read_uint32(r)
+      state
+    end
+  end
+
+  # The zone answers the accept when it gets to it: wait for Accepted, not for a time.
+  defp until_accepted(client, quest_id, tries \\ 60) do
+    {client, packets} = TestClient.collect(client, 500)
+
+    cond do
+      1 in states(packets, quest_id) -> client
+      tries > 0 -> until_accepted(client, quest_id, tries - 1)
+      true -> flunk("quest #{quest_id} was not accepted")
+    end
+  end
+
+  test "a login in a zone with a server-started call rings it no earlier than the hold allows",
+       ctx do
+    long_hold()
 
     client = ctx |> log_in() |> enter_world(ctx.character)
 
@@ -123,9 +159,46 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
       |> PacketWriter.write_bits(647, 15)
       |> PacketWriter.to_binary()
 
+    # (the zone has rung it when it answers this, so the wait above did not only miss a slow zone)
+    {:ok, _} =
+      BezgelorWorld.Zone.Instance.get_entity(
+        {426, 1},
+        BezgelorCore.EntityId.player(ctx.character.id)
+      )
+
+    {client, packets} = TestClient.collect(client, 500)
+    assert calls(packets) == []
+
     client = TestClient.send_packet(client, :client_zone_change, report)
+    {client, _call} = TestClient.expect(client, :server_communicator_message)
     {client, packets} = TestClient.collect(client, 2_000)
-    assert [_] = calls(packets)
+    assert calls(packets) == []
+    TestClient.close(client)
+  end
+
+  # The client drops a quest from its active quests when it is told Mentioned, and goes to the login screen
+  # when an objective of a quest that is not among them moves: the last boss of Stormtalon's Lair for 9733.
+  test "a call's quest taken before the zone report is Mentioned, then Accepted, for the client",
+       ctx do
+    long_hold()
+    quest = 9733
+
+    {:ok, character} =
+      ctx.character |> Ecto.Changeset.change(level: 20) |> BezgelorDb.Repo.update()
+
+    client = ctx |> log_in() |> enter_world(character)
+
+    # The client shows the call (ClientCommunicatorAction, engaged) and the player takes its quest.
+    client =
+      TestClient.send_packet(client, :client_communicator_action, bits([{quest, 15}, {1, 1}]))
+
+    client =
+      TestClient.send_packet(client, :client_quest_accept, bits([{300, 9}, {0, 32}, {quest, 15}]))
+
+    client = until_accepted(client, quest)
+    client = TestClient.send_packet(client, :client_zone_change, bits([{647, 15}, {647, 15}]))
+    {client, packets} = TestClient.collect(client, 2_000)
+    assert states(packets, quest) == [5, 1]
     TestClient.close(client)
   end
 end

@@ -112,7 +112,7 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
   @doc "A player's spell executed, on the units it hit `hit_guids`."
   def cast(state, guid, spell4_id, hit_guids, effect) do
     state
-    |> PlayerChallenges.cast(guid, spell4_id, effect)
+    |> PlayerChallenges.cast(guid, spell4_id, hit_guids, effect)
     |> PublicEvents.spell_cast(guid, spell4_id, hit_guids, effect)
   end
 

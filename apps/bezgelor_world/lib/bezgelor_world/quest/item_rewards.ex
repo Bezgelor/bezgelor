@@ -8,6 +8,8 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     * `:take_item` - pushed items (and CollectItem items) reclaimed on completion:
     `Inventory.ItemDelete(id, count)`. At a turn-in, what the bags do not hold of a crafting
     material is taken from the supply satchel (an abandon takes nothing from the satchel)
+    * `:hand_in_item` - the items a work order asked for: all `count` from the bags, or the turn-in is
+      undone (they may leave the bags while it runs)
     * `:return_item` - a starter item an abandoned quest gives back (`Quest.StarterItems`): given
       only when the player doesn't hold it, mailed when the bags are full, so it is never lost
     * `:supply_item` - a quest-gated item nothing else supplies, given on accept
@@ -27,7 +29,14 @@ defmodule BezgelorWorld.Quest.ItemRewards do
   alias BezgelorProtocol.Packets.World.ServerItemError
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
-  @type kind :: :item | :push_item | :take_item | :quest_drop | :supply_item | :return_item
+  @type kind ::
+          :item
+          | :push_item
+          | :take_item
+          | :hand_in_item
+          | :quest_drop
+          | :supply_item
+          | :return_item
 
   @spec handle(kind(), integer() | nil, non_neg_integer(), non_neg_integer()) :: [struct()]
   def handle(_kind, nil, _item_id, _count), do: []
@@ -46,6 +55,27 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     if Inventory.item_count(Inventory.load(character_id), item_id) > 0,
       do: [],
       else: handle(:item, character_id, item_id, count)
+  end
+
+  def handle(:hand_in_item, character_id, item_id, count) do
+    model = Inventory.load(character_id)
+
+    with true <- Inventory.item_count(model, item_id) >= count,
+         {:ok, packets} <-
+           model
+           |> Inventory.remove_count(item_id, count, :quest)
+           |> Inventory.commit(check_stack_changes: true) do
+      packets
+    else
+      reason ->
+        Logger.warning(
+          "[Quest] hand-in item #{item_id} x#{count} not in the bags: #{inspect(reason)}"
+        )
+
+        # The whole turn-in is undone (Zone.PlayerQuests.atomically/3).
+        if Process.get(:quest_tx), do: raise("hand-in item #{item_id} x#{count} not in the bags")
+        []
+    end
   end
 
   def handle(kind, character_id, item_id, count) do
@@ -138,7 +168,9 @@ defmodule BezgelorWorld.Quest.ItemRewards do
         []
 
       {:error, reason} ->
-        Logger.warning("[Quest] reward item #{item_id} x#{count} couldn't be mailed: #{inspect(reason)}")
+        Logger.warning(
+          "[Quest] reward item #{item_id} x#{count} for character #{character_id} couldn't be mailed: #{inspect(reason)}"
+        )
         [%ServerItemError{error_code: :item_inventory_full}]
     end
   end

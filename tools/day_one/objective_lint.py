@@ -11,7 +11,7 @@ using the server's own rules:
 
   * which creatures credit an objective: `BezgelorWorld.Quest.ObjectiveRules.unit_matches?/3` (mirrored by `credited/2`);
   * where creatures stand: `creature_spawns.json`, `designed_spawns.json`, `designed_scenery.json` and the instance definitions
-    (`BezgelorWorld.Zone.Creatures.world_spawn_defs/1`);
+    (`BezgelorWorld.Zone.Creatures.world_spawn_defs/1`), or a map script spawns them for the quest (`quest_path.script_spawned`);
   * whether a player can fight a creature: `BezgelorWorld.Faction` (`client_level/3`, `service_npc?/1`);
   * where collected items come from: `BezgelorWorld.Zone.PlayerQuests.quest_drops/2` and `Quest.Info`;
   * which objective types the server implements: the semantic registry (`apps/bezgelor_data/priv/semantics`);
@@ -58,7 +58,8 @@ ENTER_ZONE = 17
 RULES = [
     ('no-spawn', BLOCKER, 'No creature of the objective has a spawn',
      'The objective is credited by creatures (its `data` or TargetGroup), and none of them stands in any world: not in '
-     '`creature_spawns.json`, `designed_spawns.json` or an instance definition. Nothing can be killed, used or talked to.'),
+     '`creature_spawns.json`, `designed_spawns.json` or an instance definition, and no map script spawns one for the quest. '
+     'Nothing can be killed, used or talked to.'),
     ('no-target', BLOCKER, 'The objective names no creature',
      'The objective type is credited by creatures, but its `data` and TargetGroup list none (an empty or missing group), '
      'so no unit can ever advance it.'),
@@ -98,6 +99,8 @@ RULE_INFO = {key: (severity, title, text) for key, severity, title, text in RULE
 
 CREATURE_IN_TEXT = re.compile(r'\$\w?\(creature=(\d+)\)')
 LOCATION_IN_TEXT = re.compile(r'Location:(\d+)')
+# Kill clusters (type 15) whose units the text names in plain words only: Gorash and Borash of quest 8181.
+KILL_CLUSTERS = {15167: (41565, 41572)}
 
 
 def credited(g, o):
@@ -123,7 +126,10 @@ def credited(g, o):
     if t in (8, 16, 18, 23, 14):
         return set(group(data))
     if t == 15:
-        return ({data} if data else set()) | set(group(data)) | set(group(tg))
+        # A kill cluster (BezgelorWorld.Quest.KillClusters): `data` is no creature.
+        named = {int(c) for key in ('localizedTextIdFull', 'localizedTextIdShort') if o.get(key)
+                 for c in CREATURE_IN_TEXT.findall(g.text(o[key]))}
+        return (set(group(tg)) & named) or set(group(tg)) or named or set(KILL_CLUSTERS.get(o['ID'], ()))
     if t == 10:
         out = ({data} if data else set()) | set(group(data))
         if data == 0:
@@ -228,6 +234,10 @@ class Lint:
             worlds |= self.g.spawn_worlds[c]
         return standing, worlds
 
+    def script_brings(self, qid, creatures):
+        """The creatures of the set that a map script spawns for the quest."""
+        return {c for c in creatures if (c, qid) in self.g.script_spawned}
+
     # -- the rules, per objective ------------------------------------------------------------------------------------
 
     def objective(self, qid, o):
@@ -247,7 +257,10 @@ class Lint:
             if watch and watch['creature_id'] in creatures:
                 standing.add(watch['creature_id'])
                 worlds.add(watch['world_id'])
-            if not standing:
+            if not standing and self.script_brings(qid, creatures):
+                # The script places it when its moment comes, with the faction it fights in: no spawn row tells either.
+                pass
+            elif not standing:
                 absent = [c for c in sorted(creatures) if c not in g.creature_ids]
                 self.add('no-spawn', qid, o['ID'], 'creatures %s: no spawn in `creature_spawns.json`, `designed_spawns.json` or '
                          'the instance definitions%s' % (ids(creatures), '; %s not in the Creature2 table' % ids(absent)
@@ -293,7 +306,7 @@ class Lint:
             named |= {int(c) for c in CREATURE_IN_TEXT.findall(g.text(o[key]))}
         if named & creatures:
             standing, _ = self.spawns(creatures)
-            lacking = sorted((named & creatures) - standing)
+            lacking = sorted((named & creatures) - standing - self.script_brings(qid, creatures))
             if lacking and standing:
                 self.add('named-no-spawn', qid, o['ID'], 'text names creature %s, which has no spawn in `creature_spawns.json` or '
                          '`designed_spawns.json`; %s do (of the %d the objective credits)' % (

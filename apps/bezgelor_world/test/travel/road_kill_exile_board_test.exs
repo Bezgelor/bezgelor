@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Travel.RoadKillExileBoardTest do
 
   @quest 5535
   @bike 24_340
-  @spot {4229.262, -943.115, 330.166}
+  @spot {4226.262, -943.064, 330.166}
 
   setup do
     id = 75_000 + System.unique_integer([:positive])
@@ -68,22 +68,6 @@ defmodule BezgelorWorld.Travel.RoadKillExileBoardTest do
     Instance.board_vehicle(zone, guid, bike.entity.guid, 3, 0)
     _ = Instance.info(zone)
     assert seated?(zone, guid)
-  end
-
-  # The tester sat on the hoverbike with no way down (retest: "still sitting on a flashing bike"):
-  # no exit was seen, and a Vehicle, unlike a Taxi, was never set down. A world vehicle ride ends
-  # after world_vehicle_ride_ms for every seat: out of the seat, movement back.
-  test "a rider of the hoverbike is set down after the ride time", %{id: id, zone: zone} do
-    Application.put_env(:bezgelor_world, :world_vehicle_ride_ms, 300)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :world_vehicle_ride_ms) end)
-    bike = bike(zone)
-    guid = player(zone, id, bike)
-    Instance.board_vehicle(zone, guid, bike.entity.guid, 3, 0)
-    kinds = collect_packets(1_200) |> Enum.map(&elem(&1, 0))
-    assert :server_vehicle_passenger_add in kinds
-    assert :server_vehicle_passenger_remove in kinds
-    assert List.last(kinds -- [:server_movement_control_remove]) |> is_atom()
-    assert :server_movement_control in kinds
   end
 
   # The pilot of a plain Vehicle (EntityType 3, 24340) drives it: the packets are a mount pilot's

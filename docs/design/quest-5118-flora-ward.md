@@ -64,11 +64,8 @@ n = 1 to 5) and "quest 5118 is in progress". So sprout n can be activated while 
 7344 + n - 1) is open, and the sprouts and the ward objectives are paired one to one. (The unit's visibility,
 Prerequisite 6546, is quest 5118 in progress.)
 
-This also makes the current sprout spawns suspect. `designed_spawns.json` stands all five at WorldLocation2
-14962 (5084, -953, -67), a placement derived from QuestDirection 507 because objective 7341 has no marker. The
-five ward markers (14962 to 14966) are spread over about 160 m of the tract; with the pairing above, the
-sprouts most likely stand at those five places, one at each. That is a designed spawn question for the spawn
-generator, not part of this note's open question about the ward.
+`designed_spawns.json` stands each sprout at the marker of its ward objective (WorldLocation2 14962 to 14966, the
+places of QuestDirection 507).
 
 ## Open questions (an owner or a client check decides these)
 
@@ -79,7 +76,6 @@ generator, not part of this note's open question about the ward.
    then runs only while its ward is open, which looks backwards, so the script's effect matters.
 3. Is the cast aimed at the ground (mechanism 11) and credited to the sprout within 10 m of the aim point, or
    credited by distance to the caster?
-4. Where do the five sprouts really stand (the markers, per the pairing)?
 
 If the owner settles 1 to 3, the smallest change is a `quest_zone_abilities.json` entry per ward objective
 (spell 28431, radius 10 m, provenance "designed" with this note as basis) and a unit-pairing by sprout n and

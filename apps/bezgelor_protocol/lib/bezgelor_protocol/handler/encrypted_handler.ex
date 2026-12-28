@@ -29,10 +29,19 @@ defmodule BezgelorProtocol.Handler.EncryptedHandler do
 
   @impl true
   def handle(payload, state) do
+    # A wrapper too many wrappers deep is dropped unread (BezgelorProtocol.RateLimit.wrapper/2).
+    BezgelorProtocol.RateLimit.wrapper(state, fn -> open(payload, state) end)
+  end
+
+  defp open(payload, state) do
     case decrypt_and_dispatch(payload, state) do
+      # A refused sign-in ends the connection, in a wrapper as without one (RateLimit.dispatch/4).
+      {:error, {:sign_in_refused, _reason}} = refused ->
+        refused
+
       {:error, reason} ->
         Logger.warning("EncryptedHandler: failed to process - #{inspect(reason)}")
-        {:ok, state}
+        BezgelorProtocol.RateLimit.failed(state, reason)
 
       # {:ok, _} and every reply shape go back to the Connection unchanged.
       result ->
@@ -78,12 +87,18 @@ defmodule BezgelorProtocol.Handler.EncryptedHandler do
     # Length includes itself (4 bytes), so encrypted data is (length - 4) bytes
     encrypted_data_size = length - 4
 
-    if byte_size(rest) < encrypted_data_size do
-      Logger.warning("EncryptedHandler: payload too short. Expected #{encrypted_data_size} bytes, got #{byte_size(rest)}")
-      {:error, :payload_too_short}
-    else
-      encrypted_data = binary_part(rest, 0, encrypted_data_size)
-      {:ok, encrypted_data}
+    cond do
+      # A length under 4 does not even count itself: it describes no message.
+      encrypted_data_size < 0 ->
+        {:error, {:invalid_length, length}}
+
+      byte_size(rest) < encrypted_data_size ->
+        Logger.warning("EncryptedHandler: payload too short. Expected #{encrypted_data_size} bytes, got #{byte_size(rest)}")
+        {:error, :payload_too_short}
+
+      true ->
+        encrypted_data = binary_part(rest, 0, encrypted_data_size)
+        {:ok, encrypted_data}
     end
   end
 

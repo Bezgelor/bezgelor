@@ -24,9 +24,8 @@ reading `quest_objectives.json` through the new `DrillData.objectives`. On the r
 `[4944, 4947, 4967, 4954, 4955, 4761]` for 4759. Tests: `test/quest/chain_complete_quest_test.exs` (2),
 `tools/levelling/test_drill.py` (two new cases in `ChainTest`).
 
-**Not yet checked.** Quest 4954's own objective is CompleteEvent 85, which has no entry in the PublicEvent
-table and no definition, so it falls back to its marker (13408). The bot should walk there; if it does not, that
-is the next blocker, and it would be a stand-in question.
+**Not yet checked.** Quest 4954's own objective is CompleteEvent 85, a holdout at its marker (14672,
+`BezgelorData.QuestHoldouts`): the bot has to kill three waves there.
 
 The scout of the 30-35 round hit the same blocker for the same reason.
 

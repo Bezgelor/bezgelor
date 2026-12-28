@@ -168,4 +168,111 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     {_, y, _} = Platforms.to_world(lift, 30_000, {1.0, 0.5, 0.0})
     assert_in_delta y, elem(Platforms.position(lift, 30_000), 1) + 0.5, 1.0e-6
   end
+
+  # Hycrest Insurrection's train: Population Enforcement Carrier 17741 on the client's spline 4508, 179.7 s long.
+  @carrier 17_741
+  @train 4508
+
+  defp sent_off(now) do
+    creatures = Creatures.new(1149)
+    at = [-2584.8, -916.3, -1633.9]
+    {{:ok, car}, creatures} = Creatures.spawn_dynamic(creatures, %{creature_id: @carrier, position: at, rotation: {0.0, 0.0, 0.0}, entity_type: 11, keep_height: true})
+    {{:ok, guard}, creatures} = Creatures.spawn_dynamic(creatures, %{creature_id: 17_742, position: at, rotation: {0.0, 0.0, 0.0}, entity_type: 13, keep_height: true})
+    player = %Entity{guid: 1, type: :player, position: {-2584.8, -910.2, -1633.9}}
+
+    state = %{
+      zone_creatures: creatures,
+      platforms: %{},
+      players: MapSet.new([1]),
+      entities: %{1 => player},
+      spatial_grid: BezgelorCore.SpatialGrid.new(50.0)
+    }
+
+    {:ok, state} = Platforms.start(state, car, @train, now)
+    {Platforms.board(state, guard, car, {4.0, 6.1, 13.0}, :math.pi()), car, guard}
+  end
+
+  test "a platform a script sends off runs its spline once, turned as the road, and what is aboard goes along" do
+    {state, car, guard} = sent_off(1_000)
+    assert Platforms.get(state, car).spline.mode == 0
+    place = &Creatures.get(&1.zone_creatures, &2, 0).entity
+    assert_in_delta dist(place.(state, car).position, {-2584.8, -916.3, -1633.9}), 0.0, 0.1
+
+    state = Platforms.tick(state, 61_000)
+    platform = Platforms.get(state, car)
+    {x, y, z} = Platforms.position(platform, 61_000)
+    assert place.(state, car).position == {x, y, z}
+    # It looks where it goes (forward is -z at yaw 0).
+    {x2, _, z2} = Platforms.position(platform, 62_000)
+    {yaw, _, _} = place.(state, car).rotation
+    assert :math.cos(yaw - :math.atan2(x - x2, z - z2)) > 0.98
+    # The guard keeps its place on the rear deck: 13 m behind, 4 m to the side, 6.1 m up.
+    {gx, gy, gz} = place.(state, guard).position
+    assert_in_delta gy, y + 6.1, 1.0e-6
+    assert_in_delta :math.sqrt((gx - x) ** 2 + (gz - z) ** 2), :math.sqrt(13.0 ** 2 + 4.0 ** 2), 1.0e-6
+    assert (gx - x) * (x2 - x) + (gz - z) * (z2 - z) < 0, "in front"
+    # Home goes along: its fight never ends for having gone too far.
+    assert Creatures.get(state.zone_creatures, guard, 0).spawn_position == {gx, gy, gz}
+
+    # At the end of the road it stands.
+    assert dist(Platforms.position(platform, 181_000), {-2320.4, -925.9, -1453.2}) < 0.2
+    assert Platforms.position(platform, 500_000) == Platforms.position(platform, 190_000)
+  end
+
+  test "it turns the short way round, never through a full circle" do
+    {state, car, _} = sent_off(0)
+    platform = Platforms.get(state, car)
+    yaws = for ms <- 0..180_000//500, do: Platforms.heading(platform, ms)
+    assert yaws |> Enum.zip(tl(yaws)) |> Enum.all?(fn {a, b} -> abs(b - a) < 0.3 end)
+  end
+
+  test "a rider who stands still is carried along, and one who steps off is not" do
+    {state, car, _} = sent_off(0)
+    state = Platforms.platform_changed(state, 1, car, 0)
+    state = Platforms.tick(state, 90_000)
+    {_, y, _} = at = Platforms.position(Platforms.get(state, car), 90_000)
+    {_, ry, _} = rider = state.entities[1].position
+    assert_in_delta ry, y + 6.1, 0.2
+    assert dist(rider, at) < 6.5
+    state = state |> Platforms.platform_changed(1, 0, 90_000) |> Platforms.tick(120_000)
+    assert state.entities[1].position == rider
+  end
+
+  test "stopped, it stands where it is, for those who watch and for those who come later" do
+    {state, car, guard} = sent_off(0)
+    {commands, state} = Platforms.halt(state, car, 100_000)
+    at = Platforms.position(Platforms.get(state, car), 100_000)
+    assert %{position: ^at} = Enum.find(commands, &(&1.type == :set_position))
+    state = Platforms.tick(state, 170_000)
+    assert Creatures.get(state.zone_creatures, car, 0).entity.position == at
+    assert {[], ^state} = Platforms.halt(state, car, 170_000)
+
+    # A late viewer: the car held at its place, the guard put on it by the client (SetPlatform), relative to it.
+    view = &(&1 |> then(fn g -> Creatures.get(state.zone_creatures, g, 0) end) |> Creatures.view_state() |> CreatureView.packets_for() |> List.last())
+    # (the packet's second number is the time it was made)
+    timeless = fn <<unit::binary-size(4), _time::binary-size(4), rest::binary>> -> {unit, rest} end
+    {:server_entity_command, held} = view.(car)
+    assert timeless.(held) == timeless.(CreatureMovement.encode(car, commands))
+    {:server_entity_command, aboard} = view.(guard)
+    assert timeless.(aboard) == timeless.(CreatureMovement.encode(guard, [%{type: :set_platform, unit_id: car} | CreatureMovement.held_commands({4.0, 6.1, 13.0}, {:math.pi(), 0.0, 0.0})]))
+  end
+
+  test "a platform and what is aboard come into view together, the platform first" do
+    {state, car, guard} = sent_off(0)
+    {x, y, z} = Platforms.position(Platforms.get(state, car), 0)
+
+    seen = fn from -> state.zone_creatures |> Creatures.view_diff(from, 200.0, 220.0, MapSet.new(), MapSet.new(), 0) |> elem(0) |> Enum.map(&elem(&1, 0)) end
+    assert seen.({x, y, z}) == [car, guard]
+    # (199 m from the car, the guard further off; 201 m from it, the guard nearer)
+    for {dx, dz} <- [{1, 0}, {-1, 0}, {0, 1}, {0, -1}] do
+      assert seen.({x + 199 * dx, y, z + 199 * dz}) == [car, guard]
+      assert seen.({x + 201 * dx, y, z + 201 * dz}) == []
+    end
+  end
+
+  test "its script takes it away: the zone keeps no record of it" do
+    {state, car, _} = sent_off(0)
+    state = %{state | zone_creatures: Creatures.remove(state.zone_creatures, car)}
+    assert Platforms.tick(state, 1_000).platforms == %{}
+  end
 end

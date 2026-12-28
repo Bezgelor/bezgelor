@@ -8,7 +8,7 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
   alias BezgelorPortalWeb.{FeatureHTML, FeatureStatus, InstanceCatalog}
 
   @pages ~w(/features /features/races /features/classes /features/combat /features/housing /features/paths /features/dungeons)
-  @labels ["Played by us", "Built, not played yet", "Partly there", "Not built yet"]
+  @labels ["Played by us", "Played through", "Playable, still being checked", "Partly there", "Not built yet"]
 
   setup do
     dir = Path.join(System.tmp_dir!(), "feature-images-#{System.unique_integer([:positive])}")
@@ -39,7 +39,7 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
   end
 
   describe "the badge data" do
-    test "four states with the agreed labels and definitions" do
+    test "five states with the agreed labels and definitions" do
       assert Enum.map(FeatureStatus.states(), &FeatureStatus.label/1) == @labels
       assert FeatureStatus.definition(:played) == "We have played it in the real game client and it worked."
       assert FeatureStatus.definition(:none) == "It is not in the game yet."
@@ -66,9 +66,16 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
       assert FeatureStatus.state("overview.combat") == :partial
     end
 
-    test "instance badges follow the roadmap: automated runs are at most built, in progress is partly there" do
+    test "instance badges follow the roadmap: finished by players, at most built by automated runs, in progress partly there" do
       state = %{
-        "Stormtalon's Lair" => :built,
+        "Stormtalon's Lair" => :finished,
+        "Ruins of Kel Voreth" => :finished,
+        "Protogames Academy" => :finished,
+        "They Came from Fragment Zero!" => :finished,
+        "Infestation" => :finished,
+        "The Hycrest Insurrection" => :built,
+        "Skullcano" => :built,
+        "Ultimate Protogames" => :built,
         "Outpost M-13" => :partial,
         "Rage Logic" => :partial,
         "Genetic Archives" => :built
@@ -78,7 +85,7 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
 
       for inst <- InstanceCatalog.dungeons() ++ InstanceCatalog.adventures() ++ InstanceCatalog.expeditions() ++
                     InstanceCatalog.raids() ++ InstanceCatalog.world_bosses() do
-        assert FeatureStatus.instance_state(inst.name) in [:built, :partial], inst.name
+        assert FeatureStatus.instance_state(inst.name) in [:finished, :built, :partial], inst.name
       end
     end
 
@@ -119,17 +126,19 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
   end
 
   describe "each page" do
-    test "carries badges only with the four labels, the sub-menu with itself marked, and no motion", %{conn: conn} do
+    test "carries badges only with the five labels, the sub-menu with itself marked, and no motion", %{conn: conn} do
       for path <- @pages do
         html = conn |> get(path) |> html_response(200)
         found = badges(html)
         assert found != [], path
 
         for {state, label} <- found do
-          assert state in ~w(played built partial none), path
-          assert label in @labels or label == "Largely untested by people", "#{path}: #{label}"
+          assert state in ~w(played finished built partial none), path
+          assert label in @labels, "#{path}: #{label}"
         end
 
+        # people play on the live server, so no page may say that nobody has
+        refute html =~ ~r/untested by people|no person has|played through by people|test players only/, path
         assert html =~ ~s(<nav class="fx-subnav" aria-label="Features">), path
         assert [current] = html |> LazyHTML.from_document() |> LazyHTML.query("nav.fx-subnav a.on") |> Enum.to_list(), path
         assert LazyHTML.attribute(current, "href") == [path], path
@@ -141,7 +150,7 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
       end
     end
 
-    test "the overview defines the four labels and invites /c bug", %{conn: conn} do
+    test "the overview defines the five labels and invites /c bug", %{conn: conn} do
       html = conn |> get("/features") |> html_response(200)
       [_, key] = String.split(html, ~s(id="status-key"), parts: 2)
       [key | _] = String.split(key, "</dl>", parts: 2)
@@ -179,7 +188,7 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
       refute paths =~ "Mission kinds that work"
 
       assert conn |> get("/features/dungeons") |> html_response(200) =~
-               "The group content in the game so far. Much of it has not yet been played through by people."
+               "The group content in the game so far. Much of it is still being checked."
 
       assert conn |> get("/features") |> html_response(200) =~ "Active dodging and movement (some rules are missing)"
 
@@ -220,6 +229,19 @@ defmodule BezgelorPortalWeb.FeaturePagesTest do
 
       assert badge_in(html, "#not-built") == ["none"]
       assert badge_in(html, "#instance-rage-logic") == ["partial"]
+      assert badge_in(html, "#instance-infestation") == ["finished"]
+      assert badge_in(html, "#instance-hycrest-insurrection") == ["built"]
+    end
+
+    test "dungeons: an instance is for the level its Roadmap title names", %{conn: conn} do
+      html = conn |> get("/features/dungeons") |> html_response(200)
+      roadmap = Path.expand("../../../../../docs/community/roadmap-state.json", __DIR__) |> File.read!()
+
+      for inst <- InstanceCatalog.dungeons() ++ InstanceCatalog.adventures() ++ InstanceCatalog.expeditions() do
+        [_, level] = Regex.run(~r/"title": "(?:The )?#{Regex.escape(inst.name)} \([a-z]+, level (\d+)/, roadmap)
+        card = html |> LazyHTML.from_document() |> LazyHTML.query("#instance-#{inst.slug} .meta") |> LazyHTML.text()
+        assert card =~ ~r/For level #{level}\b/, "#{inst.name}: the Roadmap says level #{level}, the card #{inspect(card)}"
+      end
     end
   end
 end

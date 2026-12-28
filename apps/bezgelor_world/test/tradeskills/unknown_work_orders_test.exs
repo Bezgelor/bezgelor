@@ -1,22 +1,21 @@
 defmodule BezgelorWorld.Tradeskills.UnknownWorkOrdersTest do
   @moduledoc """
-  Work orders with objective type 31 ask for an item the client does not name. Only those whose
-  item is known are offered (none yet; GitHub issue 743 collects them); a crafted item credits
-  them. One already in a log can be abandoned. Type 38 orders are not affected.
+  Work orders with objective type 31 whose set of items the client's tables do not show are refused
+  (GitHub issue 743; the twenty are listed in `work_order_sets_test.exs`). One already in a log can be
+  abandoned. Orders with a set, and type 38 orders, are offered.
   """
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.QuestRefusal
 
-  # "Work Order: Novice Training Armor": one objective of type 31, data 381
-  @unknown 10146
-  @data 381
+  # "Titanium on My Mind": one objective of type 31, set 282
+  @unknown 6216
+  # "Work Order: Novice Training Armor": set 381
+  @known 10_146
   # "Medishot Madness": ObtainSchematic (38)
   @obtain 6097
-  # any schematic: a stand-in for "the known item" in these tests
-  @schematic 5724
 
   defp ctx(quest_id) do
     {:ok, entry} = BezgelorData.Store.get_quest(quest_id)
@@ -26,18 +25,13 @@ defmodule BezgelorWorld.Tradeskills.UnknownWorkOrdersTest do
     %{visible_creatures: visible, level: 50, race: 1, class: 1, faction: faction, meets_prerequisite: fn _ -> true end, item: nil, now: ~U[2026-12-05 12:00:00Z]}
   end
 
-  defp known!(map) do
-    Application.put_env(:bezgelor_world, :work_order_items, map)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :work_order_items) end)
-  end
-
-  test "an order whose item is unknown is refused, and says why" do
+  test "an order whose set is unknown is refused, and says why" do
     assert {:error, :work_order_unknown} = QuestLog.accept(QuestLog.new(), @unknown, ctx(@unknown))
     assert QuestRefusal.text(:accept, :work_order_unknown, @unknown, %{}) =~ "work order"
   end
 
-  test "none is known yet" do
-    assert WorkOrders.known() == %{}
+  test "an order whose set is known is offered" do
+    assert {:ok, _, _} = QuestLog.accept(QuestLog.new(), @known, ctx(@known))
   end
 
   test "a type 38 order is offered as before" do
@@ -54,16 +48,5 @@ defmodule BezgelorWorld.Tradeskills.UnknownWorkOrdersTest do
     for q <- BezgelorData.Store.list(:quests), {:ok, info} <- [Info.get(q.id)], not WorkOrders.offered?(info) do
       refute Info.cannot_abandon?(info), "quest #{q.id}"
     end
-  end
-
-  test "an order with a known item is offered, and crafting that item completes it" do
-    known!(%{@data => @schematic})
-    assert {:ok, log, _} = QuestLog.accept(QuestLog.new(), @unknown, ctx(@unknown))
-
-    assert WorkOrders.credits(@schematic) == [@data]
-    assert WorkOrders.credits(@schematic + 1) == []
-
-    assert {:ok, log, _} = QuestLog.objective_update(log, 31, @data, 1)
-    assert QuestLog.quest_state(log, @unknown) == QuestLog.state(:achieved)
   end
 end

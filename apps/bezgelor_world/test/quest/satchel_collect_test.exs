@@ -93,9 +93,13 @@ defmodule BezgelorWorld.Quest.SatchelCollectTest do
     {:ok, unit} = Instance.spawn_creature(zone, 1, @pos)
     :ok = Instance.update_creature(zone, unit, fn c -> %{c | entity: %{c.entity | creature_id: receiver}} end)
     Instance.quest_complete(zone, guid, @quest, 0, false)
+    handled(zone)
     assert_receive {:sent, :server_quest_state_change, _}, 3_000
-    Process.sleep(200)
   end
+
+  # The zone takes the items while it handles the turn-in, and answers this call after that. A fixed wait was too
+  # short for the first turn-in of a run: it builds a table (`Quest.StarterItems`) that a server builds at its start.
+  defp handled(zone), do: _ = Instance.info(zone)
 
   test "materials in the satchel count, and the turn-in takes them", %{cid: cid, zone: zone, guid: guid} do
     satchel!(cid, 7)
@@ -124,8 +128,8 @@ defmodule BezgelorWorld.Quest.SatchelCollectTest do
     assert {@quest, 2, 3} = objective_update()
 
     Instance.quest_abandon(zone, guid, @quest)
+    handled(zone)
     assert_receive {:sent, :server_quest_state_change, _}, 2_000
-    Process.sleep(200)
     assert in_satchel(cid) == 3
   end
 end

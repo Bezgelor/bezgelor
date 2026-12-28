@@ -25,6 +25,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
 
   defp spawns, do: Instances.spawns(doc(), :normal)
 
+  # Units no document and no stage places: a script spawns them while its station runs (the Nest Slanks
+  # (72562) come out of a pressed nest, `BezgelorWorld.Scripts.Winterfest.FerrisSlanks`).
+  @script_spawned [72_562]
+
   # The instance document's units, plus the ones a stage spawns when it opens (`objective_spawns`):
   # both are placed, one from the start and one when its stage's moment comes.
   defp placed do
@@ -33,7 +37,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
           %{creature_id: creature} <- specs,
           do: creature
 
-    MapSet.new(Enum.map(spawns(), & &1.creature_id) ++ spawned)
+    MapSet.new(Enum.map(spawns(), & &1.creature_id) ++ spawned ++ @script_spawned)
   end
 
   # The Creature2 ids the definition counts, activates or credits.
@@ -92,5 +96,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
       assert id in placed(),
              "creature #{id} is counted, activated or credited by event #{@event} but the mall places it nowhere"
     end)
+  end
+
+  # Units moved on 21 Dec 2026 out of the client's collision geometry, found with the geometry scripts
+  # (designed-values.md, "placed mall units stand outside the client's collision geometry"): each
+  # stands where the check put it, and its basis says it was moved.
+  @moved %{
+    "u1358" => [297.171, -860.718, 272.466],
+    "u1428" => [343.621, -906.62, 229.14]
+  }
+
+  test "the units moved out of the client's geometry stand where the geometry check put them" do
+    for {id, position} <- @moved do
+      spawn = Enum.find(doc()["spawns"], &(&1["id"] == id))
+
+      assert spawn["position"] == position,
+             "#{id} stands at #{inspect(spawn["position"])}, not at #{inspect(position)}"
+
+      assert spawn["basis"] =~ "moved out of the client's geometry on 21 Dec 2026",
+             "#{id}'s basis does not say it was moved out of the client's geometry"
+    end
   end
 end

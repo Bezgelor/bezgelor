@@ -523,6 +523,51 @@ defmodule BezgelorWorld.Travel.TaxiTest do
     assert_in_delta character.location_z, wz, 0.01
   end
 
+  test "a late mid-flight logout cannot land a replacement on the old taxi's pad", ctx do
+    state = open_map(ctx.state, ctx.markus)
+    {:reply_multi_world_encrypted, _, flying} = TaxiHandler.handle(purchase([@to_tremor_ridge]), state)
+    assert %{vehicle: vehicle} = flying.session_data.taxi_flight
+    assert is_integer(vehicle)
+    parent = self()
+
+    replacement =
+      Task.async(fn ->
+        fresh = %Connection{
+          connection_type: :world,
+          state: :authenticated,
+          buffer: <<>>,
+          session_data: %{account_id: state.session_data.account_id}
+        }
+
+        {:reply_multi_world_encrypted, _, selected} =
+          CharacterSelectHandler.handle(<<ctx.character.id::little-64>>, fresh)
+
+        {:reply_multi_world_encrypted, _, current} = WorldEntryHandler.handle(<<>>, selected)
+        send(parent, {:entered, self(), current.session_data.entity.position})
+
+        receive do
+          :logout -> Connection.leave_world(current)
+        end
+      end)
+
+    pid = replacement.pid
+    assert_receive {:entered, ^pid, position}, 5_000
+    refute position == flying.session_data.taxi_flight.destination.position
+    assert {:ok, %{position: ^position}} = Instance.get_entity({@gallow, 1}, ctx.guid)
+    # A tick queued before replacement may reach the old connection first.
+    tick = {:taxi_flight, flying.session_data.taxi_flight.ref, :tick}
+    assert {:noreply, ^flying} = Connection.handle_info(tick, flying)
+    assert {:ok, %{position: ^position}} = Instance.get_entity({@gallow, 1}, ctx.guid)
+
+    Connection.leave_world(flying)
+    assert {:ok, %{position: ^position}} = Instance.get_entity({@gallow, 1}, ctx.guid)
+
+    send(pid, :logout)
+    Task.await(replacement)
+    saved = Characters.get_character(ctx.character.id)
+    assert {saved.location_x, saved.location_y, saved.location_z} == position
+  end
+
   test "logging out after a flight that landed keeps the destination", ctx do
     state = open_map(ctx.state, ctx.markus)
     {:reply_multi_world_encrypted, _, state} = TaxiHandler.handle(purchase([@to_tremor_ridge]), state)
@@ -544,6 +589,44 @@ defmodule BezgelorWorld.Travel.TaxiTest do
     {wx, _, wz} = @tremor_ridge_wl
     assert_in_delta character.location_x, wx, 0.01
     assert_in_delta character.location_z, wz, 0.01
+  end
+
+  # The flight event runs synchronously after the debit and before departure.
+  # Try to take the same lock as a replacement login, from a different process.
+  def probe_purchase(_event, _measurements, %{character_id: id}, {parent, id, account}) do
+    result =
+      Task.async(fn ->
+        :global.trans({{Connection, account}, self()}, fn -> :acquired end, [node()], 0)
+      end)
+      |> Task.await()
+
+    send(parent, {:replacement_during_purchase, result})
+  end
+
+  def probe_purchase(_, _, _, _), do: :ok
+
+  test "an instant fare and its departure cannot be separated by a replacement login", ctx do
+    previous = Application.fetch_env(:bezgelor_world, :taxi_flight)
+    Application.put_env(:bezgelor_world, :taxi_flight, :teleport)
+    handler = make_ref()
+
+    on_exit(fn ->
+      :telemetry.detach(handler)
+
+      case previous do
+        {:ok, mode} -> Application.put_env(:bezgelor_world, :taxi_flight, mode)
+        :error -> Application.delete_env(:bezgelor_world, :taxi_flight)
+      end
+    end)
+
+    state = open_map(ctx.state, ctx.markus)
+    config = {self(), ctx.character.id, state.session_data.account_id}
+    :ok = :telemetry.attach(handler, [:bezgelor, :taxi, :flight], &__MODULE__.probe_purchase/4, config)
+
+    assert {:reply_multi_world_encrypted, _, arrived} = TaxiHandler.handle(purchase([@to_tremor_ridge]), state)
+    assert_received {:replacement_during_purchase, :aborted}
+    assert credits(ctx.character) == @credits - 531
+    assert arrived.session_data.entity.position == @tremor_ridge_wl
   end
 
   test "with taxi_flight: :teleport the purchase teleports to the destination", ctx do

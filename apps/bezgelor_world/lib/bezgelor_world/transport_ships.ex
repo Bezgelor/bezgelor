@@ -24,6 +24,13 @@ defmodule BezgelorWorld.TransportShips do
   world it is in. Thayd's ship to Whitevale (67490) and its way back (46185), both in world 51, carry it
   (designed-values "Transport ships").
 
+  The file's `biome_portals` are the portals of the housing Biome plugs (`BezgelorWorld.Housing.Plugs`
+  stands them on the plot), to the place the plug is made after. One rule for all of them: a portal lands
+  where the game already sends a player of that faction on the trip to that place, which is the arrival of
+  the capital's ship there (`to: {"ship": creature}`), else that of the client's own travel spell, else the
+  place its job posting or travel quest names. `to_by_faction` gives a portal both factions share an
+  arrival for each. Their use has the portal's level (`Instances.portal/1`), which the ships' has not.
+
   Designed (docs/design/designed-values.md, "Transport ships"); every entry says how its
   destination was found. Missing file: no entries.
   """
@@ -36,9 +43,28 @@ defmodule BezgelorWorld.TransportShips do
 
   @type entry :: %{creature: non_neg_integer(), to: map()}
 
-  @doc "The destination entry of the ship or walk-in portal of Creature2 `creature_id`, or nil."
+  @doc "The destination entry of the ship, walk-in or biome portal of Creature2 `creature_id`, or nil."
   @spec get(non_neg_integer()) :: entry() | nil
-  def get(creature_id), do: Map.get(all(), creature_id) || walk_in(creature_id)
+  def get(creature_id),
+    do: Map.get(all(), creature_id) || walk_in(creature_id) || biome_portal(creature_id)
+
+  @doc """
+  The entry of the housing Biome plug's portal (`biome_portals`) of Creature2 `creature_id`, or nil: its
+  destination `to`, or `to_by_faction` (`%{faction_id => destination}`) for one both factions use.
+  """
+  @spec biome_portal(non_neg_integer()) :: map() | nil
+  def biome_portal(creature_id), do: Map.get(tables().biome_portals, creature_id)
+
+  @doc "The biome portals: `%{creature_id => entry}`."
+  @spec biome_portals() :: %{non_neg_integer() => map()}
+  def biome_portals, do: tables().biome_portals
+
+  @doc "Where `entry` takes a player of `faction_id`, or nil when it leads nowhere for that faction."
+  @spec destination_for(map(), term()) :: map() | nil
+  def destination_for(%{to_by_faction: by_faction}, faction_id),
+    do: Map.get(by_faction, faction_id)
+
+  def destination_for(%{to: to}, _faction_id), do: to
 
   @doc "The destination entry of the walk-in portal (`portals`) of Creature2 `creature_id`, or nil."
   @spec walk_in(non_neg_integer()) :: entry() | nil
@@ -103,6 +129,41 @@ defmodule BezgelorWorld.TransportShips do
 
   defp with_wide_trigger_radius(entry, _), do: entry
 
+  @doc false
+  def parse_biome_portals(list, ships) when is_list(list) do
+    for %{"creature" => creature} = e <- list,
+        is_integer(creature),
+        place = biome_place(e, ships),
+        place != nil,
+        into: %{},
+        do: {creature, with_faction(Map.put(place, :creature, creature), e["faction"])}
+  end
+
+  def parse_biome_portals(_list, _ships), do: %{}
+
+  defp biome_place(%{"to_by_faction" => %{} = by_faction}, ships) do
+    places =
+      for {id, to} <- by_faction,
+          place = ship_or_place(to, ships),
+          into: %{},
+          do: {String.to_integer(id), place}
+
+    if map_size(places) == map_size(by_faction), do: %{to_by_faction: places}
+  end
+
+  defp biome_place(%{"to" => to}, ships),
+    do: with(%{} = place <- ship_or_place(to, ships), do: %{to: place})
+
+  defp biome_place(_entry, _ships), do: nil
+
+  # A ship's arrival, or a place of its own. (The trip from the home changes worlds: the ship's
+  # `world_change` says nothing here.)
+  defp ship_or_place(%{"ship" => ship}, ships) do
+    with %{to: to} <- Map.get(ships, ship), do: Map.delete(to, :world_change)
+  end
+
+  defp ship_or_place(to, _ships), do: destination(to)
+
   @doc "True when a player of `faction_id` may use `entry` (an entry without a faction is for everyone)."
   @spec allowed?(map(), term()) :: boolean()
   def allowed?(%{faction: faction}, faction_id), do: faction == faction_id
@@ -131,11 +192,17 @@ defmodule BezgelorWorld.TransportShips do
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      %{ships: parse(json), portals: parse(%{"ships" => json["portals"] || []})}
+      ships = parse(json)
+
+      %{
+        ships: ships,
+        portals: parse(%{"ships" => json["portals"] || []}),
+        biome_portals: parse_biome_portals(json["biome_portals"] || [], ships)
+      }
     else
       error ->
         Logger.warning("[Portal] No transport ships (#{path}): #{inspect(error)}")
-        %{ships: %{}, portals: %{}}
+        %{ships: %{}, portals: %{}, biome_portals: %{}}
     end
   end
 end

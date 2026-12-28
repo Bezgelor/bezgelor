@@ -57,6 +57,12 @@ class Output(unittest.TestCase):
         self.assertEqual(placed | unplaced, starters)
         self.assertEqual(placed & unplaced, set())
 
+    def test_a_unit_whose_gate_names_the_item_hands_it_out(self):
+        # The Alchemist's Notes of Warning Signs (6658, GitHub #2752), the Mask of Life (7987).
+        self.assertEqual(self.entries[6658]['creature_ids'], [31162])
+        self.assertEqual(self.entries[6658]['provenance'], 'derived')
+        self.assertEqual(self.entries[7987]['creature_ids'], [39756])
+
     def test_no_client_text_in_the_file(self):
         texts = gen.table('texts.json', 'texts')
         strings = set(texts.values())
@@ -171,6 +177,16 @@ class ItemPage(unittest.TestCase):
 
 
 class Sources(unittest.TestCase):
+    def test_gated_givers(self):
+        # 1: quest 10 untaken (QuestState equal 0) and item 20 not held; 2: the same through a nested row;
+        # 3: the item only; 4: alternatives (flags bit 0).
+        both = {'prerequisiteTypeId0': 6, 'prerequisiteComparisonId0': 1, 'objectId0': 10,
+                'prerequisiteTypeId1': 14, 'prerequisiteComparisonId1': 2, 'value1': 20}
+        prerequisites = {1: both, 2: {'prerequisiteTypeId0': 11, 'prerequisiteComparisonId0': 1, 'objectId0': 1},
+                         3: {'prerequisiteTypeId0': 14, 'prerequisiteComparisonId0': 2, 'value0': 20}, 4: dict(both, flags=1)}
+        creatures = [{'ID': 100 + i, 'prerequisiteIdActivateSpell00': i} for i in range(5)]
+        self.assertEqual(gen.gated_givers(creatures, prerequisites, [(10, 20)]), {10: [101, 102]})
+
     def test_creature_text_markup(self):
         text = 'a $p(creature= 1), $m(creature=2 ) and $(creature=3 ) walk in'
         self.assertEqual(gen.derived_creatures(text, set()), [1, 2, 3])

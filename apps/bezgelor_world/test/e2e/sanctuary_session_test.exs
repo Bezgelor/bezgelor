@@ -155,7 +155,6 @@ defmodule BezgelorWorld.E2E.SanctuarySessionTest do
 
   test "enter, pull Shallaos, three shrine phases, the kill, the relic and the loot; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-ssm-#{System.unique_integer([:positive])}"
 
@@ -176,6 +175,7 @@ defmodule BezgelorWorld.E2E.SanctuarySessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @world
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @world}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @world))

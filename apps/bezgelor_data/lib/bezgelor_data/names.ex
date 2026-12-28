@@ -85,8 +85,9 @@ defmodule BezgelorData.Names do
 
   def text(_text_id), do: nil
 
-  # The client's in-line markup: `{p:plural}` (the key's case varies), `{s:...}`.
-  defp strip_markup(value), do: Regex.replace(~r/\{[pPsS]:[^}]*\}/, value, "")
+  # The client's in-line markup: `{p:plural}` (the key's case varies), `{s:...}`; six creature names end theirs with
+  # a parenthesis ("Snowswept Yeti{p:Snowswept Yeti)").
+  defp strip_markup(value), do: Regex.replace(~r/\{[pPsS]:(?:[^}]*\}|[^})]*\)$)/, value, "")
 
   @doc """
   The name a record holds: its `text_id` when it has one, else `fallback` (an

@@ -6,6 +6,7 @@
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jabbithole_spawns as js  # noqa: E402
@@ -45,6 +46,98 @@ class Choose(unittest.TestCase):
     def test_the_creation_type_follows_the_archive_type(self):
         jh = {"creature_type": "Simple"}
         self.assertEqual(js.choose([candidate(1), candidate(2, creationTypeEnum=10)], jh)["id"], 2)
+
+
+class CloseUnits(unittest.TestCase):
+    CLOSE = {(1421, 500): [(10.0, -1.0, 10.0), (20.0, -2.0, 10.0), (30.0, -3.0, 10.0)]}
+
+    def zone(self, world=1421):
+        return {"world_id": world, "object_spawns": [],
+                "creature_spawns": [{"id": 4, "creature_id": 500, "position": [10.0, -1.5, 11.0], "faction1": 219},
+                                    {"id": 9, "creature_id": 501, "position": [20.0, -2.0, 10.0], "faction1": 7}]}
+
+    def test_each_place_without_the_unit_gets_one(self):
+        zone = self.zone()
+        self.assertEqual(js.add_close_units(zone, self.CLOSE), [(500, 2)])
+        added = zone["creature_spawns"][2:]
+        self.assertEqual([(s["id"], s["creature_id"], s["position"], s["faction1"]) for s in added],
+                         [(10, 500, [20.0, -2.0, 10.0], 219), (11, 500, [30.0, -3.0, 10.0], 219)])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        js.add_close_units(zone, self.CLOSE)
+        self.assertEqual(js.add_close_units(zone, self.CLOSE), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.add_close_units(self.zone(world=2979), self.CLOSE), [])
+
+    def test_an_object_spawn_gets_its_places_too(self):
+        # A collectable stands in object_spawns, whose rows have no id; its display is picked again for each place.
+        zone = {"world_id": 1421, "creature_spawns": [], "object_spawns": [
+            {"creature_id": 500, "position": [10.0, -1.5, 10.0], "display_info": 1, "entity_type": 8}]}
+        done = js.add_close_units(zone, self.CLOSE, lambda unit: [{"displayInfoId": unit * 10, "weight": 1}])
+        self.assertEqual(done, [(500, 2)])
+        self.assertEqual(zone["object_spawns"][1:], [
+            {"creature_id": 500, "position": [20.0, -2.0, 10.0], "display_info": 5000, "entity_type": 8},
+            {"creature_id": 500, "position": [30.0, -3.0, 10.0], "display_info": 5000, "entity_type": 8}])
+        self.assertEqual(zone["creature_spawns"], [])
+
+    def test_no_two_places_of_a_unit_are_one(self):
+        for (world, unit), spots in js.CLOSE_UNITS.items():
+            for i, p in enumerate(spots):
+                for q in spots[:i]:
+                    self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
+
+    def test_the_committed_file_has_every_place(self):
+        doc = js.json.loads(js.OUT.read_text())
+        have = {}
+        for zone in doc["zone_spawns"]:
+            for s in zone["creature_spawns"] + zone["object_spawns"]:
+                have.setdefault((zone["world_id"], s["creature_id"]), []).append(s["position"])
+        for key, spots in js.CLOSE_UNITS.items():
+            for p in spots:
+                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE for q in have.get(key, [])),
+                                (key, p))
+
+
+class RightRows(unittest.TestCase):
+    TABLES = {"creatures": {600: {"factionId": 219}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
+
+    def zone(self):
+        def spawn(cid, z):
+            return {"creature_id": cid, "position": [1.0, 0.0, z], "display_info": 5, "faction1": 7, "faction2": 7}
+        return {"world_id": 1421, "object_spawns": [], "creature_spawns": [spawn(500, 10.0), spawn(500, 90.0)]}
+
+    def test_the_spawns_of_one_part_become_the_right_row(self):
+        zone = self.zone()
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [(500, 600, 1)])
+        self.assertEqual([(s["creature_id"], s["display_info"], s["faction1"]) for s in zone["creature_spawns"]],
+                         [(600, 6, 219), (500, 5, 7)])
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [])
+
+    def test_a_name_of_several_units_puts_each_on_its_place(self):
+        zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219}, 601: {"factionId": 166}})
+        for i, s in enumerate(zone["creature_spawns"]):
+            s["id"] = i + 1
+        zone["creature_spawns"].append(dict(zone["creature_spawns"][0], id=3, creature_id=7))
+        wrong = [(1421, 500, [(600, (1.0, 2.0, 3.0)), (601, (4.0, 5.0, 6.0))], None, "")]
+        self.assertEqual(js.right_rows(zone, tables, wrong), [(500, wrong[0][2], 2)])
+        self.assertEqual([(s["id"], s["creature_id"], s["position"], s["faction1"]) for s in zone["creature_spawns"]],
+                         [(3, 7, [1.0, 0.0, 10.0], 7), (4, 600, [1.0, 2.0, 3.0], 219), (5, 601, [4.0, 5.0, 6.0], 166)])
+        self.assertEqual(js.right_rows(zone, tables, wrong), [])
+
+    def test_no_right_row_leaves_them_out(self):
+        zone = self.zone()
+        self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
+        self.assertEqual(zone["creature_spawns"], [])
+
+    def test_the_right_units_are_step_7s_to_place(self):
+        wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
+                 (1421, 501, [(601, (1.0, 2.0, 3.0)), (602, (4.0, 5.0, 6.0))], None, "")]
+        self.assertEqual(js.right_units(1421, wrong), {600, 601, 602})
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.right_rows(self.zone(), self.TABLES, [(22, 500, None, None, "")]), [])
 
 
 class Build(unittest.TestCase):
@@ -101,8 +194,160 @@ class Build(unittest.TestCase):
         self.assertEqual([(s["creature_id"], s["entity_type"]) for s in zone["object_spawns"]], [(600, 5)])
 
 
+class ClearPlaces(unittest.TestCase):
+    PLACES = [(9, 0.0, 0.0, 17.0, {5}, "")]
+
+    def test_only_who_stands_there_stays(self):
+        zone = {"world_id": 9, "creature_spawns": [
+            {"creature_id": c, "position": [x, 3.0, 0.0]} for c, x in ((5, 1.0), (6, 16.0), (6, 18.0))]}
+        self.assertEqual(js.clear_places(zone, self.PLACES), 1)
+        self.assertEqual([s["position"][0] for s in zone["creature_spawns"]], [1.0, 18.0])
+        self.assertEqual(js.clear_places(zone, self.PLACES), 0)
+
+    def test_another_world_is_left_alone(self):
+        zone = {"world_id": 8, "creature_spawns": [{"creature_id": 6, "position": [1.0, 3.0, 0.0]}]}
+        self.assertEqual(js.clear_places(zone, self.PLACES), 0)
+
+
+class Share(unittest.TestCase):
+    """Two units of one name: the first has every sighting (step 5)."""
+
+    def tables(self, quests, objectives, **creatures):
+        rows = {1: {"factionId": 219}, 2: {"factionId": 219}, 10: {"factionId": 170}, 11: {"factionId": 171}}
+        for c, row in creatures.items():
+            rows[int(c[1:])].update(row)
+        return {"creatures": rows, "quests": {q["ID"]: q for q in quests},
+                "objectives": {o["ID"]: o for o in objectives},
+                "locations": {5: {"position0": 0.0, "position2": 0.0, "radius": 50.0, "worldId": 9},
+                              6: {"position0": 500.0, "position2": 0.0, "radius": 50.0, "worldId": 9}},
+                "groups": {7: {"type": 1, "data0": 2}, 8: {"type": 1, "data0": 1}},
+                "displays": lambda c: [{"displayInfoId": c * 100, "weight": 1}],
+                "name": lambda c: "Explorer" if c < 10 else "Guard %d" % c}
+
+    def zone(self, *spawns):
+        return {"world_id": 9, "object_spawns": [], "creature_spawns": [
+            {"id": i + 1, "entity_type": 0, "creature_id": c, "position": [x, 0.0, 0.0], "display_info": 0,
+             "faction1": f, "faction2": f} for i, (c, x, f) in enumerate(spawns)]}
+
+    def units(self, zone):
+        return [(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]]
+
+    QUESTS = [{"ID": 20, "questPlayerFactionEnum": 1, "objective0": 30},
+              {"ID": 21, "questPlayerFactionEnum": 0, "objective0": 31}]
+    STEPS = [{"ID": 30, "type": 23, "data": 7, "targetGroupIdRewardPane": 8, "worldLocationsIdIndicator00": 5},
+             {"ID": 31, "type": 23, "data": 8, "worldLocationsIdIndicator00": 6}]
+
+    def test_a_step_s_unit_gets_the_sightings_in_its_marker(self):
+        # As 7103: the reward pane names the other side's unit; the step's own group decides.
+        zone = self.zone((1, 10.0, 219), (1, 510.0, 219), (1, 200.0, 219))
+        done = js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS))
+        self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0), (1, 200.0)])
+        self.assertEqual(zone["creature_spawns"][0]["display_info"], 200)
+        self.assertEqual(done, [(2, 1, "b", 1)])
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS)), [])
+
+    def test_the_other_unit_s_own_marker_keeps_its_sightings(self):
+        steps = [self.STEPS[0], dict(self.STEPS[1], worldLocationsIdIndicator00=5)]
+        zone = self.zone((1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, steps)), [])
+
+    def test_a_unit_no_quest_of_the_world_names_gives_all(self):
+        zone = self.zone((1, 10.0, 219), (1, 200.0, 219))
+        js.share_sightings(zone, self.tables(self.QUESTS[:1], self.STEPS))
+        self.assertEqual(self.units(zone), [(2, 10.0), (2, 200.0)])
+
+    def test_a_step_s_units_of_another_name_do_not_stand_in_for_it(self):
+        # As 7068: the step's Skeech stand in its marker, its Stolen Supplies nowhere.
+        tables = self.tables(self.QUESTS[:1], self.STEPS)
+        tables["groups"][7]["data1"] = 10
+        zone = self.zone((10, 5.0, 170), (1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "b", 1)])
+        self.assertEqual(self.units(zone), [(10, 5.0), (2, 10.0)])
+        self.assertEqual(js.share_sightings(zone, tables), [])
+
+    def test_a_unit_placed_by_design_stays_there(self):
+        zone = self.zone((1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS), frozenset({2})), [])
+
+    def test_units_shown_to_one_faction_each_stand_on_the_same_spots(self):
+        tables = self.tables(self.QUESTS, self.STEPS, c1={"prerequisiteIdVisibility": 19},
+                             c2={"prerequisiteIdVisibility": 18})
+        zone = self.zone((1, 10.0, 219), (1, 510.0, 219))
+        js.share_sightings(zone, tables)
+        self.assertEqual(self.units(zone), [(1, 10.0), (1, 510.0), (2, 10.0), (2, 510.0)])
+        self.assertEqual([s["id"] for s in zone["creature_spawns"]], [1, 2, 3, 4])
+
+    def test_a_giver_stands_in_its_faction_s_camp(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
+        zone = self.zone((1, 500.0, 219), (1, 0.0, 219), (11, 505.0, 171), (10, 5.0, 170))
+        self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "c", 1)])
+        self.assertEqual(self.units(zone)[:2], [(1, 500.0), (2, 0.0)])
+
+    def test_a_giver_seen_once_is_not_taken_away(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
+        self.assertEqual(js.share_sightings(self.zone((1, 0.0, 219), (10, 5.0, 170)), tables), [])
+
+    def test_a_named_door_stands_at_its_own_marker(self):
+        # As Drybore Hollow (#3166): three entrances of one name, all seen as the first.
+        zone, tables = self.zone((1, 501.0, 219), (1, 2.0, 219), (1, 200.0, 219)), self.tables([], [])
+        with unittest.mock.patch.dict(js.NAMED_DOORS, {9: [(2, 1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "d", 1)])
+            self.assertEqual(self.units(zone), [(1, 501.0), (2, 2.0), (1, 200.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
+
+    def test_a_lone_boss_keeps_its_busiest_place_at_the_marker(self):
+        # As Rotter the Undying (#3166): the first place inside the marker stays, one outside it and a second one go.
+        zone, tables = self.zone((1, 90.0, 219), (1, 4.0, 219), (1, 0.0, 219), (10, 90.0, 170)), self.tables([], [])
+        with unittest.mock.patch.dict(js.ONE_PLACE, {9: [(1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
+            self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class Sides(unittest.TestCase):
+    """A unit with a Dominion and an Exile row of one name stands as the row of the camp it is seen in (#2639)."""
+
+    def sighting(self, jh_id, x, z):
+        return {"location_type": "Creature", "location_id": jh_id, "x": x, "y": -900, "z": z,
+                "bounds_zone_id": 24, "last_seen_in": "7"}
+
+    def extract(self):
+        rows = [{"id": "1", "name": "Scanbot", "creature_type": "NonPlayer", "public_event_creatures_count": "0"},
+                {"id": "2", "name": "Exile Guard", "creature_type": "NonPlayer", "public_event_creatures_count": "0"},
+                {"id": "3", "name": "Dominion Guard", "creature_type": "NonPlayer",
+                 "public_event_creatures_count": "0"}]
+        return {
+            "jh_creatures": rows,
+            "creature2": [
+                {"jh_id": 1, "candidates": [candidate(62315, factionId=170), candidate(62316, factionId=171),
+                                            candidate(13111, factionId=219, level_matches_jh=False)]},
+                {"jh_id": 2, "candidates": [candidate(56487, factionId=171)]},
+                {"jh_id": 3, "candidates": [candidate(56488, factionId=170)]},
+            ],
+            # an Exile camp at x 0 and a Dominion camp at x 1000, a scanbot in each and one far from both
+            "sightings": [self.sighting(2, 0, 0), self.sighting(3, 1000, 0), self.sighting(1, 20, 10),
+                          self.sighting(1, 1010, 30), self.sighting(1, 5000, 0)],
+        }
+
+    def test_each_camp_gets_its_own_side_s_row(self):
+        zone, _ = js.build(self.extract(), world_id=2997, zone_name="Crimson Badlands")
+        by_x = {s["position"][0]: (s["creature_id"], s["faction1"]) for s in zone["creature_spawns"]}
+        self.assertEqual(by_x[20.0], (62316, 171))
+        self.assertEqual(by_x[1010.0], (62315, 170))
+
+    def test_far_from_any_camp_the_row_stays_the_one_chosen(self):
+        zone, _ = js.build(self.extract(), world_id=2997, zone_name="Crimson Badlands")
+        self.assertIn((5000.0, 62315), [(s["position"][0], s["creature_id"]) for s in zone["creature_spawns"]])
+
+    def test_a_row_of_one_side_only_has_no_twin(self):
+        jh = {"creature_type": "NonPlayer"}
+        self.assertIsNone(js.side_twins([candidate(56487, factionId=171)], candidate(56487, factionId=171), jh))
 
 
 class Worlds(unittest.TestCase):

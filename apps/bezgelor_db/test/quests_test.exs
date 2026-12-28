@@ -228,6 +228,16 @@ defmodule BezgelorDb.QuestsTest do
       assert [%{quest_id: 3480, state: :complete}] = Quests.get_active_quests(character.id)
     end
 
+    test "save_quest_state keeps the row a work order drew", %{character: character} do
+      {:ok, quest} =
+        Quests.save_quest_state(character.id, 10_348, :accepted, [3], 2, [], %{}, 20_279)
+
+      assert %{"drawn" => 20_279, "objectives" => [%{"current" => 3}]} = quest.progress
+
+      {:ok, _} = Quests.save_quest_state(character.id, 10_348, :complete, [6], 2, [], %{}, 20_279)
+      assert [%{progress: %{"drawn" => 20_279}}] = Quests.get_active_quests(character.id)
+    end
+
     test "delete_quest removes the row", %{character: character} do
       {:ok, _} = Quests.save_quest_state(character.id, 3480, :accepted, [0, 0], 2)
       assert :ok = Quests.delete_quest(character.id, 3480)

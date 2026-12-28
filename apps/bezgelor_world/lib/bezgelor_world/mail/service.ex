@@ -206,13 +206,11 @@ defmodule BezgelorWorld.Mail.Service do
 
     if why in [:login, :reentry] or mails != [] do
       unread? = Enum.any?(mails, &((&1.flags &&& Rules.flag_read()) == 0))
+      parts = transmit_mails(pid, mails, unread? and why not in [:sync, :reentry], now)
 
-      transmit(pid, %ServerMailAvailable{
-        new_mail: unread? and why not in [:sync, :reentry],
-        mails: wire(mails, now)
-      })
-
-      Logger.info("[Mail] sent #{length(mails)} mail(s) to character #{cid} (#{why})")
+      Logger.info(
+        "[Mail] sent #{length(mails)} mail(s) in #{length(parts)} message(s) to character #{cid} (#{why})"
+      )
     end
 
     ids = Enum.reduce(mails, entry.ids, &MapSet.put(&2, &1.id))
@@ -235,7 +233,7 @@ defmodule BezgelorWorld.Mail.Service do
         if mails == [] do
           state
         else
-          transmit(pid, %ServerMailAvailable{new_mail: true, mails: wire(mails, now)})
+          transmit_mails(pid, mails, true, now)
 
           Logger.debug(
             "[Mail] pushed mail #{inspect(Enum.map(mails, & &1.id))} to character #{cid}"
@@ -282,6 +280,14 @@ defmodule BezgelorWorld.Mail.Service do
   end
 
   defp wire(mails, now), do: Enum.map(mails, &Rules.to_wire(&1, now))
+
+  # The whole list in order, in packets the client accepts (see
+  # `ServerMailAvailable.split/2`); the new-mail chime goes on the first part only.
+  defp transmit_mails(pid, mails, new_mail?, now) do
+    parts = mails |> wire(now) |> ServerMailAvailable.split(new_mail?)
+    Enum.each(parts, &transmit(pid, &1))
+    parts
+  end
 
   defp transmit(pid, %module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

@@ -84,7 +84,10 @@ defmodule BezgelorWorld.Quest.ScanStepsTest do
   defp scan(zone, guid, unit, done?) do
     beside(zone, guid, unit)
     Instance.set_target(zone, guid, unit.entity.guid)
-    eventually(done?, 20_000)
+    presser = hold_scan(zone, guid)
+    result = eventually(done?, 20_000)
+    release_scan(presser)
+    result
   end
 
   defp count(id, quest, index), do: Enum.at(progress(id, quest)[:objectives] || [], index, 0)
@@ -168,6 +171,7 @@ defmodule BezgelorWorld.Quest.ScanStepsTest do
     assert [pylon] = creatures_of(zone, @pylon, far, 5.0)
     Instance.path_mission(zone, guid, {:request_scanbot, 1})
     Instance.set_target(zone, guid, pylon.entity.guid)
+    hold_scan(zone, guid)
     refute Enum.any?(marks(6_000), fn {unit, _} -> unit == pylon.entity.guid end)
     assert progress(id, @readings) == %{}
   end
@@ -181,7 +185,8 @@ defmodule BezgelorWorld.Quest.ScanStepsTest do
     [pylon | _] = creatures_of(zone, @pylon, @terminal_at, 100.0)
     summon(zone, guid)
     assert scan(zone, guid, pylon, fn -> count(id, @readings, 2) == 1 end)
-    # A second scan of the same pylon counts nothing.
+    # A second scan of the same pylon counts nothing (the key held through the bot's cooldown).
+    hold_scan(zone, guid)
     refute eventually(fn -> count(id, @readings, 2) > 1 end, 10_000)
 
     Instance.quest_abandon(zone, guid, @readings)

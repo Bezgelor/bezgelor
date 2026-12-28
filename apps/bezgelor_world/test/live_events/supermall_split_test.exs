@@ -68,6 +68,26 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
       refute @thayd_teleporter in spawn_creatures("winterfest", @thayd)
     end
 
+    # A player who leaves the mall with no return place of their own is sent to the entrance of the instance
+    # document, and the unit comes from the live event's row: the two say one place.
+    test "each city's teleporter stands where the mall's document says its entrance is" do
+      entrances =
+        for e <- data_file("instances/protostar-supermall.json")["entrances"],
+            e["kind"] == "open_world_portal",
+            do: {e["world_id"], e["creature_id"], e["world_location_id"], e["position"]}
+
+      units =
+        for s <- data_file("designed_live_event_spawns.json")["events"]["supermall"]["spawns"],
+            do: {s["world_id"], s["creature_id"], s["world_location_id"], s["position"]}
+
+      assert Enum.map(units, &elem(&1, 1)) |> Enum.sort() == [
+               @illium_teleporter,
+               @thayd_teleporter
+             ]
+
+      assert Enum.sort(units) == Enum.sort(entrances)
+    end
+
     test "the calendar never switches supermall on" do
       rules = data_file("designed_event_calendar.json")["rules"]
       refute Enum.any?(rules, &(&1["event"] == "supermall"))

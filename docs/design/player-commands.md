@@ -159,9 +159,10 @@ It invents no rule:
   characters and asserts that whenever the server refuses there is a reason.
 * **A quest ability's units**: with a target selected, the first line says when the quest ability of
   an open step works on it (`Quest.ZoneAbilities`, the button the tracker shows while the step is
-  open) and how near to stand, before any line about attacking or clicking it: an Exile on
-  "Rowsdower at Stake" (7000) can neither attack nor click a Rowsdower, and rounds it up with
-  Rowsdower Roundup (36312, 15 m).
+  open) and how near to stand, before any line about attacking or clicking it: on "Rowsdower at
+  Stake" (7000) Rowsdower Roundup (36312, 15 m) works on a wild Rowsdower (32882). On the quest's
+  own (33385) and the Amorous and Lost ones (33411, 45892), friendly to the player already, the line
+  says that this ability does not work on them.
 * **Prerequisite entries** are evaluated by the same evaluator (`Spell.Prerequisite.trace/2`) and
   each failing condition becomes a sentence ("needs level 6", "finish 'Reporting for Duty' first",
   "Dominion only"). A condition the evaluator has no rule for (`:unhandled`) is never guessed: the
@@ -200,8 +201,9 @@ only its second step (the tracker's numbering); `!why quest 3480 [step]` another
 
 * **what it counts**, from the rules that advance it: the creatures whose kill, activation or
   interaction `ObjectiveRules.matches?/3` accepts (`TeleportShortcuts.objective_creatures/1`), named
-  with the verbs that apply (defeat, use, talk to); an item for a collect step; the marked place for
-  a location step; arriving in a zone. When none applies: "I can't tell from the game data what
+  with the verbs that apply (defeat, use, talk to); for a step done by a launch, the pads of its TargetGroup
+  (`ObjectiveRules.launch_pads/1`); an item for a collect step; the marked place for
+  a location step; the waves of a quest holdout; arriving in a zone. When none applies: "I can't tell from the game data what
   this step counts" (counted as `unknown_condition`, never a guess);
 * **what it waits for:** how many are left (a dynamic step's per mille back to the tracker's
   count, rounded as `QuestLog` counts a kill), or the earlier step a sequential one follows

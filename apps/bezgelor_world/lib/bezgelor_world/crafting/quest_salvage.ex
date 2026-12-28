@@ -35,6 +35,13 @@ defmodule BezgelorWorld.Crafting.QuestSalvage do
   @spec all() :: %{non_neg_integer() => [{non_neg_integer(), pos_integer()}]}
   def all, do: index()
 
+  @doc "Build the quest salvage index now, not at the first crafting window."
+  @spec warm() :: :ok
+  def warm do
+    index()
+    :ok
+  end
+
   defp index do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->

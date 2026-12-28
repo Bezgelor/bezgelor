@@ -105,7 +105,7 @@ counts are `%{count: n}`; durations are native time units (convert with
 |---|---|---|---|
 | `[:bezgelor, :zone, :tick, :start / :stop / :exception]` | span (`duration`) | `zone_id`, `instance_id`; stop: `players`, `creatures`, `queue_len`, `lateness_us` (how long after its due time the tick started; `nil` when unknown) | `Zone.Instance` (250 ms tick) via `Telemetry.Observe.zone_tick/3` |
 | `[:bezgelor, :zone, :slow_message]` | `duration_us`, `queue_len`, `reductions`, `gcs`, `full_sweep`, `heap_words` (the zone process's own work and garbage collection during the message) | `zone_id`, `instance_id`, `kind` (`{:cast \| :call \| :info, tag}`) | `Zone.SlowMessages`, for a message the zone took 250 ms or more over (`:zone_slow_message_ms`); also logged as `[ZoneSlow]` |
-| `[:bezgelor, :zone, :slow_tick]` | `duration_us` (the tick), the time of each of its parts: `creature_tick_us`, `units_us`, `casts_us`, `scripts_us`, `auras_us`, `players_us`, `loot_us`, `player_views_us`, `other_us` (they add up to `duration_us`); and, while `Zone.SlowMessages` is on, the zone's messages since the tick before: `view_diff_us`/`_count`, `relay_us`/`_count`, `enter_us`/`_count`, `messages_us`/`_count` | `zone_id`, `instance_id`, `players`, `creatures` | `Zone.TickPhases`, for every tick of 40 ms or more (`:zone_slow_tick_ms`, `ZONE_SLOW_TICK_MS`); also logged as `[ZoneSlow] zone W/I: tick took ...`, at most once per zone every 10 s (`:zone_slow_tick_log_every_ms`, `ZONE_SLOW_TICK_LOG_EVERY_MS`), the line counting the slow ticks in between (`+N more slow ticks since the last line`); when a stretch ends before the next line, the count is logged once no slow tick came for that time (`[ZoneSlow] zone W/I: N more slow ticks since the last line; none for S s since`) |
+| `[:bezgelor, :zone, :slow_tick]` | `duration_us` (the tick), the time of each of its parts: `creature_tick_us`, `units_us`, `casts_us`, `scripts_us`, `auras_us`, `players_us`, `loot_us`, `player_views_us`, `other_us` (they add up to `duration_us`); and, while `Zone.SlowMessages` is on, the zone's messages since the tick before: `view_diff_us`/`_count`, `relay_us`/`_count`, `enter_us`/`_count`, `messages_us`/`_count`; and, while `Telemetry.SysMonitor` runs, its process's garbage collections longer than `count_gc_ms` (10) since the tick before, up to this tick's end: `full_gcs`, `full_gc_ms`, `small_gcs`, `small_gc_ms` (on the line as `long clean-ups`, when there are any) | `zone_id`, `instance_id`, `players`, `creatures` | `Zone.TickPhases`, for every tick of 40 ms or more (`:zone_slow_tick_ms`, `ZONE_SLOW_TICK_MS`); also logged as `[ZoneSlow] zone W/I: tick took ...`, at most once per zone every 10 s (`:zone_slow_tick_log_every_ms`, `ZONE_SLOW_TICK_LOG_EVERY_MS`), the line counting the slow ticks in between (`+N more slow ticks since the last line`); when a stretch ends before the next line, the count is logged once no slow tick came for that time (`[ZoneSlow] zone W/I: N more slow ticks since the last line; none for S s since`) |
 | `[:bezgelor, :sysmon, :long_gc \| :long_schedule \| :large_heap \| :busy_dist_port]` | `duration_ms` (the collection or the run), `heap_words` | `pid`, `name` (`"zone 51/1"`, a registered name or the initial call), `info` | `Telemetry.SysMonitor`, for a collection or a scheduler run of `long_gc_ms` / `long_schedule_ms` (default 100) or more, a heap over `large_heap_words`, or a blocked distribution port (`config :bezgelor_world, :sys_monitor`); also logged as `[SysMon]` |
 | `[:bezgelor, :zone, :creature_tick, :start / :stop / :exception]` | span (`duration`) | `zone_id`; stop: `casts` | `Observe.creature_tick/2` around `Zone.Creatures.tick/4` |
 | `[:bezgelor, :packet, :encode]` | `duration`, `bytes` (1 packet in 64) | `opcode` | `Connection`, via `BezgelorProtocol.PacketStats` |
@@ -382,7 +382,21 @@ Rules run every 10 s (`BezgelorWorld.Telemetry.Alerts`):
 
 A rule that starts firing logs one `[Alert]` warning, emits
 `[:bezgelor, :alert, :raised]` and shows as a banner on `/admin` and
-`/admin/metrics`; when it stops, an info line and `:cleared`. Thresholds:
+`/admin/metrics`; when it stops, an info line and `:cleared`.
+
+A raised `zone_stalled` also logs what the zone's process is doing: two `[ZoneStall]` lines, one second apart
+(`BezgelorWorld.Telemetry.StallReport`). The reductions decide more than the status word:
+
+- they rise by many thousands between the two lines: the zone works or loops, and the stack says where;
+- they stay almost the same, with the same stack: the zone waits for an answer, and the stack says whose;
+- no answer to the look: a collection of a large heap, native code that does not yield, or a machine that does not run
+  the process.
+
+The lines hold function names, source lines and numbers, never arguments or player data. There is at most one report per
+zone every 10 minutes and 20 zones per check; one line counts the zones left out. A stall of under 15 s can end before a
+check sees it. In production a logged stack holds 20 calls (`config :phoenix, :stacktrace_depth`), for exceptions too.
+
+Thresholds:
 
 ```elixir
 config :bezgelor_world, :alerts,

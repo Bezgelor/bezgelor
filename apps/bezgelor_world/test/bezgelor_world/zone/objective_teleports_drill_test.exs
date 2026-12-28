@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       20 m share, else the terrain. The levelling bots passed "Last Resistance" only because they sent the
       activation straight to the server: the Ship Controls stood 6 m above the dock (report 7).
     * A pad is walked onto from beside it; an EnterArea step is walked into.
+    * A step a cutscene does (`@scenes`) is played from where it begins: the scene is shown, and the client
+      reports its end at once, as when a player skips it.
     * The move must come (`{:teleport_to, location}` to the connection, or `{:use_portal, unit}` for a
       walk-in instance portal), land where the data says, on the ground where the terrain is known, and
       the step must be credited.
@@ -21,13 +23,14 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   `DRILL_ONLY=8366` runs one step (by objective id); `DRILL_VERBOSE=1` prints every case; `DRILL_PLAN=<file>`
   writes what each case did (where the player stood or walked, the unit used, where it must land) for
   `tools/objective_teleports/network_drill.py`, which plays the same steps over the network against a
-  running server.
+  running server. A cutscene's steps are not written: that tool plays no cutscene.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Store
   alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Quest.{Info, MemoryStore}
+  alias BezgelorWorld.Scripts.MutuallyAssuredDestruction
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -37,7 +40,14 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @floor_radius 20.0
   @near 30.0
   @enter_area 22
+  @activate_place 5
   @activate_entity 12
+
+  # Steps a cutscene does, with nothing to use and nowhere to walk: "Escape from the Terraformer" of Mutually
+  # Assured Destruction (`MutuallyAssuredDestruction`), begun at the Terraformer (its marker,
+  # WorldLocation2 17881, on 13691 only) in the Blasted Fields. The move comes when the client reports the scene's end.
+  @scenes %{13_691 => 17_881, 13_692 => 17_881}
+  @scene_ended 3
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -145,12 +155,18 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       {:error, "#{kind}: #{Exception.format_banner(kind, reason) |> String.slice(0, 300)}"}
   end
 
+  defp run(%{kind: :objective, objective: objective, entry: e} = c, _o, index, id)
+       when is_map_key(@scenes, objective),
+       do: watch_and_expect(@scenes[objective], id, c, index, e.to)
+
   # A step moved by its own completion: walk into the area, or use the unit that credits it.
   defp run(%{kind: :objective, used_unit: unit, entry: e} = c, o, index, id)
        when is_integer(unit),
        do: use_and_expect(unit, o, id, c, index, e.to)
 
-  defp run(%{kind: :objective, entry: e} = c, %{type: @enter_area} = o, index, id) do
+  # An ActivateEntity (5) done at its place ("Locate Stephanus the Traitor", 17874) is walked into too.
+  defp run(%{kind: :objective, entry: e} = c, %{type: type} = o, index, id)
+       when type in [@enter_area, @activate_place] do
     with {:ok, {world, place}} <- credit_place(o) do
       walk_and_expect(world, place, id, c, index, e.to)
     end
@@ -188,6 +204,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   defp run(%{kind: kind, claim: %{"creatures" => cids}} = c, o, index, id)
        when kind in [:unit, :portal],
        do: first_ok(cids, c, o, index, id, &portal_or_unit(&1, o, id, c, index))
+
+  defp run(%{kind: :lit_door, claim: %{"creatures" => cids}} = c, o, index, id),
+    do: first_ok(cids, c, o, index, id, &light_and_walk(&1, o, id, c, index))
 
   defp run(c, _o, _index, _id), do: {:error, "no drill for #{inspect(c.kind)}"}
 
@@ -259,8 +278,15 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     end
   end
 
-  defp zone_for(world) do
-    zone = start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
+  # (`scripts`: a zone of ScriptCase runs none by itself)
+  defp zone_for(world, scripts \\ []) do
+    zone =
+      start_zone(
+        world_id: world,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: scripts
+      )
+
     _ = Instance.info(zone)
     Process.put(:drill_zones, [zone | Process.get(:drill_zones, [])])
     zone
@@ -364,6 +390,27 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     expect_move(id, c, index, to)
   end
 
+  # The player stands where the scene begins. Its start moves nobody; its end, reported at once (skipped), does.
+  defp watch_and_expect(location_id, id, c, index, to) do
+    {:ok, %{worldZoneId: world_zone}} = Store.get_world_location(location_id)
+    {world, place} = location(location_id)
+    zone = zone_for(world, [{:map, :all, MutuallyAssuredDestruction, nil}])
+    {guid, _, conn} = enter_at(zone, id, place)
+    Instance.zone_entered(zone, guid, world_zone)
+
+    receive do
+      {:sent, :server_cinematic_complete, _data, _verdict} ->
+        if moved?(conn) do
+          {:error, "moved before the cutscene's end"}
+        else
+          Instance.cinematic_state(zone, guid, @scene_ended)
+          expect_move(id, c, index, to)
+        end
+    after
+      10_000 -> {:error, "no cutscene came (mailbox: #{inspect(mailbox_tags())})"}
+    end
+  end
+
   # Each spawn of the unit, nearest the step's places first, until one of them is used and moves the
   # player. The client shows every spawn and a player uses the one in reach; a spawn out of reach
   # (above its floor) does not stop a step that another spawn takes the player through.
@@ -413,6 +460,43 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
         press(zone, guid, unit)
         expect_move(id, c, index, to)
       end
+    end
+  end
+
+  # A step that lights a pad: walked onto before the step it moves nobody; using the step's unit credits the
+  # step and moves nobody either; then the pad, left and walked onto again, takes the player through (the move
+  # itself is the connection's, `Instances.portal_interact/2`: Zone.BlindingLightTest).
+  defp light_and_walk(pad, o, id, c, index) do
+    with :ok <- clickable(o.data),
+         [{world, near_at} | _] <- unit_spots(o.data, o),
+         [{^world, pad_at} | _] <- unit_spots(pad, o),
+         zone = zone_for(world),
+         {:ok, unit, unit_at} <- live_unit(zone, o.data, near_at),
+         {:ok, stand} <- standing_spot(c, world, unit_at, o.data),
+         :ok <- in_reach(o.data, stand, unit_at) do
+      {guid, shown_ids, conn} = enter_at(zone, id, stand)
+      onto = [stand, pad_at]
+
+      with :ok <- shown(shown_ids, o.data),
+           :ok <- shown(shown_ids, pad),
+           :ok <- walk(zone, guid, conn, onto ++ [stand]),
+           {:dark, false} <- {:dark, moved?(conn)},
+           _ = press(zone, guid, unit),
+           :ok <- credited(id, c, index),
+           {:step, false} <- {:step, moved?(conn)} do
+        walk(zone, guid, conn, onto)
+
+        if moved?(conn),
+          do: :ok,
+          else: {:error, "walking onto the lit pad #{pad} moved nobody"}
+      else
+        {:dark, true} -> {:error, "the pad #{pad} moved the player before the step"}
+        {:step, true} -> {:error, "the step itself moved the player"}
+        error -> error
+      end
+    else
+      [] -> {:error, "no spawn of Creature2 #{o.data} or #{pad}"}
+      error -> error
     end
   end
 
@@ -643,10 +727,13 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   end
 
   defp designed_rows do
-    Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-    |> File.read!()
-    |> Jason.decode!()
-    |> Map.fetch!("spawns")
+    for file <- ["designed_spawns.json", "designed_scenery.json"],
+        row <-
+          Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+          |> File.read!()
+          |> Jason.decode!()
+          |> Map.fetch!("spawns"),
+        do: row
   end
 
   defp nearest(ps, w, p),

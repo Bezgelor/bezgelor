@@ -24,8 +24,29 @@ defmodule BezgelorWorld.Zone.EventHooks do
       level: Map.get(creature, :level),
       faction: Map.get(creature, :faction),
       world_id: state.zone_id,
+      world_zone_id: kill_zone(state, killer_guid, credited_guids, creature),
       instance_id: state.instance_id
     })
+  end
+
+  # The WorldZone a creature died in: the one it was spawned in, as captured, so a creature led
+  # across a border still counts for its own zone; for a spawn without one, the zone the killer
+  # stands in (or a credited player, when no player struck the last blow). nil when unknown.
+  defp kill_zone(state, killer_guid, credited_guids, creature) do
+    spawned =
+      get_in(state, [
+        :zone_creatures,
+        Access.key(:creatures),
+        Map.get(creature, :guid),
+        Access.key(:spawn_def),
+        :area_id
+      ])
+
+    players =
+      for guid <- [killer_guid | credited_guids],
+          do: get_in(state, [:entities, guid, Access.key(:zone_id)])
+
+    Enum.find([spawned | players], &(is_integer(&1) and &1 > 0))
   end
 
   @doc "A player's hit on a creature: `dealt` excludes overkill."

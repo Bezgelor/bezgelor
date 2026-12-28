@@ -21,8 +21,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
 
   alias BezgelorData.Store
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks}
+  alias BezgelorWorld.Quest.{QuestLog, Relations}
+  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks, VisibilityGates}
 
   @illium 22
   @thayd 51
@@ -151,7 +151,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
   defp capital(:dominion), do: @illium
   defp capital(:exile), do: @thayd
 
-  # The event's units a world puts up: the real hook applied to an empty zone of it.
+  # The units a player with no quest to hand in does not see: the event leaves them for the others
+  # (`Zone.LiveEventHooks`).
+  defp kept_back(state) do
+    state
+    |> Map.get(:event_hand_ins, %{})
+    |> VisibilityGates.hand_in_hidden(QuestLog.new())
+  end
+
+  # The event's units a world puts up, for a player with no quest to hand in: the real hook applied to
+  # an empty zone of it.
   defp placed(world_id) do
     {state, _added} =
       LiveEventHooks.sync(%{
@@ -160,7 +169,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
         zone_creatures: %Creatures{world_id: world_id}
       })
 
-    for {_guid, %{spawn_def: %{live_event: _}} = unit} <- state.zone_creatures.creatures,
+    kept = kept_back(state)
+
+    for {guid, %{spawn_def: %{live_event: _}} = unit} <- state.zone_creatures.creatures,
+        not MapSet.member?(kept, guid),
         do: unit.entity.creature_id
   end
 
@@ -218,7 +230,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
   describe "the units in a real zone" do
     @describetag :database
 
-    # The unit ids standing in a zone, by creature.
+    # The unit ids standing in a zone for a player with no quest to hand in, by creature.
     defp standing({world_id, instance_id}) do
       case BezgelorWorld.ProcessLookup.whereis(
              BezgelorWorld.ZoneRegistry,
@@ -228,7 +240,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
           %{}
 
         pid ->
-          for {_guid, c} <- :sys.get_state(pid).zone_creatures.creatures,
+          state = :sys.get_state(pid)
+          kept = kept_back(state)
+
+          for {guid, c} <- state.zone_creatures.creatures,
+              not MapSet.member?(kept, guid),
               reduce: %{} do
             acc -> Map.update(acc, c.entity.creature_id, 1, &(&1 + 1))
           end
@@ -248,23 +264,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
         assert needed != [], "world #{world} places none of the dailies' units"
 
         key = start_zone(world_id: world, instance_id: 1)
-        LiveEvents.override("winterfest", :off)
-        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) == 0)) end, 30_000)
 
-        for id <- needed,
-            do:
-              assert(
-                Map.get(standing(key), id, 0) == 0,
-                "creature #{id} stands with the event off"
-              )
+        # One look at the zone per check: each copies the whole capital.
+        shown = fn ->
+          units = standing(key)
+          Enum.filter(needed, &is_map_key(units, &1))
+        end
+
+        LiveEvents.override("winterfest", :off)
+        eventually(fn -> shown.() == [] end, 30_000)
+        assert shown.() == [], "these stand in world #{world} with the event off"
 
         LiveEvents.override("winterfest", :on)
-        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) > 0)) end, 30_000)
+        eventually(fn -> shown.() == needed end, 30_000)
 
-        for id <- needed do
-          assert Map.get(standing(key), id, 0) > 0,
-                 "creature #{id} is in world #{world}'s spawn data and the zone spawned none of it"
-        end
+        assert needed -- shown.() == [],
+               "these are in world #{world}'s spawn data and the zone spawned none of them"
 
         LiveEvents.override("winterfest", :off)
       end

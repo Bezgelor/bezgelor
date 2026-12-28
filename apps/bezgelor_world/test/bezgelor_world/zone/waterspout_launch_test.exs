@@ -49,8 +49,9 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
     end
   end
 
-  test "the re-trigger cooldown is the spell's longest effect duration" do
-    assert SpeedPads.cooldown(82_854) == 1_000
+  test "the re-trigger cooldown is that of a pad that throws the player" do
+    assert SpeedPads.cooldown(82_854) == 4_000
+    assert SpeedPads.again_ms(82_854) == 2_500
   end
 
   test "a rider's own kind 11 row of a waterspout spell lifts the rider, as a pad's jump does" do

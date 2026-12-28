@@ -9,12 +9,21 @@ when a window opens), so each vendor's record comes from the best source there i
      Supply Officer Mazzu, in `entity_vendors.json`; its record is `derived`;
   2. archived Jabbithole vendor pages (2014-2017, game versions Drop 4 to live), which Jabbithole's contributors
      collected from the retail game, with thanks. A vendor with a page gets exactly that list, provenance
-     `reference`, each item with the price the page showed (`retail_price_copper`);
+     `reference`, each item with the price the page showed (`retail_price_copper`). A good of
+     `PAGE_PRICED` carries the page's price in another currency as `retail_costs`
+     (`[{"currency": 2, "amount": 500}]`, CurrencyType ids): the client's own row names none, and the server
+     sells it for that (`BezgelorWorld.Vendor`);
   3. Jabbithole's database (its users' copy, "data reloaded"), which holds the same lists for the vendors
      with no archived page: `tools/ground_truth/jabbithole_dump_vendors.py` matches its vendors to ours by
      name and world, and a vendor it matches gets that list, provenance `reference`, prices in credits as
-     recorded (`retail_price_copper`). For the vendors that also have a page it agrees with the page;
-  4. inference: a list chosen from the vendor's type and item families (the rules below), provenance
+     recorded (`retail_price_copper`). For the vendors that also have a page it agrees with the page. A vendor
+     neither its world nor a unique name matches, but whose name's Jabbithole vendors all sold the same items
+     (the Settler improvements' vendors, put up by the server beside a depot), gets that list (match `stock`):
+     provenance `derived` where two or more vendors of the name agree, `guess` where the database knows only one
+     vendor of the name, because then nothing says that ours sold the same;
+  4. the same vendor elsewhere: the housing copies of the capitals' renown vendors (`SAME_VENDOR`) have no list
+     of their own in any source, and take the list of the vendor they copy, provenance `derived`;
+  5. inference: a list chosen from the vendor's type and item families (the rules below), provenance
      `guess`. The list is filtered before it is written: client rows whose name starts with
      "Deprecated", "DEPRECATED", "zz", "TEST" or "[PH]", or that have no usable buy price
      (no client price and a calculated value of 0), are dropped, because nothing sold them at retail
@@ -26,8 +35,9 @@ The `reference` records are rebuilt from the harvested page facts (tools/ground_
 for the database's records (`ground_truth/jabbithole_database_vendors.json`, not committed either).
 
 Item prices come from the client: `client_price` is the item's own Item2 price (Item2VendorPrice) where the
-client names a currency for it; every other price is computed by the server from the item's value
-(BezgelorWorld.Vendor.buy_price/1, GameFormula 1078), so no price is copied into this file.
+client names a currency for it, so no client price is copied into this file; then the vendor's `retail_costs`;
+every other price is computed by the server from the item's value (BezgelorWorld.Vendor.buy_price/1,
+GameFormula 1078).
 
 The item's value is computed here too, for the guessed lists only, with the same GameFormula 1078 curve
 in single precision that `BezgelorWorld.Vendor.calculated_amount/1` uses; ``--selftest`` checks the two
@@ -439,6 +449,31 @@ def guess_basis():
     return GUESS_BASIS + GUESS_FILTER_NOTE
 
 
+# Copies of a vendor that has a list, by creature id: the renown vendors of the housing arrival platform, 68423 Sergeant
+# Syrrus (Exile) and 68424 Agent Tetch (Dominion), are Creature2 rows with the name, display, outfit and vendor
+# affiliation (404) of Thayd's 51882 and Illium's 40534.
+SAME_VENDOR = {68423: 51882, 68424: 40534}
+
+
+def same_vendor_basis(source, count):
+    """The basis of a record that takes the list of the vendor it copies (`source`, that vendor's record)."""
+    return ('The stock of the same vendor in the capital (creature %d, vendor record %d, %s): the %d items it lists, in its '
+            'order. This creature has the same name, display, outfit and vendor affiliation; no source lists its own '
+            'stock, and that retail sold the same goods here is our reading.'
+            % (source['creature_id'], source['vendor_id'], source['provenance'], count))
+
+
+def copy_same_vendors(stock):
+    """Give each `SAME_VENDOR` record that is only guessed the known list of the vendor it copies."""
+    by_creature = {r['creature_id']: r for r in stock}
+    for creature_id, source_id in SAME_VENDOR.items():
+        record, source = by_creature.get(creature_id), by_creature.get(source_id)
+        if record and source and record['provenance'] == 'guess' and source['provenance'] != 'guess':
+            record['provenance'] = 'derived'
+            record['basis'] = same_vendor_basis(source, len(source['items']))
+            record['items'] = [dict(item) for item in source['items']]
+
+
 def entity_vendor_basis(vendor_name, count):
     """The basis of a record whose stock is NexusForever's captured vendor row (no page, no URL)."""
     return ('The stock of %s from the NexusForever world database capture (entity_vendor rows, imported by '
@@ -446,12 +481,18 @@ def entity_vendor_basis(vendor_name, count):
             'retail server table, not an archived page.' % (vendor_name, count))
 
 
+# The goods sold for the price their vendor's page shows in another currency (`retail_costs`): the dye crates, Duffel
+# Bag of Distinguished Dyes, Case of Coordinated Colors, Trunk of Tarnished Tints and Pouch of Pristine Pigments.
+# Their client rows (Item2VendorPrice) name no currency; the rows of their later copies (73717-73722) do.
+PAGE_PRICED = frozenset({37097, 37106, 37107, 37108})
+
+
 def retail_record(fact_rec, items_by_id):
     """The items of a vendor with an archived page, in the order the page lists them (an item listed twice once),
     and the facts about them. Items our Item2 table does not have are dropped and counted."""
     stock = fact_rec['stock']
     items, seen, unknown = [], set(), 0
-    for item_id, price in stock['value']:
+    for item_id, price, *costs in stock['value']:
         if item_id in seen:
             continue
         seen.add(item_id)
@@ -461,17 +502,27 @@ def retail_record(fact_rec, items_by_id):
         entry = {'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
         if price is not None:
             entry['retail_price_copper'] = price
+        if costs and item_id in PAGE_PRICED:
+            # One key order, whether the page was read now or comes from the committed file.
+            entry['retail_costs'] = [{key: cost[key] for key in ('currency', 'item', 'amount') if key in cost}
+                                     for cost in costs[0]]
         items.append(entry)
     return items, unknown
 
 
-# Items no vendor sells, by our choice (design, not retail data): item id -> why. The archived pages list them, so
-# the `reference` records are cut here, after they are built, and each record that lost one says so in its basis.
-# A character that already has such an item keeps it (nothing here touches a character).
+# Items no vendor sells: item id -> why (our choice, or a retail change later than the archived pages). A page or a
+# guessed list holds them, so the records are cut here, after they are built, and each record that lost one says so in
+# its basis. A character that already has such an item keeps it (nothing here touches a character).
+GENESIS_KEY = ('Genesis Key %d is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests '
+               'give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). '
+               'The page is older than that change; no vendor page from after it was found.')
 REMOVED_ITEMS = {
+    13954: 'Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.',
     19183: 'Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at '
            'about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the '
            'client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.',
+    42222: GENESIS_KEY % 42222,
+    42223: GENESIS_KEY % 42223,
 }
 
 
@@ -486,6 +537,29 @@ def apply_removals(record):
         if note not in record['basis']:
             record['basis'] = '%s %s' % (record['basis'], note)
     return record
+
+
+# Reputation vendors keep the goods they have; the recorded lists stay in the file for later. A vendor of these types
+# has the list of its type and, of the list Jabbithole's database recorded for it, the goods below. The whole recorded
+# list is in the record under `recorded`, which nothing serves.
+REPUTATION_TYPES = ('reputation', 'deradune_rep')
+ADDED_GOODS = {
+    12048, 28551, 36572,
+    14840, 14841, 14881, 14882, 14963, 14976, 49146, 49147, 49152, 49153, 49154, 49155,
+    14428, 14461, 18563, 18566, 18605, 18606,
+}
+
+
+def keep_recorded_list(recorded, own_items):
+    """(provenance, basis, items, record) of a reputation vendor: `own_items` (the list of its type) and the
+    `ADDED_GOODS` of the recorded list; `recorded` is the database's (provenance, basis, items), kept whole in `record`."""
+    provenance, basis, items = recorded
+    own = {e['item_id'] for e in own_items}
+    added = [e for e in items if e['item_id'] in ADDED_GOODS and e['item_id'] not in own]
+    note = (' Added: %d of the %d goods Jabbithole\'s database recorded here. The recorded list stays in the file for '
+            'later.' % (len(added), len(items)))
+    return ('guess', guess_basis() + note, own_items + added,
+            {'provenance': provenance, 'basis': basis, 'items': items})
 
 
 def archived_basis(fact_rec, count):
@@ -516,7 +590,27 @@ def archived_from_stock(document):
             if r['provenance'] == 'reference' and not r['basis'].startswith(DATABASE_BASIS)}
 
 
+def one_vendor_of_the_name(rec):
+    """Whether a list matched by stock rests on a single vendor: no second one of the name agrees with it."""
+    return rec['match'] == 'stock' and rec.get('vendors', 0) < 2
+
+
 def database_basis(rec, count):
+    if one_vendor_of_the_name(rec):
+        # Neither the name nor the slug (which spells it) is written: a basis holds no client text.
+        return ('%s (its users\' copy, "data reloaded"): the list of the one vendor of the same name (Jabbithole '
+                'creature %d, world %s): the %d items it lists, in its order, with the prices it recorded in credits. '
+                'Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that '
+                'ours sold the same is a guess. Collected from the retail game by Jabbithole\'s contributors.' % (
+                    DATABASE_BASIS, rec['jabbithole_id'],
+                    rec['world'] if rec['world'] is not None else 'not named', count))
+    if rec['match'] == 'stock':
+        return ('%s (its users\' copy, "data reloaded"): the list every Jabbithole vendor named "%s" sold (%d vendors, '
+                'the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor %d, %s, '
+                'world %s: the %d items it lists, in its order, with the prices it recorded in credits. Collected from '
+                'the retail game by Jabbithole\'s contributors.' % (
+                    DATABASE_BASIS, rec['name'], rec.get('vendors', 0), rec['jabbithole_id'], rec['jabbithole_slug'],
+                    rec['world'] if rec['world'] is not None else 'not named', count))
     return ('%s (its users\' copy, "data reloaded"): vendor "%s" (Jabbithole creature %d, %s, world %s, matched '
             'by %s): the %d items it lists, in its order, with the prices it recorded in credits. Collected from the '
             'retail game by Jabbithole\'s contributors.' % (
@@ -524,8 +618,17 @@ def database_basis(rec, count):
                 rec['world'] if rec['world'] is not None else 'not named', rec['match'], count))
 
 
+def database_provenance(rec):
+    """`reference` for the vendor's own list; for one matched by stock (its name's list, not its own) `derived`, or
+    `guess` where only one vendor has the name."""
+    if one_vendor_of_the_name(rec):
+        return 'guess'
+    return 'derived' if rec['match'] == 'stock' else 'reference'
+
+
 def database_from_dump(vendors, records, items_by_id):
-    """creature id -> (basis, items) for the vendors Jabbithole's database matched, and the count of unknown items."""
+    """creature id -> (provenance, basis, items) for the vendors Jabbithole's database matched, and the count of
+    unknown items."""
     out, dropped = {}, 0
     for vendor in vendors:
         rec = records.get(str(vendor['creature_id']))
@@ -534,14 +637,17 @@ def database_from_dump(vendors, records, items_by_id):
         items, unknown = retail_record({'stock': {'value': rec['items']}}, items_by_id)
         dropped += unknown
         if items:
-            out[vendor['creature_id']] = (database_basis(rec, len(items)), items)
+            out[vendor['creature_id']] = (database_provenance(rec), database_basis(rec, len(items)), items)
     return out, dropped
 
 
 def database_from_stock(document):
-    """The same, read back from the database's `reference` records of a committed vendor_stock.json (by creature)."""
-    return {r['creature_id']: (r['basis'], r['items']) for r in document.get('vendor_stock', [])
-            if r['provenance'] == 'reference' and r['basis'].startswith(DATABASE_BASIS)}
+    """The same, read back from the database's records of a committed vendor_stock.json (by creature): `reference`,
+    or `derived` or `guess` where the list was matched by stock. The basis tells such a guess from the lists the rules
+    choose, which are made anew. A reputation vendor's is under `recorded` (`keep_recorded_list`)."""
+    recorded = ((r['creature_id'], r.get('recorded', r)) for r in document.get('vendor_stock', []))
+    return {creature: (r['provenance'], r['basis'], r['items']) for creature, r in recorded
+            if r['basis'].startswith(DATABASE_BASIS)}
 
 
 def explicit_client_prices(rows):
@@ -560,11 +666,17 @@ def filter_guess_items(items, texts, client_prices, values, stacks=None, sell_sh
             if guess_item_ok(i, item_name(i, texts), client_prices, values, stacks, sell_share)]
 
 
+def plain_entry(item_id):
+    return {'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
+
+
 def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, families, categories, types,
                 formula, database=None, sell_share=None):
     """Every vendor's record: NexusForever's captured row (`derived`), else its archived page (`reference`),
-    else its list in Jabbithole's database (`reference`), else the list the rules choose (`guess`).
-    `archived` and `database` map a creature id to that list's (basis, items).
+    else its list in Jabbithole's database (`reference`, or `derived` where every vendor of its name sold one
+    list, or `guess` where only one vendor has the name), else the list of the vendor it copies (`derived`),
+    else the list the rules choose (`guess`). `archived` maps a creature id to that list's (basis, items),
+    `database` to its (provenance, basis, items).
     """
     database = database or {}
     items_by_id = {i['id']: i for i in items}
@@ -576,6 +688,16 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
     items_by_family = defaultdict(list)
     for item in items:
         items_by_family[item.get('family_id', 0)].append(item)
+
+    def of_its_type(vendor):
+        """The list the rules choose for a vendor of this type."""
+        rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
+        candidate_items = []
+        for family_id in rule.get('families', []):
+            candidate_items.extend(items_by_family.get(family_id, []))
+        return [plain_entry(item['id']) for item in
+                filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values,
+                                   stacks, sell_share)]
 
     stock = []
     for vendor in vendors:
@@ -589,7 +711,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
 
         entity = entity_by_creature.get(vendor['creature_id'])
         if entity:
-            offered = [entry['item_id'] for entry in entity['items'] if entry['item_id'] in items_by_id]
+            offered = [plain_entry(entry['item_id']) for entry in entity['items'] if entry['item_id'] in items_by_id]
             record['provenance'] = 'derived'
             record['basis'] = entity_vendor_basis(name or 'creature %d' % vendor['creature_id'],
                                                   len(entity['items']))
@@ -599,24 +721,23 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
             stock.append(apply_removals(record))
             continue
         elif vendor['creature_id'] in database:
-            record['provenance'] = 'reference'
-            record['basis'], record['items'] = database[vendor['creature_id']]
+            recorded = database[vendor['creature_id']]
+            if vendor['vendor_type'] in REPUTATION_TYPES:
+                record['provenance'], record['basis'], record['items'], record['recorded'] = \
+                    keep_recorded_list(recorded, of_its_type(vendor))
+            else:
+                record['provenance'], record['basis'], record['items'] = recorded
             stock.append(apply_removals(record))
             continue
         else:
-            rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
-            candidate_items = []
-            for family_id in rule.get('families', []):
-                candidate_items.extend(items_by_family.get(family_id, []))
             record['provenance'] = 'guess'
             record['basis'] = guess_basis()
-            offered = [item['id'] for item in
-                       filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values,
-                                          stacks, sell_share)]
+            offered = of_its_type(vendor)
 
-        record['items'] = [{'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
-                           for item_id in offered]
+        record['items'] = offered
         stock.append(apply_removals(record))
+
+    copy_same_vendors(stock)
 
     by_prov = defaultdict(int)
     for record in stock:
@@ -637,7 +758,10 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
                 'NexusForever world database vendor rows (entity_vendors.json, one captured vendor)',
                 'archived Jabbithole vendor pages, 2014-2017, collected from the retail game by its contributors, '
                 'with thanks (reference)',
-                "Jabbithole's database, its users' copy, for the vendors with no archived page (reference)",
+                "Jabbithole's database, its users' copy, for the vendors with no archived page (reference), and for a "
+                "vendor it did not see whose name's vendors all sold one list (derived, or guess where the name has only "
+                "one vendor)",
+                "the same vendor in the capital, for its housing copy (derived)",
                 'inference from vendor type (guess)',
             ],
         },

@@ -140,7 +140,15 @@ defmodule BezgelorWorld.CombatCase do
     :ok =
       Instance.update_creature({world_id, 1}, guid, fn c ->
         level = Keyword.get(opts, :level, 3)
-        entity = %{c.entity | creature_id: Keyword.get(opts, :creature_id, @snowstalker), level: level}
+
+        # A zone tick can start a wander between spawning the creature and this update.
+        entity = %{
+          c.entity
+          | creature_id: Keyword.get(opts, :creature_id, @snowstalker),
+            level: level,
+            position: position,
+            rotation: {0.0, 0.0, 0.0}
+        }
 
         entity =
           case Keyword.get(opts, :health) do

@@ -50,6 +50,8 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :gm_commands_for_all) end)
+    # A knockdown of the yetis would refuse the player's next cast, and this module is about the player's abilities.
+    TestHelpers.creatures_only_swing({426, 1})
 
     email = "e2eclass#{System.unique_integer([:positive])}@test.com"
     {:ok, account} = Accounts.create_account(email, "password123")

@@ -31,7 +31,9 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
     Scent Trail of 3167) nor "for escort" (7018 secures a prisoner). Its unit is one the objective names
     (TargetGroup members, `data`, `$(creature=ID)` links): the first whose Creature2 description names the
     quest ("Q5014"), else the first. It walks the route from `start` to `destination`, and the objective is
-    done when it arrives.
+    done when it arrives (6165's, the Spatial Anomaly, is flown by BezgelorWorld.Scripts.AnomalyChases instead).
+    One escort is found by its id, not by its text (LED_ESCORTS): 17791 of "An Earnest Request" (9306), "Carry the
+    $(creature=54885) to the hilltop graveyard", names the urn, and its TargetGroup the unit that leads the way (54896).
 
 The level band: a quest of conLevel 1 to MAX_LEVEL, and above it one whose "protect <unit> as he ..."
 objective has a "Pathing" walker row for it (`pathing/1`), as 5064 (level 23) has. That row is what makes a
@@ -71,9 +73,6 @@ another, hidden objective of the quest stands (QuestObjective flags 0x8: the pla
 hidden checklist "invis - updates checklist" of the five Strange Panels, whose five node events are each 6 to
 8 m from one of them).
 
-`jumps` (designed, JUMPS): the travelled nodes of a route at the foot of a rise a normal jump cannot
-climb, and the spells the follower is given there. No client table links the spells to the route.
-
 `attackers` (the creature derived, the group and the nodes a guess), for a **protect** escort only (an
 objective whose text says "protect <unit> as he/she/it ..."): the Creature2 rows whose description names the
 quest and that stand for none of its steps: not the walker or a copy of it, not a unit an objective of the
@@ -92,6 +91,10 @@ names the walker: a VirtualCollect (32) or CollectItem (4) of the walker's name,
 CollectableUnits (Creature2 CreationTypeEnum 8). The walker digs one up at each of `truffles.nodes` (points
 spaced along the route), and only the escorting player can use it. 5064's: 7238 collects 6 of virtual item
 426 (the Tundra Truffle 20356), "dug up by $(creature=19936)", Mr. Wiggles' own name.
+
+`lines` (a guess), for an escort of LED_ESCORTS: the text ids its unit says (`call`, `start`, `near`, `end`, `far`,
+`lost`; BezgelorWorld.Scripts.Escorts says when), with a provenance and a basis of their own.
+`challenge_id`, for the same: the Challenge its end completes (LED_CHALLENGES).
 
     python3 -I tools/escort_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
@@ -144,24 +147,23 @@ ATTACKER_GROUP = 2
 ATTACKER_FRACTIONS = (1 / 8, 3 / 8, 5 / 8, 7 / 8)
 TRUFFLE_FRACTIONS = tuple(i / 7 for i in range(1, 7))
 
-# Designed jumps by objective: the travelled nodes where Spline2 leaves the ground, and what the follower gets.
-JUMPS = {
-    6165: {
-        'nodes': [11, 17],
-        'spells': [24881, 79423],
-        'provenance': 'guess',
-        'basis': ('Spline2 3377 leaves the terrain upward after nodes 11 and 17 (about 15 m each; its node events 2 '
-                  'and 3 come just before). Spell4 24881 "Anomaly Chaser - Q3827 - Jump and Speed boost" is the '
-                  'anomaly spell that raises JumpHeight; 79423 "Q4526" is the slow fall. Which spells retail cast, '
-                  'and where, is not known: a recording would settle it.'),
-    },
-}
-
 ESCORT_TEXT = re.compile(r'\b(escort|follow|tour)\b|\btravel with\b', re.I)
 WATCH_TEXT = re.compile(r'\bwait for (an? |the )?\$\(creature=\d+\) to\b', re.I)
 PROTECT_TEXT = re.compile(r'\bprotect (an? |the )?\$\(?creature=\d+\)? as (he|she|it)\b', re.I)
 NOT_AN_ESCORT = re.compile(r'\b(trails?|cables?|signature)\b|\bfor escort\b', re.I)
 ARRIVAL_TYPES = {3, 17, 18, 22}
+# Escorts no text rule finds, by objective, with the lines (text ids) the unit says on the way (`BezgelorWorld.Escorts`).
+# An Earnest Request (9306): "Carry the $(creature=54885) to the hilltop graveyard" names the urn, and the objective's
+# TargetGroup the ghost who leads the way ("Cassian Ghost Guide", 54896).
+# `challenge_id`: the Challenge the walk's end completes. 1054 ("IMBUEMENT: An Urnest Request", its text: carry the urn to the
+# graveyard before time runs out) names no target, and its indicator is its own start (WorldLocation2 43265, the urn).
+LED_CHALLENGES = {17791: 1054}
+LED_ESCORTS = {
+    17791: {'call': 565087, 'start': 525878, 'near': 525880, 'end': 565775, 'far': 538352, 'lost': 538350,
+            'provenance': 'guess',
+            'basis': 'No client table names the speaker; the words fit the ghost, her urn and the way to her grave. '
+                     'When each is said is ours.'},
+}
 KILL_TYPES = {2, 8, 15, 16, 46}
 CHECKLIST_TYPES = {10, 13, 14}
 CREATURE_LINK = re.compile(r'\$\(?creature= ?(\d+)\)?')
@@ -280,6 +282,8 @@ def ride_of(t, rides, objectives, i, o, qid):
 
 
 def escort_kind(t, o, boarding):
+    if o['ID'] in LED_ESCORTS:
+        return 'escort'
     if o['ID'] in boarding or o['type'] in ARRIVAL_TYPES | KILL_TYPES | CHECKLIST_TYPES:
         return None
     text = ' '.join(t.text(o.get(k)) for k in ('localizedTextIdFull', 'localizedTextIdShort'))
@@ -553,6 +557,9 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
               'creature_id': walker(t, qid, units)}
     cid = record['creature_id']
     record['copies'] = copies(t, qid, cid)
+    if oid in LED_ESCORTS:
+        record['lines'] = LED_ESCORTS[oid]
+        record['challenge_id'] = LED_CHALLENGES[oid]
     extra = extras(t, qid, oid, kind, cid, record['copies'])
     record.update(extra)
     goals = goals_of(t, world, qid, oid, units)
@@ -598,8 +605,6 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
                                                if others else '')),
         })
         put_marks(record, points)
-        if oid in JUMPS:
-            record['jumps'] = JUMPS[oid]
         return record
     start = designed_start(t, world, objectives, i, units, starts)
     goal = designed_goal(t, world, qid, oid, start[1]) if start else None
@@ -699,8 +704,8 @@ def build(d, terrain_dir, report=False):
                      '`ride` (done when the ride on `vehicle_creature_id` ends, vehicle_routes.json). `creature_id` '
                      'walks from `start` along `spline_ids` (a client Spline2) or `points` (designed) to '
                      '`destination` at `speed`; at each of `events` (a travelled node of the spline) the player uses '
-                     'that unit; a follower standing at the foot of one of `jumps`\' nodes, once the unit has left it, is '
-                     'given its spells. Designed: docs/design/designed-values.md, "Escorts and tours".'),
+                     'that unit. 6165, the Spatial Anomaly, is not walked: BezgelorWorld.Scripts.AnomalyChases flies it. '
+                     'Designed: docs/design/designed-values.md, "Escorts and tours".'),
         'escort_routes': records,
     }
 

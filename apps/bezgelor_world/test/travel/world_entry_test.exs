@@ -132,6 +132,8 @@ defmodule BezgelorWorld.Travel.WorldEntryTest do
     {:reply_multi_world_encrypted, _p, state} = WorldEntryHandler.handle(<<>>, state)
     assert state.session_data.entered_map_entry_ref == destination_ref
     assert Instance.player_count({@world, 1}) == 1
+    # (a world change gives the player's unit its other id, `EntityId.next_player/1`)
+    guid = state.session_data.entity_guid
     assert {:ok, %{position: {6.0, 2.0, 3.0}, health: h, max_health: h}} = Instance.get_entity({@world, 1}, guid)
     assert h == PlayerProperties.max_health(PlayerProperties.for_character(character, []))
 

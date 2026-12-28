@@ -107,6 +107,12 @@ defmodule BezgelorWorld.Instances.Manager do
     end
   end
 
+  # The world's own range (World.primeLevelMax; 0 without Prime levels), whichever way the instance is asked for.
+  defp known_prime_level(%{world_id: world_id, prime_level: level} = req) when is_integer(level),
+    do: %{req | prime_level: level |> max(0) |> min(Rules.max_prime_level(world_id))}
+
+  defp known_prime_level(req), do: req
+
   defp max_saved_id do
     BezgelorDb.Instances.max_instance_id()
   rescue
@@ -118,7 +124,7 @@ defmodule BezgelorWorld.Instances.Manager do
   @impl true
   def handle_call({:resolve, req}, _from, state) do
     now = now()
-    req = Map.put_new(req, :creation_limit, Rules.creation_limit())
+    req = req |> Map.put_new(:creation_limit, Rules.creation_limit()) |> known_prime_level()
 
     case Directory.resolve(state.dir, req, now) do
       {:ok, key, how, dir} ->
@@ -247,7 +253,7 @@ defmodule BezgelorWorld.Instances.Manager do
 
   @impl true
   def handle_cast({:entered, key, character_id, connection}, state) do
-    if Directory.alive?(state.dir, key) do
+    if Directory.alive?(state.dir, key) and BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key) != nil do
       state = demonitor(state, character_id)
       ref = Process.monitor(connection)
       dir = Directory.entered(state.dir, key, character_id, connection)
@@ -261,13 +267,24 @@ defmodule BezgelorWorld.Instances.Manager do
       })
       {:noreply, %{state | dir: dir, monitors: Map.put(state.monitors, ref, {key, character_id})}}
     else
-      Logger.warning("[Instance] character #{character_id} entered unknown instance #{inspect(key)}")
+      # Reset while the player was loading into it: they were no occupant yet, so the reset sent nobody a way
+      # out, and the zone has stopped or is about to. Or its zone stopped without a reset: they are in no zone.
+      Logger.warning("[Instance] character #{character_id} entered #{inspect(key)}, unknown or without a zone, sending them out")
+      exit_player(connection, character_id, :reset)
       {:noreply, state}
     end
   end
 
   def handle_cast({:left, key, character_id, reason}, state) do
     {:noreply, player_left(demonitor(state, character_id), key, character_id, reason)}
+  end
+
+  def handle_cast({:replaced, key, character_id, connection}, state) do
+    if get_in(state.dir.instances, [key, :occupants, character_id]) == connection do
+      {:noreply, player_left(demonitor(state, character_id, key), key, character_id, :replaced)}
+    else
+      {:noreply, state}
+    end
   end
 
   # A zone reports a defeated encounter: saved progress, and lockouts for the
@@ -411,8 +428,12 @@ defmodule BezgelorWorld.Instances.Manager do
     %{state | dir: Directory.left(state.dir, key, character_id, now())}
   end
 
-  defp demonitor(state, character_id) do
-    {drop, keep} = Enum.split_with(state.monitors, fn {_ref, {_key, cid}} -> cid == character_id end)
+  defp demonitor(state, character_id, zone_key \\ nil) do
+    {drop, keep} =
+      Enum.split_with(state.monitors, fn {_ref, {key, cid}} ->
+        cid == character_id and (is_nil(zone_key) or key == zone_key)
+      end)
+
     Enum.each(drop, fn {ref, _} -> Process.demonitor(ref, [:flush]) end)
     %{state | monitors: Map.new(keep)}
   end

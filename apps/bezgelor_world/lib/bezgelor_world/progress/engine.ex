@@ -31,7 +31,17 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, ReputationOverrides, ScriptedAwards, Targets, Titles}
+
+  alias BezgelorWorld.Progress.{
+    Achievements,
+    KillZones,
+    Reputation,
+    ReputationOverrides,
+    ScriptedAwards,
+    Targets,
+    Titles
+  }
+
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -113,13 +123,25 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
     do: count(put_character(state, :tradeskills, tiers), event, now)
 
-  defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
-    {state, effects, follow_ups} = count(state, event, now)
+  # A kill and where it happened, `{world_id, world_zone_id}`: the kill, and the reputation of
+  # that place (`KillZones`).
+  defp core_event(state, {:kill, creature_id, creature_faction, {world_id, world_zone_id}}, now) do
+    {state, effects, follow_ups} = core_event(state, {:kill, creature_id, creature_faction}, now)
 
     gains =
       for {faction, amount, cap} <-
-            Reputation.kill_gains(creature_faction || 0, state.character[:faction_id] || 0),
+            Reputation.kill_gains(
+              creature_faction || 0,
+              state.character[:faction_id] || 0,
+              KillZones.factions(world_id, world_zone_id)
+            ),
           do: {:reputation_gain, faction, amount, {:kill, creature_id}, [cap: cap]}
+
+    {state, effects, follow_ups ++ gains}
+  end
+
+  defp core_event(state, {:kill, creature_id, _creature_faction} = event, now) do
+    {state, effects, follow_ups} = count(state, event, now)
 
     awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
 
@@ -127,7 +149,7 @@ defmodule BezgelorWorld.Progress.Engine do
       for {faction, amount} <- ReputationOverrides.for_kill(creature_id),
           do: {:reputation_override, faction, amount}
 
-    {state, effects, follow_ups ++ gains ++ awards ++ standings}
+    {state, effects, follow_ups ++ awards ++ standings}
   end
 
   # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
@@ -230,6 +252,15 @@ defmodule BezgelorWorld.Progress.Engine do
 
   defp core_event(state, {:reputation_gain, faction, amount, source, opts}, _now),
     do: reputation_gain(state, faction, amount, source, opts)
+
+  # What a quest gives that no table has (`Quest.Info.unlisted_reputations/1`), for a character without any amount with
+  # the faction: at the hand-in, and at a zone change for who handed it in before. Retail had a condition for the
+  # latter (Prerequisites 28614: reputation with 1240 below 0 and 6424 completed).
+  defp core_event(state, {:reputation_owed, faction, amount}, _now) do
+    if Map.has_key?(state.reputation, faction),
+      do: {state, [], []},
+      else: reputation_gain(state, faction, amount, :quest, [])
+  end
 
   # Achievements made of achievements (type 7) for a character that completed the parts
   # before the rule existed: every completed one is counted once (idempotent).
@@ -360,10 +391,15 @@ defmodule BezgelorWorld.Progress.Engine do
          []}
 
       true ->
+        opts = Keyword.put(opts, :from, starting_amount(state, faction))
         {amounts, change} = Reputation.apply_delta(state.reputation, faction, amount, opts)
         apply_reputation_change(%{state | reputation: amounts}, change, source)
     end
   end
+
+  # What the character counts from with a faction it has no amount with.
+  defp starting_amount(state, faction),
+    do: Reputation.starting_amount(faction, state.character[:faction_id])
 
   defp apply_reputation_change(state, nil, _source), do: {state, [], []}
 
@@ -399,6 +435,8 @@ defmodule BezgelorWorld.Progress.Engine do
 
   @doc false
   @spec probes(tuple()) :: [Achievements.probe()]
+  def probes({:kill, creature_id, faction, _place}), do: probes({:kill, creature_id, faction})
+
   def probes({:kill, creature_id, _faction}) do
     [{:kill_creature, creature_id, 0, 1}] ++
       for group <- Targets.groups(creature_id), do: {:kill_group, group, 0, 1}
@@ -427,8 +465,13 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:emote, creature_id, emote_id}), do: [{:emote, creature_id, emote_id, 1}]
   def probes({:reputation_level, faction, level}), do: [{:reputation, faction, level, 1}]
   def probes({:title_count, count}), do: [{:title_count, 0, 0, count}]
-  # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id
-  def probes({:activate, creature_id, _idx, _mode}), do: [{:interact, creature_id, 0, 1}]
+
+  # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id, or a TargetGroup that holds it
+  def probes({:activate, creature_id, _idx, _mode}),
+    do:
+      [{:interact, creature_id, 0, 1}] ++
+        for(group <- Targets.groups(creature_id), do: {:use_group, group, 0, 1})
+
   # the whole zone map revealed: objectId = MapZone id
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
@@ -436,6 +479,8 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
   # an item used up (ItemConsume, type 80): objectId = Item2
   def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
+  # a spell the player cast, once a cast (Zone.Instance sends it for the spells an achievement counts): objectId = Spell4
+  def probes({:spell_cast, spell4_id}), do: [{:spell_cast, spell4_id, 0, 1}]
   # an achievement completed counts for the achievements that list it (type 7)
   def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
@@ -665,19 +710,18 @@ defmodule BezgelorWorld.Progress.Engine do
     {state, :ok, effects}
   end
 
+  # A gain like any other: it stops at the gain cap, and is refused when the character is there.
   def command(state, {:add_reputation, faction, delta}, now) do
-    {state, effects, follow_ups} = reputation_gain(state, faction, delta, :admin, [])
-    {state, effects} = settle(state, follow_ups, now, effects)
-    {state, reputation_result(effects, faction), effects}
+    if delta > 0 and Map.get(state.reputation, faction, 0.0) >= Reputation.gain_cap(),
+      do: {state, {:error, :reputation_cap}, []},
+      else: change_reputation(state, faction, delta, [], now)
   end
 
+  # An explicit setting: any amount within the stored bounds, above the gain cap too.
   def command(state, {:set_reputation, faction, amount}, now) do
-    command(
-      state,
-      {:add_reputation, faction,
-       Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)},
-      now
-    )
+    held = Map.get(state.reputation, faction) || starting_amount(state, faction)
+    delta = Reputation.clamp(amount) - held
+    change_reputation(state, faction, delta, [uncapped: true], now)
   end
 
   def command(state, {:reset_reputation, faction}, _now) do
@@ -689,12 +733,22 @@ defmodule BezgelorWorld.Progress.Engine do
         # The client holds a running total, so undo it with a delta.
         effects = [
           {:delete_reputation, faction},
-          {:send, %ServerReputationUpdate{faction_id: faction, value: -old}},
+          {:send,
+           %ServerReputationUpdate{
+             faction_id: faction,
+             value: starting_amount(state, faction) - old
+           }},
           {:log, :info, "[Reputation] #{state.name}: reputation with #{faction} reset"}
         ]
 
         {%{state | reputation: amounts}, :ok, effects}
     end
+  end
+
+  defp change_reputation(state, faction, delta, opts, now) do
+    {state, effects, follow_ups} = reputation_gain(state, faction, delta, :admin, opts)
+    {state, effects} = settle(state, follow_ups, now, effects)
+    {state, reputation_result(effects, faction), effects}
   end
 
   defp reputation_result(effects, faction) do

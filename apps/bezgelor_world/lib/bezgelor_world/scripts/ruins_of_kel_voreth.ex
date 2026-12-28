@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       it on entry turned the hand-in off (designed-values.md, Ruins of Kel Voreth);
     * the hand-in of the Dominion quest [Dungeon] Into the Flames (9446): its receiver, the Toric Antevian
       hologram (Creature2 47082, `questIdReceive00` 9446), stands at the quest's receiver location
-      (WorldLocation2 45073, in this world). It had no spawn here, only one at the alternate location in
-      Auroria (`designed_spawns.json`), where it cannot be used: its activate and anim-state prerequisite
-      19203 is this event's objective 1695 Active (GitHub #1948);
+      (WorldLocation2 45073, in this world) and nowhere else: its activate and anim-state prerequisite 19203
+      is this event's objective 1695 Active, so a copy at the alternate location in Auroria could not be
+      used (GitHub #1948);
     * the doors (`doors` of the instance data): the Act 2 gate, bound to the
       map's door prop it stands for (`active_prop_id`), opens when Grond is
       down, the Drokk door closes behind the group while Drokk is engaged, the
@@ -75,6 +75,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @cage_spring_ms 1_200
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
+  # A flea is there to be led into a cage, so it follows as far as Grond does (his `leash_range`), not the 40 m of an
+  # ordinary creature (designed).
+  @flea_leash 90.0
   # The Blood Pit's ring (gladiators, necromancers, their slaves; normal and veteran ids). When objective 445 is
   # done (three of them down) the rest leave the arena and go (a community tester's report of retail); they walk to
   # the top of the stairs out of the pit (a tester's /loc), and are gone when they get there. They go over the
@@ -481,7 +484,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
          {:timer, :drokk_poll, @forge_poll_ms},
          {:timer, :links, @link_poll_ms},
          {:timer, :casters_roll, 1_000},
-         {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
+         {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170, yaw: :math.pi()}},
          {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
        ] ++ doors ++ [door(34_155, :open)] ++ drokk_walls() ++ platforms() ++ grond ++ cage_actions(), state}
   end
@@ -519,6 +522,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     spawns ++ for({_, n} <- groups, do: {:door, {:spawned, {:platforms, n}}, :open})
   end
+
+  # -- Grond's fleas ---------------------------------------------------------------------------
+
+  @impl true
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid}, _ctx) when id in @fleas,
+    do: [{:set_leash, guid, @flea_leash}]
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   # -- signals from the encounters and the sub-scripts -----------------------------------------
 
@@ -601,7 +612,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         ps -> for n <- 0..2, do: Enum.at(Enum.shuffle(ps), rem(n, length(ps)))
       end
 
-    {Enum.map(spots, &bomb_out(state, &1)), state}
+    {Enum.map(spots, &bomb_out(state, &1, false)), state}
   end
 
   # Enslave: each player to a place of their own, each with an Enslavement Unit that tethers them.
@@ -620,7 +631,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           {:push, player, spot},
           {:spawn, @enslave_ids[difficulty(state)], unit,
            %{tag: :enslave_units, faction: @hostile, level: if(difficulty(state) == 1, do: 50, else: 25),
-             script_data: %{holds: player}}}
+             experience: false, script_data: %{holds: player}}}
         ]
       end)
 
@@ -891,7 +902,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
             "bombs" ->
               spots = bomb_spots()
               last = spots |> Enum.map(&bomb_ms/1) |> Enum.max()
-              [hide | Enum.map(spots, &bomb_out(state, &1))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
+              [hide | Enum.map(spots, &bomb_out(state, &1, length(spots)))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
 
             "constructs" ->
               [hide | for(n <- 0..(@constructs - 1), do: {:timer, {:drokk_construct, n}, n * @construct_every_ms})]
@@ -928,7 +939,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         level = if difficulty(state) == 1, do: 50, else: 25
 
         [
-          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true}},
+          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, experience: @constructs}},
           {:timer, {:drokk_construct_go, tag, target.guid}, 100}
         ]
 
@@ -983,7 +994,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
-  # A linked pair pulls together: when one fights, the other, idle, takes on the same target.
+  # A linked pair pulls together: when one fights, the other, idle, takes on the same target (its tank, never a pet).
   def on_timer(:links, _data, ctx) do
     state = state(ctx)
     # (found once the instance's creatures stand)
@@ -994,9 +1005,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           members = for(g <- group, c = Context.creature(ctx, g), c != nil and c.alive?, do: c),
           fighting = Enum.find(members, &(&1.in_combat? and is_integer(&1.target))),
           fighting != nil,
+          tank = Context.tank(ctx, fighting.guid),
           idle <- members,
           not idle.in_combat?,
-          do: {:engage, idle.guid, fighting.target}
+          do: {:engage, idle.guid, tank}
 
     {engage ++ [{:timer, :links, @link_poll_ms}], Map.put(state, :links, links)}
   end
@@ -1635,11 +1647,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # How long a Bombshell takes from the gate to `to` and through its cast.
   defp bomb_ms(to), do: round(Context.distance(@drokk_gate, to) / @bomb_fly * 1000) + @detonate_ms + 500
 
-  defp bomb_out(state, to) do
+  # (`experience`: the grid's Bombshells give theirs, once in a run; those of the last stage come as long as it lasts and give none)
+  defp bomb_out(state, to, experience) do
     level = if difficulty(state) == 1, do: 50, else: 25
 
     {:spawn, @bomb_ids[difficulty(state)], @drokk_gate,
-     %{tag: :drokk_bombs, faction: @hostile, level: level, script_data: %{to: to, speed: @bomb_fly}}}
+     %{tag: :drokk_bombs, faction: @hostile, level: level, experience: experience, script_data: %{to: to, speed: @bomb_fly}}}
   end
 
   # The warning in the middle of the screen as a construct is called on a player (retail screenshot, a community

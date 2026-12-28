@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.{AI, Entity}
-  alias BezgelorWorld.Script.EncounterSpec
+  alias BezgelorWorld.Script.{Context, Encounter, EncounterSpec}
   alias BezgelorWorld.Zone.CreatureCombat
 
   @snowstalker 11_441
@@ -141,6 +141,202 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     final = List.last(steps)
     assert final.gap <= @reach and final.gap > @contact
     assert Enum.any?(steps, & &1.swing?)
+  end
+
+  # What a humanoid holds says how it strikes (`CreatureCombat`, Creature2 itemIdDisplayItemRight). (Its script gives
+  # it no stand-off flag, so its abilities do not draw it in: see the next tests.)
+  test "a rifleman shoots from where it stands, and walks in from beyond its range" do
+    # Dominion Gunner: a rifle, so the shared rifle attack (2764, 25 m).
+    gunner = creature()
+    gunner = %{gunner | entity: %{gunner.entity | creature_id: 11_953, display_info: 26_022}}
+
+    steps = fight(gunner, fn _ -> 20.0 end, 4_000)
+    assert Enum.all?(steps, &(&1.creature == 0.0)), "it walked up to shoot"
+    assert Enum.any?(steps, & &1.swing?)
+
+    far = fight(gunner, fn _ -> 45.0 end, 8_000)
+    refute hd(far).swing?
+    final = List.last(far)
+    assert final.gap <= 25.0 + @contact and final.gap > 15.0, "it stopped #{final.gap} m off"
+    assert Enum.any?(far, & &1.swing?)
+  end
+
+  describe "an unscripted creature that shoots and has abilities of a shorter range" do
+    # Crimson Gunmancer: a heavy gun (25 m); its abilities 51828 and 52796 reach 15 m.
+    @gunmancer 17_896
+    @abilities [51_828, 52_796]
+
+    defp gunmancer(extra \\ %{}) do
+      c = creature(extra) |> Map.delete(:script_flags)
+      %{c | entity: %{c.entity | creature_id: @gunmancer, display_info: 26_285}} |> Map.merge(Map.take(extra, [:script_flags]))
+    end
+
+    # The fight against a player who stands `x` m off for `ms`: the last distance, and the spells cast.
+    defp casts(c, x, ms) do
+      c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat({0.0, 0.0, 0.0})
+
+      {spells, {c, now}} =
+        Enum.flat_map_reduce(0..div(ms, @tick_ms), {c, 0}, fn n, {c, _} ->
+          now = 1_000_000 + n * @tick_ms
+          # (hit all the while: nobody gives up the fight)
+          c = %{c | ai: AI.add_threat(c.ai, @player, 1)}
+          {c, casts} = CreatureCombat.tick(c, %{@player => player_at({x / 1, 0.0, 0.0})}, now)
+          {for({_, %{spell4_id: id}} <- casts, do: id), {c, now}}
+        end)
+
+      {cx, _, _} = CreatureCombat.current_position(c, now)
+      {abs(x - cx), spells}
+    end
+
+    # Stew-Shaman Tugga's encounter (Skullcano).
+    defp tugga do
+      EncounterSpec.load_instance_encounters()
+      |> Enum.find_value(fn {_key, spec} -> if spec.creature_id == 24_493, do: spec end)
+    end
+
+    test "comes as near as it needs to cast them" do
+      {gap, spells} = casts(gunmancer(), 22.0, 20_000)
+      assert Enum.any?(spells, &(&1 in @abilities)), "it only shot: #{inspect(spells)}"
+      assert 2_764 in spells
+      assert gap <= 15.0 + @contact and gap > 8.0, "it stands #{gap} m off"
+    end
+
+    test "shoots from where it is held when it cannot" do
+      # rooted (CCState 2), tethered for 2 m round where it stands (CCState 20), and one that never moves
+      rooted = %{1 => %{cc_state: 2, expires_at: nil}}
+      tether = %{anchor_id: 2, anchor_position: {0.0, 0.0, 0.0}, length: 2.0}
+      tethered = %{1 => %{cc_state: 20, expires_at: nil, tether: tether}}
+
+      for {what, c} <- [
+            rooted: gunmancer(%{auras: rooted}),
+            tethered: gunmancer(%{auras: tethered}),
+            turret: gunmancer() |> put_in([:spawn_def, :entity_type], 13)
+          ] do
+        {gap, spells} = casts(c, 22.0, 10_000)
+        assert 2_764 in spells, "#{what}: it did not shoot"
+        assert gap > 19.0, "#{what}: it walked to #{gap} m"
+      end
+    end
+
+    test "a script's creature stands at its attack's range" do
+      {gap, _spells} = casts(gunmancer(%{script_flags: %{}}), 22.0, 5_000)
+      assert gap == 22.0
+    end
+
+    # (10 m: nearer than its own abilities' 15 m, so that the flag and not its list decides)
+    test "a script's creature comes as near as the abilities its encounter casts at its target need" do
+      {gap, _spells} = casts(gunmancer(%{script_flags: %{standoff_range: 10.0}}), 22.0, 6_000)
+      assert gap <= 10.0 + @contact and gap > 5.0, "it stands #{gap} m off"
+
+      # Stew-Shaman Tugga: his staff shoots from 25 m, his Fire Bolt (36097) reaches 12; one whose script names its own
+      # attacks, or turns its swings off, gets no such flag
+      tugga = tugga()
+      assert tugga.auto_attack == true
+      assert EncounterSpec.standoff_range(tugga) == 12.0
+      assert EncounterSpec.standoff_range(%{tugga | auto_attack: [65_717]}) == nil
+      assert EncounterSpec.standoff_range(%{tugga | auto_attack: false}) == nil
+
+      # the least range of those cast at the target: one more of 25 m (the rifle's attack) does not raise it, and one
+      # of range 0 (the Voreth Darkwitch's Dread, 40708) does not bring it to contact
+      fire_bolt = Enum.find(tugga.abilities, &(&1.spell4_id == 36_097))
+
+      for extra <- [2_764, 40_708] do
+        spec = %{tugga | abilities: tugga.abilities ++ [%{fire_bolt | spell4_id: extra}]}
+        assert EncounterSpec.standoff_range(spec) == 12.0, "with #{extra}"
+      end
+    end
+
+    test "the encounter's setup gives its creature the stand-off flag" do
+      {actions, _state} = Encounter.on_load(%Context{args: tugga(), z: %{zone_data: %{}}})
+      assert [flags] = for({:set_flags, :self, flags} <- actions, do: flags)
+      assert flags.standoff_range == 12.0
+    end
+
+    test "a script's creature with the flag shoots from where it is held" do
+      rooted = %{1 => %{cc_state: 2, expires_at: nil}}
+      tether = %{anchor_id: 2, anchor_position: {0.0, 0.0, 0.0}, length: 2.0}
+      tethered = %{1 => %{cc_state: 20, expires_at: nil, tether: tether}}
+      flag = %{standoff_range: 10.0}
+
+      for {what, c} <- [
+            rooted: gunmancer(%{auras: rooted, script_flags: flag}),
+            tethered: gunmancer(%{auras: tethered, script_flags: flag}),
+            stationary: gunmancer(%{script_flags: Map.put(flag, :stationary, true)})
+          ] do
+        {gap, spells} = casts(c, 22.0, 10_000)
+        assert 2_764 in spells, "#{what}: it did not shoot"
+        assert gap > 19.0, "#{what}: it walked to #{gap} m"
+      end
+    end
+
+    test "a flag beyond its attack's range does not keep a script's creature off" do
+      {gap, spells} = casts(gunmancer(%{script_flags: %{standoff_range: 40.0}}), 35.0, 8_000)
+      assert 2_764 in spells, "it did not shoot"
+      assert gap <= 25.0 + @contact, "it stands #{gap} m off"
+    end
+  end
+
+  describe "an unscripted creature's reach, from its captured spawn" do
+    # Doomtide Storm-Striker: a staff (25 m), abilities of 5, 30, 20, 5 and 5 m. Its reach is that of its nearest
+    # ability, but whether it swings at a target above or below it goes by its attack's own range: it shoots up at one.
+    test "shoots at a player 3 m off and 4 m above it" do
+      c = from_spawn(26_088)
+      assert c.profile.range == 25.0
+      {_gap, spells} = casts_at(c, {3.0, 4.0, 0.0}, 4_000)
+      assert 34_062 in spells, "it did not shoot: #{inspect(spells)}"
+    end
+
+    # A palehusk scrapper: its attack reaches 15 m, its one ability has no range (0): that does not draw it in.
+    test "an ability with no range does not draw it in" do
+      c = from_spawn(35_993)
+      assert c.profile.range == 15.0
+      assert Enum.any?(c.profile.abilities, &(&1.range == 0))
+      {gap, _} = casts_at(c, {12.0, 0.0, 0.0}, 3_000)
+      assert gap == 12.0, "it walked to #{gap} m"
+    end
+
+    # A Red Ember Goon: its attack reaches 25 m, its ability 50: a target 40 m off is still out of its reach.
+    test "an ability that reaches farther than its attack does not keep it there" do
+      c = from_spawn(27_425)
+      assert c.profile.range == 25.0
+      assert Enum.any?(c.profile.abilities, &(&1.range >= 40))
+      {gap, _} = casts_at(c, {40.0, 0.0, 0.0}, 6_000)
+      assert gap <= 25.0 + @contact, "it stayed #{gap} m off"
+    end
+  end
+
+  # A creature as it was captured, unscripted, in a fight with the player (its profile as it enters it).
+  defp from_spawn(creature_id) do
+    spawn =
+      Enum.find_value(BezgelorData.Store.get_all_spawn_zones(), fn zone ->
+        Enum.find(Map.get(zone, :creature_spawns, []), &(&1.creature_id == creature_id))
+      end)
+
+    assert spawn, "no captured spawn of #{creature_id}"
+    c = creature() |> Map.delete(:script_flags)
+
+    c = %{
+      c
+      | entity: %{c.entity | creature_id: creature_id, display_info: spawn.display_info, level: 20},
+        spawn_def: %{faction1: spawn.faction1, faction2: spawn.faction2, entity_type: spawn.entity_type}
+    }
+
+    %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat({0.0, 0.0, 0.0})
+  end
+
+  # The fight against a player who stands at `at` for `ms` (the creature entered it already): the last distance on the
+  # ground, and the spells cast.
+  defp casts_at(c, {x, _y, z} = at, ms) do
+    {spells, {c, now}} =
+      Enum.flat_map_reduce(0..div(ms, @tick_ms), {c, 0}, fn n, {c, _} ->
+        now = 1_000_000 + n * @tick_ms
+        c = %{c | ai: AI.add_threat(c.ai, @player, 1)}
+        {c, casts} = CreatureCombat.tick(c, %{@player => player_at(at)}, now)
+        {for({_, %{spell4_id: id}} <- casts, do: id), {c, now}}
+      end)
+
+    {cx, _, cz} = CreatureCombat.current_position(c, now)
+    {:math.sqrt((x - cx) ** 2 + (z - cz) ** 2), spells}
   end
 
   describe "a creature whose swings are off" do

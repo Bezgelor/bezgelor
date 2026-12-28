@@ -637,6 +637,12 @@ assert_has "rpm-ostree: the command is printed" "rpm-ostree install --idempotent
 # ---- the embedded starter program is the one in mkstart.py ----------------------------------------
 if python3 -I "$HERE/../embed_mkstart.py" --check; then ok; else bad "bezgelor-linux.sh embeds a stale mkstart.py: run python3 -I tools/linux/embed_mkstart.py"; fi
 
+# Without an option, the starter is byte for byte the one Linux has always had (--com-mta is for macOS).
+python3 -I "$HERE/../mkstart.py" "$WORK/pin.exe" 'C:\dir\prog.exe' '/auth host /lang fr'
+assert_eq "mkstart without an option writes the same program as before" \
+  bd4c0ac09d94b91ac8fc6e17e6fe1fed9daefa6a7a1f66ddc3c3428fd918b454 \
+  "$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$WORK/pin.exe")"
+
 # ---- the client folder is never removed or replaced (its own file, also runnable alone) ----------
 if "$HERE/keep-client.sh"; then ok; else bad "keep-client.sh (the client folder must never be removed)"; fi
 

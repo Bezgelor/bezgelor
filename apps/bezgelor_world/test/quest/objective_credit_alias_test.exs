@@ -336,7 +336,7 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
   end
 
   describe "nothing else starts counting" do
-    test "the client-tied stand-ins reach 54 objectives through 61 units, all ActivateEntity or VirtualCollect" do
+    test "the client-tied stand-ins reach 53 objectives through 59 units, all ActivateEntity or VirtualCollect" do
       stand_ins = ObjectiveRules.anim_stand_ins()
 
       pairs =
@@ -344,19 +344,21 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
             objective <- objectives,
             do: {creature, objective}
 
-      assert length(pairs) == 61
-      assert pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 54
+      assert length(pairs) == 59
+      assert pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 53
 
       # 1.1.6 (reports 409, 737, 1845): Burn the Vermin Out's (5360) Turret Locations Alpha to Delta do its hidden
       # steps 7876-7879 (`anim_unit_steps/0`). Client data: each has questAnimStateId 5360 and
       # questAnimObjectiveIndex 1-4, is shown only while that step is active (Prerequisite 7735-7738, type 43), and
-      # is a unit of TargetGroup 7608 of "Place Incendiary Turrets" (7848). The other 57 pairs, over 50 objectives,
-      # are 1.1.5's, unchanged.
+      # is a unit of TargetGroup 7608 of "Place Incendiary Turrets" (7848). The other 55 pairs, over 49 objectives,
+      # are 1.1.5's, without the Cipher and the One-Time Pad (57108, 57109) of 9185's step 17874: that step is done
+      # at the Exanite Resonance Tower now (#2742, designed_quest_areas.json) and names no unit.
+      assert Enum.filter(pairs, fn {_, objective} -> objective == 17_874 end) == []
       turrets = [{22_696, 7876}, {22_697, 7877}, {22_698, 7878}, {22_699, 7879}]
       assert turrets -- pairs == []
       before = pairs -- turrets
-      assert length(before) == 57
-      assert before |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 50
+      assert length(before) == 55
+      assert before |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 49
 
       rows =
         for {creature, objective_id} <- pairs do
@@ -370,9 +372,8 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     end
 
     test "killing a stand-in or a designed unit does not make anything else a kill target" do
-      # The Webwood Cocoon (12584), the Squirg Egg (8282, 8538) and Deathbringer Kala (the listening after
-      # her defeat, 17953 and 17957; her defeat already made her a kill target).
-      assert ObjectiveRules.designed_kill_units() == MapSet.new([32_512, 24_352, 28_167])
+      # The Webwood Cocoon (12584) and the Squirg Egg (8282, 8538).
+      assert ObjectiveRules.designed_kill_units() == MapSet.new([32_512, 24_352])
 
       refute Faction.kill_target?(51_747)
       refute Faction.kill_target?(48_396)

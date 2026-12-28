@@ -131,4 +131,19 @@ defmodule BezgelorWorld.Combat.NeutralDispositionTest do
 
     refute hostile?(map1, creature, one)
   end
+
+  test "a creature that gives up is neutral again to everybody it fought", ctx do
+    %{zone: zone, one: one, two: two, creature: creature} = ctx
+    :ok = Instance.update_creature(zone, creature, &put_in(&1, [:spawn_def, :yields_at], 25))
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, one, 500)
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, two, 400)
+    map1 = client_threat(%{}, 1_000, 1)
+    assert hostile?(map1, creature, one)
+    assert hostile?(map1, creature, two)
+
+    {:ok, :damaged, %{yielded: true}} = Instance.damage_creature(zone, creature, one, 100_000)
+    map1 = client_threat(map1, 1_000, 1)
+    refute hostile?(map1, creature, one)
+    refute hostile?(map1, creature, two)
+  end
 end

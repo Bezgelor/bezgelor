@@ -37,8 +37,13 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
   # The first zone a test VM loads builds the script registry (every module loaded to find the
   # scripts, about 6 s on the test machine), inside that zone's spawn load: with Algoroc's own
   # spawns that first load takes longer than a zone call waits. Built here, once, outside the zone.
+  # The lookup tables a server builds as it starts (`BezgelorWorld.Application`; off in tests) are built here
+  # too: the first zone change otherwise builds the challenge tables before it gives the missing item.
   setup_all do
     _ = BezgelorWorld.Script.Registry.all()
+    BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(true))
+    BezgelorWorld.Quest.Info.warm()
+    BezgelorWorld.Warmup.run()
     :ok
   end
 

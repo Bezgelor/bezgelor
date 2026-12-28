@@ -246,17 +246,26 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
 
   # One of several players leaves: the run goes on for the rest.
   defp leave_only(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert running(zone) != nil, "the run ended with one player still in the mall"
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
              flunk("the run outlived its player")
+  end
+
+  # The mall is off unless a test opens it, and this test plays a run drawn from the Bargain Basement
+  # and the Ferris Wheel Heights alone (the two stations `play_until_showroom/3` knows).
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.only([@bargain_gather, @ferris_gather])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
   end
 
   setup do
@@ -298,6 +307,10 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         ready = ready_ability(kit)
         base = Enum.at(ready, rem(tick, length(ready)))
         {:ok, %{position: from}} = Instance.get_entity(zone, player)
+
+        # A ranged class comes back into the range of the ability it presses when its own leaps or a
+        # fight took it out of it (the Warrior and the Stalker walk up to the unit above).
+        from = if class in [1, 5], do: from, else: approach(zone, player, kit, base, from, tpos)
         yaw = BezgelorCore.Telegraph.angle_to(from, tpos)
         Instance.player_moved(zone, player, from, {yaw, 0.0, 0.0})
         Instance.set_target(zone, player, target.entity.guid)
@@ -313,7 +326,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
 
         # Diagnostics: the target, its distance from the player, the units' health and distances, and
         # the presses this tick the server refused (CastResult codes).
-        if System.get_env("LV_TRACE") == "1" do
+        if System.get_env("LV_TRACE") == "1" and rem(tick, 10) == 0 do
           dist = fn {ax, ay, az}, {bx, by, bz} ->
             :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
           end
@@ -340,12 +353,106 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     end
   end
 
-  # Cast outcomes the fight's presses got: ServerSpellGo (started) and ServerSpellCastResult
-  # (rejected, with its CastResult code), counted in the process dictionary per stage.
+  # Walks to half the ability's range from the target when it is farther than four fifths of it (the
+  # ability's own `max_range`, 5 m when it has none); returns where the player stands.
+  defp approach(zone, player, kit, base, from, tpos) do
+    range =
+      case BezgelorData.Store.get(:spells, kit.spell4[base]) do
+        {:ok, %{max_range: r}} when is_number(r) and r > 0 -> r / 1
+        _ -> 5.0
+      end
+
+    {fx, fy, fz} = from
+    {tx, ty, tz} = tpos
+    dist = :math.sqrt((fx - tx) ** 2 + (fy - ty) ** 2 + (fz - tz) ** 2)
+
+    if dist > range * 0.8 do
+      f = range * 0.5 / dist
+      to = {tx + (fx - tx) * f, ty + (fy - ty) * f, tz + (fz - tz) * f}
+      move(zone, player, to)
+      to
+    else
+      from
+    end
+  end
+
+  # What the packets of the fight say, tallied per stage in the process dictionary: the player's
+  # own casts that started (ServerSpellStart of the player) and the damage they did, the casts the
+  # server refused (ServerSpellCastResult, with its CastResult code), and the damage the player took
+  # from the units' casts, split by whether the cast drew a telegraph (a circle the player can leave
+  # while it is cast) or not. Damage is what a ServerSpellGo carries; a damage over time that
+  # arrives in later packets is not in it.
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
+
+  defp tally(key, n), do: Process.put(key, Process.get(key, 0) + n)
+
   defp drain_cast_packets do
     receive do
-      {:sent, :server_spell_go, _data, _} ->
-        Process.put(:casts_go, Process.get(:casts_go, 0) + 1)
+      {:sent, :server_spell_start, data, _} ->
+        s = Decode.start(data)
+
+        Process.put(
+          :lv_starts,
+          Map.put(
+            Process.get(:lv_starts, %{}),
+            s.server_unique_id,
+            {s.spell4_id, s.caster_id, s.telegraphs != []}
+          )
+        )
+
+        if s.caster_id == Process.get(:lv_player) do
+          tally(:casts_go, 1)
+
+          Process.put(
+            :lv_pressed,
+            Map.update(Process.get(:lv_pressed, %{}), s.spell4_id, 1, &(&1 + 1))
+          )
+        end
+
+        drain_cast_packets()
+
+      {:sent, :server_spell_go, data, _} ->
+        g = Decode.go(data)
+        me = Process.get(:lv_player)
+
+        case Map.get(Process.get(:lv_starts, %{}), g.server_unique_id) do
+          {_spell4, ^me, _} ->
+            dealt =
+              for t <- g.targets,
+                  t.unit_id != me,
+                  e <- t.effects,
+                  e.damage != nil,
+                  do: e.damage.adjusted
+
+            tally(:lv_dealt, Enum.sum(dealt))
+
+          {spell4, _caster, tele?} ->
+            taken =
+              for t <- g.targets,
+                  t.unit_id == me,
+                  e <- t.effects,
+                  e.damage != nil,
+                  do: e.damage.adjusted
+
+            key = if tele?, do: :lv_taken_circle, else: :lv_taken_plain
+            tally(key, Enum.sum(taken))
+
+            if taken != [] do
+              Process.put(
+                :lv_hurt_by,
+                Map.update(
+                  Process.get(:lv_hurt_by, %{}),
+                  {spell4, tele?},
+                  Enum.sum(taken),
+                  &(&1 + Enum.sum(taken))
+                )
+              )
+            end
+
+          nil ->
+            :ok
+        end
+
         drain_cast_packets()
 
       {:sent, :server_spell_cast_result, data, _} ->
@@ -363,6 +470,11 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     after
       0 -> :ok
     end
+  end
+
+  defp reset_tally do
+    for k <- [:casts_go, :lv_dealt, :lv_taken_circle, :lv_taken_plain], do: Process.put(k, 0)
+    for k <- [:casts_result, :lv_pressed, :lv_hurt_by], do: Process.put(k, %{})
   end
 
   # A press a player would not make: an ability the server refused for its cooldown (15), caster
@@ -480,6 +592,12 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
   end
 
   for {class, level} <- [
+        {2, 10},
+        {3, 10},
+        {5, 10},
+        {2, 50},
+        {3, 50},
+        {5, 50},
         {1, 50},
         {7, 50},
         {4, 50},
@@ -537,6 +655,9 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
       gather(zone, [player], wl(@showroom))
       await_status(zone, @showroom_gather, :succeeded)
       await_status(zone, @main, :active)
+      Process.put(:lv_player, player)
+      Process.delete(:lv_starts)
+      reset_tally()
 
       stages = [{5060, [@turret], 4}, {5061, @bots, 2}, {5062, [@probe], 1}]
 
@@ -561,17 +682,23 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
             0,
             [],
             ids,
-            90_000
+            if(stage == 5060, do: 300_000, else: 90_000)
           )
 
         {e, left} = snapshot(zone, player, ids)
 
+        casts = Process.get(:casts_go, 0)
+        dealt = Process.get(:lv_dealt, 0)
+
         IO.puts(
-          "CASTS class=#{@lclass} level=#{@level} stage=#{stage} go=#{Process.get(:casts_go, 0)} results=#{inspect(Process.get(:casts_result, %{}), charlists: :as_lists)}"
+          "CASTS class=#{@lclass} level=#{@level} stage=#{stage} own_casts=#{casts} dealt=#{Process.get(:lv_dealt, 0)} " <>
+            "refused=#{inspect(Process.get(:casts_result, %{}), charlists: :as_lists)} " <>
+            "pressed=#{inspect(Process.get(:lv_pressed, %{}), charlists: :as_lists)} " <>
+            "taken_circle=#{Process.get(:lv_taken_circle, 0)} taken_untelegraphed=#{Process.get(:lv_taken_plain, 0)} " <>
+            "hurt_by=#{inspect(Process.get(:lv_hurt_by, %{}), charlists: :as_lists)}"
         )
 
-        Process.put(:casts_go, 0)
-        Process.put(:casts_result, %{})
+        reset_tally()
 
         # The stage's target hit points at its start (max health of the units standing), and the
         # damage per second the player's kills of them took (targets / time to kill).
@@ -581,6 +708,13 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         IO.puts(
           "LEVELS RESULT v=#{variant} class=#{@lclass} level=#{@level} stage=#{stage} outcome=#{out} after_ms=#{ms} health_end=#{e.health}/#{e.max_health} max_health=#{e.max_health} targets_max=#{targets_max} dps_on_targets=#{dps} left=#{inspect(for {_, u} <- left, do: u.entity.health)}"
         )
+
+        # A kit that presses nothing, or whose presses do no damage, measures nothing.
+        assert casts > 0,
+               "class #{@lclass} level #{@level} stage #{stage}: no cast of the kit started"
+
+        assert dealt > 0,
+               "class #{@lclass} level #{@level} stage #{stage}: the kit's casts dealt no damage"
 
         # the turret stage only costs time (the turrets never hurt the player), so a slow
         # player's turrets are finished by the harness and the later stages are still fought

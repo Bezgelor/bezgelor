@@ -115,6 +115,13 @@ defmodule BezgelorWorld.Harvest.Tools do
   @spec tool_spell?(non_neg_integer()) :: boolean()
   def tool_spell?(spell4_id), do: MapSet.member?(tool_spells(), spell4_id)
 
+  @doc "Build the tool spell set now, not at the first gathering node."
+  @spec warm() :: :ok
+  def warm do
+    tool_spells()
+    :ok
+  end
+
   defp tool_spells do
     case :persistent_term.get({__MODULE__, :tool_spells}, nil) do
       nil ->
@@ -126,7 +133,7 @@ defmodule BezgelorWorld.Harvest.Tools do
               into: MapSet.new(),
               do: spell
 
-        :persistent_term.put({__MODULE__, :tool_spells}, spells)
+        if MapSet.size(spells) > 0, do: :persistent_term.put({__MODULE__, :tool_spells}, spells)
         spells
 
       spells ->

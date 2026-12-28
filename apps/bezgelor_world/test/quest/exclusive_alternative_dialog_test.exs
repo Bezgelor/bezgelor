@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Quest.ExclusiveAlternativeDialogTest do
   @moduledoc """
   A quest giver offers no quest one of the quest's exclusive alternatives shuts out
   (`BezgelorWorld.Quest.ClientActivation`, Quest2 `questIdExclusionPreq0`-`2`, the columns
-  `BezgelorWorld.Quest.QuestLog.excluded?/2` refuses the accept for).
+  `BezgelorWorld.Quest.QuestLog.shut_out_by/3` refuses the accept for).
 
   "From the Wreckage" (3479) and "Reporting for Duty" (3480) shut each other out, and so do the work orders
   of a board: each city's board gives the same work under another number, and a quest of one board names the

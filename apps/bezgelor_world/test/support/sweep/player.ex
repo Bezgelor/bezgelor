@@ -657,6 +657,23 @@ defmodule BezgelorWorld.Sweep.Player do
 
   # -- driving one objective -------------------------------------------------------------------------
 
+  # `{player, attackers fought}`, once the step is done or the time is over.
+  defp hold(p, idx, holdout, max, until, kills \\ 0) do
+    p = guard(p)
+
+    if progress(p, idx) >= max or System.monotonic_time(:millisecond) > until do
+      {p, kills}
+    else
+      {p, kills} =
+        case Enum.find_value(Knowledge.attackers(holdout), &live_unit(p, &1, holdout.position)) do
+          nil -> {pump(p, 1_000), kills}
+          unit -> {act(p, :kill, unit), kills + 1}
+        end
+
+      hold(p, idx, holdout, max, until, kills)
+    end
+  end
+
   defp drive(p, o, idx, {kind, ids}, max) when kind in [:kill, :activate, :talk] do
     since = p.s.pkt_seq
     {p, acted, double, stats} = loop_units(p, o, idx, kind, ids, max)
@@ -773,9 +790,34 @@ defmodule BezgelorWorld.Sweep.Player do
     moved_checks(p, idx, max, since, "#{route.kind} of #{route.creature_id}")
   end
 
+  # A holdout (Knowledge.plan's {:holdout, holdout}): use the unit that starts it (its own step may be an
+  # optional one, which the sweep skips), then stand at its place and kill each wave as it comes.
+  defp drive(p, _o, idx, {:holdout, holdout}, max) do
+    since = p.s.pkt_seq
+
+    p =
+      case Knowledge.holdout_start(holdout) do
+        {:unit, creature} -> start_holdout(p, holdout, creature)
+        {o, i} -> if progress(p, i) > 0, do: p, else: p |> drive(o, i, Knowledge.plan(o), 1) |> elem(0)
+        nil -> p
+      end
+
+    until = System.monotonic_time(:millisecond) + Knowledge.holdout_budget(holdout)
+    {p, kills} = p |> go(holdout.world, holdout.position) |> hold(idx, holdout, max, until)
+    {p, checks} = moved_checks(p, idx, max, since, "the waves of its holdout")
+
+    # (a step its marker did, with no wave to fight, is the bug of #1294 and #1332)
+    fought =
+      if kills > 0,
+        do: check("waves", "pass", "#{kills} attackers fought"),
+        else: check("waves", "fail", "the step was done, or its time ran out, with no attacker to fight")
+
+    {p, checks ++ [fought]}
+  end
+
   # VirtualCollect whose group holds both objects to use and creatures to fight: the usable ones are
-  # activated, the rest fought, until the objective is full. The server credits {:kill, _} or
-  # {:activate, _} for type 32 alike, so a mixed group works in either order.
+  # activated, the rest fought, until the objective is full. A use counts at once or, as a kill,
+  # when the loot it left is taken (a kill for a hidden step: at once too), so a mixed group works in either order.
   defp drive(p, o, idx, {:mixed, use, fight}, max) do
     {p, use_checks} = if use == [], do: {p, []}, else: drive(p, o, idx, {:activate, use}, max)
 
@@ -851,6 +893,16 @@ defmodule BezgelorWorld.Sweep.Player do
   end
 
   defp drive(p, _o, _idx, plan, _max), do: {p, [check("objective", "skipped", skip_reason(plan))]}
+
+  # The unit that starts a holdout counts for no step: go to it and use it once.
+  defp start_holdout(p, holdout, creature) do
+    p = go(p, holdout.world, holdout.position)
+
+    case live_unit(p, creature, holdout.position) do
+      nil -> add(p, "holdout_start", "fail", "creature #{creature}, which starts the holdout, is not there")
+      unit -> p |> go(holdout.world, unit.entity.position) |> act(:activate, unit)
+    end
+  end
 
   # One round uses each unit of `order` once, in order, at the spawn of it nearest the player (a unit used
   # out of order starts the server's order again); the objective counts on the last. A second round is for a
@@ -1165,15 +1217,23 @@ defmodule BezgelorWorld.Sweep.Player do
     p = await_activate_end(p, since, cast_time)
     # Some objectives are talked through rather than used.
     s = Bot.sweep_send(p.s, :client_entity_interact, Wire.interact(guid))
-    pump(%{p | s: s}, 300)
+    # (a crate can leave its step's item as loot: BezgelorWorld.Quest.KillDrops)
+    %{p | s: s} |> pump(300) |> take_loot()
   end
 
   # The GM kill: the player deals lethal damage in the zone (credit, loot and quest events as a fight's).
   defp act(p, :kill, unit) do
     zone = {p.s.world, p.s.instance}
     _ = Instance.damage_creature(zone, unit.entity.guid, p.s.guid, 10_000_000)
-    pump(p, 900)
+    p |> pump(900) |> take_loot()
   end
+
+  # What the kill or the use left is picked up, as a player's Vacuum key does: a step can count at the pickup
+  # (BezgelorWorld.Quest.KillDrops).
+  defp take_loot(%{s: %{loot: []}} = p), do: p
+
+  defp take_loot(p),
+    do: pump(%{p | s: Bot.sweep_send(%{p.s | loot: []}, :client_loot_vacuum, <<>>)}, 300)
 
   # Pump until the server's cast result for the activation: a ServerSpellGo/Finish (it ran) or a
   # ServerSpellCastResult (refused, e.g. 0x0F cooldown). Bounded, so a unit whose activate spell has no

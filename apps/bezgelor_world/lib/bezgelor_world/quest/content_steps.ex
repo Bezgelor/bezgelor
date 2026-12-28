@@ -15,12 +15,16 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   the expeditions. They have no Prime form there (match types 11 and 15 do not list them), so they do the steps for any
   expedition and never a Prime one, whatever difficulty the instance has. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
 
+  A step that asks for one named adventure ("Complete the Bay of Betrayal adventure on Veteran difficulty", 10012) is
+  not listed: `veteran_adventure_steps/0` reads it from the client's tables.
+
   Designed (docs/design/designed-values.md, Quests). Not here: PvP matches (21217, 21369 and the contracts), World
   Stories and housing expeditions, which have no public event of the server's that says they were completed.
   """
 
   alias BezgelorData.Store
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
+  alias BezgelorWorld.Matching.Data, as: Finder
 
   @typedoc "The content a public event completes: its kind, difficulty, world and the medal earned (0 none, 1 bronze)."
   @type finish :: %{
@@ -70,9 +74,98 @@ defmodule BezgelorWorld.Quest.ContentSteps do
         veteran? =
           InstanceRules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
 
-        steps(%{kind: kind, veteran?: veteran?, world_id: world_id, medal: medal})
+        steps(%{kind: kind, veteran?: veteran?, world_id: world_id, medal: medal}) ++
+          if(veteran?, do: Map.get(veteran_adventure_steps(), event_id, []), else: [])
     end
   end
+
+  @activate_entity 5
+  @objective_keys [
+    :objective0,
+    :objective01,
+    :objective02,
+    :objective03,
+    :objective04,
+    :objective05
+  ]
+  @indicator_keys [
+    :worldLocationsIdIndicator00,
+    :worldLocationsIdIndicator01,
+    :worldLocationsIdIndicator02,
+    :worldLocationsIdIndicator03
+  ]
+  # Quest2 questContentFinderTypeEnum of the dungeon and adventure quests; matchTypeEnum of the adventures.
+  @group_content 2
+  @adventure_match 2
+
+  @doc """
+  The steps that ask for one adventure by name on veteran difficulty, by the public event that ends it:
+  `%{event id => [objective id]}`.
+
+  A step of a dungeon-and-adventure quest (Quest2 questContentFinderTypeEnum 2) whose row names nothing (ActivateEntity
+  with no `data`, TargetGroup, marker or direction) and whose text says "Complete the ... adventure on Veteran
+  difficulty" with the name the group finder has for an adventure's world: the ten daily "Adventure: Veteran ..."
+  quests (9865-9872, 10011, 10012). The Sim Core quests ("Complete the Siege of Tempest Refuge adventure in Sim Core
+  G-33", 9746) have a marker or a direction at their Sim Core and stay places.
+  """
+  @spec veteran_adventure_steps() :: %{non_neg_integer() => [non_neg_integer()]}
+  def veteran_adventure_steps do
+    case :persistent_term.get({__MODULE__, :veteran_adventure_steps}, nil) do
+      nil ->
+        quests = Store.list(:quests)
+        table = build_veteran_adventure_steps(quests)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if quests != [], do: :persistent_term.put({__MODULE__, :veteran_adventure_steps}, table)
+        table
+
+      table ->
+        table
+    end
+  end
+
+  defp build_veteran_adventure_steps(quests) do
+    adventures = finder_adventures()
+
+    for quest <- quests,
+        Map.get(quest, :questContentFinderTypeEnum) == @group_content,
+        key <- @objective_keys,
+        (id = Map.get(quest, key) || 0) != 0,
+        {:ok, row} <- [Store.get_quest_objective(id)],
+        names_nothing?(row),
+        text = plain_text(Map.get(row, :localizedTextIdFull)),
+        text =~ ~r/^Complete the .+ adventure on Veteran difficulty/,
+        {name, events} <- adventures,
+        String.contains?(text, name),
+        event <- events,
+        reduce: %{} do
+      acc -> Map.update(acc, event, [id], &[id | &1])
+    end
+  end
+
+  # The adventures of the group finder: `{name, the ids of the public events that end it}`. "Veteran: The Siege of
+  # Tempest Refuge" and "The Siege of Tempest Refuge" are "Siege of Tempest Refuge", whose events are 173 (Exile) and 174.
+  defp finder_adventures do
+    ends =
+      :public_events
+      |> Store.list()
+      |> Enum.filter(&(Map.get(&1, :publicEventTypeEnum) in @adventure_types))
+      |> Enum.group_by(& &1.worldId, &(Map.get(&1, :ID) || Map.get(&1, :id)))
+
+    for map <- Finder.maps_for_match_type(@adventure_match), uniq: true do
+      {map.name |> String.replace_prefix("Veteran: ", "") |> String.replace_prefix("The ", ""),
+       Map.get(ends, map.world_id, [])}
+    end
+  end
+
+  defp names_nothing?(row) do
+    Map.get(row, :type) == @activate_entity and (Map.get(row, :data) || 0) == 0 and
+      (Map.get(row, :targetGroupIdRewardPane) || 0) == 0 and
+      (Map.get(row, :questDirectionId) || 0) == 0 and
+      Enum.all?(@indicator_keys, &((Map.get(row, &1) || 0) == 0))
+  end
+
+  defp plain_text(text_id),
+    do: Regex.replace(~r/<[^>]*>/, BezgelorData.Names.text(text_id) || "", "")
 
   @doc "The kind of content whose end public event `event_id` is, or nil (a side event, a raid, the open world)."
   @spec content_kind(non_neg_integer(), map() | nil) ::

@@ -65,11 +65,32 @@ defmodule BezgelorWorld.Spell.SpellCounterTest do
   # (owner's retest of 2026-12-08, case I6: a cast went on through a dash, which retail did not allow).
   test "a dash stops the dasher's own cast" do
     player = unit(2, :player)
-    assert {:interrupt_cast, 2} in run(player, 25_295, player)
+    assert {:interrupt_cast, 2, :own_cast} in run(player, 25_295, player)
   end
 
   test "a dead dasher's cast is not countered" do
     player = unit(2, :player, alive?: false)
-    refute Enum.any?(run(player, 25_295, player), &match?({:interrupt_cast, _}, &1))
+    refute Enum.any?(run(player, 25_295, player), &(elem(&1, 0) == :interrupt_cast))
+  end
+
+  # The dasher's own counter (`Caster.counter_own/4`) stops the player's presses and every cast
+  # under way, and spares an instant cast the server set off: the buff a dash proc started when the
+  # dash began (Speed Burst's Swiftness 60984), which the dash's counter, run at its execution,
+  # stopped before it landed.
+  test "a dash's own counter spares the instant cast its dash proc started" do
+    {:ok, swiftness} = Store.get(:spells, 60_984)
+
+    pending = %{
+      1 => %{spell4: swiftness, user_initiated: false},
+      2 => %{spell4: swiftness, user_initiated: true},
+      3 => %{spell4: %{id: 1, cast_time: 2_000}, user_initiated: false}
+    }
+
+    {caster, actions} = Caster.counter_own(%Caster{pending: pending}, 0x101, %{guid: 2}, 0)
+
+    assert Map.keys(caster.pending) == [1]
+
+    stopped = for {:to_caster, :server_spell_interrupted1, <<id::little-32, _::binary>>} <- actions, do: id
+    assert Enum.sort(stopped) == [2, 3]
   end
 end

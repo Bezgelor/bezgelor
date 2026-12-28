@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Scripts.Escorts do
   @moduledoc """
-  Walks the escort and watch objectives' units (bez-yvb, `BezgelorWorld.Escorts`). Bound by
-  `BezgelorWorld.Script.Registry` to every world that has one, beside the world's own scripts.
+  Walks the escort and watch objectives' units (bez-yvb, `BezgelorWorld.Escorts`), but for the anomalies
+  (`BezgelorWorld.AnomalyChases`). Bound by `BezgelorWorld.Script.Registry` to every world that has such a unit,
+  beside the world's own scripts.
 
   A player whose escort objective can be done now (`Escorts.ready?/2`: its quest accepted, the objective
   open, the required objectives before it done) and who stands within `Escorts.start_range/0` of the
@@ -16,11 +17,9 @@ defmodule BezgelorWorld.Scripts.Escorts do
       (`dug_up/3`); the attackers' hits on it are dealt by the run itself (`mauled/2`), because a
       creature's AI fights players only;
     * an escort's unit waits at a point while its player is farther than `Escorts.wait_range/0` from it,
-      and goes on when they come back; a player who went on ahead along the way (nearest a point it
+      and goes on when they come back; a route with `lines` has it call them then, scold one it has lost, and speak
+      as it sets out, nears the end and arrives; a player who went on ahead along the way (nearest a point it
       has not yet passed) is not waited for, and not lost;
-    * where the route rises higher than a player can jump (`route.jumps`), a follower within
-      `Escorts.jump_range/0` of the foot, once the unit has left it, casts the jump spells on themselves,
-      again every `Escorts.jump_again_ms/0` while they stay (4526's two rises);
     * at the last point the objective is done (`{:advance_objective, ...}`); the unit stays
       `Escorts.park_ms/0`, then goes.
 
@@ -37,16 +36,19 @@ defmodule BezgelorWorld.Scripts.Escorts do
   use BezgelorWorld.Script
 
   alias BezgelorWorld.Escorts
+  alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.Context
 
   @tick_ms 1_000
   # An escort checks back this often while it waits for its player.
   @wait_ms 1_000
+  # A unit with a `call` line speaks to a player this near.
+  @call_range 15.0
 
   @impl true
   def on_load(ctx) do
     world_id = args(ctx)[:world_id] || elem(Context.zone(ctx), 0)
-    {[{:timer, :tick, @tick_ms}], %{routes: Escorts.for_world(world_id), runs: %{}, n: 0}}
+    {[{:timer, :tick, @tick_ms}], %{routes: Escorts.for_world(world_id), runs: %{}, n: 0, called: MapSet.new()}}
   end
 
   # -- starting ---------------------------------------------------------------------------------
@@ -75,11 +77,16 @@ defmodule BezgelorWorld.Scripts.Escorts do
   @impl true
   def on_timer(:tick, _data, ctx) do
     s = state(ctx)
+
+    lost =
+      for {key, run} <- s.runs, failed?(key, run, ctx), left_behind?(run, ctx), action <- line(run, :lost), do: action
+
     {fail, s} = stop_runs(s, ctx, &failed?(&1, &2, ctx))
+    fail = lost ++ fail
     {start, s} = start_ready(s, ctx, Context.players(ctx))
-    {jump, s} = jumps(s, ctx)
     {maul, s} = mauled(s, ctx)
-    {fail ++ start ++ jump ++ maul ++ [{:timer, :tick, @tick_ms}], s}
+    {call, s} = calls(s, ctx)
+    {fail ++ start ++ maul ++ call ++ [{:timer, :tick, @tick_ms}], s}
   end
 
   def on_timer({:leg, key, leg}, _data, ctx), do: leg_end(state(ctx), key, leg, ctx)
@@ -95,11 +102,40 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
+  # A route with a `call` line: the world's own unit at its start says it to a player who comes near while the step before
+  # the walk is open, once each time they enter the zone ("You! Grab that urn and follow me.", An Earnest Request).
+  defp calls(s, ctx) do
+    for %{lines: %{call: text}, index: index, points: [start | _]} = route when index > 0 <- s.routes,
+        player <- Context.players(ctx),
+        key = {player.guid, route.objective_id},
+        not MapSet.member?(s.called, key),
+        flat(player.position, start) <= @call_range,
+        log = Context.quest_log(ctx, player.guid),
+        log != nil and QuestLog.objective_active?(log, route.quest_id, index - 1),
+        unit = caller(route, start, ctx),
+        unit != nil,
+        reduce: {[], s} do
+      {actions, s} -> {actions ++ [{:say, unit, {:text_id, text}}], %{s | called: MapSet.put(s.called, key)}}
+    end
+  end
+
+  defp caller(route, start, ctx) do
+    route
+    |> Escorts.creatures()
+    |> Enum.flat_map(&Context.creatures(ctx, &1))
+    |> Enum.filter(&(flat(&1.position, start) <= @call_range))
+    |> Enum.min_by(&flat(&1.position, start), fn -> %{guid: nil} end)
+    |> Map.get(:guid)
+  end
+
   # -- failing ----------------------------------------------------------------------------------
 
   @impl true
-  def on_remove_from_map(%{type: :player, guid: guid}, ctx),
-    do: stop_runs(state(ctx), ctx, fn {g, _}, _run -> g == guid end)
+  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+    s = %{s | called: MapSet.reject(s.called, fn {g, _} -> g == guid end)}
+    stop_runs(s, ctx, fn {g, _}, _run -> g == guid end)
+  end
 
   def on_remove_from_map(_entity, _ctx), do: :ok
 
@@ -162,10 +198,9 @@ defmodule BezgelorWorld.Scripts.Escorts do
       tag: tag,
       leg: 1,
       done: false,
+      # Has it called to a player who fell behind and has not caught up since (`line/2`)?
+      called: false,
       hidden: home,
-      waiting: false,
-      # Jump node => when its spells were last cast on the follower.
-      jumped: %{},
       # A protect escort: the wave points it has already sent (point index => true), and the
       # truffle points it has already dug up.
       waves: MapSet.new(),
@@ -177,7 +212,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
         [
           {:spawn, walker, start, %{tag: tag, yaw: yaw(start, next)}},
           {:set_flags, {:spawned, tag}, %{passive: true}}
-        ] ++ walk(run, start)
+        ] ++ line(run, :start) ++ walk(run, start)
 
     {actions, %{s | n: n, runs: Map.put(s.runs, key, run)}}
   end
@@ -206,21 +241,27 @@ defmodule BezgelorWorld.Scripts.Escorts do
           run.route.kind == :escort and not last? and
             flat(player.position, unit.position) > Escorts.wait_range() and
               not ahead?(player, run) ->
-            {[{:timer, {:leg, key, leg}, @wait_ms}], put_run(s, %{run | waiting: true})}
+            # (it calls once, however long the player takes)
+            call = if run.called, do: [], else: line(run, :far)
+            {call ++ [{:timer, {:leg, key, leg}, @wait_ms}], put_run(s, %{run | called: true})}
 
           last? ->
-            done = %{run | done: true, waiting: false}
+            done = %{run | done: true}
 
             {more, done} = at_point(done, leg, ctx)
 
-            actions = more ++ [{:advance_objective, run.guid, run.route.objective_id, 1}]
+            challenge = if id = run.route.challenge_id, do: [{:challenge, run.guid, {:advance, 1}, id}], else: []
+            actions = more ++ line(run, :end) ++ challenge ++ [{:advance_objective, run.guid, run.route.objective_id, 1}]
 
             {actions ++ [{:timer, {:park, key}, Escorts.park_ms()}], put_run(s, done)}
 
           true ->
-            next = %{run | leg: leg + 1, waiting: false}
+            # (a player who trails at the edge of her patience is not called again at every point: only one who had caught up)
+            called = run.called and flat(player.position, unit.position) > Escorts.wait_range() / 2
+            next = %{run | leg: leg + 1, called: called}
             {more, next} = at_point(next, leg, ctx)
-            {event(run, leg, ctx) ++ more ++ walk(next, at), put_run(s, next)}
+            near = if leg == div(4 * length(run.route.points), 5), do: line(run, :near), else: []
+            {event(run, leg, ctx) ++ more ++ near ++ walk(next, at), put_run(s, next)}
         end
 
       _ ->
@@ -338,44 +379,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
     end
   end
 
-  # -- jumps ------------------------------------------------------------------------------------
-
-  defp jumps(s, ctx) do
-    now = System.monotonic_time(:millisecond)
-
-    Enum.reduce(s.runs, {[], s}, fn {_key, run}, {actions, s} ->
-      case jump_due(run, ctx, now) do
-        [] ->
-          {actions, s}
-
-        nodes ->
-          casts = for spell <- run.route.jumps.spells, do: {:apply_aura, run.guid, spell}
-          jumped = Map.merge(run.jumped, Map.new(nodes, &{&1, now}))
-          {actions ++ casts, put_run(s, %{run | jumped: jumped})}
-      end
-    end)
-  end
-
-  # The rises the follower stands at the foot of, that the unit has gone up, not cast for lately.
-  defp jump_due(%{route: %{jumps: %{nodes: nodes}}} = run, ctx, now) do
-    case Context.player(ctx, run.guid) do
-      %{position: position, alive?: true} ->
-        Enum.filter(nodes, fn node ->
-          left?(run, node) and
-            flat(position, Enum.at(run.route.points, node)) <= Escorts.jump_range() and
-            now - Map.get(run.jumped, node, now - Escorts.jump_again_ms()) >=
-              Escorts.jump_again_ms()
-        end)
-
-      _ ->
-        []
-    end
-  end
-
-  defp jump_due(_run, _ctx, _now), do: []
-
-  # Has the unit reached point `node`: gone past it, or waiting there for its player.
-  defp left?(run, node), do: run.done or run.leg > node or (run.waiting and run.leg == node)
+  # -- node events and failing ---------------------------------------------------------------------
 
   # A node event at point `leg`: the player uses the nearest unit of its creature where the data saw it.
   defp event(run, leg, ctx) do
@@ -412,6 +416,22 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
       true ->
         flat(player.position, unit.position) > Escorts.fail_range() and not ahead?(player, run)
+    end
+  end
+
+  # Did a failed escort lose its player, who is still about, by distance alone?
+  defp left_behind?(run, ctx) do
+    player = Context.player(ctx, run.guid)
+
+    player != nil and player.alive? and unit_view(run, ctx) != nil and
+      Context.quest_state(ctx, run.guid, run.route.quest_id) == 1
+  end
+
+  # The unit's line `which` of the route (`Escorts.route/1`), if it has one.
+  defp line(run, which) do
+    case run.route.lines[which] do
+      id when is_integer(id) -> [{:say, {:spawned, run.tag}, {:text_id, id}}]
+      _ -> []
     end
   end
 

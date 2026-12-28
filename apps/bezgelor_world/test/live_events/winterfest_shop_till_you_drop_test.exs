@@ -214,8 +214,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
 
     # The chest, the speed boost and the load's slow are the client's own spells.
     assert Station.bank_spell() == 80_171
-    assert Station.speed_boost_spell() == 80_273
-    assert Station.speed_boost_unit() == 68_923
+    assert Station.speed_aura() == 80_273
+    assert Station.speed_pad() == 68_923
+    assert BezgelorWorld.Zone.SpeedPads.record(68_923)[:spell4_id] == 78_054
     assert Station.chest() == 68_855
     assert Station.slow_light() == 77_924
     assert Station.slow_normal() == 77_926

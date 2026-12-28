@@ -221,6 +221,34 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     refute result == 1
   end
 
+  test "a row that always crits does, a share of the target's health too" do
+    # Insta-Gib (Spell4 64892): 300 % of the target's maximum health, dataBits06 10000; the attacker has no crit chance.
+    gib = %{
+      id: 1,
+      spellId: 64_892,
+      targetFlags: 2,
+      effectType: 8,
+      damageType: 2,
+      dataBits00: 1_065_353_216,
+      dataBits04: 1_065_353_216,
+      dataBits06: 10_000,
+      parameterType00: 7,
+      parameterValue00: 3.0
+    }
+
+    victim = %{@mob | max_health: 4_000, health: 4_000}
+
+    assert {:hit, %{combat_result: 1, adjusted_damage: amount}} =
+             DamageCalculator.calculate(@player, victim, gib, random: fixed())
+
+    # (the critical hit's severity, 150 % by default)
+    assert amount == 18_000
+
+    # Another value of the field says nothing of a critical hit.
+    assert {:hit, %{combat_result: 2, adjusted_damage: 12_000}} =
+             DamageCalculator.calculate(@player, victim, %{gib | dataBits06: 3}, random: fixed())
+  end
+
   test "both Breaching Strikes hits bypass 20% of known armor" do
     attacker = %{@player | level: 50, properties: %{35 => 10_000.0}}
     unarmored = %{@mob | level: 50}
@@ -418,8 +446,10 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
                ]
              } = SpellPacketDecode.effect_result_announce(packet)
 
+      assert {:absorb_hit, 2, absorb, hit.source} in actions
       assert {:consume_absorb, 2, absorb} in actions
-      assert {:damage, 2, dealt, hit.source} in actions
+      damage_source = Map.merge(hit.source, %{damage_type: 1, periodic: false})
+      assert {:damage, 2, dealt, damage_source} in actions
 
       assert for({:consume_shield, 2, amount} <- actions, do: amount) ==
                if(shield_used > 0, do: [shield_used], else: [])
@@ -481,6 +511,21 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       # 6% strikethrough leaves 4%: the same roll hits.
       striker = %{@player | properties: %{104 => 0.06}}
       assert {:hit, _} = DamageCalculator.calculate(striker, dodgy, @kick_damage, random: only_rolls(900))
+    end
+
+    test "a hit that cannot be deflected lands whatever the roll" do
+      dodgy = %{@mob | properties: %{101 => 1.0}}
+      assert :deflect == DamageCalculator.calculate(@player, dodgy, @kick_damage, random: only_rolls(1))
+      assert {:hit, _} = DamageCalculator.calculate(@player, dodgy, @kick_damage, random: only_rolls(1), no_deflect: true)
+    end
+
+    test "a Blundering attacker is deflected that much more often, whatever its strikethrough" do
+      # (Dirty Tricks' Blunder, 15%) Roll 1,400 of 10,000: under it, deflected; roll 1,600 is not.
+      blundering = Map.put(@player, :deflected_chance, 0.15)
+      roll = &DamageCalculator.calculate(blundering, @mob, @kick_damage, random: only_rolls(&1))
+
+      assert roll.(1_400) == :deflect
+      assert {:hit, _} = roll.(1_600)
     end
 
     test "strikethrough beyond the victim's deflect pierces armor" do

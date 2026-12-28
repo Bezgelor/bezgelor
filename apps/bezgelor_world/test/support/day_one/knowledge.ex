@@ -26,6 +26,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     * `{:ride, vehicle_creature_id}` - board the quest vehicle and ride its route to the end
     * `{:escort, route}` - go to an escort's start (a watch: near its end) and keep beside the unit the
       server walks until it arrives (`BezgelorWorld.Escorts.route/1`)
+    * `{:holdout, holdout}` - start the step's holdout (`BezgelorData.QuestHoldouts`), then kill its waves at its
+      place (`attackers/1`)
     * `{:quest, quest_id}` - complete another quest (CompleteQuest)
     * `{:event, data}` - a public event (CompleteEvent)
     * `{:unsupported, reason}` - nothing the bot (or the server) can drive
@@ -47,6 +49,33 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       :error -> nil
     end
   end
+
+  @doc "The creatures a holdout sends (`plan/1`'s `{:holdout, holdout}`)."
+  def attackers(holdout),
+    do: for(%{spawns: spawns} <- holdout.waves, {creature, _} <- spawns, uniq: true, do: creature)
+
+  @doc "How long a holdout can take from its start, in ms, with time to be let in and to count."
+  def holdout_budget(holdout), do: holdout.initial_spawn_time + holdout.max_event_time + 20_000
+
+  @doc """
+  How a holdout starts: the quest's objective that counts the unit it starts with, or that starts it once it is done,
+  `{objective, index}`; that unit when no objective counts it, `{:unit, creature}` (Chronicler Holt, "Gallow's
+  Departed"; the flag of "Striking Morale", whose step a script owns); or nil (it starts on the accept).
+  """
+  def holdout_start(%{start: {:step, objective_id}, quest_id: quest_id}),
+    do: info(quest_id).objectives |> Enum.with_index() |> Enum.find(fn {o, _} -> o.id == objective_id end)
+
+  def holdout_start(%{start: {how, creature}, quest_id: quest_id}) do
+    step = if how == :talk, do: {:talk, [creature]}, else: {:activate, [creature]}
+
+    info(quest_id).objectives
+    |> Enum.with_index()
+    |> Enum.find({:unit, creature}, fn {o, _} ->
+      plan(o) == step and not BezgelorWorld.Script.Registry.owned_objective?(o.id)
+    end)
+  end
+
+  def holdout_start(_holdout), do: nil
 
   @doc "A localized text, or nil."
   def text(0), do: nil
@@ -301,7 +330,7 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   end
 
   # The server keeps a used unit's record for its respawn period, scaled as the respawn is
-  # (Instance.life_ms/1 scales it the same way).
+  # (Zone.Creatures.life_ms/1 scales it the same way).
   defp unit_record_ms({_cid, sp}) do
     ms = if is_integer(sp.respawn_ms) and sp.respawn_ms > 0, do: sp.respawn_ms, else: 300_000
     BezgelorCore.TimeScale.scale_ms(:respawn, ms)
@@ -430,10 +459,6 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     end
   end
 
-  defp real_creature?(id) do
-    creature(id) != nil and not String.starts_with?(creature_name(id) || "", "[TEMPLATE]")
-  end
-
   defp tutorial_projector(zone_id) do
     with %{projectors: projectors, factions: factions} <- BezgelorWorld.Tutorial.spec(3460) do
       docking = for {_k, f} <- factions, do: f.zone_docking
@@ -503,10 +528,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   end
 
   # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil. One
-  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are.
+  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are. Nor
+  # is one that takes its rider in the air (`taken_in_air`: the leap of 7414).
   defp boarding_vehicle(%{id: objective_id}) when is_integer(objective_id) do
     Enum.find_value(Store.list(:vehicle_routes), fn
       %{boarded_from: _twin} -> nil
+      %{taken_in_air: true} -> nil
       %{objective_id: ^objective_id, creature_id: creature_id} -> creature_id
       _ -> nil
     end)
@@ -520,6 +547,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     named = named(data, tg)
 
     cond do
+      # A holdout, whatever the type of its step (a stone of "Sanctuary Enshrined" is a unit to use).
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
+        {:holdout, BezgelorData.QuestHoldouts.about(o.id)}
+
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.
       (mine = tutorial_mine(o)) != nil ->
@@ -539,14 +570,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.
-      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
+      # (One that a yes to a question starts stands nowhere to board, the Caravan Kurg 34531: its step is a place too.)
+      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil and
+          not match?({:ok, %{asked_by: _}}, BezgelorData.Store.get_vehicle_route(vehicle)) ->
         {:ride, vehicle}
 
-      # An ActivateEntity with no TargetGroup and no marker that the server credits on a designed unit
+      # An ActivateEntity with no TargetGroup that is no place and that the server credits on a designed unit
       # (ObjectiveRules.designed_use_units/1): "Escape the Diluvian Depths" (11557, A Narrow Escape 6641),
       # whose `data` read as a TargetGroup is Exile wildlife of another continent, is done by using the
-      # Ikthian Transport Controls.
-      type == 5 and tg == 0 and Map.get(o, :locations, []) == [] and
+      # Ikthian Transport Controls. "Collect Fireflies by jumping through them" (10491) has markers that
+      # only show where some of the swarms are.
+      type == 5 and tg == 0 and not BezgelorWorld.Quest.ObjectiveRules.location_objective?(o) and
           BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(o, :id)) != [] ->
         activate(BezgelorWorld.Quest.ObjectiveRules.designed_use_units(o.id), o)
 
@@ -573,12 +607,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
            group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data)
          )}
 
-      # data can be a deleted or "[TEMPLATE]" creature; the objective's TargetGroup then names the targets (ObjectiveRules)
+      # The units of a kill cluster, as the server counts them (its `data` is no creature).
       type == 15 ->
-        {:kill,
-         Enum.uniq(
-           if(real_creature?(data), do: [data], else: group_members(data)) ++ group_members(tg)
-         )}
+        {:kill, BezgelorWorld.Quest.KillClusters.units(o)}
 
       # A reputation threshold ("Raise your Reputation with ...") is the standing itself.
       BezgelorWorld.Quest.ObjectiveRules.reputation_objective?(o) ->
@@ -702,12 +733,6 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       type == 25 and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.HostileNegotiations.attackers()}
-
-      type == 25 and BezgelorWorld.Scripts.ExoLab14Defence.handles?(o.id) ->
-        {:kill, BezgelorWorld.Scripts.ExoLab14Defence.attackers()}
-
-      type == 25 and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
-        {:kill, BezgelorWorld.Scripts.BlademothersTrial.attackers()}
 
       type == 25 and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.StrangeIdol.attackers()}
@@ -846,15 +871,20 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
   @doc """
   Can the creature be used, with or without an activate spell? A unit with
-  activation text but no spell ("Collecting" on a Murdered Aurin) is pressed F on.
+  activation text but no spell ("Collecting" on a Murdered Aurin) is pressed F on, and so is one that starts a holdout
+  by being used and has neither (the Torine Trialstone, 40981).
   """
   def usable?(creature_id) do
-    activatable?(creature_id) or
+    activatable?(creature_id) or starts_holdout?(creature_id) or
+      BezgelorWorld.Quest.ObjectiveRules.press_collectable?(creature_id) or
       case creature(creature_id) do
         nil -> false
         c -> Map.get(c, :localizedTextIdActivateSpellText, 0) != 0
       end
   end
+
+  defp starts_holdout?(creature_id),
+    do: Enum.any?(BezgelorData.QuestHoldouts.all(), &(&1.start == {:use, creature_id}))
 
   @doc """
   Does the bot follow a use of the creature with ClientEntityInteract (0x24)? Yes, except for a
@@ -893,9 +923,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   `creature_id` spawned at `position`, `BezgelorWorld.Quest.ObjectiveRules.pass_through_unit?/1`)
   in `world_id`, for objective `o`. Its spawn point is often no place a player can be: the Primal
   Manifestations' lie 4.7 to 5.1 m under the walkway (player report 60), the stasis-field
-  soldiers float 3 to 6 m up. In order: a marker of the objective's QuestDirection in the
-  unit's column (the walkway: WorldLocation2 51698 to 51700 above the manifestations), the
-  terrain under the unit when it is within the column's reach, the spawn point's own height.
+  soldiers float 3 to 6 m up. A target that an objective's means reaches
+  (`BezgelorWorld.Quest.ObjectiveRules.means_target?/1`) is met at its spawn point's own height.
+  For any other unit, in order: a marker of the objective's QuestDirection in the unit's column
+  (the walkway: WorldLocation2 51698 to 51700 above the manifestations), the terrain under the
+  unit when it is within the column's reach, the spawn point's own height.
   """
   def pass_through_height(world_id, creature_id, {x, y, z}, o) do
     radius = BezgelorWorld.Zone.PassThrough.radius(creature_id)
@@ -917,6 +949,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     ground = BezgelorData.Terrain.height_at(world_id, x, z)
 
     cond do
+      # Touched, not passed above or below (`Zone.PassThrough`): a Ripe Bingberry.
+      BezgelorWorld.Quest.ObjectiveRules.means_target?(creature_id) -> y
       marker != [] -> hd(marker)
       is_number(ground) and abs(ground - y) <= reach -> ground
       true -> y

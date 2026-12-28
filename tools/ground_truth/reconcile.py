@@ -20,6 +20,7 @@ import json
 import os
 import re
 import statistics
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +33,11 @@ OUT_JSON = os.path.join(g.ROOT, 'docs', 'community', 'ground-truth-reconciliatio
 STATUSES = ('confirmed', 'contradicted', 'filled', 'no source')
 HEALTH_TOL = 0.015  # relative: archive values are the same integers a sniff would show; allow rounding
 CORE_STATUSES = {'confirmed', 'contradicted', 'filled'}
+
+
+def f32(value):
+    """Round a number to single precision, as the client computes in `float`."""
+    return struct.unpack('f', struct.pack('f', value))[0]
 
 
 def facts(name):
@@ -515,7 +521,8 @@ def reconcile_quests(ctx):
         if q['reward_cashOverride']:
             ours_cash = q['reward_cashOverride']
         else:
-            ours_cash = int((q['conLevel'] ** ctx.cash_exp) * diff['cashRewardMultiplier']) if diff else None
+            # to the nearest credit, in single precision, as the server pays it
+            ours_cash = int(f32(f32(q['conLevel'] ** f32(ctx.cash_exp)) * f32(diff['cashRewardMultiplier'])) + 0.5) if diff else None
         for key, ours_v, retail_v in (('xp', ours_xp, rec['xp']['value'] if 'xp' in rec else None),
                                       ('credits', ours_cash, rec['rewards']['value']['cash_copper'])):
             if retail_v is None or ours_v is None:

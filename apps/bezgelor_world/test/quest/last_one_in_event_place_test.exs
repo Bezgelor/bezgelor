@@ -2,20 +2,18 @@ defmodule BezgelorWorld.Quest.LastOneInEventPlaceTest do
   @moduledoc """
   Last One In, Shut the Door (4853), "Defeat Exo-Lab security measures" (QuestObjective 6751): reports 284, 1097,
   1632, 1699, 1787, 1789 ("nothing spawns" after the first security console). The objective names PublicEvent 97, which
-  is not in PublicEvent.tbl, so being at its place stands in for the event (`ObjectiveRules.event_stand_in?/1`). Its
-  map marker, WorldLocation2 37190, is the Exo-Lab's entrance, about 175 m from the console room where the players
-  stand. Its QuestDirection (86) says where the event happens: entry 123, WorldZone 19 (Annihilator Control 14A),
-  WorldLocation2 13337 (4943.1, -1224.4, -4257.6), radius 5, beside the console the step before is done on (Creature2
-  18341, spawned at (4945.7, -1222.4, -4260.9)).
+  is not in PublicEvent.tbl. Its map marker, WorldLocation2 37190, is the Exo-Lab's entrance, about 175 m from the
+  console room where the players stand. Its QuestDirection (86) says where the event happens: entry 123, WorldZone 19
+  (Annihilator Control 14A), WorldLocation2 13337 (4943.1, -1224.4, -4257.6), radius 5, beside the console the step
+  before is done on (Creature2 18341, spawned at (4945.7, -1222.4, -4260.9)).
 
   The second defence, QuestObjective 6852 (report 1998, stuck at 6852 after the second console), names PublicEvent 98,
   which is in the table but on another map (world 1260, "Defend the Generator!"), so it cannot run in Algoroc either.
   Its QuestDirection (87) starts at entry 124, WorldZone 19, WorldLocation2 13338 (4939.3, -1224.4, -4192.5), beside
   the second console (Creature2 18342).
 
-  Neither place completes a defence any more, nor does a console: `Scripts.ExoLab14Defence` sends two waves at the
-  console (a client test and a retail recording) and the defence is done when the second wave is dead
-  (exo_lab_14_defence_test.exs). The places stay on the objectives (the quest tracker points there).
+  Neither place completes a defence any more, nor does a console: each is a holdout at its console
+  (`BezgelorData.QuestHoldouts`), done when its second wave is dead (quest_holdouts_test.exs). The places stay on the objectives (the quest tracker points there).
   """
   # Not async: one test sets the application switch.
   use ExUnit.Case, async: false

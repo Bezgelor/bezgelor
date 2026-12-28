@@ -52,8 +52,18 @@ defmodule BezgelorWorld.Zone.TickPhases do
   time to a counter (`SlowMessages.message_times/0`). The counts are there only while
   `Zone.SlowMessages` is on (`:zone_slow_message_ms` not nil).
 
+  **Clean-ups.** When the zone's process had long garbage collections (over 10 ms, `count_gc_ms`) since the tick
+  before, up to this tick's end, the line says how many, those of the whole heap ("full") and the small ones apart,
+  and how long they took together (`Telemetry.SysMonitor.collections/1`). The process does nothing else meanwhile, so
+  the time lies in whatever part of the tick, or message before it, it fell into. (The VM tells of them through a
+  process of its own: one at the very end of a tick may be on the next tick's count.)
+
+      other messages 5.2 ms x120; long clean-ups: 2 full 39 ms, 1 small 12 ms)
+
+  Such a line now and then is normal. Line after line of them is a process that cleans its whole heap over and over.
+
   **Cost.** A fast tick pays ten clock reads (its start was already read), the threshold read from the
-  zone's state and, with the message counters, eight counter writes. None of it allocates, and its state
+  zone's state, a look at its clean-ups (one ETS read) and, with the message counters, eight counter writes. Its state
   is returned unchanged. The threshold and the time between lines are read from the application
   environment once a second (on the idle tick) and kept in the zone's state, so
   `config :bezgelor_world, :zone_slow_tick_ms` and `:zone_slow_tick_log_every_ms` can be changed on a
@@ -63,7 +73,7 @@ defmodule BezgelorWorld.Zone.TickPhases do
 
   require Logger
 
-  alias BezgelorWorld.Telemetry.Observe
+  alias BezgelorWorld.Telemetry.{Observe, SysMonitor}
   alias BezgelorWorld.Zone.SlowMessages
 
   @default_threshold_ms 40
@@ -160,6 +170,7 @@ defmodule BezgelorWorld.Zone.TickPhases do
     ended_us = now_us()
     total = ended_us - started_us
     times = SlowMessages.message_times()
+    cleanups = cleanups()
 
     state =
       if slow?(state, total) do
@@ -168,7 +179,8 @@ defmodule BezgelorWorld.Zone.TickPhases do
           ended_us,
           total,
           [t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5, t7 - t6, t8 - t7],
-          times
+          times,
+          cleanups
         )
       else
         unlogged(state, ended_us)
@@ -176,6 +188,35 @@ defmodule BezgelorWorld.Zone.TickPhases do
 
     SlowMessages.reset_message_times(times)
     state
+  end
+
+  @cleanups_key {__MODULE__, :cleanups}
+
+  # The process's long garbage collections since this was last asked: the measurements of `slow_tick`, nil when
+  # nobody counts them. What there was before is kept in the process dictionary, written only when it changes.
+  defp cleanups do
+    before = Process.get(@cleanups_key, {0, 0, 0, 0})
+
+    case SysMonitor.collections(self()) do
+      nil ->
+        nil
+
+      ^before ->
+        %{full_gcs: 0, full_gc_ms: 0, small_gcs: 0, small_gc_ms: 0}
+
+      {full, full_ms, small, small_ms} = now ->
+        Process.put(@cleanups_key, now)
+        # Fewer than before: the counting started again.
+        again? = Enum.any?(0..3, &(elem(now, &1) < elem(before, &1)))
+        {f, fms, s, sms} = if again?, do: {0, 0, 0, 0}, else: before
+
+        %{
+          full_gcs: full - f,
+          full_gc_ms: full_ms - fms,
+          small_gcs: small - s,
+          small_gc_ms: small_ms - sms
+        }
+    end
   end
 
   @doc "Is a tick of `total_us` slow in this zone (as long as its threshold or longer)?"
@@ -196,7 +237,8 @@ defmodule BezgelorWorld.Zone.TickPhases do
         ended_us,
         total_us,
         phase_us,
-        times
+        times,
+        cleanups \\ nil
       ) do
     other_us = total_us - Enum.sum(phase_us)
     {players, creatures} = Observe.population(state)
@@ -206,7 +248,17 @@ defmodule BezgelorWorld.Zone.TickPhases do
     state =
       if log?(state, ended_us) do
         Logger.warning(
-          line(zone_id, instance_id, total_us, phase_us, players, creatures, messages, unlogged)
+          line(
+            zone_id,
+            instance_id,
+            total_us,
+            phase_us,
+            players,
+            creatures,
+            messages,
+            unlogged,
+            cleanups
+          )
         )
 
         Map.merge(state, %{slow_tick_logged_us: ended_us, slow_ticks_unlogged: 0})
@@ -220,6 +272,7 @@ defmodule BezgelorWorld.Zone.TickPhases do
       |> Map.new(fn {phase, us} -> {:"#{phase}_us", us} end)
       |> Map.merge(%{duration_us: total_us, other_us: other_us})
       |> Map.merge(message_measurements(messages))
+      |> Map.merge(cleanups || %{})
 
     :telemetry.execute(
       [:bezgelor, :zone, :slow_tick],
@@ -272,7 +325,8 @@ defmodule BezgelorWorld.Zone.TickPhases do
   @doc """
   The log line. The times are in ms to a tenth, cut, not rounded; `other` is the total less the other
   parts as printed, so the printed parts add up to the printed total. `unlogged` is the zone's slow
-  ticks since its last line that got no line of their own; the line counts them when there are any.
+  ticks since its last line that got no line of their own; the line counts them when there are any. `cleanups`
+  are its process's long garbage collections since the tick before, named when there are any.
   """
   @spec line(
           non_neg_integer(),
@@ -282,9 +336,20 @@ defmodule BezgelorWorld.Zone.TickPhases do
           non_neg_integer(),
           non_neg_integer(),
           map() | nil,
-          non_neg_integer()
+          non_neg_integer(),
+          map() | nil
         ) :: String.t()
-  def line(zone_id, instance_id, total_us, phase_us, players, creatures, messages, unlogged) do
+  def line(
+        zone_id,
+        instance_id,
+        total_us,
+        phase_us,
+        players,
+        creatures,
+        messages,
+        unlogged,
+        cleanups \\ nil
+      ) do
     tenths = Enum.map(phase_us, &tenths/1)
     other = tenths(total_us) - Enum.sum(tenths)
 
@@ -295,7 +360,7 @@ defmodule BezgelorWorld.Zone.TickPhases do
 
     "[ZoneSlow] zone #{zone_id}/#{instance_id}: tick took #{ms(tenths(total_us))} ms " <>
       "(#{parts}, other #{ms(other)}; players #{players}, creatures #{creatures}" <>
-      "#{since(messages)})#{unlogged_count(unlogged)}"
+      "#{since(messages)}#{cleaned(cleanups)})#{unlogged_count(unlogged)}"
   end
 
   defp unlogged_count(0), do: ""
@@ -312,6 +377,17 @@ defmodule BezgelorWorld.Zone.TickPhases do
       "enter #{ms(tenths(m.enter_us))} ms x#{m.enter_count}, " <>
       "other messages #{ms(tenths(m.messages_us))} ms x#{m.messages_count}"
   end
+
+  defp cleaned(%{full_gcs: full, small_gcs: small} = c) when full > 0 or small > 0 do
+    named =
+      for {n, what, ms} <- [{full, "full", c.full_gc_ms}, {small, "small", c.small_gc_ms}],
+          n > 0,
+          do: "#{n} #{what} #{ms} ms"
+
+    "; long clean-ups: " <> Enum.join(named, ", ")
+  end
+
+  defp cleaned(_none), do: ""
 
   defp message_measurements(nil), do: %{}
   defp message_measurements(messages), do: messages

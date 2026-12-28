@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   refused before the cast bar runs, and a cast that goes off uses that unit, or hands it to the
   spell's script (`BezgelorWorld.Scripts.CallOfTheGuardian`: the guardian smashes it, and the use
   counts when the smash lands). Designed, docs/design/designed-values.md, "Quest abilities".
+  A spell of `anywhere?/1` is the exception: its press is not refused for reach, and its script alone picks the units.
 
   A spell whose cast group is the objective's own TargetGroup is linked too: "Round up some
   Rowsdowers" (Rowsdower at Stake 7000, QuestObjective 12751) with Spell4 36312 "Rowsdower
@@ -23,6 +24,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   Links no rule of the tool finds are designed here (`@designed`) and added to the file's: "Feed
   Famished Farmers at the Bingberry Distillery" (Vital Harvest 6215, QuestObjective 9447) with
   Spell4 32541 "bingberry toss", and the two Shade's Eve effigy quests with Spell4 72901 "Throw Torch".
+
+  A step that asks for the use of a unit and has such an ability is done with it alone: a kill of the unit
+  counts nothing (`BezgelorWorld.Quest.ObjectiveRules.tool_only?/1`, GitHub #923; "Implant Tracking Chips",
+  Conservation Efforts 5881, was done by killing the animals). The ability is no item. It comes from the quest
+  log, so nobody can lose or destroy it, it needs no bag space or action bar slot, and a player who took the
+  quest long ago or logs in again has it as well.
   """
 
   require Logger
@@ -32,7 +39,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @default_radius 25.0
 
   # Links no client-table rule finds, our choice (docs/design/designed-values.md, "Quest abilities"):
-  # objective id => {spell4 id, reach in metres}. A file link for the same objective wins.
+  # objective id => {spell4 id, reach in metres}. A file link for the same objective wins (the tool's
+  # twelfth rule finds two of these by itself, 9447 and 13944, with the same spell and reach).
   #
   # "Feed Famished Farmers at the Bingberry Distillery" (Vital Harvest 6215, 9447: ActivateEntity,
   # data 0, TargetGroup 3279 = Famished Farmer 27490, 27491) names units with nothing to press.
@@ -118,6 +126,25 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # Escaped Ravenok!") is granted by no table and has the objective's own group as its cast group. Reach: its
   # targetMaxRange, 30 m. The step is its script's (`BezgelorWorld.Scripts.RavingRavenok`), so no activation of a
   # ravenok counts for it and the cast's units are named here (`@designed_targets`).
+  #
+  # The next three have units with nothing to press (a marker, soldiers of the player's own side), and a
+  # spell that names the job and that no table grants. None has both the "Q<id>" tag of the tool's rules
+  # and a cast group that is the objective's, so they are listed here.
+  #
+  # "Place and detonate the munitions inside the Squirg Cave" (If You Can't Beat Them, Blow Them Up, Exile 5532 and
+  # Dominion 5719, 8274 / 8531; GitHub #2480): ActivateEntity, TargetGroup 7643 = the Bomb Marker 24343, which shows
+  # only while the step is open. Spell4 30716 "Plant Squird Bomb - Whitevale Tract 3.2 - BB2" (5 s, tooltip "Plant the
+  # bomb in the Squirg Cave.", the munitions' own icon, one RavelSignal). It has no range: the reach is the
+  # radius of the step's map marker (WorldLocation2 17938), 15.4 m.
+  #
+  # "Encourage Dominion / Exile Soldiers fighting in the Creeping Abyss" (Rallying the Troops 7709 / 8035, 14323 /
+  # 14528; GitHub #1162): TargetGroups 4893 and 5173, soldiers of the player's own side. Spell4 41204 "Rally - Q7709"
+  # (2 s, tooltip "Use to encourage soldiers fighting on the battlefield.") applies to TargetGroup 5170, both quests'
+  # soldiers. Reach: its targetMaxRange, 10 m. A soldier is not used up (`@aimed`).
+  #
+  # "Use the bomb beacon to find Hidden Explosives in Fool's Hope" (Bomb Threat 8896, 15976; GitHub #1227): TargetGroup
+  # 8870 = the Hidden Explosive 49672. Spell4 47427 "Wilderrun 1 - Bomb Beacon - Q8896" (3 s, "Scanning area for
+  # explosives.", one RavelSignal). It has no range: 15 m is ours.
   @designed %{
     21_095 => {83_225, 20.0},
     21_096 => {83_244, 20.0},
@@ -132,18 +159,36 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     15_825 => {45_342, 25.0},
     6_619 => {26_731, 10.0},
     7_722 => {29_062, 32.0},
+    8_274 => {30_716, 15.4},
+    8_531 => {30_716, 15.4},
     13_944 => {40_662, 10.0},
     13_987 => {41_170, 20.0},
+    14_323 => {41_204, 10.0},
+    14_528 => {41_204, 10.0},
+    15_976 => {47_427, 15.0},
     18_322 => {72_901, 20.0},
-    18_324 => {72_901, 20.0}
+    18_324 => {72_901, 20.0},
+    13_745 => {42_957, 15.0}
   }
-  @aimed [40_662, 29_062, 26_606, 26_541]
+  @aimed [40_662, 29_062, 26_606, 26_541, 41_204]
 
   # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
   # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
   @alike %{26_542 => 26_541, 26_543 => 26_541}
 
   @designed_targets %{36_683 => [33_483]}
+
+  # The reach of a link of the file whose spell has no range and whose unit wears no ring, where the default is too
+  # short (spell4 id => metres). Static Charge of Snowblower Stoppage (10034 Illium, 10035 Thayd) for the Winterfest
+  # Snowblower 70903: the machines hang 10 to 34 m above the street, so at 25 m five of Thayd's ten gave a player on
+  # foot nothing (GitHub #3171). The client casts it on the player and checks no distance. A guess, to be looked at
+  # again when the suit's Jet Boost lifts players (docs/design/designed-values.md, "Static Charge reaches 35 m").
+  @reaches %{80_406 => 35.0, 83_522 => 35.0}
+
+  # "Roast Falkrin Eggs with the Lopp Egg Cooker" (Over Easy 7405, Malgrave, 13745: SucceedCSI on the Falkrin Egg
+  # 36545, count 60; GitHub #923, report 3090). The eggs have nothing to press, and Spell4 42957 "Q7405 - Loop Egg
+  # Cooker" (a 5 s channel pulsing every 500 ms, AoE TargetGroup 5637 = the egg and the brides, 15 m) is granted by
+  # no table. Reach: the AoE's maxRange, 15 m; each pulse counts the nearest unused egg.
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -164,9 +209,61 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     {10_432, 0}
   ]
 
-  @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
+  @doc """
+  Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count? For the
+  listed steps, and for a link the file marks with the step its spell advances (`advances_step`: the subpoena
+  39619 of You've Been Served! 7402, and Freebot Refuel 8166, whose Spell4 42691 both activates the freebot and
+  advances the quest 3 s later).
+  """
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()
-  def counted_by_unit?(quest_id, index), do: {quest_id, index} in @counted_by_unit
+  def counted_by_unit?(quest_id, index),
+    do:
+      {quest_id, index} in @counted_by_unit or MapSet.member?(data().advancing, {quest_id, index})
+
+  @doc """
+  Does QuestObjective `objective_id` have an ability that can always do it without a kill? True for every step
+  with an ability, with two exceptions, where the kill goes on counting:
+
+    * the ability is for a dead unit (`dead_target` in the file: Incinerate Corpse 39937, Burn the Brides 7411);
+      the server looks for a living unit to use;
+    * the client refuses the button until the unit's health is low enough (`target_health` in the file, percent:
+      Hotfix 28447 at 45, Control, Halt, Defeat 5041). A strong player kills the unit with one hit and could
+      never use it.
+  """
+  @spec tool_only?(term()) :: boolean()
+  def tool_only?(objective_id) do
+    case spell_for(objective_id) do
+      nil -> false
+      spell4_id -> not MapSet.member?(data().kill_first, spell4_id)
+    end
+  end
+
+  @doc """
+  Does a cast of Spell4 `spell4_id` count every unit it reaches, not only one? The spells for an area of
+  the steps on units a player fights (`every_unit` in the file: Throw Flare 34275 at the scavengers of
+  Scaring the Scavengers 6616).
+  """
+  @spec every_unit?(non_neg_integer()) :: boolean()
+  def every_unit?(spell4_id), do: MapSet.member?(data().every_unit, link_spell(spell4_id))
+
+  # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
+  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37).
+  @anywhere [28_343]
+
+  @doc """
+  May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone
+  (`on_cast` hears the units it hit), and the zone uses no unit for it.
+  """
+  @spec anywhere?(non_neg_integer()) :: boolean()
+  def anywhere?(spell4_id), do: spell4_id in @anywhere
+
+  # The Covert-A-Tron's flag and signal: its script knows itself what was near. The flag (43713, 10 s) showed the device's icon on the
+  # player for all that time; the recordings have it for half a second.
+  @scripted_proxies %{28_343 => [43_713, 43_720]}
+
+  @doc "The spells Spell4 `spell4_id` would cast by its Proxy rows, whose work its script does instead."
+  @spec scripted_proxies(non_neg_integer()) :: [non_neg_integer()]
+  def scripted_proxies(spell4_id), do: Map.get(@scripted_proxies, spell4_id, [])
 
   @doc "`%{objective_id => spell4_id}` for every linked objective."
   @spec all() :: %{non_neg_integer() => non_neg_integer()}
@@ -228,17 +325,65 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @spec spends_unit?(non_neg_integer()) :: boolean()
   def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, link_spell(spell4_id))
 
+  # Rowsdower Roundup turns the Rowsdower it rounds up friendly (the recording of "Rowsdower at Stake": a wild one's
+  # nameplate is neutral before, friendly after), so one already friendly to the player counts as rounded up (its
+  # target prerequisite 12467, "That rowsdower has already been rounded up!"): the Amorous and Lost Rowsdowers
+  # (33411, 45892) and the quest's own (33385). Designed.
+  @friendly_spent [36_312]
+
+  @doc "Is a unit already friendly to the player one the ability has done (Rowsdower Roundup)?"
+  @spec friendly_spent?(non_neg_integer()) :: boolean()
+  def friendly_spent?(spell4_id), do: link_spell(spell4_id) in @friendly_spent
+
+  # Spell4Effects type DespawnUnit: the cast takes its unit away, `delayTime` ms later.
+  @effect_despawn_unit 0x61
+
+  @doc """
+  How long a unit used up by a cast of Spell4 `spell4_id` stays in the player's view (ms): the delay of the
+  spell's own DespawnUnit, in which the client shows what the cast did to it (5 s for the ice of the Water
+  Spouts 38083 and 38065, Frozen Assets 7081 and 7082). 0 for a spell without one.
+  """
+  @spec leaves_after_ms(non_neg_integer()) :: non_neg_integer()
+  def leaves_after_ms(spell4_id) do
+    for(
+      %{effectType: @effect_despawn_unit} = effect <-
+        BezgelorData.Store.get_spell4_effects(spell4_id),
+      do: Map.get(effect, :delayTime) || 0
+    )
+    |> Enum.max(fn -> 0 end)
+  end
+
   @doc false
   def parse(%{"abilities" => abilities}) do
     %{
       links: Map.new(abilities, fn a -> {a["objective_id"], a["spell4_id"]} end),
       radii: for(%{"radius" => r} = a when is_number(r) <- abilities, into: %{}, do: {a["spell4_id"], r / 1}),
       aimed: for(%{"spends_unit" => false} = a <- abilities, into: MapSet.new(), do: a["spell4_id"]),
-      targets: for(%{"targets" => t} = a <- abilities, into: %{}, do: {a["spell4_id"], t})
+      targets: for(%{"targets" => t} = a <- abilities, into: %{}, do: {a["spell4_id"], t}),
+      advancing:
+        for(%{"advances_step" => i} = a <- abilities, into: MapSet.new(), do: {a["quest_id"], i}),
+      kill_first:
+        for(
+          a <- abilities,
+          a["dead_target"] == true or is_number(a["target_health"]),
+          into: MapSet.new(),
+          do: a["spell4_id"]
+        ),
+      every_unit:
+        for(%{"every_unit" => true} = a <- abilities, into: MapSet.new(), do: a["spell4_id"])
     }
   end
 
-  def parse(_), do: %{links: %{}, radii: %{}, aimed: MapSet.new(), targets: %{}}
+  def parse(_),
+    do: %{
+      links: %{},
+      radii: %{},
+      aimed: MapSet.new(),
+      targets: %{},
+      advancing: MapSet.new(),
+      kill_first: MapSet.new(),
+      every_unit: MapSet.new()
+    }
 
   defp load do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
@@ -259,25 +404,27 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc false
   def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
+    # `:effigy_torch`, the Shade's Eve torch (18322, 18324), is off by default: a designed ability the client has not
+    # been seen to use (docs/design/designed-values.md).
     off =
-      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}],
+      for {key, ids, default} <- [
+            {:fire_extinguisher, [6_619], true},
+            {:effigy_torch, [18_322, 18_324], false}
+          ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id
-
-    # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
-    # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).
-    off =
-      if Application.get_env(:bezgelor_world, :effigy_torch, false) == true,
-        do: off,
-        else: off ++ [18_322, 18_324]
 
     designed = Map.drop(@designed, Map.keys(links) ++ off)
 
     %{
       data
       | links: Map.merge(links, Map.new(designed, fn {o, {spell, _}} -> {o, spell} end)),
-        radii: Map.merge(Map.new(designed, fn {_, {spell, r}} -> {spell, r} end), radii),
+        radii:
+          designed
+          |> Map.new(fn {_, {spell, r}} -> {spell, r} end)
+          |> Map.merge(@reaches)
+          |> Map.merge(radii),
         aimed: MapSet.union(aimed, MapSet.new(@aimed)),
         targets: Map.merge(@designed_targets, targets)
     }

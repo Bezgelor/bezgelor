@@ -99,6 +99,24 @@ defmodule BezgelorWorld.Quest.ChecklistProgressTest do
       assert QuestLog.wire_progress(quest, hd(elem(flares_objective(), 0).objectives), 0) == 0
     end
 
+    test "a step done without its units has the units' bits set, from 0 up" do
+      {_info, index, objective} = flares_objective()
+      quest = %{id: @quest, objectives: List.replace_at([0, 0], index, 5)}
+      assert QuestLog.wire_progress(quest, objective, index) == 0b11111
+      assert QuestLog.checklist_bit?(quest, objective, index, 4)
+
+      # (the bits of the units that did it stay as they are, and only what is missing is added)
+      quest = Map.put(quest, :checklist, %{index => 0b1101000})
+      assert QuestLog.wire_progress(quest, objective, index) == 0b1101011
+      quest = Map.put(quest, :checklist, %{index => 0b1111100})
+      assert QuestLog.wire_progress(quest, objective, index) == 0b1111100
+
+      # (an optional one can be done with the quest, nobody having used its units)
+      quest = Map.delete(quest, :checklist)
+      optional = Map.update!(objective, :flags, &Bitwise.bor(&1, 0x20))
+      assert QuestLog.wire_progress(quest, optional, index) == Bitwise.bsl(0b11111, 27)
+    end
+
     test "the quest list at login carries the mask" do
       {_info, index, _objective} = flares_objective()
       {log, _} = light(log_with_quest(), [1.0, 2.0, 3.0, 1], 4)
@@ -176,14 +194,13 @@ defmodule BezgelorWorld.Quest.ChecklistProgressTest do
       assert Enum.map(ChecklistIndex.assign(flares), & &1.quest_checklist_idx) == [1, 0, 2, 3]
     end
 
-    # "Unlikely Heroes" (4944): objective 6989 counts the Potential Recruit 18876 (one captured, index 1,
-    # and two designed top-ups), objective 7149 talks to TargetGroup 1980 (the captured 18876,
-    # 18878 and 18879: 1, 2 and 0). The top-ups read 0 and shared bit 0 with each other and 18879.
-    test "the designed Potential Recruits of 4944 take bits free in both of their objectives" do
+    # "Unlikely Heroes" (4944): objective 7149 talks to three different recruits (TargetGroup 1980), all captured. Its
+    # hidden, optional step 6989 counts one of them three times; no copies are made for it (report 3965).
+    test "the three recruits of 4944 stand once each, with their captured bits" do
       {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(51)
-      hunters = for %{creature_id: c} = d <- defs, c in [18_876, 18_878, 18_879], do: {c, !!d[:designed], d.quest_checklist_idx}
+      recruits = for %{creature_id: c} = d <- defs, c in [18_876, 18_878, 18_879], do: {c, !!d[:designed], d.quest_checklist_idx}
 
-      assert Enum.sort(hunters) == [{18_876, false, 1}, {18_876, true, 3}, {18_876, true, 4}, {18_878, false, 2}, {18_879, false, 0}]
+      assert Enum.sort(recruits) == [{18_876, false, 1}, {18_878, false, 2}, {18_879, false, 0}]
     end
 
     # bez-dkc2: the capture's INSERT block for the Primal Manifestations (73500) of "Jump through

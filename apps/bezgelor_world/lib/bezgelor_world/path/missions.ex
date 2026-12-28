@@ -26,14 +26,14 @@ defmodule BezgelorWorld.Path.Missions do
   the start here, so they are listed). A scavenger hunt is started by bit 30
   (`hunt_started?/1`). Every other type reads as Started.
 
-  Every other type is advanced by its own system with `advance/3`
-  (`{:add, n}`, `{:bit, index}` or `:complete`), with what the client counts
-  for that type (`style/1`: a count, a checklist bitmask, or completion only)
-  and how many it needs (`needed_for/1`, designed where the client computes
-  it): Soldier holdouts (`BezgelorWorld.Scripts.PathHoldout`), Scientist scans
-  and datacubes (`BezgelorWorld.Path.Scientist`), Explorer nodes, hunts, power
-  maps and doors (`BezgelorWorld.Path.Explorer`), Settler hubs, projects, civil
-  service, public safety and caches (`BezgelorWorld.Path.Settler`).
+  Every other type is advanced by its own system with `advance/3` (`{:add, n}`, `{:bit, index}`,
+  `{:check, unit_bit}`, `{:flags, flags}`, `:start` or `:complete`), with what the client counts for
+  that type (`style/1`: a count, a checklist bitmask, or completion only) and how many it needs
+  (`needed_for/1`, designed where the client computes it): Soldier holdouts
+  (`BezgelorWorld.Scripts.PathHoldout`), Scientist scans and datacubes
+  (`BezgelorWorld.Path.Scientist`), Explorer nodes, hunts, power maps and doors
+  (`BezgelorWorld.Path.Explorer`), Settler hubs, projects, civil service, public safety and caches
+  (`BezgelorWorld.Path.Settler`).
   """
 
   import Bitwise
@@ -155,6 +155,13 @@ defmodule BezgelorWorld.Path.Missions do
         completed: popcount(flags) >= needed(target)
     }
   end
+
+  @doc """
+  Is a unit's checklist index a bit of its own, 0 to 31? The index comes from ServerEntityCreate,
+  where 255 is "none"; the client reads an index modulo 32 (0x140575ae0), so 33 reads bit 1.
+  """
+  @spec own_bit?(term()) :: boolean()
+  def own_bit?(bit), do: is_integer(bit) and bit in 0..31
 
   @doc "Mark a mission complete (all its objectives, for the GM command)."
   @spec complete(progress(), map()) :: progress()
@@ -335,16 +342,16 @@ defmodule BezgelorWorld.Path.Missions do
           field(PathData.row(:infrastructure, object), :missionCount)
 
         type == @mayor ->
-          nonzero(PathData.row(:mayor, object), "localizedTextId", 0..7)
+          texts(PathData.row(:mayor, object), "localizedTextId", 0..7)
 
         type == @sheriff ->
           nonzero(PathData.row(:sheriff, object), "quest2IdSheriff", 0..7)
 
         type == @specimen_survey ->
-          nonzero(PathData.row(:specimen_survey, object), "localizedTextIdObjective", 0..9)
+          texts(PathData.row(:specimen_survey, object), "localizedTextIdObjective", 0..9)
 
         type == @field_study ->
-          nonzero(PathData.row(:field_study, object), "localizedTextIdChecklist", 0..7)
+          texts(PathData.row(:field_study, object), "localizedTextIdChecklist", 0..7)
 
         type == @datacube ->
           length(BezgelorWorld.Path.Scientist.zone_datacubes(object))
@@ -377,14 +384,25 @@ defmodule BezgelorWorld.Path.Missions do
 
   defp nonzero(row, prefix, range) do
     Enum.count(range, fn i ->
-      key = String.to_atom(prefix <> String.pad_leading(Integer.to_string(i), 2, "0"))
-      Map.get(row, key, 0) != 0
+      Map.get(row, column(prefix, i), 0) != 0
     end)
   end
 
+  # Text columns the client counts: GetNumNeeded skips a text that is empty (0x14056d4eb SpecimenSurvey,
+  # 0x1405726f0 FieldStudy, 0x14056d538 Mayor). "Elemental Life" (2218) names eight texts, two of them "":
+  # six objectives, not eight.
+  defp texts(nil, _prefix, _range), do: 1
+
+  defp texts(row, prefix, range),
+    do: Enum.count(range, &(BezgelorData.Names.text(Map.get(row, column(prefix, &1), 0)) != nil))
+
+  defp column(prefix, i),
+    do: String.to_atom(prefix <> String.pad_leading(Integer.to_string(i), 2, "0"))
+
   @doc """
   Advance a mission: `{:add, n}` (a count), `{:bit, index}` (a checklist bit;
-  ignored past what the mission needs), `:start` (started, no progress: a
+  ignored past what the mission needs), `{:check, unit_bit}` (one more unit of a checklist whose units
+  hold their own bits, which can lie past what the mission needs: `add_check/3`), `:start` (started, no progress: a
   Soldier beacon, a scavenger hunt's start creature) or `:complete`. A completed mission doesn't change.
   """
   @spec advance(
@@ -392,6 +410,7 @@ defmodule BezgelorWorld.Path.Missions do
           map(),
           {:add, pos_integer()}
           | {:bit, non_neg_integer()}
+          | {:check, non_neg_integer() | nil}
           | {:flags, non_neg_integer()}
           | :start
           | :complete
@@ -422,6 +441,9 @@ defmodule BezgelorWorld.Path.Missions do
         completed: count >= needed
     }
   end
+
+  def advance(progress, row, {:check, unit_bit}),
+    do: add_check(progress, %{count: needed_for(row)}, unit_bit)
 
   def advance(progress, row, {:bit, index}) do
     needed = needed_for(row)

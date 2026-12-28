@@ -143,6 +143,7 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
     assert state.session_data.world_id == @node_world
     refute Map.has_key?(state.session_data, :carried_cooldowns)
 
+    guid = state.session_data.entity_guid
     Instance.cast_spell({@node_world, 1}, guid, %{spell4_id: @rapid_transport, taxi_node: @node})
     assert [_, @rapid_transport, result] = fields(sent(:server_spell_cast_result), [:u32, 18, 9])
     assert result == Caster.cast_results().spell_cooldown

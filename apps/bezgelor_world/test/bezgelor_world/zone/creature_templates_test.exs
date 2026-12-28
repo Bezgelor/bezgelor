@@ -84,7 +84,8 @@ defmodule BezgelorWorld.Zone.CreatureTemplatesTest do
 
     defp get_creature_name(creature_data) do
       case BezgelorData.get_text(Map.get(creature_data, :name_text_id, 0)) do
-        {:ok, text} -> text
+        # (the client's plural markup goes: "a name has no markup" below)
+        {:ok, text} -> BezgelorData.Names.text(creature_data.name_text_id) || text
         :error -> "Creature #{Map.get(creature_data, :id, 0)}"
       end
     end
@@ -194,6 +195,21 @@ defmodule BezgelorWorld.Zone.CreatureTemplatesTest do
         assert :erts_debug.same(c.entity.name, c.template.name)
       end
     end
+  end
+
+  # "Lopp Groomsman{p:Lopp Groomsmen}": the name is the speaker of a chat line as it is.
+  test "a name has no markup of the client's texts" do
+    markup = ~r/\{[pP]:/
+    defs = Enum.uniq_by(spawn_defs(), & &1.creature_id)
+
+    assert Enum.any?(defs, fn d ->
+             {:ok, creature} = BezgelorData.get_creature(d.creature_id)
+             match?({:ok, _}, BezgelorData.get_text(creature.name_text_id)) and
+               creature.name_text_id |> BezgelorData.get_text() |> elem(1) =~ markup
+           end)
+
+    {_count, cs} = spawn_seeded(defs, @seed)
+    assert for(c <- Creatures.list(cs), c.entity.name =~ markup, do: c.entity.name) == []
   end
 
   describe "every creature gets what the per-creature build gave it" do

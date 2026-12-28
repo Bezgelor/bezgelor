@@ -17,9 +17,11 @@ defmodule BezgelorWorld.CreatureManager do
   # A bare world id: the open world's instance.
   @instance_id 1
 
+  @typep destination :: non_neg_integer() | {non_neg_integer(), non_neg_integer()} | pid()
+
   @doc "The zone instance that owns a world's (or a zone instance's) creatures."
-  @spec zone(non_neg_integer() | {non_neg_integer(), non_neg_integer()}) ::
-          {non_neg_integer(), non_neg_integer()}
+  @spec zone(destination()) :: {non_neg_integer(), non_neg_integer()} | pid()
+  def zone(pid) when is_pid(pid), do: pid
   def zone({_world_id, _instance_id} = zone), do: zone
   def zone(world_id), do: {world_id, @instance_id}
 
@@ -35,7 +37,7 @@ defmodule BezgelorWorld.CreatureManager do
   (`Zone.Creatures.view_state/1`: without their patrols' waypoint lists). With
   `include_dead: true`, corpses too (player views keep them until respawn).
   """
-  @spec get_creatures_in_range(non_neg_integer(), {float(), float(), float()}, float(), keyword()) ::
+  @spec get_creatures_in_range(destination(), {float(), float(), float()}, float(), keyword()) ::
           [map()]
   def get_creatures_in_range(world_id, position, range, opts \\ []) do
     Instance.creatures_in_view(
@@ -77,7 +79,7 @@ defmodule BezgelorWorld.CreatureManager do
   The units a player does not see in a world (or zone instance): those their quest state does
   not show (`BezgelorWorld.Zone.VisibilityGates`) and those they used up.
   """
-  @spec hidden_units(non_neg_integer() | {non_neg_integer(), non_neg_integer()}, non_neg_integer()) :: MapSet.t()
+  @spec hidden_units(destination(), non_neg_integer()) :: MapSet.t()
   def hidden_units(world_id, player_guid), do: Instance.hidden_units(zone(world_id), player_guid)
 
   @doc "A unit of any zone as a handler reads it (`Zone.Instance.get_unit/2`), or nil."

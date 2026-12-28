@@ -120,6 +120,38 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
     assert Store.spell4_positional_unit(kick) == nil
   end
 
+  test "a positional unit that is an ordinary creature is created as one, at the point; it does not fight" do
+    # Tower Defender's Flame Tower (45459): the fire the player sees is the model of its unit, 46778.
+    {:ok, flame} = Store.get(:spells, 45_459)
+    assert Store.spell4_positional_unit(flame) == 46_778
+    tower = FieldUnit.new(flame, @point, player())
+    assert %{entity_type: 0, keep_height: true} = FieldUnit.spawn_def(tower)
+
+    unit = FieldUnit.unit(tower)
+    refute Unit.attackable?(unit)
+    assert Unit.attackable?(%{unit | field_unit?: false})
+
+    # Nor would a creature that fights elsewhere (an Osun Acolyte, 46782), placed as a field unit.
+    fighter = %{entity: %Entity{guid: 1, type: :creature, creature_id: 46_782, level: 50}, spawn_def: %{}}
+    assert BezgelorWorld.Zone.CreatureCombat.combatant?(fighter)
+    refute BezgelorWorld.Zone.CreatureCombat.combatant?(%{fighter | spawn_def: FieldUnit.spawn_def(tower)})
+
+    # The invisible units stay Simple entities.
+    assert %{entity_type: 10, keep_height: false} = FieldUnit.spawn_def(%{tower | creature_id: 16_623})
+  end
+
+  test "a field with a cooldown is placed again once that is over, while the first still stands" do
+    # Flame Tower (45459): 21 s on the ground, 7.5 s of cooldown (its refusal: the plug challenge's flow test).
+    press = fn id -> %{spell4_id: 45_459, client_cast_id: id, ground_position: @point, user_initiated: true} end
+    placed? = fn actions -> Enum.any?(actions, &match?({:spawn_field_unit, _}, &1)) end
+
+    {caster, actions} = Caster.cast(Caster.new(), press.(1), player(), 1_000)
+    assert placed?.(actions)
+    {caster, actions} = Caster.cast(caster, press.(2), player(), 8_600)
+    assert placed?.(actions)
+    assert Enum.count(caster.pending, fn {_, cast} -> cast.spell4.id == 45_459 end) == 2
+  end
+
   test "Defense Grid's field is laid where the caster stands; a proxied cast of it lays none" do
     {_caster, actions} = cast(%{spell4_id: @defense_grid, client_cast_id: 7})
     assert %{creature_id: 16_623, position: @pos} = field(actions)
@@ -184,14 +216,12 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
 
       {_caster, actions} = Caster.execute(caster, cast_id(actions), player(), 1_000, world(units))
 
-      # The Proxy (108390, telegraph targets, up to 5) casts 46291 on each Moodie, not on the field unit.
+      # The Proxy (108390, telegraph targets, up to 5) casts 46291 on each Moodie, not on the field unit, as the
+      # water ball reaches them (flags 0x1, 20 m/s: 10 and 14 m, and minMissileSpeed 20 ms).
       children =
-        for {_, :server_spell_start, bin} <- actions,
-            s = Decode.start(bin),
-            s.spell4_id == @fear_fetish,
-            do: s
+        for {:delayed_cast, ms, %{spell4_id: @fear_fetish, target_id: guid}} <- actions, do: {guid, ms}
 
-      assert length(children) == 2
+      assert Enum.sort(children) == Enum.sort([{hd(moodies).guid, 520}, {List.last(moodies).guid, 721}])
 
       [success] = for {:spell_success, @fear_fetish_mojo, hit} <- actions, do: hit
       assert Enum.sort(success) == Enum.sort(Enum.map(moodies, & &1.guid))
@@ -293,6 +323,80 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
     end
   end
 
+  describe "where the client draws the circle (#1446)" do
+    # It draws a TelegraphDamage row with telegraphDamageFlags 0x1000 (GOOP Cannon's 2120) at each InitialPosition whose
+    # flags share a bit with the row's targetTypeFlags (0x2 here): it must be the field unit's, not the player's.
+    test "every start and Go of the GOOP Cannon and its proxy names the field unit as primary target, at the point" do
+      request = %{
+        spell4_id: @goop_cannon,
+        client_cast_id: 7,
+        confirm_cast: true,
+        ground_position: @point
+      }
+
+      {caster, actions} = cast(request)
+      field = field(actions)
+
+      assert drawn_at(Decode.confirm(packet(actions, :server_spell_confirm_cast))) ==
+               {field.guid, @point}
+
+      assert drawn_at(Decode.start(packet(actions, :server_spell_start))) == {field.guid, @point}
+
+      all = play(caster, actions, world([FieldUnit.unit(field)]))
+      starts = for {_, :server_spell_start, bin} <- all, do: Decode.start(bin)
+      assert [proxied] = Enum.filter(starts, &(&1.spell4_id == @goop_proxy))
+      assert drawn_at(proxied) == {field.guid, @point}
+
+      # The cannon's two phases and the proxy.
+      gos = for {_, :server_spell_go, bin} <- all, do: Decode.go(bin)
+      assert length(gos) == 3
+      assert Enum.all?(gos, &(drawn_at(&1) == {field.guid, @point}))
+    end
+
+    # Row 2120 is drawn for 1 s (telegraphTimeEndMs), at a unit the client knows, once the goop has flown 12 m at 35 m/s.
+    test "the field unit stays for as long as the circle of the shot is drawn" do
+      {caster, actions} = cast(%{spell4_id: @goop_cannon, ground_position: @point})
+      field = field(actions)
+      all = play(caster, actions, world([FieldUnit.unit(field)]))
+
+      assert [{:despawn_field_unit, field.guid, 1_343}] ==
+               Enum.filter(all, &(is_tuple(&1) and elem(&1, 0) == :despawn_field_unit))
+    end
+
+    test "a cast at no point still names the player" do
+      {_caster, actions} = cast(%{spell4_id: @kick, client_cast_id: 7})
+      start = Decode.start(packet(actions, :server_spell_start))
+      assert [%{unit_id: 0x2000_0001, flags: 0x2}] = start.initial_positions
+    end
+
+    # The one unit named as primary target, and where; the player is named as caster only.
+    defp drawn_at(packet) do
+      assert [%{unit_id: 0x2000_0001, flags: 0x1}, %{unit_id: guid, flags: 0x2, position: at}] =
+               packet.initial_positions
+
+      {guid, at}
+    end
+
+    # The actions of the cast and of all it casts, run to the end.
+    defp play(caster, actions, world, now \\ 1_000) do
+      {caster, later} =
+        Enum.reduce(actions, {caster, []}, fn
+          {:schedule, ms, id}, {caster, acc} ->
+            {caster, new} = Caster.execute(caster, id, player(), now + ms, world)
+            {caster, acc ++ new}
+
+          {:delayed_cast, ms, request}, {caster, acc} ->
+            {caster, new} = Caster.cast(caster, request, player(), now + ms)
+            {caster, acc ++ new}
+
+          _, acc ->
+            acc
+        end)
+
+      if later == [], do: actions, else: actions ++ play(caster, later, world, now + 1_000)
+    end
+  end
+
   describe "Eldan EMP (34168, quest 6585)" do
     # Its Proxy 67199 (aimed at the primary target) casts 34169 at the field unit; 34169 has no
     # telegraph, so its CCStateSet and Damage rows (telegraph targets) take Spell4AoeTargetConstraints
@@ -310,7 +414,11 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
 
       {caster, actions} = Caster.execute(caster, cast_id(actions), player(), 3_000, world(units))
 
-      # The proxied pulse: aimed at the field unit, placed at the point.
+      # The proxied pulse, as the thrown device arrives: aimed at the field unit, placed at the point.
+      [{ms, request}] = for {:delayed_cast, ms, %{spell4_id: 34_169} = r} <- actions, do: {ms, r}
+      assert ms > 0
+      {caster, actions} = Caster.cast(caster, request, player(), 3_000 + ms)
+
       [pulse] =
         for {_, :server_spell_start, bin} <- actions,
             s = Decode.start(bin),
@@ -321,7 +429,7 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
       assert pulse.field_position == @point
 
       {_caster, actions} =
-        Caster.execute(caster, pulse.server_unique_id, player(), 3_000, world(units))
+        Caster.execute(caster, pulse.server_unique_id, player(), 3_000 + ms, world(units))
 
       damaged = for {:damage, guid, _, _} <- actions, uniq: true, do: guid
       cc = for {:apply_aura, guid, %{cc_state: 9}} <- actions, uniq: true, do: guid

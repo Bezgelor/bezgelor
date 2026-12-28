@@ -91,8 +91,8 @@ damage.
 
 Not modelled (designed): the swim, hover, fly and seat swaps (a mounted or swimming caster uses the
 land sequence); variants are averaged by weight (48 of 275 multi-variant sequences differ, mostly
-idles; attacks by at most 100 ms); a humanoid creature's weapon is read from its display's
-itemDisplayIds only.
+idles; attacks by at most 100 ms). (A creature's weapon is read from its Creature2 row,
+`itemIdDisplayItemRight`, since 2026-12-20: its display's itemDisplayIds never hold one.)
 
 ## How many change
 
