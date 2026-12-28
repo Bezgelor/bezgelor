@@ -41,6 +41,31 @@ defmodule BezgelorWorld.Zone.TresayneShardsTest do
     assert Enum.any?(shards, &(dist(&1, hd(@reporters)) < 40.0))
   end
 
+  # The bed of the glade's pond, on which the marker lies, and where the recording has the five shards the player finds as
+  # the step begins (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417, 23:37 to 23:42; GitHub #2483): the balls' centres,
+  # solved from eleven of its frames and the client's own pond, capacitors and statue, to 0.6 m across and 0.15 m in height.
+  @bed -685.375
+  @seen [
+    [1430.7, -683.4, -3476.3],
+    [1439.0, -682.5, -3481.2],
+    [1452.6, -682.35, -3472.9],
+    [1439.5, -682.8, -3451.6],
+    [1431.3, -684.1, -3473.7]
+  ]
+
+  test "the shards hang where the recording has them, none on the bed of the pond" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(@wilderrun)
+    shards = for d <- defs, d.creature_id == @shard, do: d.position
+
+    for [_x, y, _z] = p <- shards,
+        do: assert(y - @bed >= 1.0, "a shard lies on the bed of the pond: #{inspect(p)}")
+
+    for place <- @seen,
+        do: assert(Enum.any?(shards, &(dist(&1, place) <= 0.7)), "no shard at #{inspect(place)}")
+
+    assert length(shards) == length(@seen)
+  end
+
   test "the shard is a unit the player passes through" do
     assert ObjectiveRules.pass_through_text?(18_016)
     assert ObjectiveRules.pass_through_unit?(@shard)
@@ -153,6 +178,28 @@ defmodule BezgelorWorld.Zone.TresayneShardsTest do
       Instance.player_moved(zone, guid, far, nil)
       jump_through(zone, guid, shard)
       refute_packet(:server_entity_death_state, 300)
+    end
+
+    # In the recording the player jumps through the shard on the north-west rim at 23:44, and the one 2.7 m from it stays
+    # until 23:57.
+    test "a jump over a shard takes that one alone", %{id: id, zone: zone} do
+      {[x, y, z], _radius} = @marker
+      shards = creatures_of(zone, @shard, {x, y, z}, 40.0)
+      {_shard, far, guid} = arrive(zone, id, connection())
+
+      Enum.reduce(shards, MapSet.new(), fn shard, taken ->
+        Instance.player_moved(zone, guid, far, nil)
+        {x, y, z} = shard.entity.position
+        # (a jump passes up to 3 m over a shard, measured in the client)
+        Instance.player_moved(zone, guid, {x, y + 3.0, z}, nil)
+        _ = Instance.info(zone)
+        taken = MapSet.put(taken, shard.entity.guid)
+
+        assert objectives(id) |> Enum.at(1) == MapSet.size(taken),
+               "at #{inspect(shard.entity.position)}"
+
+        taken
+      end)
     end
 
     # The fifth one ends the step, and the units of a step that has ended leave the player's view at once (their gate).
