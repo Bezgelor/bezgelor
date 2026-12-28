@@ -49,12 +49,15 @@ defmodule BezgelorProtocol.StandingSpellsTest do
 
     assert entry == expected
     # Read the entry back with PacketReader: the cast id, then the spell id in its 18 bits.
-    {:ok, cast_read, r} = PacketReader.read_uint32(PacketReader.new(SpellInit.write(expected, PacketWriter.new()) |> PacketWriter.flush_bits() |> PacketWriter.to_binary()))
-    assert cast_read == cast
+    entry_bytes =
+      expected |> SpellInit.write(PacketWriter.new()) |> PacketWriter.flush_bits() |> PacketWriter.to_binary()
+
+    {:ok, caster_read, r} = PacketReader.read_uint32(PacketReader.new(entry_bytes))
+    assert caster_read == @guid
     {:ok, target, r} = PacketReader.read_uint32(r)
     assert target == @guid
-    {:ok, id_read, r} = PacketReader.read_uint32(r)
-    assert id_read == cast
+    {:ok, cast_read, r} = PacketReader.read_uint32(r)
+    assert cast_read == cast
     {:ok, spell_read, _} = PacketReader.read_bits(r, 18)
     assert spell_read == 28_262
     assert data == encode(%ServerEntityCreate{guid: @guid, creature_id: @jabbit, spell_inits: [expected]})
