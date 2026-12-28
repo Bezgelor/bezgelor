@@ -27,22 +27,15 @@ RADIUS, SPREAD = 10.0, 8.0
 RADII = (5.0, 12.0)
 ANIMALS = {
     # Ordinary animals no page shows, by Creature2 race: they walk by our choice. Left out: bosses, one of a kind,
-    # perched ones, a quest's or a mission's own, and creatures that are not plain animals (mutated, warped, augmented,
-    # cloned).
-    38: ('Blightwing Howler', 'Bluff Bonestripper', 'Dunbeak Scavenger', 'Dunbeak Shadow', 'Dunbeak Shrieker',
-         'Feathersquall Razorclaw', 'Fetid Scavenger', 'Fetid Screecher', 'Ripbeak Skyhunter', 'Ripbeak Slayer',
-         'Wastebeak Lurker', 'Wastebeak Watcher', 'Windswept Bonestripper', 'Witchwake Screecher',
-         'Zomclaw Buzzard', 'Zomclaw Scavenger', 'Zomclaw Screecher'),
-    108: ('Bloodmaul Ravager', 'Bloodsnout Bellower', 'Bloodsnout Charger', 'Bloodsnout Stalker', 'Enraged Sandeater',
-          'Sandstorm Heynar', 'Voreth Fiend'),
-    122: ('Greycrest Striker', 'Highland Brightplume', 'Highland Broadwing', 'Highland Gribbon', 'Highland Prismcrest',
-          'Razorbeak Render', 'Razorbeak Riptalon'),
+    # perched ones, a quest's or a mission's own, creatures that are not plain animals (mutated, warped, augmented,
+    # cloned), and the races whose few recorded units all stood (vulcarrions, gribbons, kurgs).
+    108: ('Bloodmaul Ravager', 'Bloodsnout Bellower', 'Bloodsnout Charger', 'Bloodsnout Stalker', 'Sandstorm Heynar',
+          'Voreth Fiend'),
     142: ('Razorback Cuboar',),
-    144: ('Greenleaf Kurg',),
     155: ('Darkcavern Slank', 'Darkspire Slank', 'Darkwood Fester', 'Exocave Slank', 'Ferocious Darkspire Slank',
           'Hearty Slank', 'Larallen Slank', 'Mole Slank', 'Pesky Vermin', 'Watersniffer Slank'),
     220: ('Bloodfire Warpig', 'Corpsetusk Bull', 'Corpsetusk Squealer', 'Corpsetusk Trampler', 'Crimson Gorger'),
-    278: ('Ulgar Mauler', 'Vishal-Dagh Bloodhound', 'Vishal-Dagh Howler', 'Vishal-Dagh Mutilator', 'Vishal-Dagh Pup'),
+    278: ('Ulgar Mauler', 'Vishal-Dagh Bloodhound', 'Vishal-Dagh Howler', 'Vishal-Dagh Pup'),
 }
 OURS = 'our choice: animal'
 OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds.json
@@ -220,6 +213,8 @@ class Rules:
             return 'as many of its race stood as moved'
         if k[0].startswith('race ') and self.stood(unit):
             return 'its name stood, whatever its race did'
+        if k[0] == OURS and self.mixed(unit['race']) and any(self.races[unit['race']]):
+            return 'as many of its race stood as moved'
         if k[0] == OURS and self.stood(unit):
             return 'its name stood, whatever its race did'
         if id(unit) in self.squaring:

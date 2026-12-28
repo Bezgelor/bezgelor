@@ -367,8 +367,8 @@ def by_world(worlds):
 
 
 def write_stands(path, worlds):
-    comment = ('Units whose kind moved about and that stand all the same: [creature, x, y, z, why] by world '
-               '(generate.py, with idle_wander.json).')
+    comment = ('Units whose kind moved about, or that walk by our choice, and that stand all the same: '
+               '[creature, x, y, z, why] by world (generate.py, with idle_wander.json).')
     with open(path, 'w') as f:
         f.write('\n'.join(['{"_comment": %s,' % json.dumps(comment)] + by_world(worlds) + ['}']) + '\n')
 

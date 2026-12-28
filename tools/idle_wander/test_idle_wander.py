@@ -120,7 +120,7 @@ class Mixed(unittest.TestCase):
 
 
 class Animals(unittest.TestCase):
-    NAME = 'Blightwing Howler'
+    NAME = 'Razorback Cuboar'
 
     def rules(self, names=None, races=None, few=None, races_units=()):
         rules = choose.Rules.__new__(choose.Rules)
@@ -134,7 +134,7 @@ class Animals(unittest.TestCase):
 
     def test_an_unrecorded_animal_walks_by_our_choice(self):
         rules = self.rules()
-        unit = {'name': self.NAME, 'race': 38}
+        unit = {'name': self.NAME, 'race': 142}
         self.assertEqual(rules.kind(unit), (choose.OURS, {'home': choose.OURS_HOME, 'units': 0}))
         self.assertEqual(rules.evidence(unit), 'ours')
         # The same name of another race is not on the list.
@@ -143,24 +143,29 @@ class Animals(unittest.TestCase):
         named = self.rules(names={self.NAME.lower(): {'home': 0.9, 'units': 9}})
         self.assertEqual(named.kind(unit), (self.NAME.lower(), {'home': 0.9, 'units': 9}))
         self.assertEqual(named.evidence(unit), 'name')
-        raced = self.rules(races={'38': {'home': 0.8, 'units': 20}})
-        self.assertEqual(raced.kind(unit), ('race 38', {'home': 0.8, 'units': 20}))
+        raced = self.rules(races={'142': {'home': 0.8, 'units': 20}})
+        self.assertEqual(raced.kind(unit), ('race 142', {'home': 0.8, 'units': 20}))
         self.assertEqual(raced.evidence(unit), 'race')
 
     def test_what_stands_an_animal_of_our_choice(self):
         rules = self.rules(few={self.NAME.lower(): {'home': 0.8, 'units': 3}})
 
-        seen = {'creature': 1, 'world': 1, 'position': [0, 0, 0], 'name': self.NAME, 'race': 38, 'route': False}
+        seen = {'creature': 1, 'world': 1, 'position': [0, 0, 0], 'name': self.NAME, 'race': 142, 'route': False}
         rules.table = {1: {'flags': 0}}
         # Its few sightings were at home.
+        rules.races = {142: [1, 2]}
         self.assertEqual(rules.stands(seen), 'its name stood, whatever its race did')
-        # A route.
+        # The units of its race the archive has stood, or as many of them stood as moved.
+        for stood, moved in ((8, 0), (3, 3)):
+            rules.races = {142: [stood, moved]}
+            self.assertEqual(rules.stands(seen), 'as many of its race stood as moved')
+        # A route. That nobody saw its race says nothing against it.
         few = self.rules(few={})
-        few.table, few.mixed = {1: {'flags': 0}}, None
+        few.table, few.races = {1: {'flags': 0}}, {142: [0, 0]}
         self.assertEqual(few.stands({**seen, 'route': True}), 'a captured route')
-        # One of a kind: it never asks whether its race stood as much as moved.
+        # One of a kind.
         rules = self.rules()
-        rules.table, rules.mixed = {1: {'flags': 0}}, None
+        rules.table, rules.races = {1: {'flags': 0}}, {142: [0, 0]}
         rules.named = {self.NAME: 1}
         self.assertEqual(rules.stands(seen), 'one of a kind (no figures of its own)')
 

@@ -49,6 +49,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       assert {:ok, row} = Store.get_creature_full(id)
       difficulty = row[:creature2DifficultyId]
       assert difficulty in 1..5, "#{id}: difficulty #{inspect(difficulty)}"
+      # The client marks a group's boss with "[BAM]" in its row.
+      refute row.description =~ "[BAM]", "#{id}: #{row.description}"
     end
   end
 
