@@ -525,6 +525,14 @@ defmodule BezgelorWorld.TeleportersTest do
 
       back = Teleporters.get(door.reverse)
       assert close?(back.to.position, hall.position, 0.01)
+
+      # Both markers have the default facing; the ones beside them (26535, 26536) are the facings of the recording: into
+      # the lab, where 43408's own faces the wall 12 m away, and along the hall.
+      for {to, beside} <- [{door.to, 26_535}, {back.to, 26_536}] do
+        {:ok, %{rotation: {yaw, _, _}}} = BezgelorProtocol.Teleport.world_location(beside)
+        assert_in_delta elem(to.rotation, 0), yaw, 0.001
+      end
+
       {nil, state} = Teleporters.step(pads, lab.position, nil)
       {nil, state} = Teleporters.step(pads, offset(lab.position, 12.0), state)
       assert {%{id: "wl26637-wl43408:out"}, _} = Teleporters.step(pads, lab.position, state)
@@ -727,9 +735,7 @@ defmodule BezgelorWorld.TeleportersTest do
     test "the pad a player stood on in report 2394 (0.5 m from marker 22829) fires" do
       pads = Teleporters.for_world(22)
       {nil, state} = Teleporters.step(pads, {-5009.0, -1211.0, 576.4}, nil)
-
-      assert {%{id: "a37-chamber-east:return"}, _} =
-               Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
+      assert {%{id: "a37-chamber-east:return"}, _} = Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
     end
 
     test "they lead one way, are a guess, and name the likelier retail target" do
@@ -754,12 +760,7 @@ defmodule BezgelorWorld.TeleportersTest do
         assert {%{id: ^id}, _} = Teleporters.step(live, pos, state)
       end
 
-      Application.put_env(
-        :bezgelor_world,
-        :teleporters_off,
-        Enum.map(@chamber_pads, &elem(&1, 0))
-      )
-
+      Application.put_env(:bezgelor_world, :teleporters_off, Enum.map(@chamber_pads, &elem(&1, 0)))
       on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_off) end)
       ids = Enum.map(Teleporters.for_world(22), & &1.id)
 

@@ -469,6 +469,112 @@
    "to_marker": 19281
   },
   {
+   "basis": "QuestDirection 180, 183, 184, 194, 195 lists a door (WorldLocation2 26637, zone 1803 Exo-Lab 729) after the entries of Kinetic Enhancement Lab; WorldZone 4037 exits at WorldLocation2 43408 (the pad inside); both ends are the map markers (no captured pad unit within 30). Both are in Exo-Lab 729 and 147 units apart in height: two floors, so the door is a pad and not a doorway (rule lab_floors). The outside marker has the default facing; a player arrives there facing as WorldLocation2 26536 beside it does. The inside marker has the default facing; a player arrives there facing as WorldLocation2 26535 beside it does. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "rotation": [
+     -1.3963,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 1803
+   },
+   "from_marker": 26637,
+   "id": "wl26637-wl43408:in",
+   "name": "Kinetic Enhancement Lab: in",
+   "provenance": "derived",
+   "quests": [
+    7075,
+    7076,
+    7077,
+    7078,
+    7090,
+    7091,
+    7100,
+    7101
+   ],
+   "reverse": "wl26637-wl43408:out",
+   "rule": "lab_floors",
+   "to": {
+    "arrival": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "position": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 4037
+   },
+   "to_marker": 43408
+  },
+  {
+   "basis": "QuestDirection 180, 183, 184, 194, 195 lists a door (WorldLocation2 26637, zone 1803 Exo-Lab 729) after the entries of Kinetic Enhancement Lab; WorldZone 4037 exits at WorldLocation2 43408 (the pad inside); both ends are the map markers (no captured pad unit within 30). Both are in Exo-Lab 729 and 147 units apart in height: two floors, so the door is a pad and not a doorway (rule lab_floors). The outside marker has the default facing; a player arrives there facing as WorldLocation2 26536 beside it does. The inside marker has the default facing; a player arrives there facing as WorldLocation2 26535 beside it does. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 4037
+   },
+   "from_marker": 43408,
+   "id": "wl26637-wl43408:out",
+   "name": "Kinetic Enhancement Lab: out",
+   "provenance": "derived",
+   "quests": [
+    7075,
+    7076,
+    7077,
+    7078,
+    7090,
+    7091,
+    7100,
+    7101
+   ],
+   "reverse": "wl26637-wl43408:in",
+   "rule": "lab_floors",
+   "to": {
+    "arrival": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "position": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "rotation": [
+     -1.3963,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 1803
+   },
+   "to_marker": 26637
+  },
+  {
    "basis": "QuestDirection 2, 5, 8 lists a door (WorldLocation2 19336, zone 1311 Surfskitter Cave) after the entries of The Elder Vault; WorldZone 1309 exits at WorldLocation2 20473 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 4 units from the marker; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on the map marker of the pad.",
    "from": {
     "position": [

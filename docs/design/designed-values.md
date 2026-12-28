@@ -14344,8 +14344,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;
   worlds outside the open world (instance maps) are left out; a hop between two zones of one lab needs a quest
-  that names a teleporter and a pad unit within 30 of the door. Where: `tools/teleporters/generate.py`
-  (`SNAP_RANGE`, `MIN_SEPARATION`). Status: designed.
+  that names a teleporter and a pad unit within 30 of the door, or two floors ("Two floors of one lab", below). Where:
+  `tools/teleporters/generate.py` (`SNAP_RANGE`, `MIN_SEPARATION`). Status: designed.
 - **"Using the Eldan Teleporter" is done on the far side of the door.** An EnterArea objective placed by its
   QuestDirection (#342: the first entry) at a door marker is moved to the pad inside (`from_marker` -> `to_marker` of
   the pair), so "Enter Exo-Lab 78" (5758, objective 8609) completes by going through the door, not by standing
@@ -14375,6 +14375,23 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   WorldLocation2 19281, directions 2401 and 2402) leads into Exo-Lab 22 (exit marker 20393, 54 units below), and back.
   Only zones named as labs, only a door on a pad, and never a pad another rule pairs. Where:
   `tools/teleporters/generate.py`. Status: designed.
+- **Two floors of one lab are joined by a pad** (2026-12-28, issue 3940, player report 4333 on "Timely Observations"
+  7091: "nothing appears in the quest area"). The lab-door rule leaves out a door inside a lab whose quests name no
+  teleporter, because most of these doors are doorways of one floor. Where the door marker and the lower zone's exit
+  marker are 40 units or more apart in height (`TWIN_VERTICAL`), nobody walks from one to the other, and the two are a
+  pad pair (rule `lab_floors`, derived). The exit marker needs a radius of its own, as in the lab-door rule; a pair
+  another rule or a hand-written record has is left to it. The rule adds one pair to the file: the upper hall of Exo-Lab
+  729 (Northern Wastes, WorldLocation2 26637) and the Kinetic Enhancement Lab (43408), 147 units below, in the
+  directions of all eight quests of the lab (7075 to 7078, 7090, 7091, 7100, 7101). The client's map has a teleport pod
+  (prp_floor_pod_teleport_002) under each marker, and a
+  [recording of the live game](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=535s) shows the way down (8:55) and back up
+  (13:29). **Facing on arrival:** both markers have the default facing, with which a player in the lab would look at the
+  wall 12 m away; each has a second marker of the default radius beside it with a facing of its own (26535 into the lab,
+  26536 along the hall), and a player arrives facing as that one does, as the recording shows. At 18 of the 19 other
+  pads that have such a second marker and whose own marker has a facing, the two agree within 10 degrees. The player
+  still lands on the pad's own marker, about a metre from the second one at most. Where: `tools/teleporters/generate.py`
+  (`faced_beside`), `test/teleporters_test.exs`, `test/bezgelor_world/zone/kinetic_enhancement_lab_pad_test.exs`.
+  Status: derived (the pair, the facing) / designed (the 40 units, the usual trigger radius).
 - **Objective teleports: quest steps that move the player where nothing in the client data does** (2026-11-29,
   production reports 7, 9, 16 and 17; bez-8ta3). A "Use the Teleporter" step whose pad has no partner in
   `eldan_teleporters.json`, Ship Controls that launch a ship, a portal whose activate spell is Activate only: the
