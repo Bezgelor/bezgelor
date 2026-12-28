@@ -502,8 +502,10 @@ Within each area the most gameplay-relevant entries come first.
   4110), whose 56539 does (71246), and a Doomtide Rain-Hoarder (26104; 4110) 8.6 m from that Arcanist. The value is
   the active pool's, the part that can take the next strike, as `absorb_left/2` answers; pools waiting behind it are
   not added. Where: `zone/player_resources.ex` `show_absorb/3`, `server_entity_create.ex` `from_character/2`.
-  Status: derived; not yet checked in the client. Open:
-  - *A bar may still not be drawn.* The client's TargetFrame, Nameplates and RaidFrameBase add-ons ask
+  Status: derived. Seen in the client for one absorb: a tester used Frenzy (Tier 0) from stealth on a combined test build with
+  this change and saw the absorb appear (2026-12-28); before it they had reported none (2026-12-26). They did not say whether
+  the bar shrank with hits or cleared at the end, and no other absorb was checked in the client. Open:
+  - *Where the client gets the absorb's maximum.* The client's TargetFrame, Nameplates and RaidFrameBase add-ons ask
     `Unit:GetAbsorptionMax` first and read `GetAbsorptionValue` only when it is above 0. Where the client gets that
     maximum is unknown: no unit property and no message for it is known, so none is sent.
   - *Group members are not covered.* ServerGroupMemberStatUpdate (0x0466) has fields for a member's absorb and its

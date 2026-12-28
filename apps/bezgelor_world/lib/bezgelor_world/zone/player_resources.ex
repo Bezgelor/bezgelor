@@ -451,8 +451,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
   @doc """
   Tell everyone what the player's absorb has left at `now` (Stat 22), if that is not what they were last told.
-  The client's frames read the absorb left only while its own `Unit:GetAbsorptionMax` is above 0, and where it gets
-  that is unknown, so this alone may not draw a bar. Every change of the pools ends here: a grant, a hit, a removal,
+  Frenzy's absorb was seen in the client with it (docs/design/designed-values.md); where the client gets the maximum its
+  frames ask for (`Unit:GetAbsorptionMax`) is unknown. Every change of the pools ends here: a grant, a hit, a removal,
   and a deadline that passed without one.
   """
   @spec show_absorb(map(), non_neg_integer(), integer()) :: {map(), outbound()}
