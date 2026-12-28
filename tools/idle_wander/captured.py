@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -32,6 +33,23 @@ def rows(name, columns=None):
 def creatures(columns=('localizedTextIdName', 'unitRaceId')):
     """{Creature2 id: {column: value}} (the table is 53,000 rows of 170 columns: only what is asked for is kept)."""
     return {r['ID']: r for part in range(1, 5) for r in rows('creatures_part%d.json' % part, ('ID', *columns))}
+
+
+def looks(table):
+    """{Creature2 id: (walking speed, hit radius)} of the creatures whose row names no model (creature2ModelInfoId 0) and whose look has them
+    (Creature2DisplayInfo, by the display group): the slowest and the widest of its looks, none when one of them has no speed. The
+    speed is not among the extracted tables, so this reads the client's own ($WILDSTAR_DB, else $XDG_DATA_HOME/bezgelor/client-data/DB)."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'tbl_extractor'))
+    from tbl_extractor import TblExtractor
+    path = os.path.join(os.environ.get('WILDSTAR_DB') or os.path.join(DATA_HOME, 'client-data', 'DB'), 'Creature2DisplayInfo.tbl')
+    shown = {d['ID']: (d['walkLand'] or 0, (d['hitRadius'] or 0) * (d['scale'] or 1)) for d in TblExtractor(path).extract()}
+    groups = {g['ID']: [shown.get(i, (0, 0)) for i, _ in g['entries']] for g in rows('Creature2DisplayGroupEntry.json')}
+    out = {}
+    for i, row in table.items():
+        those = groups.get(row['creature2DisplayGroupId']) if not row['creature2ModelInfoId'] else None
+        if those and min(those)[0] > 0:
+            out[i] = (round(min(those)[0], 2), max(r for _, r in those))
+    return out
 
 
 def routes():

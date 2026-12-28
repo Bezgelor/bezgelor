@@ -75,7 +75,8 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
            'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
-           'walks (choose.py), and `home` is the median of the kinds that moved.')
+           'walks (choose.py), and `home` is the median of the kinds that moved. `speeds`: how fast the creatures walk (m/s) '
+           'whose row in the client names no model; worked out from the look of each by tools/idle_wander (captured.py, `looks`).')
 
 
 class Water:
@@ -537,6 +538,8 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
         walkers |= {(w, *r[:4]) for r in rs}
     others = {w: around.Around(w, captured.units(rules.table, {w}), walkers, rules.body, rules.serves) for w in worlds}
     claim(old, others, lambda r: rules.width({'creature': r[0]}))
+    for w, around_there in others.items():
+        around_there.settled = {(w, *r[:4]) for r in old.get(w, ())}
     boxes = collections.defaultdict(list)
     for u in units:
         if u['world'] in worlds:
@@ -566,7 +569,7 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                     if here is None or unread_here:
                         here = None
                 got, reason = (None, 'the map could not be read') if here is None else unit_walks(
-                    here, called, waters[world], u, rules.radius(u), rules.width(u), headroom(rules.body(u)), others[world],
+                    here, called, waters[world], u, rules.radius(u), rules.width(u), headroom(max(rules.body(u), rules.width(u))), others[world],
                     rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u), u['creature'] in choose.FISH)
                 why[reason or 'wanders'] += 1
                 if got:
@@ -606,8 +609,11 @@ def prune():
     return worlds, stands
 
 
-def write(path, worlds, kinds):
+def write(path, worlds, kinds, looks=None):
+    """`looks` (captured.looks): the file names the speed of those that walk and whose row names no model."""
     used = {row[4] for rows in worlds.values() for row in rows}
+    speeds = {str(c): looks[c][0] for c in sorted({row[0] for rows in worlds.values() for row in rows})
+              if c in (looks or {}) and c not in choose.CRITTERS}
     figures = {**{k: v for k, v in kinds['names'].items()}, **{'race ' + k: v for k, v in kinds['races'].items()}}
 
     def figures_of(k):
@@ -631,7 +637,7 @@ def write(path, worlds, kinds):
     lines = ['{"_comment": %s,' % json.dumps(COMMENT), ' "provenance": "derived",',
              ' "basis": %s,' % json.dumps(kinds['source'] + '; walks from the client\'s collision geometry'), ' "kinds": {']
     lines.append(',\n'.join('  %s: %s' % (json.dumps(k), json.dumps({**kind_entry(k), **quick(k)})) for k in sorted(used)))
-    lines += [' },'] + by_world(worlds) + ['}']
+    lines += [' },', ' "speeds": %s,' % json.dumps(speeds)] + by_world(worlds) + ['}']
     with open(path, 'w') as f:
         f.write('\n'.join(lines) + '\n')
 
@@ -705,7 +711,7 @@ def main():
                 return 0
             worlds = sorted(set(map(int, rows)) | {u['world'] for u in new})
             worlds_out, stands_out = look_at(args, worlds, new, rows, stands, rules)
-            write(OUT, worlds_out, kinds)
+            write(OUT, worlds_out, kinds, rules.looks)
             write_stands(STANDS, stands_out)
     if args.prune:
         worlds, stands = prune()
@@ -722,7 +728,7 @@ def main():
         if args.world and not args.part:
             ap.error('--world needs --part')
         worlds, stands = look_at(args, args.world or choose.OPEN_WORLDS)
-    write(args.part or OUT, worlds, kinds)
+    write(args.part or OUT, worlds, kinds, captured.looks(captured.creatures(choose.COLUMNS)))
     write_stands(args.part + '.stands' if args.part else STANDS, stands)
     return 0
 

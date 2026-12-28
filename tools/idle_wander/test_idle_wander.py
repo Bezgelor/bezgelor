@@ -563,6 +563,117 @@ class Critters(unittest.TestCase):
         self.assertEqual((len(got), sum(around.key(u) not in stuck for u in got)), (5, 4))
 
 
+class Lookers(unittest.TestCase):
+    """Creatures whose row names no model walk at the speed of their look, chosen after everybody else."""
+    ROW, rules_of = {**OurChoice.ROW, 'creature2ModelInfoId': 0}, OurChoice.rules
+
+    def boars(self, name='Roaming Boar', n=4, creature=1, x=0, apart=30.0):
+        return [{**unit(creature, x + apart * i, 0, yaw=1.7 * i), 'name': name, 'race': 31} for i in range(n)]
+
+    def rules(self, units, **row):
+        rules = self.rules_of(units, **row)
+        rules.looks = {u['creature']: (2.5, 1.4) for u in units}
+        return rules
+
+    def test_they_stand_until_their_look_counts_and_then_walk_by_the_same_rules(self):
+        for name, walk, kind in (('Roaming Boar', 4, 'roaming boar'), ('Settled Boar', 2, choose.OTHERS), ('Exile Soldier', 2, choose.POST)):
+            units = self.boars(name)
+            rules = self.rules(units)
+            self.assertEqual((rules.speed(units[0]), rules.busy(units[0]), rules.may(units[0])), (0, 'no walking speed', None))
+            got = choose.lookers(rules, units, [], set())
+            self.assertEqual((len(got), {rules.kind(u)[0] for u in got}), (walk, {kind}), name)
+            # Afterwards everything is asked as before.
+            self.assertEqual((rules.speed(units[0]), rules.by_look), (0, False))
+        for change in (lambda r, u: r.looks.clear(), lambda r, u: r.scripted.add(1), lambda r, u: r.table[1].update(questIdGiven00=3),
+                       lambda r, u: r.table[1].update(description='Captured Boar'), lambda r, u: [x.update(route=True) for x in u]):
+            units = self.boars()
+            rules = self.rules(units)
+            change(rules, units)
+            self.assertEqual(choose.lookers(rules, units, [], set()), [])
+
+    def test_the_list_picked_by_hand_stands(self):
+        for creature in (52367, 31562, 59261, 74814, 62722, 62379, 40618, 47976, 59263):
+            units = self.boars(creature=creature)
+            rules = self.rules(units)
+            self.assertEqual((choose.lookers(rules, units, [], set()), rules.looked(creature)), ([], False))
+        # Those who wait for help and those of the small animals' list have their own rule.
+        self.assertFalse(choose.LOOK_STANDS & set(choose.CRITTERS))
+        self.assertFalse(self.rules(self.boars(creature=28977)).looked(28977))
+
+    def test_nobody_chosen_before_is_asked_again_and_a_crowd_is_kept_by_evidence_too(self):
+        old = [{**unit(2, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(choose.CROWD - 3)]
+        units = self.boars(n=9, apart=2.0)
+        rules = self.rules(units)
+        rules.camps, rules.chose = ['before'], {5: choose.POST}
+        got = choose.lookers(rules, old + units, old, set())
+        self.assertEqual((len(got), [u for u in got if u in old]), (3, []))
+        self.assertEqual((rules.camps[0], rules.chose[5]), ('before', choose.POST))
+        # Of the old ones, who has no way to go takes no room.
+        self.assertEqual(len(choose.lookers(self.rules(units), old + units, old, {around.key(old[0])})), 4)
+
+    def test_two_at_a_gate_stay_one_when_the_other_was_chosen_before(self):
+        units = self.boars('Exile Soldier', n=2, apart=5.0)
+        there = [{**unit(2, 2, 0), 'name': 'Exile Guard', 'race': 31}]
+        rules = self.rules(units)
+        rules.chose = {id(there[0]): choose.POST}
+        self.assertEqual(choose.lookers(rules, units, there, set()), [])
+        rules.chose = {}
+        self.assertEqual(len(choose.lookers(rules, units, there, set())), 1)
+
+    def test_a_part_of_a_kind_walks_and_the_next_is_asked_where_one_has_no_way(self):
+        units = self.boars('Grazing Boar', n=10)
+        rules = self.rules(units)
+        rules.kinds['names']['grazing boar'] = {'home': 0.5, 'units': 9}
+        got = choose.lookers(rules, units, [], set())
+        self.assertEqual((len(got), len(rules.camps)), (5, 1))
+        gone = {around.key(got[0])}
+        rules = self.rules(units)
+        rules.kinds['names']['grazing boar'] = {'home': 0.5, 'units': 9}
+        again = choose.lookers(rules, units, [], gone)
+        self.assertEqual((sum(around.key(u) not in gone for u in again), gone <= {around.key(u) for u in again}), (5, True))
+
+    def test_who_has_a_model_or_walks_already_is_not_asked(self):
+        units = self.boars(n=4)
+        self.assertEqual(choose.lookers(self.rules(units, creature2ModelInfoId=7), units, [], set()), [])
+        got = choose.lookers(self.rules(units), units, units[:2], set())
+        self.assertEqual(got, units[2:])
+
+    def test_the_trades_of_the_looks(self):
+        for name in ('Illium Visitor', 'Thayd Dweller', 'Dominion Worker', 'Lowborn Servant', 'Skywatch Personnel', 'Exile Physician',
+                     'XAS Physicist', 'XAS Excavator', 'XAS Cryptographer', 'XAS Archaeologist'):
+            self.assertTrue(choose.FOLK.search(name), name)
+
+    def test_it_walks_as_wide_as_its_look_and_is_in_the_way_as_before(self):
+        rules = self.rules(self.boars(), modelScale=0.5)
+        self.assertEqual((rules.width({'creature': 1}), rules.body({'creature': 1})), (0.7, 0.4))
+        rules.looks = {1: (2.5, 8.0)}
+        self.assertEqual(rules.width({'creature': 1}), 1.5)
+        rules.looks = {}
+        self.assertEqual(rules.width({'creature': 1}), rules.body({'creature': 1}))
+
+    def test_what_the_looks_say(self):
+        def shown(i, speed, radius, scale):
+            return {'ID': i, 'walkLand': speed, 'hitRadius': radius, 'scale': scale}
+        reader = types.SimpleNamespace(TblExtractor=lambda _path: types.SimpleNamespace(extract=lambda: [
+            shown(1, 3.0, 1.0, 1.0), shown(2, 1.0, 2.0, 1.5), shown(3, 0.0, 1.0, 1.0)]))
+        groups = [{'ID': 10, 'entries': [[1, 1]]}, {'ID': 11, 'entries': [[1, 1], [2, 1]]}, {'ID': 12, 'entries': [[1, 1], [3, 1]]},
+                  {'ID': 13, 'entries': [[1, 1], [4, 1]]}]
+        table = {i: {'creature2DisplayGroupId': g, 'creature2ModelInfoId': m} for i, (g, m) in enumerate(
+            ((10, 0), (11, 0), (12, 0), (13, 0), (0, 0), (10, 7)))}
+        with unittest.mock.patch.dict(sys.modules, tbl_extractor=reader), unittest.mock.patch.object(gen.captured, 'rows', lambda *_: groups):
+            # The slowest and the widest look; none when a look has no speed or is unknown, nor for one that has a model.
+            self.assertEqual(gen.captured.looks(table), {0: (3.0, 1.0), 1: (1.0, 3.0)})
+
+    def test_the_file_names_the_speed_of_who_walks_by_its_look(self):
+        rows = [[i, 0.0, 0.0, 0.0, 'a', 'name', 8, [100, 0, 0], [[0, 1, []]]] for i in (1, 2, 28977)]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'out.json')
+            gen.write(path, {'1': rows}, {'names': {'a': {'home': 0.2, 'units': 9}}, 'races': {}, 'source': 'test'},
+                      {1: (2.5, 1.0), 3: (1.0, 1.0), 28977: (3.0, 1.0)})
+            with open(path) as f:
+                self.assertEqual(json.load(f)['speeds'], {'1': 2.5})
+
+
 class Round(unittest.TestCase):
     WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
 
@@ -604,6 +715,9 @@ class Round(unittest.TestCase):
         other = unit(2, 0.2, 0)
         others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
         self.assertEqual([others.second(u) for u in (self.WALKER, other)], [False, True])
+        # The other one was looked at in an earlier round and walks: it keeps its place.
+        others.settled = {around.key(other)}
+        self.assertEqual([others.second(u) for u in (self.WALKER, other)], [True, False])
 
     def test_who_starts_fights_keeps_away_from_the_people_players_come_to(self):
         others = self.around(self.WALKER, self.FAR, walkers=[self.WALKER], people=[3])
@@ -974,6 +1088,25 @@ class Hovering(unittest.TestCase):
                 unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
             gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0)], rules=rules)
         self.assertEqual(asked, {1: (False, False), 2: (True, False), 50812: (True, True)})
+
+    def test_a_search_leaves_who_walks_its_place_and_asks_for_room_over_the_look(self):
+        asked = {}
+
+        def walks(_scene, _names, _water, this, *args):
+            asked[this['creature']] = args[1:3]
+            return None, 'told'
+        rules = types.SimpleNamespace(table={}, body=lambda _u: 0.5, width=lambda u: 1.5 if u['creature'] == 3 else 0.4, radius=lambda _u: 8.0,
+                                      serves=lambda _u: False, hostile=lambda _u: False, kind=lambda _u: ('kind', 0),
+                                      hovers=lambda _u: False, swims=lambda _u: False)
+        geo = unittest.mock.MagicMock()
+        geo.__enter__.return_value.scene.return_value = (object(), {}, ())
+        there = [2, 0.0, 0.0, 0.0, 'kind', 'name', 8, [100, 0, 0], [[0, 1, []]]]
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: [unit(1, 0, 0), unit(2, 0, 0), unit(3, 30, 0)]):
+            _, stands = gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(3, 30, 0)], rows={1: [there]}, rules=rules)[:2]
+        # The first one's spot belongs to the second, which walks already, though its id is the lower one.
+        self.assertEqual(asked, {3: (1.5, gen.headroom(1.5))})
+        self.assertEqual([r[-1] for r in stands['1'] if r[0] == 1], ['another that walks was captured on its spot'])
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(

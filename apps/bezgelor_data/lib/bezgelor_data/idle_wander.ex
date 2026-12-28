@@ -23,7 +23,8 @@ defmodule BezgelorData.IdleWander do
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
   `quick`: a small animal that scurries: short rests, a quick pace. `raised`: it walks on
   a prop of the map (a rock, a deck), and its heights are kept as they are written.
-  `radius`: its circle, in metres.
+  `radius`: its circle, in metres. `speed`: how fast it walks (m/s) when its Creature2 row names no model: the speed of
+  its look (`speeds` in the file); nil for all others, whose model says it.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
   @type entry :: %{
@@ -35,6 +36,7 @@ defmodule BezgelorData.IdleWander do
           quick: boolean(),
           raised: boolean(),
           radius: number(),
+          speed: float() | nil,
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
         }
@@ -74,7 +76,9 @@ defmodule BezgelorData.IdleWander do
           {:ok, %{non_neg_integer() => %{tuple() => entry()}}} | {:error, String.t()}
   def read(path) do
     with {:ok, body} <- File.read(path),
-         {:ok, %{"kinds" => kinds, "worlds" => worlds}} <- Jason.decode(body) do
+         {:ok, %{"kinds" => kinds, "worlds" => worlds} = file} <- Jason.decode(body) do
+      speeds = Map.new(file["speeds"] || %{}, fn {id, v} -> {String.to_integer(id), v / 1} end)
+
       kinds =
         Map.new(kinds, fn {kind, %{"home" => home} = k} ->
           marks = Map.new(~w(post fly quick)a, &{&1, k[Atom.to_string(&1)] == true})
@@ -83,7 +87,7 @@ defmodule BezgelorData.IdleWander do
 
       {:ok,
        Map.new(worlds, fn {world, rows} ->
-         {String.to_integer(world), Map.new(rows, &entry(&1, kinds))}
+         {String.to_integer(world), Map.new(rows, &entry(&1, kinds, speeds))}
        end)}
     else
       {:ok, _other} -> {:error, "it has no kinds and worlds"}
@@ -97,7 +101,7 @@ defmodule BezgelorData.IdleWander do
 
   @evidence %{"name" => :name, "race" => :race, "ours" => :ours}
 
-  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs | raised], kinds)
+  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs | raised], kinds, speeds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 and
               raised in [[], [1]] do
     last = div(length(places), 3)
@@ -109,6 +113,7 @@ defmodule BezgelorData.IdleWander do
        evidence: Map.fetch!(@evidence, evidence),
        raised: raised == [1],
        radius: radius,
+       speed: speeds[creature_id],
        places: List.to_tuple(places),
        legs:
          Enum.map(legs, fn [from, to, bends]
