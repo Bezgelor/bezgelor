@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
   @snowstalker 11441
   # [Brawler] Yeti - Melee Charged Attack: a 3 s creature cast (Spell4).
   @charged_attack 3943
+  # Yeti - Ice Breath: a 3.8 s creature cast with no cooldown of its own (that of 3943 is 15 s), so the least one counts.
+  @ice_breath 55_635
   @pos {1000.0, 10.0, 1000.0}
 
   setup do
@@ -94,6 +96,7 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
   end
 
   test "an ability comes up again after 8 s; 10 s up to level 6, for a group's creature and in an instance", ctx do
+    CreatureAbilities.put_index(%{@snowstalker => {:designed, [@ice_breath]}})
     {player, guid} = fight(ctx)
     Instance.creature_enter_combat(ctx.zone, guid, player)
     c = creature(ctx.zone, guid)
@@ -119,11 +122,11 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
           c =
             %{c | entity: %{c.entity | level: level, creature_id: creature_id}}
-            |> Map.merge(%{ability_ready: %{@charged_attack => 0}, ability_last_at: nil, next_attack_at: now})
+            |> Map.merge(%{ability_ready: %{@ice_breath => now}, ability_last_at: nil, next_attack_at: now})
             |> Map.delete(:casting_until)
 
-          assert {c, [{^guid, %{spell4_id: @charged_attack}}]} = CreatureCombat.tick(c, %{10 => target}, now)
-          c.ability_ready[@charged_attack] - now
+          assert {c, [{^guid, %{spell4_id: @ice_breath}}]} = CreatureCombat.tick(c, %{10 => target}, now)
+          c.ability_ready[@ice_breath] - now
         end
 
       Enum.min(waits)
