@@ -982,6 +982,14 @@ PLURAL_NAMES = {
         (-22517.0, -943.6, -27546.0), (-22516.0, -949.8, -27430.0), (-22509.0, -943.7, -27509.0),
         (-22501.0, -958.1, -27374.0), (-22493.0, -942.6, -27539.0), (-22480.0, -950.6, -27448.0),
         (-22469.0, -955.6, -27411.0)]),
+    # Augmented Aurin, "Timely Observations" (quests 7090 and 7091, #3940): one creature for each of the lab's three zone
+    # names (Northern Wastes, Kinetic Enhancement Lab, Exo-Lab 729), 220 sightings taken together. y is the lab's floor
+    # in the client's map. Four of step 2's places have another Augmented on them or a metre off; there it is the
+    # nearest sighting 2 m clear of every other unit, 1.4 to 2.8 m away.
+    (1658, 34083): ((20461, 26133, 27695), [
+        (-28906.0, -847.9, -29564.0), (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0),
+        (-28872.0, -847.9, -29586.0), (-28868.0, -847.9, -29557.0), (-28570.0, -848.3, -29522.0),
+        (-28550.0, -848.3, -29593.0)]),
 }
 
 

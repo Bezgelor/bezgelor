@@ -230075,6 +230075,167 @@
      "faction2": 219,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
+    },
+    {
+     "id": 1336,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28906.0,
+      -847.9,
+      -29564.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 26843,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1337,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28889.0,
+      -847.9,
+      -29542.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 29867,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1338,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28876.0,
+      -847.9,
+      -29626.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 26842,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1339,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28872.0,
+      -847.9,
+      -29586.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 29935,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1340,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28868.0,
+      -847.9,
+      -29557.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 30278,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1341,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28570.0,
+      -848.3,
+      -29522.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 25686,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
+    },
+    {
+     "id": 1342,
+     "entity_type": 0,
+     "creature_id": 34083,
+     "quest_checklist_idx": 0,
+     "position": [
+      -28550.0,
+      -848.3,
+      -29593.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 0,
+     "display_info": 26851,
+     "outfit_info": 0,
+     "faction1": 1067,
+     "faction2": 1067,
+     "respawn_time_ms": 300000,
+     "patrol_path_id": null
     }
    ],
    "resource_spawns": [],
@@ -306567,12 +306728,6 @@
    "world_id": 2997
   },
   {
-   "jh_id": 20461,
-   "name": "Augmented Aurin",
-   "reason": "no Creature2 row",
-   "world_id": 1658
-  },
-  {
    "jh_id": 20509,
    "name": "Risen Aurin",
    "reason": "no Creature2 row",
@@ -306645,12 +306800,6 @@
    "world_id": 1658
   },
   {
-   "jh_id": 26133,
-   "name": "Augmented Aurin",
-   "reason": "no Creature2 row",
-   "world_id": 1658
-  },
-  {
    "jh_id": 26550,
    "name": "Portal to Thayd",
    "creature_id": 53902,
@@ -306702,12 +306851,6 @@
    "name": "Vendbot",
    "creature_id": 49234,
    "reason": "brought by a player or script (name)",
-   "world_id": 1658
-  },
-  {
-   "jh_id": 27695,
-   "name": "Augmented Aurin",
-   "reason": "no Creature2 row",
    "world_id": 1658
   },
   {

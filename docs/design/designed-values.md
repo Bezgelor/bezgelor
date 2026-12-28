@@ -12129,6 +12129,18 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   the player who took it and is back after a minute, as every object whose spawn names no respawn time; the recording shows
   it go and does not show it return. Status: reference (the places), derived (that they stood at once, the heights), guess
   (the facing, 0, and the return). What a crate counts: "The crates of "Guarding the Front"", above.
+- **7 Augmented Aurin stand in the Kinetic Enhancement Lab** (Northern Wastes, Creature2 34083; 2026-12-28, GitHub #3940).
+  The client names four kinds of Augmented for "Timely Observations" (7090 Dominion, 7091 Exile; TargetGroup 4075), and
+  this one stood nowhere, for the reason the Shards of Aggregor did not: the client's name is "Augmented Aurin{p:Augmented
+  Aurin}". Step 9 of `tools/spawn_importer/jabbithole_spawns.py` places it. Basis: 220 retail sightings, whole metres, under the lab's three
+  zone names (Datacube creatures [20461](https://datacube.nexus/#/creatures/20461),
+  [26133](https://datacube.nexus/#/creatures/26133) and [27695](https://datacube.nexus/#/creatures/27695)), of which the
+  import's own rule keeps one for every 25 m: five in the west room, where 215 of the sightings lie, and two in the east room.
+  A recording of the live game shows two of them in the west room, among the other kinds
+  ([2015](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=733), 12:13 to 12:29). On four of the seven places another Augmented stands,
+  or a metre off; there the Aurin takes the nearest sighting 2 m clear of every other unit. Height is the floor in the
+  client's map. Status: reference (the places), derived (how many stand at once, the heights), guess (the facing, 0, as for
+  every sighted unit without a prop).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver
