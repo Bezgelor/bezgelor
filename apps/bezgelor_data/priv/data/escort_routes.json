@@ -107,6 +107,10 @@
       "maul": 0.015
      }
     ],
+    "arrival": {
+     "node": 20,
+     "event_id": 5
+    },
     "greetings": [
      {
       "creature_id": 20397,
@@ -116,11 +120,11 @@
      {
       "creature_id": 20398,
       "text_id": 175489,
-      "after_ms": 4000
+      "after_ms": 5000
      }
     ],
     "provenance": "guess",
-    "basis": "A recording of the quest on the live servers (https://www.youtube.com/watch?v=YF28O2IInvY&t=4847): who comes, their names, the lines, the times and the kurg's health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush is at an event of the spline is our reading (the times fit); which of the texts \"Watch out!\" the second is, how far behind the farmhands walk and which handler speaks first are guesses."
+    "basis": "A recording of the quest on the live servers (https://www.youtube.com/watch?v=YF28O2IInvY&t=4847): who comes, their names, the lines, the times and the kurg's health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush and the arrival are at an event of the spline is our reading (the times fit); which of the texts \"Watch out!\" the second is, how far behind the farmhands walk and which handler speaks first are guesses."
    }
   },
   {

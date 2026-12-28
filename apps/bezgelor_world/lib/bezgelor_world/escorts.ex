@@ -251,7 +251,7 @@ defmodule BezgelorWorld.Escorts do
   def route(objective_id) do
     with {:ok, %{kind: kind} = record} when kind in ["escort", "watch"] <-
            Store.get_escort_route(objective_id),
-         {:ok, points} when length(points) >= 2 <- points(record),
+         {:ok, points} when length(points) >= 2 <- points(record) |> as_far_as(record),
          {:ok, info} <- Info.get(record.quest_id),
          index when is_integer(index) <-
            Enum.find_index(info.objectives, &(&1.id == objective_id)) do
@@ -287,6 +287,12 @@ defmodule BezgelorWorld.Escorts do
       _ -> :error
     end
   end
+
+  # The way of a scene whose unit arrives before its spline ends.
+  defp as_far_as({:ok, points}, %{scene: %{arrival: %{node: node}}}),
+    do: {:ok, Enum.take(points, node + 1)}
+
+  defp as_far_as(points, _record), do: points
 
   # `attackers`: the creature ids a protect escort spawns on its walker, and the points on the route
   # it spawns them at (`Escorts.attacker_nodes/1`).
@@ -357,7 +363,9 @@ defmodule BezgelorWorld.Escorts do
   def ambush(_route, _leg), do: nil
 
   @doc "The creatures of a route's ambushes, `[]` for one with none."
-  def ambushers(%{scene: %{ambushes: ambushes}}), do: ambushes |> Enum.flat_map(& &1.creature_ids) |> Enum.uniq()
+  def ambushers(%{scene: %{ambushes: ambushes}}),
+    do: ambushes |> Enum.flat_map(& &1.creature_ids) |> Enum.uniq()
+
   def ambushers(_route), do: []
 
   @doc "The creatures a route's unit can be (`walker/2`): its own and its copies."

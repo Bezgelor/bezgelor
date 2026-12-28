@@ -189,12 +189,14 @@ SCENES = {
              'maul': 0.004},
             {'event_id': 4, 'creature_ids': [17566], 'text_id': 175496, 'speaker': 'attacker', 'maul': 0.015},
         ],
+        # Its walk ends at the spline's event 5, some 18 m short of where the parked one stands.
+        'arrival': {'event_id': 5},
         'greetings': [{'creature_id': 20397, 'text_id': 175488, 'after_ms': 0},
-                      {'creature_id': 20398, 'text_id': 175489, 'after_ms': 4000}],
+                      {'creature_id': 20398, 'text_id': 175489, 'after_ms': 5000}],
         'provenance': 'guess',
         'basis': 'A recording of the quest on the live servers (https://www.youtube.com/watch?v=YF28O2IInvY&t=4847): who '
-                 'comes, their names, the lines, the times and the kurg\'s health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush is at an event of the spline is our reading '
-                 '(the times fit); which of the texts "Watch out!" the second is, how far behind the farmhands walk and '
+                 'comes, their names, the lines, the times and the kurg\'s health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush and the arrival are at an event of the spline is our '
+                 'reading (the times fit); which of the texts "Watch out!" the second is, how far behind the farmhands walk and '
                  'which handler speaks first are guesses.',
     },
 }
@@ -676,13 +678,14 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
 
 
 def put_scene(t, record, spline_id):
-    """The scene of SCENES, each ambush at the travelled node that has its event."""
+    """The scene of SCENES, each ambush and the arrival at the travelled node that has its event."""
     scene = SCENES.get(record['objective_id'])
     if not scene:
         return
     nodes = {n['eventId']: i for i, n in enumerate(vr.travelled(t.nodes[spline_id])) if n.get('eventId')}
     record['scene'] = dict(scene, ambushes=[
-        dict({'node': nodes[a['event_id']]}, **a) for a in scene['ambushes']])
+        dict({'node': nodes[a['event_id']]}, **a) for a in scene['ambushes']],
+        arrival=dict({'node': nodes[scene['arrival']['event_id']]}, **scene['arrival']))
 
 
 def protect_escort(t, qid, boarding):

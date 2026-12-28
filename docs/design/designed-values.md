@@ -7653,8 +7653,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   kurg stands until they are dead. They give loot and money as other foes
   do, as recorded (the chat at 81:28, 81:50 and 82:11). The player has the spell 48825
   "Escorting Pack Kurg" meanwhile, which the client's condition for the kurg's
-  prompt reads (Prerequisite 20687). At the end the two Supply Handlers speak
-  and the parked kurg (56492, gate 6528) stands in the walking one's place.
+  prompt reads (Prerequisite 20687). Its walk ends at event 5, as in the
+  recording, where the walking kurg goes, the two Supply Handlers speak, 5 s
+  apart, and the parked one (56492, gate 6528) stands 18 m further on.
   Each attacker takes a share of the kurg's health a second, read off its plate
   in the recording (9.2k, 8.5k and 8.7k of 9.5k after the fights): **0.3 %**,
   **0.4 %** and Ponteus **1.5 %**, in place of rule 9's 2 %; nothing heals it on
@@ -7664,7 +7665,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   has a kurg of their own); another's kurg cannot be used once it is more than
   **5 m** from where the way starts.
   Basis of the scene: reference (who, the lines, their order, the speed, the
-  kurg's losses); derived (the ambushes at the spline's events, which fit the
+  kurg's losses); derived (the ambushes and the arrival at the spline's events, which fit the
   times); a guess (which of the client's six "Watch out!" is said, which handler
   speaks first); designed (the attackers **12 m** ahead and **3 m** apart, the
   fight looked at every **0.5 s**; the farmhands **7 m** and **11 m** behind,

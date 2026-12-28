@@ -315,10 +315,24 @@ defmodule BezgelorWorld.Scripts.Escorts do
     for {{_creature_id, behind}, i} <- Enum.with_index(companions(run.route)),
         unit <- Context.spawned(ctx, companion(run, i)),
         %{position: at} <- [Context.creature(ctx, unit)],
-        goal = trail(to, from, min(behind, flat(from, to))),
+        goal = behind([to, from | before(run)], behind),
         away = flat(at, goal),
         away > 0.5,
         do: {:move_to, unit, goal, min(away / ms * 1000, @companion_run)}
+  end
+
+  # The points the unit has passed before the leg it is on, the last first.
+  defp before(run), do: run.route.points |> Enum.take(max(run.leg - 1, 0)) |> Enum.reverse()
+
+  # The point `metres` back along the way.
+  defp behind([a, b | rest], metres) do
+    length = flat(a, b)
+
+    cond do
+      length >= metres and length > 0 -> trail(a, b, metres)
+      rest == [] -> b
+      true -> behind([b | rest], metres - length)
+    end
   end
 
   defp companions(%{scene: %{companions: %{creature_ids: ids, behind: behind}}}),

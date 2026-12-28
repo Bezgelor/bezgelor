@@ -89,10 +89,11 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     Instance.player_moved(zone, guid, @refuge, nil)
     assert eventually(fn -> objectives(id) == [1] end, 10_000), inspect(objectives(id))
     assert line(2_000) == 175_488
-    assert line(6_000) == 175_489
+    assert line(7_000) == 175_489
     refute escorting?(zone, guid)
 
-    # The parked kurg is there for them now, and the walking one gone.
+    # The parked kurg is there for them now, 18 m on from where the walking one went.
+    assert_in_delta distance(List.last(route.points), @refuge), 18.0, 1.0
     assert creatures_of(zone, @kurg, @refuge, 40.0) == []
     [parked] = creatures_of(zone, @parked, @refuge, 5.0)
     refute Instance.unseen?(info(zone, guid), parked.entity.guid)
@@ -114,7 +115,8 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     at = position(zone, walking)
     assert_in_delta distance(at, @ranch), 40.0, 15.0
     farmhands = creatures_of(zone, @farmhand, at, 20.0)
-    assert length(farmhands) == 2
+    assert [one, two] = farmhands
+    assert distance(one.entity.position, two.entity.position) > 2.0, "one farmhand stands in the other"
     for f <- farmhands, do: assert(distance(f.entity.position, at) > 3.0)
 
     # The player is far ahead: nobody comes until they are near.
