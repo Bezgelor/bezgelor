@@ -29,7 +29,8 @@ SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
 # Places that came later, each asked by itself after all others (`elsewhere`), so that nobody else's walk changes.
 FARSIDE = 1421
-SIGHTED_WORLDS = (FARSIDE,)       # open worlds without a capture (captured.SIGHTED)
+SIGHTED_WORLDS = (FARSIDE, 1658, 2979, 2997)       # open worlds without a capture (captured.SIGHTED): with the Northern Wastes,
+                                                   # the Star-Comm Basin and the Crimson Badlands
 STATION = 3460      # the station a new character may start at: an instance, whose few creatures were captured
 SHUT = frozenset({FARSIDE})       # where a door leads out into a place without air, no walk goes through one (generate.py)
 
@@ -217,7 +218,11 @@ LATE_STANDS = frozenset({
     54730, 54649, 44518,        # one who drills, those who cut up scrap, those who work a flame thrower
     54639, 54657, 54654,        # a drill sergeant, two in a talk
     43657, 43631, 43630, 43656, 45222,      # what settlers build brings them, a beach bum
-    44467, 44167, 38250})       # the damaged constructs that play one loop, the sunbathing longtooths, a boulderback (they lie dug in)
+    44467, 44167, 38250,        # the damaged constructs that play one loop, the sunbathing longtooths, a boulderback (they lie dug in)
+    # In the Northern Wastes, the Star-Comm Basin and the Crimson Badlands:
+    61479, 34133, 57224,        # an eyestalk a boss calls, a freed prisoner, a hologram of a parrot
+    33978, 56123,               # ghosts and a trainee whom the client has do something
+    59718, 68376, 59461, 59112})    # a driver, a herald, and who works at a machine
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
