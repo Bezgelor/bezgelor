@@ -28,7 +28,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     Auras,
     DesignedLinks,
     DiminishingReturns,
-    InterruptArmor
+    InterruptArmor,
+    Tether
   }
 
   alias BezgelorWorld.Zone.{
@@ -3422,13 +3423,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Patrols and wandering (combat and evade are CreatureCombat's). A creature under crowd control that stops it
   # acting (Stun, Sleep, Hold, Knockdown, Disable, ...: `CreatureCombat.incapacitated?/2`) does not walk, as it
   # does not in a fight: the leg it is on ends where it has got to, and the next one starts when the crowd
-  # control is over (a creature that is held lies where it was caught). A creature on a table spline is the client's
-  # to move and is left to it.
+  # control is over (a creature that is held lies where it was caught). One that is rooted or tethered stops too: a
+  # stroll goes to a place chosen before, which may lie beyond the tether's length. A creature on a table spline is
+  # the client's to move and is left to it.
   defp process_creature_ai(%{ai: %{patrol_spline: nil, state: state}} = creature_state, now)
        when state in [:idle, :patrol, :wandering] do
-    if CreatureCombat.incapacitated?(creature_state, now),
-      do: stand_where_it_is(creature_state, now),
-      else: walk_creature_ai(creature_state, now)
+    if CreatureCombat.incapacitated?(creature_state, now) or CreatureCombat.rooted?(creature_state, now) or
+         Tether.active(Map.get(creature_state, :auras), now) != nil,
+       do: stand_where_it_is(creature_state, now),
+       else: walk_creature_ai(creature_state, now)
   end
 
   defp process_creature_ai(creature_state, now), do: walk_creature_ai(creature_state, now)
