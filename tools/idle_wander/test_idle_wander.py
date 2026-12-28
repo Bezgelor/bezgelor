@@ -317,7 +317,7 @@ class OurChoice(unittest.TestCase):
                     {'description': 'Boar_Attacking Miners'}, {'uiFlags': 0x100}, {'uiFlags': 0xAF}, {'questAnimStateId': 5},
                     {'activationFlags': 0x80}, {'genericStringGroupsIdInteractContext': 5}):
             self.assertIsNone(self.may('Unseen Boar', **row), row)
-        # Lines the client says by itself hold nobody, unless they are a quest's.
+        # A line or two hold nobody, unless they are a quest's.
         self.assertEqual(self.may('Thayd Guardsman', gossipSetId=5), choose.POST)
         units = self.some('Thayd Guardsman')
         rules = self.rules(units, gossipSetId=5)
@@ -366,6 +366,16 @@ class OurChoice(unittest.TestCase):
         self.assertEqual((rules.body({'creature': 1}), rules.width({'creature': 1})), (1.2, 1.2))
         rules.slim = {1}
         self.assertEqual((rules.body({'creature': 1}), rules.width({'creature': 1})), (1.2, choose.SLIM))
+        for name in ('Thayd Guardsman', 'Illium Guardsman', 'Radiant Guardsman'):
+            self.assertTrue(choose.CITY.match(name), name)
+        for name in ('Illium Traveler', 'Radiant Legionnaire', 'Radiant Medic Vacuna', 'Thayd Logistics Officer', 'Exile Soldier'):
+            self.assertIsNone(choose.CITY.match(name), name)
+
+    def test_an_audience_stands(self):
+        units = self.some('Thayd Citizen')
+        rules = self.rules(units)
+        rules.audience = {choose.around.key(units[0])}
+        self.assertEqual([rules.may(u) for u in units], [None, choose.OTHERS])
 
     def test_a_row_is_a_parade(self):
         for n, apart, yaw, stand in ((3, 4.0, 0.5, 3), (5, 4.0, 0.5, 5), (2, 4.0, 0.5, 0), (3, 4.0, None, 0), (3, 9.0, 0.5, 0)):
@@ -403,6 +413,11 @@ class OurChoice(unittest.TestCase):
         rules.camps, rules.chose = [(guards, [guards[1], guards[3]], {id(u): choose.POST for u in guards})], {}
         got = choose.neighbors(rules, [guards[1], guards[3]], {choose.around.key(guards[1])})
         self.assertEqual([guards.index(u) for u in got], [0])
+        # And within the 14 m of a gate, with nobody else to ask: no one.
+        guards = self.some('Exile Soldier', n=3, apart=13.0)
+        rules = self.rules(guards)
+        rules.camps, rules.chose = [(guards[:2], guards[:1], {id(u): choose.POST for u in guards})], {id(guards[2]): choose.POST}
+        self.assertEqual(choose.neighbors(rules, [guards[0], guards[2]], {choose.around.key(guards[0])}), [])
         # Nobody where so many walk already.
         crowd = [{**unit(1, 1.0 * i, 60), 'name': 'Roaming Boar', 'race': 31} for i in range(choose.CROWD)]
         rules = self.rules(herd)
@@ -450,6 +465,9 @@ class OurChoice(unittest.TestCase):
 
 class Round(unittest.TestCase):
     WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
+
+    class Sizes:
+        body = width = staticmethod(lambda _u: 0.4)
 
     def around(self, *units, walkers=(), people=()):
         return around.Around(1, list(units), {around.key(u) for u in walkers}, lambda _u: 0.4, lambda u: u['creature'] in people)
@@ -501,11 +519,26 @@ class Round(unittest.TestCase):
         others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
         # Two places, 8 m east past the other one and 4 m north, and a leg between them.
         row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []], [1, 2, []]]]
-        rows, stands = gen.settle([row], [[2, 4.0, 0.0, 0.0, 'no way to go']], others, lambda _r: 0.4)
+        rows, stands = gen.settle([row], [[2, 4.0, 0.0, 0.0, 'no way to go']], others, self.Sizes)
         self.assertEqual(rows, [row[:7] + [[0, 0, 400], [[0, 1, []]]]])
         self.assertEqual(len(stands), 1)
-        rows, stands = gen.settle([row[:7] + [[800, 0, 0], [[0, 1, []]]]], [[2, 4.0, 0.0, 0.0, 'x']], others, lambda _r: 0.4)
+        rows, stands = gen.settle([row[:7] + [[800, 0, 0], [[0, 1, []]]]], [[2, 4.0, 0.0, 0.0, 'x']], others, self.Sizes)
         self.assertEqual((rows, len(stands)), ([], 2))
+
+    def test_who_stands_is_in_the_way_with_its_whole_body_however_narrow_its_own_way(self):
+        class Guards(self.Sizes):
+            body = staticmethod(lambda _u: 1.2)
+
+        row = [1, 0.0, 0.0, 0.0, choose.POST, 'ours', 5.5, [800, 0, 200], [[0, 1, []]]]
+        for sizes, walks in ((self.Sizes, 1), (Guards, 0)):
+            other = unit(2, 4, 0)
+            others = self.around(self.WALKER, other, walkers=[self.WALKER, other])
+            # The way passes 0.97 m from the one that turned out to stand, whose body reaches 1.2 m.
+            rows, _stands = gen.settle([row], [[2, 4.0, 0.0, 0.0, 'x']], others, sizes)
+            self.assertEqual(len(rows), walks)
+
+    def test_a_narrow_way_has_the_headroom_of_the_whole_body(self):
+        self.assertEqual((gen.headroom(0.4), gen.headroom(1.2)), (1.8, 2.4))
 
     def test_a_new_walker_cannot_take_a_place_of_a_row_that_is_there(self):
         old, new = unit(1, 0, 0), unit(2, 6, 0)
@@ -519,7 +552,7 @@ class Round(unittest.TestCase):
         # A designed unit placed on the way after the walks were made.
         others = self.around(self.WALKER, self.STANDS, walkers=[self.WALKER])
         row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
-        rows, stands = gen.settle([row], [], others, lambda _r: 0.4)
+        rows, stands = gen.settle([row], [], others, self.Sizes)
         self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
 
 
