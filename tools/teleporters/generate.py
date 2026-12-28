@@ -40,6 +40,9 @@ client tables and the retail captures do hold is both ends of each door:
     reports 1342 and 1086).
   * Rule `lab_in_zone` (derived): rule 1's door for a lab that is a child zone of the zone outside it, where the
     door marker stands on a captured pad (Exo-Lab 22 under Scarhide Camp, Crimson Isle; report 130).
+  * Rule `map_pads` (derived): a direction lists an interior zone and then a marker for anyone elsewhere, and both that
+    marker and the zone's exit marker stand on a teleport pad of the client's own map (`MAP_PADS`): the door and the
+    pad inside, though no text names a teleporter and no pad unit was captured (Derelict Silo E23, Farside; issue 3266).
   * Rule `zone_chain` (derived): rule 1's door for the rooms of a facility named in `CHAIN_ZONES`: its directions give
     the way in room by room, though its quests name no teleporter and its exit markers have the default radius (the
     Nursery in Blighthaven, from its entrance to the Genesis Chamber; issue 3265).
@@ -121,6 +124,14 @@ CHAIN_ZONES = {
            '(https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the '
            'Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers '
            'one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions'),
+}
+# Markers that stand on a teleport pad of the client's map (rule `map_pads`): WorldLocation2 -> the uid of the prop,
+# art/prop/constructed/floors/eldan/prp_floor_pod_teleport_002.m3. The marker is at the height of the pad's flat top, at
+# most 0.3 m from its middle. Read from the client's map files, which this tool does not open. Only pads that were
+# looked up are here: a marker that is missing may stand on one too.
+MAP_PADS = {
+    21036: 1195363,    # Ravenous Ravine (Farside), outside Derelict Silo E23
+    21001: 1190383,    # inside the silo
 }
 # The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
 # each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
@@ -359,6 +370,32 @@ def main():
             'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
             'directions': set(dids), 'door_pad': on_pad(door_wl['worldId'], pos3(door_wl))}
 
+    # ---- rule `map_pads`: a door whose two ends stand on teleport pads of the client's map ----------
+    # The directions of the six quests of Derelict Silo E23 (6152, 6156, 6157, 6456, 6460, 6461) list the silo
+    # (WorldZone 1430) and then WorldLocation2 21036, in the ravine outside, for a player anywhere else. Rule 1 leaves
+    # them out: no text of the quests names a teleporter, the silo is not named a lab, and its exit marker 21001 has the
+    # default radius. The rules that look for a pad unit find none: Farside has no captured ones. The client's map has
+    # the pad at both markers (issue 3266). A recording of the live game shows both trips
+    # (https://www.youtube.com/watch?v=QSKr3BPWCbw, 0:23 and 26:16).
+    map_doors = collections.defaultdict(set)    # (exit wl, door wl, interior) -> directions
+    for did in sorted(qd):
+        es = entries(did)
+        for a, b in zip(es, es[1:]):
+            door_id = b['worldLocation2Id']
+            if not a['worldZoneId'] or b['worldZoneId'] or door_id not in MAP_PADS:
+                continue
+            interior = next((z for z in ancestors(a['worldZoneId']) if wz[z]['worldLocation2IdExit'] in MAP_PADS), None)
+            if interior is None or interior in ancestors(wl[door_id]['worldZoneId']):
+                continue
+            exit_id = wz[interior]['worldLocation2IdExit']
+            if wl[exit_id]['worldId'] == wl[door_id]['worldId'] and exit_id != door_id:
+                map_doors[(exit_id, door_id, interior)].add(did)
+    for (exit_id, door_id, interior), dids in sorted(map_doors.items()):
+        pairs.setdefault((exit_id, door_id), {
+            'rule': 'map_pads', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
+            'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
+            'directions': dids})
+
     # ---- rule 1, a facility of rooms joined by pads ----------------------------------------------
     # The directions of the Nursery's quests (9014 to 9017) list its rooms from the target outwards: the Chamber of
     # Primal Fire, then the Transfusion Chamber's marker 41245, the Observation Rooms' 41227, the Checkpoint's 41223
@@ -569,6 +606,9 @@ def main():
                         zone_name(p['from_zone']) or '?', door_id,
                         ', '.join(str(d) for d in sorted(p['back_directions'])), p['from_zone'], p['interior'], exit_id,
                         snapped))
+        if p['rule'] == 'map_pads':
+            basis += (' The client\'s map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop %d '
+                      'outside, prop %d inside (rule map_pads).' % (MAP_PADS[door_id], MAP_PADS[zone_exit_id]))
         if p['rule'] == 'lab_in_zone':
             basis += (' The lab is a child zone of the zone its door stands in, which rule 1 leaves out; the door marker '
                       'stands on a captured pad (rule lab_in_zone).')

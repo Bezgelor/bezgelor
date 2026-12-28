@@ -14122,6 +14122,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `scripts/crumbling_floor.ex`, `eldan_teleporters.json`, `objective_teleports.json`,
   `test/quest/never_ending_corruption_test.exs`. Status: reference (the break, its 0.7 s, the cast, the pads, the way
   out) / derived (which chamber pad leads where, the throw) / designed (the reach, the cast's height limit, the 30 s).
+- **The pads of Derelict Silo E23 (Farside) lead into the silo and out again** (2026-12-28, issue 3266, reports 4259 and
+  4352: six quests, 6152, 6156 and 6157 for the Exiles, 6456, 6460 and 6461 for the Dominion). Their QuestDirections list
+  the silo (WorldZone 1430) and then WorldLocation2 21036 in Ravenous Ravine for a player anywhere else, and the silo's
+  exit marker is 21001. No text of theirs names a teleporter and no pad unit was captured, so no other rule pairs the two;
+  the client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers, props 1195363 and 1190383, whose top is
+  at the markers' height. A [recording of the live game](https://www.youtube.com/watch?v=QSKr3BPWCbw&t=23s) shows a player
+  walk onto the pad outside, land in the silo, and leave by the pad inside (26:16), mounted. The rule `map_pads` pairs a
+  direction's marker for anyone elsewhere with the exit marker of the zone listed before it where both stand on such a pad;
+  the pads are named by hand (`MAP_PADS`), as the generator does not read the client's map. That the pads ask for no quest
+  is our choice, as for the other pads. Where: `tools/teleporters/generate.py`, `eldan_teleporters.json`
+  (`wl21036-wl21001:in`, `:out`), `test/bezgelor_world/zone/derelict_silo_pads_test.exs`. Status: reference (the trips) /
+  derived (the pair) / designed (no quest needed).
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from
