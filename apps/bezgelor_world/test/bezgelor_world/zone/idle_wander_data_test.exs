@@ -64,7 +64,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     "our choice: post" => {0.5, true},
     "our choice: critter" => {0.12, false},
     "our choice: flyer" => {0.12, false},
-    "our choice: named" => {0.5, false}
+    "our choice: named" => {0.5, false},
+    "our choice: close" => {0.12, false}
   }
 
   test "who walks by our choice is a plain creature or a guard" do
@@ -220,7 +221,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
              [:localizedTextIdActivateSpellText, :gossipSetId]
 
   # Chosen for themselves, not as animals: these may walk away from somebody who only has a line to say.
-  @chosen ["our choice: part", "our choice: post", "our choice: named"]
+  @chosen ["our choice: part", "our choice: post", "our choice: named", "our choice: close"]
 
   test "nobody walks away from a corpse, a captive or something players use that it faces" do
     facing =

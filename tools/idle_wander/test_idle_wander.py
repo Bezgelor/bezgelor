@@ -702,6 +702,9 @@ class People(unittest.TestCase):
                 self.assertIn(len(self.walk(self.folk(n=n, x=300 * i))), range(1, n))
         # Animals are none of this rule's.
         self.assertEqual(self.walk(self.folk('Unseen Boar', race=31)), [])
+        # (nor do they count in a camp of people who have the same name)
+        beasts = [{**u, 'race': 31} for u in self.folk(n=20, x=15)]
+        self.assertEqual(len(self.walk(units + beasts, before=beasts)), 15)
 
     def test_the_share_of_a_kind_that_was_seen(self):
         # A kind part of which stood walks by its own figures, at least the half; one of the wild ones by the race's figures as all others do.
@@ -1292,6 +1295,13 @@ class Hovering(unittest.TestCase):
             out, stands = gen.look_at(types.SimpleNamespace(index=''), {1}, units, rules=rules)[:2]
         self.assertEqual(sorted(asked), [(1, 4.0), (1, 10.0), (2, 10.0), (3, 10.0), (4, 4.0), (4, 10.0)])
         self.assertEqual((sorted(r[0] for r in out['1']), sorted(r[0] for r in stands['1'])), ([1, 4], [2, 3]))
+        # Who was to walk close by and has no way there either is named so in the file, and is not asked again.
+        rules.kind = lambda u: (choose.CLOSE if u['creature'] == 5 else 'kind', 0)
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=lambda *_args: (None, gen.NO_WAY),
+                                          settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
+            stands = gen.look_at(types.SimpleNamespace(index=''), {1}, [{**unit(i, 50 * i, 0), 'race': 31} for i in (5, 6)], rules=rules)[1]
+        self.assertEqual({r[0]: r[-1] for r in stands['1']}, {5: gen.NOWHERE, 6: gen.NO_WAY})
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
@@ -1405,6 +1415,145 @@ class Written(unittest.TestCase):
             for row in rows:
                 self.assertTrue(row[4])
                 self.assertNotIn(tuple(row[:4]), walk)
+
+
+class Fuller(unittest.TestCase):
+    """The last pass: 150 walkers in sight, three quarters of every camp, and a small circle for who found no way."""
+    folk, rules, ROW, rules_of = People.folk, People.rules, OurChoice.ROW, OurChoice.rules
+
+    def fuller(self, units, before=(), stuck=(), none=(), close=(), hostile=True, names=None, still=(), **row):
+        rules = self.rules(units, hostile, **row)
+        rules.kinds['names'] = names or {}
+        for u in before:
+            rules.chose[id(u)] = rules.critter(u) or rules.may(u, person=True) or choose.OTHERS
+        with unittest.mock.patch.object(choose, 'close_by', lambda: (set(none), set(close))):
+            return rules, choose.fuller(rules, units, list(before), set(stuck), still)
+
+    @staticmethod
+    def crowd(name, n, creature=1, z=0, race=31):
+        """All of them in sight of each other, 5 m apart."""
+        return [{**unit(creature, i % 20 * 5, z + i // 20 * 5, yaw=1.7 * i), 'name': name, 'race': race} for i in range(n)]
+
+    def test_three_quarters_of_every_camp_walk(self):
+        seen = {'seen boar': {'home': 0.7, 'units': 9}, 'busy boar': {'home': 0.1, 'units': 9}, 'still boar': {'home': 0.9, 'units': 9}}
+        for name, hostile, count in (('Seen Boar', True, 15), ('Still Boar', True, 15), ('Unseen Boar', True, 15), ('Unseen Boar', False, 15),
+                                     ('Merchant Boar', True, 0)):
+            units = self.folk(name, n=20, race=31)
+            rules, got = self.fuller(units, hostile=hostile, names=seen)
+            self.assertEqual(len(got), count, (name, hostile))
+            # Those that walk already count, and none of them is named again.
+            rules, got = self.fuller(units, before=units[:9] if count else (), hostile=hostile, names=seen)
+            self.assertEqual((len(got), [u for u in got if any(u is v for v in units[:9])]), (max(count - 9, 0), []), name)
+        # Rounded down, but for the people; a kind that was seen on the move goes as a whole.
+        self.assertEqual(len(self.fuller(self.folk('Unseen Boar', n=5, race=31))[1]), 3)
+        self.assertEqual(len(self.fuller(self.folk('Busy Boar', n=5, race=31), names=seen)[1]), 5)
+        self.assertEqual(len(self.fuller(self.folk('Thayd Citizen', n=5))[1]), 4)
+        # Of the small animals picked by hand all go.
+        small = self.folk('Everstar Flitterfly', n=5, race=31, creature=next(c for c, k in choose.CRITTERS.items() if k == choose.CRITTER))
+        self.assertEqual(len(self.fuller(small)[1]), 5)
+
+    def test_nobody_walks_in_the_place_of_who_was_read_by_hand(self):
+        units = self.folk('Unseen Boar', n=20, race=31)
+        # Four stand by hand: of the 15 of the camp that would walk 11 do, and none of the four. They take no room in sight.
+        got = self.fuller(units[4:], still=units[:4])[1]
+        self.assertEqual((len(got), [u for u in got if any(u is v for v in units[:4])]), (11, []))
+        self.assertEqual(len(self.fuller(units[4:], before=units[4:12], still=units[:4])[1]), 3)
+        self.assertEqual(len(self.fuller(units[4:])[1]), 12)        # a camp of 16
+        beasts = self.crowd('Unseen Boar', 300)
+        others = self.crowd('Other Boar', 40, 3)
+        self.assertEqual(len(self.fuller(beasts, still=others)[1]), choose.FULL - choose.PEOPLE_CROWD)
+
+    def test_the_kind_of_each(self):
+        # Only a kind that was seen on the move as a whole walks by figures of its own.
+        seen = {'seen boar': {'home': 0.7, 'units': 9}, 'busy boar': {'home': 0.1, 'units': 9}}
+        units = [u for i, n in enumerate(('Seen Boar', 'Unseen Boar', 'Busy Boar')) for u in self.folk(n, 4, i, 2000 * i, race=31)]
+        rules, got = self.fuller(units, names=seen)
+        self.assertEqual({(u['name'], rules.kind(u)[0]) for u in got}, {('Seen Boar', choose.OTHERS), ('Unseen Boar', choose.OTHERS), ('Busy Boar', 'busy boar')})
+
+    def test_who_is_for_a_group_walks_only_where_its_kind_was_seen_walking(self):
+        key, row = choose.around.key, dict(creature2DifficultyId=choose.SOLO + 1)
+        seen = {'seen boar': {'home': 0.7, 'units': 9}, 'busy boar': {'home': 0.1, 'units': 9}}
+        for strong in (row, dict(description='[BAM] Boar')):
+            for name, count in (('Unseen Boar', 0), ('Seen Boar', 0), ('Busy Boar', 4)):
+                self.assertEqual(len(self.fuller(self.folk(name, 4, race=31), names=seen, **strong)[1]), count, (name, strong))
+            units = self.folk('Busy Boar', 4, race=31)
+            rules, _ = self.fuller(units, before=units[1:], stuck=[key(units[1])], none=[key(units[1])], names=seen, **strong)
+            self.assertNotEqual(rules.kind(units[1])[0], choose.CLOSE)
+        # Not so a guard by its name, nor one of the plain ones picked by hand.
+        for name in ('Exile Soldier', sorted(choose.GROUPS)[0]):
+            self.assertGreater(len(self.fuller(self.folk(name, 4, race=31), **row)[1]), 0, name)
+
+    def test_a_hundred_and_fifty_in_sight_and_room_for_people(self):
+        beasts = self.crowd('Unseen Boar', 300)
+        self.assertEqual(len(self.fuller(beasts)[1]), choose.FULL - choose.PEOPLE_CROWD)
+        self.assertEqual(len(self.fuller(beasts, before=beasts[:100])[1]), 10)
+        # People who walk there already have taken of their own room, and may fill the place.
+        folk = self.crowd('Thayd Citizen', 300, 2, z=80, race=76)
+        got = self.fuller(beasts + folk, before=beasts[:100] + folk[:30])[1]
+        self.assertEqual(sum(u['race'] == 31 for u in got), 10)
+        self.assertEqual(len(got), 20)
+        self.assertEqual(len(self.fuller(folk, before=folk[:60])[1]), 90)
+        # Out of sight of each other each place has its own.
+        far = self.crowd('Other Boar', 300, 3, z=1000)
+        self.assertEqual(len(self.fuller(beasts + far)[1]), 220)
+
+    def test_who_found_no_way_gets_one_close_by(self):
+        units = self.folk('Unseen Boar', n=4, race=31)
+        key = choose.around.key
+        rules, _ = self.fuller(units, before=units, stuck=[key(units[0])], none=[key(units[0])])
+        self.assertEqual([rules.kind(u)[0] for u in units], [choose.CLOSE] + [choose.OTHERS] * 3)
+        self.assertEqual((rules.radius(units[0]), rules.radius(units[1]) > 4), (4.0, True))
+        # Once it walks there it keeps its kind.
+        rules, _ = self.fuller(units, before=units, close=[key(units[0])])
+        self.assertEqual(rules.kind(units[0])[0], choose.CLOSE)
+        # Who stands for another reason is not asked again, nor are people, posts and small animals.
+        rules, _ = self.fuller(units, before=units, stuck=[key(units[0])])
+        self.assertEqual(rules.kind(units[0])[0], choose.OTHERS)
+        for name, race, kind in (('Thayd Citizen', 76, choose.OTHERS), ('Exile Soldier', 31, choose.POST)):
+            folk = self.folk(name, n=4, race=race)
+            rules, _ = self.fuller(folk, before=folk, stuck=[key(folk[0])], none=[key(folk[0])])
+            self.assertEqual(rules.kind(folk[0])[0], kind)
+        small = self.folk('Everstar Flitterfly', n=4, race=31, creature=next(iter(choose.CRITTERS)))
+        rules, _ = self.fuller(small, before=small, stuck=[key(small[0])], none=[key(small[0])])
+        self.assertNotEqual(rules.kind(small[0])[0], choose.CLOSE)
+
+    def test_who_walks_close_by_takes_room_too(self):
+        crowd = self.crowd('Unseen Boar', 109)
+        more = self.crowd('Other Boar', 40, 2, z=60)
+        key = choose.around.key
+        self.assertEqual(len(self.fuller(crowd + more, before=crowd)[1]), 1)
+        self.assertEqual(len(self.fuller(crowd + more, before=crowd + more[:1], close=[key(more[0])])[1]), 0)
+        # Each counts once for the next who is to have one (they are asked in an order of their own).
+        order = lambda u: choose.zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())      # noqa: E731
+        walks, stands = sorted(more[:2], key=order)
+        for n, kind in ((108, choose.CLOSE), (109, choose.OTHERS)):
+            rules, _ = self.fuller(crowd[:n] + more, before=crowd[:n] + [walks, stands], stuck=[key(stands)], none=[key(stands)], close=[key(walks)])
+            self.assertEqual([rules.kind(u)[0] for u in (walks, stands)], [choose.CLOSE, kind], n)
+        # Where it is full nobody gets a try.
+        full = self.crowd('Unseen Boar', 111)
+        rules, _ = self.fuller(full, before=full, stuck=[key(full[0])], none=[key(full[0])])
+        self.assertEqual(rules.kind(full[0])[0], choose.OTHERS)
+
+    def test_the_files_name_who_found_no_way(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, rows in (('stands.json', [[1, 2.0, 3.0, 4.0, 'no way to go'], [2, 2.0, 3.0, 4.0, 'in the water'],
+                                               [5, 2.0, 3.0, 4.0, choose.NOWHERE]]),
+                               ('idle_wander.json', [[3, 2.0, 3.0, 4.0, choose.CLOSE, 'ours'], [4, 2.0, 3.0, 4.0, choose.OTHERS, 'ours']])):
+                with open(os.path.join(d, name), 'w') as f:
+                    json.dump({'worlds': {'51': rows}}, f)
+            with unittest.mock.patch.multiple(choose, STANDS=os.path.join(d, 'stands.json'), WALKS=os.path.join(d, 'idle_wander.json')):
+                self.assertEqual(choose.close_by(), ({(51, 1, 2.0, 3.0, 4.0), (51, 5, 2.0, 3.0, 4.0)}, {(51, 3, 2.0, 3.0, 4.0)}))
+
+    def test_each_is_asked_close_by_once(self):
+        units = self.folk('Unseen Boar', n=3, race=31)
+        rules = self.rules(units)
+        rules.chose = {id(units[0]): choose.CLOSE, id(units[1]): choose.OTHERS, id(units[2]): choose.CLOSE}
+        stands = {'1': [[u['creature'], *u['position'], why] for u, why in zip(units, (gen.NO_WAY, gen.NO_WAY, gen.NOWHERE))]}
+        self.assertEqual(gen.unasked(rules, units, stands), {choose.around.key(units[0])})
+        left = gen.without(stands, gen.unasked(rules, units, stands))
+        self.assertEqual((left['1'], gen.fresh(units, {}, left)), (stands['1'][1:], units[:1]))
+        self.assertEqual([gen.told(rules, u, gen.NO_WAY) for u in units], [gen.NOWHERE, gen.NO_WAY, gen.NOWHERE])
+        self.assertEqual(gen.told(rules, units[0], 'in the water'), 'in the water')
 
 
 if __name__ == '__main__':

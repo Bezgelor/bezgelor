@@ -51,7 +51,7 @@ TILE = 128.0
 MARGIN = 16.0
 NEAR = 4.0           # how far beyond its circle a unit's ground must be known
 TRIED, POINTS = 16, 6
-NO_WAY = 'no way to go'
+NO_WAY, NOWHERE = choose.NO_WAY, choose.NOWHERE
 NEAREST = 2.5        # a place nearer home than this is no walk
 STEP, SLOPE, HEIGHT = 0.5, 40.0, 1.8
 CLIMB = 4.0          # the most a place may lie above or below home
@@ -510,6 +510,21 @@ def fresh(units, rows, stands):
     return [u for u in units if around.key(u) not in there]
 
 
+def unasked(rules, units, stands):
+    """The keys of those that have no way to go in the circle of their kind and are to have one close by (`choose.CLOSE`) now."""
+    none = {(int(w), *r[:4]) for w, rs in stands.items() for r in rs if r[4] == NO_WAY}
+    return {around.key(u) for u in units if around.key(u) in none and rules.kind(u)[0] == choose.CLOSE}
+
+
+def without(stands, keys):
+    return {w: [r for r in rs if (int(w), *r[:4]) not in keys] for w, rs in stands.items()}
+
+
+def told(rules, unit, reason):
+    """The reason for the file: who was asked close by and has no way to go there either is not asked again."""
+    return NOWHERE if reason == NO_WAY and rules.kind(unit)[0] == choose.CLOSE else reason
+
+
 def geometry(index):
     """The client's collision shapes. The rotation of some props can be read in two ways; both count, for a way clear of both is clear."""
     import numpy as np
@@ -585,7 +600,7 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                 if got:
                     out[world].append([*row, rules.kind(u)[0], rules.evidence(u), rules.radius(u), *got])
                 else:
-                    stands_new[world].append([*row, reason])
+                    stands_new[world].append([*row, told(rules, u, reason)])
             if n % 25 == 0:
                 print('%d of %d areas, %s' % (n + 1, len(boxes), dict(why)), file=sys.stderr, flush=True)
     for name, error in sorted({(u.name, str(u.why)) for u in bad})[:20]:
@@ -675,7 +690,9 @@ def check():
     with open(OUT) as f:
         rows = {(int(w), *r[:4]): tuple(r[4:7]) for w, rs in json.load(f)['worlds'].items() for r in rs}
     with open(STANDS) as f:
-        stands = {(int(w), *r[:4]): r[4] for w, rs in json.load(f)['worlds'].items() for r in rs}
+        stands = json.load(f)['worlds']
+    again = sorted(unasked(rules, units, stands))
+    stands = {(int(w), *r[:4]): r[4] for w, rs in stands.items() for r in rs}
     print('%d chosen: %d walk (idle_wander.json), %d stand (stands.json)' % (len(now), len(rows), len(stands)))
     for reason, n in collections.Counter(stands.values()).most_common():
         print('%6d  %s' % (n, reason))
@@ -683,6 +700,7 @@ def check():
              'stand, but are not chosen now': [k for k in stands if k not in now],
              'both walk and stand': [k for k in stands if k in rows],
              'chosen, but in neither file': [k for k in now if k not in rows and k not in stands],
+             'not asked close by yet': again,
              'stand without a reason': [k for k, v in stands.items() if not v]}
     for what, keys in wrong.items():
         if keys:
@@ -715,6 +733,7 @@ def main():
                 rows = json.load(f)['worlds']
             with open(STANDS) as f:
                 stands = json.load(f)['worlds']
+            stands = without(stands, unasked(rules, units, stands))
             new = fresh(units, rows, stands)
             print('%d new to look at' % len(new), file=sys.stderr, flush=True)
             if not new:
