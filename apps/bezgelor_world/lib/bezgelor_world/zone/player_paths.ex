@@ -72,6 +72,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     ServerItemError,
     ServerPathChangeResult,
     ServerPathEpisodeProgress,
+    ServerPathExplorerPowerMapFailed,
     ServerPathMissionUpdate,
     ServerPathSetCurrentEpisode,
     ServerPathSoldierTriggerOrdersTextOnUnit,
@@ -207,6 +208,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     case PathData.episode_for_zone(info.path.active, zone_id) do
       %{id: id} = episode when id != info.path.episode ->
+        {info, failed} = fail_power_map(info)
+
         {info, progress_out} =
           if episode_sent?(info, id) do
             {info, []}
@@ -217,12 +220,24 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           end
 
         info = info |> put_in([:path, :episode], id) |> put_in([:path, :zone_id], zone_id)
-        {info, progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
+        {info, failed ++ progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
 
       _ ->
         {put_in(info.path.zone_id, zone_id), []}
     end
   end
+
+  # A power map's run ends with its episode or path. The client looks the mission up among those of the current episode
+  # (0x1404804a0), so it must hear of the end before it hears of the other episode: later it ignores the message, and the
+  # window of the run stays on the screen (seen in the client). The script ends the run itself at its next look.
+  defp fail_power_map(%{power_map_running: mission_id} = info) do
+    row = PathData.mission(mission_id)
+
+    {Map.delete(info, :power_map_running),
+     [player(%ServerPathExplorerPowerMapFailed{path_explorer_power_map_id: row.objectId})]}
+  end
+
+  defp fail_power_map(info), do: {info, []}
 
   # The current episode's missions for the player's faction, given (saved
   # progress or new) - returns the progress list for the client.
@@ -453,8 +468,20 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   A step of a mission driven by its own system (`Missions.advance/3`:
   `{:add, n}`, `{:bit, index}`, `:complete`): only for a mission of the active
   path in the current episode; saved, sent and rewarded like any progress.
+
+  `{:running, true | false}`: a power map's run begins or ends (`BezgelorWorld.Scripts.PathTracking`). That is no
+  progress, so nothing of it is saved or sent; `unit_view/1` reads the mission as started meanwhile.
   """
   @spec advance(map(), non_neg_integer(), term()) :: {map(), outbound()}
+  def advance(info, mission_id, {:running, true}),
+    do: {Map.put(info, :power_map_running, mission_id), []}
+
+  # (Only that mission's: the script ends a run at its next look, and another can have begun by then.)
+  def advance(%{power_map_running: mission_id} = info, mission_id, {:running, false}),
+    do: {Map.delete(info, :power_map_running), []}
+
+  def advance(info, _mission_id, {:running, false}), do: {info, []}
+
   def advance(info, mission_id, step) do
     info = ensure_loaded(info)
 
@@ -935,9 +962,16 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       end
 
     cond do
-      result == @ok -> activate_path(info, path, now, not force)
-      result == :unchanged -> {info, []}
-      true -> {info, [player(%ServerPathChangeResult{result: result})]}
+      result == @ok ->
+        {info, failed} = fail_power_map(info)
+        {info, out} = activate_path(info, path, now, not force)
+        {info, failed ++ out}
+
+      result == :unchanged ->
+        {info, []}
+
+      true ->
+        {info, [player(%ServerPathChangeResult{result: result})]}
     end
   end
 
@@ -1015,7 +1049,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   the client holds it: `:path_level`, the active path's level, and `:path_missions`,
   mission id => `%{row, progress}` for the current episode's missions (the only
   ones the client knows: ServerPathEpisodeProgress of the current episode, its
-  missions for the player's faction, saved progress or new); `:path_episode`, the
+  missions for the player's faction, saved progress or new; a power map whose run
+  goes on reads as started); `:path_episode`, the
   current episode id; `:path_completed`, the ids of every mission the player has
   completed; `:path_faction`, the player's faction (which missions an episode has
   for them).
@@ -1033,7 +1068,12 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         id when is_integer(id) and id > 0 ->
           for row <- PathData.episode_missions(id, Map.get(info.character, :faction_id)),
               into: %{},
-              do: {row.id, %{row: row, progress: Map.get(path.missions, row.id) || Missions.new(row)}}
+              do:
+                {row.id,
+                 %{
+                   row: row,
+                   progress: running(Map.get(path.missions, row.id) || Missions.new(row), info)
+                 }}
 
         _ ->
           %{}
@@ -1052,6 +1092,12 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   def unit_view(_info), do: %{}
+
+  # The power map whose run goes on reads as started, as the client's own object answers.
+  defp running(%{mission_id: id} = progress, %{power_map_running: id}),
+    do: Missions.advance(progress, nil, :start)
+
+  defp running(progress, _info), do: progress
 
   @doc "The active path's level."
   @spec level(map(), 0..3) :: pos_integer()

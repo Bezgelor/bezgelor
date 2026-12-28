@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   An Explorer with such a mission open who stands at its start is told so (Entered, and Exited as they leave). Their
   press on Start (`{:path_tracking, :start}` from `BezgelorWorld.Zone.PathHooks`) brings the traveler, which only they
   see: it stands for a moment, then flies its way and waits for nobody. At the nodes whose event its row names it
-  leaves a cloud; the player who touches one gets its spell, and it counts, beyond what is needed too. A unit that
-  stands at the start in the traveler's place (`stands_in`) is out of the player's view meanwhile.
+  leaves a cloud; the player who touches one gets its spell, and it counts, beyond what is needed too. The units that
+  stand at the start and at the end by the mission's state come and go with the run (`BezgelorWorld.Zone.VisibilityGates`).
 
   At the end of its way the traveler waits. A player who is near it with enough clouds has done the mission, at once or
   before the wait is over. The run fails when the wait ends without that, when the player falls farther behind than the
@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   alias BezgelorWorld.Path.{Explorer, Tracking}
   alias BezgelorWorld.Script.Context
 
+  # PathEnum.
+  @explorer 3
   # Who is at a start, how far behind a player is, who is at the end.
   @look_ms 1_000
   # Clouds: a player runs some 3 m in this time.
@@ -34,8 +36,18 @@ defmodule BezgelorWorld.Scripts.PathTracking do
   def on_load(ctx) do
     world_id = args(ctx)[:world_id] || elem(Context.zone(ctx), 0)
 
-    {[{:timer, :look, @look_ms}, {:timer, :tick, @tick_ms}],
-     %{plans: Tracking.for_world(world_id), ready: MapSet.new(), runs: %{}, n: 0}}
+    # (Loaded into a zone that runs, by a reload: an Explorer can stand there already.)
+    looking? = Context.on_path?(ctx, @explorer)
+
+    {if(looking?, do: [{:timer, :look, @look_ms}], else: []),
+     %{
+       plans: Tracking.for_world(world_id),
+       ready: MapSet.new(),
+       runs: %{},
+       n: 0,
+       looking?: looking?,
+       ticking?: false
+     }}
   end
 
   # -- hooks --------------------------------------------------------------------------------------
@@ -55,18 +67,39 @@ defmodule BezgelorWorld.Scripts.PathTracking do
     end
   end
 
+  def on_signal({:path_tracking, :path_changed}, _guid, ctx), do: look(ctx)
   def on_signal(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_add_to_map(%{type: :player}, ctx), do: look(ctx)
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # The starts are looked at only while an Explorer is in the zone: what a zone's scripts do is kept in a short log, and
+  # a look a second in a zone nobody plays this in would push the rest out of it.
+  defp look(ctx) do
+    s = state(ctx)
+
+    if s.looking? or not Context.on_path?(ctx, @explorer),
+      do: :ok,
+      else: {[{:timer, :look, @look_ms}], %{s | looking?: true}}
+  end
 
   @impl true
   def on_timer(:look, _data, ctx) do
     {ended, s} = look_at_runs(state(ctx), ctx)
     {told, s} = look_at_starts(s, ctx)
-    {ended ++ told ++ [{:timer, :look, @look_ms}], s}
+
+    if s.runs != %{} or Context.on_path?(ctx, @explorer),
+      do: {ended ++ told ++ [{:timer, :look, @look_ms}], s},
+      else: {ended ++ told, %{s | looking?: false}}
   end
 
+  # (Only while somebody runs: a zone at rest has nothing to look at four times a second.)
   def on_timer(:tick, _data, ctx) do
-    {taken, s} = take_clouds(state(ctx), ctx)
-    {taken ++ [{:timer, :tick, @tick_ms}], s}
+    case take_clouds(state(ctx), ctx) do
+      {taken, %{runs: runs} = s} when map_size(runs) == 0 -> {taken, %{s | ticking?: false}}
+      {taken, s} -> {taken ++ [{:timer, :tick, @tick_ms}], s}
+    end
   end
 
   def on_timer({:started, guid, n}, _data, ctx) do
@@ -218,17 +251,21 @@ defmodule BezgelorWorld.Scripts.PathTracking do
        {:spawn, plan.creature_id, plan.start,
         %{tag: run.tag, only_for: guid, keep_height: true, yaw: yaw(plan.start, next)}},
        {:set_flags, {:spawned, run.tag}, %{passive: true}},
+       {:path_mission, guid, plan.mission_id, {:running, true}},
        {:timer, {:started, guid, n}, @seen_ms},
        {:timer, {:arrived, guid, n}, hold + plan.fly_ms}
      ] ++
-       for(id <- List.wrap(plan.stands_in), do: {:hide_from, guid, {:creature_id, id}}) ++
+       if(s.ticking?, do: [], else: [{:timer, :tick, @tick_ms}]) ++
        for(
          {text_id, creature_id} <- List.wrap(plan.call),
          do: {:talking_head, guid, {:text, text_id, creature_id}}
        ) ++
        for(leg <- plan.legs, do: {:timer, {:leg, guid, n, leg.ms}, hold + leg.ms}) ++
        for(cloud <- plan.clouds, do: {:timer, {:cloud, guid, n, cloud.node}, hold + cloud.ms}),
-     put_run(%{s | n: n, ready: MapSet.delete(s.ready, {guid, plan.mission_id})}, run)}
+     put_run(
+       %{s | n: n, ticking?: true, ready: MapSet.delete(s.ready, {guid, plan.mission_id})},
+       run
+     )}
   end
 
   # -- the run ------------------------------------------------------------------------------------
@@ -240,7 +277,8 @@ defmodule BezgelorWorld.Scripts.PathTracking do
 
         {more, s} =
           cond do
-            # (completed by a GM, or another path or episode is the player's now: the client has dropped the run itself)
+            # (completed by a GM; or another path or episode is the player's now, and `Zone.PlayerPaths` has told the
+            # client that the run failed)
             not open?(ctx, guid, run.plan.mission_id) -> end_run(s, run)
             run.waiting? and done?(run, player) -> complete(s, run)
             lost?(run, player, ctx) -> fail(s, run)
@@ -290,13 +328,12 @@ defmodule BezgelorWorld.Scripts.PathTracking do
      ], s}
   end
 
-  # A run ends with its player still in the zone: the unit at the start comes back to them. (Not for one who leaves:
-  # it would be sent to a client that is on its way to another map.)
+  # A run ends with its player still in the zone: the units their client shows by the mission's state come and go with
+  # it. (Not for one who leaves: they would be sent to a client that is on its way to another map.)
   defp end_run(s, run) do
     {gone, s} = stop(s, run)
 
-    {gone ++
-       for(id <- List.wrap(run.plan.stands_in), do: {:show_to, run.guid, {:creature_id, id}}), s}
+    {gone ++ [{:path_mission, run.guid, run.plan.mission_id, {:running, false}}], s}
   end
 
   defp stop(s, run) do

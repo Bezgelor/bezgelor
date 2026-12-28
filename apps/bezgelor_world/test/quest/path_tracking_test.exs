@@ -70,8 +70,25 @@ defmodule BezgelorWorld.Path.TrackingTest do
     end
 
     test "every row has a plan whose way begins at the mission's place" do
-      for %{"mission_id" => id} <- Tracking.records() do
+      for %{"mission_id" => id} = row <- Tracking.records() do
         assert {:ok, plan} = Tracking.plan(id)
+
+        {:ok, place} =
+          Store.get(:world_locations, BezgelorData.Paths.mission(id).worldLocation2Id00)
+
+        assert place.worldId == row["world_id"], "#{id}: another world"
+
+        for creature <- [plan.creature_id | Enum.map(plan.clouds, & &1.creature_id)],
+            do:
+              assert({:ok, _} = Store.get_creature_full(creature), "#{id}: creature #{creature}")
+
+        for cloud <- plan.clouds,
+            do:
+              assert(
+                Store.get_spell4_effects(cloud.spell_id) != [],
+                "#{id}: spell #{cloud.spell_id}"
+              )
+
         assert distance(plan.start, plan.place) <= plan.start_range, "#{id}"
         assert length(plan.clouds) >= plan.needed, "#{id}: fewer clouds than it needs"
       end
@@ -79,10 +96,68 @@ defmodule BezgelorWorld.Path.TrackingTest do
 
     # Measured in recordings (path_tracking.json): from setting off to the end, with the pauses.
     test "a way takes as long as in the recordings" do
-      for {id, seconds} <- [{1977, 111.9}, {1097, 47.5}, {1856, 60.5}, {1317, 59.8}] do
+      recorded = [
+        {1977, 111.9},
+        {1097, 47.5},
+        {1856, 60.5},
+        {1317, 59.8},
+        {1332, 147.7},
+        {1690, 90.0}
+      ]
+
+      for {id, seconds} <- recorded do
         {:ok, plan} = Tracking.plan(id)
         assert_in_delta plan.fly_ms / 1000, seconds, 1.5, "#{id}"
       end
+    end
+
+    # The Spline2 that begins at the place of each TRACKING mission, with a row or without. A metre counts as a second
+    # in their nodes' times, but in one.
+    test "only the way of 1124 is timed by its length" do
+      ways = [
+        6899,
+        6906,
+        6923,
+        9754,
+        7400,
+        11_925,
+        9882,
+        7877,
+        15_184,
+        8083,
+        8426,
+        9033,
+        13_868,
+        10_669,
+        11_003,
+        11_111,
+        13_402,
+        15_589,
+        11_913,
+        11_916,
+        13_584,
+        11_924,
+        16_774,
+        18_949,
+        19_300
+      ]
+
+      caught =
+        for id <- ways do
+          assert {:ok, by_table} = BezgelorWorld.Taxi.spline(id, -1)
+          assert {:ok, by_length} = BezgelorWorld.Taxi.spline(id, 1.0)
+          unless Tracking.metres?(by_table, by_length), do: id
+        end
+
+      assert Enum.reject(caught, &is_nil/1) == [6906]
+    end
+
+    test "1124 flies its 414 m at 9 m/s, its clouds one after the other" do
+      {:ok, plan} = Tracking.plan(1124)
+      assert_in_delta plan.fly_ms / 1000, 46.0, 0.5
+      times = Enum.map(plan.clouds, & &1.ms)
+      assert length(times) == 8
+      assert times == Enum.sort(times) and hd(times) > 1_000 and List.last(times) < plan.fly_ms
     end
 
     test "1977 pauses at the nodes the table says" do
@@ -116,7 +191,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
     end
 
     test "a mission without a row has none" do
-      assert Tracking.plan(1124) == :error
+      assert Tracking.plan(2269) == :error
     end
 
     test "every world with a mission has the script" do
@@ -342,9 +417,9 @@ defmodule BezgelorWorld.Path.TrackingTest do
       zone: zone
     } do
       {:ok, plan} = Tracking.plan(1097)
-      assert [standing] = creatures_of(zone, plan.stands_in, plan.place, 30.0)
+      assert [standing] = creatures_of(zone, 60_217, plan.place, 30.0)
       guid = run(zone, id, plan, 137)
-      hidden? = fn -> MapSet.member?(Instance.hidden_units(zone, guid), standing.entity.guid) end
+      hidden? = fn -> gated?(zone, guid, standing) end
       assert eventually(hidden?, 2_000)
       timer(zone, {:over, guid, 1})
       await_packet(@failed)
@@ -364,6 +439,296 @@ defmodule BezgelorWorld.Path.TrackingTest do
     end
   end
 
+  # Creature2's visibility prerequisites on the mission's state: 2 open, 3 running, 4 done.
+  describe "the units at the start and the end" do
+    test "1690: a fish at the start until the run, two and a light at the end during a run and once done",
+         %{
+           id: id,
+           zone: zone
+         } do
+      {:ok, plan} = Tracking.plan(1690)
+      [start_fish] = creatures_of(zone, 46_973, plan.place, 30.0)
+      ending = Enum.flat_map([47_010, 47_023], &creatures_of(zone, &1, finish(plan), 30.0))
+      assert length(ending) == 3
+
+      seen = fn guid ->
+        {seen?(zone, guid, start_fish), Enum.map(ending, &seen?(zone, guid, &1))}
+      end
+
+      guid = join(zone, id, plan.place, 3, 37)
+      await_packet(@entered, 5_000)
+      assert seen.(guid) == {true, [false, false, false]}
+
+      Instance.path_mission(zone, guid, {:start_tracking, plan.power_map_id})
+      await_packet(@started, 5_000)
+      assert eventually(fn -> seen.(guid) == {false, [true, true, true]} end, 2_000)
+
+      timer(zone, {:over, guid, 1})
+      await_packet(@failed)
+      assert eventually(fn -> seen.(guid) == {true, [false, false, false]} end, 2_000)
+
+      hold_look(zone)
+      Instance.path_mission(zone, guid, {:start_tracking, plan.power_map_id})
+      await_packet(@started, 5_000)
+
+      for cloud <- Enum.take(plan.clouds, plan.needed) do
+        Instance.player_moved(zone, guid, cloud.at, nil)
+        timer(zone, {:cloud, guid, 2, cloud.node})
+        trigger(zone, "PathTracking", :on_timer, [:tick, nil])
+      end
+
+      at_end(zone, guid, plan)
+      timer(zone, {:arrived, guid, 2})
+      assert eventually(fn -> seen.(guid) == {false, [true, true, true]} end, 2_000)
+      refute Map.has_key?(info(zone, guid), :power_map_running)
+    end
+
+    # A unit placed later that reads such a mission's state must be added here, so none comes and goes unnoticed.
+    test "the units of the world's spawns that come and go by the state of a TRACKING mission" do
+      captured =
+        for {:ok, zone} <- Enum.map([22, 51, 1061], &Store.get_creature_spawns/1),
+            spawn <- zone.creature_spawns,
+            do: spawn.creature_id
+
+      designed =
+        for world <- [22, 51, 1061],
+            spawn <- BezgelorWorld.DesignedSpawns.for_world(world),
+            do: spawn.creature_id
+
+      by_state = fn ids ->
+        creatures =
+          for {id, n} <- Enum.with_index(ids), into: %{}, do: {n, %{entity: %{creature_id: id}}}
+
+        gates = BezgelorWorld.Zone.VisibilityGates.path_index(%{creatures: creatures})
+
+        for n <- Map.keys(gates),
+            tracking_state?(elem(gates[n], 0)),
+            do: creatures[n].entity.creature_id
+      end
+
+      # The starts of 1963, 2099, 3163, 3255, 1124 and 1097.
+      assert Enum.sort(by_state.(captured)) == [35_383, 36_955, 56_290, 56_754, 60_207, 60_217]
+
+      assert Enum.sort(by_state.(designed)) ==
+               [41_065, 42_900, 43_605, 46_973, 47_010, 47_023, 47_023, 49_420, 56_306, 56_375]
+    end
+
+    # A unit of entity type 10 stands still whatever way it is given.
+    test "those with a way of their own go along it", %{zone: zone} do
+      malgrave =
+        start_zone(world_id: 1061, instance_id: 880_000 + System.unique_integer([:positive]))
+
+      for {place, zone, id, count} <- [
+            {place(1690), zone, 46_973, 1},
+            {finish(1690), zone, 47_023, 2},
+            {finish(3163), malgrave, 56_306, 1},
+            {finish(3163), malgrave, 56_375, 1}
+          ] do
+        units = creatures_of(zone, id, place, 30.0)
+        assert length(units) == count, "#{id}"
+
+        for unit <- units,
+            do: assert(unit.ai.patrol_enabled and unit.ai.patrol_spline != nil, "#{id}")
+      end
+    end
+
+    test "3163, once done: the scanbot of the player's own side" do
+      zone = start_zone(world_id: 1061, instance_id: 880_000 + System.unique_integer([:positive]))
+      row = BezgelorData.Paths.mission(3163)
+
+      for {faction, race, seen, other} <- [{166, 13, 56_306, 56_375}, {167, 1, 56_375, 56_306}] do
+        id = 78_000 + System.unique_integer([:positive])
+        MemoryStore.reset(id)
+        on_exit(fn -> MemoryStore.reset(id) end)
+        MemoryStore.save_mission(id, %{BezgelorWorld.Path.Missions.new(row) | completed: true})
+
+        guid =
+          enter(zone, connection(),
+            id: id,
+            position: finish(3163),
+            character: [
+              level: 45,
+              faction_id: faction,
+              race: race,
+              active_path: 3,
+              world_zone_id: 2227
+            ]
+          )
+
+        [mine] = creatures_of(zone, seen, finish(3163), 30.0)
+        [theirs] = creatures_of(zone, other, finish(3163), 30.0)
+
+        assert eventually(
+                 fn -> {seen?(zone, guid, mine), seen?(zone, guid, theirs)} == {true, false} end,
+                 2_000
+               )
+      end
+    end
+
+    test "a zone without an Explorer has no timer; one who becomes one there can start", %{
+      id: id,
+      zone: zone,
+      plan: plan
+    } do
+      timers = fn -> script(zone, "PathTracking").timers end
+      assert timers.() == []
+      guid = join(zone, id, plan.place, 0)
+      _ = Instance.info(zone)
+      assert timers.() == []
+
+      Instance.path(zone, guid, {:force_change, 3})
+      assert eventually(fn -> :look in timers.() end, 2_000)
+      await_packet(@entered, 5_000)
+    end
+
+    test "the timer runs with an Explorer from their entry until the last one has left", %{
+      id: id,
+      zone: zone,
+      plan: plan
+    } do
+      timers = fn -> script(zone, "PathTracking").timers end
+      first = join(zone, id, plan.place)
+      await_packet(@entered)
+      second = join(zone, id + 1, plan.place)
+      assert :look in timers.()
+
+      Instance.leave(zone, first)
+      # (longer than a look: it must go on for the one who is left)
+      Process.sleep(1_500)
+      assert :look in timers.()
+
+      Instance.leave(zone, second)
+      assert eventually(fn -> timers.() == [] end, 3_000)
+    end
+
+    # Seen in the client: told after the other episode, it ignores the message and the run's window stays.
+    test "another episode or path in the middle of a run: the client hears of the failure first",
+         %{
+           id: id,
+           zone: zone,
+           plan: plan
+         } do
+      guid = start(zone, id, plan)
+      info = info(zone, guid)
+
+      for {name, change} <- [
+            episode: &BezgelorWorld.Zone.PlayerPaths.zone_changed(&1, 37),
+            path: &BezgelorWorld.Zone.PlayerPaths.change_path(&1, 0, false, force: true)
+          ] do
+        {changed, out} = change.(info)
+        assert [{:player, @failed, payload} | rest] = out, "#{name}"
+        assert power_map(payload) == @power_map
+        assert rest != []
+        refute Map.has_key?(changed, :power_map_running)
+      end
+
+      # The script ends a run at its next look: that must not touch another that has begun by then.
+      alias BezgelorWorld.Zone.PlayerPaths
+
+      assert {%{power_map_running: @mission}, []} =
+               PlayerPaths.advance(info, 1690, {:running, false})
+
+      {ended, []} = PlayerPaths.advance(info, @mission, {:running, false})
+      refute Map.has_key?(ended, :power_map_running)
+
+      {_info, quiet} = PlayerPaths.zone_changed(ended, 37)
+      refute Enum.any?(quiet, &match?({:player, @failed, _}, &1))
+    end
+
+    test "who leaves the world in the middle of a run brings nothing of it into the next, or back",
+         %{
+           id: id,
+           zone: zone,
+           plan: plan
+         } do
+      guid = start(zone, id, plan)
+      assert info(zone, guid).power_map_running == @mission
+      Instance.leave(zone, guid)
+
+      malgrave =
+        start_zone(world_id: 1061, instance_id: 880_000 + System.unique_integer([:positive]))
+
+      for next <- [malgrave, zone] do
+        guid = join(next, id, plan.place)
+        refute Map.has_key?(info(next, guid), :power_map_running)
+        Instance.leave(next, guid)
+      end
+    end
+
+    test "loaded by a reload, it finds the Explorer who stands there already", %{
+      id: id,
+      plan: plan
+    } do
+      {world, instance} =
+        zone =
+        start_zone(
+          world_id: @world,
+          instance_id: 890_000 + System.unique_integer([:positive]),
+          scripts: []
+        )
+
+      join(zone, id, plan.place)
+      assert script(zone, "PathTracking") == nil
+      via = Instance.via_tuple(world, instance)
+
+      binding =
+        {:map, [@world], BezgelorWorld.Scripts.PathTracking,
+         %{world_id: @world, slug: {:path_tracking, @world}}}
+
+      :sys.replace_state(via, fn state ->
+        %{state | scripts: %{state.scripts | override: [binding]}}
+      end)
+
+      send(GenServer.whereis(via), :scripts_reloaded)
+      await_packet(@entered, 5_000)
+      assert script_state(zone, "PathTracking").looking?
+    end
+
+    test "a run whose mission is no longer the player's leaves nothing behind", %{
+      id: id,
+      zone: zone,
+      plan: plan
+    } do
+      guid = start(zone, id, plan)
+      assert info(zone, guid).power_map_running == @mission
+      {world, instance} = zone
+
+      :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+        put_in(state.player_info[guid].path.episode, 250)
+      end)
+
+      timer(zone, :look)
+      assert eventually(fn -> not Map.has_key?(info(zone, guid), :power_map_running) end, 2_000)
+      assert travelers(zone) == []
+    end
+
+    test "a player of another path does not see the Treasure Lopp of 1963, an Explorer does" do
+      hidden = fn path, state_flags, completed ->
+        row = BezgelorData.Paths.mission(1963)
+
+        progress = %{
+          BezgelorWorld.Path.Missions.new(row)
+          | state_flags: state_flags,
+            completed: completed
+        }
+
+        creatures =
+          for {id, n} <- [{35_383, 1}, {42_900, 2}],
+              into: %{},
+              do: {n, %{entity: %{creature_id: id}}}
+
+        gates = BezgelorWorld.Zone.VisibilityGates.path_index(%{creatures: creatures})
+        view = %{path: path, path_missions: %{1963 => %{row: row, progress: progress}}}
+        gates |> BezgelorWorld.Zone.VisibilityGates.path_hidden(view) |> Enum.sort()
+      end
+
+      assert hidden.(3, 0, false) == [2]
+      assert hidden.(3, 1, false) == [1, 2]
+      assert hidden.(3, 0, true) == [1]
+      assert hidden.(0, 0, false) == [1, 2]
+    end
+  end
+
   # A client can send Start in any world: the map scripts of a dungeon do not hear of it.
   test "Start sent in a dungeon leaves its script alone", %{id: id} do
     zone = start_zone(scripts: [{:map, :all, BezgelorWorld.Scripts.Skullcano, nil}])
@@ -380,7 +745,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
 
   # -- helpers ------------------------------------------------------------------------------------
 
-  defp join(zone, id, position, path \\ 3) do
+  defp join(zone, id, position, path \\ 3, episode_zone \\ @episode_zone) do
     enter(zone, connection(),
       id: id,
       position: position,
@@ -389,7 +754,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
         faction_id: 166,
         race: 13,
         active_path: path,
-        world_zone_id: @episode_zone
+        world_zone_id: episode_zone
       ],
       health: 100_000
     )
@@ -432,7 +797,12 @@ defmodule BezgelorWorld.Path.TrackingTest do
     do: payload |> PacketReader.new() |> PacketReader.read_bits(14) |> elem(1)
 
   defp at_end(zone, guid, plan), do: Instance.player_moved(zone, guid, finish(plan), nil)
+
+  defp finish(mission) when is_integer(mission),
+    do: mission |> Tracking.plan() |> elem(1) |> finish()
+
   defp finish(plan), do: List.last(List.last(plan.legs).points)
+  defp place(mission), do: (mission |> Tracking.plan() |> elem(1)).place
 
   defp progress(id),
     do:
@@ -446,6 +816,27 @@ defmodule BezgelorWorld.Path.TrackingTest do
     do: creatures_of(zone, creature_id, {-4_490.0, -800.0, -1_765.0}, 400.0)
 
   defp zone_pid({world, instance}), do: GenServer.whereis(Instance.via_tuple(world, instance))
+
+  # Does the prerequisite, or one it names (11), read the state (155) of a mission of type 18?
+  defp tracking_state?(id) do
+    {:ok, row} = Store.get_prerequisite(id)
+
+    Enum.any?(0..2, fn i ->
+      object = Map.get(row, :"objectId#{i}", 0)
+
+      case Map.get(row, :"prerequisiteTypeId#{i}", 0) do
+        155 -> match?(%{pathMissionTypeEnum: 18}, BezgelorData.Paths.mission(object))
+        11 -> tracking_state?(object)
+        _ -> false
+      end
+    end)
+  end
+
+  defp info(zone, guid),
+    do: :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).player_info[guid]
+
+  defp gated?(zone, guid, unit), do: unit.entity.guid in (info(zone, guid)[:gated_units] || [])
+  defp seen?(zone, guid, unit), do: not gated?(zone, guid, unit)
 
   defp has?(zone, guid, spell),
     do: Enum.any?(Instance.spell_state(zone, guid)[:auras] || [], &(&1.spell4_id == spell))

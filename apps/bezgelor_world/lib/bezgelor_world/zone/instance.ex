@@ -12643,6 +12643,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       old_quests = get_in(state.player_info, [guid, :quests])
       old_path = get_in(state.player_info, [guid, :path])
+      old_run = get_in(state.player_info, [guid, :power_map_running])
 
       # A quest just Achieved that the client cannot hand in.
       {info, handed} =
@@ -12691,13 +12692,24 @@ defmodule BezgelorWorld.Zone.Instance do
       state = ScriptHooks.quests_changed(state, guid, old_quests, info[:quests], &script_effect/2)
       state = objective_teleports(state, guid, old_quests, info[:quests])
       state = PathHooks.quests_changed(state, guid, old_quests, info[:quests], &script_effect/2)
+
+      state =
+        PathHooks.path_changed(
+          state,
+          guid,
+          old_path[:active],
+          info[:path][:active],
+          &script_effect/2
+        )
+
       state = QuestFoes.quests_changed(state, guid, old_quests, info[:quests])
       state = step_forms(state, guid)
       state = refresh_hidden(state, guid)
 
       state =
         if info[:quests] != old_quests or not Map.has_key?(info, :gated_units) or
-             path_gates_changed?(state, old_path, info[:path]),
+             path_gates_changed?(state, old_path, info[:path]) or
+             info[:power_map_running] != old_run,
            do: refresh_gates(state, guid),
            else: state
 
@@ -15811,7 +15823,12 @@ defmodule BezgelorWorld.Zone.Instance do
         MapSet.new()
 
       gates ->
-        view = Map.put(PlayerPaths.unit_view(info), :path, get_in(info, [:path, :active]))
+        view =
+          info
+          |> PlayerPaths.unit_view()
+          |> Map.put(:path, get_in(info, [:path, :active]))
+          |> Map.put(:base_faction, get_in(info, [:character, Access.key(:faction_id)]))
+
         VisibilityGates.path_hidden(gates, view)
     end
   end
