@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.AI
+  alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, CreatureWander}
@@ -21,6 +22,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
       zone
       |> Instance.creatures_in_range({4400.0, -740.0, -5550.0}, 2_000.0, false)
       |> Enum.filter(&(not Map.get(context, :fights, false) or CreatureCombat.combatant?(&1)))
+      |> Enum.filter(&(not Map.get(context, :gossips, false) or gossips?(&1)))
       |> Enum.find(&walks_far?(zone, &1.entity.guid))
 
     guid = walker.entity.guid
@@ -43,6 +45,12 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
       %{wander: walks} -> leg_length(walks, farthest(walks)) >= 5.0
       _ -> false
     end
+  end
+
+  # A person who only says a line or two, and keeps a post.
+  defp gossips?(%{entity: %{creature_id: id}} = c) do
+    {:ok, row} = Store.get_creature_full(id)
+    (row[:gossipSetId] || 0) > 0 and match?(%{wander: %{post: true}}, c)
   end
 
   # The longest walk from home, and how far it leads.
@@ -151,6 +159,61 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     end
 
     assert script_errors(zone) == []
+  end
+
+  @tag gossips: true
+  test "a guard who says a line stops for a click, stands to be read, and goes back to the post",
+       %{
+         zone: zone,
+         guid: guid,
+         home: home
+       } do
+    c = walk_off(zone, guid)
+    place = List.last(c.ai.movement_path)
+    flush()
+
+    # The click: the unit is selected.
+    Instance.set_target(zone, player_guid(), guid)
+    assert eventually(fn -> state(zone, guid).ai.state == :idle end, 2_000)
+    c = state(zone, guid)
+    stood = c.entity.position
+    assert AI.distance(stood, place) > 1.0
+    assert_told(guid)
+
+    # It stands for ten seconds at the least, and the player is told of nothing more.
+    assert c.wander_at - System.monotonic_time(:millisecond) > CreatureWander.hold_ms() - 2_500
+    flush()
+    Process.sleep(CreatureWander.hold_ms() - 3_000)
+    c = state(zone, guid)
+    assert c.ai.state == :idle
+    assert c.entity.position == stood
+    refute told?(guid)
+
+    # Then it goes on, and home to its post.
+    walk(zone, guid)
+    assert eventually(fn -> at_home?(zone, guid, home) end, 60_000)
+    assert script_errors(zone) == []
+  end
+
+  # Does it stand at its home? (Its next walk is due at once when it stands elsewhere.)
+  defp at_home?(zone, guid, home) do
+    c = state(zone, guid)
+    home? = c.ai.state == :idle and AI.distance(c.entity.position, home) < 0.01
+    if c.ai.state == :idle and not home?, do: due(zone, guid)
+    home?
+  end
+
+  # Was the player sent a movement of this creature among what has come so far?
+  defp told?(guid) do
+    receive do
+      {:sent, :server_entity_command, data, _verdict} ->
+        SpellPacketDecode.entity_command(data).guid == guid or told?(guid)
+
+      {:sent, _opcode, _data, _verdict} ->
+        told?(guid)
+    after
+      0 -> false
+    end
   end
 
   # (many who walk are no fighters: those never go into combat)

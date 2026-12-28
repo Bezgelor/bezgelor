@@ -119,11 +119,11 @@ def bends(path):
 class Walks:
     """The walks round one unit in a scene."""
 
-    def __init__(self, scene, water, home, radius, body, seed, unit, others, hostile):
+    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile):
         from walk import Body
         self.scene, self.water, self.home, self.radius, self.seed = scene, water, home, radius, seed
-        self.unit, self.others, self.hostile, self.width = unit, others, hostile, body
-        self.body = Body(radius=body, step=STEP, height=max(HEIGHT, 2 * body), slope=SLOPE)
+        self.unit, self.others, self.hostile, self.width = unit, others, hostile, width
+        self.body = Body(radius=width, step=STEP, height=height, slope=SLOPE)
 
     def leg(self, a, b):
         """The walk from a to b ([x, y, z] on the floor), or None."""
@@ -167,7 +167,12 @@ def floor_at(patch, p):
     return seen['floor'], seen['floor_source'], seen['inside']
 
 
-def unit_walks(scene, names, water, unit, radius, body, others, hostile):
+def headroom(body):
+    """The height a unit's way needs, by its whole body, also where the way itself is narrow (`Rules.width`)."""
+    return max(HEIGHT, 2 * body)
+
+
+def unit_walks(scene, names, water, unit, radius, width, height, others, hostile):
     """((places, legs) or None, why it stands)."""
     import numpy as np
     from geometry import Patch
@@ -185,7 +190,7 @@ def unit_walks(scene, names, water, unit, radius, body, others, hostile):
     if water.depth(x, floor, z) > WADE:
         return None, 'in the water'
     seed = (x * 12.9898 + z * 78.233) % (2 * math.pi)
-    places, legs = Walks(scene, water, (x, floor, z), radius, body, seed, unit, others, hostile).all()
+    places, legs = Walks(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile).all()
     if not places:
         return None, 'no way to go'
 
@@ -218,16 +223,17 @@ def clear(row, others, body):
                       [[number[a], number[b], between] for a, b, between in legs if a in number and b in number]]
 
 
-def settle(rows, stands, others, body):
+def settle(rows, stands, others, rules):
     """Units that stand are in the way of walks found before: drop those legs, until nothing changes. Every walk is looked at
-    once, also when nobody turned out to stand: a designed unit may be new there."""
+    once, also when nobody turned out to stand: a designed unit may be new there. Who stands is in the way with its whole body,
+    who walks needs the width of its way."""
     new = stands
     while True:
         for r in new:
-            others.stands({'position': r[1:4]}, body(r))
+            others.stands({'position': r[1:4]}, rules.body({'creature': r[0]}))
         kept, new = [], []
         for row in rows:
-            left = clear(row, others, body(row))
+            left = clear(row, others, rules.width({'creature': row[0]}))
             if left:
                 kept.append(left)
             else:
@@ -300,7 +306,8 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                     if here is None or unread_here:
                         here = None
                 got, reason = (None, 'the map could not be read') if here is None else unit_walks(
-                    here, called, waters[world], u, rules.radius(u), rules.width(u), others[world], rules.hostile(u))
+                    here, called, waters[world], u, rules.radius(u), rules.width(u), headroom(rules.body(u)), others[world],
+                    rules.hostile(u))
                 why[reason or 'wanders'] += 1
                 if got:
                     out[world].append([*row, rules.kind(u)[0], rules.evidence(u), rules.radius(u), *got])
@@ -312,7 +319,7 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
         print('not read: %s: %s' % (name, error), file=sys.stderr)
     print(why.most_common(), file=sys.stderr)
     for w in worlds:
-        out[w], stands_new[w] = settle(out[w], stands_new[w], others[w], lambda r: rules.width({'creature': r[0]}))
+        out[w], stands_new[w] = settle(out[w], stands_new[w], others[w], rules)
         total = old_stands.get(w, []) + stands_new[w]
         print('world %d: %d walk, %d stand' % (w, len(out[w]), len(total)), file=sys.stderr)
     return {str(w): r for w, r in out.items()}, {str(w): old_stands.get(w, []) + r for w, r in stands_new.items()}
@@ -332,7 +339,7 @@ def prune():
         others = around.Around(int(w), captured_there, {(int(w), *r[:4]) for r in rows}, rules.body, rules.serves)
         left = [r for r in rows if (int(w), *r[:4]) in now]
         gone = [r for r in rows if (int(w), *r[:4]) not in now and (int(w), *r[:4]) in there]
-        kept, blocked = settle(left, gone, others, lambda r: rules.width({'creature': r[0]}))
+        kept, blocked = settle(left, gone, others, rules)
         stands[w] = [r for r in stands[w] if (int(w), *r[:4]) in now] + blocked[len(gone):]
         worlds[w] = kept
         print('world %s: %d walked, %d walk, %d stand' % (w, len(rows), len(kept), len(stands[w])), file=sys.stderr)

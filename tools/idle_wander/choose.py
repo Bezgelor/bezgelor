@@ -113,9 +113,9 @@ TRADES = re.compile(r'\b(merchant|vendor|trader|patron|turret|employee|salesman|
                     r'supervisor|administrator|specialist|supply handler|mechanic|technician|inmate|spectator|convert)\b', re.I)
 GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|lookout|watchman|gunner|marine|officer|'
                     r'captain|commander|sergeant|security\w*|watcher|keeper)\b', re.I)
-# The guards of the two capitals and of Radiant stand close to curbs and walls. Their models' hit radius (1.2 m) is a reach for
-# weapons, twice a person's width: their own walks take this half width instead (`Rules.width`).
-CITY, SLIM = re.compile(r'(thayd|illium|radiant)\b', re.I), 0.4
+# The Guardsmen of Thayd and Illium (there Radiant's too) stand close to curbs and walls. Their models' hit radius (1.2 m, an
+# Aurin's as a Granok's) is no measure of a body: their own walks take this half width instead (`Rules.width`).
+CITY, SLIM = re.compile(r'(thayd|illium|radiant) guardsman\b', re.I), 0.4
 # Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
 WATCH = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b', re.I)
 FOLK = re.compile(r'\b(citizen|villager|settler|refugee|travell?er|porter|researcher|scientist|analyst|engineer|technician|'
@@ -183,8 +183,7 @@ class Rules:
         self.talking = {id(units[i]) for i in around.talking(units)}
         self.audience = around.audience(units, objects)
         self.told = self._told()
-        self.slim = {u['creature'] for u in units if u['race'] in PEOPLE and CITY.match(u['name']) and
-                     (GUARDS.search(u['name']) or RANKS.search(u['name']))}
+        self.slim = {u['creature'] for u in units if u['race'] in PEOPLE and CITY.match(u['name'])}
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
