@@ -727,7 +727,8 @@ defmodule BezgelorWorld.Mail do
     items
     |> Enum.map(&normalize_item/1)
     |> Enum.reduce_while({:ok, []}, fn
-      {item_id, count, level}, {:ok, acc} when is_integer(item_id) and is_integer(count) and count > 0 ->
+      {item_id, count, level}, {:ok, acc}
+      when is_integer(item_id) and is_integer(count) and count > 0 ->
         case {Store.get(:items, item_id), own_level(item_id, level)} do
           {{:ok, item}, {:ok, level}} ->
             max = max(Map.get(item, :max_stack_count) || 1, 1)
@@ -753,7 +754,10 @@ defmodule BezgelorWorld.Mail do
   end
 
   defp normalize_item({id, count}), do: {id, count, %{}}
-  defp normalize_item(%{item_id: id, quantity: count} = item), do: {id, count, ScaledItems.carry(item)}
+
+  defp normalize_item(%{item_id: id, quantity: count} = item),
+    do: {id, count, ScaledItems.carry(item)}
+
   defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count, %{}}
   defp normalize_item(other), do: other
 

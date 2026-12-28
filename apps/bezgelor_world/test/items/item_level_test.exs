@@ -14,7 +14,7 @@ defmodule BezgelorWorld.ItemLevelTest do
   alias BezgelorDb.Mail, as: MailDb
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.{ServerBuybackItemUpdated, ServerItemAdd}
-  alias BezgelorWorld.{Durability, Inventory, ItemProperties, Mail, Repair, Vendor}
+  alias BezgelorWorld.{Durability, Inventory, ItemProperties, Mail, Repair, Runecrafting, Vendor}
   alias BezgelorWorld.Handler.ClientChatHandler
   alias BezgelorWorld.Spell.PlayerProperties
 
@@ -207,6 +207,113 @@ defmodule BezgelorWorld.ItemLevelTest do
       {row, [packet]} = give(p, @claws, %{})
       assert own(row) == none()
       assert packet.effective_item_level == 5
+    end
+  end
+
+  describe "rune slots" do
+    setup do
+      {:ok, p: player("Runes")}
+    end
+
+    defp purple(item_id, level) do
+      {:ok, saved} = ScaledItems.at_level(item_id, level, 5)
+      saved
+    end
+
+    # ItemQuality: how many slots a quality starts with, and the most it can have.
+    defp quality_slots(quality) do
+      {:ok, row} = Store.get(:item_qualities, quality)
+      {row.defaultRunes, row.maxRunes}
+    end
+
+    defp slots(row), do: Runecrafting.state(row, row.runes)
+
+    # Seen in the client: 2 open slots on a blue copy with room for a third, 3 on a purple one and no "add" button.
+    test "a purple copy starts with three, for the server and in what the client gets", %{p: p} do
+      {row, [packet]} = give(p, @claws, purple(@claws, 80))
+      assert %{max: 3, slots: [_, _, _]} = slots(row)
+      assert [0, 0, 0] = packet.glyphs
+      # Bits 3-5: slots bought. The client counts the others from the quality itself.
+      assert Bitwise.band(Bitwise.bsr(packet.random_glyph_data, 3), 7) == 0
+      # Quality 5 in the packed level.
+      assert packet.effective_item_level == 80 + 5 * 65_536
+    end
+
+    test "an orange copy has no more than three either (the client's own limit, GameFormula 2382)" do
+      {:ok, saved} = ScaledItems.at_level(@claws, 80, 6)
+
+      assert %{max: 3, slots: [_, _, _]} =
+               Runecrafting.state(Map.merge(saved, %{id: 1, item_id: @claws}), nil)
+
+      {:ok, formula} = Store.get_game_formula(2382)
+      assert formula.dataint03 == 3
+      # An item of a fixed level and that quality keeps the limit of its quality.
+      {start, most} = quality_slots(6)
+      {:ok, row} = Store.get(:items, @fixed)
+      row = Map.merge(row, %{id: @fixed, quality_id: 6})
+
+      assert {BezgelorData.Runes.base_slots(row), BezgelorData.Runes.add_limit(row)} ==
+               {start, most}
+    end
+
+    test "a blue copy, one without a level and a fixed item have the slots of their item", %{p: p} do
+      {start, most} = quality_slots(4)
+
+      for attrs <- [level(@claws, 80), %{}] do
+        assert %{max: ^most, slots: slots} =
+                 Runecrafting.state(Map.merge(attrs, %{id: 1, item_id: @claws}), nil)
+
+        assert length(slots) == start
+      end
+
+      made_up = %{id: 1, item_id: @fixed, item_level: 80, item_quality: 6, prime_tier: 0}
+
+      assert Runecrafting.state(made_up, nil) ==
+               Runecrafting.state(%{id: 1, item_id: @fixed}, nil)
+
+      {row, _} = give(p, @fixed, %{})
+      assert slots(row) == Runecrafting.state(%{id: row.id, item_id: @fixed}, nil)
+    end
+
+    test "a blue copy can buy its third slot and stays what it is; a full or purple one is refused",
+         %{p: p} do
+      {:ok, _} = Stored.modify_currency(p.character.id, :gold, 100_000_000)
+      ctx = %{character: Map.take(p.character, [:id, :name]), session: %{}}
+
+      add = fn item_id ->
+        Runecrafting.add_slot(ctx, %{item_guid: find(p, item_id).id, not_fusion: false})
+      end
+
+      saved = level(@claws, 80)
+      give(p, @claws, saved)
+      assert {:ok, packets, _} = add.(@claws)
+
+      assert [%{effective_item_level: 262_224}] =
+               for(%ServerItemAdd{} = packet <- packets, do: packet)
+
+      assert {:error, :rune_slot_limit} = add.(@claws)
+      assert own(find(p, @claws)) == saved
+      assert length(slots(find(p, @claws)).slots) == 3
+
+      give(p, @scalpels, purple(@scalpels, 65))
+      assert {:error, :rune_slot_limit} = add.(@scalpels)
+    end
+
+    test "its rune costs go by its own level and quality" do
+      cost = fn attrs ->
+        Runecrafting.cost(
+          :recover,
+          Runecrafting.state(Map.merge(attrs, %{id: 1, item_id: @claws}), nil)
+        )
+      end
+
+      {:ok, blue} = Store.get(:item_qualities, 4)
+      {:ok, purple} = Store.get(:item_qualities, 5)
+      assert_in_delta cost.(level(@claws, 80)) / cost.(%{}), 80 / 5, 0.01
+
+      assert_in_delta cost.(purple(@claws, 80)) / cost.(level(@claws, 80)),
+                      purple.runeCostMultiplier / blue.runeCostMultiplier,
+                      0.01
     end
   end
 
@@ -409,8 +516,17 @@ defmodule BezgelorWorld.ItemLevelTest do
     end
 
     test "gives the copy the level", %{p: p, state: state} do
-      assert run(state, "item add #{@claws} 1 80") == "Added item #{@claws} x1 at level 80."
+      assert run(state, "item add #{@claws} 1 80") ==
+               "Added item #{@claws} x1 at level 80, quality 4."
+
       assert own(find(p, @claws)) == %{item_level: 80, item_quality: 4, prime_tier: 0}
+    end
+
+    test "gives the copy a higher quality", %{p: p, state: state} do
+      assert run(state, "item add #{@claws} 1 80 5") ==
+               "Added item #{@claws} x1 at level 80, quality 5."
+
+      assert own(find(p, @claws)) == %{item_level: 80, item_quality: 5, prime_tier: 0}
     end
 
     test "refuses a fixed item and made-up levels, and gives nothing", %{p: p, state: state} do
@@ -424,7 +540,12 @@ defmodule BezgelorWorld.ItemLevelTest do
                  "The level must be a number from 1 to 200."
       end
 
-      assert run(state, "item add #{@claws} 1 80 9") =~ "Usage: /c item add"
+      for bad <- ~w(0 3 7 -5 blue) do
+        assert run(state, "item add #{@claws} 1 80 #{bad}") =~ "The quality must be"
+      end
+
+      assert run(state, "item add #{@fixed} 1 80 5") =~ "fixed level"
+      assert run(state, "item add #{@claws} 1 80 5 9") =~ "Usage: /c item add"
       assert find(p, @claws) == nil
       assert find(p, @fixed) == nil
     end

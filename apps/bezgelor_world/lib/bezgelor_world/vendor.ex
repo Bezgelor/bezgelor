@@ -106,7 +106,9 @@ defmodule BezgelorWorld.Vendor do
   (`BezgelorData.ScaledItems.saved/1`): the client's price goes by the level and quality it worked the
   copy out at (WildStar64 `0x14040d160`), not by the item's row.
   """
-  @spec sell_price(non_neg_integer(), ScaledItems.saved() | nil) :: [{non_neg_integer(), non_neg_integer()}]
+  @spec sell_price(non_neg_integer(), ScaledItems.saved() | nil) :: [
+          {non_neg_integer(), non_neg_integer()}
+        ]
   def sell_price(item_id, saved \\ nil) do
     explicit = explicit_price(item_id, :sell)
     {:ok, item} = Store.get(:items, item_id)

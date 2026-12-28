@@ -699,7 +699,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
             "/c character xp <amount> | /c character level <level> | " <>
-            "/c character resource <vital> <amount> | /c item add <id> [quantity] [level] | /c item fill [free] | /c item clear-filler | " <>
+            "/c character resource <vital> <amount> | /c item add <id> [quantity] [level] [quality] | /c item fill [free] | /c item clear-filler | " <>
             "/c currency character add credits|coldcash <amount> | /c path [xp <n> | mission complete|reset <id> | holdout <id> | scanbot | " <>
             "activate <path> | unlock <path>] | /c mount unlock|summon <spell4Id> | /c mount dismount | " <>
             "/c achievement grant|revoke|progress|info|list | /c title add|revoke|set|clear|all|none|list | " <>
@@ -827,11 +827,11 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
   defp item(["add", id | rest], state) do
-    with [] <- Enum.drop(rest, 2),
+    with [] <- Enum.drop(rest, 3),
          {item_id, ""} <- Integer.parse(id),
          {count, ""} <- Integer.parse(List.first(rest) || "1"),
          true <- count > 0,
-         {:ok, attrs} <- own_level(item_id, Enum.at(rest, 1)),
+         {:ok, attrs} <- own_level(item_id, Enum.at(rest, 1), Enum.at(rest, 2)),
          character_id when is_integer(character_id) <- state.session_data[:character_id],
          model = BezgelorWorld.Inventory.load(character_id),
          {:ok, model} <-
@@ -842,10 +842,23 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
          system("Added item #{item_id} x#{count}#{level_text(attrs)}."), state}
     else
-      {:error, :item_inventory_full} -> reply(state, "Your inventory is full.")
-      {:error, :not_scalable} -> reply(state, "Item #{id} has a fixed level: leave the level out.")
-      {:error, :invalid_level} -> reply(state, "The level must be a number from 1 to 200.")
-      _ -> reply(state, "Usage: /c item add <itemId> [quantity] [level]")
+      {:error, :item_inventory_full} ->
+        reply(state, "Your inventory is full.")
+
+      {:error, :not_scalable} ->
+        reply(state, "Item #{id} has a fixed level: leave the level out.")
+
+      {:error, :invalid_level} ->
+        reply(state, "The level must be a number from 1 to 200.")
+
+      {:error, :invalid_quality} ->
+        reply(
+          state,
+          "The quality must be a number from the item's own to 6 (4 blue, 5 purple, 6 orange)."
+        )
+
+      _ ->
+        reply(state, "Usage: /c item add <itemId> [quantity] [level] [quality]")
     end
   rescue
     _ -> reply(state, "Unknown item.")
@@ -860,7 +873,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   @filler_name "Failed Craft"
   # InventoryLocation Inventory (the bags).
   @inventory_location 1
-  @item_usage "Usage: /c item add <itemId> [quantity] [level] | /c item fill [free] | /c item clear-filler"
+  @item_usage "Usage: /c item add <itemId> [quantity] [level] [quality] | /c item fill [free] | /c item clear-filler"
 
   defp item(["fill" | rest], state) do
     with [] <- Enum.drop(rest, 1),
@@ -924,17 +937,24 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
   defp item(_args, state), do: reply(state, @item_usage)
 
-  # A level for the copy itself, for the items that have none of their own (`BezgelorData.ScaledItems`).
-  defp own_level(_item_id, nil), do: {:ok, %{}}
+  # A level, and a quality above the item's, for the copy itself, for the items that have no level of their own
+  # (`BezgelorData.ScaledItems`).
+  defp own_level(_item_id, nil, nil), do: {:ok, %{}}
 
-  defp own_level(item_id, text) do
-    case Integer.parse(text) do
-      {level, ""} -> BezgelorData.ScaledItems.at_level(item_id, level)
-      _ -> {:error, :invalid_level}
+  defp own_level(item_id, level, quality) do
+    with {:level, {level, ""}} <- {:level, Integer.parse(level)},
+         {:quality, {quality, ""}} <-
+           {:quality, if(quality, do: Integer.parse(quality), else: {nil, ""})} do
+      BezgelorData.ScaledItems.at_level(item_id, level, quality)
+    else
+      {:level, _} -> {:error, :invalid_level}
+      {:quality, _} -> {:error, :invalid_quality}
     end
   end
 
-  defp level_text(%{item_level: level}), do: " at level #{level}"
+  defp level_text(%{item_level: level, item_quality: quality}),
+    do: " at level #{level}, quality #{quality}"
+
   defp level_text(_attrs), do: ""
 
   defp quest(args, state) do

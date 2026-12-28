@@ -295,13 +295,17 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     * `Glyphs`: the rune item in each slot (0 for empty), one entry per slot.
 
   The slots are the stored ones (`item.runes`, once the item was engraved) or
-  the item's default ones, drawn from its database id. Items that cannot carry
+  the item's default ones, drawn from its database id. How many goes by the copy's
+  own quality when it has one (`BezgelorData.ScaledItems`). Items that cannot carry
   runes send nothing.
   """
   @spec rune_fields(map()) :: map()
   def rune_fields(%{item_id: item_id} = item) do
     with {:ok, row} <- BezgelorData.Store.get(:items, item_id),
-         row = Map.put(row, :id, item_id),
+         row =
+           row
+           |> BezgelorData.ScaledItems.row(BezgelorData.ScaledItems.saved(item))
+           |> Map.put(:id, item_id),
          true <- BezgelorData.Runes.max_for(row) > 0 do
       {slots, installed} =
         case Map.get(item, :runes) do
