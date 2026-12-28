@@ -49,7 +49,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     :ok
   end
 
-  setup do
+  # `@tag progress: {objectives, checklist}`: the state the quest is in as the player enters.
+  setup context do
     {:ok, account} =
       Accounts.create_account(
         "fiery#{System.unique_integer([:positive])}@test.com",
@@ -97,7 +98,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
       id: @quest,
       state: 1,
       flags: 0,
-      objectives: [0, 0, 0, 0],
+      objectives: elem(context[:progress] || {[0, 0, 0, 0], %{}}, 0),
+      checklist: elem(context[:progress] || {[0, 0, 0, 0], %{}}, 1),
       reset: nil
     })
 
@@ -272,5 +274,23 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     end
 
     assert %{state: 2, objectives: [3 | _]} = quest(character.id)
+  end
+
+  # The record of the use ends after some minutes; the shack still burns.
+  @tag progress: {[1, 1, 0, 0], %{0 => 0b001}}
+  test "a grenade at a shack that burns already does not count again", ctx do
+    Instance.zone_entered(ctx.zone, ctx.guid, @area)
+    wait_until(fn -> item_count(ctx.character.id, @item) == 1 end)
+    [burned, other | _] = Enum.sort_by(shacks(ctx.zone), & &1.spawn_def.quest_checklist_idx)
+
+    {x, y, z} = burned.entity.position
+    Instance.player_moved(ctx.zone, ctx.guid, {x + 4.0, y, z}, {0.0, 0.0, 0.0})
+    %{slot: slot} = Enum.find(bag_items(ctx.character.id), &(&1.item_id == @item))
+    use_item(ctx.state, slot, burned.entity.guid, {x + 4.0, y, z})
+    assert_receive {:sent, :server_spell_go, _}, 5_000
+    refute poll(fn -> hd(quest(ctx.character.id).objectives) > 1 end, System.monotonic_time(:millisecond) + 1_500)
+
+    burn(ctx, other, fn q -> hd(q.objectives) == 2 end)
+    assert %{objectives: [2, 1, 1, 0]} = quest(ctx.character.id)
   end
 end

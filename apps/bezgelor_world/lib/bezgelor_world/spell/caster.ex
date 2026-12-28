@@ -6692,8 +6692,8 @@ defmodule BezgelorWorld.Spell.Caster do
           Enum.map_reduce(targets, [], fn t, activations ->
             if Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :creature do
               if fire? do
-                # SpellGo omits units without effects. Report the grenade hit and keep the
-                # shack in view through its attached visual, but credit the activation now.
+                # SpellGo omits units without effects. Report the grenade hit, which
+                # attaches its visual to the shack, and credit the activation now.
                 info = %{entry: effect, effect_unique_id: next_effect_id(world)}
 
                 action =

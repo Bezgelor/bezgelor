@@ -591,7 +591,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
   @fire_gates [30_054, 25_274]
 
-  # The Dreg Tents' fire (24415) is read under 12141, not under its own 8463 (see the moduledoc).
+  # The Dreg Tents' fire (24415) is read per unit under 12141 (see the moduledoc). Its own 8463 still applies through
+  # `index/1`: an abandoned 5609 stays in the log as Mentioned with its bits, and 8463 puts the fires out.
   @dreg_tent_fire 24_415
   @dreg_tent_burned 12_141
 

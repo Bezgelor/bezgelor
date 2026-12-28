@@ -101,6 +101,26 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
     TestClient.close(client)
   end
 
+  # The record of the use ends after some minutes; the checklist bit stays with the quest.
+  test "a tent that burns is not used again, however long ago it was burned", %{port: port} do
+    bit = report_bit()
+    burner = player(:accepted, [1, @kills_done], %{0 => Bitwise.bsl(1, bit)})
+    client = log_in(port, burner)
+    {tent, fires} = units()
+    {client, seen} = TestClient.collect(client, 1_500)
+    assert created(seen, fires) == [bit]
+
+    client =
+      TestClient.send_packet(client, :client_activate_unit_cast, Wire.activate_unit(1, tent.guid))
+
+    {client, after_use} = TestClient.collect(client, 3_500)
+    assert List.keymember?(after_use, :server_spell_cast_result, 0)
+    refute List.keymember?(after_use, :server_spell_start, 0)
+    refute List.keymember?(after_use, :server_quest_objective_update, 0)
+    assert %{state: 1, objectives: [1 | _]} = MemoryStore.dump(burner.character.id).quests[@quest]
+    TestClient.close(client)
+  end
+
   test "who completed the quest before sees the tents burn", %{port: port} do
     client = log_in(port, player(:completed, [3, @kills_done], %{}))
     {_tent, fires} = units()
@@ -158,13 +178,16 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
     {%{guid: tent.entity.guid, bit: tent.spawn_def.quest_checklist_idx}, fires}
   end
 
-  defp other_bits do
+  defp report_bit, do: hd(for {bit, @tent_at} <- tents(), do: bit)
+  defp other_bits, do: for({bit, at} <- tents(), at != @tent_at, do: bit)
+
+  defp tents do
     {:ok, defs, _} = BezgelorWorld.Zone.Creatures.world_spawn_defs(@world)
 
-    for d <- defs,
-        d.creature_id == @tent,
-        List.to_tuple(d.position) != @tent_at,
-        do: d.quest_checklist_idx
+    for %{creature_id: @tent} = d <- defs do
+      [x, y, z] = if is_tuple(d.position), do: Tuple.to_list(d.position), else: d.position
+      {d.quest_checklist_idx, {x, y, z}}
+    end
   end
 
   defp created(packets, fires) do

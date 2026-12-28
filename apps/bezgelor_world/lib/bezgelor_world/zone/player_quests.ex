@@ -3069,6 +3069,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # fed, the two that died too, until the hand-in.
   def kept_when_used?(creature_id) when creature_id in [20_478, 20_479, 20_480, 20_481], do: true
 
+  # What the player burned stands there and burns (`Quest.BurnedUnits`): in the recordings of 5609 and 4743 the tent
+  # and the shack stay, after the hand-in too.
+  @burned_units BezgelorWorld.Quest.BurnedUnits.units()
+  def kept_when_used?(creature_id) when creature_id in @burned_units, do: true
+
   # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
@@ -3077,11 +3082,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
-
-  # What the player burned stands there and burns (`Quest.BurnedUnits`): in the recordings of 5609 and 4743 the tent
-  # and the shack stay, after the hand-in too.
-  def kept_when_used?(creature_id),
-    do: creature_id in @kept_when_used or BezgelorWorld.Quest.BurnedUnits.fire(creature_id) != nil
+  def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """
   Does the client give the unit of `creature_id` a look of its own once its checklist bit is set:

@@ -6530,7 +6530,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   "Terminated!" (5696) and no panel of "Symptoms May Include" (7754) and none of the four units of "Closing the Circuit" (4825;
   `PlayerQuests.kept_when_used?/1`: they stay in the recordings, as Corporal Maxog of 5530 does, and a cast on one is
   refused while it is spent for the player, with CastResult SpellPreRequisites, designed; his Dominion twin of 5717 is kept
-  too, derived), and no active
+  too, derived), no unit listed in `Quest.BurnedUnits`, and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -7730,6 +7730,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - With the three tents done and the kills still open, only the player's own three burn: from the gate, not seen.
   - The burned unit stays: reference for 5609 and 4743 (https://www.youtube.com/watch?v=46Jcn6LOS1M&t=7122); derived for
     5376 and 5754, of which no recording was compared.
+  - While the quest is accepted or achieved, a unit whose checklist bit is set does not count again, and a press on such a
+    tent or body is refused (CastResult SpellPreRequisites): designed, since the record of a use ends after some minutes
+    and the unit still burns. In the recordings a burned tent is offered no more.
   - The Burning Grim Soldier (17678) of 4743 is not used: none leaves a shack in that recording.
   Where: `BezgelorWorld.Quest.BurnedUnits`, `Zone.Creatures`, `Zone.VisibilityGates`, `PlayerQuests.kept_when_used?/1`.
   Status: derived.

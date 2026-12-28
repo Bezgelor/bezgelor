@@ -182,7 +182,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
   defp offset({x, y, z}, n), do: {x + n * 2.0, y, z}
 
-  defp spawn_creature(zone, creature_id, position, faction \\ 171) do
+  defp spawn_creature(zone, creature_id, position, faction \\ 171, checklist_idx \\ 0) do
     {:ok, guid} = Instance.spawn_creature(zone, 1, position)
 
     :ok =
@@ -193,7 +193,12 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
         c
         |> Map.put(:entity, entity)
-        |> Map.put(:spawn_def, %{faction1: faction, faction2: faction, entity_type: 0})
+        |> Map.put(:spawn_def, %{
+          faction1: faction,
+          faction2: faction,
+          entity_type: 0,
+          quest_checklist_idx: checklist_idx
+        })
         |> Map.put(:spawn_position, position)
       end)
 
@@ -337,7 +342,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
     shacks =
       for {creature_id, n} <- Enum.with_index(@shacks, 1),
-          do: spawn_creature(zone, creature_id, offset(@pos, n))
+          do: spawn_creature(zone, creature_id, offset(@pos, n), 171, n - 1)
 
     # The first shack: the grenade credits objective 0.
     use_on(state, character.id, Enum.at(shacks, 0))

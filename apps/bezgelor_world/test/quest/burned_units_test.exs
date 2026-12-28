@@ -71,6 +71,8 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
     # The three tents done, the kills not: the player's own three.
     assert burning(24_415, quest(5609, :accepted, [3, 0], 0b1011)) == [0, 1, 3]
     assert burning(24_415, quest(5609, :achieved, [3, 1000], 0b1011)) == [0, 1, 2, 3]
+    # Given up: the quest stays in the log as Mentioned with its bits, and the fires go out.
+    assert burning(24_415, quest(5609, :mentioned, [0, 0], 0b0100)) == []
     # Completed, and by a character from before the bits were kept.
     assert burning(24_415, quest(5609, :completed, [3, 1000], 0)) == [0, 1, 2, 3]
   end
