@@ -695,10 +695,16 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
       cs |> Creatures.list() |> hd()
     end
 
-    assert load.(placed).wander == walks.(placed)
+    walker = load.(placed)
+    assert walker.wander == walks.(placed)
     [x, y, z] = placed.position
     refute Map.has_key?(load.(%{placed | position: [x + 1.0, y, z]}), :wander)
-    refute Map.has_key?(load.(Map.put(placed, :vendor, true)), :wander)
+
+    # A vendor stands, placed by us or not. (The load marks one by its goods, whatever the definition says.)
+    bare = Map.drop(walker, [:wander, :wander_at])
+    assert CreatureWander.spawned(bare).wander == walker.wander
+    vendor = %{bare | spawn_def: Map.put(bare.spawn_def, :vendor, true)}
+    refute Map.has_key?(CreatureWander.spawned(vendor), :wander)
   end
 
   describe "way/4" do

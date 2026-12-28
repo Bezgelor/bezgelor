@@ -47,7 +47,7 @@ defmodule BezgelorData.IdleWanderTest do
              IdleWander.read(Application.app_dir(:bezgelor_data, "priv/data/idle_wander.json"))
 
     assert all == before
-    assert map_size(all) == 7
+    assert Enum.sort(Map.keys(all)) == [22, 51, 426, 870, 990, 1061, 1387, 1421, 1658, 2979, 2997, 3460]
 
     evidence = for {_, units} <- all, {_, entry} <- units, uniq: true, do: entry.evidence
     assert Enum.sort(evidence) == [:name, :ours, :race]
