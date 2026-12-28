@@ -123,7 +123,10 @@ class RideEnd(unittest.TestCase):
 class RealData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
+        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
+        # (the rides back after a path mission belong to no quest)
+        cls.mission_rides = {c: routes.pop(c) for c in gen.MISSION_RIDES}
+        cls.routes = routes
 
     def test_every_1_15_quest_vehicle_has_its_spline(self):
         expected = {20169: 5470, 30875: 9066, 31734: 9447, 34026: 10208, 34027: 10209,
@@ -221,6 +224,11 @@ class RealData(unittest.TestCase):
     @staticmethod
     def texts(tables, text_id):
         return tables.texts.get(str(text_id))
+
+    def test_the_butterfly_takes_its_rider_back_after_the_path_mission(self):
+        butterfly = self.mission_rides[26513]
+        self.assertEqual((butterfly['spline_ids'], butterfly['speed'], butterfly['taken_in_air']), ([7408], 20.0, True))
+        self.assertNotIn('quest_id', butterfly)
 
 
 if __name__ == '__main__':
