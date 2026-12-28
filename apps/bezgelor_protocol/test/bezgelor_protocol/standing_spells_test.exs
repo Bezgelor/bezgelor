@@ -81,26 +81,71 @@ defmodule BezgelorProtocol.StandingSpellsTest do
     assert ServerEntityCreate.from_creature(state).spell_inits == StandingSpells.spell_inits(@jabbit, @guid)
   end
 
-  # The old writer wrote the same packet with the 9-bit count 0 and no entries. A packet whose list is
-  # empty encodes to exactly those bytes: the old and the new writer agree on it.
-  defp old_encode(packet), do: encode(%{packet | spell_inits: []})
+  # SHA-256 of what the writer made of these packets before it knew the list (an empty count of 9 bits in its place).
+  @before [
+    "f6af218ed3d35ea4b2c183235126f17d77c2444d2c6b70f38e1ed9657f0df05d",
+    "7995b7d6ca0d91542ce99e42a1a6958e544ad715f4d409b2d1dfc2f5549559c4",
+    "9e516e0e21b8b99dbde757576baf7d0ca3b8a591bd1bd77d7e8913ae2fdcf7e3",
+    "f53323d4fc74e8cf94017cd19602225c3cb245d32dd81987dc7867e15f3a2392",
+    "02d088103638b58c95c57d6b3ae3f1245843f47377ac67a7f809336fc5e7070a",
+    "4c6ed821396d2ddd8bd8c59dbdbdb70f8fab6e45c315e3eae25e6a5142d76285",
+    "9a7cd7bc2ea6136bd50e4f56ce403517ba3add1febee5d5464f207a1ac275d55"
+  ]
 
   test "every other create is byte for byte as before" do
     cases = [
-      %ServerEntityCreate{guid: 1, entity_type: 0, creature_id: 1234, stats: [{0, 0, 100}, {10, 0, 5}], properties: [{7, 100.0, 100.0}], faction1: 166, faction2: 166, position: {1.0, 2.0, 3.0}},
-      %ServerEntityCreate{guid: 2, entity_type: 0, creature_id: 4321, mode: 2, create_flags: 1, faction1: 166, faction2: 166},
-      %ServerEntityCreate{guid: 3, entity_type: 0, creature_id: 555, create_flags: 4, faction1: 167, faction2: 167, unit_name_id: 77, stats: [{0, 0, 50}]},
-      %ServerEntityCreate{guid: 4, entity_type: 4, creature_id: 900, stats: [{0, 0, 101}, {12, 2, 3}], properties: [{7, 101.0, 101.0}]},
-      %ServerEntityCreate{guid: 5, entity_type: 5, creature_id: 18563, stats: [{0, 0, 1540}, {10, 0, 10}], properties: [{7, 1540.0, 1540.0}]},
+      %ServerEntityCreate{
+        guid: 1,
+        entity_type: 0,
+        creature_id: 1234,
+        stats: [{0, 0, 100}, {10, 0, 5}],
+        properties: [{7, 100.0, 100.0}],
+        position: {1.0, 2.0, 3.0}
+      },
+      # One that hovers, a vendor, a door, a harvest node, a pet, a player
+      %ServerEntityCreate{guid: 2, entity_type: 0, creature_id: 4321, mode: 2, create_flags: 1},
+      %ServerEntityCreate{
+        guid: 3,
+        entity_type: 0,
+        creature_id: 555,
+        create_flags: 4,
+        faction1: 167,
+        faction2: 167,
+        unit_name_id: 77,
+        stats: [{0, 0, 50}]
+      },
+      %ServerEntityCreate{
+        guid: 4,
+        entity_type: 4,
+        creature_id: 900,
+        stats: [{0, 0, 101}, {12, 2, 3}],
+        properties: [{7, 101.0, 101.0}]
+      },
+      %ServerEntityCreate{
+        guid: 5,
+        entity_type: 5,
+        creature_id: 18_563,
+        stats: [{0, 0, 1540}, {10, 0, 10}],
+        properties: [{7, 1540.0, 1540.0}]
+      },
       %ServerEntityCreate{guid: 6, entity_type: 24, creature_id: 777, owner_id: 0x2000_0001, pet_name: "Bot"},
-      %ServerEntityCreate{guid: 0x2000_0001, entity_type: 20, character_id: 42, name: "Hero", race: 1, class: 1, sex: 0, stats: [{0, 0, 500}], faction1: 167, faction2: 167}
+      %ServerEntityCreate{
+        guid: 0x2000_0001,
+        entity_type: 20,
+        character_id: 42,
+        name: "Hero",
+        race: 1,
+        class: 1,
+        sex: 0,
+        stats: [{0, 0, 500}],
+        faction1: 167,
+        faction2: 167
+      }
     ]
 
-    for packet <- cases do
+    for {packet, before} <- Enum.zip(cases, @before) do
       assert packet.spell_inits == []
-      data = encode(packet)
-      assert data == old_encode(packet)
+      assert Base.encode16(:crypto.hash(:sha256, encode(packet)), case: :lower) == before, inspect(packet.guid)
     end
-
   end
 end
