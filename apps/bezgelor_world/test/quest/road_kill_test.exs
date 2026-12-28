@@ -399,16 +399,37 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     keep
   end
 
-  # The zone with `zombie` standing at `position`: one that walks would go on along its way from there.
+  # The zone with `zombie` standing at `position`. One that walks would go on along its way from there, and the zone asks
+  # those on its list of walkers for their next walk: `Creatures.reindex/1` takes it off that list.
   defp stand(state, %{guid: guid}, position) do
-    update_in(state.zone_creatures.creatures[guid], fn creature ->
-      %{
-        Map.drop(creature, [:wander, :wander_at, :move])
-        | ai: BezgelorCore.AI.new(position, wander_enabled: false),
-          spawn_position: position,
-          entity: %{creature.entity | position: position}
-      }
-    end)
+    creatures =
+      Map.update!(state.zone_creatures.creatures, guid, fn creature ->
+        %{
+          Map.drop(creature, [:wander, :wander_at, :move])
+          | ai: BezgelorCore.AI.new(position, wander_enabled: false),
+            spawn_position: position,
+            entity: %{creature.entity | position: position}
+        }
+      end)
+
+    %{
+      state
+      | zone_creatures:
+          Creatures.reindex(%{state.zone_creatures | creatures: creatures, grid: %{}})
+    }
+  end
+
+  # The creatures that the zone will ask for a walk.
+  defp walkers(zone),
+    do:
+      for({_cell, units} <- state(zone).zone_creatures.wanderers, {guid, _at} <- units, do: guid)
+
+  test "a zombie placed by hand is no walker any more" do
+    zone = zone()
+    walkers = walkers(zone)
+    assert zombie = Enum.find(zombies(zone, 5535), &(&1.guid in walkers))
+    edit(zone, &stand(&1, zombie, zombie.position))
+    refute zombie.guid in walkers(zone)
   end
 
   defp edit(zone, fun),
