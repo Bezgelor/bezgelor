@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
   @spell 26_663
   @shack_objective 6553
   @shacks [17_397, 17_398, 17_399]
+  # The fire of each (`Quest.BurnedUnits`, GitHub #1595).
+  @fires %{17_397 => 17_672, 17_398 => 17_673, 17_399 => 17_674}
   # Where report 1417 was filed.
   @reported {4436.0, -919.9, -3351.3}
 
@@ -166,6 +168,22 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     |> Enum.filter(&(&1.entity.creature_id in @shacks))
   end
 
+  defp fires(zone) do
+    for c <- Instance.creatures_in_range(zone, @reported, 200.0, true),
+        c.entity.creature_id in Map.values(@fires),
+        into: %{},
+        do: {c.entity.creature_id, c.entity.guid}
+  end
+
+  # The guids of the units the player's client was sent so far.
+  defp created(guids \\ []) do
+    receive do
+      {:sent, :server_entity_create, <<guid::little-32, _::binary>>} -> created([guid | guids])
+    after
+      0 -> guids
+    end
+  end
+
   # ClientItemUse: CastingId, Location (bags), TargetUnitId, no target location, position.
   defp use_item(state, slot, target, {x, y, z}) do
     PacketWriter.new()
@@ -242,8 +260,15 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
              2
            ]
 
+    fires = fires(zone)
+
     for {shack, n} <- Enum.with_index(found, 1) do
+      _ = created()
       burn(ctx, shack, fn q -> q && hd(q.objectives) >= n end)
+      # Its own fire comes into view, and the shack does not go.
+      fire = fires[@fires[shack.entity.creature_id]]
+      wait_until(fn -> fire in created() end)
+      refute_received {:sent, :server_entity_destroy, _}
     end
 
     assert %{state: 2, objectives: [3 | _]} = quest(character.id)

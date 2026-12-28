@@ -70,9 +70,9 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
     assert burning(24_415, quest(5609, :accepted, [1, 0], 0b0100)) == [2]
     # The three tents done, the kills not: the player's own three.
     assert burning(24_415, quest(5609, :accepted, [3, 0], 0b1011)) == [0, 1, 3]
-    assert burning(24_415, quest(5609, :achieved, [3, 6], 0b1011)) == [0, 1, 2, 3]
+    assert burning(24_415, quest(5609, :achieved, [3, 1000], 0b1011)) == [0, 1, 2, 3]
     # Completed, and by a character from before the bits were kept.
-    assert burning(24_415, quest(5609, :completed, [3, 6], 0)) == [0, 1, 2, 3]
+    assert burning(24_415, quest(5609, :completed, [3, 1000], 0)) == [0, 1, 2, 3]
   end
 
   test "each shack burns by its own hidden step, and all do once 4743 is achieved" do
@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
 
   test "a Resistance Tent and a plague victim burn by their own bit" do
     assert burning(30_054, quest(5376, :accepted, [1, 0], 0b0010)) == [1]
-    assert burning(30_054, quest(5376, :achieved, [3, 4], 0b0111)) == [0, 1, 2, 3]
+    assert burning(30_054, quest(5376, :achieved, [3, 1000], 0b0111)) == [0, 1, 2, 3]
 
     assert burning(25_274, quest(5754, :accepted, [2], 0b1010)) == [1, 3]
     # The victims go with the hand-in (their own gate, 8517), and so do their fires.

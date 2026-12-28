@@ -363,7 +363,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     assert item_count(character.id, @item) == 1
   end
 
-  test "the grenade reports its hit and lets the flames play before hiding the spent shack", %{
+  test "the grenade reports its hit, and the burned shack stays in view", %{
     character: character,
     state: state,
     zone: zone,
@@ -387,8 +387,8 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
              SpellPacketDecode.go(payload).targets
 
     assert Bitwise.band(flags, 0x04) == 0x04
-    refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 150
-    assert_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
+    # It burns on (`Quest.BurnedUnits`): in a retail recording each shack stands to the hand-in and after (#1595).
+    refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
   end
 
   test "the grenade's shortcut on the quest tracker names the shack it is pressed at, for the client flies it there", %{

@@ -16,6 +16,8 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
   @quest 5609
   @tent 24_312
   @fire 24_415
+  # The kill step counts per mille (`Quest.Info.dynamic?/1`).
+  @kills_done 1000
   # The tent of the report (4357).
   @tent_at {-7104.979, -995.6426, -995.4805}
 
@@ -32,8 +34,10 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
     {:ok, port: TcpListener.get_port(:e2e_fire_and_brimstone_listener)}
   end
 
-  test "a burned tent stays and burns for its player alone, and again after a login", %{port: port} do
-    burner = player(:accepted, [0, 6], %{})
+  test "a burned tent stays and burns for its player alone, and again after a login", %{
+    port: port
+  } do
+    burner = player(:accepted, [0, @kills_done], %{})
     other = player(:accepted, [0, 0], %{})
     client = log_in(port, burner)
     witness = log_in(port, other)
@@ -74,7 +78,12 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
   test "the third tent achieves the quest and every tent in view burns", %{port: port} do
     # Two burned elsewhere in the camp, the kills done.
     [a, b] = Enum.take(other_bits(), 2)
-    burner = player(:accepted, [2, 6], %{0 => Bitwise.bor(Bitwise.bsl(1, a), Bitwise.bsl(1, b))})
+
+    burner =
+      player(:accepted, [2, @kills_done], %{
+        0 => Bitwise.bor(Bitwise.bsl(1, a), Bitwise.bsl(1, b))
+      })
+
     client = log_in(port, burner)
     {tent, fires} = units()
     {client, _} = TestClient.collect(client, 350)
@@ -93,7 +102,7 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
   end
 
   test "who completed the quest before sees the tents burn", %{port: port} do
-    client = log_in(port, player(:completed, [3, 6], %{}))
+    client = log_in(port, player(:completed, [3, @kills_done], %{}))
     {_tent, fires} = units()
     {client, seen} = TestClient.collect(client, 1_500)
     assert length(created(seen, fires)) > 1
@@ -152,8 +161,10 @@ defmodule BezgelorWorld.E2E.FireAndBrimstoneSessionTest do
   defp other_bits do
     {:ok, defs, _} = BezgelorWorld.Zone.Creatures.world_spawn_defs(@world)
 
-    for d <- defs, d.creature_id == @tent, List.to_tuple(d.position) != @tent_at,
-      do: d.quest_checklist_idx
+    for d <- defs,
+        d.creature_id == @tent,
+        List.to_tuple(d.position) != @tent_at,
+        do: d.quest_checklist_idx
   end
 
   defp created(packets, fires) do
