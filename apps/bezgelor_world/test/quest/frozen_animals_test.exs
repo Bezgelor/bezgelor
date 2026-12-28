@@ -66,6 +66,11 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     end
   end
 
+  defp await_start(player_id) do
+    assert_receive {:sent, ^player_id, :server_spell_start, data, _}, 5_000
+    data
+  end
+
   defp about?(:server_spell_buff_remove, <<cast::little-32, _::binary>>, unit), do: cast == StandingSpells.cast_id(unit)
   defp about?(_opcode, <<guid::little-32, _::binary>>, unit), do: guid == unit
 
@@ -223,6 +228,10 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Process.sleep(200)
 
     Instance.activate_unit(zone, guid, jabbit, :cast)
+    # Its activate spell 28305 is chipping at the ice: the player taps until the client says it is done.
+    <<cast_id::little-32, _::binary>> = await_start(id)
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, 1)
     assert await_for(id, :server_spell_buff_remove, jabbit)
     assert await_for(id, :server_entity_command, jabbit)
     assert await_for(id, :server_entity_destroy, jabbit)
