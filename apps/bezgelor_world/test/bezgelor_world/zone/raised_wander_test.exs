@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Zone.RaisedWanderTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.AI
+  alias BezgelorData.Terrain
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
@@ -30,11 +31,30 @@ defmodule BezgelorWorld.Zone.RaisedWanderTest do
     {:ok, cs: cs}
   end
 
+  # Each test writes the map files it needs, and uses none of this machine's.
+  setup do
+    dir = Path.join(System.tmp_dir!(), "raised_wander_#{System.unique_integer([:positive])}")
+    previous = Application.get_env(:bezgelor_data, :terrain_dir)
+    Application.put_env(:bezgelor_data, :terrain_dir, dir)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
+        else: Application.delete_env(:bezgelor_data, :terrain_dir)
+
+      File.rm_rf!(dir)
+    end)
+
+    {:ok, dir: dir, map: Terrain.map_name(@olyssia)}
+  end
+
   setup %{cs: cs} do
     # One that has a walk of 4 m or more from home.
     c =
       cs
       |> Creatures.list()
+      # (always the same one: the guids are new in each run)
+      |> Enum.sort_by(& &1.spawn_position)
       |> Enum.find(fn c ->
         match?(%{wander: %{raised: true}}, c) and CreatureCombat.combatant?(c) and
           c.ai.wander_speed <= 3.0 and
@@ -140,6 +160,93 @@ defmodule BezgelorWorld.Zone.RaisedWanderTest do
     assert alive.entity.position == home
     assert alive.spawn_def.raised == c.spawn_def.raised
     assert created.(alive, home) == :explicit
+  end
+
+  test "thrown off its prop it stands on the ground, and so does its corpse; thrown along it, both stay on it",
+       %{cs: cs, guid: guid, home: {x, y, z} = home, dir: dir, map: map} do
+    now = 1_000_000
+    # 4 m away, in the same cell of the file, level with its only place.
+    side = if Integer.mod(floor(x), 32) < 16, do: 1, else: -1
+    there = {x + 4.0 * side, y, z}
+
+    cs =
+      cs
+      |> Creatures.update(guid, &put_in(&1.spawn_def.raised, [home]))
+      |> Creatures.enter_combat(guid, @player, now)
+
+    _ = states(guid)
+
+    for {floors, state, created} <- [
+          {[], @set_state_default, :client_defaults},
+          {[y - 3.0], @set_state_default, :client_defaults},
+          {[y - 3.0, y + 0.5], @still, :explicit}
+        ] do
+      BezgelorWorld.FloorsFixture.write(dir, map, {x, z}, floors)
+      thrown = Creatures.forced_move(cs, guid, there, now)
+      assert {floors, states(guid)} == {floors, [state]}
+
+      # Killed there on its next step.
+      thrown = Creatures.update(thrown, guid, &CreatureCombat.script_move(&1, home, 0.1, now))
+      _ = states(guid)
+      {_result, dead} = Creatures.damage(thrown, guid, 0, 100_000_000, now)
+      :ok = Creatures.cancel_timers(dead)
+      assert dead.creatures[guid].ai.state == :dead
+      assert AI.distance(dead.creatures[guid].entity.position, there) < 0.1
+      assert {floors, hd(states(guid))} == {floors, state}
+      assert ServerEntityCreate.from_creature(dead.creatures[guid]).initial_commands == created
+    end
+  end
+
+  test "far over the terrain it keeps its height all over the deck, and its way home is drawn as the prop is",
+       %{cs: cs, guid: guid, home: {x, y, z} = home, dir: dir, map: map} do
+    now = 1_000_000
+    side = if Integer.mod(floor(x), 512) < 256, do: 1, else: -1
+    away = {x + 30.0 * side, y, z}
+    cs = Creatures.update(cs, guid, &put_in(&1.spawn_def.raised, [home]))
+    fighting = Creatures.enter_combat(cs, guid, @player, now).creatures[guid]
+    _ = states(guid)
+    assert ServerEntityCreate.walk_mode(fighting, [home, away]) == 0
+
+    for {under, mode, state} <- [{1.5, 0, @moving_on_ground}, {2.5, :raised, @moving}] do
+      BezgelorWorld.FloorsFixture.write_terrain(dir, map, {x, z}, y - under)
+      assert ServerEntityCreate.walk_mode(fighting, [home, away]) == mode
+      CreatureCombat.script_move(fighting, away, 5.0, now)
+      assert states(guid) == [state]
+    end
+
+    # From the ground it goes home without the ground bit all the way, and who comes by sees it so.
+    File.rm_rf!(dir)
+
+    home_bound = %{
+      fighting
+      | ai: AI.start_evade(fighting.ai),
+        entity: %{fighting.entity | position: away}
+    }
+
+    CreatureCombat.script_move(home_bound, home, 5.0, now)
+    assert states(guid) == [@moving]
+    assert ServerEntityCreate.from_creature(home_bound).initial_commands == :explicit
+  end
+
+  test "stopped on its prop in a fight it stands at its height, off it on the ground", %{
+    cs: cs,
+    c: c,
+    guid: guid,
+    home: {x, y, z} = home
+  } do
+    now = 1_000_000
+    fighting = Creatures.enter_combat(cs, guid, @player, now).creatures[guid]
+    beside = Enum.at(c.spawn_def.raised, 1)
+
+    for {to, state} <- [{beside, @still}, {{x + 60.0, y - 5.0, z}, @set_state_default}] do
+      moving = CreatureCombat.script_move(fighting, to, 5.0, now)
+      _ = states(guid)
+      # (a minute later it is there)
+      CreatureCombat.held(moving, now + 60_000)
+      assert {to, hd(states(guid))} == {to, state}
+    end
+
+    assert home == c.spawn_position
   end
 
   defp player(position, stealthed?) do

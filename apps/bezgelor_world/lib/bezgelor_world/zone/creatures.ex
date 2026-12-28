@@ -1932,7 +1932,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               guid,
               CreatureMovement.stop_commands(
                 died_at,
-                ServerEntityCreate.walk_mode(creature_state, [died_at])
+                ServerEntityCreate.rest_mode(creature_state, died_at)
               ) ++
                 CreatureMovement.face_commands(
                   CreatureCombat.death_rotation(creature_state, died_at),
@@ -2630,7 +2630,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             do:
               CreatureMovement.stop_commands(
                 position,
-                ServerEntityCreate.walk_mode(c, [position])
+                ServerEntityCreate.rest_mode(c, position)
               ),
             else: [
               %{type: :set_state_default},

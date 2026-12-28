@@ -2537,9 +2537,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         nil -> [from, to]
       end
 
+    # (The way home ends on the prop of one that walks there: with the ground bit it would go through the prop and come up at the end.)
+    points = if c.ai.state == :evade, do: nil, else: path
+
     send_commands(
       c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, path))
+      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, points))
     )
 
     finish = List.last(path)

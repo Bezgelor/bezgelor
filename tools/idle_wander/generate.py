@@ -181,7 +181,7 @@ class Walks:
 
 class Raised(Walks):
     """The walks of a unit that stands on a prop of the map (a rock, a deck, a platform) or on a house's floor
-    close over the terrain: as on the ground, and every place is on one too. The way between them may cross the ground. Nothing sets
+    over the terrain: as on the ground, and every place is on one too. The way between them may cross the ground. Nothing sets
     it on its floor in the client, so its height follows it closely."""
     BEND = 0.05
 
@@ -287,12 +287,13 @@ def floor_at(patch, p):
     return seen['floor'], seen['floor_source'], seen['inside']
 
 
-def close_over_terrain(scene, near, p, width):
-    """Is there terrain under the floor at `p`, so close that the client would take a unit in Walk mode down to it?"""
+def under_terrain(scene, near, p, width):
+    """Is there terrain over the floor at `p` (a cave's)? If not, the client takes a unit in Walk mode down from it by up to 2 m, however
+    deep the terrain lies: also deeper than the scene shows."""
     import numpy as np
     from walk import Body
     column, = scene._support(np.array([(p[0], p[2])], dtype=float), np.flatnonzero(near), Body(radius=width, slope=89.0))
-    return any(source == 0 and 0 < p[1] - h <= LOWERED for h, source, _ in column)
+    return any(source == 0 and h >= p[1] for h, source, _ in column)
 
 
 def headroom(body):
@@ -327,7 +328,7 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
     if water.depth(x, floor, z) > WADE:
         return None, 'in the water'
     # (the floor of a building is no terrain either)
-    if source > 0 or source < 0 and close_over_terrain(scene, near, (x, floor, z), width):
+    if source > 0 or source < 0 and not flies and not under_terrain(scene, near, (x, floor, z), width):
         if flies:
             return None, 'on a prop'
         if abs(y - floor) > ON_PROP:

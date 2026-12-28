@@ -696,6 +696,14 @@ class Hovering(unittest.TestCase):
         hump = [(x / 4, 0.1 if 8 <= x <= 12 else 0.0, 0.0) for x in range(21)]
         self.assertEqual(gen.bends(hump, gen.Walks.BEND), [])
         self.assertTrue(gen.bends(hump, gen.Raised.BEND))
+        # A ridge of 0.1 m across a deck: the ways over it, from home and between two places, have it when nothing else sets the unit down.
+        deck = [t for x0, x1, y0, y1 in ((-20, 2, 0.4, 0.4), (2, 2.5, 0.4, 0.5), (2.5, 3.5, 0.5, 0.5), (3.5, 4, 0.5, 0.4), (4, 20, 0.4, 0.4))
+                for t in self.flat(x0, x1, y0, y1)]
+        for walks, bent in ((gen.Walks, {False}), (gen.Raised, {False, True})):
+            others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+            _places, legs = walks(self.scene((), deck), self.Dry(), (0.0, 0.4, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, False).all()
+            self.assertEqual({bool(way) for at, _, way in legs if at == 0}, bent)
+            self.assertEqual({bool(way) for at, _, way in legs if at > 0}, bent)
 
     def test_a_walk_on_a_prop_is_marked_in_the_file(self):
         got, _why = gen.written((0.0, 0.0, 0.0), [(3.0, 0.0, 0.0)], [(0, 1, [])], raised=True)
@@ -753,17 +761,32 @@ class Hovering(unittest.TestCase):
         self.assertEqual([self.looked(y) for y in (0.5, 1.8, 2.2)], [walks, walks, air])
         self.assertEqual([self.looked(y, hovers=True) for y in (0.5, 1.8, 6.0)], [walks] * 3)
         # The client lowers a unit onto the terrain only: over the floor of a cave or a house 2 m are too many.
-        self.assertEqual([self.looked(y, deck, -3, floor=()) for y in (0.5, 1.8)], [walks, air])
+        under = self.flat(-20, 20, 9)
+        self.assertEqual([self.looked(y, deck, -3, floor=under) for y in (0.5, 1.8)], [walks, air])
         # One on a prop is drawn at the height it is sent at: it stands on it, near enough.
         self.assertEqual([self.looked(y, deck, 5, floor=()) for y in (-0.4, -0.2, 0.2, 0.4)], [air, prop, prop, air])
-        # So is one on a house's floor with the terrain close below; farther up the client leaves it alone.
-        self.assertEqual([self.looked(y, self.flat(-20, 20, y), -3) for y in (1.0, 1.9, 2.5)], [prop, prop, walks])
+        # So is one on a house's floor over the terrain, however far: the client takes it down by up to 2 m. Not so under the terrain.
+        self.assertEqual([self.looked(y, self.flat(-20, 20, y), -3) for y in (1.0, 2.5, 9.0, -9.0)], [prop, prop, prop, walks])
+        # One that flies is never taken down, but doesn't walk on props.
+        self.assertEqual([self.looked(5.0, self.flat(-20, 20, 4), source, flies=True) for source in (-3, 5)], [walks, 'on a prop'])
         self.assertEqual(self.looked(0.5, deck, 5, floor=(), hovers=True), walks)
+        # (the terrain may lie deeper than the scene shows)
+        self.assertEqual(self.looked(2.5, self.flat(-20, 20, 2.5), -3, floor=()), prop)
         # In a crate of 2 m on each side.
         c = [(x, y, z) for x in (-1, 1) for y in (-0.5, 3) for z in (-1, 1)]
         sides = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
         crate = [t for i, j, k, m in sides for t in ((c[i], c[j], c[k]), (c[i], c[k], c[m]))]
         self.assertEqual(self.looked(1.5, crate, hovers=True), 'inside a prop')
+
+    def test_the_places_of_one_on_a_prop_are_on_it_and_counted_from_its_own_height(self):
+        this = unit(1, 0, 0, y=0.6)
+        hump = [*self.flat(-3, 1, 0.4), *self.flat(1, 1.5, 0.4, 0.5), *self.flat(1.5, 3, 0.5)]
+        got, _why = gen.unit_walks(self.scene(self.FLOOR, hump), {5: 'a prop'}, self.Dry(), this, 8.0, 0.4, 1.8,
+                                   Round.around(Round(), this, walkers=[this]), False)
+        places, _legs, raised = got
+        self.assertEqual(raised, 1)
+        self.assertTrue(places and all(abs(x) <= 300 for x in places[::3]))
+        self.assertTrue(set(places[1::3]) <= set(range(-20, -9)), places[1::3])
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(

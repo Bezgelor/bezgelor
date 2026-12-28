@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 11,102 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 11,101 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4387,7 +4387,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **1,858 of the 11,102 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **1,858 of the 11,101 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4410,9 +4410,9 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **5,469 of the 11,102 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **5,469 of the 11,101 walk because others of their race did;
     no page shows their own name.** Another
-    735 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
+    734 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
     world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. **1,867 walk so**;
@@ -4448,15 +4448,17 @@ Within each area the most gameplay-relevant entries come first.
     most (`LOW`), so that a player who runs below one reaches it (3.5 m); at home, about every eighth stop, a high one takes a jump, as before. They are created in hover mode (SetMode 2), at rest too, because in Walk mode the client takes a unit down to the ground. A catch counts where the
     flitterfly is at that moment. A flitterfly can also fly up to a player who stands still, which counts as a catch
     like any other (it gives the buff, a step of the achievement and starts the unlocked challenge). Basis: ours; no recording shows how they moved.
-  - *On a rock, a deck or a platform.* Who was captured on a prop of the map, or on a building's floor less than 2 m over
+  - *On a rock, a deck or a platform.* Who was captured on a prop of the map, or on a building's floor over
     the terrain, walks there, and all its places are on such floors too (`Raised`; the way between two of them may cross the ground). In
     Walk mode the client takes a unit down to the terrain by up to 2 m, and the terrain knows no props. So these creatures are created at
     their own height and their walks are sent without the client's ground bit (`raised`: a 1 behind the entry's legs,
-    `ServerEntityCreate.walk_mode/2`), and one that stops keeps its height. In a fight, or dead, it does so only while it is there:
-    within **6 m** of one of its places and **1 m** of that place's height (`@prop_reach`, `@prop_level`); anywhere else it is on the
-    ground as before. One captured more than **0.3 m** over or under that floor stands (`ON_PROP`): it would
-    walk in the air. Basis: derived (the client's movement tick 0x1405b5070 and the collision shapes), ours (that they walk, and
-    the three limits).
+    `ServerEntityCreate.walk_mode/2`), and one that stops keeps its height. In a fight it does so only while it is there:
+    within **6 m** of one of its places and **1 m** of that place's height (`@prop_reach`, `@prop_level`), or more than 2 m over the
+    terrain, where the client could not stand it on the ground anyway; anywhere else it is on the ground as before. One that is thrown,
+    or dies, keeps its height within **2 m** of such a place (`@prop_close`) or where the map has a floor within 1 m of its height
+    (`ServerEntityCreate.rest_mode/2`), and its way home after a fight is sent without the ground bit from end to end.
+    One captured more than **0.3 m** over or under that floor stands (`ON_PROP`): it would walk in the air. Basis: derived (the client's movement tick 0x1405b5070 and the collision shapes), ours (that they walk, and
+    the four limits).
   - *What hovers goes through the air.* A creature whose client row has it hover (Creature2 flag 0x1000, without the swimmers' 0x200) and
     that was captured in the air, over water or on a prop takes its walks there (`Open` in `tools/idle_wander/generate.py`): at its own
     height over what is below it, be that ground, water or a prop, evenly over the bumps, no steeper than 45 degrees, with its whole body
@@ -4476,7 +4478,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    3,887 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    3,888 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (590 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
