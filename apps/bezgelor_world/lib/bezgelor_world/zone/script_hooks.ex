@@ -1650,7 +1650,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :hold_finish_ms,
           :every_area,
           :field,
-          :stand_ms
+          :stand_ms,
+          :instant
         ])
       )
 
@@ -2440,7 +2441,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         packet <-
           BezgelorWorld.TalkingHeads.packets(
             lines,
-            BezgelorWorld.Spell.Unit.player_facts(character)
+            BezgelorWorld.Spell.Unit.player_facts(character, %{guid: guid, name: Map.get(character || %{}, :name)})
           ) do
       send_packet(state, guid, packet)
     end

@@ -97,6 +97,8 @@ defmodule BezgelorWorld.Script.Actions do
       placed again at each execution where the target then stands: a channel at a unit that moves),
       `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
       Phase Blast spares a player high up in its beam),
+      `instant: true` (it goes off at once, without its cast time: the Battlebot Flamethrowers of Bringing Back the
+      Bounty),
       `turning: true` (its telegraphs are placed again at each execution from the facing its caster then has:
       a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
       Course's crosses),

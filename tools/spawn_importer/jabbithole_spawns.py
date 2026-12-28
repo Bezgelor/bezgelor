@@ -800,6 +800,15 @@ WRONG_ROWS = [
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
      "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
      "archive saw in each camp; which of the three stands on which place is a guess"),
+    (1421, 27986, None, (-6110.0, -6030.0), "Vicious Vlogg on his way to Spigo (6182 and 6472): the archive saw the escort's "
+     "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
+     "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
+    (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
+    (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
+    (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
+    (1421, 28494, None, None, "\"Battlebot Flamethrower\" at the second stop of each way: the escort's, the same"),
     (2997, 36353, None, None, "\"Q7464 Target - Holdout\": an attacker of the wave defence of 7464, which brings it"),
     (2997, 36360, None, None, "\"Q7464 Target - Holdout\": the same"),
     (2997, 36361, None, None, "\"Q7464 Target - Holdout\": the same"),

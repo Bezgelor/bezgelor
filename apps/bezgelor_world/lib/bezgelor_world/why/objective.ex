@@ -339,6 +339,16 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  # Bringing Back the Bounty's walk and hand-over (`BezgelorWorld.Scripts.BringingBackTheBounty`), both factions.
+  defp counts_text(%{id: id}, _ids) when id in [9828, 9999] do
+    {"Follow Vicious Vlogg. Each time he kneels, target him, stand beside him and use Smack on the action bar: he then goes on. " <>
+       "It counts at the seventh Smack. Killing him is not possible. If he is gone, go back to where you took the quest.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [9833, 10_001] do
+    {"Target Vicious Vlogg where the Darkspur Destroyerbot fell and use Smack on the action bar. It counts when he gets to Spigo.", false}
+  end
+
   # Darkspur Karaoke's song (`BezgelorWorld.Scripts.DarkspurKaraoke`), whose script owns the step.
   defp counts_text(%{id: 13_273}, _ids) do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}

@@ -104,12 +104,17 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
      writer
      |> PacketWriter.write_bits(p.text_id, 32)
      |> PacketWriter.write_bits(p.random_text_line_id, 32)
-     |> PacketWriter.write_bits(length(p.actors), 8)
-     |> then(&Enum.reduce(p.actors, &1, fn a, w -> write_player_actor(w, a) end))
+     |> write_actors(p.actors)
      |> PacketWriter.write_bits(p.sound_context_event_id, 32)
      |> PacketWriter.write_bits(panel_type(p.panel_type), 32)
      |> PacketWriter.write_bits(p.duration_ms, 32)
      |> PacketWriter.write_bits(p.style, 32)}
+  end
+
+  @doc "A StoryMessage's actors: their count (8 bits) and each (`player_actor/2`)."
+  def write_actors(writer, actors) do
+    writer = PacketWriter.write_bits(writer, length(actors), 8)
+    Enum.reduce(actors, writer, &write_player_actor(&2, &1))
   end
 
   defp write_player_actor(writer, a) do
