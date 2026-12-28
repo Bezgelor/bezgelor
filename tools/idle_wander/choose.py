@@ -265,10 +265,12 @@ class Rules:
         return bool(HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row.get('description') or ''))))
 
     def keeps(self, unit):
-        """Of a kind part of which moved, is it an effect, dug in, in the ranks, a town's or busy at its spot?"""
+        """Of a kind part of which moved, is it an effect, dug in, in the ranks, a town's, busy at its spot, asleep, in a talk or
+        in a staged battle?"""
         row, name = self.table.get(unit['creature']) or {}, unit['name']
         if unit['race'] in EFFECTS or PLACED.search(name) or re.search(r'\bburrow', row.get('description') or '', re.I) or \
-                self.occupied(unit):
+                THINGS.search(name) or id(unit) in self.talking or \
+                re.search(r'(\b|_)battlefield(\b|_)', row.get('description') or '', re.I) or self.still(unit):
             return True
         side = row.get('factionId') in SIDES and not CIVIL.search(name)
         return unit['race'] in PEOPLE and bool(side or RANKS.search(name))
@@ -277,6 +279,10 @@ class Rules:
         """Does it stand with an animation of its own, or is more than half of what it was seen to do bound to its spot?"""
         row, plays = self.table.get(unit['creature']) or {}, self.plays.get(unit['creature'], ())
         return any(row.get(c) for c in POSES) or 2 * sum(n for e, n in plays if e in bound) > sum(n for _, n in plays)
+
+    def still(self, unit):
+        """Is it busy at its spot, asleep, drinking, or, with hands or tools, at work?"""
+        return self.occupied(unit, BOUND | RESTING | (WORKING if unit['race'] in PEOPLE | HANDS else set()))
 
     def evidence(self, unit):
         """'name' when the figures are of its own kind, 'race' when only of its race, 'ours' when we chose it."""
@@ -368,8 +374,10 @@ class Rules:
             return 'used or talked to'
         if i in self.asked:
             return 'a quest step talks to it or interacts with it'
-        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState']:
+        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
             return 'a quest scene'
+        if unit['race'] in PEOPLE and id(unit) in self.talking:
+            return 'one of two people in a talk'
         if i in self.scripted:
             return 'named by a script'
         if i in self.staged or i in self.moved:
@@ -391,15 +399,14 @@ class Rules:
         if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
             return None
         words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
-        if STAGED.search(words) or row['questAnimStateId'] or id(unit) in self.talking or unit['race'] in ROOTED:
+        if STAGED.search(words) or id(unit) in self.talking or unit['race'] in ROOTED:
             return None
         if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
             return None
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
                 re.search(r'\bburrow', words, re.I):
             return None
-        still = BOUND | RESTING | (WORKING if unit['race'] in PEOPLE | HANDS else set())
-        if self.occupied(unit, still) or self.busy(unit) or self.parade(unit):
+        if self.still(unit) or self.busy(unit) or self.parade(unit):
             return None
         side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)
         if FOLK.search(name):

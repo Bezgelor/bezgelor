@@ -193,16 +193,21 @@ class Animals(unittest.TestCase):
 
     def test_who_keeps_its_place_although_part_of_its_kind_moved(self):
         rules = choose.Rules.__new__(choose.Rules)
-        rules.table = {1: {'description': 'Boar'}, 2: {'description': 'Spider Burrow'}, 3: {'factionId': 170}}
+        rules.table = {1: {'description': 'Boar'}, 2: {'description': 'Spider Burrow'}, 3: {'factionId': 170},
+                       4: {'description': 'Rusher_Battlefield Rushers'}}
 
         def keeps(name, race=31, creature=1):
             return rules.keeps({'creature': creature, 'name': name, 'race': race})
-        for name in ('Rockhound Burrower', 'Big Birther', 'Protostar Employee', 'Hoverboard Rocker', 'Scorchwing Feast'):
+        for name in ('Rockhound Burrower', 'Big Birther', 'Protostar Employee', 'Hoverboard Rocker', 'Scorchwing Feast',
+                     'Soulrot Slave'):
             self.assertTrue(keeps(name), name)
         for name in ('Undergrove Sporeling', 'Warpwood Splintertooth', 'Toxic Stumpkin', 'Shifty Stoneback', 'Nursery Defender'):
             self.assertFalse(keeps(name), name)
         self.assertTrue(keeps('Ice Blizzard', race=270))
         self.assertTrue(keeps('Nightfang Weaver', race=149, creature=2))
+        self.assertTrue(keeps('Blackheart Rusher', race=34, creature=4))
+        rules.talking = {id(pair := {'creature': 1, 'name': 'Undergrove Sporeling', 'race': 31})}
+        self.assertTrue(rules.keeps(pair))
         # In the ranks, or fighting for a side; not its machines, nor the people of neither.
         self.assertTrue(keeps('Radiant Sniper', race=76))
         self.assertTrue(keeps('Dominion Basher', race=76, creature=3))
@@ -214,6 +219,12 @@ class Animals(unittest.TestCase):
         self.assertTrue(keeps('Forge Laborer'))
         rules.plays = {1: [[42, 5], [43, 5]]}
         self.assertFalse(keeps('Forge Laborer'))
+        # Asleep for the most part, or at work with its hands.
+        rules.plays = {1: [[82, 6], [43, 4]], 4: [[35, 6], [43, 4]]}
+        self.assertTrue(keeps('Warpwood Splintertooth'))
+        rules.table[4] = {}
+        self.assertEqual([keeps('X', race=race, creature=4) for race in (34, 31)], [True, False])
+        rules.plays = {}
         rules.table[1]['modelSequenceIdAnimationPriority00'] = 1480
         self.assertTrue(keeps('Lopp Treasure Hunter'))
 
@@ -317,6 +328,15 @@ class OurChoice(unittest.TestCase):
         # One of a kind.
         alone = self.some('Unseen Boar', n=1)
         self.assertIsNone(self.rules(alone).may(alone[0]))
+
+    def test_two_people_in_a_talk_stand_whatever_their_kind_did(self):
+        for race, why in ((76, 'one of two people in a talk'), (31, None)):
+            units = self.some('Roaming Boar', race=race)
+            rules = self.rules(units)
+            rules.talking = {id(units[0])}
+            self.assertEqual(rules.stands(units[0]), why)
+        units = self.some('Roaming Boar')
+        self.assertEqual(self.rules(units, questAnimStateId=5).stands(units[0]), 'a quest scene')
 
     def test_a_row_is_a_parade(self):
         for n, apart, yaw, stand in ((3, 4.0, 0.5, 3), (5, 4.0, 0.5, 5), (2, 4.0, 0.5, 0), (3, 4.0, None, 0), (3, 9.0, 0.5, 0)):
