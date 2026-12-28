@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
     assert first_walk(cs, on_ground) == @moving_on_ground
   end
 
-  test "a flitterfly sets out in the air: in hover mode, as high over the ground as it was captured" do
+  test "a flitterfly sets out in hover mode, which the client does not take down to the ground" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@everstar_grove))
 
     flies =

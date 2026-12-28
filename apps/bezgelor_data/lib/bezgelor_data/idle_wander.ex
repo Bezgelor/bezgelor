@@ -20,7 +20,7 @@ defmodule BezgelorData.IdleWander do
   only a part of its kind walks (`stood` in the file). `evidence`: `:name` or `:race` when the
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
-  `fly`: it flies, at its captured height over the ground (a butterfly).
+  `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
   `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """

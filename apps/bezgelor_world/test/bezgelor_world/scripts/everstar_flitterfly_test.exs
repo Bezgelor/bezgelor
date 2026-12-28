@@ -165,12 +165,19 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterflyTest do
       Process.sleep(600)
       refute touched?(zone)
 
-      # On its way again, it is caught where it is.
-      Instance.update_creature(zone, unit, &%{&1 | wander_at: now()})
-
+      # On its way again, it is caught where it is. (It goes back and forth without a rest until it is seen so far out.)
       assert eventually(
-               fn -> match?({:wandering, d} when d >= 5.0, flight(zone, unit, home)) end,
-               10_000
+               fn ->
+                 case flight(zone, unit, home) do
+                   {:wandering, d} ->
+                     d >= 5.0
+
+                   {:idle, _d} ->
+                     Instance.update_creature(zone, unit, &%{&1 | wander_at: now()})
+                     false
+                 end
+               end,
+               30_000
              )
 
       Instance.player_moved(zone, guid, where(zone, unit, home), nil)

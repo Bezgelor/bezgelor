@@ -187,7 +187,7 @@ def headroom(body):
 
 
 def unit_walks(scene, names, water, unit, radius, width, height, others, hostile, flies=False):
-    """((places, legs) or None, why it stands). One that `flies` keeps its height over the ground it is above."""
+    """((places, legs) or None, why it stands). One that `flies` comes down from its height at home to that of its places (`Walks.flown`)."""
     import numpy as np
     from geometry import Patch
     x, y, z = unit['position']
