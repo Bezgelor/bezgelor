@@ -132,7 +132,6 @@
   {"creature": 22733, "position": [2362.42, -1050.94, -955.77], "source": "designed_spawns", "verdict": "floating", "world": 51},
   {"creature": 22733, "position": [2365.94, -1050.94, -964.25], "source": "designed_spawns", "verdict": "floating", "world": 51},
   {"creature": 22859, "position": [1441.56, -998.17, 328.74], "source": "designed_spawns", "verdict": "floating", "world": 51},
-  {"creature": 23523, "position": [2264.32, -993.96, -322.15], "source": "designed_spawns", "verdict": "floating", "world": 51},
   {"creature": 24395, "position": [3673.0, -938.5, -253.0], "source": "designed_spawns", "verdict": "sunk", "world": 51},
   {"creature": 24396, "position": [3889.0, -937.5, -174.0], "source": "designed_spawns", "verdict": "sunk", "world": 51},
   {"creature": 26058, "position": [2345.98, -1038.78, 750.49], "source": "designed_spawns", "verdict": "floating", "world": 51},

@@ -366,6 +366,8 @@ CORRECTED_PLACES = {
     (51, 41516, 8167, (3206.1, 3090.5)): ((3218.094, -968.578, 3086.0), WALKWAY),
     (51, 41516, 8167, (3230.1, 3090.5)): ((3218.094, -968.578, 3095.0), WALKWAY),
     (51, 41814, 8168): ((3273.64, -927.632, 3114.148), 'on the floor under the marker, which is 2.8 m over it'),
+    (51, 23523, 5359): ((2264.325, -995.059, -322.152),
+                        'on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand'),
     (51, 24363, 5576): ((3561.93, -938.05, -395.56),
                         'on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m '
                         'over the ground'),

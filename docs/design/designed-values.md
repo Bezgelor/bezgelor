@@ -12204,22 +12204,27 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   at most, and onto the terrain only. A unit was lowered where nothing in that map holds it up and a free standing spot
   is under it, and each new place was checked again. Units of the same marker or scene as one of these were put on the
   floor with it, also where they hung less than 2 m up.
-  - Ours: the rings of three markers (`TERRAIN_MARKERS` 12980, 16340, 19458) and six units (`CORRECTED_PLACES`). Two
+  - Ours: the rings of three markers (`TERRAIN_MARKERS` 12980, 16340, 19458) and seven units (`CORRECTED_PLACES`). Two
     Lugwrench Conversions (41516) and the Vengeful Mender (36240) went past the edge of the platform their marker is
     on: they stand on the platform. Young Migisi (24363) stands on the ledge 1 m from its marker, and one Darkspur
-    bully (17781) on the next free place of its ring, since a captured unit stands at its own. The others keep their x
-    and z. The ruins of Elderoot Refuge (15 units, `designed_scenery.json`) had the height of the platform beside them.
-  - Captured: 26 units (`designed_spawn_moves.json`), at the same x and z, and one calf captured twice in one place is
-    taken out. Why the capture has them in the air is not known.
-  - Left: units that hang on purpose (Protostar Employees 26138 under their abductor ships, Dominion Soldiers 47687 and
-    47688 in abduction beams, a rider on a swing), and units with a surface less than 1.5 m over them (a Wounded
+    bully (17781) on the next free place of its ring, since a captured unit stands at its own. One Sunderstone Coward
+    (23523) is inside a house: it stands on the house's floor, 0.73 m over the terrain. The others keep their x and z.
+    The ruins of Elderoot Refuge (15 units, `designed_scenery.json`) had the height of the platform beside them.
+  - Captured: 26 units (`designed_spawn_moves.json`), and one calf captured twice in one place is taken out. They keep
+    their x and z, but for a Spineridge Agent (38079) in Grimvault: it hung at a slanting wall of light that the
+    client treats as a solid and the tool does not read, and stands on the floor 1.8 m from it. Why the capture has
+    them in the air is not known.
+  - Left: units that hang on purpose (Protostar Employees 26138 under their abductor ships, Dominion Soldiers 47687
+    and 47688 in abduction beams, a rider on a swing), and units with a surface less than 1.5 m over them (a Wounded
     Soldier 31807, Unafflicted Prisoners 30826 and 30827, Squirg Ripfangs 45799): they are sunk into a floor, not in
     the air. A Darkfang Prowler (30266) has a captured place 0.7 m over water that is 1.4 m deep; the client shows it
     in the water, its back over the surface, so it is left as captured. Not known where they belong: Doctor Ziggle
     22859, 19.8 m up, and the Mindbreaks of Murkmire (42440, 41486), whose marker has no floor.
-  Basis: derived (the client's map). The rule for what is lowered is ours. Status: designed. Seen in the client: the
-  bullies of Gallow, the Colossal Gronyx, the ruins of Elderoot Refuge in view of the platform, the Lugwrench units of
-  Murkmire, Wheez Nokenti (52555) and the Rusthoof Corpse (26232); the others were compared with the client's map only.
+  Basis: derived (the client's map). The rule for what is lowered is ours. Status: designed, checked in the client: a
+  character dropped at each of the 68 places comes to rest within 0.1 m of the unit's height at 66. At the other two
+  something beside the spot catches the character 0.3 to 0.4 m up (the branches of the platform at the Vengeful Mender
+  36240, plant stalks at a Rotwind Creeper 48145); pictures show both units in place. The measurement found the floor
+  of the Coward's house and the Agent's wall, which the map check had missed.
 - **A giver must stand in the zone its quest's accept prerequisite names**
   (2026-10-17, `:prerequisites` at accept for Levian Bay 10088-10090): some
   quests exist as per-zone copies that exclude each other (Crimson Isle's 10084

@@ -969,12 +969,12 @@
     -1181.656
    ],
    "to": [
-    2698.415,
+    2699.715,
     -1014.224,
-    -1181.656
+    -1182.956
    ],
    "label": "Spineridge Agent - D2 Claws - Grimvault - T1 - E2 - & - T2 - E3 - [GV1-CBC] - Tract 1.2 - BB7",
-   "basis": "designed: the capture has this unit 2.3 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free."
+   "basis": "designed: the capture has this unit 2.3 m over the floor, at a slanting wall of light that the client treats as a solid: the client draws it hanging there, and a character dropped there comes to rest 1 to 1.3 m over the floor. Moved 1.8 m away from the wall onto the floor, where a dropped character stands."
   },
   {
    "world_id": 1061,

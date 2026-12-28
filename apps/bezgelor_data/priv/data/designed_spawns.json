@@ -32788,7 +32788,7 @@
    "entity_type": 0,
    "position": [
     2264.325,
-    -995.792,
+    -995.059,
     -322.152
    ],
    "rotation": [
@@ -32804,7 +32804,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5359,
    "role": "kill",
-   "basis": "objective 7872 marker WorldLocation2 16340 (kill of 6)",
+   "basis": "objective 7872 marker WorldLocation2 16340 (kill of 6); corrected by hand: on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand",
    "provenance": "derived"
   },
   {

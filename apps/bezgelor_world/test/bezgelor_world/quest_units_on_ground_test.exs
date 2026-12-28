@@ -34,7 +34,8 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
      [17_638, 17_639, 17_640, 17_642, 17_643, 17_644, 17_659] ++
        [17_720, 17_729, 17_747, 17_760, 17_779, 17_780, 17_781],
      "The Darkspur town bullies of Gallow (4705)"},
-    {51, [23_522, 23_523, 23_524, 23_525, 23_526], "The Sunderstone Cowards (5359)"},
+    # (23523 stands on the floor of a house: `BezgelorWorld.CapturedUnitsOnGroundTest`)
+    {51, [23_522, 23_524, 23_525, 23_526], "The Sunderstone Cowards (5359)"},
     {22, [26_232], "Delivering the Bad News (5914): the Rusthoof Corpse (#1290)"}
   ]
 
