@@ -7670,7 +7670,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   speaks first); designed (the attackers **12 m** ahead and **3 m** apart, the
   fight looked at every **0.5 s**; the farmhands **7 m** and **11 m** behind,
   unhurt, running at **7 m/s** to **2 m** from an attacker, their blows for
-  show, and staying **10 s** at the end). Where: `escort_routes.json` `scene`,
+  show, walking on to **4 m** and **7 m** from the parked kurg at the end and
+  staying **10 s**; the ranch's kurg stays in view **1 s** beside the player's
+  own at the start, as its client fades that one in). Where: `escort_routes.json` `scene`,
   `scripts/escorts.ex` `ambush/4`, `fight/4`, `along/5`, `arrive/1`. The
   testers' shortcuts take a
   tester to where the escort starts (`TeleportShortcuts`): `/c tp next` (and

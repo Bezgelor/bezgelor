@@ -60,6 +60,9 @@ defmodule BezgelorWorld.Scripts.Escorts do
   @companion_reach 2.0
   # A unit whose use starts an escort stands this near the start of its way.
   @use_range 5.0
+  # In a scene the unit used stays in view this long beside the player's own, which its client fades in meanwhile: hidden at
+  # once it left an empty place for half a second (seen in the client; the recording has one kurg throughout).
+  @overlap_ms 1_000
   # The companions stand about where the escort ended for a while.
   @linger_ms 10_000
 
@@ -120,6 +123,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
       %{done: false} = run -> walk(run, from, ctx)
       _ -> :ok
     end
+  end
+
+  def on_timer({:hide, {guid, _} = key}, home, ctx) do
+    if Map.has_key?(state(ctx).runs, key), do: Enum.map(home, &{:hide_from, guid, &1}), else: :ok
   end
 
   def on_timer({:greeting, _key, _i}, %{creature_id: id, text_id: text}, _ctx),
@@ -268,7 +275,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
     }
 
     actions =
-      Enum.map(home, &{:hide_from, guid, &1}) ++
+      hide(run, home) ++
         [
           {:spawn, walker, start, %{tag: tag, yaw: yaw(start, next)}},
           {:set_flags, {:spawned, tag}, %{passive: true}}
@@ -276,6 +283,11 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
     {actions, %{s | n: n, runs: Map.put(s.runs, key, run)}}
   end
+
+  defp hide(%{route: %{scene: nil}, guid: guid}, home),
+    do: Enum.map(home, &{:hide_from, guid, &1})
+
+  defp hide(run, home), do: [{:timer, {:hide, run.key}, @overlap_ms, home}]
 
   # On the way at once, or as the scene has it: the companions come up behind the unit, the first of them speaks, and it
   # sets out after a moment.
@@ -422,15 +434,21 @@ defmodule BezgelorWorld.Scripts.Escorts do
   end
 
   # The unit stays a moment and goes. In a scene the parked one of the quest's end (a copy whose visibility gate opens
-  # with the quest achieved) takes its place at once, those there greet it, and the companions stand about.
+  # with the quest achieved) takes its place at once, those there greet it, and the companions walk on to that one and
+  # stand about.
   defp arrive(%{route: %{scene: %{} = scene}, key: key} = run) do
     greetings =
       for {greeting, i} <- Enum.with_index(scene.greetings),
           do: {:timer, {:greeting, key, i}, max(greeting.after_ms, 1), greeting}
 
+    walk_on =
+      for {_companion, i} <- Enum.with_index(companions(run.route)),
+          goal = trail(run.route.destination, List.last(run.route.points), 4.0 + 3.0 * i),
+          do: {:move_to, {:spawned, companion(run, i)}, goal, Escorts.speed(run.route)}
+
     [{:despawn, {:spawned, run.tag}}, {:remove_aura, run.guid, scene.player_spell}] ++
       Enum.map(run.hidden, &{:show_to, run.guid, &1}) ++
-      greetings ++ [{:timer, {:park, key}, @linger_ms}]
+      greetings ++ walk_on ++ [{:timer, {:park, key}, @linger_ms}]
   end
 
   defp arrive(run), do: [{:timer, {:park, run.key}, Escorts.park_ms()}]
@@ -717,7 +735,11 @@ defmodule BezgelorWorld.Scripts.Escorts do
     aura =
       if scene = run.route.scene, do: [{:remove_aura, run.guid, scene.player_spell}], else: []
 
-    [{:despawn, {:spawned, run.tag}}, {:cancel_timer, {:depart, run.key}}] ++
+    [
+      {:despawn, {:spawned, run.tag}},
+      {:cancel_timer, {:depart, run.key}},
+      {:cancel_timer, {:hide, run.key}}
+    ] ++
       aura ++
       Enum.map(tags(run), &{:despawn, {:spawned, &1}}) ++
       Enum.map(run.hidden, &{:show_to, run.guid, &1})

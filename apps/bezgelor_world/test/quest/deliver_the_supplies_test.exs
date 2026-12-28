@@ -116,7 +116,10 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     assert_in_delta distance(at, @ranch), 40.0, 15.0
     farmhands = creatures_of(zone, @farmhand, at, 20.0)
     assert [one, two] = farmhands
-    assert distance(one.entity.position, two.entity.position) > 2.0, "one farmhand stands in the other"
+
+    assert distance(one.entity.position, two.entity.position) > 2.0,
+           "one farmhand stands in the other"
+
     for f <- farmhands, do: assert(distance(f.entity.position, at) > 3.0)
 
     # The player is far ahead: nobody comes until they are near.
@@ -184,6 +187,38 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     assert length(creatures_of(zone, @kurg, @ranch, 80.0)) == 2
   end
 
+  # Both kurgs stand there for a second while the client fades the player's own in.
+  test "in the second both kurgs stand there: no second use, and a logout leaves the ranch's", %{
+    id: id,
+    zone: zone
+  } do
+    guid = at(zone, id, @ranch)
+    [world] = kurgs(zone)
+    Instance.activate_unit(zone, guid, world.entity.guid)
+    assert eventually(fn -> length(kurgs(zone)) == 2 end, 5_000)
+    refute Instance.unseen?(info(zone, guid), world.entity.guid)
+
+    trigger(zone, "Escorts", :on_activate, [
+      %{guid: guid},
+      %{guid: world.entity.guid, creature_id: @kurg},
+      :activate
+    ])
+
+    assert length(kurgs(zone)) == 2
+    assert length(creatures_of(zone, @farmhand, @ranch, 40.0)) == 2
+
+    Instance.remove_entity(zone, guid)
+    assert eventually(fn -> length(kurgs(zone)) == 1 end, 2_000)
+    Process.sleep(1_500)
+    assert [%{entity: %{guid: left}}] = kurgs(zone)
+    assert left == world.entity.guid
+    assert creatures_of(zone, @farmhand, @ranch, 40.0) == []
+    assert script_errors(zone) == []
+
+    back = at(zone, id, @ranch)
+    refute Instance.unseen?(info(zone, back), world.entity.guid)
+  end
+
   test "a kurg left behind is lost, and stands at the ranch until it is used again", %{
     id: id,
     zone: zone
@@ -222,7 +257,9 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     Instance.activate_unit(zone, guid, kurg.entity.guid)
     assert eventually(fn -> length(kurgs(zone)) == 2 end, 5_000)
     [walking] = Enum.reject(kurgs(zone), &(&1.entity.guid == kurg.entity.guid))
-    assert Instance.unseen?(info(zone, guid), kurg.entity.guid)
+    # (not at once: the client fades the new one in)
+    refute Instance.unseen?(info(zone, guid), kurg.entity.guid)
+    assert eventually(fn -> Instance.unseen?(info(zone, guid), kurg.entity.guid) end, 2_500)
     walking
   end
 
